@@ -1,0 +1,23 @@
+# Secrets and local configuration: never commit
+.env
+.env.*
+!.env.example
+
+# Toolchain caches, virtual environments and dependencies (created inside containers)
+.cache/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+coverage/
+
+# Local backups and test artifacts
+*.dump
+*.media.tar.gz
+
+# One machine's editor settings: never commit
+.vscode/settings.json

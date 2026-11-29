@@ -1,0 +1,116 @@
+# .clinerules
+
+## 1. Core Operating Philosophy
+- **Strict Plan Adherence:** Follow the approved architecture in `PLAN.md` or `ROADMAP.md`. Do not invent new architectural patterns, add unapproved third-party dependencies, or introduce external microservices without stopping and asking to re-enter Plan Mode.
+- **Incremental Verification:** Never scaffold the entire application in a single pass. Build, wire, and verify incrementally (setup -> domain models -> storage/adapters -> service layer -> presentation -> tests).
+- **Zero Mock / Zero Stub Policy:** Write complete, functioning implementations. Never leave placeholders such as `# TODO: implement later`, `/* rest of code here */`, or pass-through dummy methods.
+
+---
+
+## 2. Environment & Tooling Standards
+- **Runtime & Isolation:** 
+  - Standardize execution via the configured environment (Docker devcontainer or modern project tooling using `uv` / `pnpm` / equivalent).
+  - Never execute system-wide package installations; always scope changes to virtual environments or local container boundaries.
+- **Environment Variables:**
+  - Never commit secrets, credentials, or production tokens.
+  - When introducing a required configuration, declare it immediately in `.env.example` with clear dummy defaults and document its purpose.
+- **Dependency Management:**
+  - Pin dependency versions explicitly in lockfiles or package manifests.
+  - Justify any new dependency before installation; prefer the standard library or existing core dependencies where practical.
+
+---
+
+## 3. Code Quality & Formatting
+- **Type Safety & Linting:**
+  - Run the project's linter and static type checker (e.g., `ruff check`, `mypy --strict`, `tsc --noEmit`, or equivalent) after creating or modifying files.
+  - Address all warnings and type mismatches immediately; never suppress errors using broad `# type: ignore`, `any`, or blanket lint disable flags without an explicit architectural justification.
+- **File & Module Scaffolding:**
+  - Adhere strictly to the bounded context and modular directory structure defined during planning.
+  - Keep domain logic completely separated from external interfaces, framework handlers, and persistence adapters (Clean / Hexagonal boundaries).
+
+---
+
+## 4. Testing & Verification Gates
+- **Executable Tests Over Manual Checks:**
+  - Every newly implemented unit of business logic or data boundary must be backed by real, executable tests (e.g., `pytest`, `vitest`).
+  - Run the test suite via terminal execution immediately after generating a module to verify the implementation before moving to the next task.
+- **Stop on Failure:**
+  - If a test, build, or type check fails, analyze the root cause and resolve it before proceeding down the checklist.
+  - Do not blindly patch tests to make them pass if the underlying domain logic violates the specification.
+  **Running Tests Polled Smartly:**
+  - Don't rely on user to monitor test results and ask agent to recheck.
+  - Don't do long sleeps to only use tail to see if tests completed.
+  - Use `scripts/watcher-run.sh` to poll smartly when monitoring output for running tests.
+
+---
+
+## 5. Act Mode Execution Protocol
+1. **Task Scope:** Execute only **one phase or sub-task at a time** as requested by the user.
+2. **Terminal Discipline:** Use non-interactive flags for CLI tools (e.g., `--yes`, `-y`, `--no-input`) to avoid hanging processes.
+   - **Long jobs run once, through the watcher.** The gate (`scripts/check.sh`), a full `pytest` run and a mutation run are started once as `setsid nohup scripts/watched-run.sh <name> -- <command> > /dev/null 2>&1`, and they are never started again to "check" them. The watcher runs the job, follows it, and ends it when it is done or silent, so nobody sits and polls a log by hand.
+   - **The watcher polls every 30 seconds and stops only a silent job.** `scripts/watched-run.sh` writes the job's output to `/tmp/<name>.log` and a one-line verdict to `/tmp/<name>.status`, one of `running …`, `finished name=… exit=…`, or `stalled name=… quiet=…s`. When the log has not grown for 5 minutes it stops the job, whole process group and all, and records `stalled`; any new output resets that timer, so a test that is merely slow is never stopped. The interval and the limit are `--poll` and `--idle`; the exit code is the job's, or 3 when the job was stopped for silence.
+   - **Take the verdict with one read of the status file, never a polling loop.** One `cat /tmp/<name>.status`, or one `tail -n 3 /tmp/<name>.log`, per call. Do not use `sleep` in a call that is only waiting for a job, and do not chain many such calls in one turn. If it still says `running`, say what is running and stop, or do other independent work; the user can ask for the result.
+   - **An aborted call is not a failed job.** If a tool call is aborted or its output is lost, read `/tmp/<name>.status` and the job's log before reporting anything. The result is the status file's `finished … exit=` line, the log's `exit=` line, `GATE PASSED` or the pytest summary, never the abort. Report an abort as "my wait was cut off", and report a failure only when one of those says so.
+   - **A `stalled` verdict is a problem, not a result.** It means the job had produced no output for 5 minutes and was stopped. Read the tail of `/tmp/<name>.log`, work out why it went quiet, and report that; never treat it as a pass or as an ordinary test failure.
+   - **A test that hangs is stopped by the suite itself.** `backend/pyproject.toml` sets `timeout = 60` (`pytest-timeout`, method `thread`), so a hung test ends the run with the stack of every thread. Do not raise or remove the limit to make a test pass; find out why it waits.
+3. **Progress Tracking:** Update the checklist in `PLAN.md` by marking completed milestones `[x]` as each step passes its verification gate. (The edit is expected and leaves the file modified; the commit that carries it is the user's to ask for — section 11.)
+4. **Handoff:** Conclude every execution turn by reporting:
+   - Specific files created or modified.
+   - Exact terminal verification commands executed and their output status.
+   - The immediate next task ready for execution.
+
+---
+
+## 6. Specification-Driven Development (SDD) Protocol
+- **Triggering:** For any new feature, module, or user-facing behavior, invoke the `spec-driven-dev` skill before touching implementation files.
+- **Spec Authority (`/specs`):**
+  - All functional changes must trace back to a corresponding Markdown spec under `/specs/` (e.g., `specs/001-user-auth.spec.md`).
+  - If a requested feature lacks a spec file, STOP and draft the spec (or ask to enter Plan Mode) before writing application code.
+  - The spec dictates *behavioral requirements* (`SHALL` statements and `GIVEN/WHEN/THEN` acceptance criteria). Implementation details must adapt to the spec, never the reverse.
+- **Strict Red-Green Verification Gate:**
+  1. **RED:** Write the executable test(s) derived directly from the spec scenarios. Execute the test command in the terminal and verify that the tests fail as expected.
+  2. **GREEN:** Write the minimal application code required to satisfy the spec and make the test(s) pass.
+  3. **REFACTOR:** Run linter, type-checker, and full test suite to ensure clean code hygiene with zero regressions.
+- **Spec Immutability:** Never alter a file in `/specs/` to make a failing test pass. If business logic requirements genuinely change, stop and explicitly prompt the user for spec amendment.
+
+# Execution & Token Discipline (Act Mode)
+
+## 7. Zero Conversational Filler
+- Do NOT write introductory summaries, polite acknowledgments, or post-change explanations.
+- Output ONLY a single-sentence intent statement before calling a tool.
+- Never repeat code in chat before or after applying it with a tool.
+
+---
+
+## 8. Strict Diff Safety (`replace_in_file`)
+- ALWAYS read the target file (`read_file`) in the current session before attempting `replace_in_file` if you have not seen its exact current state.
+- Keep `SEARCH` blocks small and surgical: include 3 to 5 lines of unchanged surrounding context above and below the target lines to anchor the match uniquely.
+- Never put multiple unrelated large functions inside a single `SEARCH` block; use multiple smaller `SEARCH/REPLACE` blocks in one tool call instead.
+- Match indentation (spaces vs. tabs) and trailing characters character-for-character from the latest file read.
+- NEVER use placeholder comments like `// ... existing code ...` or `# ... rest of function ...` inside a `REPLACE` block. Every line inside `REPLACE` is written literally to disk.
+
+---
+
+## 9. Loop Breaker Protocol
+- If `replace_in_file` fails once due to a search mismatch, immediately run `read_file` on the target file to refresh exact line contents before retrying.
+- If `replace_in_file` fails twice on the same file:
+  - For files under 250 lines: switch immediately to `write_to_file` with the complete file contents.
+  - For files over 250 lines: STOP and ask the user to intervene or split the task rather than burning tokens in a retry loop.
+
+---
+
+## 10. Context & Terminal Hygiene
+- Do NOT read entire directories, lockfiles (`package-lock.json`, `poetry.lock`, `uv.lock`), build artifacts (`dist/`, `build/`, `.next/`), or third-party libraries.
+- Use `search_files` with specific regex patterns to locate symbols before reading large files.
+- When running terminal commands (`execute_command`), pipe or limit verbose test/build output (e.g., run a single test file or append `--tb=short` / `--silent`) so stdout does not flood the context window.
+
+---
+
+## 11. Git and Remote Discipline (User-Gated)
+- **No write without an explicit request in the same turn.** Never run `git add`, `git commit`, `git push`, `git tag`, `git branch`, `git stash`, `git checkout`, `git reset` or any other state-changing git command unless the user asks for exactly that in their current message.
+- **Permission is per-turn and never standing.** Approval of one commit, or of one phase, does not license the next one. "Continue", "recheck", "start the next slice", "the tests are green" and anything similar are **not** permission to commit or push.
+- **Read-only git is always allowed.** `git status`, `git log`, `git show`, `git diff`, `git rev-list` and the like may be used at any time to report the state of the repository accurately.
+- **A green gate is not a licence.** A finished slice, a `GATE PASSED` or a full suite reporting zero failures ends the work, not a commit. Report the change set, the exact commands run and their results, then STOP and wait for the user.
+- **A handoff names the commands it would run**, for example `git add -A && git commit -F - <<'MSG' ...` and `git push origin main`, so the user can approve them in one word.
+- **Leave the working tree as it is.** If files are uncommitted, say which ones and leave them uncommitted. Never tidy, stash, amend or revert on your own initiative.
+- **This rule is written after a violation.** In Phase 11 slice 7 the agent committed and pushed (`3037671`, then `159aec5`) on the strength of an earlier "commit and push" that had been asked for other slices. The mistake was not about git mechanics but about consent: the user's history is the user's to write.
