@@ -264,7 +264,7 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   time, and the answer also names when the account last synced.
 - **ACC-S15** *(R15)* GIVEN a manual account with an opening balance of 10000 minor units (100.00)
   and transactions of -2500, -1500 and 3000, WHEN its balance is read, THEN it is 9000 minor units,
-  and WHEN a transaction is deleted, THEN it is 5500.
+  and WHEN the 3000 transaction is deleted, THEN it is 6000.
 - **ACC-S16** *(R17, R25)* GIVEN a household with two shared accounts and one private account of
   another member, WHEN `sam` reads net worth, THEN it is the sum of the two shared balances and the
   answer names that it covers two accounts.

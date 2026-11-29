@@ -394,12 +394,21 @@ twenty-one captures. The twelve decisions it asks to be confirmed are listed in
 editor offers the default category set that phase 4 seeds, because `ACC-R31` gives every part a category
 while `004` owns the set. **Nothing of phase 2 is built, and no phase 2 UI test is written, until this
 folder is approved** (`.clinerules` section 7).
-- [ ] **2.1 Accounts domain and the money boundary.** `ACC-S01` to `S04`, `S17`.
+- [x] **2.1 Accounts domain and the money boundary.** `ACC-S01` to `S04`, `S17`. The `Account` record
+  with the facts `ACC-R01` lists, the name rule of `ACC-R03` (1 to 64 characters, unique among the
+  active accounts without regard to case), the six types of `ACC-R02` and the two whose negative
+  balance is money owed, the role rules of `ACC-R05` and `ACC-R13` (an active member makes a manual
+  account, only an Owner makes a linked one, a Viewer changes none), the visibility rule of `ACC-R04`,
+  and the balance of `ACC-R15` computed in minor units. The progress note below records the one test
+  that had to be corrected, and the `ACC-S15` gap it found in this very checklist.
 - [ ] **2.2 Migration and accounts.** `accounts`, `balance_snapshots`, `transactions`,
   `transaction_splits`, `transfer_links`, `account_grants`; the uniqueness that makes `ACC-R03`,
   `R14`, `R25` and `R18` hold. `ACC-S05` to `S08`, `S14`.
 - [ ] **2.3 Visibility and access.** `ACC-S09` to `S13`, `S16`.
-- [ ] **2.4 Manual transactions.** `ACC-S18` to `S24`.
+- [ ] **2.4 Manual transactions.** `ACC-S18` to `S24`, and `S15` from this slice's discovery: it was in
+  no slice, and its missing half is the deletion that arrives with `S19`'s undo. Its wording was amended
+  on 2026-11-29 (`docs/amendments/002-accounts-transactions-S15.md`, **applied**), so the test named
+  after it belongs here, where a real deletion exists to assert it.
 - [ ] **2.5 Transfers.** `ACC-S25` to `S28`.
 - [ ] **2.6 Splits.** `ACC-S29` to `S31`.
 - [ ] **2.7 The transaction list.** `ACC-S32` to `S36`.
@@ -2322,3 +2331,99 @@ slice's own test can do is read the two classes (`AppShell.test.tsx`). The scree
 hang, and the screen's own boundary contains it. And one thing the UI does not do yet: the theme
 control stays in the shell header, on the approved mock sheet's instruction, so no identity screen
 carries one of its own.
+
+### Phase 2, slice 2.1 — the account record, the rules that make one, and the money boundary
+
+**What was built.** A new bounded context, `spendle.accounts`, with its domain layer only so far:
+`backend/src/spendle/accounts/domain/accounts.py` (the `Account` record of `ACC-R01` with its type,
+visibility, status and `linked_to`; the six `AccountType`s of `ACC-R02` with `negative_is_owed` for a
+credit card and a loan; the `Actor` this area reads a member as; and `require_a_writer`,
+`require_a_creator`, `parse_account_type`, `check_account_name`, `check_visibility_change` and
+`new_account` for `ACC-R03` to `ACC-R05`), `.../domain/balances.py` (`current_balance`, `ACC-R15`),
+`.../domain/errors.py` (`UnknownAccountType`, `InvalidAccountName`, `DuplicateAccountName`,
+`NotAccountOwner`), and the two package docstrings. Its tests are
+`backend/tests/unit/accounts/test_accounts.py` (nine tests) and `.../test_balances.py` (three).
+
+**The failing run, before the code existed.** Started through the watcher as section 4 requires:
+
+```
+setsid nohup scripts/watched-run.sh slice-2-1-red -- scripts/tool.sh backend uv run pytest -q \
+    tests/unit/accounts > /dev/null 2>&1 &
+```
+
+`/tmp/slice-2-1-red.status` said `finished name=slice-2-1-red exit=2 seconds=10`, and the log failed for
+the right reason:
+
+```
+tests/unit/accounts/test_accounts.py:19: in <module>
+    from spendle.accounts.domain.accounts import (
+E   ModuleNotFoundError: No module named 'spendle.accounts'
+...
+ERROR tests/unit/accounts/test_balances.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 errors in 0.07s
+```
+
+**What the scenario-named tests of this slice hold.** `ACC-S01` to `S04` each end in "nothing is stored"
+or "one account exists", and this slice has no database; what it has is the record and the order of the
+refusals, so that is what the four tests assert, and each docstring names the slice that proves its
+storage half (2.2 for the table, 2.3 for the routes). `test_ACC_S03_...` is the one that earns its name
+at this level: the Viewer's call carries a duplicate name and an unknown type, and the refusal it gets
+is the role's, which is what makes "without storing anything" a consequence of the order rather than a
+coincidence (`IDN-R50`).
+
+**The one test that had to be corrected, and why.** `test_ACC_S03_...` first asserted
+`made.owner_member_id == "member-alex"` while building the Member's account with the helper's default
+owner, so it failed with `assert 'member-sam' == 'member-alex'`. The mistake was the test's and not the
+code's: `new_account` takes the owner from its caller rather than from the actor, deliberately, because
+the spec sets no rule that the creator owns the account, and the test now names the owner it means.
+Edited, and said out loud here, as `.clinerules` section 4 requires.
+
+**The gates, run and passed.**
+
+```
+slice-2-1c:         finished name=slice-2-1c exit=0 seconds=10
+                    ruff check (src tests) ... All checks passed!
+                    ruff format --check (src tests) ... 142 files already formatted
+                    mypy --strict (src and tests) ... Success: no issues found in 142 source files
+                    pytest (named backend tests) ... 12 passed in 0.03s
+slice-2-1-layering: finished name=slice-2-1-layering exit=0 seconds=10 ... 8 passed in 0.05s
+```
+
+The second run is `tests/unit/test_layering.py` on its own, because the slice gate runs only the test
+files it is given and a new area is exactly what that test's real-tree case exists to judge: everything
+in `spendle/accounts/domain` imports the standard library and `shared/domain`, and nothing else.
+
+**What this slice found, and what was done about it.** `ACC-S15` was in no slice of section 6 — slices
+2.1 to 2.10 accounted for 51 of `002`'s 52 scenarios — and it could not be tested as it stood: its own
+rows give 9000 minor units (`10000 - 2500 - 1500 + 3000`), while its deletion half asserted 5500, which no
+single deletion of those rows produces (11500, 10500 or 6000). Slice 2.1 wrote the arithmetic up as a
+proposal under `.clinerules` section 6 rather than bending a test around it, and **the user approved the
+smallest wording on 2026-11-29**: the GIVEN and the 9000 are kept, the row that is deleted is named, and
+the figure is 6000. The amendment is applied to `specs/002-accounts-transactions.md`
+(`docs/amendments/002-accounts-transactions-S15.md`), the two alternatives it records were not taken, and
+the checklist gives the scenario to slice 2.4, where a real deletion exists to assert it. `ACC-R15`, the
+rule it serves, is asserted today by
+`test_ACC_R15_a_manual_balance_is_its_opening_balance_plus_the_rows_it_holds`, including that a row no
+longer among them leaves the balance.
+
+**After the amendment was applied.** Two more runs, because the wording lives in `specs/` and the
+deferral list in `PLAN.md`, and both are read by the gate rather than by any single test:
+
+```
+slice-2-1-cover: finished name=slice-2-1-cover exit=0 seconds=10
+                 scenario coverage: 50 scenario tests, every spec covered; 4 deferred
+                 (IDN-S12 is deferred to ACC; IDN-S42 is deferred to ACC; IDN-S44 is deferred to ACC;
+                 IDN-S45 is deferred to ACC)
+slice-2-1-tests: finished name=slice-2-1-tests exit=0 seconds=20
+                 ruff check ... All checks passed!
+                 ruff format --check ... 142 files already formatted
+                 mypy --strict ... Success: no issues found in 142 source files
+                 pytest ... 53 passed in 10.42s
+```
+
+The coverage run is `scripts/check-scenarios.sh IDN`, Phase 1's own requirement, and it is the evidence
+that the amended `specs/002-accounts-transactions.md` still parses and that nothing it mentions was
+renumbered. The second run is the whole accounts test directory beside `test_scripts.py`, the file that
+reads `PLAN.md` and counts the specs' scenarios (353 across the tree, unchanged).
+
