@@ -2,13 +2,16 @@
 # The phase gate of PLAN.md section 5. Runs every step in order and stops at the first failure.
 # Everything runs in the pinned toolchain containers; nothing is installed on the host.
 #
-# Usage: scripts/check.sh [--only SPEC_CODE ...] [--steps]
+# Usage: scripts/check.sh [--no-specs | --only SPEC_CODE ...] [--steps]
 #   With no option, the scenario-coverage step requires every spec to be covered, which is the
 #   end state of Phase 10.
 #   With `--only`, it requires coverage only for the named specs, so a phase gate passes while the
 #   later phases' own tests do not exist yet. Example, the gate of Phase 1:
 #       scripts/check.sh --only IDN
 #   A prefix no spec defines fails the gate, so a typo is never a pass.
+#   With `--no-specs`, the gate is run for a phase that implements no spec at all (Phase 0): no
+#   scenario needs a test yet, while every other check of that step still runs. `--no-specs` with
+#   `--only` is refused, because they are two different answers to one question.
 #   With `--steps`, it prints the steps it would run, in order, and stops, so the gate can be read
 #   without running it.
 #   With `-h` or `--help`, it prints this text.
@@ -17,22 +20,27 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 usage() {
-  sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 coverage=()
+no_specs=0
+only_seen=0
 list_steps=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --only)
+      only_seen=1
       shift
-      if [[ $# -eq 0 ]]; then
-        echo "check: --only needs at least one spec code" >&2
-        exit 2
-      fi
-      # Every remaining argument is a spec code.
-      coverage=("$@")
-      break
+      # Spec codes follow, until an option begins.
+      while [[ $# -gt 0 && "$1" != -* ]]; do
+        coverage+=("$1")
+        shift
+      done
+      ;;
+    --no-specs)
+      no_specs=1
+      shift
       ;;
     --steps)
       list_steps=1
@@ -49,6 +57,16 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ "$only_seen" == 1 && ${#coverage[@]} -eq 0 ]]; then
+  echo "check: --only needs at least one spec code" >&2
+  exit 2
+fi
+
+if [[ "$no_specs" == 1 && ${#coverage[@]} -gt 0 ]]; then
+  echo "check: --no-specs and --only are two different answers; use one" >&2
+  exit 2
+fi
 
 tool() { "$ROOT/scripts/tool.sh" "$@"; }
 
@@ -85,7 +103,13 @@ run_step() {
     "tsc --noEmit") tool frontend pnpm tsc --noEmit ;;
     "vitest") tool frontend pnpm vitest run ;;
     "docker compose config") dc config -q ;;
-    "scenario coverage") "$ROOT/scripts/check-scenarios.sh" ${coverage[@]+"${coverage[@]}"} ;;
+    "scenario coverage")
+      if [[ "$no_specs" == 1 ]]; then
+        "$ROOT/scripts/check-scenarios.sh" --no-specs
+      else
+        "$ROOT/scripts/check-scenarios.sh" ${coverage[@]+"${coverage[@]}"}
+      fi
+      ;;
     *)
       echo "check: no such step '$1'" >&2
       exit 2

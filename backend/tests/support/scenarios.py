@@ -4,7 +4,7 @@ It fails for what could make a scenario look covered when it is not:
 
 - a scenario defined in a spec with no test named after it;
 - a test naming a scenario that no spec defines;
-- a skipped or xfailed test, which is not a passing one;
+- a test marked not to run: skipped, xfailed or focused, which is not a passing one;
 - a gap in a spec's numbering, which usually means a scenario was renumbered or lost;
 - a scenario id mentioned in prose but never defined.
 
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import itertools
 import re
-import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +29,12 @@ DEFINITION_RE = re.compile(r"^- \*\*([A-Z]{3})-S(\d{2})\*\*", re.MULTILINE)
 MENTION_RE = re.compile(r"\b([A-Z]{3})-S\d{2}\b")
 TEST_NAME_RE = re.compile(r"\btest_([A-Z]{3})_S(\d{2})")
 FRONTEND_TEST_RE = re.compile(r"\b(?:it|test)\(\s*[\"'`]([A-Z]{3})-S(\d{2})")
+
+# A test marked not to run is not a passing test (`.clinerules` section 4). The markers are read
+# from the source, because a collection run reports the tests it found and does not evaluate the
+# markers that would stop them.
+NOT_RUN_RE = re.compile(r"pytest\.mark\.(?:skip|skipif|xfail)|pytest\.(?:skip|xfail)\(")
+FRONTEND_NOT_RUN_RE = re.compile(r"\b(?:it|test|describe)\.(?:skip|todo|only)\(")
 
 
 @dataclass(frozen=True)
@@ -106,25 +111,25 @@ def _relative(path: Path) -> str:
         return str(path)
 
 
-def skipped_tests(tests_dir: Path = TESTS_DIR) -> list[str]:
-    """Tests pytest would not run because they are skipped or expected to fail."""
-    result = subprocess.run(
-        [
-            "python",
-            "-m",
-            "pytest",
-            "--collect-only",
-            "-q",
-            "-p",
-            "no:cacheprovider",
-            str(tests_dir),
-        ],
-        cwd=REPO_ROOT / "backend",
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return [line for line in result.stdout.splitlines() if "SKIPPED" in line or "XFAIL" in line]
+def not_running_tests(
+    tests_dir: Path = TESTS_DIR, frontend_dir: Path = FRONTEND_TESTS_DIR
+) -> list[str]:
+    """Every test marked not to run, with its file and the marker that stops it.
+
+    The markers are read from the source rather than from a collection run: `pytest --collect-only`
+    reports the tests it found and never evaluates the markers that would stop them, so a skipped
+    test passes a check built on its output. That was tried here first, in this very module, and a
+    fixture with a skipped test went through unnoticed.
+    """
+    found: list[str] = []
+    for regex, path_pattern, root in (
+        (NOT_RUN_RE, "test_*.py", tests_dir),
+        (FRONTEND_NOT_RUN_RE, "*.test.ts*", frontend_dir),
+    ):
+        for path in sorted(root.rglob(path_pattern)):
+            for marker in regex.findall(path.read_text(encoding="utf-8")):
+                found.append(f"{_relative(path)}: {marker} is a test that does not run")
+    return found
 
 
 def main(
@@ -133,19 +138,34 @@ def main(
     specs_dir: Path = SPECS_DIR,
     tests_dir: Path = TESTS_DIR,
     frontend_dir: Path = FRONTEND_TESTS_DIR,
-    collect: bool = True,
+    skips: bool = True,
 ) -> int:
     """Run the check.
 
-    The directories and the pytest collection are parameters so a test can point the checker at
-    fixture specs; ``scripts/check-scenarios.sh`` calls it with the real ones.
+    The directories and the skip scan are parameters, so a test can point the checker at fixture
+    specs; ``scripts/check-scenarios.sh`` calls it with the real ones.
+
+    ``argv`` holds spec codes, each of which must be covered, and the flag ``--no-specs`` for a
+    phase that implements no spec at all: then no scenario needs a test yet, while every other check
+    still runs. The flag and a code list together are refused, because they answer the same question
+    twice.
     """
+    no_specs = "--no-specs" in argv
+    codes = [argument for argument in argv if not argument.startswith("--")]
+    if no_specs and codes:
+        print(
+            "scenario coverage: --no-specs and spec codes are two different answers; use one",
+            file=sys.stderr,
+        )
+        return 2
+
     specs = read_specs(specs_dir)
     names = named_scenarios(tests_dir, frontend_dir)
     problems: list[str] = []
 
-    wanted = [spec for spec in specs if not argv or spec.code in argv]
-    for spec in wanted:
+    # A gap in a spec's numbering is about the spec file itself, so it is checked for every spec
+    # whether or not the phase implements it.
+    for spec in specs:
         numbers = sorted(scenario.number for scenario in spec.scenarios.values())
         for previous, current in itertools.pairwise(numbers):
             if current != previous + 1:
@@ -153,6 +173,9 @@ def main(
                     f"{spec.filename}: scenario numbering jumps "
                     f"from S{previous:02d} to S{current:02d}"
                 )
+
+    wanted = [] if no_specs else [spec for spec in specs if not codes or spec.code in codes]
+    for spec in wanted:
         for scenario in sorted(spec.scenarios.values(), key=lambda item: item.number):
             if scenario.identifier not in names:
                 problems.append(
@@ -172,19 +195,22 @@ def main(
                     f"{spec.filename}: the test for {identifier} has no scenario definition"
                 )
 
-    for prefix in argv:
+    for prefix in codes:
         if not any(spec.code == prefix for spec in specs):
             problems.append(f"prefix '{prefix}' matches no spec")
 
-    if collect:
-        problems.extend(skipped_tests(tests_dir))
+    if skips:
+        problems.extend(not_running_tests(tests_dir, frontend_dir))
 
     if problems:
         for problem in problems:
             print(f"scenario coverage: {problem}", file=sys.stderr)
         return 1
     covered = len(names)
-    print(f"scenario coverage: {covered} scenario tests, every spec covered")
+    if no_specs:
+        print(f"scenario coverage: no spec required; {covered} scenario tests, no skipped test")
+    else:
+        print(f"scenario coverage: {covered} scenario tests, every spec covered")
     return 0
 
 

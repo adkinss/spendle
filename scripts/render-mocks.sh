@@ -17,7 +17,10 @@ set -euo pipefail
 # shellcheck source=scripts/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-FIREFOX_IMAGE="ghcr.io/browserless/firefox:latest"
+# The renderer is pinned by digest, not by tag: `latest` moves, and a moved release would change what
+# a mock shows without a line of ours changing. The digest is browserless 2.64.4, the Playwright build
+# whose Firefox (build 1572) rendered the Phase 0 mocks; the tag it was pulled under was `latest`.
+FIREFOX_IMAGE="ghcr.io/browserless/firefox@sha256:6ce63246fd22074e9f946e983d943f7301356f45ed69ffe3c6a0701718c8c7f5"
 
 # Render one page to one PNG: through the seam when MOCK_RENDERER is set, otherwise in the container.
 render_page() {
@@ -104,11 +107,14 @@ if [[ ${#folders[@]} -eq 0 ]]; then
   exit 1
 fi
 
-for folder in "${folders[@]}"; do
-  if [[ ! -d "$folder" ]]; then
-    echo "not a folder: $folder" >&2
+for given in "${folders[@]}"; do
+  if [[ ! -d "$given" ]]; then
+    echo "not a folder: $given" >&2
     exit 2
   fi
+  # The seam's contract is `--input ABS --output ABS`, and the container branch compares the paths
+  # against the repository root, so a folder named relative to the working directory is resolved here.
+  folder="$(cd "$given" && pwd)"
   shopt -s nullglob
   pages=("$folder"/*.html)
   shopt -u nullglob

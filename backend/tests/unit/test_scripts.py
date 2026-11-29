@@ -11,6 +11,7 @@ place (see the progress note for slice 0.2).
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -41,17 +42,25 @@ GATE_STEPS = [
 
 
 def run(
-    *args: str, timeout: int = 60, env: dict[str, str] | None = None
+    *args: str, timeout: int = 60, env: dict[str, str] | None = None, cwd: Path | None = None
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [str(SCRIPTS / args[0]), *args[1:]],
-        cwd=REPO_ROOT,
+        cwd=cwd or REPO_ROOT,
         capture_output=True,
         text=True,
         timeout=timeout,
         check=False,
         env={**os.environ, **(env or {})},
     )
+
+
+# A test marked not to run, written by joining the parts so that this file does not itself contain
+# the text the skip check looks for: the check scans the real tree, and a marker in this file would
+# be a marker in the real tree.
+SKIPPED_PYTHON = "@pytest.mark." + "skip\ndef test_something() -> None:\n    assert True\n"
+FOCUSED_FRONTEND = "it." + 'only("only this one", () => {});\n'
+SKIPPED_FRONTEND = "describe." + 'skip("later", () => {});\n'
 
 
 # --- the watcher and the waiter (PLAN.md section 5) -----------------------------------------------
@@ -163,6 +172,12 @@ def test_check_sh_needs_a_spec_code_after_only() -> None:
     assert run("check.sh", "--only").returncode == 2
 
 
+def test_check_sh_rejects_no_specs_together_with_only() -> None:
+    """A phase that implements no spec and a list of specs are two answers to one question."""
+    assert run("check.sh", "--no-specs", "--only", "IDN").returncode == 2
+    assert run("check.sh", "--only", "IDN", "--no-specs").returncode == 2
+
+
 def test_check_sh_rejects_an_unknown_option() -> None:
     """An option the gate does not know is refused with its usage, not ignored."""
     result = run("check.sh", "--nope")
@@ -228,6 +243,32 @@ def test_render_mocks_fails_when_the_renderer_fails(tmp_path: Path) -> None:
     assert result.returncode != 0
 
 
+def test_render_mocks_accepts_a_relative_folder(tmp_path: Path) -> None:
+    """A folder named relative to the working directory is rendered, not refused as outside it.
+
+    The renderer seam's contract is `--input ABS --output ABS`, and `render_fixture.py` holds to it,
+    so a folder the script hands over unnormalised is refused by the renderer instead.
+    """
+    folder = tmp_path / "phase-00-foundation"
+    folder.mkdir()
+    (folder / "sign-in.html").write_text("<!doctype html><title>Sign in</title>")
+    relative = os.path.relpath(folder, REPO_ROOT)
+    result = run("render-mocks.sh", relative, env={"MOCK_RENDERER": str(FIXTURE_RENDERER)})
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert png_size(folder / "sign-in.png") == (1440, 900)
+    assert png_size(folder / "sign-in.frame.png") == (1440, 900)
+    assert png_size(folder / "sign-in.phone.png") == (390, 844)
+
+
+def test_render_mocks_pins_its_renderer_by_digest() -> None:
+    """The renderer image is named by digest, so a moved release cannot change what a mock shows."""
+    text = (SCRIPTS / "render-mocks.sh").read_text()
+    named = re.search(r'^FIREFOX_IMAGE="([^"]+)"', text, re.MULTILINE)
+    assert named is not None, "render-mocks.sh names no renderer image"
+    image = named.group(1)
+    assert re.fullmatch(r"ghcr\.io/browserless/firefox@sha256:[0-9a-f]{64}", image), image
+
+
 # --- the scenario checker (PLAN.md section 4) ---
 
 
@@ -261,8 +302,8 @@ def _write_fixture(root: Path, *, spec: str, tested: tuple[int, ...]) -> tuple[P
     return specs, tests, frontend
 
 
-def _check(specs: Path, tests: Path, frontend: Path, *codes: str) -> int:
-    return main(list(codes), specs_dir=specs, tests_dir=tests, frontend_dir=frontend, collect=False)
+def _check(specs: Path, tests: Path, frontend: Path, *codes: str, skips: bool = False) -> int:
+    return main(list(codes), specs_dir=specs, tests_dir=tests, frontend_dir=frontend, skips=skips)
 
 
 def test_check_scenarios_names_a_scenario_with_no_test(
@@ -338,7 +379,70 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
 
 def test_check_scenarios_rejects_a_prefix_no_spec_defines() -> None:
     """A typo in a prefix fails the real check, so a misspelled spec is never a pass."""
-    assert main(["NOPE"], collect=False) == 1
+    assert main(["NOPE"], skips=False) == 1
+
+
+# --- a phase that implements no spec (`check.sh --no-specs`) ---
+
+
+def test_check_scenarios_no_specs_needs_no_coverage(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Phase 0 implements no spec, so a spec with no test yet is not a failure."""
+    specs, tests, frontend = _write_fixture(tmp_path, spec=FIXTURE_SPEC, tested=())
+    assert _check(specs, tests, frontend, "--no-specs") == 0
+    assert "no spec required" in capsys.readouterr().out
+
+
+def test_check_scenarios_no_specs_still_names_a_test_with_no_scenario(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The flag drops the coverage requirement, not the checks that catch a test naming nothing."""
+    specs, tests, frontend = _write_fixture(tmp_path, spec=FIXTURE_SPEC, tested=(1, 2, 9))
+    assert _check(specs, tests, frontend, "--no-specs") == 1
+    assert "FIX-S09 named by a test does not exist in any spec" in capsys.readouterr().err
+
+
+def test_check_scenarios_no_specs_still_names_a_numbering_gap(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A lost scenario is a lost scenario whether or not the phase implements the spec."""
+    spec = FIXTURE_SPEC.replace("FIX-S02", "FIX-S03")
+    specs, tests, frontend = _write_fixture(tmp_path, spec=spec, tested=(1, 3))
+    assert _check(specs, tests, frontend, "--no-specs") == 1
+    assert "numbering jumps" in capsys.readouterr().err
+
+
+def test_check_scenarios_no_specs_still_reports_a_skipped_test(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A test marked not to run is a hole in the suite, flag or no flag."""
+    specs, tests, frontend = _write_fixture(tmp_path, spec=FIXTURE_SPEC, tested=(1, 2))
+    (tests / "test_a_skipped_case.py").write_text(SKIPPED_PYTHON)
+    assert _check(specs, tests, frontend, "--no-specs", skips=True) == 1
+    assert "test_a_skipped_case.py" in capsys.readouterr().err
+
+
+def test_check_scenarios_reports_a_focused_frontend_test(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A frontend test focused with `only`, or skipped, is reported with its file."""
+    specs, tests, frontend = _write_fixture(tmp_path, spec=FIXTURE_SPEC, tested=())
+    (frontend / "Dashboard.only.test.tsx").write_text(FOCUSED_FRONTEND)
+    (frontend / "Bills.test.tsx").write_text(SKIPPED_FRONTEND)
+    assert _check(specs, tests, frontend, "--no-specs", skips=True) == 1
+    reported = capsys.readouterr().err
+    assert "Dashboard.only.test.tsx" in reported
+    assert "Bills.test.tsx" in reported
+
+
+def test_check_scenarios_finds_no_skipped_test_in_this_tree(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The real suite holds to the rule: nothing is skipped, focused or expected to fail."""
+    assert main(["--no-specs"]) == 0
+    output = capsys.readouterr().out
+    assert "no skipped test" in output
 
 
 # --- the scripts themselves (PLAN.md section 3) ---

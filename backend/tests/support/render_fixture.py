@@ -7,7 +7,8 @@ one thing behind the script's renderer seam. This program stands where the brows
 the same arguments and writes a genuine PNG of the requested size, so the test can prove the script
 discovers every page, renders each capture at the right size, and names the files as the plan says.
 
-It is not a stand-in for our own code: it encodes no rules of Spendle's.
+It is not a stand-in for our own code: it encodes no rules of Spendle's. It does hold to the seam's
+contract, though: `--input` and `--output` are absolute paths, as the script's own header says.
 """
 
 from __future__ import annotations
@@ -60,10 +61,20 @@ def main(argv: list[str]) -> int:
     options = parser.parse_args(argv)
 
     source = Path(options.input)
+    output = Path(options.output)
+    # The seam's contract is `--input ABS --output ABS`; a relative path is refused rather than
+    # resolved against a working directory the script did not choose.
+    for option, value, path in (
+        ("--input", options.input, source),
+        ("--output", options.output, output),
+    ):
+        if not path.is_absolute():
+            print(f"render-fixture: {option} must be absolute: {value}", file=sys.stderr)
+            return 2
     if not source.is_file():
         print(f"render-fixture: no such page: {source}", file=sys.stderr)
         return 2
-    Path(options.output).write_bytes(png_bytes(options.width, options.height))
+    output.write_bytes(png_bytes(options.width, options.height))
     return 0
 
 

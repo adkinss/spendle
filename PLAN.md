@@ -207,8 +207,11 @@ day it is written.
 **`scripts/check.sh` — the phase gate.** Runs in order and stops at the first failure, then prints
 `GATE PASSED`. Scenario coverage is checked for the specs the phase implements, because the later
 phases' own tests do not exist yet: the gate takes `--only` and a list of spec codes, as in
-`scripts/check.sh --only IDN` for Phase 1. With no option it requires every spec to be covered, which
-is the end state of Phase 10. A code that no spec defines fails the gate.
+`scripts/check.sh --only IDN` for Phase 1. A phase that implements no spec at all, which is Phase 0,
+takes `--no-specs`: then no scenario needs a test yet, while every other check of that step still
+runs. `--no-specs` and `--only` together are refused, because they are two answers to one question.
+With no option at all it requires every spec to be covered, which is the end state of Phase 10. A code
+that no spec defines fails the gate.
 
 ```
 scripts/tool.sh backend  uv run ruff check .
@@ -220,13 +223,14 @@ scripts/test-ops.sh
 scripts/tool.sh frontend pnpm tsc --noEmit
 scripts/tool.sh frontend pnpm vitest run
 docker compose config -q
-scripts/check-scenarios.sh <the phase's spec codes>
+scripts/check-scenarios.sh <the phase's spec codes, or --no-specs for phase 0>
 ```
 
 The phase's spec codes, for the gate of its last slice:
 
 | Phase | `--only` |
 |---|---|
+| 0 | `--no-specs` (the phase implements no spec) |
 | 1 | `IDN` |
 | 2 | `ACC` |
 | 3 | `SYN` |
@@ -269,7 +273,7 @@ job's code. A run is reported from the status file, never from a guess.
 Legend: `[ ]` not started, `[x]` done and its gate passed. Each phase ends with the gate named in its
 last slice, a handoff, and a stop.
 
-### Phase 0 — Foundation `[ ]`
+### Phase 0 — Foundation `[x]`
 Spec: none; this phase builds what every later phase stands on.
 Mocks: `docs/mocks/phase-00-foundation/` — the design tokens, the logo redrawn as SVG, and the app
 shell. **Stop for approval before any frontend code.**
@@ -294,7 +298,7 @@ shell. **Stop for approval before any frontend code.**
 - [x] **0.5 The frontend shell.** Tokens from `docs/research/discovery.md`, the light and dark themes,
   the app shell and route skeleton, the SVG logo, and the typed API client. Gate: the slice gate plus
   `tsc --noEmit`.
-- [ ] **0.6 The mock toolchain proven.** Render the Phase 0 mocks to PNG at 1440x900 and at a narrow
+- [x] **0.6 The mock toolchain proven.** Render the Phase 0 mocks to PNG at 1440x900 and at a narrow
   width, with and without the browser frame, and write their `README.md`. Gate: the slice gate.
   **Then the full gate, a handoff and a stop.**
 
@@ -862,5 +866,85 @@ failed on a wrong block heading (`:root` where the application says `@theme stat
 fetches anything yet, and the API publishes no host port, so nothing exercises it until phase 1. The
 frontend image has not been built (`docker/frontend.Dockerfile`), which belongs with phase 9's
 operations tests; `pnpm build` runs in the container and passes.
+
+### Phase 0, slice 0.6 — the mock toolchain, proven, and the full gate
+
+**What 0.6 turned out to be.** The renders and the mocks' `README.md` were already in place from the
+0.5 mock half, so this slice became the two things that were found while rendering and the one thing
+the phase gate itself was missing: a phase that implements no spec could not pass it.
+
+**The gate hole, and what was done about it.** The scenario-coverage step could be pointed at a list
+of specs (`--only`) or at every spec, and Phase 0 is neither. The step now takes `--no-specs`, which
+drops the coverage requirement and keeps every other check it makes: a test naming a scenario no spec
+defines, a scenario mentioned but never defined, a gap in a spec's numbering, and a test that does not
+run. `--no-specs` with `--only` is refused (exit 2), because they answer the same question twice, and
+the same pair is refused inside `check-scenarios.sh` (exit 2). `PLAN.md` section 5 documents the flag,
+including its own row in the phase table.
+
+**The skip check was not checking anything.** `skipped_tests()` read `pytest --collect-only -q` for
+`SKIPPED` and `XFAIL` lines. That run lists the tests it found and never evaluates the markers that
+stop them, so it reported nothing however many tests were skipped — a check that could not fail, and
+no test covered it because every checker test skipped the collection. Written as a test first, and
+recorded as it failed:
+
+```
+slice-0-6-red7: 3 failed, 32 passed. One of the three:
+    >  assert _check(specs, tests, frontend, "--no-specs", skips=True) == 1
+    E  assert 0 == 1
+    Captured stdout call: scenario coverage: no spec required; 2 scenario tests, no skipped test
+```
+
+The fixture tree held `@pytest.mark.skip` and the check called it clean. It is now
+`not_running_tests()`, which reads the markers from the source: `pytest` marks in the backend, and
+`it`/`test`/`describe` with `skip`/`todo`/`only` in the frontend. The three tests that came with it
+(a skipped backend test, a focused and a skipped frontend test, and the real tree passing) go red on
+the old code and green on the new, which is why the old function was deleted rather than left beside
+the working one.
+
+**The renderer, pinned.** `FIREFOX_IMAGE` was `:latest`; a moved release would have changed what an
+approved mock shows with no line of ours changing. It is now the digest
+`ghcr.io/browserless/firefox@sha256:6ce63246…c8c7f5` (browserless 2.64.4, Firefox build 1572), which
+is the image the approved PNGs were rendered with. A test holds the reference to a digest, so a tag
+cannot creep back in. Re-rendering the Phase 0 folder with it changed **no PNG**: `md5sum -c` over all
+eighteen before and after reports every one `OK`.
+
+**A relative folder is now accepted.** `render-mocks.sh` compared its argument against the repository
+root, so `docs/mocks/phase-00-foundation` exited 2 as "outside the repository" while
+`$ROOT/docs/mocks/phase-00-foundation` worked; its own header promises the renderer `--input ABS
+--output ABS`. Folders are resolved to absolute paths first, and `render_fixture.py` now refuses a
+relative `--input` or `--output` so the contract the script documents is the contract its double
+holds to. The RED, recorded by reverting the fix for one run:
+
+```
+slice-0-6-red9: 1 failed, 34 passed
+    E  render-fixture: --input must be absolute: ../tmp/pytest-of-unknown/pytest-0/.../sign-in.html
+    E  assert 2 == 0
+```
+
+**The gate, run and passed.** `slice-0-6-green` (the slice gate over the two changed test files) and
+then the whole phase gate, `scripts/check.sh --no-specs`, through the watcher:
+
+```
+/tmp/gate-phase0.status:  finished name=gate-phase0 exit=0 seconds=20
+log:  ruff check ... All checks passed!     ruff format --check ... 44 files already formatted
+      mypy --strict ... Success: no issues found in 44 source files     pytest ... 152 passed in 6.71s
+      ops tests ... no docker_stack tests yet: backend/tests/docker_stack arrives with slice 9.5
+      tsc --noEmit (clean)     vitest ... Test Files 4 passed (4), Tests 30 passed (30)
+      docker compose config -q (clean)
+      scenario coverage: no spec required; 0 scenario tests, no skipped test
+GATE PASSED
+slice-0-6-green: exit=0, 41 passed (test_scripts.py and test_tokens.py)
+```
+
+**Decided here, and why.**
+- **A flag rather than an empty list.** `--only` with no codes stays a usage error (a test already
+  held that), so the new mode is a separate flag with its own meaning, and the two together are
+  refused rather than one silently winning.
+- **Numbering gaps are now checked for every spec, always.** They are a property of the spec files,
+  which are complete, not of the phase being gated, so cross-checking only the wanted specs was
+  leaving the rest unwatched.
+- **The renderer double got stricter, not looser.** It now enforces the absolute-path contract instead
+  of accepting whatever it is handed. It refuses more than it did, and nothing it used to accept was a
+  case the real renderer would have survived.
 
 

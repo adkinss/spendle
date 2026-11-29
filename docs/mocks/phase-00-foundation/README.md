@@ -63,8 +63,16 @@ because no figure may be shown that is not derived from stored data (`SPD-R21`).
 
 ## What the renderer needed
 
-`scripts/render-mocks.sh` renders through the Playwright build of Firefox. That image puts no
-`firefox` on the `PATH`, keeps its browser under a build-numbered directory, runs as its own
-unprivileged user, and gives that user no home directory; the script now resolves the binary at run
-time, runs as the invoking user so the PNGs belong to them, and makes the profile directory. The
-`MOCK_RENDERER` seam is untouched, so the script's own tests still drive it without a browser.
+```
+scripts/render-mocks.sh docs/mocks/phase-00-foundation    # a folder, relative or absolute
+```
+
+`scripts/render-mocks.sh` renders through the Playwright build of Firefox, pinned **by digest**, not
+by tag (`ghcr.io/browserless/firefox@sha256:6ce63246…c8c7f5`, browserless 2.64.4, Firefox build
+1572). A tag moves; a digest cannot, so a later release cannot change what an approved mock shows
+without the change appearing in the script. That image puts no `firefox` on the `PATH`, keeps its
+browser under a build-numbered directory, runs as its own unprivileged user, and gives that user no
+home directory; the script resolves the binary at run time, runs as the invoking user so the PNGs
+belong to them, and makes the profile directory. A folder argument is resolved to an absolute path
+before rendering, because the seam's contract is `--input ABS --output ABS`. The `MOCK_RENDERER` seam
+is untouched, so the script's own tests still drive it without a browser.
