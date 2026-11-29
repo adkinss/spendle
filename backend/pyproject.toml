@@ -50,6 +50,13 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "S"]
 # is a secret and neither binds a socket.
 "tests/**" = ["S101", "S104", "S105", "S603", "S607", "S108"]
 
+"src/spendle/identity/domain/credentials.py" = [
+  # S105 reads `PASSWORD_...` in a constant's name as a credential. The two it flags are sentences a
+  # member reads on a form — "A password cannot be your login name or display name." — and no
+  # password or other secret is written down anywhere in this file (OPS-R37).
+  "S105",
+]
+
 [tool.ruff.lint.isort]
 known-first-party = ["spendle", "tests"]
 

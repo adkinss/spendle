@@ -325,12 +325,13 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
   that leaves 21 PNGs. **Approved by the user on 2026-11-29, all nine decisions with it. Re-opened and
   re-approved the same day**, after four of the seven phone captures turned out to be clipped and the
   note below had claimed they were not; the correction is the last part of this slice's progress note.
-- [ ] **1.1 Identity domain.** Login name and password rules, roles, the last-Owner rule, invite and
+- [x] **1.1 Identity domain.** Login name and password rules, roles, the last-Owner rule, invite and
   reset states and expiries, session lifetimes. Its tests are named after the requirements they hold
   (`test_IDN_R14_…`), not after scenarios: every scenario in this area ends in "nothing is created" or
   "no record changes", which only a test with the database and the HTTP layer can prove. Those
   scenario-named tests are written where the whole scenario can run: setup's refusals in 1.3, and the
-  role and member-list scenarios in 1.5.
+  role and member-list scenarios in 1.5. It also carries the `ast` layering test of section 3, which
+  had no owner until now.
 - [ ] **1.2 Migration and the household.** `households`, `members`, `sessions`, `invites`,
   `resets`, `audit_events`, with the constraints that make `IDN-R07` and `IDN-R14` impossible to
   break. `IDN-S03`, `S08`, `S14`.
@@ -747,7 +748,11 @@ statement that an internet-reachable deployment needs HTTPS, and that a downgrad
 which belongs with `docs/operations.md` in the operations phase, not here.
 
 **Unassigned in the plan, noted.** Section 3 says a test walks the import graph with `ast` to enforce
-the layering rule; no slice owns it yet. It belongs with the first real area, Phase 1.
+the layering rule; no slice owned it until slice 1.1 took it. It is
+`backend/tests/support/layering.py` with `backend/tests/unit/test_layering.py`, it enforces the four
+arrows section 3 names (and nothing more: `api` importing `adapters` in the composition root is not
+one of them), and its eight tests are seven fixture trees that must each be reported plus the real
+tree, which must not be.
 
 ### Phase 0, slice 0.5, first half — the Phase 0 mocks, built and rendered, awaiting approval
 
@@ -1112,6 +1117,92 @@ exactly once, and the only four unassigned are the four deferred ones. The corre
   be checked; 1.5 takes `S09`–`S11` and `S13` for the same reason, and `S46` moved to 1.9, where it is
   drawn; 1.8 keeps `S43` and `S47`–`S49` and gives up its duplicate `S19` and its phase 2 `S42`.
 
-**Next:** the 1.1 tests themselves.
+### Phase 1, slice 1.1 — the identity domain, tested by requirement
+
+**What was made.** `backend/src/spendle/identity/domain/`: `credentials.py` (`IDN-R14`–`R16`),
+`members.py` (`R06`–`R10`, `R22`, `R26`, `R50`), `links.py` (`R19`–`R21`, `R25`, `R27`, `R28`,
+`R30`), `sessions.py` (`R38`, `R40`), `tokens.py` (`R20`, `R27`, `R38`) and `errors.py`. Plus the
+layering checker that section 3 promised and no slice owned: `tests/support/layering.py` and
+`tests/unit/test_layering.py`. The six test files hold 60 tests, named after their requirements.
+
+**Why requirement-named tests and no scenario tests here.** Every scenario in this area ends in
+"nothing is created" or "no record changes", and only a test with the database and the HTTP layer can
+prove that. This slice holds the rules; the scenario-named tests are written where the whole scenario
+can run, which is what the phase 1 checklist already assigns.
+
+**The decisions, and why.**
+- **Login names are ASCII.** `IDN-R14` says "letters" and does not say which; the user chose ASCII
+  letters, so uniqueness without regard to case is a plain `lower()` and a name that only looks like
+  another (a Cyrillic "a" in `sam`) cannot be created. The spec is unchanged; a test holds the
+  look-alike refusal.
+- **An email address is refused by its own rule first.** `sam@example.com` fails the character rule
+  too, but `IDN-R15` names it, so the refusal names it: the email sentence, not the character one.
+- **Passwords are kept composed (NFC) and measured in characters.** The same password typed on two
+  keyboards is one password, and 128 characters are 128 characters however many bytes they take.
+- **Token hashes are keyed with `SESSION_SECRET`**, passed in as bytes, so the domain holds no
+  settings and a stolen row is not a token. `.env.example` describes that setting as signing the
+  session cookie; that wording is corrected in 1.4, when the cookie arrives.
+- **Links and sessions are half-open.** A link or session is live while `now < expires_at`, so the
+  edge is the same sentence wherever it is tested, and a test holds each side of it.
+- **The role refusal comes first** (`IDN-R50`), then the self rule (`IDN-R10`), then the last-Owner
+  rule (`IDN-R07`). A test pins that order for a Member changing their own role.
+- **`LinkRefused` takes no argument at all**, so `IDN-R24` is true by construction: expired, revoked,
+  used, over-full and unknown all produce one sentence, and a test constructs it with a reason to
+  prove it cannot carry one. The repository raises the same class for an unknown token in 1.2.
+- **The last-Owner rule is unreachable through the rules above** — an actor must be an active Owner
+  who is not the target, so a change cannot empty the household. It is still checked, and a property
+  test walks every actor, target and role to prove no allowed change breaks `IDN-R07`.
+- **`S105` is suppressed for one file, with its reason beside it** in `backend/pyproject.toml`: the
+  rule reads `PASSWORD_…` in a constant's name as a credential, and the two constants it flags are
+  sentences a member reads on a form.
+
+**RED.** The first two runs failed on my own test files, not on the missing code — a list split by an
+edit, and seven lint faults (two undefined names from a function body written twice, four long lines,
+one unused import). Those were fixed, and the run that counts is the one below.
+
+```
+red-1-1d        (slice gate) exit=1 — ruff "All checks passed!", "52 files already formatted",
+                              mypy: 10 errors, every one of them "Skipping analyzing
+                              spendle.identity.domain....: module is installed, but missing library
+                              stubs or py.typed marker", plus one unused type: ignore that becomes
+                              needed once the class exists
+red-1-1-pytest  (the tests)  exit=2 — 5 collection errors, each
+                              ModuleNotFoundError: No module named 'spendle.identity'
+                              (test_layering.py, the sixth file, collected and passed)
+```
+
+**GREEN.**
+
+```
+green-1-1   (slice gate) exit=1 — ruff: S105 (the false positive above) and one long docstring
+green-1-1b  (slice gate) exit=1 — ruff, format and mypy clean; pytest 1 failed, 67 passed
+green-1-1c  (slice gate) exit=0 — ruff "All checks passed!", "60 files already formatted",
+                                 mypy "Success: no issues found in 60 source files",
+                                 "68 passed in 0.07s"
+```
+
+**One test was wrong, and it was mine.** `test_IDN_R40_a_session_ends_thirty_days_after_it_was_created`
+first made its "used every day" session with a single `touch` on day 29 — 29 idle days, refused by the
+14-day idle limit long before the total lifetime mattered. The code was right; the expectation was
+wrong. It now uses the session every ten days, and its docstring says what changed and why. No other
+assertion was weakened, skipped or renumbered, and no test was deleted.
+
+**Known, and stated with the code.**
+- `IDN-R17` (Argon2id) is not here: `argon2-cffi` is a third-party library, so hashing and
+  verification belong behind an application port in 1.2/1.3. The `password_hash` field is a string
+  this slice never writes.
+- `IDN-R35` (lockout) and `IDN-R31` (the reset-ask limit) are not rules here either; 1.4 and 1.7 own
+  them, as the checklist already said.
+- The refusal "A password cannot be your login name or display name." and "This session has ended.
+  Sign in again." have no approved mock copy yet. Both are shown to the user with the 1.9 UI review.
+- The layering checker enforces the four arrows section 3 states. It does not forbid `api` importing
+  `adapters`, which `operations/api/app.py` already does: section 3 does not name that arrow.
+- `IDN-S43`'s wording still reads contradictorily ("the only active Owner is `sam`", then "another
+  Owner attempts to deactivate `sam`"). The rule covers it either way; the scenario is raised as a
+  possible spec amendment when 1.8 writes its test.
+
+**Next:** slice 1.2, the migration and the tables, with the constraints that make `IDN-R07` and
+`IDN-R14` impossible to break.
+
 
 

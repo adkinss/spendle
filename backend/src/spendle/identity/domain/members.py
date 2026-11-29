@@ -1,0 +1,117 @@
+"""Members, roles and the limits on both: `IDN-R06` to `IDN-R10`, `IDN-R22`, `IDN-R26`, `IDN-R50`.
+
+Every rule that changes membership takes the acting member and the household as it stands, so
+`IDN-R07` is checked against the household the change would leave behind rather than against a
+guess. A refusal by role comes first, before the self rule and before anything is read (`IDN-R50`).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+from datetime import datetime
+from enum import StrEnum
+
+from spendle.identity.domain.errors import (
+    InvitationLimit,
+    InvitationRole,
+    LastOwner,
+    MemberLimit,
+    SelfChange,
+)
+from spendle.shared.domain.errors import Forbidden
+from spendle.shared.domain.viewer import Role
+
+MAX_MEMBERS = 25
+MAX_PENDING_INVITATIONS = 50
+
+
+class Status(StrEnum):
+    """`IDN-R06`: a member is either active or deactivated."""
+
+    ACTIVE = "ACTIVE"
+    DEACTIVATED = "DEACTIVATED"
+
+
+@dataclass(frozen=True)
+class Member:
+    """A member of the household, with exactly the facts `IDN-R06` names."""
+
+    id: str
+    household_id: str
+    login_name: str
+    display_name: str
+    password_hash: str
+    role: Role
+    status: Status
+    created_at: datetime
+
+    @property
+    def is_active(self) -> bool:
+        """Whether the member may sign in (`IDN-R42`, `IDN-R44`)."""
+        return self.status is Status.ACTIVE
+
+
+def require_an_active_owner(members: Sequence[Member]) -> None:
+    """`IDN-R07`: a household holds at least one active Owner, at all times."""
+    if not any(held.is_active and held.role is Role.OWNER for held in members):
+        raise LastOwner("a household needs an active Owner")
+
+
+def require_an_owner_who_may_act(actor: Member) -> None:
+    """`IDN-R09`, `IDN-R11`, `IDN-R50`: only an active Owner changes membership or roles."""
+    if not (actor.is_active and actor.role is Role.OWNER):
+        raise Forbidden(f"a {actor.role.value} may not change membership or roles", actor.role)
+
+
+def check_role_change(
+    actor: Member,
+    target: Member,
+    new_role: Role,
+    household: Sequence[Member],
+) -> Member:
+    """`IDN-R09`, `IDN-R10`: an active Owner changes another member's role, keeping an Owner."""
+    require_an_owner_who_may_act(actor)
+    if actor.id == target.id:
+        raise SelfChange("Your own role is changed by another Owner.")
+    changed = replace(target, role=new_role)
+    require_an_active_owner([*_others(household, target), changed])
+    return changed
+
+
+def check_deactivation(actor: Member, target: Member, household: Sequence[Member]) -> Member:
+    """`IDN-R10`, `IDN-R44`, `IDN-R45`: an active Owner deactivates another member."""
+    require_an_owner_who_may_act(actor)
+    if actor.id == target.id:
+        raise SelfChange("You cannot deactivate yourself.")
+    deactivated = replace(target, status=Status.DEACTIVATED)
+    require_an_active_owner([*_others(household, target), deactivated])
+    return deactivated
+
+
+def check_member_capacity(member_count: int) -> None:
+    """`IDN-R08`: a household holds at most 25 members."""
+    if member_count >= MAX_MEMBERS:
+        raise MemberLimit(f"a household holds at most {MAX_MEMBERS} members")
+
+
+def check_invitation_capacity(pending_invitations: int, *, member_count: int) -> None:
+    """`IDN-R22`: at most 50 pending invitations, and none at all once the household is full."""
+    if member_count >= MAX_MEMBERS:
+        raise InvitationLimit("a full household holds no pending invitation")
+    if pending_invitations >= MAX_PENDING_INVITATIONS:
+        raise InvitationLimit(
+            f"a household holds at most {MAX_PENDING_INVITATIONS} pending invitations"
+        )
+
+
+def check_invitation_role(role: Role) -> Role:
+    """`IDN-R26`: an invitation is `MEMBER` or `VIEWER`; ownership is granted by a role change."""
+    if role is Role.OWNER:
+        raise InvitationRole("an invitation may not carry the role Owner")
+    return role
+
+
+def _others(household: Sequence[Member], target: Member) -> list[Member]:
+    """The household without the member a change is about, which the change replaces."""
+    return [held for held in household if held.id != target.id]

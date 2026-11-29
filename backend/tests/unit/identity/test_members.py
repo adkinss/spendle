@@ -1,0 +1,182 @@
+"""Members, roles and the limits on both: `IDN-R06` to `IDN-R10`, `IDN-R22`, `IDN-R26`, `IDN-R50`.
+
+These rules are pure: they take the member records they read, so a refusal is tested without a
+database. The last-Owner rule of `IDN-R07` guards every change that could empty a household of its
+owners, and the property test at the end of this file walks every actor, target and role to prove
+that no allowed change can slip past it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import fields
+from datetime import UTC, datetime
+
+import pytest
+
+from spendle.identity.domain.errors import (
+    InvitationLimit,
+    InvitationRole,
+    LastOwner,
+    MemberLimit,
+    SelfChange,
+)
+from spendle.identity.domain.members import (
+    MAX_MEMBERS,
+    MAX_PENDING_INVITATIONS,
+    Member,
+    Status,
+    check_deactivation,
+    check_invitation_capacity,
+    check_invitation_role,
+    check_member_capacity,
+    check_role_change,
+    require_an_active_owner,
+)
+from spendle.shared.domain.errors import Forbidden, SpendleError
+from spendle.shared.domain.viewer import Role
+
+HOUSEHOLD_ID = "household-1"
+CREATED_AT = datetime(2026, 11, 15, 12, tzinfo=UTC)
+
+
+def member(
+    login_name: str,
+    *,
+    role: Role = Role.MEMBER,
+    status: Status = Status.ACTIVE,
+) -> Member:
+    """A member record with the `IDN-R06` fields, for a rule that only reads them."""
+    return Member(
+        id=f"member-{login_name}",
+        household_id=HOUSEHOLD_ID,
+        login_name=login_name,
+        display_name=login_name.capitalize(),
+        password_hash=f"argon2id-hash-of-{login_name}",
+        role=role,
+        status=status,
+        created_at=CREATED_AT,
+    )
+
+
+def attempt(rule: Callable[..., Member], *arguments: object) -> Member | None:
+    """What the rule returned, or `None` when it refused the change."""
+    try:
+        return rule(*arguments)
+    except SpendleError:
+        return None
+
+
+def test_IDN_R06_a_member_holds_the_facts_the_spec_names() -> None:
+    """`IDN-R06`: the fields of a member, exactly as the requirement lists them."""
+    assert {field.name for field in fields(Member)} == {
+        "id",
+        "household_id",
+        "login_name",
+        "display_name",
+        "password_hash",
+        "role",
+        "status",
+        "created_at",
+    }
+    sam = member("sam", role=Role.OWNER)
+    assert sam.role is Role.OWNER
+    assert sam.status is Status.ACTIVE
+    assert sam.created_at == CREATED_AT
+
+
+def test_IDN_R07_a_household_keeps_an_active_owner() -> None:
+    """`IDN-R07`: a household is never left without an active Owner."""
+    sam = member("sam", role=Role.OWNER)
+    alex = member("alex")
+    kim = member("kim", role=Role.OWNER, status=Status.DEACTIVATED)
+    require_an_active_owner([sam])
+    require_an_active_owner([sam, alex, kim])
+    with pytest.raises(LastOwner):
+        require_an_active_owner([])
+    with pytest.raises(LastOwner):
+        require_an_active_owner([kim, alex])
+
+
+def test_IDN_R09_only_an_active_owner_changes_a_role() -> None:
+    """`IDN-R09`: an Owner may promote a member, and nobody else may change a role at all."""
+    sam = member("sam", role=Role.OWNER)
+    alex = member("alex")
+    household = [sam, alex]
+    promoted = check_role_change(sam, alex, Role.OWNER, household)
+    assert promoted.role is Role.OWNER
+    assert promoted.id == alex.id
+
+    for actor in (member("alex"), member("vic", role=Role.VIEWER)):
+        with pytest.raises(Forbidden) as refusal:
+            check_role_change(actor, member("sam", role=Role.OWNER), Role.MEMBER, household)
+        assert actor.role.value in str(refusal.value)
+
+    gone_owner = member("kim", role=Role.OWNER, status=Status.DEACTIVATED)
+    with pytest.raises(Forbidden):
+        check_role_change(gone_owner, alex, Role.OWNER, household)
+
+
+def test_IDN_R10_a_member_may_not_change_their_own_role_or_deactivate_themselves() -> None:
+    """`IDN-R10`: the two changes a member may not make to themselves, each refused."""
+    sam = member("sam", role=Role.OWNER)
+    household = [sam, member("alex")]
+    with pytest.raises(SelfChange):
+        check_role_change(sam, sam, Role.MEMBER, household)
+    with pytest.raises(SelfChange):
+        check_deactivation(sam, sam, household)
+
+
+def test_IDN_R50_a_refusal_by_role_comes_before_the_self_rule() -> None:
+    """`IDN-R50`: a role that may not act is refused by role, before anything else is checked."""
+    alex = member("alex")
+    household = [member("sam", role=Role.OWNER), alex]
+    with pytest.raises(Forbidden):
+        check_role_change(alex, alex, Role.VIEWER, household)
+
+
+def test_IDN_R07_no_allowed_change_leaves_the_household_without_an_active_owner() -> None:
+    """`IDN-R07`: every combination of actor, target and role either refuses or keeps an Owner."""
+    sam = member("sam", role=Role.OWNER)
+    alex = member("alex")
+    kim = member("kim", role=Role.OWNER, status=Status.DEACTIVATED)
+    household = [sam, alex, kim]
+    allowed = 0
+    for actor in household:
+        for target in household:
+            for new_role in Role:
+                changed = attempt(check_role_change, actor, target, new_role, household)
+                if changed is not None:
+                    allowed += 1
+                    rest = [held for held in household if held.id != target.id]
+                    require_an_active_owner([*rest, changed])
+            deactivated = attempt(check_deactivation, actor, target, household)
+            if deactivated is not None:
+                allowed += 1
+                rest = [held for held in household if held.id != target.id]
+                require_an_active_owner([*rest, deactivated])
+    assert allowed > 0
+
+
+def test_IDN_R08_a_household_holds_at_most_twenty_five_members() -> None:
+    """`IDN-R08`: the 25th member fits and the 26th does not."""
+    check_member_capacity(MAX_MEMBERS - 1)
+    with pytest.raises(MemberLimit):
+        check_member_capacity(MAX_MEMBERS)
+
+
+def test_IDN_R22_fifty_pending_invitations_and_none_when_the_household_is_full() -> None:
+    """`IDN-R22`: both limits refuse, and neither creates anything."""
+    check_invitation_capacity(MAX_PENDING_INVITATIONS - 1, member_count=5)
+    with pytest.raises(InvitationLimit):
+        check_invitation_capacity(MAX_PENDING_INVITATIONS, member_count=5)
+    with pytest.raises(InvitationLimit):
+        check_invitation_capacity(3, member_count=MAX_MEMBERS)
+
+
+def test_IDN_R26_an_invitation_may_not_carry_the_owner_role() -> None:
+    """`IDN-R26`: an invitation is `MEMBER` or `VIEWER`; ownership is granted by changing a role."""
+    assert check_invitation_role(Role.MEMBER) is Role.MEMBER
+    assert check_invitation_role(Role.VIEWER) is Role.VIEWER
+    with pytest.raises(InvitationRole):
+        check_invitation_role(Role.OWNER)
