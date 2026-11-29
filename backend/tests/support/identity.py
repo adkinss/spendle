@@ -1,11 +1,11 @@
-"""The identity tables, and the rows a test of slice 1.5 needs to arrange (`PLAN.md` section 4).
+"""The identity tables, and the rows a test of slices 1.5 and 1.6 arrange (`PLAN.md` section 4).
 
-The route that makes a second member arrives in slice 1.6 (an invitation accepted, `IDN-R23`), and
-it is the subject of other tests rather than their setup, so a member who is neither the Founder nor
-anything a route under test made is written here. It goes through the same hasher and the same table
-metadata the application uses, into the real PostgreSQL of `docker-compose.yml`: nothing of the
-application is doubled, and every test reads the result back out of the tables rather than trusting
-a status code.
+Most of these tests are about one act, so the state they start from is written here rather than made
+by a route: a member who is neither the Founder nor anyone a route under test made, an invitation
+that has already expired, or fifty of them pending, which is what `IDN-R22`'s limit is about. Every
+row goes through the same table metadata and the same hasher the application uses, into the real
+PostgreSQL of `docker-compose.yml`: nothing of the application is doubled, and every test reads the
+result back out of the tables rather than trusting a status code.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ import sqlalchemy as sa
 
 from spendle.identity.adapters import tables
 from spendle.identity.adapters.passwords import Argon2idHasher
+from spendle.identity.domain.links import INVITATION_LIFETIME, InvitationState
 from spendle.identity.domain.members import Status
 from spendle.identity.domain.tokens import token_hash
 from spendle.operations.adapters.environment import read_settings
@@ -26,6 +27,9 @@ from spendle.shared.domain.viewer import Role
 from tests.support import api
 from tests.support.database import TestDatabase
 from tests.support.environment import environment_with
+
+#: An invitation's token, as a test writes one into the schema: only its hash is ever stored.
+INVITATION_TOKEN = "an-invitation-token"
 
 #: The tables these tests read and clear, by name, so no helper builds SQL from a string.
 TABLES: dict[str, sa.Table] = {
@@ -124,6 +128,73 @@ async def add_member(
             )
         )
     return member_id
+
+
+async def invitation_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every stored invitation, oldest first, as the database holds it (`IDN-R20`)."""
+    held = await rows(database, tables.invites)
+    return sorted(held, key=lambda row: (row["created_at"], str(row["id"])))
+
+
+async def invitation_row(database: TestDatabase, token: str) -> dict[str, Any]:
+    """The stored invitation whose link carries `token`, as the database holds it."""
+    digest = digest_of(database, token)
+    held = [row for row in await invitation_rows(database) if row["token_hash"] == digest]
+    assert len(held) == 1, f"{len(held)} invitations match that token, not one"
+    return held[0]
+
+
+async def add_invitation(
+    database: TestDatabase,
+    *,
+    created_at: datetime,
+    token: str = INVITATION_TOKEN,
+    role: Role = Role.MEMBER,
+    state: InvitationState = InvitationState.PENDING,
+    accepted_at: datetime | None = None,
+    created_by: str | None = None,
+) -> str:
+    """An invitation written straight to the schema, for the state a test needs to start from.
+
+    The route an Owner creates one with is `IDN-R19`'s and is the subject of other tests; what these
+    helpers arrange is a household that already holds one invitation, or fifty, or one that expired
+    last week. `IDN-R20` is kept honest here too: what goes into `token_hash` is the digest of a
+    token, never the token. The id is returned because a route under test is addressed by it.
+    """
+    household = await the_household(database)
+    invitation_id = str(uuid.uuid4())
+    if created_by is None:
+        created_by = str((await member_row(database, "sam"))["id"])
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.invites).values(
+                id=invitation_id,
+                household_id=str(household["id"]),
+                token_hash=digest_of(database, token),
+                role=role.value,
+                created_by_member_id=created_by,
+                created_at=created_at,
+                expires_at=created_at + INVITATION_LIFETIME,
+                state=state.value,
+                accepted_at=accepted_at,
+            )
+        )
+    return invitation_id
+
+
+async def age_invitation(database: TestDatabase, *, token: str, created_at: datetime) -> None:
+    """Give a stored invitation the instants of one made earlier, which is how a link expires.
+
+    `IDN-R21` is seven days, and the schema keeps the expiry seven days after the creation
+    (`invites.an_invitation_expires_in_seven_days`), so the two move together: this writes a link
+    that was made last week, with the expiry that belongs to it.
+    """
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.update(tables.invites)
+            .where(tables.invites.c.token_hash == digest_of(database, token))
+            .values(created_at=created_at, expires_at=created_at + INVITATION_LIFETIME)
+        )
 
 
 def digest_of(database: TestDatabase, token: str) -> str:

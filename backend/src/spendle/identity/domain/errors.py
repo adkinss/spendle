@@ -11,7 +11,6 @@ from __future__ import annotations
 from spendle.shared.domain.errors import (
     Conflict,
     NotFound,
-    SpendleError,
     Unauthenticated,
     UnsafeRequest,
     ValidationFailed,
@@ -115,13 +114,26 @@ class InvitationRole(ValidationFailed):
     code = "invitation_role"
 
 
-class LinkRefused(SpendleError):
-    """An invite or reset link that cannot be used: four causes, one sentence (`IDN-R24`)."""
+class LinkRefused(NotFound):
+    """An invite or reset link that cannot be used: four causes, one sentence (`IDN-R24`).
+
+    A kind of `NotFound` because that is what it is: the household cannot be asked for that link.
+    Whether it never existed, has expired, was revoked or has been used is deliberately not said.
+    """
 
     code = "link_refused"
 
     def __init__(self) -> None:
         super().__init__(LINK_REFUSED_MESSAGE)
+
+
+class InviteNotFound(NotFound):
+    """An invitation id that names nobody in this household (`IDN-R21`)."""
+
+    code = "invite_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such invitation.")
 
 
 class SessionExpired(Unauthenticated):

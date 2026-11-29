@@ -11,9 +11,11 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from spendle.identity.application.acceptance import InvitePage
 from spendle.identity.application.own_sessions import OwnSession
 from spendle.identity.application.profile import OwnProfile
 from spendle.identity.domain.households import Household
+from spendle.identity.domain.links import Invitation, InvitationState
 from spendle.identity.domain.members import Member
 
 
@@ -85,6 +87,45 @@ class MembersFacts(BaseModel):
     members: list[MemberFacts]
 
 
+class InvitationFacts(BaseModel):
+    """`IDN-R20`: an invitation as a client is told about it. No token is among these."""
+
+    id: str
+    role: str
+    state: str
+    created_by: str
+    created_at: str
+    expires_at: str
+
+
+class InvitationsFacts(BaseModel):
+    """`IDN-R20`, `IDN-R22`: the invitations of the household, each with its state as it stands."""
+
+    invitations: list[InvitationFacts]
+
+
+class MadeInvitationFacts(BaseModel):
+    """`IDN-R19`: an invitation, and the token of its link, which is shown exactly once."""
+
+    invitation: InvitationFacts
+    token: str
+
+
+class InvitePageFacts(BaseModel):
+    """`IDN-R23`: what the accept page is told: whose household, which role, and until when."""
+
+    household_name: str
+    role: str
+    expires_at: str
+
+
+class SignedInFacts(BaseModel):
+    """`IDN-R23`, `IDN-R34`: who is signed in, and the token a later write must carry."""
+
+    member: MemberFacts
+    csrf_token: str
+
+
 class SessionsFacts(BaseModel):
     """`IDN-R43`: the sessions of the member asking, the one in use marked as such."""
 
@@ -108,6 +149,34 @@ def viewer_facts(profile: OwnProfile) -> ViewerFacts:
         household=household_facts(profile.household),
         member=member_facts(profile.member),
         time_zone=profile.time_zone,
+    )
+
+
+def invitation_facts(
+    invitation: Invitation, *, state: InvitationState | None = None
+) -> InvitationFacts:
+    """`IDN-R20`: the invitation's facts and its state, with the clock's reading where it differs.
+
+    The state a row keeps is what an act wrote; an invitation that has reached its expiry still
+    reads `PENDING` there and is `EXPIRED` by the clock (`IDN-R21`), so a list passes the reading
+    in.
+    """
+    return InvitationFacts(
+        id=invitation.id,
+        role=invitation.role.value,
+        state=(invitation.state if state is None else state).value,
+        created_by=invitation.created_by,
+        created_at=instant(invitation.created_at),
+        expires_at=instant(invitation.expires_at),
+    )
+
+
+def invite_page_facts(page: InvitePage) -> InvitePageFacts:
+    """`IDN-R23`: what a stranger at a link is told before they fill the form in."""
+    return InvitePageFacts(
+        household_name=page.household_name,
+        role=page.role.value,
+        expires_at=instant(page.expires_at),
     )
 
 

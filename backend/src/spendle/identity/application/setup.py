@@ -15,20 +15,16 @@ system time (`PLAN.md` section 3), so a test pins the instant and the key.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
 
 from spendle.identity.application.ports import Database, PasswordHasher
-from spendle.identity.application.signed_in import SignedIn
+from spendle.identity.application.signed_in import SignedIn, start_session
 from spendle.identity.domain.credentials import check_display_name, check_login_name, check_password
 from spendle.identity.domain.households import (
-    Household,
     check_household_name,
     check_household_time_zone,
     new_household,
 )
-from spendle.identity.domain.members import Member, new_founder
-from spendle.identity.domain.sessions import Session, new_session
-from spendle.identity.domain.tokens import new_token, token_hash
+from spendle.identity.domain.members import new_founder
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 
@@ -85,42 +81,18 @@ class SetUpHousehold:
             password_hash=self._hasher.hash(password),
             now=now,
         )
-        session, session_token, csrf_token = self._new_session(
-            household=household, member=member, now=now
-        )
 
         async with self._database.repositories() as repositories:
             await repositories.households.add(household)
             await repositories.members.add(member)
-            await repositories.sessions.add(session)
-            await repositories.audit.record(
-                id=new_id(self._clock),
-                household_id=household.id,
-                acting_member_id=member.id,
+            signed_in = await start_session(
+                repositories,
+                clock=self._clock,
+                secret=self._secret,
+                household=household,
+                member=member,
+                now=now,
                 kind=SETUP_KIND,
-                at=now,
                 details={"household_name": household.name, "time_zone": household.time_zone},
             )
-        return SignedIn(
-            household=household,
-            member=member,
-            session=session,
-            session_token=session_token,
-            csrf_token=csrf_token,
-        )
-
-    def _new_session(
-        self, *, household: Household, member: Member, now: datetime
-    ) -> tuple[Session, str, str]:
-        """One signed-in browser: `IDN-R02` creates it, `IDN-R38` keeps only the hashes."""
-        session_token = new_token()
-        csrf_token = new_token()
-        session = new_session(
-            id=new_id(self._clock),
-            household_id=household.id,
-            member_id=member.id,
-            token_hash=token_hash(session_token, key=self._secret),
-            csrf_hash=token_hash(csrf_token, key=self._secret),
-            now=now,
-        )
-        return session, session_token, csrf_token
+        return signed_in

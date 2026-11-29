@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 from spendle.identity.domain.households import Household
+from spendle.identity.domain.links import Invitation
 from spendle.identity.domain.members import Member
 from spendle.identity.domain.sessions import Session
 from spendle.identity.domain.sign_in import SignInAttempt
@@ -75,6 +76,39 @@ class Members(Protocol):
 
     async def deactivate(self, member_id: str, *, at: datetime) -> None:
         """Deactivate a member, and record when it happened (`IDN-R44`)."""
+        ...
+
+
+@runtime_checkable
+class Invitations(Protocol):
+    """The household's invitations (`IDN-R19` to `IDN-R22`)."""
+
+    async def add(self, invitation: Invitation) -> None:
+        """Store an invitation. Only a hash of its token is written (`IDN-R20`)."""
+        ...
+
+    async def find_by_token_hash(self, token_hash: str) -> Invitation | None:
+        """The invitation a link's token belongs to, or nothing (`IDN-R24`).
+
+        The lookup is on the hash, because a hash is all there is: the token itself is written down
+        nowhere, so an unknown one and a wrong one are the same answer here.
+        """
+        ...
+
+    async def find_by_id(self, invitation_id: str) -> Invitation | None:
+        """The invitation this id belongs to, or nothing (`IDN-R21`)."""
+        ...
+
+    async def all_in(self, household_id: str) -> list[Invitation]:
+        """Every invitation of the household, oldest first (`IDN-R20`, `IDN-R22`)."""
+        ...
+
+    async def mark_accepted(self, invitation_id: str, *, at: datetime) -> None:
+        """`IDN-R23`: the state and the instant of acceptance, together, as the schema requires."""
+        ...
+
+    async def revoke(self, invitation_id: str) -> None:
+        """`IDN-R21`: an Owner's revocation of a pending invitation, which stops its link."""
         ...
 
 
@@ -177,6 +211,7 @@ class Repositories(Protocol):
     households: Households
     members: Members
     sessions: Sessions
+    invitations: Invitations
     sign_in_attempts: SignInAttempts
     audit: AuditTrail
 

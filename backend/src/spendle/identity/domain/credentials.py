@@ -27,6 +27,7 @@ LOGIN_NAME_PROBLEM = (
     " dot, dash or underscore."
 )
 LOGIN_NAME_EMAIL_PROBLEM = "That looks like an email address, and a login name is not one."
+LOGIN_NAME_TAKEN_PROBLEM = "That login name is already in use in this household."
 PASSWORD_LENGTH_PROBLEM = f"A password is {PASSWORD_MIN} to {PASSWORD_MAX} characters."
 PASSWORD_REUSES_NAME_PROBLEM = "A password cannot be your login name or display name."
 DISPLAY_NAME_REQUIRED_PROBLEM = "A display name is required."

@@ -1,9 +1,10 @@
-"""Members, roles and the limits on both: `IDN-R06` to `IDN-R10`, `IDN-R22`, `IDN-R26`, `IDN-R50`.
+"""Members, roles and the limits on both: `IDN-R06` to `IDN-R10` and `IDN-R22` to `IDN-R26`.
 
 These rules are pure: they take the member records they read, so a refusal is tested without a
 database. The last-Owner rule of `IDN-R07` guards every change that could empty a household of its
 owners, and the property test at the end of this file walks every actor, target and role to prove
-that no allowed change can slip past it.
+that no allowed change can slip past it. `IDN-R50`'s "refused by role, before anything else" is here
+too, because it is the order of two checks rather than a route.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from spendle.identity.domain.members import (
     check_member_capacity,
     check_role_change,
     new_founder,
+    new_invitation_member,
     require_an_active_owner,
 )
 from spendle.shared.domain.errors import Forbidden, SpendleError
@@ -227,5 +229,58 @@ def test_IDN_R02_a_founder_with_a_blank_display_name_is_refused() -> None:
             login_name=login_name,
             display_name="   ",
             password_hash=f"argon2id-hash-of-{login_name}",
+            now=CREATED_AT,
+        )
+
+
+def test_IDN_R23_an_invited_member_is_active_and_carries_the_invitations_role() -> None:
+    """`IDN-R23`, `IDN-R26`: the member a link makes holds the invitation's role and is active."""
+    login_name = "alex"
+    invited = new_invitation_member(
+        id="member-2",
+        household_id=HOUSEHOLD_ID,
+        login_name="Alex",
+        display_name="  Alex  ",
+        password_hash=f"argon2id-hash-of-{login_name}",
+        role=Role.VIEWER,
+        now=CREATED_AT,
+    )
+    assert invited.role is Role.VIEWER
+    assert invited.status is Status.ACTIVE
+    assert invited.login_name == "Alex"
+    assert invited.display_name == "Alex"
+    assert invited.created_at == CREATED_AT
+    # `IDN-R07`: the member a link adds leaves the household with the Owner it had.
+    require_an_active_owner([member("sam", role=Role.OWNER), invited])
+
+
+@pytest.mark.parametrize("login_name", ["ab", "alex@example.com", "alex smith", "a" * 65])
+def test_IDN_R23_an_invited_member_whose_login_name_fails_the_rule_is_refused(
+    login_name: str,
+) -> None:
+    """`IDN-R14`, `IDN-R15`: the names are checked where the member is made, before any row."""
+    with pytest.raises(SpendleError):
+        new_invitation_member(
+            id="member-2",
+            household_id=HOUSEHOLD_ID,
+            login_name=login_name,
+            display_name="Alex",
+            password_hash=f"argon2id-hash-of-{login_name}",
+            role=Role.MEMBER,
+            now=CREATED_AT,
+        )
+
+
+def test_IDN_R26_an_invited_member_is_never_made_an_owner_by_a_link() -> None:
+    """`IDN-R26`: no invitation carries ownership, so no member a link makes is an Owner."""
+    login_name = "alex"
+    with pytest.raises(InvitationRole):
+        new_invitation_member(
+            id="member-2",
+            household_id=HOUSEHOLD_ID,
+            login_name=login_name,
+            display_name="Alex",
+            password_hash=f"argon2id-hash-of-{login_name}",
+            role=Role.OWNER,
             now=CREATED_AT,
         )

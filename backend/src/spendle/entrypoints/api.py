@@ -20,13 +20,21 @@ from spendle.identity.adapters.database import SqlDatabase, create_database
 from spendle.identity.adapters.passwords import Argon2idHasher
 from spendle.identity.api.gate import SetupGate
 from spendle.identity.api.household import household_router
+from spendle.identity.api.invite_links import invite_links_router
+from spendle.identity.api.invites import invites_router
 from spendle.identity.api.me import me_router
 from spendle.identity.api.members import members_router
 from spendle.identity.api.setup import setup_router
 from spendle.identity.api.sign_in import sign_in_router
 from spendle.identity.api.sign_out import sign_out_router
+from spendle.identity.application.acceptance import AcceptInvitation, ReadInvitationLink
 from spendle.identity.application.household_settings import ChangeHouseholdSettings
 from spendle.identity.application.instance import InstanceState
+from spendle.identity.application.invitations import (
+    CreateInvitation,
+    ReadInvitations,
+    RevokeInvitation,
+)
 from spendle.identity.application.members import (
     ChangeMemberRole,
     DeactivateMember,
@@ -105,6 +113,18 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 deactivate_member=DeactivateMember(database=database, clock=clock),
             ),
             household_router(who=who, change_settings=ChangeHouseholdSettings(database=database)),
+            invites_router(
+                who=who,
+                create_invitation=CreateInvitation(database=database, clock=clock, secret=secret),
+                read_invitations=ReadInvitations(database=database, clock=clock),
+                revoke_invitation=RevokeInvitation(database=database, clock=clock),
+            ),
+            invite_links_router(
+                read_link=ReadInvitationLink(database=database, clock=clock, secret=secret),
+                accept=AcceptInvitation(
+                    database=database, hasher=hasher, clock=clock, secret=secret
+                ),
+            ),
         ],
         middleware=[Middleware(SetupGate, state=state)],
         lifespan=_dispose_when_stopped(probe, database),

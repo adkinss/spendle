@@ -156,6 +156,11 @@ HOUSEHOLD_PATH = "/api/household"
 ME_PATH = "/api/me"
 MY_SESSIONS_PATH = "/api/me/sessions"
 MY_PASSWORD_PATH = "/api/me/password"
+# The routes slice 1.6 adds: an Owner's invitations, and the link a stranger follows.
+INVITES_PATH = "/api/invites"
+INVITE_LINKS_PATH = "/api/invite-links"
+# A password that satisfies `IDN-R16` for a member joining through a link (`IDN-S16`).
+JOIN_PASSWORD = "twelve-chars"
 
 
 def member_role_path(member_id: str) -> str:
@@ -171,6 +176,21 @@ def member_deactivation_path(member_id: str) -> str:
 def my_session_path(session_id: str) -> str:
     """One of the sessions this member is signed in on (`IDN-R43`)."""
     return f"{MY_SESSIONS_PATH}/{session_id}"
+
+
+def invitation_revocation_path(invite_id: str) -> str:
+    """The revocation of one invitation (`IDN-R21`)."""
+    return f"{INVITES_PATH}/{invite_id}/revoke"
+
+
+def invite_link_path(invite_token: str) -> str:
+    """The accept page's address, which is the link the Owner copies (`IDN-R19`)."""
+    return f"{INVITE_LINKS_PATH}/{invite_token}"
+
+
+def invite_acceptance_path(invite_token: str) -> str:
+    """Where a link is submitted (`IDN-R23`)."""
+    return f"{INVITE_LINKS_PATH}/{invite_token}/accept"
 
 
 def headers(token: str | None) -> dict[str, str]:
@@ -253,3 +273,44 @@ async def end_session(
 async def end_other_sessions(client: httpx.AsyncClient, *, token: str | None) -> httpx.Response:
     """`DELETE /api/me/sessions`: every session of this member except the one asking (`IDN-R43`)."""
     return await client.delete(MY_SESSIONS_PATH, headers=headers(token))
+
+
+async def create_invitation(
+    client: httpx.AsyncClient, *, role: str, token: str | None
+) -> httpx.Response:
+    """`POST /api/invites`: an Owner's invitation, whose token comes back once (`IDN-R19`)."""
+    return await client.post(INVITES_PATH, json={"role": role}, headers=headers(token))
+
+
+async def read_invitations(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/invites`: the invitations an Owner reads (`IDN-R20`, `IDN-R22`)."""
+    return await client.get(INVITES_PATH)
+
+
+async def revoke_invitation(
+    client: httpx.AsyncClient, invite_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/invites/{id}/revoke`: a pending invitation stops working (`IDN-R21`)."""
+    return await client.post(invitation_revocation_path(invite_id), headers=headers(token))
+
+
+async def read_invite_link(client: httpx.AsyncClient, invite_token: str) -> httpx.Response:
+    """`GET /api/invite-links/{token}`: what the accept page is shown, which no session guards."""
+    return await client.get(invite_link_path(invite_token))
+
+
+async def accept_invitation(
+    client: httpx.AsyncClient,
+    invite_token: str,
+    *,
+    login_name: str,
+    display_name: str,
+    password: str,
+) -> httpx.Response:
+    """`POST /api/invite-links/{token}/accept`: the form a member joining fills in (`IDN-R23`).
+
+    It carries no per-session token, for the reason sign-in does not: there is no session yet, and
+    this request is the one that makes one (`IDN-R41`).
+    """
+    body = {"login_name": login_name, "display_name": display_name, "password": password}
+    return await client.post(invite_acceptance_path(invite_token), json=body)

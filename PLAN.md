@@ -353,7 +353,9 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
 - [x] **1.5 Sessions, roles and the viewer identity.** `IDN-S09` to `S11`, `S13`, `S36`, `S38` to
   `S41`, and `S08` from 1.2: the member list a signed-in Owner reads. The progress note below records
   the decisions this slice makes that the spec does not settle, and asks for them to be confirmed.
-- [ ] **1.6 Invites.** `IDN-S15` to `S22`, and `S14` from 1.2: the 26th member is refused.
+- [x] **1.6 Invites.** `IDN-S15` to `S22`, and `S14` from 1.2: the 26th member is refused. The
+  progress note below records the nine decisions this slice makes that the spec does not settle, and
+  asks for them to be confirmed.
 - [ ] **1.7 Resets and Owner recovery.** `IDN-S23` to `S29`.
 - [ ] **1.8 Deactivation and the audit trail.** `IDN-S43`, `S47` to `S49`.
 - [ ] **1.9 Identity UI** from the approved mocks, with the passkey-free flows, the generic refusals
@@ -1714,3 +1716,148 @@ scenarios-1-5                    exit=1 with 21 scenarios still untested, down f
 
 **Next:** slice 1.6, invites — `IDN-S15` to `S22` and `S14` from 1.2: the 26th member is refused.
 `S11`'s invitation clause is asserted there, where the route that creates an invitation exists.
+
+
+### Phase 1, slice 1.6 — invitations: creating one, following one, and the member it makes
+
+**What was made.** The identity area's fourth row of use cases, and the first routes that answer to
+somebody with no session at all. Two use-case modules: `application/invitations.py`
+(`CreateInvitation`, `ReadInvitations`, `RevokeInvitation`, and the `InvitationLink` record that
+carries the one showing of a token) and `application/acceptance.py` (`ReadInvitationLink`,
+`AcceptInvitation`). Two routers: `api/invites.py` for the Owner's three acts — `POST /api/invites`,
+`GET /api/invites`, `POST /api/invites/{id}/revoke` — and `api/invite_links.py` for the two the link's
+address offers, `GET /api/invite-links/{token}` and `POST /api/invite-links/{token}/accept`. The ports
+grew a sixth repository, `Invitations`, with six methods, and `adapters/invitations.py` implements it.
+The domain grew one function, `new_invitation_member` (`IDN-R23`, `IDN-R26`), and two refusals,
+`InviteNotFound` and a `LinkRefused` that is now a kind of `NotFound` so that a dead link has a status
+at all (decision 2). No migration: `invites` has been in the schema since 1.2, with the two check
+constraints that make an Owner invitation and an acceptance without a time impossible to store.
+
+**Three things that were one and are now one place each.** The session that signing in produces was
+written three times by this slice's end — setup's, sign-in's, and the acceptance's — so it is now
+`start_session` in `application/signed_in.py`: one place that makes the two tokens, writes only their
+hashes (`IDN-R38`) and records the act that made them (`IDN-R51`). The response shape sign-in answers
+with was defined in `api/sign_in.py` and needed again by the acceptance, so it is now `SignedInFacts`
+in `api/facts.py` — one shape for one thing. Both are behaviour-preserving refactors of slices 1.3
+and 1.4, and their tests are unchanged and green.
+
+**The four refusals of a link are one answer, and it has a status.** `IDN-R24` wants an unknown token,
+an expired one, a revoked one and an already used one to be indistinguishable, in body, status and
+headers, and `IDN-S20` asserts all three. `LinkRefused` took no argument already, so the sentence was
+identical; what it did not have was a status, because a bare `SpendleError` translates as a 500. It is
+now a kind of `NotFound`, which is what the API layer's taxonomy calls a thing the household cannot be
+asked for, and both the page and the submission answer `404 link_refused`. The refusal is raised in
+the use case before anything is written, so a refused link changes nothing, not even the row of the
+invitation it belonged to.
+
+**An invitation's state is written by an act, and `EXPIRED` is read from the clock.** 1.1 settled that
+`invitation_state` answers `EXPIRED` for a pending invitation that has reached its seven days, and
+this slice keeps that reading rather than writing a new state on somebody's refused request: an
+expired invitation keeps its `PENDING` row, its link is refused, and it counts for nothing against
+`IDN-R22`'s fifty, which is why the limit counts a list rather than reading a column; `IDN-S21`
+asserts that a fifty-first invitation is refused, that an expired one frees a slot, and that a revoked
+one does too.
+
+**What this slice decides that the spec does not settle, for the user to confirm or correct.**
+**The user confirmed all nine on 2026-11-29**, so they stand as the spec's reading until something
+contradicts them.
+
+1. **An invitation is an Owner's act, and so is the list of them.** `IDN-R11` keeps membership and
+   household settings with the Owner; who may join is membership, so a MEMBER is refused by role for
+   both creating one and reading them (`IDN-R50`). `IDN-S11`'s invitation clause is asserted here.
+2. **A refused link is a `404`.** The four causes `IDN-R24` folds together get the status the taxonomy
+   gives a thing that cannot be asked for; the alternatives were a route that answers 500, which
+   `SPD-R27` exists to prevent, or a second vocabulary for one sentence.
+3. **Acceptance carries no per-session token.** `IDN-R41` is about a write made with an identity
+   already signed in; this request is the one that makes the identity, and an accepting browser has
+   none. It is the reading 1.4 recorded for sign-in, and it applies for the same reason: there is
+   nothing for a page on another origin to win, because the visitor typed the password themselves.
+4. **A role or a name that cannot be used is a form refusal, not a link refusal.** A login name
+   already in the household is `422 invalid_login_name` naming the field (`IDN-R14`), and the form's
+   other faults are setup's own refusals: this is a mistake to correct, not a link to hide behind. A
+   full household, an expired link, a revoked one and a used one stay the generic refusal (`IDN-R25`).
+5. **An invitation's token is what the answer carries, and the link's URL shape is the frontend's.**
+   `POST /api/invites` answers `{invitation, token}` and nothing else; composing the address the Owner
+   copies (`/accept?token=…`) is 1.9's, where the accept page exists. `links.html` draws the copied
+   link, and the shape of that string is the page's own business.
+6. **Acceptance records `invitation_accepted`, not a second sign-in.** `IDN-R51` lists the acts
+   separately, and a member who arrived by link did not sign in; the session the acceptance makes is
+   part of the acceptance, whose record names the member it created.
+7. **Revoking an invitation that is not pending is a `409`, and one that is not there is a `404`.**
+   The first is the state refusing the act (`Conflict`), the second is an id naming nobody
+   (`InviteNotFound`), the same split slices 1.5 uses for a session and a member.
+8. **An invitation that carried `OWNER` would be refused by the domain too.** `check_invitation_role`
+   is called where the member is made (`new_invitation_member`) as well as where the invitation is
+   (`IDN-R26`), and the schema refuses such a row besides; the check cannot fire through a route, and
+   the note says so rather than pretending a test covers it.
+9. **The token stays in the link's path, so the access log records it.** `GET` and `POST` at
+   `/api/invite-links/{token}` put a bearer credential in the request line, and uvicorn's access log is
+   on by default. The alternatives are a header (`GET /api/invite-links` with `X-Invite-Token`) or no
+   access log at all, and each changes what an operator sees, so it is asked rather than chosen.
+
+**GREEN, and what the runs found.**
+
+```
+red-1-6a         (slice gate) exit=1 — 29 findings, all in the tests this slice wrote: 21 lines over
+                            100 columns, an unused import, two in a test an insert had split in
+                            half, and four S106s for literal token and hash arguments
+red-1-6b         (slice gate) exit=1 — ruff clean, and two files ruff would reformat
+red-1-6c         (slice gate) exit=1 — ruff and format clean; mypy names exactly what does not
+                            exist yet: `Module "spendle.identity.domain.members" has no attribute
+                            "new_invitation_member"` [attr-defined]
+red-1-6-pytest   (the new tests) exit=2 — ImportError: cannot import name 'new_invitation_member'
+red-1-6d         (the new tests) exit=1 — "15 failed, 21 passed in 5.05s": the domain function exists
+                            by then, and every integration test fails as `assert 404 == 201` with
+                            `POST /api/invites "HTTP/1.1 404 Not Found"`, which is the routes of this
+                            slice not existing; the 21 that pass are the earlier unit tests plus the
+                            three domain tests this slice added
+green-1-6a..d    (slice gate) exit=1 — 14 findings, then 2, then 1, then 4 files ruff would
+                            reformat: all of them mine, all in the code this slice wrote
+green-1-6e       (slice gate) exit=1 — "2 failed, 34 passed": both were my own expectations, one that
+                            no sign-in was in the trail when the Owner's own sign-in is, one that
+                            read the trail before the member it signs in had signed in
+green-1-6f       (slice gate) exit=0 — ruff "All checks passed!", "118 files already formatted",
+                            mypy "Success: no issues found in 118 source files", "36 passed in 6.02s"
+full-1-6         (whole gate)  exit=1 — the format check over `.` found
+                            `migrations/versions/0002_sign_in_attempts.py` unformatted: slice 1.4's
+                            file, which no slice gate ever sees, because a slice gate formats `src`
+                            and `tests` and the whole gate formats everything
+full-1-6b        (whole gate)  exit=1 — ruff, format (121 files), mypy (121 files), pytest "367
+                            passed in 6.90s", the ops tests, tsc, vitest "30 passed (30)" and the
+                            Compose check all passed; the only failure is the last step, scenario
+                            coverage, which this gate runs without a prefix and which cannot pass
+                            until 1.9
+scenarios-1-6                 exit=1 with 12 identity scenarios untested, down from 21: every
+                            scenario this slice owns is covered (`S14` to `S22`), and what remains is
+                            1.7's (`S23` to `S29`) and 1.8's and 1.9's (`S43`, `S46` to `S49`)
+```
+
+**One test was edited after a RED run, and it was mine.** `green-1-6e`'s two failures were both
+expectations in the tests this slice wrote, not faults in the code: `IDN-S16` asserted that no sign-in
+was in the trail, when of course the Owner's own sign-in is, so it now asserts that the acceptance is
+recorded as itself and that the only sign-in belongs to the Owner; and `IDN-S11` read the trail before
+the MEMBER it signs in had signed in, so the comparison now starts inside that sign-in. Both are
+described here rather than quietly fixed. One file of slice 1.4 was reformatted by the whole gate's
+own format check, which is the finding above and not a change of behaviour.
+
+**Known, and stated with the code.**
+
+- **The token travels in the path, so a request log records it** — decision 9 above, with the two ways
+  out of it.
+- **`GET /api/invites` is not paginated and returns every invitation ever made.** `IDN-R22` bounds the
+  *pending* ones at fifty, and nothing bounds the accepted and revoked ones, so this list grows with
+  the household's lifetime. The members screen wants the pending ones; a filter is the frontend's to
+  ask for, and `shared/domain/pagination.py` is there when it does.
+- **The Owner's screen and the stranger's page share one token-hashing secret.** Invitation tokens are
+  hashed with the session secret (`IDN-R20`), which is the instance's, and nothing separates the two
+  namespaces; the hash is keyed, so the table alone opens nothing.
+- **An accepted invitation keeps its row and its `token_hash`.** It is the evidence of what happened,
+  nothing can use it again (`IDN-R24`), and a household that invites for years accumulates rows.
+- **The two capacity checks count list reads.** `check_member_capacity` and
+  `check_invitation_capacity` take numbers, and both come from `all_in` here, because the alternative
+  was two count queries and a second place where "pending" is defined.
+
+**Next:** slice 1.7, resets and Owner recovery — `IDN-S23` to `S29`, which is `IDN-R27` to `IDN-R33`:
+the one-hour reset link, the pending requests an Owner sees, the ask limit of three an hour, and the
+command-line recovery that works while no Owner can sign in.
+

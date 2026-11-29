@@ -54,9 +54,7 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_sign_in_attempts")),
     )
-    op.create_index(
-        op.f("ix_sign_in_attempts_login_key_at"), SIGN_IN_ATTEMPTS, ["login_key", "at"]
-    )
+    op.create_index(op.f("ix_sign_in_attempts_login_key_at"), SIGN_IN_ATTEMPTS, ["login_key", "at"])
     op.create_index(
         op.f("ix_sign_in_attempts_client_address_at"),
         SIGN_IN_ATTEMPTS,

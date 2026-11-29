@@ -21,12 +21,11 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from spendle.identity.application.ports import Database, PasswordHasher, Repositories
-from spendle.identity.application.signed_in import SignedIn
+from spendle.identity.application.signed_in import SignedIn, start_session
 from spendle.identity.domain.credentials import login_key
 from spendle.identity.domain.errors import SetupRequired, SignInRefused
 from spendle.identity.domain.households import Household
 from spendle.identity.domain.members import Member
-from spendle.identity.domain.sessions import new_session
 from spendle.identity.domain.sign_in import (
     FAILURE_WINDOW,
     SignInAttempt,
@@ -35,7 +34,6 @@ from spendle.identity.domain.sign_in import (
     locks_the_login_name,
     new_attempt,
 )
-from spendle.identity.domain.tokens import new_token, token_hash
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 
@@ -148,31 +146,15 @@ class SignIn:
         now: datetime,
     ) -> SignedIn:
         """`IDN-R37`: one session, and one record naming the member, the time and the address."""
-        session_token = new_token()
-        csrf_token = new_token()
-        session = new_session(
-            id=new_id(self._clock),
-            household_id=household.id,
-            member_id=member.id,
-            token_hash=token_hash(session_token, key=self._secret),
-            csrf_hash=token_hash(csrf_token, key=self._secret),
-            now=now,
-        )
-        await repositories.sessions.add(session)
-        await repositories.audit.record(
-            id=new_id(self._clock),
-            household_id=household.id,
-            acting_member_id=member.id,
-            kind=SIGN_IN_KIND,
-            at=now,
-            details={"login_key": name, "client_address": client_address},
-        )
-        return SignedIn(
+        return await start_session(
+            repositories,
+            clock=self._clock,
+            secret=self._secret,
             household=household,
             member=member,
-            session=session,
-            session_token=session_token,
-            csrf_token=csrf_token,
+            now=now,
+            kind=SIGN_IN_KIND,
+            details={"login_key": name, "client_address": client_address},
         )
 
     async def _record_failure(

@@ -2,7 +2,8 @@
 
 One route, and one refusal that covers four causes. The response is the shape setup's is: who is
 signed in, and the per-session token a later request that changes data must carry (`IDN-R41`), with
-the session cookie of `IDN-R39` beside it.
+the session cookie of `IDN-R39` beside it. Those two facts are `api/facts.py`'s `SignedInFacts`,
+which is the same answer accepting an invitation gives (`IDN-R23`): one shape for one thing.
 
 Sign-in carries no token of its own. `IDN-R41` is written for a request that has a session's token
 to carry, and this is the request that makes one; there is also nothing here for a page on another
@@ -19,7 +20,7 @@ from pydantic import BaseModel, ConfigDict
 
 from spendle.identity.api.client import client_address
 from spendle.identity.api.cookies import is_https, set_session_cookie
-from spendle.identity.api.facts import MemberFacts, member_facts
+from spendle.identity.api.facts import SignedInFacts, member_facts
 from spendle.identity.application.sign_in import SignIn, SignInRequest
 
 
@@ -30,13 +31,6 @@ class SignInSubmission(BaseModel):
 
     login_name: str
     password: str
-
-
-class SignedInFacts(BaseModel):
-    """`IDN-R34`: who is signed in, and the token a later write must carry."""
-
-    member: MemberFacts
-    csrf_token: str
 
 
 def sign_in_router(*, sign_in: SignIn) -> APIRouter:

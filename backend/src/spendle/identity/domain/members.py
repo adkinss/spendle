@@ -88,6 +88,36 @@ def new_founder(
     )
 
 
+def new_invitation_member(
+    *,
+    id: str,
+    household_id: str,
+    login_name: str,
+    display_name: str,
+    password_hash: str,
+    role: Role,
+    now: datetime,
+) -> Member:
+    """`IDN-R23`, `IDN-R26`: the member an accepted invitation makes, active with its role.
+
+    The role is a parameter here, unlike `new_founder`'s, and it is checked: an invitation is
+    `MEMBER` or `VIEWER` and ownership is granted by a role change (`IDN-R26`), so a link can never
+    make an Owner. The schema refuses such an invitation as well
+    (`invites.an_invitation_is_not_ownership`), which is why this check can never fire through a
+    route; it is here so that a caller that made one up still cannot make an Owner with it.
+    """
+    return Member(
+        id=id,
+        household_id=household_id,
+        login_name=check_login_name(login_name),
+        display_name=check_display_name(display_name),
+        password_hash=password_hash,
+        role=check_invitation_role(role),
+        status=Status.ACTIVE,
+        created_at=now,
+    )
+
+
 def require_an_owner_who_may_act(actor: Member) -> None:
     """`IDN-R09`, `IDN-R11`, `IDN-R50`: only an active Owner changes membership or roles."""
     if not (actor.is_active and actor.role is Role.OWNER):
