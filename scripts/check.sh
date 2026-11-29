@@ -2,46 +2,105 @@
 # The phase gate of PLAN.md section 5. Runs every step in order and stops at the first failure.
 # Everything runs in the pinned toolchain containers; nothing is installed on the host.
 #
-# Usage: scripts/check.sh [--only SPEC_CODE ...]
+# Usage: scripts/check.sh [--only SPEC_CODE ...] [--steps]
 #   With no option, the scenario-coverage step requires every spec to be covered, which is the
 #   end state of Phase 10.
 #   With `--only`, it requires coverage only for the named specs, so a phase gate passes while the
 #   later phases' own tests do not exist yet. Example, the gate of Phase 1:
 #       scripts/check.sh --only IDN
 #   A prefix no spec defines fails the gate, so a typo is never a pass.
+#   With `--steps`, it prints the steps it would run, in order, and stops, so the gate can be read
+#   without running it.
+#   With `-h` or `--help`, it prints this text.
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-coverage=()
-if [[ "${1:-}" == "--only" ]]; then
-  shift
-  coverage=("$@")
-fi
-
-step() {
-  printf '\n==> %s\n' "$1"
-  shift
-  "$@"
+usage() {
+  sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
+
+coverage=()
+list_steps=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --only)
+      shift
+      if [[ $# -eq 0 ]]; then
+        echo "check: --only needs at least one spec code" >&2
+        exit 2
+      fi
+      # Every remaining argument is a spec code.
+      coverage=("$@")
+      break
+      ;;
+    --steps)
+      list_steps=1
+      shift
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "check: unknown option '$1'" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
 
 tool() { "$ROOT/scripts/tool.sh" "$@"; }
 
-step "ruff check" tool backend uv run ruff check .
-step "ruff format --check" tool backend uv run ruff format --check .
+# The steps of the gate, in the order of PLAN.md section 5. `--steps` prints exactly this list, and
+# tests/unit/test_scripts.py holds it against the plan.
+step_names=(
+  "ruff check"
+  "ruff format --check"
+  "mypy --strict"
+  "test database up"
+  "pytest"
+  "ops tests (Docker)"
+  "tsc --noEmit"
+  "vitest"
+  "docker compose config"
+  "scenario coverage"
+)
+
 # Type-check what exists. `migrations` arrives with its slice; until then there is nothing there to
 # check, and the run names the directories it did check.
 mypy_targets=(src tests)
 if [[ -d "$ROOT/backend/migrations" ]]; then
   mypy_targets+=(migrations)
 fi
-step "mypy --strict" tool backend uv run mypy --strict "${mypy_targets[@]}"
-step "test database up" ensure_test_database
-step "pytest" tool backend uv run pytest -n auto -q
-step "ops tests (Docker)" "$ROOT/scripts/test-ops.sh"
-step "tsc --noEmit" tool frontend pnpm tsc --noEmit
-step "vitest" tool frontend pnpm vitest run
-step "docker compose config" dc config -q
-step "scenario coverage" "$ROOT/scripts/check-scenarios.sh" "${coverage[@]}"
+
+run_step() {
+  case "$1" in
+    "ruff check") tool backend uv run ruff check . ;;
+    "ruff format --check") tool backend uv run ruff format --check . ;;
+    "mypy --strict") tool backend uv run mypy --strict "${mypy_targets[@]}" ;;
+    "test database up") ensure_test_database ;;
+    "pytest") tool backend uv run pytest -n auto -q ;;
+    "ops tests (Docker)") "$ROOT/scripts/test-ops.sh" ;;
+    "tsc --noEmit") tool frontend pnpm tsc --noEmit ;;
+    "vitest") tool frontend pnpm vitest run ;;
+    "docker compose config") dc config -q ;;
+    "scenario coverage") "$ROOT/scripts/check-scenarios.sh" ${coverage[@]+"${coverage[@]}"} ;;
+    *)
+      echo "check: no such step '$1'" >&2
+      exit 2
+      ;;
+  esac
+}
+
+if [[ "$list_steps" == 1 ]]; then
+  printf '%s\n' "${step_names[@]}"
+  exit 0
+fi
+
+for name in "${step_names[@]}"; do
+  printf '\n==> %s\n' "$name"
+  run_step "$name"
+done
 
 printf '\nGATE PASSED\n'

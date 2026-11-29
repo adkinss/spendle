@@ -44,11 +44,9 @@ src = ["src", "tests"]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "S"]
 
 [tool.ruff.lint.per-file-ignores]
-# Tests use assert and run our own scripts with subprocess (PLAN.md section 4).
-"tests/**" = ["S101", "S603", "S607"]
-# The watcher of PLAN.md section 5 records its verdict in /tmp/<name>.log and /tmp/<name>.status by
-# design, so a test that checks the watcher must read exactly those paths.
-"tests/unit/test_toolchain.py" = ["S108"]
+# Tests use assert, run our own scripts with subprocess, and read the watcher's files in /tmp by
+# design (PLAN.md sections 4 and 5).
+"tests/**" = ["S101", "S603", "S607", "S108"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["spendle", "tests"]
@@ -63,15 +61,16 @@ warn_unreachable = true
 show_error_codes = true
 
 [[tool.mypy.overrides]]
-# The test support fakes drive sockets with the standard library, whose types are incomplete, and
-# `support` is a test-only path added by pytest rather than an installed package.
+# `support` is a test-only package rooted at tests/, on the search path because pyproject names it;
+# the test support fakes drive sockets with the standard library, whose types are incomplete.
 module = ["tests.support.*", "support.*"]
 disallow_untyped_decorators = false
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
+# Tests import the shared support modules as `tests.support.*`, which is also how
+# scripts/check-scenarios.sh runs the coverage checker. There is no second path for them.
 testpaths = ["tests"]
 timeout = 60
 timeout_method = "thread"
 addopts = "-ra"
-pythonpath = ["tests"]

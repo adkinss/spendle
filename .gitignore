@@ -19,5 +19,9 @@ coverage/
 *.dump
 *.media.tar.gz
 
+# The browser-window wrapper scripts/render-mocks.sh writes and removes again. The *.frame.png
+# captures beside it are the deliverable of PLAN.md section 7 and are committed.
+*.frame.html
+
 # One machine's editor settings: never commit
 .vscode/settings.json

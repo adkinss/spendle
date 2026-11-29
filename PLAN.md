@@ -278,7 +278,7 @@ shell. **Stop for approval before any frontend code.**
   postgres-test), `docker/*.Dockerfile`, `.env.example` with every setting and its purpose, and
   `scripts/tool.sh` with `scripts/lib.sh`. Gate: `scripts/check-slice.sh` over a trivially passing
   test, plus `docker compose config -q`.
-- [ ] **0.2 The scripts, tested.** `watched-run.sh` (10-second poll, 300-second byte-size stall,
+- [x] **0.2 The scripts, tested.** `watched-run.sh` (10-second poll, 300-second byte-size stall,
   `running`/`finished`/`stalled` verdicts), `await-run.sh`, `check.sh`, `check-slice.sh`,
   `render-mocks.sh` and `check-scenarios.sh`. Each has a test that runs it against a fixture
   (`tests/unit/test_scripts.py`, `tests/support/`): a job that finishes, a job that goes quiet and is
@@ -526,5 +526,60 @@ frontend arrive with their own slices. The slice gate lints, format-checks and t
 and `vitest run` are not yet exercised; `frontend/pnpm-lock.yaml` is written in slice 0.5.
 `backend/tests/docker_stack` does not exist yet, so `test-ops.sh` reports that and exits 0 (slice
 9.5). No UI exists, so no mocks exist yet (slice 0.5 and 0.6).
+
+### Phase 0, slice 0.2 — the scripts, tested
+
+**What was built.** `backend/tests/unit/test_scripts.py` (26 tests) and
+`backend/tests/support/render_fixture.py`, a real PNG writer that stands where the browser stands.
+`scripts/check.sh` gained `--steps` (and `-h`), which prints the gate's ten steps in PLAN order from a
+single data list, so the list the gate runs and the list a reader sees cannot drift apart.
+`scripts/render-mocks.sh` gained the second capture of the section 7 deliverable — the page inside a
+browser-window frame — and a renderer seam. `tests/support/scenarios.py` can be pointed at fixture
+specs, and its scenario reader is named `named_scenarios` so ruff no longer mistakes it for a test.
+`.gitignore` ignores the temporary `*.frame.html` wrapper (the `*.frame.png` beside it is committed).
+
+**The failing run, before the code worked.** `slice-0-2-red`, the same slice gate:
+`/tmp/slice-0-2-red.status` said `finished name=slice-0-2-red exit=1`, with 13 ruff problems in
+`test_scripts.py`: five `E501` on section banners one character too long, five `S108` for reading
+`/tmp/<name>.log` and the status file on purpose, one `I001` import-order, and two `PT028` on
+`scenarios.py`'s `test_names` helper, whose default arguments ruff read as a test function's.
+
+**The gate, run and passed.** `scripts/check-slice.sh backend/tests/unit/test_skeleton.py
+backend/tests/unit/test_scripts.py` through the watcher, run `slice-0-2b`:
+
+```
+/tmp/slice-0-2b.status:  finished name=slice-0-2b exit=0 seconds=20 ...
+log tail:                ruff check (tests) ... All checks passed!
+                         ruff format --check (tests) ... 7 files already formatted
+                         mypy --strict (src and tests) ... Success: no issues found in 8 source files
+                         pytest ... 30 passed in 10.31s
+```
+
+**Tests that were corrected, and why.** One, and it was wrong about the script, not the other way
+round: `test_check_sh_rejects_an_unknown_option` looked for the usage on stdout, but an error's usage
+belongs on stderr and the script puts it there; the assertion now reads stderr. The `S108`, `E501`,
+`I001` and `PT028` findings were all fixed in the code, not by silencing a rule except for `S108`,
+whose ignore now covers the whole `tests/` tree with its reason written beside it.
+
+**Decisions made here, and why.**
+- **`tests/unit/test_scripts.py` is the home of the script tests.** The six script tests of slice 0.1
+  lived in `tests/unit/test_toolchain.py`; PLAN.md section 6 puts them in `test_scripts.py`, so the
+  file was renamed to `test_scripts.py` and its tests moved over unchanged, beside the new ones.
+  Nothing was weakened, skipped or renumbered.
+- **The browser is behind a seam.** The gates run inside the `backend-tools` container, which has no
+  browser and no Docker socket, so `render-mocks.sh` cannot render there with Firefox. It now calls
+  `MOCK_RENDERER` when that is set and the Firefox container otherwise. The test sets it to
+  `tests/support/render_fixture.py`, a real program that writes a genuine PNG of the requested size;
+  the test then reads the IHDR back to prove the script captured each page at 1440x900, at 1440x900
+  framed and at 390x844. The Firefox path itself is exercised when the Phase 0 mocks are rendered in
+  slice 0.6, from the host, where Docker is.
+- **One import path for the support modules.** They are imported as `tests.support.*`, which is how
+  `check-scenarios.sh` already runs the checker; the `pythonpath = ["tests"]` setting that allowed a
+  second name for the same file was removed, and `mypy_path` stayed `src`.
+
+**Not done yet, and expected.** `render-mocks.sh`'s Firefox container image is still unproven here:
+the mock pages it will render arrive in slice 0.5 and are rendered in 0.6. The frontend is not
+installed, so `tsc` and `vitest` are still unexercised, and `test-ops.sh` still reports the missing
+`docker_stack` tests.
 
 

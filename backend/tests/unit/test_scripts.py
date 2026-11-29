@@ -1,0 +1,370 @@
+"""The scripts of Phase 0 (PLAN.md sections 4, 5 and 6, slice 0.2).
+
+These run the real scripts with the real interpreter and read the real files they leave behind: the
+watcher against jobs that really run, the mock renderer against a real page, the gates against their
+own arguments, and the scenario checker against fixture specs. Nothing of ours is doubled. The one
+thing behind a seam is the browser, because the gate runs inside the toolchain container, which has
+neither a browser nor a Docker socket; `tests/support/render_fixture.py` writes a real PNG in its
+place (see the progress note for slice 0.2).
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import time
+from pathlib import Path
+
+import pytest
+
+from tests.support.render_fixture import png_size
+from tests.support.scenarios import main
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SCRIPTS = REPO_ROOT / "scripts"
+SUPPORT = REPO_ROOT / "backend" / "tests" / "support"
+FIXTURE_RENDERER = SUPPORT / "render_fixture.py"
+
+# The gate's steps, exactly as PLAN.md section 5 lists them and as `check.sh --steps` prints them.
+GATE_STEPS = [
+    "ruff check",
+    "ruff format --check",
+    "mypy --strict",
+    "test database up",
+    "pytest",
+    "ops tests (Docker)",
+    "tsc --noEmit",
+    "vitest",
+    "docker compose config",
+    "scenario coverage",
+]
+
+
+def run(
+    *args: str, timeout: int = 60, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [str(SCRIPTS / args[0]), *args[1:]],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+        env={**os.environ, **(env or {})},
+    )
+
+
+# --- the watcher and the waiter (PLAN.md section 5) -----------------------------------------------
+
+
+def test_watched_run_finishes_a_job_and_records_its_exit_code() -> None:
+    """A job that prints and exits leaves `finished … exit=0` and the job's own code."""
+    name = f"watched-finish-{time.time_ns()}"
+    started = run(
+        "watched-run.sh", name, "--poll", "1", "--idle", "30", "--", "echo", "hello there"
+    )
+    assert started.returncode == 0, started.stderr
+    status = Path(f"/tmp/{name}.status").read_text()
+    assert status.startswith("finished "), status
+    assert "exit=0" in status
+    log = Path(f"/tmp/{name}.log").read_text()
+    assert "hello there" in log
+    assert log.rstrip().endswith("exit=0")
+
+
+def test_watched_run_stops_a_silent_job_and_says_so() -> None:
+    """A job that stops writing is stopped, the verdict is `stalled`, and the code is 3."""
+    name = f"watched-stall-{time.time_ns()}"
+    started = run(
+        "watched-run.sh", name, "--poll", "1", "--idle", "2", "--", "sleep", "30", timeout=60
+    )
+    assert started.returncode == 3, started.stderr
+    status = Path(f"/tmp/{name}.status").read_text()
+    assert status.startswith("stalled "), status
+    assert "no output" in Path(f"/tmp/{name}.log").read_text()
+
+
+def test_watched_run_reports_a_failing_job_honestly() -> None:
+    """A job that fails keeps the job's code, so the gate reports a failure and not a pass."""
+    name = f"watched-fail-{time.time_ns()}"
+    started = run("watched-run.sh", name, "--poll", "1", "--idle", "30", "--", "false")
+    assert started.returncode == 1
+    assert "exit=1" in Path(f"/tmp/{name}.status").read_text()
+
+
+def test_watched_run_documents_the_poll_and_idle_defaults() -> None:
+    """The watcher's usage names the plan's numbers: a 10-second poll and a 300-second stall."""
+    help_text = run("watched-run.sh", "--help")
+    assert help_text.returncode == 0
+    assert "default 10" in help_text.stdout
+    assert "default 300" in help_text.stdout
+
+
+def test_await_run_follows_to_the_jobs_own_exit_code() -> None:
+    """The waiter waits for the status file and exits with the job's code."""
+    name = f"await-ok-{time.time_ns()}"
+    run(
+        "watched-run.sh",
+        name,
+        "--poll",
+        "1",
+        "--idle",
+        "30",
+        "--",
+        "sh",
+        "-c",
+        "sleep 2; echo done",
+    )
+    waited = run("await-run.sh", name, "--poll", "1", "--timeout", "62")
+    assert waited.returncode == 0, waited.stdout + waited.stderr
+    assert "finished with exit=0" in waited.stdout
+
+
+def test_await_run_reports_a_stalled_job_with_code_three() -> None:
+    """A job the watcher stops for silence is reported as stalled, with code 3."""
+    name = f"await-stall-{time.time_ns()}"
+    watcher = subprocess.Popen(
+        [str(SCRIPTS / "watched-run.sh"), name, "--poll", "1", "--idle", "2", "--", "sleep", "30"],
+        cwd=REPO_ROOT,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        waited = run("await-run.sh", name, "--poll", "1", "--timeout", "30")
+    finally:
+        watcher.wait(timeout=30)
+    assert waited.returncode == 3, waited.stdout + waited.stderr
+    assert "stopped for silence" in waited.stderr
+
+
+def test_await_run_gives_up_after_its_timeout() -> None:
+    """A job that never starts leaves the waiter waiting only until its timeout, then code 4."""
+    waited = run("await-run.sh", f"await-none-{time.time_ns()}", "--poll", "1", "--timeout", "1")
+    assert waited.returncode == 4, waited.stdout + waited.stderr
+
+
+def test_await_run_rejects_a_name_that_is_not_a_verdict_file() -> None:
+    """A bad name is a usage error (2), so a typo is never read as a result."""
+    assert run("await-run.sh", "no/such::name").returncode == 2
+
+
+# --- the two gates (PLAN.md section 5) ---
+
+
+def test_check_sh_lists_the_gates_steps_in_plan_order() -> None:
+    """`check.sh --steps` prints exactly the steps of PLAN.md section 5, in order."""
+    listed = run("check.sh", "--steps")
+    assert listed.returncode == 0, listed.stderr
+    assert listed.stdout.splitlines() == GATE_STEPS
+
+
+def test_check_sh_needs_a_spec_code_after_only() -> None:
+    """`--only` with nothing after it is a usage error, never a silent "every spec"."""
+    assert run("check.sh", "--only").returncode == 2
+
+
+def test_check_sh_rejects_an_unknown_option() -> None:
+    """An option the gate does not know is refused with its usage, not ignored."""
+    result = run("check.sh", "--nope")
+    assert result.returncode == 2
+    assert "--only" in result.stderr
+
+
+def test_check_sh_help_prints_its_usage() -> None:
+    """`-h` prints the usage and changes nothing else."""
+    result = run("check.sh", "--help")
+    assert result.returncode == 0
+    assert "--steps" in result.stdout
+
+
+def test_check_slice_needs_a_test_path() -> None:
+    """The slice gate refuses to run over a guess: with no path it is a usage error."""
+    assert run("check-slice.sh").returncode == 2
+
+
+def test_check_slice_rejects_a_path_that_is_neither_backend_nor_frontend() -> None:
+    """A path outside the two trees is refused, so a typo names itself and runs nothing."""
+    result = run("check-slice.sh", "scripts/check.sh")
+    assert result.returncode == 2
+    assert "backend/" in result.stderr
+
+
+# --- the mock renderer (PLAN.md section 7) ---
+
+
+def test_render_mocks_rejects_a_folder_that_does_not_exist() -> None:
+    """A folder that is not there is a usage error, not an empty render."""
+    assert run("render-mocks.sh", "/no/such/mocks/folder").returncode == 2
+
+
+def test_render_mocks_renders_nothing_from_an_empty_folder(tmp_path: Path) -> None:
+    """A phase folder with no page yet renders nothing and succeeds."""
+    empty = tmp_path / "phase-00-foundation"
+    empty.mkdir()
+    result = run("render-mocks.sh", str(empty))
+    assert result.returncode == 0, result.stderr
+
+
+def test_render_mocks_renders_each_page_at_the_plans_sizes(tmp_path: Path) -> None:
+    """Every page becomes a plain capture, a framed capture and a narrow one, at the right sizes."""
+    folder = tmp_path / "phase-00-foundation"
+    folder.mkdir()
+    (folder / "sign-in.html").write_text("<!doctype html><title>Sign in</title>")
+    result = run("render-mocks.sh", str(folder), env={"MOCK_RENDERER": str(FIXTURE_RENDERER)})
+    assert result.returncode == 0, result.stderr
+    assert png_size(folder / "sign-in.png") == (1440, 900)
+    assert png_size(folder / "sign-in.frame.png") == (1440, 900)
+    assert png_size(folder / "sign-in.phone.png") == (390, 844)
+    # The browser-window wrapper was written, rendered and removed again.
+    assert list(folder.glob(".*.frame.html")) == []
+
+
+def test_render_mocks_fails_when_the_renderer_fails(tmp_path: Path) -> None:
+    """A renderer that fails fails the render, so a missing PNG is never mistaken for a good run."""
+    folder = tmp_path / "phase-00-foundation"
+    folder.mkdir()
+    (folder / "sign-in.html").write_text("<!doctype html><title>Sign in</title>")
+    result = run("render-mocks.sh", str(folder), env={"MOCK_RENDERER": "/bin/false"})
+    assert result.returncode != 0
+
+
+# --- the scenario checker (PLAN.md section 4) ---
+
+
+FIXTURE_SPEC = """
+# Fixture spec
+
+- **FIX-S01** the first thing
+  GIVEN a thing
+  WHEN it happens
+  THEN it works
+
+- **FIX-S02** the second thing
+  GIVEN a thing
+  WHEN it happens
+  THEN it works
+"""
+
+
+def _write_fixture(root: Path, *, spec: str, tested: tuple[int, ...]) -> tuple[Path, Path, Path]:
+    """A tiny specs/, tests/ and frontend/ tree, so the checker can be pointed at known input."""
+    specs = root / "specs"
+    tests = root / "tests"
+    frontend = root / "frontend"
+    for folder in (specs, tests, frontend):
+        folder.mkdir(parents=True)
+    (specs / "900-fixture.md").write_text(spec)
+    body = ["from __future__ import annotations", ""]
+    for number in tested:
+        body += ["", f"def test_FIX_S{number:02d}_case() -> None:", "    assert True"]
+    (tests / "test_fixture_cases.py").write_text("\n".join(body) + "\n")
+    return specs, tests, frontend
+
+
+def _check(specs: Path, tests: Path, frontend: Path, *codes: str) -> int:
+    return main(list(codes), specs_dir=specs, tests_dir=tests, frontend_dir=frontend, collect=False)
+
+
+def test_check_scenarios_names_a_scenario_with_no_test(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A scenario defined with no test named after it is reported, and the check fails."""
+    specs, tests, frontend = _write_fixture(tmp_path, spec=FIXTURE_SPEC, tested=(2,))
+    assert _check(specs, tests, frontend) == 1
+    assert "FIX-S01 has no test named after it" in capsys.readouterr().err
+
+
+def test_check_scenarios_names_a_test_with_no_scenario(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A test naming a scenario no spec defines is reported, and the check fails."""
+    specs, tests, frontend = _write_fixture(tmp_path, spec=FIXTURE_SPEC, tested=(1, 2, 9))
+    assert _check(specs, tests, frontend) == 1
+    assert "FIX-S09 named by a test does not exist in any spec" in capsys.readouterr().err
+
+
+def test_check_scenarios_names_a_gap_in_numbering(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A jump in a spec's numbering is reported, so a lost scenario cannot pass unnoticed."""
+    spec = FIXTURE_SPEC.replace("FIX-S02", "FIX-S03")
+    specs, tests, frontend = _write_fixture(tmp_path, spec=spec, tested=(1, 3))
+    assert _check(specs, tests, frontend) == 1
+    assert "numbering jumps" in capsys.readouterr().err
+
+
+def test_check_scenarios_names_a_prefix_no_spec_defines(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A prefix that matches no spec is reported, so a typo is never a pass."""
+    specs, tests, frontend = _write_fixture(tmp_path, spec=FIXTURE_SPEC, tested=(1, 2))
+    assert _check(specs, tests, frontend, "NOPE") == 1
+    assert "prefix 'NOPE' matches no spec" in capsys.readouterr().err
+
+
+def test_check_scenarios_passes_when_every_scenario_has_a_test(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A spec whose every scenario has a test passes, and says what it covered."""
+    specs, tests, frontend = _write_fixture(tmp_path, spec=FIXTURE_SPEC, tested=(1, 2))
+    assert _check(specs, tests, frontend) == 0
+    assert "every spec covered" in capsys.readouterr().out
+
+
+def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
+    """The coverage checker sees each real spec and every scenario it defines."""
+    from tests.support.scenarios import read_specs
+
+    specs = read_specs()
+    by_code = {spec.code for spec in specs}
+    assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
+    total = sum(len(spec.scenarios) for spec in specs)
+    assert total == 353, f"the specs define 353 scenarios; the checker counted {total}"
+    # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
+    expected = {
+        "IDN": 49,
+        "ACC": 52,
+        "SYN": 46,
+        "CAT": 30,
+        "BIL": 37,
+        "FCT": 28,
+        "INS": 34,
+        "DSH": 24,
+        "OPS": 31,
+        "LLM": 22,
+    }
+    assert {spec.code: len(spec.scenarios) for spec in specs if spec.code in expected} == expected
+
+
+def test_check_scenarios_rejects_a_prefix_no_spec_defines() -> None:
+    """A typo in a prefix fails the real check, so a misspelled spec is never a pass."""
+    assert main(["NOPE"], collect=False) == 1
+
+
+# --- the scripts themselves (PLAN.md section 3) ---
+
+
+def test_scripts_are_documented_and_executable() -> None:
+    """Every script of PLAN.md section 3 exists, is executable, and explains what it does."""
+    for script in (
+        "tool.sh",
+        "check.sh",
+        "check-slice.sh",
+        "test-ops.sh",
+        "check-scenarios.sh",
+        "render-mocks.sh",
+        "watched-run.sh",
+        "await-run.sh",
+    ):
+        path = SCRIPTS / script
+        assert path.is_file(), f"missing {script}"
+        assert path.stat().st_mode & 0o111, f"{script} is not executable"
+        text = path.read_text()
+        assert text.startswith("#!"), f"{script} has no interpreter line"
+        assert "# Usage" in text or "Usage:" in text, f"{script} has no usage line"
+    # lib.sh is sourced rather than run, so it has an interpreter line and no usage of its own.
+    shared = SCRIPTS / "lib.sh"
+    assert shared.is_file()
+    assert shared.read_text().startswith("#!")
+    # The renderer the tests drive render-mocks.sh through is a program too, so it must be runnable.
+    assert FIXTURE_RENDERER.stat().st_mode & 0o111, "render_fixture.py is not executable"

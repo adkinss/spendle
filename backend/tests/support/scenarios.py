@@ -52,10 +52,14 @@ class Spec:
     mentioned: frozenset[str]
 
 
-def read_specs() -> list[Spec]:
-    """Each spec's code, its defined scenarios and every scenario id it mentions anywhere."""
+def read_specs(specs_dir: Path = SPECS_DIR) -> list[Spec]:
+    """Each spec's code, its defined scenarios and every scenario id it mentions anywhere.
+
+    The directory is a parameter so the checker can be pointed at fixture specs in a test; the real
+    run reads ``specs/``, the default.
+    """
     specs: list[Spec] = []
-    for path in sorted(SPECS_DIR.glob("*.md")):
+    for path in sorted(specs_dir.glob("*.md")):
         text = path.read_text(encoding="utf-8")
         definitions = [
             Scenario(code=code, number=int(number)) for code, number in DEFINITION_RE.findall(text)
@@ -76,28 +80,45 @@ def read_specs() -> list[Spec]:
     return specs
 
 
-def test_names() -> dict[str, list[str]]:
+def named_scenarios(
+    tests_dir: Path = TESTS_DIR, frontend_dir: Path = FRONTEND_TESTS_DIR
+) -> dict[str, list[str]]:
     """Every scenario a test is named after, and the file it lives in."""
     found: dict[str, list[str]] = {}
     for pattern, path_pattern in (
         (TEST_NAME_RE, "test_*.py"),
         (FRONTEND_TEST_RE, "*.test.ts*"),
     ):
-        for path in sorted(TESTS_DIR.rglob(path_pattern)) + sorted(
-            FRONTEND_TESTS_DIR.rglob(path_pattern)
+        for path in sorted(tests_dir.rglob(path_pattern)) + sorted(
+            frontend_dir.rglob(path_pattern)
         ):
             text = path.read_text(encoding="utf-8")
             for code, number in pattern.findall(text):
-                found.setdefault(f"{code}-S{int(number):02d}", []).append(
-                    str(path.relative_to(REPO_ROOT))
-                )
+                found.setdefault(f"{code}-S{int(number):02d}", []).append(_relative(path))
     return found
 
 
-def skipped_tests() -> list[str]:
+def _relative(path: Path) -> str:
+    """A path as the reader sees it: relative to the repository when it is inside it."""
+    try:
+        return str(path.relative_to(REPO_ROOT))
+    except ValueError:
+        return str(path)
+
+
+def skipped_tests(tests_dir: Path = TESTS_DIR) -> list[str]:
     """Tests pytest would not run because they are skipped or expected to fail."""
     result = subprocess.run(
-        ["python", "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],
+        [
+            "python",
+            "-m",
+            "pytest",
+            "--collect-only",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            str(tests_dir),
+        ],
         cwd=REPO_ROOT / "backend",
         capture_output=True,
         text=True,
@@ -106,9 +127,21 @@ def skipped_tests() -> list[str]:
     return [line for line in result.stdout.splitlines() if "SKIPPED" in line or "XFAIL" in line]
 
 
-def main(argv: list[str]) -> int:
-    specs = read_specs()
-    names = test_names()
+def main(
+    argv: list[str],
+    *,
+    specs_dir: Path = SPECS_DIR,
+    tests_dir: Path = TESTS_DIR,
+    frontend_dir: Path = FRONTEND_TESTS_DIR,
+    collect: bool = True,
+) -> int:
+    """Run the check.
+
+    The directories and the pytest collection are parameters so a test can point the checker at
+    fixture specs; ``scripts/check-scenarios.sh`` calls it with the real ones.
+    """
+    specs = read_specs(specs_dir)
+    names = named_scenarios(tests_dir, frontend_dir)
     problems: list[str] = []
 
     wanted = [spec for spec in specs if not argv or spec.code in argv]
@@ -143,7 +176,8 @@ def main(argv: list[str]) -> int:
         if not any(spec.code == prefix for spec in specs):
             problems.append(f"prefix '{prefix}' matches no spec")
 
-    problems.extend(skipped_tests())
+    if collect:
+        problems.extend(skipped_tests(tests_dir))
 
     if problems:
         for problem in problems:
