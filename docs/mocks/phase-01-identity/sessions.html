@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — profile and sessions</title>
+    <!--
+      Settings → Profile & sessions: the three things a member may change about themselves and the
+      sessions they can end (`IDN-R13`, `IDN-R18`, `IDN-R43`).
+
+      The two facts the review has to approve: a member changes their display name, their time zone and
+      their password and nothing else — the login name is not a control, it is text — and every session
+      is listed with its last use and its end, so ending one is a real choice rather than a guess.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="identity.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Profile &amp; sessions</h1>
+          <p class="page__subtitle">
+            You sign in as sam. Your display name, your time zone and your password are yours to
+            change; nothing else about you is.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <div class="grid-2">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Your profile</h2>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="profile-display">Display name</label>
+                  <input class="input" id="profile-display" type="text" value="Sam Rivera" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="profile-zone">Time zone</label>
+                  <select class="select" id="profile-zone">
+                    <option selected>America/New_York</option>
+                    <option>America/Chicago</option>
+                    <option>America/Denver</option>
+                    <option>America/Los_Angeles</option>
+                    <option>Europe/London</option>
+                  </select>
+                  <span class="field__hint">Your dates and times use this zone.</span>
+                </div>
+                <div class="form__actions">
+                  <button class="button button--primary" type="button">Save</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Change your password</h2>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="current-password">Current password</label>
+                  <input class="input" id="current-password" type="text" value="••••••••••••••" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="new-password">New password</label>
+                  <input class="input" id="new-password" type="text" value="••••••••••••••••" />
+                </div>
+                <div class="form__actions">
+                  <button class="button button--primary" type="button">Change the password</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">Where you are signed in</h2>
+            <p class="field__hint" style="font-size: var(--text-sm); margin-bottom: var(--space-4)">
+              A session ends after fourteen days without use, or thirty days in total, whichever comes
+              first.
+            </p>
+            <div class="table-scroll">
+            <table class="identity-table">
+              <thead>
+                <tr>
+                  <th scope="col">Browser</th>
+                  <th scope="col">Last used</th>
+                  <th scope="col">Ends by</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="cell__name">Firefox on Linux</span>
+                    <span class="cell__sub">192.168.1.24 · this session</span>
+                  </td>
+                  <td>Just now</td>
+                  <td>13 Dec 2026</td>
+                  <td><span class="cell__sub">You are here</span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Safari on iPhone</span>
+                    <span class="cell__sub">192.168.1.31</span>
+                  </td>
+                  <td>2 days ago</td>
+                  <td>12 Dec 2026</td>
+                  <td><button class="button button--small button--danger" type="button">End</button></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Chrome on Windows</span>
+                    <span class="cell__sub">192.168.1.44</span>
+                  </td>
+                  <td>9 days ago</td>
+                  <td>9 Dec 2026</td>
+                  <td><button class="button button--small button--danger" type="button">End</button></td>
+                </tr>
+              </tbody>
+            </table>
+            </div>
+            <div class="form__actions" style="margin-top: var(--space-4)">
+              <button class="button" type="button">End all other sessions</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

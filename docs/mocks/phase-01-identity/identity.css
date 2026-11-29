@@ -1,0 +1,365 @@
+/*
+ * The identity mocks' own sheet — docs/mocks/phase-01-identity/identity.css
+ *
+ * Every page here loads the phase 0 sheets first (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), so the tokens, the font, the shell, the buttons, the panels, the banners and the
+ * pills are the approved ones and are not repeated. This file adds only what the identity screens
+ * need on top: the centred auth frame, form fields, the one-time link block, the settings sub-nav,
+ * and the two-column layouts.
+ */
+
+/* ── The auth frame: setup, sign-in, accept, refused link ─────────────────────────────────────── */
+
+.auth {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-8);
+  padding: var(--space-8);
+  min-height: 100vh;
+}
+
+.auth__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 26rem;
+  flex: none;
+}
+
+.auth__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 30rem;
+  flex: none;
+}
+
+/* The lockup: logo.html draws this at full size on the logo sheet; here it is the row a sign-in page
+   wears, at the same proportions. */
+.auth__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.auth__brand-mark {
+  width: 2rem;
+  height: 2rem;
+}
+
+.auth__brand-name {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.auth__card {
+  width: 100%;
+}
+
+/* A caption over one state in a review column, in the manner of the phase 0 sheets. */
+.caption {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.caption strong {
+  color: var(--text);
+}
+
+/* ── Forms ────────────────────────────────────────────────────────────────────────────────────── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.form__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.field__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* An error is carried by a word and a glyph as well as by colour (`SPD-R34`). */
+.field__error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-xs);
+  color: var(--alert);
+}
+
+.field__error svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.input,
+.select {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.input--invalid,
+.select--invalid {
+  border-color: var(--alert);
+}
+
+/* What a fixed, non-selectable value looks like: text, not a disabled control, because a disabled
+   control invites a click and says nothing about why (`IDN-R03`). */
+.fixed-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+/* ── The shell's settings area ────────────────────────────────────────────────────────────────── */
+
+.subnav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.subnav__item {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  position: relative;
+}
+
+.subnav__item--active {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.subnav__item--active::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-3) -1px;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-2 > *,
+.grid-split > * {
+  min-width: 0;
+}
+
+/* The settings screens put the long table on the left and the short panels on the right. */
+.grid-split {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-split__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* The shell's main region is a column flex box, so every block in it has to be told it may be
+   narrower than its content; otherwise a table inside widens the whole page instead of scrolling
+   inside its own panel. */
+.main > * {
+  min-width: 0;
+}
+
+/* ── Tables ───────────────────────────────────────────────────────────────────────────────────── */
+
+/* Rows are taller than the money tables of later phases: a member row carries a name, a login name
+   and its buttons. */
+table.identity-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+table.identity-table th {
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: var(--weight-regular);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+table.identity-table td {
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+table.identity-table th:last-child,
+table.identity-table td:last-child {
+  text-align: right;
+}
+
+table.identity-table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* A log: many one-line records, and its last column is prose rather than an amount, so it is not
+   right-aligned the way a table of figures is. The audit trail keeps every act of `IDN-R51` on one
+   screen this way. */
+table.identity-table--log td {
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+}
+
+table.identity-table--log th:last-child,
+table.identity-table--log td:last-child {
+  text-align: left;
+}
+
+.cell__name {
+  font-weight: var(--weight-semibold);
+}
+
+.cell__sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.cell__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.button--small {
+  padding: 0.25rem var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* A destructive action is named in words and is not the primary action of the row. */
+.button--danger {
+  color: var(--alert);
+  border-color: var(--alert);
+}
+
+/* ── The one-time link block ──────────────────────────────────────────────────────────────────── */
+
+.one-time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+}
+
+.one-time__value {
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.one-time__meta {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* The recovery command's output, so the review can see what a locked-out Owner is given
+   (`IDN-R32`, `IDN-R33`). It is a command line, not a screen: it is drawn in a block beside them. */
+.codeblock {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.codeblock b {
+  color: var(--text);
+  font-weight: var(--weight-regular);
+}
+
+/* A table wider than a phone: its panel scrolls sideways rather than the page, so no column of a
+   record is dropped and every row action stays reachable. */
+.table-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+/* ── A narrow screen ──────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .auth {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-4);
+    gap: var(--space-6);
+  }
+
+  .auth__column,
+  .auth__side {
+    width: 100%;
+  }
+
+  .grid-2,
+  .grid-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .subnav {
+    overflow-x: auto;
+  }
+}

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — first-run setup</title>
+    <!--
+      The first screen Spendle ever shows: the setup page, which is the only page that exists while
+      no household does (`IDN-R01`). It is shown at the size a browser gives it, then the three
+      refusals it can give and the state a later visitor meets.
+
+      What is on it, and why: the household name, the display time zone, and the Founder's login
+      name, display name and password (`IDN-R02`). Currency is text, not a control, because this
+      version has one currency and it is not selectable (`IDN-R03`). The password hint states the
+      whole rule, because the rule is unusual: a length, and no match with the login or display name
+      (`IDN-R16`). The login-name hint states the other rule, including that an email address is
+      refused (`IDN-R14`, `IDN-R15`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="identity.css" />
+  </head>
+  <body>
+    <div class="auth">
+      <div class="auth__column">
+        <div class="auth__brand">
+          <img class="auth__brand-mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="auth__brand-name">Spendle</span>
+        </div>
+
+        <form class="panel auth__card">
+          <h1 class="panel__title">Set up your household</h1>
+          <p class="page__subtitle" style="margin-bottom: var(--space-6)">
+            This instance is new. Setup is the only page that answers until a household exists.
+          </p>
+
+          <div class="form">
+            <div class="field">
+              <label class="field__label" for="household-name">Household name</label>
+              <input class="input" id="household-name" name="household_name" type="text" value="The Smiths" />
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="household-zone">Display time zone</label>
+              <select class="select" id="household-zone" name="time_zone">
+                <option selected>America/New_York</option>
+                <option>America/Chicago</option>
+                <option>America/Denver</option>
+                <option>America/Los_Angeles</option>
+                <option>Europe/London</option>
+              </select>
+              <span class="field__hint">Each member can choose their own zone later.</span>
+            </div>
+
+            <div class="field">
+              <span class="field__label">Currency</span>
+              <span class="fixed-value">
+                <span>US dollars (USD)</span>
+                <span class="pill">Fixed in this version</span>
+              </span>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="founder-login">Your login name</label>
+              <input class="input" id="founder-login" name="login_name" type="text" value="sam" />
+              <span class="field__hint">3 to 64 characters: letters, digits, dot, dash or underscore.</span>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="founder-display">Your display name</label>
+              <input class="input" id="founder-display" name="display_name" type="text" value="Sam" />
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="founder-password">Password</label>
+              <input class="input" id="founder-password" name="password" type="text" value="••••••••••••••" />
+              <span class="field__hint">12 to 128 characters, and not your name.</span>
+            </div>
+
+            <div class="form__actions">
+              <button class="button button--primary" type="submit">Create the household</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="auth__column">
+        <section>
+          <p class="caption"><strong>A login name that is too short.</strong></p>
+          <div class="panel">
+            <div class="field">
+              <label class="field__label" for="short-login">Your login name</label>
+              <input class="input input--invalid" id="short-login" type="text" value="ab" />
+              <p class="field__error">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 3l9 16H3z" />
+                  <path d="M12 9v5M12 17.5v.5" />
+                </svg>
+                <span>
+                  A login name is 3 to 64 characters, using letters, digits, dot, dash or underscore.
+                </span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <p class="caption"><strong>A login name that is an email address.</strong></p>
+          <div class="panel">
+            <div class="field">
+              <label class="field__label" for="email-login">Your login name</label>
+              <input class="input input--invalid" id="email-login" type="text" value="sam@example.com" />
+              <p class="field__error">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 3l9 16H3z" />
+                  <path d="M12 9v5M12 17.5v.5" />
+                </svg>
+                <span>
+                  That looks like an email address, and a login name is not one. Try something like
+                  <code>sam.smith</code>.
+                </span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <p class="caption"><strong>A password of eleven characters.</strong></p>
+          <div class="panel">
+            <div class="field">
+              <label class="field__label" for="short-password">Password</label>
+              <input class="input input--invalid" id="short-password" type="text" value="•••••••••••" />
+              <p class="field__error">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 3l9 16H3z" />
+                  <path d="M12 9v5M12 17.5v.5" />
+                </svg>
+                <span>A password is 12 to 128 characters.</span>
+              </p>
+              <span class="field__hint">Nothing is created: no household and no member.</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="auth__column">
+        <section>
+          <p class="caption"><strong>Setup, once the household exists.</strong> The route refuses every request, permanently.</p>
+          <div class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">Spendle is already set up</h2>
+            <p class="banner__body" style="margin-bottom: var(--space-4)">
+              This instance holds one household, and setup closes as soon as it is created. Sign in to
+              continue, or ask an Owner of the household to invite you.
+            </p>
+            <div class="form__actions">
+              <button class="button button--primary" type="button">Go to sign-in</button>
+            </div>
+          </div>
+        </section>
+
+        <p class="note">
+          Setup creates the household, you as its Owner and one signed-in session in a single
+          transaction, so a half-made household cannot exist. If two setups are submitted at the same
+          moment, exactly one succeeds.
+        </p>
+      </div>
+    </div>
+  </body>
+</html>

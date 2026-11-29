@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — sign-in</title>
+    <!--
+      Sign-in, drawn in the state after a refused attempt, because the refusal is the part that has to
+      be approved: one message, word for word, for an unknown login name, a wrong password and a
+      deactivated member (`IDN-R34`), and for a locked attempt as well (`IDN-R35`).
+
+      The reset ask sits beside it (`IDN-R31`): there is no email, so the member asks without signing
+      in, the ask is recorded for an Owner to see, and the answer does not say whether the login name
+      exists. Both columns answer the question the review has to settle: what the screen says when it
+      refuses.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="identity.css" />
+  </head>
+  <body>
+    <div class="auth">
+      <div class="auth__column">
+        <div class="auth__brand">
+          <img class="auth__brand-mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="auth__brand-name">Spendle</span>
+        </div>
+
+        <form class="panel auth__card">
+          <h1 class="panel__title">Sign in</h1>
+
+          <div class="banner banner--alert" role="alert" style="margin-bottom: var(--space-6)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" style="color: var(--alert); flex: none" aria-hidden="true">
+              <path d="M12 3l9 16H3z" />
+              <path d="M12 9v5M12 17.5v.5" />
+            </svg>
+            <div>
+              <p class="banner__title">Those details did not work</p>
+              <p class="banner__body">
+                The login name or the password did not match, or that member is not active. Nothing
+                was changed.
+              </p>
+            </div>
+          </div>
+
+          <div class="form">
+            <div class="field">
+              <label class="field__label" for="signin-login">Login name</label>
+              <input class="input" id="signin-login" name="login_name" type="text" value="sam" />
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="signin-password">Password</label>
+              <input class="input" id="signin-password" name="password" type="text" value="•••••••••••••" />
+            </div>
+
+            <div class="form__actions">
+              <button class="button button--primary" type="submit">Sign in</button>
+              <a href="#reset" style="color: var(--accent-text); font-size: var(--text-sm)">
+                I cannot sign in — ask for a reset link
+              </a>
+            </div>
+          </div>
+        </form>
+
+        <p class="note">
+          The same words answer an unknown login name, a wrong password and a deactivated member.
+          Five failures within fifteen minutes lock that login name, and five from one address lock
+          that address, both for fifteen minutes; a locked attempt gives this same message, and the
+          lock clears on its own.
+        </p>
+      </div>
+
+      <aside class="auth__side">
+        <section>
+          <p class="caption"><strong>Asking for a reset</strong>, from the same screen.</p>
+          <div class="panel">
+            <div class="field">
+              <label class="field__label" for="reset-login">Login name</label>
+              <input class="input" id="reset-login" type="text" value="rowena" />
+            </div>
+            <div class="form__actions" style="margin-top: var(--space-4)">
+              <button class="button" type="button">Ask for a reset link</button>
+            </div>
+            <div class="banner" style="margin-top: var(--space-4)">
+              <div>
+                <p class="banner__title">Ask recorded</p>
+                <p class="banner__body">
+                  If that login name belongs to a member of this household, an Owner can create a
+                  reset link for them. Spendle sends no email, so ask an Owner directly if nothing
+                  arrives.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <p class="caption"><strong>What this screen never says.</strong></p>
+          <p class="note">
+            It does not say whether a login name exists, which half of the attempt was wrong, or that
+            a member was deactivated. Those three answers are one message with one status and one set
+            of headers, and a fourth ask within the hour is refused with the same answer as the first.
+          </p>
+        </section>
+
+        <section>
+          <p class="caption"><strong>After five failures.</strong></p>
+          <p class="note">
+            The sixth attempt is refused with the message above even when the password is correct,
+            and after fifteen minutes the correct password signs in. A failed sign-in writes one
+            audit record, and so does a lockout.
+          </p>
+        </section>
+      </aside>
+    </div>
+  </body>
+</html>

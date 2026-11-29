@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — invitation and reset links</title>
+    <!--
+      The links an Owner hands out, and the only moment either of them exists in readable form. The
+      token is returned once and only its hash is kept (`IDN-R20`, `IDN-R27`), so this screen has one
+      job: make it impossible to miss that the link is about to be lost, and offer the copy.
+
+      The recovery command is drawn beside them (`IDN-R32`, `IDN-R33`), because it is the answer when
+      no Owner can sign in and it is not a screen.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="identity.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Invitation and reset links</h1>
+          <p class="page__subtitle">
+            Each link is shown once, here, at the moment it is created. Spendle keeps a hash and not
+            the link itself, so it cannot be shown a second time.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <div class="grid-2">
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">Invitation link — shown once</h2>
+            <p class="field__hint" style="font-size: var(--text-sm); margin-bottom: var(--space-4)">
+              Copy this now. Spendle keeps only a hash of the token, so the link cannot be shown
+              again; if it is lost, revoke the invitation and create another.
+            </p>
+            <div class="one-time">
+              <span class="one-time__value">https://spendle.home/invite/8f3c1d9ae2b47f0c5a6d8e1b3c4f7082</span>
+              <button class="button button--small" type="button">Copy</button>
+            </div>
+            <p class="one-time__meta" style="margin-top: var(--space-3)">
+              <span>Role: Member</span>
+              <span>Created: 26 Nov 2026, 14:02</span>
+              <span>Expires: 3 Dec 2026, 14:02</span>
+            </p>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">Reset link — shown once</h2>
+            <p class="field__hint" style="font-size: var(--text-sm); margin-bottom: var(--space-4)">
+              For Rowena Alvarez. Using it sets a new password and ends every session of that member,
+              including the ones open in other browsers; the new password signs them in.
+            </p>
+            <div class="one-time">
+              <span class="one-time__value">https://spendle.home/reset/2b7e4c8f1a9d3e6b0c5f7a2d8e4b1c90</span>
+              <button class="button button--small" type="button">Copy</button>
+            </div>
+            <p class="one-time__meta" style="margin-top: var(--space-3)">
+              <span>Created: 29 Nov 2026, 14:02</span>
+              <span>Expires: 29 Nov 2026, 15:02</span>
+              <span>Single use</span>
+            </p>
+          </section>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+            The recovery command, for a household whose Owners are locked out
+          </h2>
+          <p class="field__hint" style="font-size: var(--text-sm); margin-bottom: var(--space-3)">
+            It needs no session and no password, prints a fresh one-hour reset link for a named active
+            Owner, refuses any other login name, and writes the act to the audit trail.
+          </p>
+          <p class="codeblock"><b>$</b> docker compose exec api spendle recover sam
+Reset link for sam (Owner)
+https://spendle.home/reset/6d1f8a3c9b2e5f704a1d8c6b3e9f2a45
+Expires in one hour, single use. The act has been written to the audit trail.</p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

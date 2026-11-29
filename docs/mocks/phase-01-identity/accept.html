@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — accepting a link</title>
+    <!--
+      The other side of a link: what the person who receives one sees. Three pages side by side, and the
+      whole sheet is drawn in the light theme, so the review sees a form on the light ground as well as
+      on the dark one (`SPD-R35`). The markup is the same markup.
+
+      The third page is the one that has to be approved hardest: a link that is unknown, expired,
+      revoked or already used gives one identical page, word for word, with one status and one set of
+      headers (`IDN-R24`, `IDN-R30`), because telling them apart would say whether a token ever
+      existed.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="identity.css" />
+  </head>
+  <body>
+    <div class="auth" style="flex-wrap: wrap">
+      <section class="auth__column">
+        <p class="caption"><strong>Accepting an invitation.</strong></p>
+        <div class="auth__brand">
+          <img class="auth__brand-mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="auth__brand-name">Spendle</span>
+        </div>
+        <form class="panel auth__card">
+          <h1 class="panel__title">Join the Smiths household</h1>
+          <p class="page__subtitle" style="margin-bottom: var(--space-6)">
+            You were invited as a Member by Sam Rivera. Choose how you sign in.
+          </p>
+          <div class="form">
+            <div class="field">
+              <label class="field__label" for="accept-display">Display name</label>
+              <input class="input" id="accept-display" type="text" value="Alex Chen" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="accept-login">Login name</label>
+              <input class="input" id="accept-login" type="text" value="alex" />
+              <span class="field__hint">
+                3 to 64 characters, using letters, digits, dot, dash or underscore. Not an email
+                address.
+              </span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="accept-password">Password</label>
+              <input class="input" id="accept-password" type="text" value="••••••••••••••" />
+              <span class="field__hint">12 to 128 characters, and not your name.</span>
+            </div>
+            <div class="form__actions">
+              <button class="button button--primary" type="submit">Join the household</button>
+            </div>
+          </div>
+        </form>
+        <p class="note">
+          Joining creates your account with the invitation's role and signs you in, in a single
+          transaction. If a login name is already taken in this household, the form says so here and
+          nothing is created.
+        </p>
+      </section>
+
+      <section class="auth__column">
+        <p class="caption"><strong>Setting a password from a reset link.</strong></p>
+        <div class="auth__brand">
+          <img class="auth__brand-mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="auth__brand-name">Spendle</span>
+        </div>
+        <form class="panel auth__card">
+          <h1 class="panel__title">Choose a new password</h1>
+          <p class="page__subtitle" style="margin-bottom: var(--space-6)">
+            For Rowena Alvarez in the Smiths household.
+          </p>
+          <div class="form">
+            <div class="field">
+              <label class="field__label" for="reset-password">New password</label>
+              <input class="input" id="reset-password" type="text" value="••••••••••••••••" />
+              <span class="field__hint">12 to 128 characters, and not your login or display name.</span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="reset-confirm">Repeat the new password</label>
+              <input class="input" id="reset-confirm" type="text" value="••••••••••••••••" />
+            </div>
+            <div class="form__actions">
+              <button class="button button--primary" type="submit">Set the password and sign in</button>
+            </div>
+          </div>
+        </form>
+        <p class="note">
+          Setting it ends every session of this member, on every browser, and signs them in here. The
+          link works once and expires an hour after it was created.
+        </p>
+      </section>
+
+      <section class="auth__column">
+        <p class="caption"><strong>A link that does not work.</strong> One page for four causes.</p>
+        <div class="auth__brand">
+          <img class="auth__brand-mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="auth__brand-name">Spendle</span>
+        </div>
+        <div class="panel auth__card">
+          <h1 class="panel__title">This link cannot be used</h1>
+          <p class="page__subtitle" style="margin-bottom: var(--space-6)">
+            The link is not valid. Ask an Owner of the household for a new one.
+          </p>
+          <div class="form__actions">
+            <button class="button button--primary" type="button">Go to sign-in</button>
+          </div>
+        </div>
+        <p class="note">
+          The same page, word for word, for a token that is unknown, expired, revoked or already
+          used — the same status, the same headers, the same everything. Nothing here says which of
+          the four it was, or whether the token ever existed.
+        </p>
+      </section>
+    </div>
+  </body>
+</html>

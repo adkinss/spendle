@@ -306,6 +306,10 @@ shell. **Stop for approval before any frontend code.**
 Spec: `001-household-identity.md`, all 49 scenarios.
 Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and reset links, Sessions.
 **Stop for approval before any UI test or UI code.**
+- [x] **1.0 The mocks.** Seven pages — `setup.html`, `sign-in.html`, `members.html`, `links.html`,
+  `accept.html`, `sessions.html`, `audit.html` — their `README.md` with the spec ids each one answers
+  to, and every page rendered three ways. Gate: the slice gate over the scripts tests, and a render
+  that leaves 21 PNGs. **Approved by the user on 2026-11-29, all nine decisions with it.**
 - [ ] **1.1 Identity domain.** Login name and password rules, roles, the last-Owner rule, invite and
   reset states and expiries, session lifetimes. `IDN-S05` to `S07`, `S09` to `S13`.
 - [ ] **1.2 Migration and the household.** `households`, `members`, `sessions`, `invites`,
@@ -946,5 +950,51 @@ slice-0-6-green: exit=0, 41 passed (test_scripts.py and test_tokens.py)
 - **The renderer double got stricter, not looser.** It now enforces the absolute-path contract instead
   of accepting whatever it is handed. It refuses more than it did, and nothing it used to accept was a
   case the real renderer would have survived.
+
+### Phase 1, slice 1.0 — the mocks, approved
+
+**What was made.** `docs/mocks/phase-01-identity/`: seven pages covering every screen phase 1 builds —
+setup, sign-in, members, the one-time links and the recovery command, the receiving side of a link,
+profile and sessions, and the audit trail — each rendered by `render-mocks.sh` three ways (1440x900,
+in the browser frame, and at 390x844), which is 21 PNGs, plus `identity.css` and a `README.md` that
+lists each page against the requirement and scenario ids it answers to and the nine decisions to
+approve. The pages load the approved phase 0 `tokens.css`, `sheet.css` and `logo.svg` rather than
+copying them, so the design system has one source.
+
+**No test of ours, and why that is not a hole.** The deliverable of this slice is images and prose, so
+there is nothing executable to write first: the checks that ran are the slice gate over the scripts
+and token tests, the renderer itself, and the review. The approval is this slice's gate.
+
+**Four faults found by looking at the renders, not by a test.** Each was found because the capture was
+read rather than assumed, which is the reason section 6 rule 2 has the mocks made before the code:
+- **A flex box split a sentence.** `.field__error` is a flex row (glyph, then text), so a `<code>` in
+  the middle of a sentence became a third flex item and the sentence scattered across the panel. The
+  whole sentence is now one span.
+- **The audit trail's last column was right-aligned.** The table's last column is right-aligned because
+  a table of money ends in a figure; the audit trail ends in prose. It has a log modifier now, and the
+  rule is written where the reason is.
+- **The members screen ran past the fold.** Five member rows, the invitation panel and the pending
+  invitation panel do not fit one 1440x900 capture together, so the reset requests moved under the
+  member list, where they belong to the member being acted on.
+- **A table widened the page instead of scrolling inside its panel.** The shell's main region is a
+  column flex box and every block in it defaults to `min-width: auto`, so the table stretched the page
+  on a phone and the panel's own scroll never engaged. `min-width: 0` on the region's blocks and the
+  grid items fixes it, and the phone capture now shows a table that scrolls sideways within the panel.
+
+**Evidence.** Nine renders, each through the watcher; the last of them:
+
+```
+render-phase1i:  finished name=render-phase1i exit=0 seconds=20      (all seven pages, three ways)
+                 21 PNGs in docs/mocks/phase-01-identity, no leftover frame file
+slice-1-0:       exit=0, 41 passed (test_scripts.py and test_tokens.py),
+                 ruff clean, 44 files formatted, mypy --strict clean
+```
+
+**Approved, and what that settles.** The user approved the folder and all nine decisions on
+2026-11-29, so 1.0 is ticked and the sheets are now the UI's reference: where a mock and a spec
+differ, the spec wins and the mock is corrected. Nothing in this folder changes after this commit
+without a review, because the UI slice is built against it.
+
+**Next:** 1.1, the identity domain, whose own tests come first.
 
 

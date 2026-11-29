@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — members</title>
+    <!--
+      Settings → Members, inside the approved shell. This is where membership is changed: the roles of
+      `IDN-R09` and `IDN-R11`, the last-Owner rule of `IDN-R07`, the deactivation of `IDN-R44` to
+      `IDN-R47`, invitations (`IDN-R19` to `IDN-R26`) and the reset requests an Owner acts on
+      (`IDN-R31`).
+
+      Two things to approve here. First, the settings area gains a sub-navigation — Household,
+      Members, Profile & sessions, Audit trail — because the rail's settings entry now opens more than
+      one screen. Second, the member row: a deactivated member is marked with the word and with a pill,
+      never by colour alone (`IDN-R47`, `SPD-R34`), your own row offers no role change and no
+      deactivation (`IDN-R10`), and a role change that would leave no active Owner is refused.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="identity.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+      <main class="main">
+        <div>
+          <h1 class="page__title">Members</h1>
+          <p class="page__subtitle">
+            Who may use this household, what each of them may do, and the invitations that are still
+            waiting. A household holds at most 25 members.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-4)">Members — 5 of 25</h2>
+            <div class="table-scroll">
+              <table class="identity-table">
+              <thead>
+                <tr>
+                  <th scope="col">Member</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Added</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="cell__name">Sam Rivera</span>
+                    <span class="cell__sub">sam · you</span>
+                  </td>
+                  <td>Owner</td>
+                  <td><span class="pill pill--positive">Active</span></td>
+                  <td>12 Jan 2026</td>
+                  <td><span class="cell__sub">Your own role is changed by another Owner</span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Alex Chen</span>
+                    <span class="cell__sub">alex</span>
+                  </td>
+                  <td>Member</td>
+                  <td><span class="pill pill--positive">Active</span></td>
+                  <td>3 Feb 2026</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Change role</button>
+                      <button class="button button--small" type="button">Reset link</button>
+                      <button class="button button--small button--danger" type="button">Deactivate</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Rowena Alvarez</span>
+                    <span class="cell__sub">rowena</span>
+                  </td>
+                  <td>Viewer</td>
+                  <td><span class="pill pill--positive">Active</span></td>
+                  <td>20 Feb 2026</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Change role</button>
+                      <button class="button button--small" type="button">Reset link</button>
+                      <button class="button button--small button--danger" type="button">Deactivate</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Priya Raman</span>
+                    <span class="cell__sub">priya</span>
+                  </td>
+                  <td>Viewer</td>
+                  <td><span class="pill pill--positive">Active</span></td>
+                  <td>9 Apr 2026</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Change role</button>
+                      <button class="button button--small" type="button">Reset link</button>
+                      <button class="button button--small button--danger" type="button">Deactivate</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Casey Doyle</span>
+                    <span class="cell__sub">casey</span>
+                  </td>
+                  <td>Member</td>
+                  <td><span class="pill">Deactivated</span></td>
+                  <td>5 Mar 2026</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Reactivate</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+              </table>
+            </div>
+          </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Reset requests — 1</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4); font-size: var(--text-sm)">
+                Rowena Alvarez asked on 29 November 2026 at 14:02, without being signed in. Spendle
+                sends no email, so an Owner turns the ask into a link.
+              </p>
+              <div class="form__actions">
+                <button class="button button--primary" type="button">Create a reset link</button>
+              </div>
+            </section>
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Invite a member</h2>
+              <div class="field">
+                <label class="field__label" for="invite-role">Role for the invited member</label>
+                <select class="select" id="invite-role">
+                  <option selected>Member — reads and writes money data</option>
+                  <option>Viewer — reads only</option>
+                </select>
+                <span class="field__hint">
+                  A link carries Member or Viewer and never Owner. At most 50 invitations wait at
+                  once, and none once the household holds 25 members.
+                </span>
+              </div>
+              <div class="form__actions" style="margin-top: var(--space-4)">
+                <button class="button button--primary" type="button">Create invitation link</button>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Pending invitations — 2 of 50</h2>
+              <div class="table-scroll">
+                <table class="identity-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Role</th>
+                    <th scope="col">Expires</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <span class="cell__name">Member</span>
+                      <span class="cell__sub">created 26 Nov 2026</span>
+                    </td>
+                    <td>3 Dec 2026</td>
+                    <td><button class="button button--small button--danger" type="button">Revoke</button></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <span class="cell__name">Viewer</span>
+                      <span class="cell__sub">created 28 Nov 2026</span>
+                    </td>
+                    <td>5 Dec 2026</td>
+                    <td><button class="button button--small button--danger" type="button">Revoke</button></td>
+                  </tr>
+                </tbody>
+                </table>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                An invitation expires seven days after it is created, and revoking one stops its link
+                working at once.
+              </p>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
