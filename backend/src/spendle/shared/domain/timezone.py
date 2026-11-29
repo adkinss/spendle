@@ -1,0 +1,113 @@
+"""The household's time zone: instants in UTC, calendar dates and months where the household is.
+
+`SPD-R04` to `SPD-R07`. A transaction's date is a plain calendar date; every period boundary is
+midnight in the household's zone, so a late-night transaction stays in the month the household saw.
+"""
+
+from __future__ import annotations
+
+from calendar import monthrange
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from spendle.shared.domain.clock import Clock
+from spendle.shared.domain.errors import InvalidDate, InvalidInstant, InvalidTimeZone
+
+Zone = str | ZoneInfo
+
+
+def parse_zone(name: Zone) -> ZoneInfo:
+    """The zone a name refers to, or `InvalidTimeZone` naming what was not known (`SPD-R07`)."""
+    if isinstance(name, ZoneInfo):
+        return name
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise InvalidTimeZone(f"not a known time zone: {name!r}") from exc
+
+
+def to_local(instant: datetime, zone: Zone) -> datetime:
+    """`SPD-R05`: the instant as the household's clock shows it, DST included."""
+    if instant.tzinfo is None:
+        raise InvalidInstant("the instant has no zone; instants are stored in UTC (SPD-R05)")
+    return instant.astimezone(parse_zone(zone))
+
+
+def as_local_iso(instant: datetime, zone: Zone) -> str:
+    """The instant rendered for the household, with the offset that household sees."""
+    return to_local(instant, zone).isoformat()
+
+
+@dataclass(frozen=True, order=True)
+class YearMonth:
+    """A calendar month: the unit every report and the dashboard are built from."""
+
+    year: int
+    month: int
+
+    def __post_init__(self) -> None:
+        if not 1 <= self.month <= 12:
+            raise InvalidDate(f"month out of range: {self.month}")
+        if self.year < 1:
+            raise InvalidDate(f"year out of range: {self.year}")
+
+    def __str__(self) -> str:
+        return f"{self.year:04d}-{self.month:02d}"
+
+    @classmethod
+    def from_date(cls, value: date) -> YearMonth:
+        return cls(value.year, value.month)
+
+    def next(self) -> YearMonth:
+        if self.month == 12:
+            return YearMonth(self.year + 1, 1)
+        return YearMonth(self.year, self.month + 1)
+
+    def previous(self) -> YearMonth:
+        if self.month == 1:
+            return YearMonth(self.year - 1, 12)
+        return YearMonth(self.year, self.month - 1)
+
+    @property
+    def days_in_month(self) -> int:
+        """`FCT-R02`: the month's length, leap years included."""
+        return monthrange(self.year, self.month)[1]
+
+    def first_day(self) -> date:
+        return date(self.year, self.month, 1)
+
+    def last_day(self) -> date:
+        return date(self.year, self.month, self.days_in_month)
+
+    def contains(self, value: date) -> bool:
+        return self.first_day() <= value <= self.last_day()
+
+
+def current_year_month(clock: Clock, zone: Zone) -> YearMonth:
+    """`SPD-R06`: "this month" means the month where the household is."""
+    return YearMonth.from_date(to_local(clock.now(), zone).date())
+
+
+def month_bounds(month: YearMonth, zone: Zone) -> tuple[datetime, datetime]:
+    """`SPD-R06`: the month's first and last instant, as the household's midnights, in UTC."""
+    local = parse_zone(zone)
+    following = month.next()
+    start = datetime(month.year, month.month, 1, tzinfo=local)
+    end = datetime(following.year, following.month, 1, tzinfo=local)
+    return start.astimezone(UTC), end.astimezone(UTC)
+
+
+def days_elapsed(month: YearMonth, clock: Clock, zone: Zone) -> int:
+    """`FCT-R02`: how many days of the month the household has had, clamped to the month."""
+    today = to_local(clock.now(), zone).date()
+    if today > month.last_day():
+        return month.days_in_month
+    if today < month.first_day():
+        return 0
+    return today.day
+
+
+def days_remaining(month: YearMonth, clock: Clock, zone: Zone) -> int:
+    """`FCT-R02`: how many days of the month are still to come."""
+    return month.days_in_month - days_elapsed(month, clock, zone)

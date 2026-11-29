@@ -33,13 +33,17 @@ done
 
 if [[ ${#backend[@]} -gt 0 ]]; then
   # The toolchain containers work from backend/, so the commands take paths relative to it.
-  # Every file under tests/ is checked, not only the named ones: the shared support modules (the
-  # fakes, the scenario checker) are part of the tests and must pass the same checks (section 4).
+  # Every source and test file is checked, not only the named ones: `src` and the shared `tests`
+  # modules (the fakes, the support code) are part of the change and must pass the same checks.
   backend_paths=("${backend[@]/#backend\//}")
-  echo "==> ruff check (tests)"
-  tool backend uv run ruff check tests
-  echo "==> ruff format --check (tests)"
-  tool backend uv run ruff format --check tests
+  lint_targets=(tests)
+  if [[ -d "$ROOT/backend/src" ]]; then
+    lint_targets=(src tests)
+  fi
+  echo "==> ruff check (${lint_targets[*]})"
+  tool backend uv run ruff check "${lint_targets[@]}"
+  echo "==> ruff format --check (${lint_targets[*]})"
+  tool backend uv run ruff format --check "${lint_targets[@]}"
   if [[ -d "$ROOT/backend/src" ]]; then
     echo "==> mypy --strict (src and tests)"
     tool backend uv run mypy --strict src tests

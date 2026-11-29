@@ -284,7 +284,7 @@ shell. **Stop for approval before any frontend code.**
   (`tests/unit/test_scripts.py`, `tests/support/`): a job that finishes, a job that goes quiet and is
   stopped, a scenario that is missing its test, and a mock that renders to a PNG. Gate: the slice
   gate.
-- [ ] **0.3 Shared foundations.** Money (parse to minor units with half-away-from-zero, render with
+- [x] **0.3 Shared foundations.** Money (parse to minor units with half-away-from-zero, render with
   symbol, separators, two decimals and sign), the clock seam, the household time zone, ids, errors,
   pagination and the viewer identity. Gate: the slice gate.
 - [ ] **0.4 The backend app shell.** Application factory, settings validation that refuses to start
@@ -581,5 +581,65 @@ whose ignore now covers the whole `tests/` tree with its reason written beside i
 the mock pages it will render arrive in slice 0.5 and are rendered in 0.6. The frontend is not
 installed, so `tsc` and `vitest` are still unexercised, and `test-ops.sh` still reports the missing
 `docker_stack` tests.
+
+### Phase 0, slice 0.3 — shared foundations
+
+**What was built.** `backend/src/spendle/shared/` with `domain/money.py` (`Money`, `Currency`,
+`sum_money`), `domain/clock.py` (the `Clock` port and `SystemClock`), `domain/timezone.py`
+(`YearMonth`, `parse_zone`, `to_local`, `as_local_iso`, `current_year_month`, `month_bounds`,
+`days_elapsed`, `days_remaining`), `domain/ids.py` (version 7 UUIDs minted from the clock),
+`domain/errors.py` (one root with a stable code each), `domain/pagination.py` (`Page`, `paginate`)
+and `domain/viewer.py` (`Role`, `Viewer`). `tests/support/fixed_clock.py` is the clock the tests pin,
+and `tests/unit/test_money.py`, `test_time.py` and `test_shared.py` hold the 42 test functions (49
+cases, the money round trip being parametrized).
+
+**The failing run, before the code worked.** `slice-0-3-red`, the same slice gate:
+`/tmp/slice-0-3-red.status` said `finished name=slice-0-3-red exit=1`, with seven ruff problems —
+three `E501` docstrings a character or three too long, two `I001` import blocks, and two `PT011`
+`pytest.raises(ValueError)` calls that were too broad to say what they meant.
+
+**The gate, run and passed.** `scripts/check-slice.sh backend/tests/unit/test_money.py
+backend/tests/unit/test_time.py backend/tests/unit/test_shared.py` through the watcher, run
+`slice-0-3-final`:
+
+```
+/tmp/slice-0-3-final.status:  finished name=slice-0-3-final exit=0 seconds=10 ...
+log tail:                     ruff check (src tests) ... All checks passed!
+                              ruff format --check (src tests) ... 21 files already formatted
+                              mypy --strict (src and tests) ... Success: no issues found in 21 files
+                              pytest ... 49 passed in 0.04s
+```
+
+**Tests that were corrected, and why.** Three, all wrong in the test rather than in the code:
+- the two `PT011` raises were made specific: a bad month is now `InvalidDate`, which is a domain
+  error with a code rather than a bare `ValueError`, and the fixed clock's refusal is matched on its
+  message (`match="zone"`). Both assertions became stronger, not weaker.
+- `test_money_is_not_a_float_and_never_equals_one` compared a `Money` with the literal `1.0`, which
+  mypy rightly called a non-overlapping comparison; the float is held in an `object` variable now, so
+  the type checker stays quiet and the claim is unchanged.
+- `assert writer.require_can_write() is None` was flagged by mypy for using the result of a function
+  that only ever returns `None`; the call is now a statement, and the role it permits is asserted.
+
+**A gap this slice found, and fixed.** The slice gate ran `ruff check tests` only, so the new `src`
+tree would have gone unlinted. It now lints `src tests` whenever `src` exists and says which it
+linted.
+
+**Decided here, and why.**
+- **Pagination has no default page size.** No requirement sets one (`000` section 7 forbids choosing
+  a threshold silently), so `paginate` requires `limit` and `offset` and a test reads
+  `inspect.signature` to keep it that way.
+- **The three roles live in `shared`.** `SPD-R10` defines them in the parent spec and the viewer
+  identity needs them, so `Role` is here rather than in `identity`, which adds its own rules later.
+- **Instants come only from the clock.** A test walks `src/spendle/**` with `ast` and fails if any
+  module other than `clock.py` calls `datetime.now`, `date.today` or `time.time`, which is what makes
+  `FCT-R03` and `SPD-R05` more than a promise.
+- **Time zones need no new dependency.** The pinned image carries `/usr/share/zoneinfo`, verified in
+  the container, so `zoneinfo` is used from the standard library and `America/New_York` resolves with
+  its real DST offsets; no package was added.
+
+**Noted for slice 0.6.** Phase 0 implements no spec, so the phase gate's scenario-coverage step
+cannot pass for it, and `check.sh` has no way to skip that step (`--only` needs at least one code, and
+no code's scenarios are covered yet). The flag that skips it, with its test, belongs with 0.6, which
+runs the full gate; it is recorded here so it is not discovered then.
 
 
