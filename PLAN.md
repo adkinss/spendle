@@ -205,20 +205,38 @@ day it is written.
 ## 5. The two gates
 
 **`scripts/check.sh` — the phase gate.** Runs in order and stops at the first failure, then prints
-`GATE PASSED`.
+`GATE PASSED`. Scenario coverage is checked for the specs the phase implements, because the later
+phases' own tests do not exist yet: the gate takes `--only` and a list of spec codes, as in
+`scripts/check.sh --only IDN` for Phase 1. With no option it requires every spec to be covered, which
+is the end state of Phase 10. A code that no spec defines fails the gate.
 
 ```
 scripts/tool.sh backend  uv run ruff check .
 scripts/tool.sh backend  uv run ruff format --check .
-scripts/tool.sh backend  uv run mypy --strict src tests migrations
+scripts/tool.sh backend  uv run mypy --strict <the directories that exist>
 docker compose up -d --wait postgres-test
 scripts/tool.sh backend  uv run pytest -n auto -q
 scripts/test-ops.sh
 scripts/tool.sh frontend pnpm tsc --noEmit
 scripts/tool.sh frontend pnpm vitest run
 docker compose config -q
-scripts/check-scenarios.sh
+scripts/check-scenarios.sh <the phase's spec codes>
 ```
+
+The phase's spec codes, for the gate of its last slice:
+
+| Phase | `--only` |
+|---|---|
+| 1 | `IDN` |
+| 2 | `ACC` |
+| 3 | `SYN` |
+| 4 | `CAT` |
+| 5 | `BIL` |
+| 6 | `FCT` |
+| 7 | `INS` |
+| 8 | `DSH` |
+| 9 | `OPS` |
+| 10 | `LLM` (or no option, which requires every spec) |
 
 **`scripts/check-slice.sh <test paths...>` — the slice gate.** Lints, format-checks and type-checks
 only the changed files, then runs only the named test files. It is the check a slice uses while the
@@ -255,7 +273,7 @@ last slice, a handoff, and a stop.
 Spec: none; this phase builds what every later phase stands on.
 Mocks: `docs/mocks/phase-00-foundation/` — the design tokens, the logo redrawn as SVG, and the app
 shell. **Stop for approval before any frontend code.**
-- [ ] **0.1 Repository skeleton and toolchain.** `backend/pyproject.toml` with the section 2
+- [x] **0.1 Repository skeleton and toolchain.** `backend/pyproject.toml` with the section 2
   dependencies, `frontend/package.json`, `docker-compose.yml` (api, worker, web, postgres,
   postgres-test), `docker/*.Dockerfile`, `.env.example` with every setting and its purpose, and
   `scripts/tool.sh` with `scripts/lib.sh`. Gate: `scripts/check-slice.sh` over a trivially passing
@@ -443,5 +461,70 @@ One entry per slice, written as it happens, holding:
 - any test that had to be corrected, with the reason, said out loud;
 - anything the slice could not finish and why.
 
-*(No entries yet. The first is Phase 0, slice 0.1.)*
+### Phase 0, slice 0.1 — repository skeleton and toolchain
+
+**What was built.** `backend/pyproject.toml` (the section 2 dependencies, plus a `dev` group with
+pytest, mypy, ruff and the two plugins) and `backend/uv.lock`; `frontend/package.json` and
+`frontend/tsconfig.json`; `docker-compose.yml` with `postgres`, `postgres-test`, `migrate`, `api`,
+`worker`, `web`, `backend-tools`, `frontend-tools` and `ops-tools`; `docker/backend.Dockerfile`,
+`docker/frontend.Dockerfile` and `docker/nginx.conf`; `.env.example` with every setting the specs
+name; `.dockerignore`; and the gates: `scripts/lib.sh`, `tool.sh`, `check.sh`, `check-slice.sh`,
+`test-ops.sh`, `check-scenarios.sh`, `render-mocks.sh`, `watched-run.sh` and `await-run.sh`.
+`backend/tests/support/scenarios.py` is the real scenario-coverage checker that
+`check-scenarios.sh` runs.
+
+**The failing run, before the code worked.** Started through the watcher as the rules require:
+
+```
+setsid nohup scripts/watched-run.sh slice-0-1 --poll 10 --idle 300 -- \
+    scripts/check-slice.sh backend/tests/unit/test_skeleton.py \
+    backend/tests/unit/test_toolchain.py > /dev/null 2>&1 &
+```
+
+The first verdict was a failure for the right reason — the tool was not where the gate looked:
+`/tmp/slice-0-1.status` said `finished name=slice-0-1 exit=2`, and the log ended
+`error: Failed to spawn: 'ruff'`. Two faults were found and fixed: `scripts/tool.sh` synced only the
+runtime group, so `[tool.uv] default-groups = ["dev"]` was added; and `check-slice.sh` handed the
+containers host paths, so it now strips the `backend/` prefix. Later runs failed on a formatting
+drift (`1 file would be reformatted`) and on two ruff rules (`E501`, `PT018`) and a `S108` from the
+tests reading `/tmp` on purpose; the `S108` ignore is written beside its reason in
+`backend/pyproject.toml`.
+
+**The gate, run and passed.** `scripts/check-slice.sh backend/tests/unit/test_skeleton.py
+backend/tests/unit/test_toolchain.py` through the watcher, run `slice-0-1i`:
+
+```
+/tmp/slice-0-1i.status:  finished name=slice-0-1i exit=0 seconds=10 ...
+log tail:                ruff check ... All checks passed!
+                         ruff format --check ... 2 files already formatted
+                         mypy --strict ... Success: no issues found in 3 source files
+                         pytest ... 12 passed in 5.30s
+```
+
+`docker compose --profile app --profile tools config -q` also exits 0.
+
+**Tests that were corrected, and why.** Four, all mistakes in the tests themselves and all said out
+loud here:
+- `test_skeleton_pytest_timeout_is_sixty_seconds` first read `getoption("timeout")`, which is the
+  command-line flag and is rightly empty; it now reads `getini("timeout")` and
+  `getini("timeout_method")`, the values the plugin actually applies.
+- `test_scripts_are_documented_and_executable` demanded a usage line from `lib.sh`, which is sourced
+  rather than run; it now checks `lib.sh` for its interpreter line only.
+- The coverage test counted 772, which is requirements *and* scenarios together; the scenario total
+  is 353, and each child spec's count is now fixed in the test as well.
+- `scenarios.py` read its own mention list as two groups (`ValueError: too many values to unpack`),
+  a bug in the checker's code rather than in a test.
+
+**Decided here, and written into PLAN.md.** The phase gate takes `--only <spec codes>`, because a
+phase's scenario coverage can only be complete for the specs that phase implements; section 5 names
+each phase's codes. The gate type-checks the directories that exist, because `migrations` and the
+frontend arrive with their own slices. The slice gate lints, format-checks and type-checks the whole
+`tests/` tree rather than only the named files, because a slice's shared support module (here
+`tests/support/scenarios.py`) is under test too and would otherwise escape the check.
+
+**Not done yet, and expected.** The frontend is not installed or built (slice 0.5), so `tsc --noEmit`
+and `vitest run` are not yet exercised; `frontend/pnpm-lock.yaml` is written in slice 0.5.
+`backend/tests/docker_stack` does not exist yet, so `test-ops.sh` reports that and exits 0 (slice
+9.5). No UI exists, so no mocks exist yet (slice 0.5 and 0.6).
+
 

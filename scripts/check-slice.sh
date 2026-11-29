@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# The slice gate of PLAN.md section 5. Lints, format-checks and type-checks the changed files, then
+# runs only the named test files, so a slice is quick while the rest of its phase is unwritten.
+#
+# Usage: scripts/check-slice.sh <test path...>
+#   A backend path is a file under backend/tests; a frontend path is a file under frontend/src.
+# Examples:
+#   scripts/check-slice.sh backend/tests/unit/test_scripts.py
+#   scripts/check-slice.sh frontend/src/app/app.test.tsx
+set -euo pipefail
+# shellcheck source=scripts/lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+if [[ $# -lt 1 ]]; then
+  echo "usage: scripts/check-slice.sh <test path...>" >&2
+  exit 2
+fi
+
+tool() { "$ROOT/scripts/tool.sh" "$@"; }
+
+backend=()
+frontend=()
+for path in "$@"; do
+  case "$path" in
+    frontend/*) frontend+=("$path") ;;
+    backend/*) backend+=("$path") ;;
+    *)
+      echo "unknown path '$path': use backend/... or frontend/..." >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [[ ${#backend[@]} -gt 0 ]]; then
+  # The toolchain containers work from backend/, so the commands take paths relative to it.
+  # Every file under tests/ is checked, not only the named ones: the shared support modules (the
+  # fakes, the scenario checker) are part of the tests and must pass the same checks (section 4).
+  backend_paths=("${backend[@]/#backend\//}")
+  echo "==> ruff check (tests)"
+  tool backend uv run ruff check tests
+  echo "==> ruff format --check (tests)"
+  tool backend uv run ruff format --check tests
+  if [[ -d "$ROOT/backend/src" ]]; then
+    echo "==> mypy --strict (src and tests)"
+    tool backend uv run mypy --strict src tests
+  else
+    echo "==> mypy --strict skipped: backend/src exists from slice 0.3"
+  fi
+  echo "==> pytest (named backend tests)"
+  ensure_test_database
+  tool backend uv run pytest -q "${backend_paths[@]}"
+fi
+
+if [[ ${#frontend[@]} -gt 0 ]]; then
+  echo "==> vitest (named frontend tests)"
+  tool frontend pnpm vitest run "${frontend[@]}"
+fi

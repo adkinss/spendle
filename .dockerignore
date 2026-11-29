@@ -1,0 +1,20 @@
+# Docker build context hygiene. The toolchain writes these on the host; none of them belongs in an
+# image (PLAN.md section 3).
+.git
+.cache
+.venv
+node_modules
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+frontend/dist
+frontend/node_modules
+backend/tests/__pycache__
+*.dump
+*.log
+.env
+.env.*
+!.env.example
+docs/mocks
