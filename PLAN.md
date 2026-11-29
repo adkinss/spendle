@@ -332,13 +332,22 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
   scenario-named tests are written where the whole scenario can run: setup's refusals in 1.3, and the
   role and member-list scenarios in 1.5. It also carries the `ast` layering test of section 3, which
   had no owner until now.
-- [ ] **1.2 Migration and the household.** `households`, `members`, `sessions`, `invites`,
+- [x] **1.2 Migration and the household.** `households`, `members`, `sessions`, `invites`,
   `resets`, `audit_events`, with the constraints that make `IDN-R07` and `IDN-R14` impossible to
-  break. `IDN-S03`, `S08`, `S14`.
-- [ ] **1.3 Setup.** `IDN-S01`, `S02`, `S04`, `S05` to `S07`.
+  break. `IDN-S03`, `S08`, `S14` were planned here and were moved to the slices where the route
+  they name exists: `S03` to 1.3, `S08` to 1.5, `S14` to 1.6. Every one of the three is about what a
+  *route* does or refuses, and `PLAN.md` section 4 puts a scenario-named test where the whole
+  scenario can run. What this slice holds of them instead is their database half: one household and
+  one member are stored and read back with the fields the rules name, a second household cannot be
+  stored at all, and a deactivated member keeps the time it happened. The member and invitation
+  *counts* are not stored facts, so they stay where the rules are: the domain (1.1) and the routes.
+  This slice also builds the test-database harness of section 4 — one database per test file and per
+  worker, made by the migrations, because `pytest-xdist` distributes tests rather than files.
+- [ ] **1.3 Setup.** `IDN-S01`, `S02`, `S03`, `S04`, `S05` to `S07`.
 - [ ] **1.4 Sign-in, sign-out and lockout.** `IDN-S30` to `S35`, `S37`.
-- [ ] **1.5 Sessions, roles and the viewer identity.** `IDN-S09` to `S11`, `S13`, `S36`, `S38` to `S41`.
-- [ ] **1.6 Invites.** `IDN-S15` to `S22`.
+- [ ] **1.5 Sessions, roles and the viewer identity.** `IDN-S09` to `S11`, `S13`, `S36`, `S38` to
+  `S41`, and `S08` from 1.2: the member list a signed-in Owner reads.
+- [ ] **1.6 Invites.** `IDN-S15` to `S22`, and `S14` from 1.2: the 26th member is refused.
 - [ ] **1.7 Resets and Owner recovery.** `IDN-S23` to `S29`.
 - [ ] **1.8 Deactivation and the audit trail.** `IDN-S43`, `S47` to `S49`.
 - [ ] **1.9 Identity UI** from the approved mocks, with the passkey-free flows, the generic refusals
@@ -1201,8 +1210,107 @@ assertion was weakened, skipped or renumbered, and no test was deleted.
   Owner attempts to deactivate `sam`"). The rule covers it either way; the scenario is raised as a
   possible spec amendment when 1.8 writes its test.
 
-**Next:** slice 1.2, the migration and the tables, with the constraints that make `IDN-R07` and
-`IDN-R14` impossible to break.
+### Phase 1, slice 1.2 — the migration, the six tables, and the constraints that hold the rules
+
+**What was made.** `backend/migrations/` (`env.py`, `script.py.mako`,
+`versions/0001_household_and_identity.py`) with `backend/alembic.ini`; the six tables as
+`backend/src/spendle/identity/adapters/tables.py`; the test-database harness of section 4
+(`backend/tests/support/database.py` and the `database` fixture in `backend/tests/conftest.py`); and
+`backend/tests/integration/identity/` — `test_schema.py` and `test_migration.py`, 48 tests named
+after the requirements they hold.
+
+**The constraints that make the two rules impossible to break.**
+- **`IDN-R01` / `IDN-R04`, one household per instance:** a unique index over a constant expression
+  (`uq_households_one_household`), so the database settles two setups racing rather than the
+  application. The test opens two connections and commits both, and asserts that exactly one wins
+  and one row exists.
+- **`IDN-R14`, a login name unique without regard to case:** `login_key` is a *generated* column and
+  the unique index is over `(household_id, login_key)`, so a row cannot disagree with its own name,
+  and `Sam` cannot exist beside `sam`. The shape (3–64 of letters, digits, dot, dash, underscore) is
+  a check beside it, and `IDN-R15` falls out of the same check because an email address carries a
+  character the shape forbids.
+- **`IDN-R07`, always one `ACTIVE` `OWNER`:** a deferred constraint trigger
+  (`members_keep_an_active_owner`, calling `spendle_keep_an_active_owner`). Deferred to the commit is
+  the whole point: the tests prove that demoting the last Owner, deactivating them, or emptying the
+  household is refused *at commit*, while handing ownership over inside one transaction is allowed.
+  A check that fired per row would refuse the demotion before the promotion had happened.
+
+**The schema was corrected against the domain, and the tests caught it.** The first GREEN run failed
+on three tests: the row signing in writes — `expires_at` thirty days out, `last_seen_at` now — was
+refused by a check of my own making. The domain settles it: `has_ended` reads the idle half of
+`IDN-R40` from `last_seen_at`, so idleness is not a property of a stored row, and only the 30-day
+total is a cap the row carries. Aligning with `spendle.identity.domain.sessions` also meant
+`last_seen_at` rather than `last_used_at`, a `csrf_hash` for the request token of `IDN-R41`, and the
+`household_id` the domain's `Session` already holds for `IDN-R48`. From `links.py` the same pass
+added an invitation's `accepted_at`, checked to agree with its state, and left a reset's
+`created_by_member_id` nullable, because `IDN-R32`'s recovery command has no member behind it.
+
+**A real fault in the harness, found by the whole suite.** `pytest-xdist` distributes *tests*, not
+files, so four workers were inside one file at once and two of them ran `CREATE DATABASE` on the same
+name: 44 errors under `-n auto`, which is how the gate runs it. A test file's database is now named
+after the file *and* the worker.
+
+**Decisions, and why.**
+- **Clearing between tests is `TRUNCATE`, not `DELETE`.** A `DELETE` fires the row trigger of
+  `IDN-R07` and would refuse to empty a household — including at the start of a test that wants an
+  empty schema.
+- **Alembic runs in a worker thread.** `migrations/env.py` calls `asyncio.run` for the asyncpg
+  engine, which cannot be called from the loop a test is already inside.
+- **Every constraint name in the revision is wrapped in `op.f(...)`.** Without it Alembic applied the
+  naming convention of `tables.py` a second time and the database held
+  `ck_sessions_ck_sessions_a_session_never_outlives_its_total_lifetime`, so one constraint had two
+  names depending on whether the schema came from the revision or from the metadata.
+- **A downgrade raises** (`OPS-R08`) instead of half-reversing, and a test holds both the refusal and
+  the fact that the schema is untouched.
+- **The revision is a frozen snapshot of literals** and the application reads `tables.py`. The tests
+  write their rows through that metadata against a database the revision built, so drift between the
+  two fails the suite instead of being discovered later.
+- **`audit_events.kind` is free text.** `IDN-R51`'s list is the identity area's; the later areas
+  append their own acts to the same trail, and a check would mean a revision per new act.
+
+**RED.** The first two attempts failed on my own test files — eleven lint faults in `test_schema.py`
+(a statement built from a string, four credential-shaped arguments, four long lines) and a formatting
+pass — which were fixed before the run that counts.
+
+```
+red-1-2c        (slice gate) exit=1 — ruff "All checks passed!", "68 files already formatted",
+                              mypy: 1 error, "Skipping analyzing spendle.identity.adapters: module is
+                              installed, but missing library stubs or py.typed marker"
+red-1-2-pytest  (the tests)  exit=2 — a collection error,
+                              ModuleNotFoundError: No module named 'spendle.identity.adapters'
+```
+
+**GREEN.**
+
+```
+green-1-2    (slice gate) exit=1 — ruff and format clean, mypy clean; pytest: 3 failed, 44 passed
+                               — the three were the session check above, corrected in the schema
+green-1-2b   (slice gate) exit=0 — our first fully green slice gate over these files
+green-1-2c   (slice gate) exit=0 — ruff "All checks passed!", "68 files already formatted",
+                               mypy "Success: no issues found in 68 source files", "48 passed in 1.80s"
+full-1-2b    (mypy)              mypy --strict src tests migrations: "Success: no issues found in
+                               70 source files"
+full-1-2b    (whole suite)       pytest -n auto -q: "230 passed, 44 errors" — the duplicate database
+                               name of the harness, fixed there
+full-1-2c    (whole suite)       pytest -n auto -q: "274 passed in 6.11s", exit=0, no warnings
+```
+
+**Known, and stated with the code.**
+- `OPS-R09`'s schema probe is still Phase 9's, as the 0.5 note said. `alembic_version` now holds a
+  revision for that probe to read.
+- `OPS-R07` asks a migration to be recorded with the revision *and the time it was applied*;
+  `alembic_version` holds the revision only. Phase 9.2 owns the rest of `OPS-R06`/`R07`; what this
+  slice holds is the other half — applying the same revision twice changes nothing.
+- Nothing yet creates the application's database role or its grants, so `audit_events` is as
+  unchangeable as the routes make it (`IDN-R52`) and no more. That role is `OPS-R06`, in Phase 9.
+- The trigger is bypassed by `SET session_replication_role = replica`, which needs superuser rights
+  the application's role will not have.
+- `IDN-R35`'s failed-attempt counters and `IDN-R31`'s reset requests have no table here: the plan's
+  list for 1.2 names neither, so 1.4 and 1.7 add their own revisions.
+
+**Next:** slice 1.3, setup — the repositories and the routes behind `IDN-S01` to `S07`, over the
+schema this slice holds.
+
 
 
 
