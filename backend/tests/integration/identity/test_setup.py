@@ -401,3 +401,20 @@ async def test_IDN_R51_setup_is_recorded_in_the_audit_trail(
     assert events[0]["household_id"] == founder["household_id"]
     assert events[0]["at"] == NOW
     assert events[0]["details"]["household_name"] == "The Smiths"
+
+
+@pytest.mark.anyio
+async def test_IDN_R41_setup_hands_back_a_readable_copy_of_the_session_token(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`IDN-R41`: the session the Founder is signed in with is usable from a reloaded tab."""
+    async with api.client(app) as client:
+        response = await api.set_up(client)
+
+        assert response.status_code == 201
+        handed = cookies_in(response, api.CSRF_COOKIE)
+        assert len(handed) == 1
+        assert "httponly" not in handed[0], "the token is the one a script has to read"
+        assert "samesite=lax" in handed[0]
+        # What the browser now holds is the token its writes must carry (`IDN-R41`).
+        assert client.cookies.get(api.CSRF_COOKIE) == response.json()["csrf_token"]

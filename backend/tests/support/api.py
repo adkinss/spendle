@@ -33,6 +33,9 @@ CLIENT_PORT = 41100
 # The setup page's own cookie, and the session it turns into (`IDN-R39`, `IDN-R41`).
 SETUP_COOKIE = "spendle_setup"
 SESSION_COOKIE = "spendle_session"
+# The readable cookie that carries the session's own token, so a tab that reloads can write
+# (`IDN-R41`): the session cookie is `HttpOnly` and JavaScript never sees it (`IDN-R39`).
+CSRF_COOKIE = "spendle_csrf"
 # A password that satisfies `IDN-R16` and is not either name of `IDN-S02`.
 PASSWORD = "a-long-enough-passphrase"
 

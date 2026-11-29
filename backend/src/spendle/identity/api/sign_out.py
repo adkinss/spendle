@@ -13,7 +13,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
-from spendle.identity.api.cookies import SESSION_COOKIE, clear_session_cookie
+from spendle.identity.api.cookies import SESSION_COOKIE, clear_csrf_cookie, clear_session_cookie
 from spendle.identity.api.csrf import CSRF_HEADER
 from spendle.identity.application.sign_out import SignOut
 
@@ -33,6 +33,7 @@ def sign_out_router(*, sign_out: SignOut) -> APIRouter:
         )
         response = Response(status_code=ENDED)
         clear_session_cookie(response)
+        clear_csrf_cookie(response)
         return response
 
     return router

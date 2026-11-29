@@ -48,8 +48,13 @@ describe("the API client", () => {
   });
 
   it("reads the error the API answers with, and keeps its status and code", async () => {
+    // The API's one shape for every refusal is `{"error": {...}}` (`SpendleError.as_body`); this
+    // fixture used to be flat, which is a shape the API never sends.
     fetchMock.mockResolvedValue(
-      respond(JSON.stringify({ code: "NOT_FOUND", message: "no such account" }), 404),
+      respond(
+        JSON.stringify({ error: { code: "NOT_FOUND", message: "no such account" } }),
+        404,
+      ),
     );
     const failure = await apiRequest("accounts/9").catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(ApiError);
@@ -58,6 +63,30 @@ describe("the API client", () => {
     expect(error.code).toBe("NOT_FOUND");
     expect(error.message).toBe("no such account");
     expect(error.kind).toBe("refused");
+  });
+
+  it("keeps the form field a refusal names, so a form can mark the field it is about", async () => {
+    // `IDN-S05` to `S07`: a value the rules refuse is `422` and names the field it came from, and a
+    // form marks that field rather than showing the refusal somewhere general.
+    const body = {
+      error: {
+        code: "invalid_login_name",
+        message: "A login name is 3 to 64 characters.",
+        field: "login_name",
+      },
+    };
+    fetchMock.mockResolvedValue(respond(JSON.stringify(body), 422));
+    const error = (await apiRequest("setup").catch((each: unknown) => each)) as ApiError;
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.field).toBe("login_name");
+    expect(error.code).toBe("invalid_login_name");
+  });
+
+  it("treats a refusal that names no field as belonging to none", async () => {
+    const body = { error: { code: "link_refused", message: "This link cannot be used." } };
+    fetchMock.mockResolvedValue(respond(JSON.stringify(body), 404));
+    const error = (await apiRequest("setup").catch((each: unknown) => each)) as ApiError;
+    expect(error.field).toBeNull();
   });
 
   it("still says something useful when the failure body is not the shape it knows", async () => {

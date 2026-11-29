@@ -6,6 +6,12 @@
  * colour (`SPD-R34`). It draws the theme the member chose, or the device's own, and lets them
  * overrule it (`SPD-R35`). And it holds the boundary that shows the loading state while a screen is
  * on its way, so a screen that is still loading never blanks the navigation.
+ *
+ * A fourth is a rule the phase 1 mocks established: the grid's second track is `minmax(0, 1fr)` and
+ * the main region carries `min-w-0`. A bare `1fr` is wide enough to hold a table's own minimum width,
+ * so a member table on a phone would set the width of the whole column and push the page sideways.
+ * jsdom cannot measure layout, so it is the phone captures of `docs/mocks/phase-01-identity/` — and
+ * `AppShell.test.tsx`, which reads both classes as text — that hold this.
  */
 import { Suspense, useEffect, useState, type JSX } from "react";
 import { NavLink, Outlet } from "react-router";
@@ -78,7 +84,7 @@ export function AppShell(): JSX.Element {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-[var(--rail-width)_1fr] grid-rows-[var(--header-height)_1fr]">
+    <div className="grid min-h-screen grid-cols-[var(--rail-width)_minmax(0,1fr)] grid-rows-[var(--header-height)_1fr]">
       <nav
         aria-label="Main sections"
         className="row-span-2 flex flex-col items-center gap-2 border-r border-line bg-surface py-3"
@@ -123,7 +129,7 @@ export function AppShell(): JSX.Element {
         </div>
       </header>
 
-      <main className="flex flex-col gap-6 p-6 md:max-w-[var(--width-content)]">
+      <main className="flex min-w-0 flex-col gap-6 p-6 md:max-w-[var(--width-content)]">
         <Suspense fallback={<RouteLoading />}>
           <Outlet />
         </Suspense>

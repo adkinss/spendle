@@ -7,7 +7,8 @@ themselves once a household exists, permanently (`IDN-R01`), and the gate of `id
 keeps everything else quiet in the meantime.
 
 The response carries the session the requirement asks for: its cookie, and the per-session token the
-screens after setup will send with every request that changes data (`IDN-R41`).
+screens after setup will send with every request that changes data (`IDN-R41`) — in the body, and in
+a readable cookie beside the session's, so a tab that reloads still knows what to send.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from spendle.identity.api.cookies import (
     SETUP_COOKIE,
     clear_setup_cookie,
     is_https,
+    set_csrf_cookie,
     set_session_cookie,
     set_setup_cookie,
 )
@@ -109,6 +111,7 @@ def setup_router(
         )
         response = JSONResponse(_facts(signed_in).model_dump(), status_code=CREATED)
         set_session_cookie(response, signed_in.session_token, secure=is_https(request))
+        set_csrf_cookie(response, signed_in.csrf_token, secure=is_https(request))
         clear_setup_cookie(response)
         return response
 

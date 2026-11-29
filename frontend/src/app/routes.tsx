@@ -4,13 +4,18 @@
  *
  * Phase 0 builds the skeleton and not the screens, so every destination answers with the one state
  * that is true today (`NotBuiltYet`), and an unknown path answers with the not-found state instead of
- * blanking the shell. Each screen replaces its own entry as its phase lands (`PLAN.md` section 1).
+ * blanking the shell. Each screen replaces its own entry as its phase lands (`PLAN.md` section 1),
+ * and an area that outgrows one entry — settings, which holds four screens — brings its own subtree
+ * from `features/<area>/routes.tsx`.
  */
-import type { ReactNode } from "react";
 import type { RouteObject } from "react-router";
 
+import { settingsRoutes } from "../features/identity/routes";
 import { AppShell } from "./AppShell";
-import { NotBuiltYet, NotFound, RouteError } from "./states";
+import { screenRoute } from "./screenRoute";
+import { NotBuiltYet, NotFound } from "./states";
+
+export { screenRoute };
 
 export type Destination = {
   path: string;
@@ -41,14 +46,9 @@ export const NAV: Destination[] = [
 /**
  * One screen inside the shell: its own element and its own error boundary.
  *
- * The boundary belongs to the screen and not to the shell, so a screen that fails shows the failure
- * where the screen was and the navigation keeps working (`SPD-R27`). A boundary on the shell itself
- * would replace the whole shell, which is the opposite of what the requirement asks for.
+ * It is defined in `screenRoute.tsx` and re-exported here, because it was this file's and every route
+ * table that already imports it should keep working.
  */
-export function screenRoute(path: string, element: ReactNode, index = false): RouteObject {
-  const screen = { element, errorElement: <RouteError /> };
-  return index ? { index: true, ...screen } : { path, ...screen };
-}
 
 /** A destination whose screen is not built yet, said in one place so every route says it the same way. */
 function screen(destination: Destination, index = false): RouteObject {
@@ -66,7 +66,7 @@ export const shellRoutes: RouteObject[] = [
       screen(DESTINATIONS.bills),
       screen(DESTINATIONS.forecast),
       screen(DESTINATIONS.insights),
-      screen(DESTINATIONS.settings),
+      settingsRoutes,
       screenRoute("*", <NotFound />),
     ],
   },

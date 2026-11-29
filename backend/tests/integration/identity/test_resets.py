@@ -359,3 +359,24 @@ async def test_IDN_R31_an_owner_turns_a_pending_request_into_a_link_and_the_requ
             )
             assert used.status_code == 200
             assert used.json()["member"]["login_name"] == "alex"
+
+
+@pytest.mark.anyio
+async def test_IDN_R41_setting_a_password_hands_back_a_readable_copy_of_the_session_token(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`IDN-R41`: the session a reset link makes is usable from a reloaded tab, too."""
+    async with api.signed_in(app) as (owner, owner_token):
+        alex = await identity.add_member(database, login_name="alex", created_at=NOW)
+        _made, reset_token = await a_reset_link(owner, owner_token, member_id=alex)
+
+    async with api.client(app) as browser:
+        used = await api.set_password_from_reset(
+            browser, reset_token, new_password=api.RESET_PASSWORD
+        )
+
+        assert used.status_code == 200, used.text
+        cookie = identity.csrf_cookie_header(used)
+        assert "httponly" not in cookie.lower(), "the token is the one a script has to read"
+        assert "samesite=lax" in cookie.lower()
+        assert browser.cookies.get(api.CSRF_COOKIE) == api.csrf_token_of(used)

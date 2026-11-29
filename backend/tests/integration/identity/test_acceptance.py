@@ -332,3 +332,21 @@ async def test_IDN_R23_a_form_that_cannot_mean_anything_leaves_the_link_pending(
         assert await identity.rows(database, tables.members) == members_before
         assert await identity.count(database, "sessions") == 1
         assert (await identity.invitation_row(database, link_token))["state"] == "PENDING"
+
+
+@pytest.mark.anyio
+async def test_IDN_R41_joining_hands_back_a_readable_copy_of_the_session_token(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`IDN-R41`: the session a member joins with is usable from a reloaded tab."""
+    async with api.signed_in(app) as (owner, owner_token):
+        _invite_id, link_token = await an_invitation(owner, owner_token)
+
+    async with api.client(app) as browser:
+        accepted = await join(browser, link_token)
+
+        assert accepted.status_code == 201, accepted.text
+        cookie = identity.csrf_cookie_header(accepted)
+        assert "httponly" not in cookie.lower(), "the token is the one a script has to read"
+        assert "samesite=lax" in cookie.lower()
+        assert browser.cookies.get(api.CSRF_COOKIE) == api.csrf_token_of(accepted)

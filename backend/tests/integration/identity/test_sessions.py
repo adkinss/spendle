@@ -338,3 +338,56 @@ async def test_IDN_R40_a_use_refreshes_the_last_seen_time_and_never_the_total_li
         refused = await api.read_me(client)
         assert refused.status_code == 401
         assert refused.json()["error"]["code"] == "session_expired"
+
+
+@pytest.mark.anyio
+async def test_IDN_R41_a_readable_cookie_carries_the_token_a_reloaded_tab_writes_with(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`IDN-R41`: the token is handed out readably as well, so a reloaded tab can still write.
+
+    The session cookie of `IDN-R39` is `HttpOnly`, and JavaScript never sees it — which is exactly
+    why the token a write carries cannot live there. A tab that has been reloaded, or a second tab
+    on the same session, holds only cookies and no value out of the response that signed it in, so
+    the session's own token is handed out a second time in a cookie a script may read. That is what
+    makes the identity screens usable after a refresh: without it, a reloaded tab reads and cannot
+    write.
+    """
+    async with api.client(app) as browser:
+        created = await api.set_up(browser)
+        assert created.status_code == 201
+
+        cookie = identity.csrf_cookie_header(created)
+        assert "httponly" not in cookie.lower(), "the token is what a script has to be able to read"
+        assert "samesite=lax" in cookie.lower()
+        # Plain HTTP, which development mode allows: the same condition as the session cookie.
+        assert "secure" not in cookie.lower()
+        # The token itself and not the session's: one goes in the header, one opens the session.
+        assert identity.browser_token(browser) not in cookie
+
+        # A reloaded tab has the cookies and nothing else, and writes with what it reads.
+        reloaded = browser.cookies.get(api.CSRF_COOKIE)
+        assert reloaded == api.csrf_token_of(created)
+        wrote = await api.change_me(
+            browser, display_name="Sam Rivera", time_zone=None, token=str(reloaded)
+        )
+        assert wrote.status_code == 200, wrote.text
+        assert wrote.json()["member"]["display_name"] == "Sam Rivera"
+
+        # And it goes when the session it belongs to goes, so nothing stale is left behind.
+        assert (await api.sign_out(browser, token=str(reloaded))).status_code == 204
+        assert browser.cookies.get(api.CSRF_COOKIE) is None
+
+
+@pytest.mark.anyio
+async def test_IDN_R41_the_readable_cookie_is_secure_over_https(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`IDN-R41`, `IDN-R39`: over HTTPS, the token cookie carries `Secure` like the session's."""
+    async with api.client(app, base_url=api.HTTPS_BASE_URL) as secure_browser:
+        created = await api.set_up(secure_browser)
+
+    assert created.status_code == 201
+    cookie = identity.csrf_cookie_header(created)
+    assert "secure" in cookie.lower()
+    assert "httponly" not in cookie.lower()

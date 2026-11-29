@@ -123,4 +123,17 @@ describe("the app shell", () => {
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.getAllByRole("banner")).toHaveLength(1);
   });
+
+  it("keeps a wide screen from setting the width of the page on a phone", () => {
+    // The rule the phase 1 mocks established: the grid's second track is `minmax(0, 1fr)`, not a bare
+    // `1fr`, and the main region carries `min-w-0`. Without them a member table's own minimum width
+    // sets the width of the column, and every phone capture of `docs/mocks/phase-01-identity/` is
+    // clipped. jsdom cannot measure layout, so the two classes are what there is to read.
+    show(["/"]);
+    const shell = screen.getAllByRole("main")[0]?.parentElement;
+    expect(shell?.className).toContain("minmax(0,1fr)");
+    expect(shell?.className).not.toMatch(/\[var\(--rail-width\)_1fr\]/);
+    const main = screen.getAllByRole("main")[0];
+    expect(main?.className).toContain("min-w-0");
+  });
 });

@@ -333,6 +333,21 @@ def session_cookie_header(response: httpx.Response) -> str:
     return held[0]
 
 
+def csrf_cookie_header(response: httpx.Response) -> str:
+    """The one `Set-Cookie` header that hands out the session's own token (`IDN-R41`).
+
+    It is found by name rather than by position, because a response can carry more than one cookie,
+    and the value it carries is the one a write must repeat in the header.
+    """
+    held = [
+        header
+        for header in response.headers.get_list("set-cookie")
+        if header.startswith(f"{api.CSRF_COOKIE}=")
+    ]
+    assert len(held) == 1, f"{len(held)} readable-token cookies in one response"
+    return held[0]
+
+
 def browser_token(client: httpx.AsyncClient) -> str:
     """The session token this browser is holding, or a failure that says it holds none."""
     held = client.cookies.get(api.SESSION_COOKIE)

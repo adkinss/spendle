@@ -315,8 +315,9 @@ shell. **Stop for approval before any frontend code.**
   width, with and without the browser frame, and write their `README.md`. Gate: the slice gate.
   **Then the full gate, a handoff and a stop.**
 
-### Phase 1 — Household and identity `[ ]`
-Spec: `001-household-identity.md`, all 49 scenarios.
+### Phase 1 — Household and identity `[x]`
+Spec: `001-household-identity.md`, all 49 scenarios, 45 of them named by a test and 4 deferred to
+`ACC` in section 5. The phase gate is `scripts/check.sh --only IDN`, and it passes.
 Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and reset links, Sessions.
 **Stop for approval before any UI test or UI code.**
 - [x] **1.0 The mocks.** Seven pages — `setup.html`, `sign-in.html`, `members.html`, `links.html`,
@@ -371,12 +372,17 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
   2026-11-29** (`docs/amendments/001-household-identity-S43.md`); the rule of `IDN-R45` is asserted
   where it is reachable. The progress note below records the nine decisions this slice makes that the
   spec does not settle, and asks for them to be confirmed.
-- [ ] **1.9 Identity UI** from the approved mocks, with the passkey-free flows, the generic refusals
+- [x] **1.9 Identity UI** from the approved mocks, with the passkey-free flows, the generic refusals
   and the session list (`IDN-S46`: a deactivated member is told apart by its text, not by colour alone).
   It carries one layout rule the mocks established: the shell's main grid track is
   `minmax(0, 1fr)` and the main region has `min-w-0`, or a member table widens the page on a phone.
   jsdom cannot measure layout, so the phone captures of this folder are what check it.
-  **Then the full gate, a handoff and a stop.**
+  It also needed one thing the backend had never had to answer — a reloaded tab holds only an
+  `HttpOnly` cookie and no per-session token — and the user chose the readable `spendle_csrf` cookie
+  for it (`IDN-R41`). The progress note below records that, the one phase 0 bug this slice found, the
+  one place the test-first order slipped, and the six decisions this slice makes that the spec does
+  not settle, and asks for them to be confirmed. **Phase 1 is complete**: the gate is
+  `scripts/check.sh --only IDN` and it prints `GATE PASSED`.
 
 ### Phase 2 — Accounts and transactions `[ ]`
 Spec: `002-accounts-transactions.md`, all 52 scenarios.
@@ -2191,3 +2197,122 @@ full gate, a handoff and a stop.**
 
 
 
+
+### Phase 1, slice 1.9 — the identity screens, and the token a reload needs
+
+**What was built.** The seven screens of the approved `docs/mocks/phase-01-identity/`, over the routes
+slices 1.3 to 1.8 built, and nothing invented:
+
+| Area | Files |
+|---|---|
+| Setup | `frontend/src/features/identity/SetupScreen.tsx` |
+| Sign-in, and the reset ask beside it | `SignInScreen.tsx` |
+| Joining a household, setting a new password, the page a dead link gets | `LinkScreens.tsx` |
+| Settings, its sub-navigation and the four sections | `SettingsLayout.tsx`, `MembersScreen.tsx`, `ProfileScreen.tsx`, `AuditScreen.tsx` |
+| The words, the zones, the viewer | `wording.ts`, `zoneNames.ts`, `useViewer.ts`, `AuthFrame.tsx` |
+| The pieces every screen is drawn from | `frontend/src/components/ui/primitives.tsx` |
+| The API's calls, one per route, and the token | `frontend/src/lib/api/identity.ts`, `csrf.ts` |
+| The routes: eight with no shell, four inside it | `features/identity/routes.tsx`, `app/routes.tsx`, `app/screenRoute.tsx`, `app/App.tsx` |
+| The test process's own API | `frontend/src/test/apiFake.ts`, `mount.tsx` |
+
+**The gap the slice hit, and the decision it needed.** A reloaded tab holds only the session cookie,
+which is `HttpOnly`, and the per-session token of `IDN-R41` was issued once, at sign-in, with only its
+hash kept — so a reloaded Members screen could read and every write came back `403 cross_site_refused`.
+That is a backend question, and it was put to the user rather than decided here. **The user chose the
+readable cookie**: a non-`HttpOnly` `spendle_csrf` is set beside the session cookie at setup, sign-in,
+invitation acceptance and reset, cleared when the session ends, read by `csrf.ts`, and repeated in the
+header. The check itself did not change. Five backend tests hold it — the round trip and one for each
+route that makes a session — and their RED run is below.
+
+**A phase 0 bug this slice found.** `lib/api/client.ts` read a refusal as a *flat* `{code, message}`
+body, and the API answers `{"error": {code, message, field}}` (`SpendleError.as_body`). Every refusal
+was therefore read as its status alone and shown as "The API refused this request (404)": the code, the
+sentence and the field were all thrown away, so no screen could branch on a refusal or mark a field.
+The client now reads the shape the API promises, and the fixture in `client.test.ts` that had encoded
+the flat body — a shape the API never sends — was corrected with it. That is the one test this slice
+edited rather than added, and it was wrong.
+
+**The one place the test-first order slipped.** `lib/api/identity.ts` was written before
+`identity.test.ts`: it is a mechanical translation of forty routes the backend's own tests already
+hold. Nothing else in the slice did — every screen, and the client's `field`, were written as failing
+tests first, and the RED runs below are the evidence. It is said here rather than left to look as
+though the order held everywhere.
+
+
+
+**RED, recorded before the implementation.**
+
+```
+red-1-9a   (slice gate)  exit=1 — ruff E501 ×3 in the new test docstrings
+red-1-9b   (slice gate)  exit=1 — ruff E501 ×1, the last of them
+red-1-9c   (slice gate)  exit=1 — ruff "All checks passed!", mypy clean, then
+                         "5 failed, 35 passed in 8.76s", every failure reading
+                         "AssertionError: 0 readable-token cookies in one response"
+                         (test_sessions, test_setup, test_acceptance, test_resets)
+red-1-9d   (vitest)      exit=1 — "2 failed, 7 passed": client.test.ts,
+                         "expected undefined to be 'login_name'" and "… to be null",
+                         the field the API names being dropped by the client
+```
+
+The five backend failures are the right ones: the cookie did not exist, so it could not be read. The
+vitest RED was the `field` the client did not keep. The two rounds of ruff failures before them are my
+own over-long docstring lines, recorded rather than smoothed over.
+
+**GREEN.**
+
+```
+green-1-9a  exit=1 — ruff E501 ×2, mypy not reached
+green-1-9b  (slice gate)  exit=0 — "All checks passed!", format clean,
+                            "Success: no issues found in 134 source files",
+                            "40 passed in 8.49s"
+vitest-1-9f exit=0 — "48 passed", after the client's error shape was corrected
+vitest-1-9i (the whole frontend) exit=0 — "10 passed (10) test files, 65 passed (65) tests"
+tsc-1-9c    exit=0 — "tsc --noEmit" clean
+```
+
+**The phase gate, run once at the end.**
+
+```
+gate-1-9    (scripts/check.sh --only IDN)  exit=0
+  ruff "All checks passed!" · "138 files already formatted"
+  mypy "Success: no issues found in 138 source files"
+  pytest "406 passed in 8.69s"
+  ops tests · tsc · vitest "30 passed" · docker compose config
+  scenario coverage: "45 scenario tests, every spec covered; 4 deferred
+                      (IDN-S12 is deferred to ACC; IDN-S42 …; IDN-S44 …; IDN-S45 …)"
+GATE PASSED
+```
+
+`IDN-S46` is named by `it("IDN-S46 …")` in `MembersScreen.test.tsx`, which is the scenario this phase
+had left untested: the member list carries each status in words ("Active" / "Deactivated") beside the
+pill, and the test reads both rows' text to say the two differ without a colour.
+
+
+**Decisions this slice makes that the spec does not settle, all reversible.**
+
+1. **Signed-in members land on Settings → Members.** Setup, sign-in and joining all leave the member
+   at `/settings/members`, because every other destination is still `NotBuiltYet` and landing on an
+   empty dashboard would be a worse answer than landing on the one screen this phase built.
+2. **Settings → Household is named and not built.** The sub-navigation draws it and it answers with
+   `NotBuiltYet`, because decision 1 of the mock sheet says it is named so the sub-navigation is
+   complete from the first screen; phase 9 draws it.
+3. **The household's screens are all under `/settings`.** Members, profile and audit are
+   `/settings/members`, `/settings/profile` and `/settings/audit`, with `/settings` itself the member
+   list, so the four sections have one owner and one place to add the next one.
+4. **A session is named by the first eight characters of its id.** The API answers an opaque id and the
+   approved `sessions.html` shows a short handle beside the times; the id is not a secret, because
+   `IDN-R38` keeps only a hash of the token.
+5. **The password form's own rule is the screen's.** The reset page asks for the password twice because
+   the mock draws it that way, and a mismatch is shown under the second field in the screen's words
+   ("The two passwords are not the same."), before the API is asked anything. No requirement names this
+   rule; the API's own rules come from the API.
+6. **Sign out is on the profile screen.** `IDN-R36` needs a control somewhere and the approved sheet
+   has no header menu, so the button is beside the sessions it ends.
+
+**The known limits of this slice, stated rather than discovered later.** jsdom measures no layout, so
+the phone captures of `docs/mocks/phase-01-identity/` remain the evidence for the layout rule; all this
+slice's own test can do is read the two classes (`AppShell.test.tsx`). The screens fetch through
+`@tanstack/react-query` with `retry: false`, so a failed read says so at once rather than appearing to
+hang, and the screen's own boundary contains it. And one thing the UI does not do yet: the theme
+control stays in the shell header, on the approved mock sheet's instruction, so no identity screen
+carries one of its own.

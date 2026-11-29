@@ -20,23 +20,33 @@ export class ApiError extends Error {
   readonly kind: ApiFailureKind;
   readonly status: number;
   readonly code: string;
+  /** The form field a refusal is about, where the API named one (`IDN-S05` to `S07`). */
+  readonly field: string | null;
 
   constructor(
     message: string,
-    details: { kind: ApiFailureKind; status: number; code: string; cause?: unknown },
+    details: { kind: ApiFailureKind; status: number; code: string; field?: string | null; cause?: unknown },
   ) {
     super(message, details.cause === undefined ? undefined : { cause: details.cause });
     this.name = "ApiError";
     this.kind = details.kind;
     this.status = details.status;
     this.code = details.code;
+    this.field = details.field ?? null;
   }
 }
 
-/** What the API promises to say when it refuses something: a stable code and a sentence. */
+/**
+ * What the API promises to say when it refuses something: one shape for every refusal, with a stable
+ * code a client branches on, a sentence, and the form field the refusal came from where there was one
+ * (`spendle/operations/api/errors.py`, `SpendleError.as_body`) — `{"error": {...}}`, never flat.
+ */
 type RefusalBody = {
-  code?: unknown;
-  message?: unknown;
+  error?: {
+    code?: unknown;
+    message?: unknown;
+    field?: unknown;
+  };
 };
 
 async function refusal(response: Response): Promise<ApiError> {
@@ -47,15 +57,17 @@ async function refusal(response: Response): Promise<ApiError> {
   } catch {
     parsed = {}; // not the shape it promises: the status is all there is to go on
   }
+  const refused = parsed.error ?? {};
   const message =
-    typeof parsed.message === "string" && parsed.message !== ""
-      ? parsed.message
+    typeof refused.message === "string" && refused.message !== ""
+      ? refused.message
       : `The API refused this request (${String(response.status)}).`;
   const code =
-    typeof parsed.code === "string" && parsed.code !== ""
-      ? parsed.code
+    typeof refused.code === "string" && refused.code !== ""
+      ? refused.code
       : `HTTP_${String(response.status)}`;
-  return new ApiError(message, { kind: "refused", status: response.status, code });
+  const field = typeof refused.field === "string" && refused.field !== "" ? refused.field : null;
+  return new ApiError(message, { kind: "refused", status: response.status, code, field });
 }
 
 /** Ask the API for something, and answer with its body or throw an `ApiError`. */

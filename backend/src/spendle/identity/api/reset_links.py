@@ -18,7 +18,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict
 
-from spendle.identity.api.cookies import is_https, set_session_cookie
+from spendle.identity.api.cookies import is_https, set_csrf_cookie, set_session_cookie
 from spendle.identity.api.facts import SignedInFacts, member_facts, reset_page_facts
 from spendle.identity.application.resets import ReadResetLink, SetPasswordFromReset
 
@@ -55,6 +55,7 @@ def reset_links_router(
             ).model_dump()
         )
         set_session_cookie(response, signed_in.session_token, secure=is_https(request))
+        set_csrf_cookie(response, signed_in.csrf_token, secure=is_https(request))
         return response
 
     return router
