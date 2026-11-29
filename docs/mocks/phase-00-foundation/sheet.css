@@ -1,0 +1,555 @@
+/*
+ * The mock sheet. Holds the two things every page shares: the self-hosted font, and the class names
+ * the pages use. It is a mock artifact, not application code: the application will style itself with
+ * Tailwind from the tokens in tokens.css, with the same class semantics. The font file it names is the
+ * real one, committed under frontend/public/fonts, so the mock and the application render alike.
+ */
+
+@font-face {
+  font-family: "Figtree Variable";
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("../../../frontend/public/fonts/figtree-2.0.3-variable.woff2") format("woff2");
+}
+
+/* Text shows at once in Arial and swaps to Figtree without the page jumping: Arial is sized to
+   Figtree's metrics — the average lowercase advance, and the ascent and descent of a line. The
+   numbers come from the two fonts' own tables (Figtree 2.0.3 and Liberation Sans, which carries
+   Arial's widths): 0.4988 em against 0.4895, and an ascent of 950 and a descent of 250 in 1000
+   units. scripts/build-font.sh pins the file these describe. */
+@font-face {
+  font-family: "Figtree Fallback";
+  src: local("Arial");
+  size-adjust: 101.89%;
+  ascent-override: 93.23%;
+  descent-override: 24.54%;
+  line-gap-override: 0%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Money and every figure in a column: tabular figures, so the digits line up (`SPD-R08`). */
+.money {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ── The shell ─────────────────────────────────────────────────────────────────────────────────── */
+
+.app {
+  display: grid;
+  grid-template-columns: var(--rail-width) 1fr;
+  grid-template-rows: var(--header-height) 1fr;
+  grid-template-areas: "rail header" "rail main";
+  min-height: 100vh;
+}
+
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+.rail__item {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  position: relative;
+}
+
+.rail__item--active {
+  background: color-mix(in oklab, var(--primary) 22%, transparent);
+  color: var(--accent-text);
+}
+
+/* The active item is marked by a shape and by its accessible name, never by colour alone
+   (`SPD-R34`). */
+.rail__item--active::before {
+  content: "";
+  position: absolute;
+  left: -0.75rem;
+  width: 0.25rem;
+  height: 1.5rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+.rail__spacer {
+  flex: 1;
+}
+
+.header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: 0 var(--space-6);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brand__mark {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.brand__name {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.nav__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  position: relative;
+}
+
+.nav__item--active {
+  color: var(--accent-text);
+}
+
+.nav__item--active::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-3) -0.9rem;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+.header__end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.main {
+  grid-area: main;
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: var(--width-content);
+}
+
+.page__title {
+  font-size: var(--text-2xl);
+  line-height: 2rem;
+  font-weight: var(--weight-semibold);
+  margin: 0;
+}
+
+.page__subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ── Controls ──────────────────────────────────────────────────────────────────────────────────── */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.button--primary {
+  background: var(--primary-strong);
+  border-color: var(--primary-strong);
+  color: var(--on-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.button--primary:hover {
+  background: var(--primary-strong-hover);
+  border-color: var(--primary-strong-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ── Panels, and the states a screen can be in ─────────────────────────────────────────────────── */
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+.panel__title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+/* The route skeleton's own state: the shell is built, the screen behind it is not yet
+   (`SPD-R25`: what is not there is said, not implied). */
+.placeholder {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.placeholder__title {
+  margin: 0 0 var(--space-1);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/* Loading: the shape of what is coming, so nothing jumps when it arrives. */
+.skeleton {
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--surface-high) 25%, var(--line) 37%, var(--surface-high) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.skeleton--title {
+  height: 1.5rem;
+  width: 12rem;
+}
+
+.skeleton--tile {
+  height: 6.5rem;
+}
+
+.skeleton--chart {
+  height: 15rem;
+}
+
+.skeleton--line {
+  height: 0.875rem;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* An external failure is contained and named, and the rest of the screen keeps working
+   (`SPD-R27`). */
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+}
+
+.banner--alert {
+  background: var(--alert-soft);
+  border-color: var(--alert);
+}
+
+.banner__title {
+  margin: 0 0 var(--space-1);
+  font-weight: var(--weight-semibold);
+}
+
+.banner__body {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.banner--alert .banner__title {
+  color: var(--alert);
+}
+
+/* A state is never carried by colour alone: the pill carries the word too (`SPD-R34`). */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-full);
+  border: 1px solid currentColor;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.pill--alert {
+  color: var(--alert);
+}
+
+.pill--positive {
+  color: var(--positive);
+}
+
+.grid-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.tile {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+
+.tile__label {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.tile__figure {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+}
+
+/* ── The sheets — the token sheet and the logo sheet ──────────────────────────────────────────── */
+
+.sheet {
+  padding: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 96rem;
+}
+
+.sheet__h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+}
+
+.sheet__note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  max-width: 60rem;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-3);
+}
+
+.swatch {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.swatch__chip {
+  height: 3.5rem;
+}
+
+.swatch__text {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.swatch__name {
+  font-weight: var(--weight-semibold);
+}
+
+.swatch__value {
+  color: var(--text-muted);
+}
+
+.sheet-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+}
+
+.themed {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  background: var(--surface);
+}
+
+/* On the token sheet the dark half stays dark while the page around it is light, so one capture
+   shows both themes at once. These are the dark values of tokens.css, repeated only here. */
+[data-theme="light"] .themed--dark {
+  color-scheme: dark;
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-high: #293750;
+  --line: #334155;
+  --line-strong: #64748b;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent-text: #38bdf8;
+  --primary: #0284c7;
+  --primary-strong: #0369a1;
+  --primary-strong-hover: #075985;
+  --on-primary: #ffffff;
+  --focus: #38bdf8;
+  --positive: #34d399;
+  --alert: #fb923c;
+  --alert-soft: #3a2410;
+  --chart-1: #a78bfa;
+  --chart-2: #22d3ee;
+  --logo-from: #34d399;
+  --logo-to: #06b6d4;
+  background: var(--surface);
+  color: var(--text);
+}
+
+table.money-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+table.money-table th {
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: var(--weight-regular);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+table.money-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+table.money-table td.amount,
+table.money-table th.amount {
+  text-align: right;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+/* A note beside a sheet: quieter than the sheet itself, and never a claim. */
+.note {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  background: var(--surface-high);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.swatch-box {
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 3.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* A narrow screen (`SPD-R34`: usable at a phone width). The icon rail carries the five destinations
+   and settings, so the header's text navigation is dropped rather than squeezed, and every grid
+   becomes one column. Nothing is hidden that a wide screen shows as a control. */
+@media (max-width: 48rem) {
+  .header {
+    padding: 0 var(--space-4);
+    gap: var(--space-4);
+  }
+
+  .nav {
+    display: none;
+  }
+
+  .main,
+  .sheet {
+    padding: var(--space-4);
+  }
+
+  .grid-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sheet-grid {
+    grid-template-columns: 1fr;
+  }
+}

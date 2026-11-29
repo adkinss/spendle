@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle</title>
+    <!--
+      The theme is applied before the first frame by a file of our own rather than by an inline script,
+      so the content security policy of OPS-R39 (`script-src 'self'`) stays strict. Dark is in the
+      markup above as well, so a device that expresses no preference gets the theme Spendle is
+      designed in with no flash at all.
+    -->
+    <script src="/theme-init.js"></script>
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

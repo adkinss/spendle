@@ -56,6 +56,10 @@ if [[ ${#backend[@]} -gt 0 ]]; then
 fi
 
 if [[ ${#frontend[@]} -gt 0 ]]; then
+  # As for the backend, the toolchain container works from frontend/, so the named tests are given
+  # relative to it. This branch passed repository-relative paths until slice 0.5, which vitest
+  # answered with `No test files found`, so no frontend slice could be gated at all.
+  frontend_paths=("${frontend[@]/#frontend\//}")
   echo "==> vitest (named frontend tests)"
-  tool frontend pnpm vitest run "${frontend[@]}"
+  tool frontend pnpm vitest run "${frontend_paths[@]}"
 fi

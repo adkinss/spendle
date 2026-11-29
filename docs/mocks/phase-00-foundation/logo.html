@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the logo, redrawn as SVG</title>
+    <!--
+      The logo of `docs/mocks/logo.jpg`, redrawn as an SVG rather than shipped as a JPEG, so it stays
+      crisp at every size and follows the theme from the tokens. One file (`logo.svg`) serves the
+      header, the sign-in screen and the favicon; the wordmark and the tagline are live text in the UI
+      font, so they scale with the interface and can be read by a screen reader. Both themes are shown,
+      because the gradient and the wordmark have to hold on a light ground as well (`SPD-R35`).
+    -->
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="sheet.css" />
+    <style>
+      .lockup {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-3);
+        text-align: center;
+      }
+      .lockup__mark {
+        width: 5rem;
+        height: 5rem;
+      }
+      .lockup__name {
+        font-size: var(--text-4xl);
+        font-weight: var(--weight-semibold);
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+      .lockup__tagline {
+        font-size: var(--text-sm);
+        font-weight: var(--weight-regular);
+        letter-spacing: 0.34em;
+        color: var(--logo-from);
+      }
+      .sizes {
+        display: flex;
+        align-items: flex-end;
+        gap: var(--space-6);
+      }
+      .size {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-2);
+        font-size: var(--text-xs);
+        color: var(--text-muted);
+      }
+      .sizes img {
+        display: block;
+      }
+      .half {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-6);
+      }
+      .caption {
+        margin: 0 0 var(--space-4);
+        font-size: var(--text-sm);
+        color: var(--text-muted);
+      }
+      .caption strong {
+        color: var(--text);
+      }
+      @media (max-width: 48rem) {
+        .sizes {
+          gap: var(--space-4);
+        }
+        .lockup__mark {
+          width: 3.5rem;
+          height: 3.5rem;
+        }
+        .lockup__name {
+          font-size: var(--text-3xl);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <div>
+        <h1 class="sheet__h1">The logo, redrawn as SVG</h1>
+        <p class="sheet__note">
+          The mark is two ribbon arms of one stroke in a green-to-cyan gradient, with the small eye the
+          supplied logo carries, drawn in <code>logo.svg</code> from the tokens. The wordmark and the
+          tagline are live text in the UI font. Nothing here is a bitmap.
+        </p>
+      </div>
+
+      <div class="sheet-grid">
+        <section class="themed themed--dark half">
+          <p class="caption"><strong>On the dark ground.</strong> The header lockup, then the sign-in lockup.</p>
+          <div class="row" style="gap: var(--space-3)">
+            <img src="logo.svg" alt="" width="28" height="28" />
+            <span class="brand__name">Spendle</span>
+          </div>
+          <div class="lockup" style="padding: var(--space-8) 0">
+            <img class="lockup__mark" src="logo.svg" alt="Spendle" />
+            <span class="lockup__name">Spendle</span>
+            <span class="lockup__tagline">SPEND &amp; HANDLE</span>
+          </div>
+          <div class="sizes">
+            <span class="size"><img src="logo.svg" alt="" width="64" height="64" />64px</span>
+            <span class="size"><img src="logo.svg" alt="" width="32" height="32" />32px</span>
+            <span class="size"><img src="logo.svg" alt="" width="24" height="24" />24px</span>
+            <span class="size"><img src="logo.svg" alt="" width="16" height="16" />16px</span>
+          </div>
+        </section>
+
+        <section class="themed half">
+          <p class="caption"><strong>On the light ground.</strong> The same file, the theme's darker gradient.</p>
+          <div class="row" style="gap: var(--space-3)">
+            <img src="logo.svg" alt="" width="28" height="28" />
+            <span class="brand__name">Spendle</span>
+          </div>
+          <div class="lockup" style="padding: var(--space-8) 0">
+            <img class="lockup__mark" src="logo.svg" alt="Spendle" />
+            <span class="lockup__name">Spendle</span>
+            <span class="lockup__tagline">SPEND &amp; HANDLE</span>
+          </div>
+          <div class="sizes">
+            <span class="size"><img src="logo.svg" alt="" width="64" height="64" />64px</span>
+            <span class="size"><img src="logo.svg" alt="" width="32" height="32" />32px</span>
+            <span class="size"><img src="logo.svg" alt="" width="24" height="24" />24px</span>
+            <span class="size"><img src="logo.svg" alt="" width="16" height="16" />16px</span>
+          </div>
+        </section>
+      </div>
+
+      <p class="sheet__note">
+        To approve: the mark's proportions, the eye's size and position, the round stroke ends, the
+        gradient's direction, and the tagline's letterspacing. The supplied <code>logo.jpg</code> stays
+        in the repository as the source of the design; the SVG is what ships.
+      </p>
+    </div>
+  </body>
+</html>

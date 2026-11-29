@@ -31,8 +31,21 @@ render_page() {
     echo "render-mocks: '$input' is outside the repository; the container cannot see it" >&2
     exit 2
   fi
-  docker run --rm --network none -v "$ROOT:/work" -w /work "$FIREFOX_IMAGE" \
-    firefox --headless --new-instance --no-remote --profile /tmp/ff-profile \
+  # Three things about this image are not what an unqualified `docker run firefox` would expect, and
+  # each is handled here rather than in a note:
+  #   - it is the Playwright build, which puts no `firefox` on the PATH and keeps its browser under a
+  #     build-numbered directory, so the binary is resolved at run time instead of named;
+  #   - it runs as its own unprivileged user, who cannot write into the mounted repository, so the
+  #     renderer runs as the invoking user and the PNG belongs to them;
+  #   - Firefox wants a home directory, which the image does not give that user.
+  docker run --rm --network none \
+    --user "$(id -u):$(id -g)" -e HOME=/tmp \
+    -v "$ROOT:/work" -w /work "$FIREFOX_IMAGE" \
+    sh -lc 'ff=$(ls -d /usr/local/bin/playwright-browsers/firefox-*/firefox/firefox 2>/dev/null | head -1);
+            [ -x "$ff" ] || ff=firefox;
+            mkdir -p /tmp/ff-profile;
+            exec "$ff" "$@"' sh \
+    --headless --new-instance --no-remote --profile /tmp/ff-profile \
     --window-size="${width},${height}" --screenshot="/work/$out_rel" "file:///work/$in_rel"
   if [[ ! -f "$output" ]]; then
     echo "render-mocks: the renderer wrote no $out_rel" >&2

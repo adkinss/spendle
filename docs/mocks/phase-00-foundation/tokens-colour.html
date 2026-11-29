@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the colour tokens</title>
+    <!--
+      The colour tokens of `docs/research/discovery.md` section 4, taken from `docs/mocks/mock.jpg`,
+      drawn in both themes at once so one capture shows every value against the ground it is used on
+      (`SPD-R35`). Each swatch names the token, its value and the role it is allowed to play. Every
+      pair was measured for WCAG 2.2 AA (`SPD-R34`) and the ratio is written beside it in tokens.css.
+      The type, money, spacing and elevation tokens are on `tokens-type.html`, because a 1440x900
+      capture holds one sheet and no more.
+    -->
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="sheet.css" />
+    <style>
+      .scale {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+      .scale__row {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-4);
+        border-bottom: 1px solid var(--line);
+        padding-bottom: var(--space-2);
+      }
+      .scale__name {
+        width: 10rem;
+        flex: none;
+        font-size: var(--text-xs);
+        color: var(--text-muted);
+      }
+      .swatch__chip {
+        height: 2.75rem;
+        border-bottom: 1px solid var(--line);
+      }
+      /* Eighteen swatches a theme have to fit one 1440x900 capture, so the sheet is drawn dense. */
+      .swatches {
+        grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+        gap: var(--space-2);
+      }
+      .caption {
+        margin: 0 0 var(--space-4);
+        font-size: var(--text-sm);
+        color: var(--text-muted);
+      }
+      .caption strong {
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <div>
+        <h1 class="sheet__h1">The colour tokens</h1>
+        <p class="sheet__note">
+          Dark is the theme Spendle ships first; light is the same names with the same roles, so no
+          screen is redesigned for it. The dark half is pinned dark inside this light page, so both can
+          be judged side by side. The application will declare these names in its Tailwind
+          <code>@theme</code>, and a test will hold the two in step.
+        </p>
+      </div>
+
+      <div class="sheet-grid">
+        <section class="themed themed--dark">
+          <p class="caption"><strong>Dark.</strong> The default. Beside each value is its measured contrast against <code>--surface</code>.</p>
+          <div class="swatches">
+            <div class="swatch"><div class="swatch__chip" style="background: var(--bg)"></div><div class="swatch__text"><div class="swatch__name">--bg</div><div class="swatch__value">#0F172A</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--surface)"></div><div class="swatch__text"><div class="swatch__name">--surface</div><div class="swatch__value">#1E293B · cards</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--surface-high)"></div><div class="swatch__text"><div class="swatch__name">--surface-high</div><div class="swatch__value">#293750 · raised</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--line)"></div><div class="swatch__text"><div class="swatch__name">--line</div><div class="swatch__value">#334155 · divider</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--line-strong)"></div><div class="swatch__text"><div class="swatch__name">--line-strong</div><div class="swatch__value">#64748B · control</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--text)"></div><div class="swatch__text"><div class="swatch__name">--text</div><div class="swatch__value">#F1F5F9 · 16.30</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--text-muted)"></div><div class="swatch__text"><div class="swatch__name">--text-muted</div><div class="swatch__value">#94A3B8 · 5.71</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--accent-text)"></div><div class="swatch__text"><div class="swatch__name">--accent-text</div><div class="swatch__value">#38BDF8 · 6.83</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--primary)"></div><div class="swatch__text"><div class="swatch__name">--primary</div><div class="swatch__value">#0284C7 · brand</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--primary-strong)"></div><div class="swatch__text"><div class="swatch__name">--primary-strong</div><div class="swatch__value">#0369A1 · fill</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--focus)"></div><div class="swatch__text"><div class="swatch__name">--focus</div><div class="swatch__value">#38BDF8 · ring</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--positive)"></div><div class="swatch__text"><div class="swatch__name">--positive</div><div class="swatch__value">#34D399 · 7.61</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--alert)"></div><div class="swatch__text"><div class="swatch__name">--alert</div><div class="swatch__value">#FB923C · 6.46</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--alert-soft)"></div><div class="swatch__text"><div class="swatch__name">--alert-soft</div><div class="swatch__value">#3A2410 · ground</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--chart-1)"></div><div class="swatch__text"><div class="swatch__name">--chart-1</div><div class="swatch__value">#A78BFA · 5.38</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--chart-2)"></div><div class="swatch__text"><div class="swatch__name">--chart-2</div><div class="swatch__value">#22D3EE · 8.09</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: linear-gradient(135deg, var(--logo-from), var(--logo-to))"></div><div class="swatch__text"><div class="swatch__name">logo</div><div class="swatch__value">#34D399 → #06B6D4</div></div></div>
+          </div>
+        </section>
+
+        <section class="themed">
+          <p class="caption"><strong>Light.</strong> The same names, one step darker, each measured against a white card.</p>
+          <div class="swatches">
+            <div class="swatch"><div class="swatch__chip" style="background: var(--bg)"></div><div class="swatch__text"><div class="swatch__name">--bg</div><div class="swatch__value">#F6F8FB</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--surface)"></div><div class="swatch__text"><div class="swatch__name">--surface</div><div class="swatch__value">#FFFFFF · cards</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--surface-high)"></div><div class="swatch__text"><div class="swatch__name">--surface-high</div><div class="swatch__value">#EEF3F8 · raised</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--line)"></div><div class="swatch__text"><div class="swatch__name">--line</div><div class="swatch__value">#E2E8F0 · divider</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--line-strong)"></div><div class="swatch__text"><div class="swatch__name">--line-strong</div><div class="swatch__value">#64748B · 4.76</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--text)"></div><div class="swatch__text"><div class="swatch__name">--text</div><div class="swatch__value">#0F172A · 17.85</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--text-muted)"></div><div class="swatch__text"><div class="swatch__name">--text-muted</div><div class="swatch__value">#475569 · 7.58</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--accent-text)"></div><div class="swatch__text"><div class="swatch__name">--accent-text</div><div class="swatch__value">#0369A1 · 5.93</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--primary)"></div><div class="swatch__text"><div class="swatch__name">--primary</div><div class="swatch__value">#0284C7 · brand</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--primary-strong)"></div><div class="swatch__text"><div class="swatch__name">--primary-strong</div><div class="swatch__value">#0369A1 · fill</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--focus)"></div><div class="swatch__text"><div class="swatch__name">--focus</div><div class="swatch__value">#0369A1 · ring</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--positive)"></div><div class="swatch__text"><div class="swatch__name">--positive</div><div class="swatch__value">#047857 · 5.48</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--alert)"></div><div class="swatch__text"><div class="swatch__name">--alert</div><div class="swatch__value">#C2410C · 5.18</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--alert-soft)"></div><div class="swatch__text"><div class="swatch__name">--alert-soft</div><div class="swatch__value">#FEF0E4 · ground</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--chart-1)"></div><div class="swatch__text"><div class="swatch__name">--chart-1</div><div class="swatch__value">#7C3AED · 5.70</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: var(--chart-2)"></div><div class="swatch__text"><div class="swatch__name">--chart-2</div><div class="swatch__value">#0E7490 · 5.36</div></div></div>
+            <div class="swatch"><div class="swatch__chip" style="background: linear-gradient(135deg, var(--logo-from), var(--logo-to))"></div><div class="swatch__text"><div class="swatch__name">logo</div><div class="swatch__value">#059669 → #0891B2</div></div></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </body>
+</html>

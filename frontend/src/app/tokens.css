@@ -1,0 +1,140 @@
+/*
+ * Spendle design tokens — frontend/src/app/tokens.css
+ *
+ * The port of the approved mock (`docs/mocks/phase-00-foundation/tokens.css`) into the application's
+ * Tailwind theme, so a component names a token (`bg-surface`, `text-text-muted`) and never a value.
+ * `@theme static` keeps every token in the built stylesheet whether a utility uses it or not.
+ *
+ * Dark is the theme Spendle ships first (`SPD-R35`) and the light theme replaces the same names under
+ * `[data-theme="light"]`, so no screen is redesigned for it. `tokens.test.ts` reads both this file and
+ * the mock's and fails when a colour, a size, a radius, a shadow or a layer disagrees.
+ */
+
+@theme static {
+  /* Surfaces. `--line` is a decorative divider only and is never the boundary of a control, so 3:1
+     does not apply to it; `--line-strong` is that boundary (3.07 on a dark surface, 4.76 on a light
+     one). */
+  --color-bg: #0f172a;
+  --color-surface: #1e293b;
+  --color-surface-high: #293750;
+  --color-line: #334155;
+  --color-line-strong: #64748b;
+
+  /* Text. 16.30 on --bg, 13.35 on --surface, 10.91 on --surface-high. */
+  --color-text: #f1f5f9;
+  --color-text-muted: #94a3b8;
+  --color-accent-text: #38bdf8;
+
+  /* Brand and actions. The primary is kept for brand, icons and the active marker; a filled button
+     uses --primary-strong, because white on #0284c7 measures 4.10 and a button's label is normal
+     text, not a graphic. */
+  --color-primary: #0284c7;
+  --color-primary-strong: #0369a1;
+  --color-primary-strong-hover: #075985;
+  --color-on-primary: #ffffff;
+  --color-focus: #38bdf8;
+
+  /* States. Positive is savings and income, alert is overspend and due-soon. Neither is ever the only
+     carrier of a state: the row or the pill always carries words as well (`SPD-R34`). */
+  --color-positive: #34d399;
+  --color-positive-soft: #123a2e;
+  --color-alert: #fb923c;
+  --color-alert-soft: #3a2410;
+
+  /* Chart series. Graphics need 3:1; both clear it. */
+  --color-chart-1: #a78bfa;
+  --color-chart-2: #22d3ee;
+
+  /* The logo's gradient, and nothing else. */
+  --color-logo-from: #34d399;
+  --color-logo-to: #06b6d4;
+
+  /* Type: one self-hosted family at two weights, with tabular figures for money (`SPD-R08`). */
+  --font-sans: "Figtree Variable", "Figtree Fallback", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+
+  /* The 4px step the mock declares. Tailwind derives every `p-`, `m-`, `gap-` and `size-` utility
+     from this one value, and tokens.test.ts holds it to the mock's `--space-1`. */
+  --spacing: 0.25rem;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.5);
+
+  --rail-width: 4rem;
+  --header-height: 3.75rem;
+  --width-content: 90rem;
+
+  --z-header: 20;
+  --z-menu: 30;
+  --z-dialog: 40;
+  --z-toast: 50;
+
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+}
+
+/* `@theme` may hold only custom properties and keyframes, so the native controls (a scrollbar, a
+   select) are given their theme here: they follow the theme without a screen styling them. */
+:root {
+  color-scheme: dark;
+}
+
+/*
+ * The light theme (`SPD-R35`). The mock's sheet is dark, so these are the same hues one step darker,
+ * each measured against a white card: text 17.85, muted 7.58, accent 5.93, white on --primary-strong
+ * 5.93, positive 5.48, alert 5.18, chart-1 5.70, chart-2 5.36, --line-strong 4.76.
+ */
+[data-theme="light"] {
+  --color-bg: #f6f8fb;
+  --color-surface: #ffffff;
+  --color-surface-high: #eef3f8;
+  --color-line: #e2e8f0;
+  --color-line-strong: #64748b;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+  --color-accent-text: #0369a1;
+  --color-primary: #0284c7;
+  --color-primary-strong: #0369a1;
+  --color-primary-strong-hover: #075985;
+  --color-on-primary: #ffffff;
+  --color-focus: #0369a1;
+  --color-positive: #047857;
+  --color-positive-soft: #e6f5ee;
+  --color-alert: #c2410c;
+  --color-alert-soft: #fef0e4;
+  --color-chart-1: #7c3aed;
+  --color-chart-2: #0e7490;
+  --color-logo-from: #059669;
+  --color-logo-to: #0891b2;
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.08);
+  --shadow-md: 0 4px 12px rgb(15 23 42 / 0.12);
+  --shadow-lg: 0 12px 32px rgb(15 23 42 / 0.16);
+  color-scheme: light;
+}

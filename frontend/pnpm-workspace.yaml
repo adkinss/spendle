@@ -1,0 +1,4 @@
+# pnpm reads project settings from this file (not from .npmrc). The frontend toolchain only ever runs
+# inside the frontend-tools container (scripts/tool.sh), where /cache is the mounted cache folder.
+# docker/frontend.Dockerfile copies this file, so it must exist.
+storeDir: /cache/pnpm-store

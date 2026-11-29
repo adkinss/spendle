@@ -1,0 +1,29 @@
+/*
+ * The bundled web font. Figtree, one variable file covering weights 300 to 900, served from our own
+ * Nginx, so no third party is asked for a font (`SPD-R29`, `SPD-R35`). `scripts/build-font.sh` builds
+ * the file from the pinned release and leaves the licence beside it; the file name carries the
+ * version, so it can be cached for a year.
+ */
+
+@font-face {
+  font-family: "Figtree Variable";
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("/fonts/figtree-2.0.3-variable.woff2") format("woff2");
+}
+
+/*
+ * Text shows at once in Arial and swaps to Figtree without the page jumping, because Arial is sized to
+ * Figtree's metrics: the average lowercase advance, and the ascent and descent of a line. The numbers
+ * come from the two fonts' own tables (Figtree 2.0.3 and Liberation Sans, which carries Arial's
+ * widths): 0.4988 em against 0.4895, and an ascent of 950 and a descent of 250 in 1000 units.
+ */
+@font-face {
+  font-family: "Figtree Fallback";
+  src: local("Arial");
+  size-adjust: 101.89%;
+  ascent-override: 93.23%;
+  descent-override: 24.54%;
+  line-gap-override: 0%;
+}

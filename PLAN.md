@@ -291,7 +291,7 @@ shell. **Stop for approval before any frontend code.**
   and names the bad setting (`OPS-R02`), health routes that leak nothing (`OPS-R09`, `OPS-R10`),
   structured logging with redaction (`OPS-R37`), and the security headers (`OPS-R39`). Gate: the slice
   gate.
-- [ ] **0.5 The frontend shell.** Tokens from `docs/research/discovery.md`, the light and dark themes,
+- [x] **0.5 The frontend shell.** Tokens from `docs/research/discovery.md`, the light and dark themes,
   the app shell and route skeleton, the SVG logo, and the typed API client. Gate: the slice gate plus
   `tsc --noEmit`.
 - [ ] **0.6 The mock toolchain proven.** Render the Phase 0 mocks to PNG at 1440x900 and at a narrow
@@ -717,5 +717,150 @@ which belongs with `docs/operations.md` in the operations phase, not here.
 
 **Unassigned in the plan, noted.** Section 3 says a test walks the import graph with `ast` to enforce
 the layering rule; no slice owns it yet. It belongs with the first real area, Phase 1.
+
+### Phase 0, slice 0.5, first half — the Phase 0 mocks, built and rendered, awaiting approval
+
+**Built.** `docs/mocks/phase-00-foundation/`: `tokens.css` (every token with its measured ratio
+beside it), `sheet.css` (the mock's classes and the self-hosted font), `logo.svg` (the mark redrawn),
+and six pages — `tokens-colour.html`, `tokens-type.html`, `logo.html`, `shell-dark.html`,
+`shell-light.html` and `states.html` — each rendered plain at 1440x900, inside a browser frame, and at
+a phone width: eighteen PNGs. `README.md` names what each page shows, the requirement ids it answers
+to, and the six decisions to approve.
+
+**The font, and why it is a script.** `PLAN.md` 0.5 asks for the tokens of
+`docs/research/discovery.md`, which name one self-hosted family at two weights with tabular figures
+for money. So `scripts/build-font.sh` and `scripts/build_font.py` were added, mirroring the sibling
+project's pattern: the release is pinned by commit (`be6cb018…`, tag v2.0.3), and each download by the
+SHA-256 of its bytes (`6d7fb937…` for the variable font, `140d3723…` for the licence). The build
+subsets to Latin and Latin-extended with every layout feature kept and **fails if `tnum` does not
+survive**, because `SPD-R08` renders money in tabular figures. Result: `frontend/public/fonts/`
+holds `figtree-2.0.3-variable.woff2` (23,648 bytes, weights 300–900, 438 glyphs, `tnum=yes`, quoted
+from `build-font`'s log) and `OFL.txt`. The metric-compatible fallback was computed from the two
+fonts' tables (average lowercase advance 0.4988 against 0.4895 em; ascent 950 and descent 250 in 1000
+units): `size-adjust: 101.89%`, `ascent-override: 93.23%`, `descent-override: 24.54%`.
+
+**Every contrast pair was measured, not assumed.** A throwaway script computed WCAG 2.2 ratios for
+each token against the surface it is drawn on, and the number is written beside the value in
+`tokens.css`. Two results changed the design: white on the mock's primary `#0284C7` measures 4.10, so
+a filled button uses `#0369A1` (5.93); and the light theme needs `#0369A1` for links and the active
+item, where `#0284C7` measures 4.10 on white. `--line` is decorative and deliberately below 3:1,
+`--line-strong` is a control's boundary and is not.
+
+**The renderer was broken, and is fixed.** `scripts/render-mocks.sh` named a `firefox` that the image
+does not put on the `PATH`; three things were wrong at once. The image is the Playwright build, which
+keeps its browser under a build-numbered directory, so the binary is now resolved at run time; it runs
+as its own unprivileged user, who cannot write into the mounted repository, so the renderer now runs
+as the invoking user; and Firefox needs its profile directory to exist. Evidence: the run
+`render-phase0c` failed with `Could not find profile folder`, and after the fix `render-phase0d`
+reported `finished name=render-phase0d exit=0` for five pages and `render-phase0f` the same for six,
+leaving the eighteen PNGs. The `MOCK_RENDERER` seam is untouched, so the script's own tests still
+drive it without a browser.
+
+**Found while rendering, for slice 0.6.** `render-mocks.sh` accepts only absolute folder paths — a
+relative one exits 2, because the script compares the argument against its own root — and the image is
+pinned only as `:latest`, so the Playwright build number inside it can move. 0.6 should pin the image
+by digest and either accept a relative path or say plainly that it does not.
+
+**The gate.** `slice-0-5-mocks` failed with exit=4 in ten seconds: `ERROR: file or directory not
+found: tests/unit/test_toolchain.py`, which was folded into `test_scripts.py` back in 0.2 and no
+longer exists. The corrected run, `slice-0-5b` over the ten backend test files:
+
+```
+/tmp/slice-0-5b.status:  finished name=slice-0-5b exit=0 seconds=20
+log tail:                ruff check (src tests) ... All checks passed!
+                         ruff format --check (src tests) ... 43 files already formatted
+                         mypy --strict (src and tests) ... Success: no issues found in 43 files
+                         pytest ... 137 passed in 10.68s
+```
+
+**Not ticked, and why.** `.clinerules` section 7 makes the mock review a stop point: no frontend test
+and no frontend code before the user has approved these pages. The other half of 0.5 — the tokens as
+the application's Tailwind `@theme`, the theme switch, the route skeleton and the typed API client —
+follows the approval, and 0.6 then holds `README.md`'s remaining checks and the full gate.
+
+### Phase 0, slice 0.5, second half — the frontend shell itself
+
+**Approved, then built.** The mocks above were approved as they stood, so the shell was written to
+them: `frontend/src/app/tokens.css` (the mock's tokens as Tailwind's `@theme static`, with the light
+theme under `[data-theme="light"]`), `fonts.css` (the self-hosted Figtree and its metric-matched
+fallback), `index.css`, `theme.ts` and `public/theme-init.js`, `Logo.tsx`, `icons.tsx`, `states.tsx`,
+`AppShell.tsx`, `routes.tsx`, `App.tsx`, `src/lib/api/client.ts`, `src/main.tsx` and `index.html`;
+`frontend/public/logo.svg`; `pnpm-workspace.yaml` and `pnpm-lock.yaml`.
+
+**What the shell does.** The rail and the header carry the five destinations and Settings, each marked
+current by a shape as well as a colour (`SPD-R34`). The theme is a member's choice, then the device,
+then dark (`SPD-R35`): a plain script applies it before the first frame, `theme.ts` follows the device
+while no choice is stored, and `theme.test.ts` holds the two to the same storage key and the same
+device question. An unknown path answers with the not-found state rather than a blank screen. A screen
+that fails is caught by **its own** route's boundary, so the navigation survives it and the words name
+which failure it was (`SPD-R27`) — a screen that broke is not an API that could not be reached. The
+client turns every failure into one typed `ApiError` with a `kind` (`refused`, `unreachable`,
+`unreadable`), so no screen has to see a raw `TypeError`.
+
+**The failing run, before the shell worked.** `slice-0-5-red` did not get as far as testing: the gate
+handed vitest repository-relative paths and vitest answered `No test files found`, so no frontend slice
+could be gated at all. `slice-0-5-red2`, after that was fixed, failed for the right reason: five
+`Failed to resolve import "./AppShell"` (and `./Logo`, `./theme`, `./client`) because the modules did
+not exist.
+
+**The gate, run and passed.** `slice-0-5-final3` and then the whole suite, `slice-0-5-all`:
+
+```
+/tmp/slice-0-5-all.status:  finished name=slice-0-5-all exit=0 seconds=20
+log:  ruff check ... All checks passed!          ruff format --check ... 44 files already formatted
+      mypy --strict ... Success: no issues found in 44 source files      pytest ... 143 passed in 10.81s
+      vitest ... Test Files 4 passed (4), Tests 30 passed (30)
+slice-0-5-final3:          TSC_EXIT=0
+frontend-build:            ✓ built in 142ms  (dist/assets/index-*.css 13.02 kB, index-*.js 320.15 kB)
+```
+
+**Toolchain faults found and fixed, each of which had made a frontend slice impossible.**
+1. `scripts/tool.sh frontend …` ran `uv sync` in the Node image, which answers `exec: uv: not found`;
+   the sync is now per toolchain (uv for the backend, `pnpm install --frozen-lockfile` for the frontend).
+2. `scripts/check-slice.sh` handed vitest repository-relative paths; it now strips the `frontend/`
+   prefix exactly as the backend branch already did.
+3. `frontend/pnpm-lock.yaml` and `pnpm-workspace.yaml` did not exist, and the second is copied by
+   `docker/frontend.Dockerfile`; both are committed now, the lock file generated in the container.
+4. `vitest` had `types: ["vitest/globals"]` in `tsconfig.json` but no `globals: true` in its own
+   config, so every suite died on `describe is not defined`.
+5. `tsconfig.json` set `baseUrl`, which TypeScript 7 has removed (`error TS5102`); the `@/*` paths work
+   without it, and `vite/client` joined the types, which is what types a `*.css` import.
+6. `index.css`'s Tailwind build failed with ``@theme` blocks must only contain custom properties or
+   `@keyframes` `` because `color-scheme: dark` sat inside the block; it is a `:root` rule now.
+
+**Test faults corrected, said out loud.** The theme-of-a-page test needed the device double to answer
+`matches` freshly, as a real `MediaQueryList` does, and the AppShell test had two mistakes of mine: it
+iterated `DESTINATIONS` (a record) instead of `NAV` (the list), and it expected the unreachable-API
+wording for a *screen* that threw. That last one was a wrong expectation, not a wrong screen: the test
+now asserts "This screen could not be shown" for a broken screen and keeps a second case for the API.
+The client test handed two calls one `Response`, whose body can only be read once — over the network
+each call gets its own.
+
+**Where the token parity test lives, and why not in `vitest`.** The frontend version of it could not
+work: a stylesheet imported in a test hands it no text, and `?raw` answers with an empty string (probed
+directly: `LENGTH 0`). So the comparison — every colour the mock declares exists in the application
+under its Tailwind name with the same value in both themes, no colour the mock does not have, the other
+shared tokens equal, and `--spacing` equal to the mock's 4px step — is
+`backend/tests/unit/test_tokens.py`, where Python reads both files as files. It is the same pattern
+`test_headers.py` already uses to hold `docker/nginx.conf` against the headers the API sets in code.
+That test was written after `tokens.css`, in the same slice, so it did not start red; its first run
+failed on a wrong block heading (`:root` where the application says `@theme static`) and passes now.
+
+**Decided here, and why.**
+- **An error boundary per screen, not on the shell.** A boundary on the shell route replaces the whole
+  shell, which is the opposite of the containment `SPD-R27` asks for; the test proves the navigation
+  survives a screen that throws.
+- **A `Suspense` boundary around the route content**, with `RouteLoading` as its fallback. Phase 0 has
+  no screen that suspends, so the test proves the boundary with a route that does; the first real lazy
+  screen arrives with phase 1.
+- **No data provider yet.** Nothing fetches anything in phase 0, so `App.tsx` mounts the router alone
+  and TanStack Query arrives with the first screen that needs it, rather than as unused wiring.
+- **`process.env` is not read in `vite.config.ts`**, because that needs Node's types, which are not a
+  dependency of this project; the development proxy target is written plainly instead.
+
+**Known, and stated with the code.** The development proxy in `vite.config.ts` is unproven: no screen
+fetches anything yet, and the API publishes no host port, so nothing exercises it until phase 1. The
+frontend image has not been built (`docker/frontend.Dockerfile`), which belongs with phase 9's
+operations tests; `pnpm build` runs in the container and passes.
 
 

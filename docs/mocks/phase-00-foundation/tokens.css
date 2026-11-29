@@ -1,0 +1,133 @@
+/*
+ * Spendle design tokens — docs/mocks/phase-00-foundation/tokens.css
+ *
+ * Every value comes from `docs/research/discovery.md` section 4, which took them from the supplied
+ * `docs/mocks/mock.jpg` palette sheet. Dark is the default (`SPD-R35` ships dark first); the light
+ * theme replaces the same names under `[data-theme="light"]`, so no screen is redesigned for it.
+ *
+ * Every pair below was measured for WCAG 2.2 AA (`SPD-R34`) against the surface it is actually drawn
+ * on; the ratio is written beside it. The application will declare these same names in its Tailwind
+ * `@theme` file, and a test will hold the two in step.
+ */
+
+:root {
+  /* Surfaces. `--line` is a decorative divider only and is never the boundary of a control, so 3:1
+     does not apply to it; `--line-strong` is that boundary and reaches 3.07 against a dark surface
+     and 4.76 against a light one. */
+  --bg: #0f172a; /* mock: Background #0F172A */
+  --surface: #1e293b; /* mock: Cards/Panels #1E293B */
+  --surface-high: #293750; /* raised rows, hovered cards */
+  --line: #334155; /* decorative divider: 1.41 on a dark surface, deliberately subtle */
+  --line-strong: #64748b; /* an input's or a control's boundary: 3.07 on --surface */
+
+  /* Text. 16.30 on --bg, 13.35 on --surface, 10.91 on --surface-high. */
+  --text: #f1f5f9; /* mock: Typography #F1F5F9 */
+  --text-muted: #94a3b8; /* 5.71 on --surface, 6.96 on --bg */
+  --accent-text: #38bdf8; /* links and the active navigation item: 6.83 on --surface, 8.33 on --bg */
+
+  /* Brand and actions. The mock's primary #0284C7 is kept for brand, icons and the active marker
+     (3.57 as a graphic on --surface, 4.36 on --bg). A filled button uses --primary-strong, because
+     white on #0284C7 measures 4.10 and a button's label is normal text, not a graphic. */
+  --primary: #0284c7; /* mock: Primary Action/Brand #0284C7 */
+  --primary-strong: #0369a1;
+  --primary-strong-hover: #075985;
+  --on-primary: #ffffff; /* 5.93 on --primary-strong */
+  --focus: #38bdf8; /* the focus ring: 8.33 against --bg */
+
+  /* States. Positive is savings and income (mock: #059669), alert is overspend and due-soon (mock:
+     the orange of "-$34.50 Over Budget"). Neither is ever the only carrier of a state: the pill or
+     the row always carries words as well (`SPD-R34`, `BIL-R31`). */
+  --positive: #34d399; /* 7.61 on --surface */
+  --positive-soft: #123a2e;
+  --alert: #fb923c; /* 6.46 on --surface, 6.44 on --alert-soft */
+  --alert-soft: #3a2410;
+
+  /* Chart series (mock: Charting & Secondary Accents). Graphics need 3:1; both clear it. */
+  --chart-1: #a78bfa; /* mock: violet #8B5CF6, lifted for a dark ground: 5.38 */
+  --chart-2: #22d3ee; /* mock: cyan #06B6D4, lifted for a dark ground: 8.09 */
+
+  /* The logo's gradient. Used by the logo and by nothing else. */
+  --logo-from: #34d399;
+  --logo-to: #06b6d4;
+
+  /* Type. One self-hosted family at two weights, with tabular figures for money (`SPD-R08`). */
+  --font-sans: "Figtree Variable", "Figtree Fallback", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --text-xs: 0.75rem; /* 12px, line 1rem — labels, axis labels */
+  --text-sm: 0.875rem; /* 14px, line 1.25rem — table cells, secondary text */
+  --text-base: 1rem; /* 16px, line 1.5rem — body; 16px stops mobile zoom-on-focus */
+  --text-lg: 1.125rem; /* 18px, line 1.75rem — card titles */
+  --text-xl: 1.25rem; /* 20px, line 1.75rem */
+  --text-2xl: 1.5rem; /* 24px, line 2rem — page title */
+  --text-3xl: 1.875rem; /* 30px, line 2.25rem — the tile figures */
+  --text-4xl: 2.25rem; /* 36px, line 2.5rem — the sign-in lockup only */
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.5);
+
+  --rail-width: 4rem;
+  --header-height: 3.75rem;
+  --width-content: 90rem;
+
+  --z-header: 20;
+  --z-menu: 30;
+  --z-dialog: 40;
+  --z-toast: 50;
+
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color-scheme: dark;
+}
+
+/*
+ * The light theme (`SPD-R35`). The mock's palette is a dark sheet, so the light values are the same
+ * hues taken one step darker, each measured against the surface it sits on: text 17.85, muted 7.58,
+ * accent 5.93, white on --primary-strong 5.93, positive 5.48, alert 5.18, chart-1 5.70, chart-2
+ * 5.36, --line-strong 4.76.
+ */
+[data-theme="light"] {
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-high: #eef3f8;
+  --line: #e2e8f0; /* decorative: 1.23 on --surface, deliberately subtle */
+  --line-strong: #64748b;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --accent-text: #0369a1;
+  --primary: #0284c7;
+  --primary-strong: #0369a1;
+  --primary-strong-hover: #075985;
+  --on-primary: #ffffff;
+  --focus: #0369a1;
+  --positive: #047857;
+  --positive-soft: #e6f5ee;
+  --alert: #c2410c;
+  --alert-soft: #fef0e4;
+  --chart-1: #7c3aed;
+  --chart-2: #0e7490;
+  --logo-from: #059669;
+  --logo-to: #0891b2;
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.08);
+  --shadow-md: 0 4px 12px rgb(15 23 42 / 0.12);
+  --shadow-lg: 0 12px 32px rgb(15 23 42 / 0.16);
+  color-scheme: light;
+}

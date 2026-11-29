@@ -27,7 +27,17 @@ case "$target" in
 esac
 
 prepare_cache
-# Keep the shared toolchain environment in step with the lock file, so a dependency change is
-# picked up on the next command and a missing tool is never a mystery (PLAN.md section 5).
-dc run --rm --no-deps -T "${target}-tools" uv sync --frozen --quiet
+# Keep the shared toolchain environment in step with its lock file, so a dependency change is picked
+# up on the next command and a missing tool is never a mystery (PLAN.md section 5). Each toolchain
+# has its own package manager: the backend is a uv project, the frontend a pnpm one. Until slice 0.5
+# this ran `uv sync` for both, which the Node image answers with `exec: uv: not found`, so no
+# frontend command could run at all.
+case "$target" in
+  backend)
+    dc run --rm --no-deps -T backend-tools uv sync --frozen --quiet
+    ;;
+  frontend)
+    dc run --rm --no-deps -T frontend-tools pnpm install --frozen-lockfile >/dev/null
+    ;;
+esac
 dc run --rm --no-deps -T "${target}-tools" "$@"

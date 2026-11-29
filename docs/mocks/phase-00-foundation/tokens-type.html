@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the type, money and spacing tokens</title>
+    <!--
+      The rest of the design tokens: the type scale and the two weights, money as it is rendered
+      (`SPD-R08`), the spacing step, the radii, the shadows and the motion. The colours are on
+      `tokens-colour.html`. Every figure on the money panel is a formatting sample, not data.
+    -->
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="sheet.css" />
+    <style>
+      .scale {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+      .scale__row {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-4);
+        border-bottom: 1px solid var(--line);
+        padding-bottom: var(--space-2);
+      }
+      .scale__name {
+        width: 10rem;
+        flex: none;
+        font-size: var(--text-xs);
+        color: var(--text-muted);
+      }
+      .caption {
+        margin: 0 0 var(--space-4);
+        font-size: var(--text-sm);
+        color: var(--text-muted);
+      }
+      .caption strong {
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <div>
+        <h1 class="sheet__h1">Type, money and spacing</h1>
+        <p class="sheet__note">
+          One self-hosted family, Figtree, at two weights. The scale is in rems, so a member's own
+          browser text size is honoured, and money is always tabular, so a column of figures lines up.
+        </p>
+      </div>
+
+      <div class="sheet-grid">
+        <section class="themed scale">
+          <p class="caption"><strong>Type.</strong> Six steps, two weights, no seventh size invented.</p>
+          <div class="scale__row"><span class="scale__name">--text-3xl · 30px · 600</span><span style="font-size: var(--text-3xl); font-weight: var(--weight-semibold)">-$34.50 over budget</span></div>
+          <div class="scale__row"><span class="scale__name">--text-2xl · 24px · 600</span><span style="font-size: var(--text-2xl); font-weight: var(--weight-semibold)">Monthly income</span></div>
+          <div class="scale__row"><span class="scale__name">--text-lg · 18px · 600</span><span style="font-size: var(--text-lg); font-weight: var(--weight-semibold)">Spends &amp; forecast</span></div>
+          <div class="scale__row"><span class="scale__name">--text-base · 16px · 400</span><span>Every figure is read from the API and says when it was last synced.</span></div>
+          <div class="scale__row"><span class="scale__name">--text-sm · 14px · 400</span><span style="font-size: var(--text-sm)">Secondary text, table cells and a panel's own basis statement.</span></div>
+          <div class="scale__row" style="border-bottom: 0"><span class="scale__name">--text-xs · 12px · 600</span><span class="pill pill--alert" style="font-size: var(--text-xs)">Due soon</span></div>
+        </section>
+
+        <section class="themed themed--dark">
+          <p class="caption"><strong>Money.</strong> Symbol, thousands separators, two decimals, an explicit sign, and tabular figures, so the column aligns (<code>SPD-R08</code>).</p>
+          <table class="money-table">
+            <thead>
+              <tr><th>Description</th><th class="amount">Amount</th><th class="amount">Change</th></tr>
+            </thead>
+            <tbody class="money">
+              <tr><td>Payroll</td><td class="amount" style="color: var(--positive)">+$3,240.00</td><td class="amount" style="color: var(--positive)">+$340.00</td></tr>
+              <tr><td>Rent</td><td class="amount">-$1,450.00</td><td class="amount">$0.00</td></tr>
+              <tr><td>Groceries</td><td class="amount">-$124.70</td><td class="amount" style="color: var(--alert)">-$34.50</td></tr>
+              <tr><td>Utilities</td><td class="amount">-$118.09</td><td class="amount" style="color: var(--alert)">-$7.11</td></tr>
+            </tbody>
+          </table>
+          <p class="note" style="margin-top: var(--space-4)">
+            The same amounts in proportional figures show why the feature matters:
+            <span style="font-variant-numeric: proportional-nums">+$3,240.00 · $0.00 · -$124.70</span> do not line up.
+          </p>
+        </section>
+      </div>
+      <div class="sheet-grid">
+        <section class="themed">
+          <p class="caption"><strong>Spacing and radius.</strong> A 4px step, so every gap is one of seven values; four radii, so no corner is improvised.</p>
+          <div class="row" style="align-items: flex-end; gap: var(--space-6)">
+            <span style="display: flex; flex-direction: column; gap: var(--space-1); align-items: center"><span style="width: 0.25rem; height: 2rem; background: var(--primary); border-radius: var(--radius-sm)"></span><span class="swatch__value" style="font-size: var(--text-xs)">1</span></span>
+            <span style="display: flex; flex-direction: column; gap: var(--space-1); align-items: center"><span style="width: 0.5rem; height: 2rem; background: var(--primary); border-radius: var(--radius-sm)"></span><span class="swatch__value" style="font-size: var(--text-xs)">2</span></span>
+            <span style="display: flex; flex-direction: column; gap: var(--space-1); align-items: center"><span style="width: 0.75rem; height: 2rem; background: var(--primary); border-radius: var(--radius-sm)"></span><span class="swatch__value" style="font-size: var(--text-xs)">3</span></span>
+            <span style="display: flex; flex-direction: column; gap: var(--space-1); align-items: center"><span style="width: 1rem; height: 2rem; background: var(--primary); border-radius: var(--radius-sm)"></span><span class="swatch__value" style="font-size: var(--text-xs)">4</span></span>
+            <span style="display: flex; flex-direction: column; gap: var(--space-1); align-items: center"><span style="width: 1.5rem; height: 2rem; background: var(--primary); border-radius: var(--radius-sm)"></span><span class="swatch__value" style="font-size: var(--text-xs)">6</span></span>
+            <span style="display: flex; flex-direction: column; gap: var(--space-1); align-items: center"><span style="width: 2rem; height: 2rem; background: var(--primary); border-radius: var(--radius-sm)"></span><span class="swatch__value" style="font-size: var(--text-xs)">8</span></span>
+            <span style="display: flex; flex-direction: column; gap: var(--space-1); align-items: center"><span style="width: 3rem; height: 2rem; background: var(--primary); border-radius: var(--radius-sm)"></span><span class="swatch__value" style="font-size: var(--text-xs)">12</span></span>
+          </div>
+          <div class="row" style="margin-top: var(--space-6)">
+            <span class="swatch-box" style="border-radius: var(--radius-sm)">sm</span>
+            <span class="swatch-box" style="border-radius: var(--radius-md)">md</span>
+            <span class="swatch-box" style="border-radius: var(--radius-lg)">lg</span>
+            <span class="swatch-box" style="border-radius: var(--radius-full)">full</span>
+          </div>
+        </section>
+
+        <section class="themed">
+          <p class="caption"><strong>Elevation and motion.</strong> Shadows deepen with height, and a dark page needs a stronger one to be seen at all. Motion is 120 to 320ms, and <code>prefers-reduced-motion</code> turns it off.</p>
+          <div class="row" style="gap: var(--space-6); margin-top: var(--space-4)">
+            <span class="swatch-box" style="box-shadow: var(--shadow-sm)">sm</span>
+            <span class="swatch-box" style="box-shadow: var(--shadow-md)">md</span>
+            <span class="swatch-box" style="box-shadow: var(--shadow-lg)">lg</span>
+          </div>
+          <p class="note" style="margin-top: var(--space-4)">
+            Z-index is named, never improvised: header 20, menu 30, dialog 40, toast 50.
+          </p>
+        </section>
+      </div>
+    </div>
+  </body>
+</html>

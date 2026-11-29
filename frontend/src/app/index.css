@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@import "./fonts.css";
+@import "./tokens.css";
+
+/*
+ * The few things a utility class cannot express, kept here rather than repeated in JSX. Everything
+ * else the shell draws is a Tailwind utility naming a token, as PLAN.md section 3 lays out.
+ */
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Money and every figure in a column: tabular figures, so the digits line up (`SPD-R08`). */
+.money {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* The active destination is marked by a shape as well as a colour, so the state survives greyscale
+   (`SPD-R34`): an underline in the header, a bar in the rail. */
+.nav-active::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.75rem -0.9rem;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+}
+
+.rail-active::before {
+  content: "";
+  position: absolute;
+  left: -0.75rem;
+  width: 0.25rem;
+  height: 1.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+}
+
+/* Loading: the shape of what is coming, so nothing jumps when the content arrives. */
+.skeleton {
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-high) 25%,
+    var(--color-line) 37%,
+    var(--color-surface-high) 63%
+  );
+  background-size: 400% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
