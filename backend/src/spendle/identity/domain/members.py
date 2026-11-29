@@ -161,6 +161,18 @@ def check_deactivation(actor: Member, target: Member, household: Sequence[Member
     return deactivated
 
 
+def check_reactivation(actor: Member, target: Member) -> Member:
+    """`IDN-R46`: an active Owner gives a deactivated member their access back.
+
+    The role is the one the member already holds, because a deactivation never changed it, and no
+    session is restored here or anywhere: the sessions `IDN-R44` ended are gone, and `IDN-R46` says
+    they stay gone. The household is not read, because reactivation adds an `ACTIVE` member and so
+    cannot leave the household without one (`IDN-R07`).
+    """
+    require_an_owner_who_may_act(actor)
+    return replace(target, status=Status.ACTIVE)
+
+
 def check_member_capacity(member_count: int) -> None:
     """`IDN-R08`: a household holds at most 25 members."""
     if member_count >= MAX_MEMBERS:

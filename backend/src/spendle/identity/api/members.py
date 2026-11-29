@@ -1,11 +1,14 @@
-"""Members and roles, which are an active Owner's work: `IDN-R09` to `IDN-R11`, `IDN-R44`.
+"""Members and roles, which are an active Owner's work: `IDN-R09` to `IDN-R11`, `IDN-R44`,
+`IDN-R46`.
 
-Three routes, and every one of them is refused by role before anything is read (`IDN-R50`): the
-member list, a role change, and a deactivation. What a MEMBER or a VIEWER gets back names the role
-that may not act, and no member row is read to produce it.
+Four routes, and every one of them is refused by role before anything is read (`IDN-R50`): the
+member list, a role change, a deactivation, and the reactivation that gives a member their access
+back. What a MEMBER or a VIEWER gets back names the role that may not act, and no member row is read
+to produce it.
 
-A deactivation has no twin route for reactivation in this slice: `IDN-R46` is 1.8's, and a route
-that half-answered both would be worse than the one route that answers one of them.
+The deactivation and the reactivation are one act each rather than one route that toggles:
+`IDN-R46` restores a member whose sessions `IDN-R44` ended, and a route that guessed which of the
+two was meant would either repeat an act or lose the instant that the first one happened.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from spendle.identity.api.facts import MembersFacts, member_facts
 from spendle.identity.application.members import (
     ChangeMemberRole,
     DeactivateMember,
+    ReactivateMember,
     ReadMembers,
 )
 from spendle.identity.application.who_is_asking import WhoIsAsking
@@ -39,8 +43,9 @@ def members_router(
     read_members: ReadMembers,
     change_role: ChangeMemberRole,
     deactivate_member: DeactivateMember,
+    reactivate_member: ReactivateMember,
 ) -> APIRouter:
-    """The router over the member list, a role and a deactivation."""
+    """The router over the member list, a role, a deactivation and a reactivation."""
     router = APIRouter()
 
     @router.get("/api/members", response_model=None)
@@ -65,5 +70,12 @@ def members_router(
         asking = await asking_for(request, who=who, writes=True)
         deactivated = await deactivate_member(asking=asking, member_id=member_id)
         return JSONResponse(member_facts(deactivated).model_dump())
+
+    @router.post("/api/members/{member_id}/reactivate", response_model=None)
+    async def reactivate_a_member(request: Request, member_id: str) -> Response:
+        """`IDN-R46`: their access comes back with their role, and their sessions do not."""
+        asking = await asking_for(request, who=who, writes=True)
+        reactivated = await reactivate_member(asking=asking, member_id=member_id)
+        return JSONResponse(member_facts(reactivated).model_dump())
 
     return router

@@ -7,6 +7,7 @@ from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
+from spendle.identity.domain.audit import AuditRecord
 from spendle.identity.domain.households import Household
 from spendle.identity.domain.links import Invitation, ResetAsk, ResetLink, ResetRequest
 from spendle.identity.domain.members import Member
@@ -76,6 +77,10 @@ class Members(Protocol):
 
     async def deactivate(self, member_id: str, *, at: datetime) -> None:
         """Deactivate a member, and record when it happened (`IDN-R44`)."""
+        ...
+
+    async def reactivate(self, member_id: str) -> None:
+        """`IDN-R46`: restore access, leaving the role they hold and their sessions gone."""
         ...
 
 
@@ -229,6 +234,21 @@ class AuditTrail(Protocol):
         details: Mapping[str, object],
     ) -> None:
         """Append one act. Nothing here changes or removes one (`IDN-R52`)."""
+        ...
+
+    async def read(
+        self,
+        household_id: str,
+        *,
+        kind: str | None = None,
+        member_id: str | None = None,
+    ) -> list[AuditRecord]:
+        """`IDN-R51`, `IDN-R53`: the household's records, newest first, narrowed if asked.
+
+        The two narrowings are the kind of act and the member behind it, which are the two selects
+        the approved `audit.html` draws. A household's trail is scoped to that household and no
+        other (`IDN-R49`).
+        """
         ...
 
 

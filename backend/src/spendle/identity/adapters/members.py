@@ -105,6 +105,15 @@ class SqlMembers:
         """`IDN-R44`: the status and the instant it happened, together, as the schema requires."""
         await self._update(member_id, status=Status.DEACTIVATED.value, deactivated_at=at)
 
+    async def reactivate(self, member_id: str) -> None:
+        """`IDN-R46`: the status back to `ACTIVE`, with the instant of the deactivation cleared.
+
+        The schema keeps the two together (`members.deactivation_and_its_time_agree`), so restoring
+        one restores the other. The role is not written, because a deactivation never changed it,
+        and no session is written, because `IDN-R46` restores none.
+        """
+        await self._update(member_id, status=Status.ACTIVE.value, deactivated_at=None)
+
     async def _update(self, member_id: str, **changes: object) -> None:
         """One member's row, with the columns a use case decided have changed."""
         await self._connection.execute(

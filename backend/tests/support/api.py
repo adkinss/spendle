@@ -164,6 +164,8 @@ INVITE_LINKS_PATH = "/api/invite-links"
 RESET_ASKS_PATH = "/api/reset-asks"
 RESET_REQUESTS_PATH = "/api/reset-requests"
 RESET_LINKS_PATH = "/api/reset-links"
+# The route slice 1.8 adds: the trail an active Owner reads (`IDN-R51`, `IDN-R53`).
+AUDIT_PATH = "/api/audit"
 # A password that satisfies `IDN-R16` for a member setting one from a reset link (`IDN-S24`), and
 # which is neither the login name nor the display name of anybody these tests make.
 RESET_PASSWORD = "a-brand-new-passphrase"
@@ -179,6 +181,11 @@ def member_role_path(member_id: str) -> str:
 def member_deactivation_path(member_id: str) -> str:
     """The deactivation of one member (`IDN-R44`)."""
     return f"{MEMBERS_PATH}/{member_id}/deactivate"
+
+
+def member_reactivation_path(member_id: str) -> str:
+    """The reactivation of one member (`IDN-R46`)."""
+    return f"{MEMBERS_PATH}/{member_id}/reactivate"
 
 
 def my_session_path(session_id: str) -> str:
@@ -286,6 +293,29 @@ async def deactivate(
 ) -> httpx.Response:
     """`POST /api/members/{id}/deactivate`: a member stops being able to sign in (`IDN-R44`)."""
     return await client.post(member_deactivation_path(member_id), headers=headers(token))
+
+
+async def reactivate(
+    client: httpx.AsyncClient, member_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/members/{id}/reactivate`: their access comes back, their sessions do not
+    (`IDN-R46`).
+    """
+    return await client.post(member_reactivation_path(member_id), headers=headers(token))
+
+
+async def read_audit(
+    client: httpx.AsyncClient, *, kind: str | None = None, member: str | None = None
+) -> httpx.Response:
+    """`GET /api/audit`: the trail an active Owner reads, newest first (`IDN-R51`, `IDN-R53`).
+
+    The two filters are the two selects the approved `audit.html` draws: the kind of act, and the
+    member behind it. Each is left out by default, which is the whole trail.
+    """
+    asked = {
+        name: value for name, value in (("kind", kind), ("member", member)) if value is not None
+    }
+    return await client.get(AUDIT_PATH, params=asked)
 
 
 async def change_household(

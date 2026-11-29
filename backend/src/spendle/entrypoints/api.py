@@ -18,6 +18,7 @@ from starlette.types import Lifespan
 
 from spendle.identity.adapters.database import SqlDatabase, create_database
 from spendle.identity.adapters.passwords import Argon2idHasher
+from spendle.identity.api.audit import audit_router
 from spendle.identity.api.gate import SetupGate
 from spendle.identity.api.household import household_router
 from spendle.identity.api.invite_links import invite_links_router
@@ -30,6 +31,7 @@ from spendle.identity.api.setup import setup_router
 from spendle.identity.api.sign_in import sign_in_router
 from spendle.identity.api.sign_out import sign_out_router
 from spendle.identity.application.acceptance import AcceptInvitation, ReadInvitationLink
+from spendle.identity.application.audit import ReadAuditTrail
 from spendle.identity.application.household_settings import ChangeHouseholdSettings
 from spendle.identity.application.instance import InstanceState
 from spendle.identity.application.invitations import (
@@ -40,6 +42,7 @@ from spendle.identity.application.invitations import (
 from spendle.identity.application.members import (
     ChangeMemberRole,
     DeactivateMember,
+    ReactivateMember,
     ReadMembers,
 )
 from spendle.identity.application.own_sessions import (
@@ -121,7 +124,9 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 read_members=ReadMembers(database=database),
                 change_role=ChangeMemberRole(database=database, clock=clock),
                 deactivate_member=DeactivateMember(database=database, clock=clock),
+                reactivate_member=ReactivateMember(database=database, clock=clock),
             ),
+            audit_router(who=who, read_audit_trail=ReadAuditTrail(database=database)),
             household_router(who=who, change_settings=ChangeHouseholdSettings(database=database)),
             invites_router(
                 who=who,

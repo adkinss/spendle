@@ -229,6 +229,19 @@ class AlreadyDeactivated(Conflict):
         super().__init__("That member is already deactivated.")
 
 
+class AlreadyActive(Conflict):
+    """A member who is already active (`IDN-R46`).
+
+    The mirror of `AlreadyDeactivated`: there is nothing to restore, so the act is refused rather
+    than repeated.
+    """
+
+    code = "already_active"
+
+    def __init__(self) -> None:
+        super().__init__("That member is already active.")
+
+
 class InvalidCurrentPassword(ValidationFailed):
     """A password change that did not bring the current password (`IDN-R18`)."""
 

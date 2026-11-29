@@ -12,6 +12,7 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from spendle.identity.application.acceptance import InvitePage
+from spendle.identity.application.audit import AuditEntry
 from spendle.identity.application.own_sessions import OwnSession
 from spendle.identity.application.profile import OwnProfile
 from spendle.identity.application.resets import ResetPage, ResetRequestAsSeen
@@ -86,6 +87,26 @@ class MembersFacts(BaseModel):
     """`IDN-S08`: the member list, deactivated members included (`IDN-R47`)."""
 
     members: list[MemberFacts]
+
+
+class AuditRecordFacts(BaseModel):
+    """`IDN-R51`: one act of the trail, with the member behind it where there was one.
+
+    The kind and the details are what the act wrote; the words a page shows — "Deactivated Casey
+    Doyle" — are the screen's, which keeps an act's wording with the screen that renders it.
+    """
+
+    id: str
+    kind: str
+    at: str
+    details: dict[str, object]
+    member: MemberFacts | None
+
+
+class AuditTrailFacts(BaseModel):
+    """`IDN-R51`, `IDN-R53`: the acts of a household, newest first."""
+
+    events: list[AuditRecordFacts]
 
 
 class InvitationFacts(BaseModel):
@@ -195,6 +216,17 @@ def session_facts(held: OwnSession) -> SessionFacts:
         last_seen_at=instant(held.session.last_seen_at),
         expires_at=instant(held.session.expires_at),
         current=held.current,
+    )
+
+
+def audit_facts(entry: AuditEntry) -> AuditRecordFacts:
+    """`IDN-R51`: the act, its details, its instant, and the member behind it as they stand now."""
+    return AuditRecordFacts(
+        id=entry.record.id,
+        kind=entry.record.kind,
+        at=instant(entry.record.at),
+        details=dict(entry.record.details),
+        member=None if entry.acting_member is None else member_facts(entry.acting_member),
     )
 
 

@@ -10,7 +10,7 @@ too, because it is the order of two checks rather than a route.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import fields
+from dataclasses import fields, replace
 from datetime import UTC, datetime
 
 import pytest
@@ -32,6 +32,7 @@ from spendle.identity.domain.members import (
     check_invitation_capacity,
     check_invitation_role,
     check_member_capacity,
+    check_reactivation,
     check_role_change,
     new_founder,
     new_invitation_member,
@@ -300,3 +301,27 @@ def test_IDN_R32_the_recovery_command_takes_an_active_owner_and_nobody_else() ->
     for held in refused:
         with pytest.raises(RecoveryRefused):
             require_a_recoverable_owner(held)
+
+
+def test_IDN_R46_reactivating_a_member_restores_their_access_and_their_role() -> None:
+    """`IDN-R46`: the status returns to `ACTIVE`, and the role is the one they already held.
+
+    A deactivation never changed the role, so restoring the access is the whole act: the returned
+    record differs from the stored one in its status alone.
+    """
+    stopped = member("alex", role=Role.VIEWER, status=Status.DEACTIVATED)
+
+    restored = check_reactivation(member("sam", role=Role.OWNER), stopped)
+
+    assert (restored.status, restored.role) == (Status.ACTIVE, Role.VIEWER)
+    assert replace(restored, status=Status.DEACTIVATED) == stopped
+
+
+def test_IDN_R46_reactivation_is_refused_by_role_before_anything_else() -> None:
+    """`IDN-R50`: a MEMBER and a VIEWER may not reactivate, and the refusal names their role."""
+    stopped = member("alex", status=Status.DEACTIVATED)
+
+    for actor in (member("kim"), member("rowan", role=Role.VIEWER)):
+        with pytest.raises(Forbidden) as refused:
+            check_reactivation(actor, stopped)
+        assert actor.role.value in str(refused.value)

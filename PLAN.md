@@ -363,7 +363,14 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
   act of this slice that cannot be a route is the act that works when nobody can sign in. The progress
   note below records the nine decisions this slice makes that the spec does not settle, and asks for
   them to be confirmed.
-- [ ] **1.8 Deactivation and the audit trail.** `IDN-S43`, `S47` to `S49`.
+- [x] **1.8 Deactivation and the audit trail.** `IDN-S43`, `S47` to `S49`. It adds `IDN-R46`'s
+  reactivation — the route `POST /api/members/{id}/reactivate`, the status back with the role the
+  member already held, and no session restored — and `GET /api/audit`, the one reader of the trail
+  `IDN-R53` allows, newest first, narrowed by the kind of act or the member behind it. `IDN-S43`'s
+  literal request is unreachable, and the test says so with an amendment proposed under
+  `docs/amendments/`; the rule of `IDN-R45` is asserted where it is reachable. The progress note
+  below records the nine decisions this slice makes that the spec does not settle, and asks for them
+  to be confirmed.
 - [ ] **1.9 Identity UI** from the approved mocks, with the passkey-free flows, the generic refusals
   and the session list (`IDN-S46`: a deactivated member is told apart by its text, not by colour alone).
   It carries one layout rule the mocks established: the shell's main grid track is
@@ -2042,4 +2049,141 @@ spendle recover <login name>` — the refusal the unit test asserts a status for
 `IDN-R44` to `IDN-R47`, `IDN-R51` to `IDN-R53`: the member a deactivation ends the sessions of, the
 member list that shows one as deactivated by its words, and the trail only an active Owner reads, over
 the acts 1.3 to 1.7 have been writing all along.
+
+### Phase 1, slice 1.8 — the way back from a deactivation, and the trail an active Owner reads
+
+**What was made.** The two neighbours of slice 1.5's deactivation, and the reader of the trail every
+slice since 1.3 has been writing to. One new domain module (`domain/audit.py`: `AuditRecord` and
+`require_an_owner_who_may_read`), one new use case module (`application/audit.py`: `ReadAuditTrail`
+and `AuditEntry`), one new router (`api/audit.py`, `GET /api/audit`), a new use case in
+`application/members.py` (`ReactivateMember`) with its rule in `domain/members.py`
+(`check_reactivation`) and its error in `domain/errors.py` (`AlreadyActive`), the two port methods
+they need (`Members.reactivate`, `AuditTrail.read`), the route `POST /api/members/{id}/reactivate`,
+and the facts both routes answer with (`AuditRecordFacts`, `AuditTrailFacts`, `audit_facts`). Its
+tests are `IDN-S43`, `S47` to `S49`, and the rules they rest on.
+
+**`IDN-R46`'s reactivation.** The status goes back to `ACTIVE` and the instant of the deactivation is
+cleared with it, because the schema keeps the two together
+(`members.deactivation_and_its_time_agree`); the role is not written at all, because a deactivation
+never changed it; and no session is written, because `IDN-R46` says the sessions `IDN-R44` ended stay
+ended. The household is not read before the change, unlike the deactivation: reactivation adds an
+`ACTIVE` member, so it cannot leave a household without an active Owner (`IDN-R07`), and
+`check_reactivation` says so where the rule lives.
+
+**The trail's read.** `AuditTrail.read` returns a household's records newest first, ordered by the
+instant and then by the id descending, which is a total order because ids are version 7 and carry the
+instant they were made: two acts recorded in one millisecond still have one order, and the same read
+twice gives the same answer. `ReadAuditTrail` refuses a reader who is not an `ACTIVE` Owner before
+anything is read (`IDN-R50`, `IDN-R53`), scopes the read by the viewer's household (`IDN-R49`), and
+answers each record with the member behind it as that member stands *now* — the record holds an id and
+not a copy of a name, which is what keeps `IDN-R52`'s promise that no later act rewrites an earlier
+record. The route is a read, so it carries no per-session token (`IDN-R41`).
+
+**`IDN-S43`, and what could not be reached.** The scenario's GIVEN and WHEN cannot both be true, and
+the test named after it says so in its docstring and asserts the refusals the route does give: `sam`,
+the household's only active Owner, cannot deactivate himself (`409 self_change`), and the household's
+other Owner — deactivated, and so without a session (`IDN-R42`) — cannot act at all, with the members
+and the trail unchanged. Beside it, the other half of `IDN-R45` is asserted: with a second `ACTIVE`
+Owner the deactivation succeeds and one active Owner remains. The reasoning is written up as a
+proposed amendment, `docs/amendments/001-household-identity-S43.md`, and nothing in `specs/` was
+changed.
+
+**Nine decisions this slice makes that the spec does not settle, for the user to confirm or correct.**
+**The user confirmed all nine on 2026-11-29**, so they stand as the spec's reading until something
+contradicts them.
+
+1. **Reactivation is its own route**, `POST /api/members/{id}/reactivate`, an active Owner's act; a
+   member who is already active is refused `409 already_active`, mirroring 1.5's `already_deactivated`
+   rather than repeating an act whose first doing is the truthful record.
+2. **Reactivation restores the role by leaving it alone** and restores no session: nothing is written
+   to members but the status and its cleared instant, and nothing at all to sessions.
+3. **The trail is read at `GET /api/audit`, newest first**, with two optional filters — `kind`, the
+   exact kind of act, and `member`, the id of the member behind it — because those are the two selects
+   the approved `audit.html` draws.
+4. **The trail's "who" is the member as they are now.** A record keeps the acting member's id; the
+   name, role and status the read shows are the member's current ones, so a later change of either
+   shows through every earlier record about them without rewriting one.
+5. **The API answers a kind and its details, not a sentence.** The words the mock draws — "Deactivated
+   Casey Doyle" — are 1.9's rendering of `kind` and `details`, which keeps each act's wording with the
+   screen that shows it.
+6. **`IDN-R53`'s refusal is its own rule**, `require_an_owner_who_may_read`, so a MEMBER or a VIEWER
+   gets `403 forbidden` with their role named and the words "may not read the audit trail" — not the
+   membership wording of `require_an_owner_who_may_act`. A deactivated Owner never reaches it: their
+   session is refused first (`IDN-R42`), which is the "active" half of the requirement.
+7. **The trail's order within one instant is the ids' descending.** Tests drive a fixed clock, so
+   several acts share an instant; the id is a version-7 UUID and carries its own instant, so the
+   order is total and a read twice gives the same list.
+8. **`IDN-R52` is asserted against the routes.** `PATCH`, `PUT`, `POST` and `DELETE` at a record's
+   address and at the collection are each answered `404` or `405` — there is no route to change or
+   remove one — and the stored rows are compared before and after. The port's shape is asserted too:
+   `AuditTrail` holds `record` and `read`, and no third method.
+9. **A record of an act with no member behind it carries no member.** A failed sign-in for a login
+   name nobody holds names nobody, and the read answers `null` there rather than inventing one.
+
+**Verification, from the watcher.**
+
+```
+red-1-8a        (slice gate) exit=1 — 14 findings, all in the tests this slice wrote: twelve over-long
+                            lines, and two more that were a stray bracket of my own left at the end of
+                            a block by the edit that inserted it
+red-1-8b        exit=1 — one over-long line left, and nothing else
+red-1-8c        exit=1 — ruff "All checks passed!"; three files to reformat, all of them mine
+red-1-8d        exit=1 — ruff and format clean, and the RED this slice records: mypy names exactly
+                            what does not exist yet — `domain.members` has no attribute
+                            `check_reactivation`, and `spendle.identity.domain.audit` is not a module
+                            (2 errors, 2 files)
+green-1-8a      (slice gate) exit=1 — ruff's import sort in `entrypoints/api.py`, two files with no
+                            trailing newline, and thirteen over-long lines of my own
+green-1-8b      (slice gate) exit=0 — ruff "All checks passed!", "134 files already formatted",
+                            mypy "Success: no issues found in 134 source files",
+                            "37 passed in 3.47s"
+scenarios-1-8   exit=1 — one identity scenario untested, down from five: `IDN-S46` alone, which is
+                            1.9's, where the member list is drawn
+full-1-8        (whole gate)  exit=1 — ruff "All checks passed!", "138 files already formatted", mypy
+                            "Success: no issues found in 138 source files", pytest "401 passed in
+                            8.42s", tsc, vitest "30 passed (30)" and the Compose check all passed; the
+                            only failure is the last step, scenario coverage, which this gate runs
+                            without a prefix and which cannot pass until 1.9
+```
+
+`mypy` had to re-read the three new modules of this slice — `domain/audit.py`, `application/audit.py`
+and `api/audit.py` — and did so without the cache wart of 1.7 biting, because the source changed
+alongside them; the wart of `PLAN.md` 1.7's note (a new module added to a package whose symbol table
+is already cached) still stands for a slice that adds a module and touches nothing else.
+
+**What the runs found, and what was corrected.** The RED of this slice was the two names mypy could
+not find, which is exactly what a test-first run should say. After that, every failure but one was
+mine and cosmetic — over-long lines and files the formatter would rewrite — and the one that was not
+cosmetic was caught by reading the tests back before running them: the first draft of the deactivation
+test compared the whole audit trail *after* a refused sign-in, and a refused sign-in writes its own
+record (`IDN-R35`), so the comparison would have failed for the right reason but asserted the wrong
+thing. It now compares the members and the trail before that attempt, and afterwards asserts the two
+kinds that a refused request may leave behind. No test was weakened, skipped or renumbered, and none
+was deleted.
+
+**Known, and stated with the code.**
+
+- **The trail's read is unpaginated.** Every act of the household comes back in one answer. The
+  household is one family's membership trail, not money data, and the acts are a few per member per
+  year; a window belongs with `docs/operations.md` in Phase 9 if a real household ever needs one.
+- **`GET /api/audit`'s two filters are exact matches**, `kind` and the member id. The approved mock's
+  second select groups kinds in words ("Sign-ins and lockouts"), and that grouping is 1.9's to render
+  from the kinds the read returns; the API does not invent a taxonomy of acts.
+- **A record's "who" is current, not historical** (decision 4). A member renamed after an act shows
+  their new name beside that act. The alternative — storing a name in each record — would make the
+  trail hold data that a later act must not be able to change (`IDN-R52`), and would still be wrong
+  after a rename.
+- **`IDN-S43` remains unreachable as written**, with the amendment proposed in `docs/amendments/` and
+  awaiting the user's decision; the test says in its own docstring what it asserts and why.
+- **The audit trail has no route that adds a record either.** An act's record is written by the use
+  case that performs the act, inside the same transaction (`SPD-R26`); that is what makes `IDN-R51`'s
+  "with the acting member and the time" true rather than best-effort.
+
+**Next:** slice 1.9, the identity UI, from the approved mocks — every screen of
+`docs/mocks/phase-01-identity/` against the routes 1.3 to 1.8 built, with `IDN-S46` asserted where the
+member list is drawn (a deactivated member told apart by its words, not by colour alone), the passkey
+free flows, the generic refusals, and the layout rule the mocks established for a phone. **Then the
+full gate, a handoff and a stop.**
+
+
 
