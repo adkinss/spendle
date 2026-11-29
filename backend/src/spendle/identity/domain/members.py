@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 
+from spendle.identity.domain.credentials import check_display_name, check_login_name
 from spendle.identity.domain.errors import (
     InvitationLimit,
     InvitationRole,
@@ -56,6 +57,34 @@ def require_an_active_owner(members: Sequence[Member]) -> None:
     """`IDN-R07`: a household holds at least one active Owner, at all times."""
     if not any(held.is_active and held.role is Role.OWNER for held in members):
         raise LastOwner("a household needs an active Owner")
+
+
+def new_founder(
+    *,
+    id: str,
+    household_id: str,
+    login_name: str,
+    display_name: str,
+    password_hash: str,
+    now: datetime,
+) -> Member:
+    """`IDN-R02`: the member setup makes is the Founder, and the Founder is an active Owner.
+
+    The role is not a parameter. Setup creates the household's first and only member, and `IDN-R07`
+    says a household holds an active Owner at all times, so there is no version of this call that
+    makes anything else. The two names are checked here rather than left to the schema, so a refusal
+    arrives before a row is written (`IDN-R05`).
+    """
+    return Member(
+        id=id,
+        household_id=household_id,
+        login_name=check_login_name(login_name),
+        display_name=check_display_name(display_name),
+        password_hash=password_hash,
+        role=Role.OWNER,
+        status=Status.ACTIVE,
+        created_at=now,
+    )
 
 
 def require_an_owner_who_may_act(actor: Member) -> None:

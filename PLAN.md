@@ -343,7 +343,9 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
   *counts* are not stored facts, so they stay where the rules are: the domain (1.1) and the routes.
   This slice also builds the test-database harness of section 4 — one database per test file and per
   worker, made by the migrations, because `pytest-xdist` distributes tests rather than files.
-- [ ] **1.3 Setup.** `IDN-S01`, `S02`, `S03`, `S04`, `S05` to `S07`.
+- [x] **1.3 Setup.** `IDN-S01`, `S02`, `S03`, `S04`, `S05` to `S07`, with `S03` here rather than in
+  1.2, because the route it names exists from this slice on. The progress note below records the
+  three decisions this slice makes that the spec does not settle, and asks for them to be confirmed.
 - [ ] **1.4 Sign-in, sign-out and lockout.** `IDN-S30` to `S35`, `S37`.
 - [ ] **1.5 Sessions, roles and the viewer identity.** `IDN-S09` to `S11`, `S13`, `S36`, `S38` to
   `S41`, and `S08` from 1.2: the member list a signed-in Owner reads.
@@ -1311,6 +1313,126 @@ full-1-2c    (whole suite)       pytest -n auto -q: "274 passed in 6.11s", exit=
 **Next:** slice 1.3, setup — the repositories and the routes behind `IDN-S01` to `S07`, over the
 schema this slice holds.
 
+### Phase 1, slice 1.3 — setup: the gate, the two routes, and the first rows
 
+**What was made.** The identity area's first three layers over the schema of 1.2: the household rule
+(`identity/domain/households.py`, and `new_founder` in `domain/members.py`), the ports and the two use
+cases (`application/ports.py`, `application/setup.py`, `application/instance.py`), the repositories and
+the hasher (`adapters/`: `database.py`, `households.py`, `members.py`, `sessions.py`, `audit.py`,
+`passwords.py`), and the HTTP layer (`api/`: `setup.py`, `gate.py`, `csrf.py`, `cookies.py`). Two
+shared pieces: one translation of a refusal into a response (`operations/api/errors.py`, with
+`SpendleError.as_body()`), and the composition root the entrypoint now is (`entrypoints/api.py` builds
+the engines, the hasher and the routes, and `operations/api/app.py` takes a router and a middleware
+rather than importing an area's api layer).
+Tests: `tests/unit/identity/test_households.py`, the founder's rules in `test_members.py`, and
+`tests/integration/identity/test_setup.py` — 39 tests, 15 of them named after `IDN-S01` to `S07`.
 
+**`IDN-R01` is one gate, not a list of routes.** `identity/api/gate.py` sits in front of every route of
+the application and asks the database one question before it hands a request on. Nothing else answers
+while no household exists, including a route that does not exist yet — the test holds that a path which
+is `setup_required` before setup is an honest 404 after it, which is how the gate's refusal is told
+apart from a missing route. Once a household exists the gate stands aside, and setup's own two routes
+refuse themselves, so `IDN-R01`'s "permanently" is two independent things rather than one.
 
+**The three rows and the fourth line.** `IDN-R02`: the household, the Founder and the session are
+written in one transaction, and the act is recorded in the same one (`IDN-R51`). Every refusal of
+`IDN-R05` happens *before* the transaction opens, so "without creating anything" is not a promise about
+a rollback — nothing was written to roll back. The atomicity itself is tested the only way it can be
+without a double: a display name PostgreSQL refuses (a NUL character) fails the member's insert with
+the household already in the transaction, and the test then reads all four tables and finds them
+empty.
+
+**`IDN-R04` is settled by the index and translated by the adapter.** The second setup to commit meets
+`uq_households_one_household`; `adapters/households.py` turns that one refusal into `AlreadySetUp`, and
+the route answers `setup_already_done`. The test submits two setups at once through two clients and
+asserts that exactly one of each row exists.
+
+**`IDN-R17` and `IDN-R38` are kept by what is *not* in the row.** The hasher is `argon2-cffi` at its own
+defaults, so a member's password is an Argon2id hash with a salt of its own, and the test reads the
+row back, splits the hash, and asserts a non-empty salt and that the plaintext appears in no column, no
+response body and no log line. A session stores `token_hash` and `csrf_hash`, both HMAC-SHA256 of a
+token under `SESSION_SECRET`; the test recomputes the hash from the cookie it was handed and finds it.
+
+**One refusal, one shape, one status.** `SpendleError.as_body()` (shared) says how a refusal reads —
+`code`, `message`, and the `field` a form must mark — and `operations/api/errors.py` is the only place
+that decides a status: 422 for a value that cannot mean anything, 403 for a role or a request that may
+not act, 404 for something that is not there, 409 for a state that refuses the act. That is what the
+setup page of the mocks needs: decision 3 there draws refusals as field errors, and `IDN-S05` to `S07`
+assert the field is named.
+
+**Nothing of one area reaches into another.** `identity/api/setup.py` takes a default time zone as a
+string rather than an `operations` `Settings`, and the gate and the error translator keep to their own
+areas; the assembly happens in `entrypoints/api.py`, which the layering checker leaves alone because it
+is the composition root. The `ast` test of `test_layering.py` passes over the whole tree with the new
+modules in it.
+
+**Decisions this slice makes that the spec does not settle, for the user to confirm or correct.**
+1. **The setup submission carries a token.** `IDN-R41` is written for a session's per-session token,
+   and setup is the only write there is before any session exists. Reading it as "any request that
+   changes data" applies the rule here too, with the page serving its own token in a `SameSite=Lax`
+   cookie and the submission bringing it back in `X-CSRF-Token`. Without it a page on another origin
+   could perform the first run of an instance that is still open. If the reading is wrong, one check
+   comes out of `csrf.py` and of the route.
+2. **The health routes are not "other routes".** `IDN-R01` refuses every other page and API route; the
+   gate lets `/healthz` and `/readyz` through, because they are the container's healthcheck and
+   refusing them would leave an instance that cannot be reached to be set up. `OPS-R09` wants them
+   answering, and the test holds that they do while nothing else does.
+3. **`setup_required` is 409 and `setup_already_done` is 409.** Both are refusals of state rather than
+   temporary failures, so a client shows "this instance is not set up" instead of retrying.
+4. **`GET /api/setup` answers `open`, `currency`, `time_zone` and `csrf_token`.** The page needs a
+   starting zone and the currency it may not change; `open` is there so the shell can ask the question
+   it is really asking without reading a status code.
+5. **The identity engine is poolless.** An asyncpg connection belongs to the loop that made it, and a
+   test builds an application per test, each in a loop of its own; a pool would hand a connection
+   across loops and fail like a database fault. One connection per transaction is the cost.
+6. **The gate asks the database once per request, with no cache.** The answer changes exactly once in
+   an instance's life, and a cached "not set up" that outlived it would send a signed-in household back
+   to setup — the one failure worth a query to avoid.
+
+**RED.** The first three attempts failed on my own files — 24 lines over the limit in the new modules
+and tests, four `S106` findings for credential-shaped arguments, a formatting pass, and a stray
+duplicate assertion — and every one was fixed before the run that counts.
+
+```
+red-1-3      (slice gate) exit=1 — ruff "All checks passed!", "71 files already formatted",
+                            mypy: 4 errors, and they are exactly the missing pieces:
+                            "Module spendle.identity.domain.members has no attribute new_founder",
+                            "Module spendle.identity.domain.errors has no attribute
+                            InvalidHouseholdName",
+                            "Skipping analyzing spendle.identity.domain.households: module is
+                            installed, but missing library stubs or py.typed marker",
+                            "Unexpected keyword argument clock for build"
+red-1-3-pytest (the tests) exit=1 — a collection error, ImportError: cannot import name
+                            'InvalidHouseholdName' from 'spendle.identity.domain.errors'
+```
+
+**GREEN.**
+
+```
+green-1-3e   (slice gate) exit=1 — 1 failed, 38 passed: CrossSiteRefused reached no status in the
+                            translation and answered 500 where the test wanted 403. The error kind
+                            was wrong, not the check: UnsafeRequest now sits in shared/domain, where
+                            every area with a write route meets it, and maps to 403
+green-1-3f   (slice gate) exit=0 — ruff "All checks passed!", "86 files already formatted",
+                            mypy "Success: no issues found in 86 source files", "39 passed in 1.24s"
+full-1-3     (whole suite)      pytest -n auto -q: "304 passed in 7.36s", exit=0
+scenarios-1-3                   exit=1 with 38 scenarios still untested — `IDN-S01` to `S07` are
+                            covered, and the four deferred ones (S12, S42, S44, S45) are still absent
+```
+
+**Known, and stated with the code.**
+- **Setup's cookie is not signed.** The check is a double submit and relies on `SameSite=Lax` plus the
+  browser's refusal to send a cross-site cookie; nothing is stored to compare against, because there is
+  no row yet. `csrf.py` says so, and the session tokens of 1.5 compare against their hashes instead.
+- **`Argon2idHasher` only hashes, this slice.** `verify` arrives with sign-in (`IDN-R34`), where it can
+  be tested against a real refusal; writing it now would be code with no test behind it.
+- **The member's own time zone and deactivation instant are written null.** `IDN-R13` and `IDN-R44`
+  own them, and `IDN-R48`'s viewer identity arrives in 1.5.
+- **A database failure inside setup is a 500.** `IDN-R02`'s transaction is what leaves nothing behind,
+  and that is what the test asserts; the status is the framework's, because a fault of that kind is
+  something to read in the log rather than a refusal with a code.
+- **No HTML.** This slice is the API. The setup page itself is `setup.html` of the approved mocks, and
+  it is built in 1.9 with the rest of the screens.
+
+**Next:** slice 1.4, sign-in, sign-out and lockout — `IDN-S30` to `S35` and `S37` — over the session
+this slice already creates.

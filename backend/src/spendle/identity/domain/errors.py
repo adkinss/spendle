@@ -8,28 +8,68 @@ expired, revoked or already used (`IDN-R24`), and `SessionExpired` says only tha
 
 from __future__ import annotations
 
-from spendle.shared.domain.errors import Conflict, SpendleError, ValidationFailed
+from spendle.shared.domain.errors import Conflict, SpendleError, UnsafeRequest, ValidationFailed
 
 LINK_REFUSED_MESSAGE = "This link cannot be used."
 SESSION_ENDED_MESSAGE = "This session has ended. Sign in again."
+SETUP_REQUIRED_MESSAGE = "This instance has not been set up yet."
+ALREADY_SET_UP_MESSAGE = "This instance has already been set up."
+CROSS_SITE_REFUSED_MESSAGE = "This request did not come from the Spendle page."
 
 
 class InvalidLoginName(ValidationFailed):
     """A login name that `IDN-R14` or `IDN-R15` refuses."""
 
     code = "invalid_login_name"
+    field = "login_name"
 
 
 class InvalidPassword(ValidationFailed):
     """A password that `IDN-R16` refuses."""
 
     code = "invalid_password"
+    field = "password"
 
 
 class InvalidDisplayName(ValidationFailed):
     """A display name that is empty (`IDN-R06`)."""
 
     code = "invalid_display_name"
+    field = "display_name"
+
+
+class InvalidHouseholdName(ValidationFailed):
+    """A household name that is empty (`IDN-R02`)."""
+
+    code = "invalid_household_name"
+    field = "household_name"
+
+
+class SetupRequired(Conflict):
+    """A request refused because no household exists yet (`IDN-R01`)."""
+
+    code = "setup_required"
+
+    def __init__(self) -> None:
+        super().__init__(SETUP_REQUIRED_MESSAGE)
+
+
+class AlreadySetUp(Conflict):
+    """Setup asked for a second time, which is refused permanently (`IDN-R01`)."""
+
+    code = "setup_already_done"
+
+    def __init__(self) -> None:
+        super().__init__(ALREADY_SET_UP_MESSAGE)
+
+
+class CrossSiteRefused(UnsafeRequest):
+    """A request that changes data without the token of the page that served it (`IDN-R41`)."""
+
+    code = "cross_site_refused"
+
+    def __init__(self) -> None:
+        super().__init__(CROSS_SITE_REFUSED_MESSAGE)
 
 
 class LastOwner(Conflict):

@@ -13,13 +13,21 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
+from starlette.middleware import Middleware
 from starlette.types import Lifespan
 
+from spendle.identity.adapters.database import SqlDatabase, create_database
+from spendle.identity.adapters.passwords import Argon2idHasher
+from spendle.identity.api.gate import SetupGate
+from spendle.identity.api.setup import setup_router
+from spendle.identity.application.instance import InstanceState
+from spendle.identity.application.setup import SetUpHousehold
 from spendle.operations.adapters.database import DatabaseProbe
 from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.operations.adapters.logging import configure_logging
 from spendle.operations.api.app import create_app
 from spendle.operations.api.headers import SecurityHeaders
+from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.shared.domain.errors import InvalidSetting
 
 # The API listens here inside the instance. Only the web service publishes a port, and only on the
@@ -28,14 +36,37 @@ API_PORT = 8000
 REFUSED_TO_START = 2
 
 
-def build(settings: Settings) -> SecurityHeaders:
+def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
     """Configure the log and build the application from `settings`, without serving it.
 
-    The engine is disposed when the server stops, so the process leaves nothing behind.
+    This is the composition root of `PLAN.md` section 3: the only place that knows an area's
+    adapters,
+    its use cases and its routes at once. Everything the application runs on is made here — the
+    engines, the hasher, the clock — and both engines are disposed when the server stops, so the
+    process leaves nothing behind.
+
+    The clock is a parameter because it is the seam that pins "now" (`FCT-R03`): a test hands in a
+    fixed one, and the process hands in nothing and gets the system clock.
     """
     configure_logging(level=settings.log_level, secrets=settings.secrets())
     probe = DatabaseProbe(settings.database_url)
-    return create_app(settings, probes=[probe], lifespan=_dispose_when_stopped(probe))
+    database = create_database(settings.database_url)
+    state = InstanceState(database)
+    set_up = SetUpHousehold(
+        database=database,
+        hasher=Argon2idHasher(),
+        clock=clock or SystemClock(),
+        secret=settings.session_secret.encode("utf-8"),
+    )
+    return create_app(
+        settings,
+        probes=[probe],
+        routers=[
+            setup_router(state=state, set_up=set_up, default_time_zone=settings.default_time_zone)
+        ],
+        middleware=[Middleware(SetupGate, state=state)],
+        lifespan=_dispose_when_stopped(probe, database),
+    )
 
 
 def main() -> int:
@@ -51,11 +82,12 @@ def main() -> int:
     return 0
 
 
-def _dispose_when_stopped(probe: DatabaseProbe) -> Lifespan[FastAPI]:
+def _dispose_when_stopped(probe: DatabaseProbe, database: SqlDatabase) -> Lifespan[FastAPI]:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         yield
         await probe.dispose()
+        await database.dispose()
 
     return lifespan
 

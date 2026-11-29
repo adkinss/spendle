@@ -30,6 +30,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 
 from spendle.identity.domain.credentials import LOGIN_NAME_MAX, LOGIN_NAME_MIN
+from spendle.identity.domain.households import CURRENCY
 from spendle.identity.domain.links import (
     INVITATION_LIFETIME,
     RESET_LIFETIME,
@@ -38,6 +39,9 @@ from spendle.identity.domain.links import (
 from spendle.identity.domain.members import Status
 from spendle.identity.domain.sessions import ABSOLUTE_LIMIT
 from spendle.shared.domain.viewer import Role
+
+#: `IDN-R04`: the index that admits one household, and the constraint a second setup trips.
+ONE_HOUSEHOLD_INDEX = "uq_households_one_household"
 
 NAMING_CONVENTION = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
@@ -54,8 +58,6 @@ ROLE_IN = ", ".join(f"'{role.value}'" for role in Role)
 STATUS_IN = ", ".join(f"'{state.value}'" for state in Status)
 INVITATION_ROLE_IN = ", ".join(f"'{role.value}'" for role in Role if role is not Role.OWNER)
 INVITATION_STATE_IN = ", ".join(f"'{state.value}'" for state in InvitationState)
-# `IDN-R03` and `SPD-R07`: USD, and this version offers no choice of anything else.
-CURRENCY = "USD"
 
 
 def as_interval(span: timedelta) -> str:
@@ -90,7 +92,7 @@ households = sa.Table(
     sa.CheckConstraint(f"currency = '{CURRENCY}'", name="currency_is_usd"),
     # `IDN-R01`, `IDN-R04`: one household per instance, which the database settles and the
     # application cannot be talked out of. An index on a constant expression admits exactly one row.
-    sa.Index("uq_households_one_household", sa.literal_column("(true)"), unique=True),
+    sa.Index(ONE_HOUSEHOLD_INDEX, sa.literal_column("(true)"), unique=True),
 )
 
 members = sa.Table(

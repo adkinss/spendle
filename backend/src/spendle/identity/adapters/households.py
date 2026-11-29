@@ -1,0 +1,49 @@
+"""The household's rows, and the one place `IDN-R04` is really settled."""
+
+from __future__ import annotations
+
+import sqlalchemy as sa
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from spendle.identity.adapters import tables
+from spendle.identity.domain.errors import AlreadySetUp
+from spendle.identity.domain.households import Household
+
+EXISTS_QUERY: sa.Select[tuple[int]] = (
+    sa.select(sa.literal_column("1")).select_from(tables.households).limit(1)
+)
+
+
+class SqlHouseholds:
+    """`IDN-R01`, `IDN-R04`: whether a household exists, and admitting only one."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def any_exists(self) -> bool:
+        """Whether the single row is there. One row is the most the index admits."""
+        result = await self._connection.execute(EXISTS_QUERY)
+        return result.first() is not None
+
+    async def add(self, household: Household) -> None:
+        """Write the household, and refuse a second one.
+
+        Two setups submitted at the same instant are settled by the index rather than by a
+        read-then-write: both insert, the loser meets `uq_households_one_household` and is refused
+        here, so `IDN-R04` holds even though neither request could see the other.
+        """
+        try:
+            await self._connection.execute(
+                sa.insert(tables.households).values(
+                    id=household.id,
+                    name=household.name,
+                    currency=household.currency,
+                    time_zone=household.time_zone,
+                    created_at=household.created_at,
+                )
+            )
+        except IntegrityError as refusal:
+            if tables.ONE_HOUSEHOLD_INDEX in str(refusal.orig):
+                raise AlreadySetUp() from refusal
+            raise

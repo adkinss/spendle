@@ -16,10 +16,24 @@ class SpendleError(Exception):
     """The root of every failure this application raises on purpose."""
 
     code: str = "error"
+    #: The form field a refusal is about, where the refusal came from one (`IDN-S05` to `S07`). A
+    #: refusal that belongs to no field leaves this `None`.
+    field: str | None = None
 
     def __init__(self, message: str) -> None:
         super().__init__(message)
         self.message = message
+
+    def as_body(self) -> dict[str, dict[str, object]]:
+        """How this refusal reads as a response body; the API layer decides its status.
+
+        One shape for every refusal in the application, so a client branches on `code` and a form
+        marks `field`, and the API layer never has to invent a second way to say no (`SPD-R27`).
+        """
+        error: dict[str, object] = {"code": self.code, "message": self.message}
+        if self.field is not None:
+            error["field"] = self.field
+        return {"error": error}
 
 
 class ValidationFailed(SpendleError):
@@ -87,3 +101,14 @@ class Forbidden(SpendleError):
     def __init__(self, message: str, role: Role) -> None:
         super().__init__(message)
         self.role = role
+
+
+class UnsafeRequest(SpendleError):
+    """A request that changes data and did not prove it came from this application (`IDN-R41`).
+
+    It is here rather than in one area's errors because every area with a write route meets it, and
+    the refusal is the same wherever it is met: the page that served the form issues a token, and
+    the submission must bring that token back, so a page on another origin cannot make the change.
+    """
+
+    code = "unsafe_request"

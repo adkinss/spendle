@@ -31,6 +31,7 @@ from spendle.identity.domain.members import (
     check_invitation_role,
     check_member_capacity,
     check_role_change,
+    new_founder,
     require_an_active_owner,
 )
 from spendle.shared.domain.errors import Forbidden, SpendleError
@@ -180,3 +181,51 @@ def test_IDN_R26_an_invitation_may_not_carry_the_owner_role() -> None:
     assert check_invitation_role(Role.VIEWER) is Role.VIEWER
     with pytest.raises(InvitationRole):
         check_invitation_role(Role.OWNER)
+
+
+def test_IDN_R02_the_founder_is_an_active_owner() -> None:
+    """`IDN-R02`: setup's member is an Owner, active, and the name it was given was checked."""
+    login_name = "Sam"
+    founder = new_founder(
+        id="member-1",
+        household_id=HOUSEHOLD_ID,
+        login_name=login_name,
+        display_name="  Sam  ",
+        password_hash=f"argon2id-hash-of-{login_name}",
+        now=CREATED_AT,
+    )
+    assert founder.role is Role.OWNER
+    assert founder.status is Status.ACTIVE
+    assert founder.login_name == login_name
+    assert founder.display_name == "Sam"
+    assert founder.created_at == CREATED_AT
+    # `IDN-R07`: a household of one, holding exactly this member, is a household with an Owner.
+    require_an_active_owner([founder])
+
+
+@pytest.mark.parametrize("login_name", ["ab", "sam@example.com", "sam smith", "s" * 65])
+def test_IDN_R02_a_founder_whose_login_name_fails_the_rule_is_refused(login_name: str) -> None:
+    """`IDN-R14` and `IDN-R15` are checked where the member is made, not left to the schema."""
+    with pytest.raises(SpendleError):
+        new_founder(
+            id="member-1",
+            household_id=HOUSEHOLD_ID,
+            login_name=login_name,
+            display_name="Sam",
+            password_hash=f"argon2id-hash-of-{login_name}",
+            now=CREATED_AT,
+        )
+
+
+def test_IDN_R02_a_founder_with_a_blank_display_name_is_refused() -> None:
+    """`IDN-R06`: a member has a display name, and one of nothing but space is not one."""
+    login_name = "sam"
+    with pytest.raises(SpendleError):
+        new_founder(
+            id="member-1",
+            household_id=HOUSEHOLD_ID,
+            login_name=login_name,
+            display_name="   ",
+            password_hash=f"argon2id-hash-of-{login_name}",
+            now=CREATED_AT,
+        )
