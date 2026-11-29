@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — import a file</title>
+    <!--
+      Importing a file, inside the approved shell.
+
+      The four steps are one page, because they are one decision: which file, into which account, how
+      its columns are read, and what the first rows turn into — and nothing is stored until the last
+      of them is answered (`ACC-R39`, `ACC-R41`, `ACC-R45`). The mapping is a table of the file's own
+      columns, so a member maps what their bank wrote rather than what we guessed.
+
+      Two things to approve beyond the flow. First, the preview shows a rejected row in place, with
+      its line and its reason, rather than counting it silently (`ACC-R40`, `ACC-R42`, `ACC-R43`).
+      Second, "Import" names how many rows will be stored, so the all-or-nothing rule is visible
+      before it is applied (`ACC-R45`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="accounts.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row" style="justify-content: space-between">
+          <div>
+            <h1 class="page__title">Import a file</h1>
+            <p class="page__subtitle">
+              Bring transactions in from a CSV, OFX or QFX file, into one account you choose.
+            </p>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">Accounts</span>
+        </nav>
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <div class="steps">
+                <div class="step step--done">
+                  <span class="step__number">1</span>
+                  <div class="step__body">
+                    <h2 class="step__title">Choose the file and the account</h2>
+                    <div class="filters">
+                      <div class="field filters__wide">
+                        <label class="field__label" for="imp-account">Into this account</label>
+                        <select class="select" id="imp-account">
+                          <option selected>Rewards Card — Credit card · Shared</option>
+                          <option>Everyday Checking — Checking · Shared</option>
+                          <option>Holiday Savings — Savings · Shared</option>
+                        </select>
+                        <span class="field__hint">
+                          An import targets one account, chosen here (`ACC-R48`). Archived accounts
+                          are not offered.
+                        </span>
+                      </div>
+                      <div class="field filters__wide">
+                        <label class="field__label" for="imp-file">The file</label>
+                        <input class="input" id="imp-file" value="northfield-nov-2026.csv" />
+                        <span class="field__hint">
+                          42 KB · 118 rows · read from this computer; nothing is sent anywhere.
+                        </span>
+                      </div>
+                    </div>
+                    <p class="field__hint">
+                      A file is at most 5 MB and 20,000 rows. A larger one is refused whole, naming
+                      the limit it broke (`ACC-R44`).
+                    </p>
+                  </div>
+                </div>
+
+                <div class="step step--done">
+                  <span class="step__number">2</span>
+                  <div class="step__body">
+                    <h2 class="step__title">Match the columns</h2>
+                    <div class="table-scroll">
+                      <table class="money-table mapping">
+                        <thead>
+                          <tr>
+                            <th scope="col">Column in the file</th>
+                            <th scope="col">First value</th>
+                            <th scope="col">Read as</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td class="cell__name">Transaction Date</td>
+                            <td class="sample">02/11/2026</td>
+                            <td><span class="pill pill--positive">Posted date</span></td>
+                          </tr>
+                          <tr>
+                            <td class="cell__name">Description</td>
+                            <td class="sample">SQ *COFFEE CO.</td>
+                            <td><span class="pill pill--positive">Description</span></td>
+                          </tr>
+                          <tr>
+                            <td class="cell__name">Amount</td>
+                            <td class="sample">-18.40</td>
+                            <td><span class="pill pill--positive">Amount</span></td>
+                          </tr>
+                          <tr>
+                            <td class="cell__name">Debit</td>
+                            <td class="sample">250.00</td>
+                            <td><span class="pill">Ignored</span></td>
+                          </tr>
+                          <tr>
+                            <td class="cell__name">Credit</td>
+                            <td class="sample">250.00</td>
+                            <td><span class="pill">Ignored</span></td>
+                          </tr>
+                          <tr>
+                            <td class="cell__name">Payee</td>
+                            <td class="sample">Coffee Co</td>
+                            <td><span class="pill">Payee</span></td>
+                          </tr>
+                          <tr>
+                            <td class="cell__name">Memo</td>
+                            <td class="sample">card 4471</td>
+                            <td><span class="pill">Note</span></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div class="filters">
+                      <div class="field">
+                        <label class="field__label" for="imp-format">Date format</label>
+                        <select class="select" id="imp-format">
+                          <option>MM/DD/YYYY — month first</option>
+                          <option selected>DD/MM/YYYY — day first</option>
+                          <option>YYYY-MM-DD</option>
+                        </select>
+                      </div>
+                      <div class="field filters__wide">
+                        <span class="field__hint">
+                          The format is named here, and the day-first answer is the one where the
+                          format alone is ambiguous. A date that does not match is rejected with its
+                          line and is never guessed (`ACC-R40`).
+                        </span>
+                      </div>
+                    </div>
+                    <p class="field__hint">
+                      One signed amount column, or a debit and a credit pair — either is read here.
+                      The optional columns are a payee, a category and a memo (`ACC-R39`).
+                    </p>
+                  </div>
+                </div>
+
+                <div class="step step--done">
+                  <span class="step__number">3</span>
+                  <div class="step__body">
+                    <h2 class="step__title">Check the first rows</h2>
+                    <p class="field__hint" style="margin: 0">
+                      The first 20 of 118 rows, as they will be stored. Nothing is stored yet
+                      (`ACC-R41`).
+                    </p>
+                    <div class="table-scroll">
+                      <table class="money-table ledger">
+                        <thead>
+                          <tr>
+                            <th scope="col">Line</th>
+                            <th scope="col">Posted date</th>
+                            <th scope="col">Amount</th>
+                            <th scope="col">Description</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>2</td>
+                            <td>2 Nov 2026</td>
+                            <td class="amount money">&minus;$18.40</td>
+                            <td class="sample">SQ *COFFEE CO.</td>
+                          </tr>
+                          <tr>
+                            <td>3</td>
+                            <td>3 Nov 2026</td>
+                            <td class="amount money">&minus;$129.99</td>
+                            <td class="sample">NORTHFIELD ONLINE PMT</td>
+                          </tr>
+                          <tr>
+                            <td>4</td>
+                            <td>4 Nov 2026</td>
+                            <td class="amount money">&minus;$12.35</td>
+                            <td class="sample">SQ *COFFEE CO.</td>
+                          </tr>
+                          <tr>
+                            <td>5</td>
+                            <td>5 Nov 2026</td>
+                            <td class="amount money">+$250.00</td>
+                            <td class="sample">REFUND — HARBOUR CYCLE</td>
+                          </tr>
+                          <tr class="row--rejected">
+                            <td>7</td>
+                            <td class="reason">31/02/2026 — not a date</td>
+                            <td class="amount money">&minus;$9.10</td>
+                            <td class="sample">CORNER STORE</td>
+                          </tr>
+                          <tr>
+                            <td>8</td>
+                            <td>8 Nov 2026</td>
+                            <td class="amount money">&minus;$41.20</td>
+                            <td class="sample">NORTHFIELD COFFEE ROASTERS</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p class="field__hint">
+                      Line 7 says the reason in its own row: a date of 31 February is refused with the
+                      line and the date named, and the other rows still import (`ACC-R38`'s rule,
+                      `ACC-R40`).
+                    </p>
+                  </div>
+                </div>
+
+                <div class="step">
+                  <span class="step__number">4</span>
+                  <div class="step__body">
+                    <h2 class="step__title">Import</h2>
+                    <div class="form__actions">
+                      <button class="button button--primary" type="button">
+                        Import 116 rows into Rewards Card
+                      </button>
+                      <button class="button" type="button">Cancel</button>
+                    </div>
+                    <p class="field__hint">
+                      The 116 rows either all store or none do, in one transaction (`ACC-R45`). A row
+                      whose account and fingerprint — or whose account and source id — are already
+                      stored is counted as a duplicate and not written again (`ACC-R46`). When it is
+                      done the report names what happened to every row (`ACC-R47`).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <p class="caption">
+                <strong>How one amount is read, whatever the file looks like.</strong>
+              </p>
+              <p class="field__hint">
+                One rule parses every amount, and it rounds half away from zero: <span class="sample">12.345</span>
+                becomes 1235 minor units, <span class="sample">&minus;12.345</span> becomes &minus;1235,
+                and <span class="sample">12.344</span> becomes 1234. A value that is not a number
+                rejects its row with a reason naming the line (`ACC-R42`).
+              </p>
+              <div class="table-scroll" style="margin-top: var(--space-3)">
+                <table class="money-table ledger">
+                  <thead>
+                    <tr>
+                      <th scope="col">In the file</th>
+                      <th scope="col">Stored</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="sample">12.345</td>
+                      <td class="amount money">1235</td>
+                    </tr>
+                    <tr>
+                      <td class="sample">&minus;12.345</td>
+                      <td class="amount money">&minus;1235</td>
+                    </tr>
+                    <tr>
+                      <td class="sample">12.344</td>
+                      <td class="amount money">1234</td>
+                    </tr>
+                    <tr class="row--rejected">
+                      <td class="sample">abc</td>
+                      <td class="reason">rejected: line 22, that is not a number</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                An amount of zero after parsing is rejected at entry with its reason recorded, and is
+                never stored (`ACC-R26`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>A row with no description.</strong>
+              </p>
+              <p class="field__hint">
+                That row is rejected with its reason and every other row still imports, because one
+                bad row may not cost a member the other 117 (`ACC-R43`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>A file that cannot be read to its end.</strong>
+              </p>
+              <div class="banner banner--alert">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 4l9 16H3z" />
+                  <path d="M12 10v4M12 17.2v.1" />
+                </svg>
+                <div>
+                  <p class="banner__title">The file stops at line 96 inside a quoted field</p>
+                  <p class="banner__body">
+                    The whole file is refused with that reason and not one transaction from it exists
+                    afterwards: a half-read file is worse than none (`ACC-R45`).
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>The same file a second time.</strong>
+              </p>
+              <p class="field__hint">
+                A row is identified by the account and the source id when the file carries one, and
+                otherwise by the account and a fingerprint of the date, the amount and a normalized
+                form of the description. So <span class="sample">SQ *COFFEE CO.</span> and
+                <span class="sample">Sq Coffee Co</span> on the same account, date and amount are one
+                merchant to the duplicate check and two raw descriptions in the record
+                (`ACC-R24`, `ACC-R25`). Running the same file twice leaves the data identical
+                (`ACC-R46`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>An OFX or QFX file goes through the same screen.</strong>
+              </p>
+              <p class="field__hint">
+                There is nothing to map: the account, the currency and the transactions are in the
+                file, and each transaction's `FITID` becomes its source id (`ACC-R49`). Re-importing
+                the same file changes nothing (`ACC-R50`). A file whose currency is not the
+                household's is refused whole, naming the currency, rather than storing amounts that
+                would compare wrongly (`ACC-R51`), and a malformed file, or one with no account
+                block, is refused with the reason and stores nothing (`ACC-R52`). The size and row
+                limits, the all-or-nothing rule and the report are the same as for a CSV
+                (`ACC-R53`).
+              </p>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
+

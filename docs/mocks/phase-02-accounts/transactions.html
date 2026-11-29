@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — transactions</title>
+    <!--
+      The transaction list, inside the approved shell.
+
+      The list is the busiest screen of the phase, so the promises it makes are drawn rather than
+      described: the order is posted date then creation time and paging is stable (`ACC-R35`), the
+      filters combine with AND and the count that comes back is the count over every page
+      (`ACC-R36`), and the month's income and spending are summed from the transactions themselves
+      and agree with the dashboard (`ACC-R38`).
+
+      Three states of one row are shown in place, because a member meets them there: a row that came
+      from a file (its date, amount and description are not editable, its category, payee and note
+      are — `ACC-R21`, `ACC-R22`), a row left out of reports (still in the list and the balance, and
+      out of the month's figures — `ACC-R23`), and a row linked as a transfer (still in both
+      accounts' lists and balances, out of income and spending — `ACC-R28`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="accounts.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row" style="justify-content: space-between">
+          <div>
+            <h1 class="page__title">Transactions</h1>
+            <p class="page__subtitle">
+              Every transaction you may see, newest first, with the month they add up to.
+            </p>
+          </div>
+          <div class="form__actions">
+            <button class="button" type="button">Export as CSV</button>
+            <button class="button" type="button">Import a file</button>
+            <button class="button button--primary" type="button">Add a transaction</button>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">Accounts</span>
+        </nav>
+
+        <section class="panel">
+          <div class="filters">
+            <div class="field">
+              <label class="field__label" for="f-month">Month</label>
+              <select class="select" id="f-month">
+                <option selected>November 2026</option>
+                <option>October 2026</option>
+                <option>September 2026</option>
+                <option>An explicit date range…</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-account">Account</label>
+              <select class="select" id="f-account">
+                <option selected>All accounts you may see (4)</option>
+                <option>Everyday Checking</option>
+                <option>Holiday Savings</option>
+                <option>Rewards Card</option>
+                <option>Sam's own savings</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-category">Category</label>
+              <select class="select" id="f-category">
+                <option selected>All categories</option>
+                <option>Groceries</option>
+                <option>Household</option>
+                <option>Shopping</option>
+                <option>No category</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-origin">Source</label>
+              <select class="select" id="f-origin">
+                <option selected>Any source</option>
+                <option>Entered by hand</option>
+                <option>Imported from a file</option>
+                <option>Synced from a bank</option>
+              </select>
+            </div>
+            <div class="field filters__wide">
+              <label class="field__label" for="f-text">Find in the description, payee or note</label>
+              <input class="input" id="f-text" value="coffee" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-from">Amount from</label>
+              <input class="input input--amount" id="f-from" value="-200.00" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-to">Amount to</label>
+              <input class="input input--amount" id="f-to" value="0.00" />
+            </div>
+            <div class="filters__actions">
+              <button class="button button--primary" type="button">Apply filters</button>
+              <button class="button" type="button">Clear</button>
+            </div>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-4)">
+            Filters combine: every one of them narrows the same list (`ACC-R36`). The count below the
+            table is the count of matches over every page, not of the rows on this one, and the
+            export writes exactly this selection (`ACC-R54`).
+          </p>
+        </section>
+
+        <section class="panel">
+          <div class="totals">
+            <span class="totals__item">
+              <span class="totals__label">November 2026 · this selection</span>
+              <span class="totals__value money">8 transactions</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Income</span>
+              <span class="totals__value totals__value--up money">+$620.00</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Spending</span>
+              <span class="totals__value totals__value--down money">&minus;$462.67</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Net</span>
+              <span class="totals__value money">+$157.33</span>
+            </span>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            Income and spending are summed from these transactions, in minor units, and the same
+            month answers the dashboard with the same figure (`ACC-R38`). A row left out of reports,
+            and the two halves of a transfer, are not in these two figures (`ACC-R23`, `ACC-R28`).
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">
+            Transactions — 8 of 128
+          </h2>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">Account</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>29 Nov 2026</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">Whole Foods Market</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td>Groceries</td>
+                  <td><span class="pill">Hand</span></td>
+                  <td class="amount money">&minus;$132.48</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Edit</button>
+                      <button class="button button--small" type="button">Split</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>28 Nov 2026</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">SQ *COFFEE CO.</span>
+                    <span class="cell__sub">payee: Coffee Co · the description is kept exactly as given</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td>&mdash;</td>
+                  <td><span class="pill">Imported</span></td>
+                  <td class="amount money">&minus;$18.40</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Categorise</button>
+                      <button class="button button--small" type="button">Split</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>27 Nov 2026</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">Northfield Coffee Roasters</span>
+                    <span class="cell__sub">split into Groceries &minus;$24.00 and Household &minus;$17.20</span>
+                  </td>
+                  <td>Rewards Card</td>
+                  <td><span class="pill">Split · 2</span></td>
+                  <td><span class="pill">Hand</span></td>
+                  <td class="amount money">&minus;$41.20</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Edit split</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>26 Nov 2026</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">SQ *HARBOUR CYCLE</span>
+                    <span class="cell__sub">
+                      from northfield-nov-2026.csv · the date, amount and description are the
+                      file's and cannot be changed
+                    </span>
+                  </td>
+                  <td>Rewards Card</td>
+                  <td>Shopping</td>
+                  <td><span class="pill">Imported</span></td>
+                  <td class="amount money">&minus;$89.00</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Categorise</button>
+                      <button class="button button--small" type="button">Note</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>25 Nov 2026</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">CASH WITHDRAWAL 4471</span>
+                    <span class="cell__sub">left out of reports</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td>&mdash;</td>
+                  <td><span class="pill">Hand</span> <span class="pill">Out of reports</span></td>
+                  <td class="amount money">&minus;$200.00</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Edit</button>
+                      <button class="button button--small" type="button">Include</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>24 Nov 2026</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">NORTHFIELD ONLINE PMT</span>
+                    <span class="cell__sub">
+                      a transfer was suggested for this; nothing is linked until it is accepted
+                    </span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td>&mdash;</td>
+                  <td><span class="pill">Synced</span></td>
+                  <td class="amount money">&minus;$129.99</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Categorise</button>
+                      <button class="button button--small" type="button">Note</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>18 Nov 2026</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">Payment — Thank You</span>
+                    <span class="cell__sub">linked with Rewards Card +$500.00 on the same day</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td>&mdash;</td>
+                  <td><span class="pill">Transfer</span></td>
+                  <td class="amount money">&minus;$500.00</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Open pair</button>
+                      <button class="button button--small button--danger" type="button">Unlink</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>17 Nov 2026</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">Northfield Coffee Roasters</span>
+                    <span class="cell__sub">payee: Coffee Co · note: beans for the office</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td>Groceries</td>
+                  <td><span class="pill">Hand</span></td>
+                  <td class="amount money">&minus;$11.80</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Edit</button>
+                      <button class="button button--small" type="button">Split</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span class="pager__info">
+              Page 1 of 7 · 8 rows of 128 · ordered by posted date, then by the time each row was
+              created (`ACC-R35`)
+            </span>
+            <span class="pager__buttons">
+              <button class="button button--small" type="button" disabled>Previous</button>
+              <button class="button button--small" type="button">Next</button>
+            </span>
+          </div>
+        </section>
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">A transfer we found</h2>
+              <div class="stack">
+                <div class="row" style="justify-content: space-between">
+                  <span>
+                    <span class="cell__name">Everyday Checking · 24 Nov 2026</span>
+                    <span class="cell__sub">NORTHFIELD ONLINE PMT</span>
+                  </span>
+                  <span class="amount money">&minus;$129.99</span>
+                </div>
+                <div class="row" style="justify-content: space-between">
+                  <span>
+                    <span class="cell__name">Rewards Card · 26 Nov 2026</span>
+                    <span class="cell__sub">Payment — Thank You</span>
+                  </span>
+                  <span class="amount money">+$129.99</span>
+                </div>
+                <div class="form__actions">
+                  <button class="button button--primary" type="button">Link as a transfer</button>
+                  <button class="button" type="button">Dismiss</button>
+                </div>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-4)">
+                The two amounts are exact opposites, the accounts differ and the dates are two days
+                apart. Spendle suggests, and never links on its own (`ACC-R30`). While they are linked
+                both rows stay in their accounts' lists and balances, and neither counts as income or
+                spending (`ACC-R28`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Recently deleted</h2>
+              <div class="table-scroll">
+                <table class="money-table ledger">
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col">Description</th>
+                      <th scope="col">Deleted</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>21 Nov 2026</td>
+                      <td class="ledger__description">
+                        <span class="cell__name">Northfield Coffee Roasters</span>
+                        <span class="cell__sub">entered twice by mistake</span>
+                      </td>
+                      <td>29 Nov 2026, 09:12 by Sam</td>
+                      <td>
+                        <span class="cell__actions">
+                          <button class="button button--small" type="button">Undo the delete</button>
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                A delete is reversible: the row is marked deleted, it leaves the list and the balance,
+                and undoing it brings every value back as it was. The audit trail keeps both acts
+                (`ACC-R20`).
+              </p>
+            </section>
+            <section class="panel">
+              <p class="caption">
+                <strong>What is in the month's figures, and what is not.</strong>
+              </p>
+              <div class="stack">
+                <p class="field__hint" style="margin: 0">
+                  <strong style="color: var(--text)">Counted:</strong> every ordinary transaction of
+                  the month the viewer may see.
+                </p>
+                <p class="field__hint" style="margin: 0">
+                  <strong style="color: var(--text)">Not counted:</strong> a row marked out of reports
+                  (still in the list and in the balance — `ACC-R23`), and both halves of a transfer
+                  (still in each account's list and balance — `ACC-R28`).
+                </p>
+                <p class="field__hint" style="margin: 0">
+                  <strong style="color: var(--text)">Never inside these figures:</strong> an account
+                  the viewer may not see. The count and the totals cover exactly the accounts they may
+                  read (`ACC-R37`).
+                </p>
+              </div>
+            </section>
+
+          </div>
+
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <p class="caption"><strong>Empty.</strong> Filters that match nothing.</p>
+              <div class="placeholder">
+                <p class="placeholder__title">No transactions match these filters</p>
+                <p style="margin: 0 0 var(--space-4)">
+                  Nothing was recorded in this account, month and amount range.
+                </p>
+                <button class="button" type="button">Clear the filters</button>
+                <button class="button button--primary" type="button">Add a transaction</button>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>Loading.</strong> The list while it is read.</p>
+              <div class="stack">
+                <div class="skeleton skeleton--title"></div>
+                <div class="skeleton skeleton--line"></div>
+                <div class="skeleton skeleton--line"></div>
+                <div class="skeleton skeleton--line"></div>
+                <div class="skeleton skeleton--line"></div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>Error.</strong> The read failed on its own.</p>
+              <div class="banner banner--alert">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 4l9 16H3z" />
+                  <path d="M12 10v4M12 17.2v.1" />
+                </svg>
+                <div>
+                  <p class="banner__title">The transactions could not be read</p>
+                  <p class="banner__body">
+                    The API refused this request (500). The filters and the rest of the shell still
+                    work.
+                  </p>
+                  <p style="margin: var(--space-2) 0 0">
+                    <button class="button button--small" type="button">Try again</button>
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>Paging over one crowded day.</strong></p>
+              <p class="field__hint">
+                Fifty transactions on one day, twenty to a page: pages of 20, 20 and 10, no row twice
+                and none missing, because the order ends with the row's creation time (`ACC-R35`).
+              </p>
+              <div class="pager">
+                <span class="pager__info">Page 2 of 3 · 50 rows</span>
+                <span class="pager__buttons">
+                  <button class="button button--small" type="button">Previous</button>
+                  <button class="button button--small" type="button">Next</button>
+                </span>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>Export.</strong> The same selection, written out as CSV.</p>
+              <p class="field__hint">
+                The rows are exactly the ones the filters match and the viewer may see: account,
+                posted date, the amount in minor units, the amount as a decimal, description, payee,
+                note, category, origin and source id. Dates are ISO and have nothing to do with a
+                time zone, and there are no thousands separators, so importing the file back yields
+                the same transactions (`ACC-R54`, `ACC-R55`).
+              </p>
+              <div class="form__actions" style="margin-top: var(--space-3)">
+                <button class="button" type="button">Export these 128 as CSV</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
+

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — account detail</title>
+    <!--
+      One account, inside the approved shell, with its balance and where that balance came from.
+
+      The thing to approve here is the snapshot table and the sentence beside the balance. A linked
+      account's current balance is the snapshot with the latest balance date, not the latest one
+      written (`ACC-R14`), so the table holds a row written later whose balance date is earlier, and
+      it is marked as not the one in use. That is what makes the rule visible instead of assumed.
+
+      The rest of the screen: the account's visibility and who it is granted to (`ACC-R04`,
+      `ACC-R10`), the two reasons an account cannot go (`ACC-R06`, `ACC-R08`), and the same screens
+      for a manual account, an archived one, and one a Viewer is reading (`ACC-R13`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="accounts.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row" style="justify-content: space-between">
+          <div>
+            <h1 class="page__title">Rewards Card</h1>
+            <p class="page__subtitle">
+              Credit card · Northfield Bank · owned by Sam Rivera · Shared · linked
+            </p>
+          </div>
+          <div class="form__actions">
+            <button class="button" type="button">Import a file</button>
+            <button class="button button--primary" type="button">Add a transaction</button>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item">Transactions</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Accounts</span>
+        </nav>
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Balance</h2>
+              <div class="balance">
+                <span class="balance__figure money">&minus;$1,242.55</span>
+                <span class="balance__when">
+                  as of 20 Nov 2026, 06:00 · last synced 21 Nov 2026, 06:14
+                </span>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                A linked account's balance is the snapshot with the latest balance date, not the
+                latest one written, and it is shown with the time it was taken (`ACC-R14`,
+                `ACC-R16`). Money owed on a credit card or a loan is a negative balance
+                (`ACC-R02`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Balance snapshots</h2>
+              <div class="table-scroll">
+                <table class="money-table ledger">
+                  <thead>
+                    <tr>
+                      <th scope="col">Balance date</th>
+                      <th scope="col">Balance</th>
+                      <th scope="col">Written</th>
+                      <th scope="col">In use</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>20 Nov 2026</td>
+                      <td class="amount money">&minus;$1,242.55</td>
+                      <td>21 Nov 2026, 06:14</td>
+                      <td><span class="pill pill--positive">This balance</span></td>
+                    </tr>
+                    <tr>
+                      <td>19 Nov 2026</td>
+                      <td class="amount money">&minus;$1,310.20</td>
+                      <td>22 Nov 2026, 06:14</td>
+                      <td class="cell__sub">Written later, dated earlier: not used</td>
+                    </tr>
+                    <tr>
+                      <td>18 Nov 2026</td>
+                      <td class="amount money">&minus;$1,266.80</td>
+                      <td>18 Nov 2026, 06:12</td>
+                      <td class="cell__sub">Superseded</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                Snapshots arrive with their own balance date, and a source may report an older one
+                late. The newest balance date is the one that is believed.
+              </p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Recent transactions</h2>
+              <div class="table-scroll">
+                <table class="money-table ledger">
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col">Description</th>
+                      <th scope="col">Source</th>
+                      <th scope="col">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>20 Nov 2026</td>
+                      <td class="ledger__description">
+                        <span class="cell__name">Northfield Coffee Roasters</span>
+                        <span class="cell__sub">Groceries · split into 2</span>
+                      </td>
+                      <td><span class="pill">Split · 2</span></td>
+                      <td class="amount money">&minus;$41.20</td>
+                    </tr>
+                    <tr>
+                      <td>19 Nov 2026</td>
+                      <td class="ledger__description">
+                        <span class="cell__name">SQ *HARBOUR CYCLE</span>
+                        <span class="cell__sub">Imported · out of reports</span>
+                      </td>
+                      <td><span class="pill">Imported</span></td>
+                      <td class="amount money">&minus;$89.00</td>
+                    </tr>
+                    <tr>
+                      <td>18 Nov 2026</td>
+                      <td class="ledger__description">
+                        <span class="cell__name">Payment — Thank You</span>
+                        <span class="cell__sub">linked as a transfer with Everyday Checking</span>
+                      </td>
+                      <td><span class="pill">Transfer</span></td>
+                      <td class="amount money">+$500.00</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                <a href="transactions.html" style="color: var(--accent-text)">See all 312 in the list</a>
+                — filtered to this account, newest first.
+              </p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Who may see it</h2>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="visibility">Visibility</label>
+                  <select class="select" id="visibility">
+                    <option selected>Shared — every member of the household may see it</option>
+                    <option>Private — only the owner, and the members granted</option>
+                  </select>
+                  <span class="field__hint">
+                    Only the owning member may change this (`ACC-R04`).
+                  </span>
+                </div>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-4)">
+                While an account is Shared it appears in every member's list, balance and net worth,
+                and its transactions are theirs to read — a Viewer's to read only (`ACC-R09`,
+                `ACC-R13`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-3)">Archive or delete</h2>
+              <div class="form__actions">
+                <button class="button" type="button">Archive this account</button>
+                <button class="button button--danger" type="button">Delete this account</button>
+              </div>
+              <div class="stack" style="margin-top: var(--space-4)">
+                <div class="banner banner--alert">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">This account holds 1 transfer link</p>
+                    <p class="banner__body">
+                      Neither archiving nor deleting is allowed until the link is removed, so the
+                      pair is never half a transfer (`ACC-R08`).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <p class="caption">
+                <strong>The same panel while it is Private.</strong> A grant names one member and one
+                account (`ACC-R10`).
+              </p>
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Who may see it</h2>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="private-visibility">Visibility</label>
+                  <select class="select" id="private-visibility">
+                    <option>Shared — every member of the household may see it</option>
+                    <option selected>Private — only the owner, and the members granted</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-scroll" style="margin-top: var(--space-4)">
+                <table class="money-table ledger">
+                  <thead>
+                    <tr>
+                      <th scope="col">Granted to</th>
+                      <th scope="col">Granted by</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span class="cell__name">Alex Chen</span>
+                        <span class="cell__sub">Member · granted 4 Nov 2026</span>
+                      </td>
+                      <td>Sam Rivera</td>
+                      <td>
+                        <span class="cell__actions">
+                          <button class="button button--small button--danger" type="button">Remove</button>
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="form" style="margin-top: var(--space-4)">
+                <div class="field">
+                  <label class="field__label" for="grant-member">Grant access to a member</label>
+                  <select class="select" id="grant-member">
+                    <option selected>Alex Chen</option>
+                    <option>Rowena Alvarez</option>
+                    <option>Priya Raman</option>
+                  </select>
+                  <span class="field__hint">
+                    The owning member or an Owner of the household may add and remove a grant
+                    (`ACC-R10`).
+                  </span>
+                </div>
+                <div class="form__actions">
+                  <button class="button" type="button">Grant access</button>
+                </div>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-4)">
+                While it is Private another member sees nothing of it: not in their list, their
+                balance total or their net worth, and the request that names its id is refused as if
+                it did not exist. No role is an exception, an Owner's included (`ACC-R09`,
+                `ACC-R11`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>A manual account.</strong> Its balance is computed, not stored
+                (`ACC-R15`).
+              </p>
+              <div class="balance">
+                <span class="balance__figure money">+$4,215.60</span>
+                <span class="balance__when">as of 29 Nov 2026, 09:04</span>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                Opening balance +$1,000.00 plus 143 transactions totalling +$3,215.60. There is no
+                last-synced time, because nothing syncs it.
+              </p>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                A manual account with no transaction may be deleted outright, and the audit trail
+                keeps its full record and the member who deleted it (`ACC-R07`).
+              </p>
+            </section>
+
+
+            <section class="panel">
+              <p class="caption">
+                <strong>Archived.</strong> Reading an account that took no new entry since March.
+              </p>
+              <div class="banner">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <path d="M4 7h16v4H4zM6 11v9h12v-9" />
+                </svg>
+                <div>
+                  <p class="banner__title">Old Joint Checking is archived</p>
+                  <p class="banner__body">
+                    It is hidden from new entries and from the default list, and all 312 of its
+                    transactions still read back and still count toward its balance (`ACC-R06`).
+                  </p>
+                </div>
+              </div>
+              <div class="form__actions" style="margin-top: var(--space-4)">
+                <button class="button" type="button">Restore this account</button>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>What a Viewer is given.</strong> The same screen, with nothing to change.
+              </p>
+              <p class="field__hint">
+                A Viewer reads the account, its transactions and its balance, and every control that
+                would change any of them is absent: no visibility selector, no archive, no delete, no
+                grant (`ACC-R13`, `IDN-R12`).
+              </p>
+              <div class="form__actions" style="margin-top: var(--space-3)">
+                <button class="button" type="button" disabled>Archive this account</button>
+                <button class="button" type="button" disabled>Delete this account</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
+

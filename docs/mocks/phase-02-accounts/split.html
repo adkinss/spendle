@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — split a transaction</title>
+    <!--
+      Splitting one transaction into parts, inside the approved shell.
+
+      The thing to approve here is the running figure. A split is refused unless its parts add up to
+      the whole exactly (`ACC-R32`), and "exactly" is not something a member can check in their head,
+      so the screen keeps the remainder in front of them and turns it into a refusal when it is not
+      zero. The parts are 2 to 20, each with a category and an amount that is not zero (`ACC-R31`).
+
+      One decision to confirm with this sheet: each part carries a category (`ACC-R31`), and the set
+      of categories is managed in phase 4 (`004`). The mock offers the default set that phase 4 seeds,
+      so a member can split a transaction before the categories screen exists; the alternative is to
+      hold splits back until phase 4, which the spec does not ask for.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="accounts.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row" style="justify-content: space-between">
+          <div>
+            <h1 class="page__title">Split this transaction</h1>
+            <p class="page__subtitle">
+              Northfield Coffee Roasters, 20 Nov 2026, on Rewards Card — one amount, divided into
+              parts that add up to it exactly.
+            </p>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">Accounts</span>
+        </nav>
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <div class="row" style="justify-content: space-between">
+                <span>
+                  <span class="cell__name">Northfield Coffee Roasters</span>
+                  <span class="cell__sub">Rewards Card · 20 Nov 2026 · entered by hand</span>
+                </span>
+                <span class="balance__figure money">&minus;$41.20</span>
+              </div>
+
+              <div class="parts" style="margin-top: var(--space-6)">
+                <div class="part">
+                  <select class="select" aria-label="Category of part 1">
+                    <option selected>Groceries</option>
+                    <option>Household</option>
+                    <option>Shopping</option>
+                  </select>
+                  <input class="input input--amount" aria-label="Amount of part 1" value="-24.00" />
+                  <button class="button button--small button--danger" type="button">Remove</button>
+                </div>
+                <div class="part">
+                  <select class="select" aria-label="Category of part 2">
+                    <option>Groceries</option>
+                    <option selected>Household</option>
+                    <option>Shopping</option>
+                  </select>
+                  <input class="input input--amount" aria-label="Amount of part 2" value="-17.20" />
+                  <button class="button button--small button--danger" type="button">Remove</button>
+                </div>
+                <div class="form__actions">
+                  <button class="button button--small" type="button">Add a part</button>
+                </div>
+              </div>
+
+              <div class="unallocated" style="margin-top: var(--space-4)">
+                <span>Left to allocate</span>
+                <span class="unallocated__value money">$0.00</span>
+              </div>
+
+              <div class="form__actions" style="margin-top: var(--space-6)">
+                <button class="button button--primary" type="button">Save the split</button>
+                <button class="button" type="button">Cancel</button>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-4)">
+                Two parts at least and twenty at most, each with a category and an amount that is not
+                zero (`ACC-R31`). The parts must add up to the transaction exactly; a part that is a
+                minor unit out is refused (`ACC-R32`).
+              </p>
+            </section>
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <p class="caption">
+                <strong>Parts that do not add up.</strong> The remainder is the refusal
+                (`ACC-R32`).
+              </p>
+              <div class="parts">
+                <div class="part">
+                  <span class="fixed-value">Groceries</span>
+                  <input class="input input--amount" aria-label="Amount of part 1" value="-24.00" />
+                  <button class="button button--small button--danger" type="button">Remove</button>
+                </div>
+                <div class="part">
+                  <span class="fixed-value">Household</span>
+                  <input class="input input--invalid input--amount" aria-label="Amount of part 2"
+                         value="-17.19" />
+                  <button class="button button--small button--danger" type="button">Remove</button>
+                </div>
+              </div>
+              <div class="unallocated unallocated--bad" style="margin-top: var(--space-4)">
+                <span>Left to allocate</span>
+                <span class="unallocated__value money">&minus;$0.01</span>
+              </div>
+              <div class="banner banner--alert" style="margin-top: var(--space-4)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 4l9 16H3z" />
+                  <path d="M12 10v4M12 17.2v.1" />
+                </svg>
+                <div>
+                  <p class="banner__title">The parts do not add up to the transaction</p>
+                  <p class="banner__body">
+                    They add up to &minus;$41.19 and the transaction is &minus;$41.20. Nothing is
+                    stored until they match (`ACC-R32`).
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>A part of zero, and twenty-one parts.</strong></p>
+              <div class="stack">
+                <div class="field">
+                  <label class="field__label" for="zero-part">Amount of part 3</label>
+                  <input class="input input--invalid input--amount" id="zero-part" value="0.00" />
+                  <span class="field__error">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <path d="M12 4l9 16H3z" />
+                      <path d="M12 10v4M12 17.2v.1" />
+                    </svg>
+                    Each part needs an amount that is not zero.
+                  </span>
+                </div>
+                <div class="banner banner--alert">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">A split holds at most 20 parts</p>
+                    <p class="banner__body">
+                      This one has 21. Remove a part, or split the transaction into two
+                      (`ACC-R31`).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>The other way to divide one: a category on the whole transaction.</strong>
+              </p>
+              <p class="field__hint">
+                A transaction has either a category of its own or splits, never both. Setting a
+                category directly clears the parts, and saving parts clears the category, so the
+                amount is counted once and in one way (`ACC-R33`).
+              </p>
+              <div class="table-scroll" style="margin-top: var(--space-3)">
+                <table class="money-table ledger">
+                  <thead>
+                    <tr>
+                      <th scope="col">Shape</th>
+                      <th scope="col">Counted as</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="pill">Split · 2</span></td>
+                      <td>Groceries &minus;$24.00 and Household &minus;$17.20</td>
+                    </tr>
+                    <tr>
+                      <td>Category</td>
+                      <td>Groceries &minus;$41.20</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>A split on a row that came from a file.</strong>
+              </p>
+              <p class="field__hint">
+                Splits belong to the member, so they may be set and changed on a transaction of any
+                origin, and the next import or sync leaves them alone (`ACC-R34`, `ACC-R22`).
+              </p>
+              <span class="fixed-value" style="margin-top: var(--space-3)">
+                <span>
+                  <span class="cell__name">SQ *HARBOUR CYCLE</span>
+                  <span class="cell__sub">imported from northfield-nov-2026.csv, line 41</span>
+                </span>
+                <span class="amount money">&minus;$89.00</span>
+              </span>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
+

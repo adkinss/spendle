@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — accounts</title>
+    <!--
+      The accounts screen, inside the approved shell.
+
+      Two things to approve here. First, the money area gains a sub-navigation — Transactions,
+      Accounts — for the same reason Settings gained one in phase 1: the Transactions destination now
+      opens more than one screen, and one spec owns both of them (`002`). The rail and the header are
+      unchanged from the approved shell. Second, the net worth makes a promise in words: it names how
+      many accounts it covers (`ACC-R17`), and it does not say that anything is missing, because the
+      existence of another member's private account is not the viewer's to learn (`ACC-R11`).
+
+      Every figure carries the time it was taken, and a linked account also names when it last synced
+      (`ACC-R14`, `ACC-R16`). Money is drawn with its sign and to the minor unit (`SPD-R02`,
+      `SPD-R03`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="accounts.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Accounts</h1>
+          <p class="page__subtitle">
+            The accounts your household tracks, what each of them holds, and who may see it.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item">Transactions</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Accounts</span>
+        </nav>
+
+        <section class="panel">
+          <div class="totals">
+            <span class="totals__item">
+              <span class="totals__label">Net worth · the 4 accounts you may see</span>
+              <span class="totals__value money">+$12,480.19</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Accounts</span>
+              <span class="totals__value">4 active · 1 archived</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Last synced</span>
+              <span class="totals__value">21 Nov 2026, 06:14</span>
+            </span>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            Net worth adds up the balances of the accounts you may see. This figure covers four
+            accounts, and it is the whole of what you may read.
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">Active accounts</h2>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Account</th>
+                  <th scope="col">Owner</th>
+                  <th scope="col">Visibility</th>
+                  <th scope="col">Balance</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="cell__name">Everyday Checking</span>
+                    <span class="cell__sub">Checking · Northfield Bank · manual</span>
+                  </td>
+                  <td>Sam</td>
+                  <td>Shared</td>
+                  <td class="amount money">
+                    +$4,215.60
+                    <span class="cell__sub">as of 29 Nov 2026, 09:04</span>
+                  </td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Open</button>
+                      <button class="button button--small" type="button">Archive</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Holiday Savings</span>
+                    <span class="cell__sub">Savings · Northfield Bank · manual</span>
+                  </td>
+                  <td>Sam</td>
+                  <td>Shared</td>
+                  <td class="amount money">
+                    +$3,400.00
+                    <span class="cell__sub">as of 29 Nov 2026, 09:04</span>
+                  </td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Open</button>
+                      <button class="button button--small" type="button">Archive</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Rewards Card</span>
+                    <span class="cell__sub">Credit card · Northfield Bank · linked</span>
+                  </td>
+                  <td>Sam</td>
+                  <td>Shared</td>
+                  <td class="amount money">
+                    &minus;$1,242.55
+                    <span class="cell__sub">
+                      as of 20 Nov 2026, 06:00 · last synced 21 Nov 2026, 06:14
+                    </span>
+                  </td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Open</button>
+                      <button class="button button--small" type="button">Archive</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Sam's own savings</span>
+                    <span class="cell__sub">Savings · manual · private</span>
+                  </td>
+                  <td>Sam</td>
+                  <td>
+                    Private
+                    <span class="cell__sub">you and 1 granted member</span>
+                  </td>
+                  <td class="amount money">
+                    +$6,107.14
+                    <span class="cell__sub">as of 29 Nov 2026, 09:04</span>
+                  </td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Open</button>
+                      <button class="button button--small" type="button">Archive</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            A credit card's or a loan's negative balance is money owed (`ACC-R02`). A linked
+            account's balance is the snapshot with the latest balance date, not the last one
+            written, and it always says when it was taken and when it last synced (`ACC-R14`,
+            `ACC-R16`).
+          </p>
+        </section>
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Archived — 1</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Archived accounts are hidden from new entries and from this list by default. Their
+                whole history is kept, and they still count toward a balance that names them
+                (`ACC-R06`).
+              </p>
+              <div class="table-scroll">
+                <table class="money-table ledger">
+                  <thead>
+                    <tr>
+                      <th scope="col">Account</th>
+                      <th scope="col">Owner</th>
+                      <th scope="col">Transactions</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span class="cell__name">Old Joint Checking</span>
+                        <span class="cell__sub">Checking · closed March 2026</span>
+                      </td>
+                      <td>Sam</td>
+                      <td class="amount money">312</td>
+                      <td>
+                        <span class="cell__actions">
+                          <button class="button button--small" type="button">Open</button>
+                          <button class="button button--small" type="button">Restore</button>
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-3)">When an account cannot go</h2>
+              <div class="stack">
+                <div class="banner banner--alert">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">Everyday Checking has 312 transactions</p>
+                    <p class="banner__body">
+                      An account with any transaction is archived, never deleted, so its history
+                      stays whole (`ACC-R06`, `ACC-R07`).
+                    </p>
+                  </div>
+                </div>
+                <div class="banner banner--alert">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">Everyday Checking holds 1 transfer link</p>
+                    <p class="banner__body">
+                      An account holding a transfer link cannot be archived or deleted until the link
+                      is removed, and the refusal names how many links block it (`ACC-R08`).
+                    </p>
+                  </div>
+                </div>
+                <div class="banner">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 8v5M12 16.2v.1" />
+                    <circle cx="12" cy="12" r="8.5" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">Deleting a manual account with no transactions</p>
+                    <p class="banner__body">
+                      It goes for good, and the audit trail keeps one record naming the account and
+                      the member who did it (`ACC-R07`).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Add an account</h2>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="new-name">Name</label>
+                  <input class="input" id="new-name" value="Joint Household" />
+                  <span class="field__hint">
+                    1 to 64 characters, and unlike any other active account of the household
+                    (`ACC-R03`).
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="new-type">Type</label>
+                  <select class="select" id="new-type">
+                    <option selected>Checking</option>
+                    <option>Savings</option>
+                    <option>Credit card</option>
+                    <option>Cash</option>
+                    <option>Loan</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="new-institution">Institution (optional)</label>
+                  <input class="input" id="new-institution" value="Northfield Bank" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="new-opening">Opening balance</label>
+                  <input class="input input--amount" id="new-opening" value="0.00" />
+                  <span class="field__hint">
+                    A manual account's balance is its opening balance plus its non-deleted
+                    transactions, recomputed rather than stored (`ACC-R15`).
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="new-visibility">Visibility</label>
+                  <select class="select" id="new-visibility">
+                    <option selected>Shared — every member of the household may see it</option>
+                    <option>Private — only you, and the members you grant</option>
+                  </select>
+                  <span class="field__hint">
+                    Set once, here. While it is Private only you may change it, and only you may see
+                    it (`ACC-R04`, `ACC-R09`).
+                  </span>
+                </div>
+                <div class="form__actions">
+                  <button class="button button--primary" type="button">Add account</button>
+                </div>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-4)">
+                Any active member may add a manual account. Adding a linked one is an Owner's, because
+                it means managing a connection — that screen arrives with phase 3 (`ACC-R05`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>Empty.</strong> A household with no account yet.</p>
+              <div class="placeholder">
+                <p class="placeholder__title">No accounts yet</p>
+                <p style="margin: 0 0 var(--space-4)">
+                  Add an account to start recording transactions, or import a file.
+                </p>
+                <button class="button button--primary" type="button">Add an account</button>
+                <button class="button" type="button">Import a file</button>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>Loading.</strong> The list while it is read.</p>
+              <div class="stack">
+                <div class="skeleton skeleton--title"></div>
+                <div class="skeleton skeleton--line"></div>
+                <div class="skeleton skeleton--line"></div>
+                <div class="skeleton skeleton--line"></div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>Error.</strong> The read failed; the rest of the shell works.</p>
+              <div class="banner banner--alert">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 4l9 16H3z" />
+                  <path d="M12 10v4M12 17.2v.1" />
+                </svg>
+                <div>
+                  <p class="banner__title">The accounts could not be read</p>
+                  <p class="banner__body">The API refused this request (500).</p>
+                  <p style="margin: var(--space-2) 0 0">
+                    <button class="button button--small" type="button">Try again</button>
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

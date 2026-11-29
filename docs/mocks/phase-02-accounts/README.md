@@ -1,0 +1,133 @@
+# Phase 2 mocks — accounts and transactions
+
+These are the screens of `specs/002-accounts-transactions.md` (code `ACC`), drawn before any of them is
+built. Phase 2 implements all 52 of the spec's scenarios, and **approval of this folder is the gate
+before any UI test or UI code is written** (`.clinerules` section 7, `PLAN.md` section 5 step 2).
+
+## How they are rendered
+
+```
+scripts/render-mocks.sh docs/mocks/phase-02-accounts
+```
+
+Every page becomes three PNGs: the page alone at 1440x900, the page inside a browser-window frame
+(`*.frame.png`), and the page at a narrow phone width (`*.phone.png`, 390x844). Headless Firefox does
+the rendering in a throwaway container, so nothing is installed on the host (`OPS-R01`).
+
+These pages load the approved phase 0 sheets — `../phase-00-foundation/tokens.css` and `sheet.css` —
+so the tokens, the font, the shell, the buttons, the panels, the banners, the pills, the tiles and the
+money table are the ones already approved, and the logo is the same `../phase-00-foundation/logo.svg`.
+`accounts.css` holds only what these screens add: the money area's sub-navigation, the filter bar, form
+fields, the split editor, the import steps and the wider ledger tables. Three small groups in it are
+repeated from `identity.css` rather than imported, because a mock folder is read and rendered on its
+own; in the application they are components declared once under `frontend/src/components/ui/`.
+
+## The pages
+
+| Page | What it shows | Requirements and scenarios it answers to |
+|---|---|---|
+| `accounts.html` | Accounts: the net worth with the count of accounts it covers, the active list with owner, visibility and a balance that carries when it was taken, the archived list, adding a manual account, and the states a household meets — empty, loading, a failed read, and the two refusals that stop an account going | `ACC-R01`–`R07`, `R15`–`R17`, `R02` (owed money is negative), `R13`; `ACC-S01`–`S07`, `S15`, `S16` |
+| `account.html` | One account: its balance and the snapshots behind it, its recent transactions, visibility and the grants on a private one, archive and delete with their refusals, and the same screen for a manual account, an archived one and one a Viewer is reading | `ACC-R02`, `R04`, `R06`, `R08`–`R16`; `ACC-S05`–`S11`, `S13`–`S15` |
+| `transactions.html` | The list: the filter bar, the month's income, spending and net, one row per state (hand-entered, imported with its three locked values, left out of reports, linked as a transfer), a suggested transfer pair, the recently deleted with Undo, and paging over one crowded day | `ACC-R20`–`R23`, `R28`, `R30`, `R35`–`R38`, `R54`; `ACC-S19`, `S20`, `S21`, `S25`, `S28`, `S32`–`S35` |
+| `add-transaction.html` | Adding one by hand, the three refusals the form gives, editing a row that came from a file (its date, amount and description shown and not offered), deleting one and undoing it | `ACC-R06`, `R19`–`R23`, `R33`; `ACC-S18`, `S19`, `S20`, `S21` |
+| `split.html` | The split editor with the remainder in front of the member, the two misuse states that are refused, and the rule that a category on the whole and parts are exclusive | `ACC-R31`–`R34`; `ACC-S29`, `S30`, `S31` |
+| `import.html` | The four steps of a CSV import: the file and the account, the column mapping with its date format, the first twenty mapped rows with a rejected one in place, and the import button that names how many rows will be stored; beside them the amount rule, the limits, the unclosed-quote refusal, the duplicate rule and the OFX/QFX path | `ACC-R24`–`R26`, `R39`–`R53`; `ACC-S22`, `S23`, `S37`–`S44`, `S46`–`S50` |
+| `import-report.html` | What became of the file: imported, duplicates and rejected, each rejected row with its line and its reason, the duplicates naming the row already stored, the same file run twice, and the export with its two promises | `ACC-R26`, `R44`–`R48`, `R54`, `R55`; `ACC-S24`, `S44`, `S45`, `S51`, `S52` |
+
+**The rest of the spec is tested, not drawn**, and that is deliberate: `ACC-S12` (a member of another
+household asking for these transactions), `ACC-S17` (an amount of −0.01 landing as exactly one minor
+unit), `ACC-S22`'s fingerprint, `ACC-S36` (a November transaction reported at 03:00 UTC on 1 December)
+and `ACC-S52`'s round trip are facts about an answer, a row and a clock, and no pixel shows them. Each
+is named by a test, and the coverage check requires it once `ACC` is in the run.
+
+**The four identity scenarios Phase 1 deferred to this phase** (`IDN-S12`, `S42`, `S44`, `S45`) land
+here in the same way. `IDN-S12` — a Viewer creating a transaction — is the absence of every write
+control on `transactions.html` and `account.html`; the other three are API facts (which member recorded
+a row, another household's accounts, and every write route for money data), named by tests rather than
+drawn.
+
+
+## Decisions to approve, all reversible
+
+1. **The money area gains a sub-navigation: Transactions and Accounts.** The rail and the header stay
+   exactly as phase 0 approved them. The reason is the one Settings had in phase 1 — the Transactions
+   destination now opens more than one screen, and one spec owns both of them. Accounts is not a sixth
+   destination in the rail, which would change the approved shell.
+2. **Net worth names how many accounts it covers and says nothing about any other.** `ACC-R17` asks
+   for the count so nothing is silently counted or missing, and `ACC-R11` forbids revealing that a
+   hidden account exists. The sentence that satisfies both is "Net worth · the 4 accounts you may see",
+   and the line under it stops there: no "1 hidden", no asterisk.
+3. **The balance snapshots are shown as a table with a "not used" row.** The rule of `ACC-R14` — the
+   latest balance date wins, not the latest write — is invisible in a total, so `account.html` draws a
+   row written later whose balance date is earlier and marks it as not the one in use. If you would
+   rather the screen showed only the balance in use, the table is what would go.
+4. **Every row state is shown in place in one list**, rather than in separate views: a hand-entered row,
+   an imported row whose date, amount and description are the source's, a row left out of reports, and a
+   row linked as a transfer. A member meets all four while reading, and the alternative — four views
+   plus a legend — costs more than it explains.
+5. **A found transfer is its own panel, and it says nothing is linked until it is accepted**
+   (`ACC-R30`). It names both sides with their accounts, amounts and dates, and offers Link or Dismiss.
+6. **The month's figures carry a panel that says what is in them and what is not** — ordinary rows in,
+   out-of-reports rows and both halves of a transfer out (`ACC-R23`, `ACC-R28`), and never an account
+   the viewer may not read (`ACC-R37`).
+7. **A delete is offered from the row and undone from a "Recently deleted" panel**, rather than behind
+   a confirmation dialog. `ACC-R20` makes the delete reversible and records the restoration, so the
+   screen shows the way back rather than asking twice on the way in.
+8. **Import is one page of four steps, and the preview shows a rejected row in place.** The file, the
+   account, the mapping, the date format and the first twenty rows are one decision, and nothing is
+   stored until the last step (`ACC-R39`, `ACC-R41`, `ACC-R45`). The Import button names how many rows
+   will be stored, so the all-or-nothing rule is visible before it is applied.
+9. **The report is a page, and the CSV export lives at the bottom of it.** Both are about whole files of
+   transactions; the list keeps an "Export as CSV" control that carries the current filters with it
+   (`ACC-R54`).
+10. **The split editor keeps the remainder on screen and turns it into the refusal.** A member cannot
+    check "the parts add up to the whole exactly" in their head (`ACC-R32`), so the remainder is a figure
+    that becomes the error, and a part of zero and a 21st part are refused where they are entered
+    (`ACC-R31`).
+11. **The split editor offers the default category set that phase 4 seeds.** Each part carries a
+    category (`ACC-R31`), and the set of categories is managed in phase 4 (`004`). This mock offers the
+    default set so a member can split a transaction before the categories screen exists. The
+    alternative is to hold splits back until phase 4, which `002` does not ask for — **this one is worth
+    a sentence of confirmation, because it is the only place a phase 2 screen shows something another
+    phase owns.**
+12. **On a phone, tables scroll inside their panels** — the phase 1 decision, unchanged. Here that is
+    the transaction list, the snapshot table, the mapping table and the report. The filter bar becomes
+    two columns, the sub-navigation wraps, and the split parts stay one row each rather than stacking.
+
+## What is deliberately not here
+
+- **No connection or bank-link screen.** Claiming a SimpleFIN token, mapping the accounts it returns and
+  reading a run's history are phase 3 (`docs/mocks/phase-03-simplefin/`). This folder draws a *linked*
+  account's shape — its snapshot balance, its last-synced time, its synced rows — because phase 2 stores
+  them, and nothing about how they are obtained.
+- **No categories screen, no rules, no review queue.** A transaction carries a category and a split part
+  requires one (decision 11); the set itself, its rules and its review queue are phase 4.
+- **No bills, no forecast, no dashboard, no insights.** The three questions on the dashboard's tiles are
+  phases 5 to 8; this folder stops at the transactions those screens will add up.
+- **No export screen of its own.** Export is drawn where it is used: as a control on the list, and with
+  its column list and its two promises at the foot of `import-report.html` (`ACC-R54`, `ACC-R55`). The
+  whole-household export and backup are phase 9 (`OPS-R21`–`OPS-R24`).
+- **Nothing multi-currency, no investments, no loans' schedules, no attachments, no bulk edit.** All are
+  out of scope in `002` section 1, and the screen for a multi-currency household is not a screen we are
+  cutting, it is a product we are not building.
+- **No "merge duplicates" screen.** A duplicate is counted and skipped (`ACC-R46`), and phase 2 has no
+  requirement to reconcile one.
+- **No comparison against a statement balance.** Reconciling is not in the spec, and a screen for it
+  would invite a feature.
+
+## Decision 13, added after the first render
+
+The first render showed a real fault, and it is recorded here rather than quietly fixed: on the Accounts
+and Transactions pages the wide tables sat in the left hand column of the two column layout, which is
+1.45fr of the content width, and at 1440x900 the Balance column and the whole Actions column were cut
+off at the panel's edge. The panel was scrolling, as designed, but a screen whose balance is behind a
+scrollbar nobody can see is not a screen. Both pages now give the wide table the full content width on
+its own row and put the short panels in two columns beneath it.
+
+That is the layout rule for this phase: **a table of seven columns takes the whole width; a table of
+three or four shares a row.** The captures to read for it are `accounts.png` and `transactions.png`,
+where every column of both tables is visible, and their `*.phone.png` pairs, where the panel scrolls
+sideways as the phase 1 decision said it would. Only those two pages were restructured; `import.html`
+changed only by dropping a stray class from its mapping table, and the other four pages were not touched
+between the two renders.
+

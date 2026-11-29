@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — add a transaction</title>
+    <!--
+      Adding and editing a transaction by hand, inside the approved shell.
+
+      The screen is one form and the refusals it can give, because `ACC-R19` names them: an account, a
+      date, a non-zero amount, and a description of 1 to 200 characters. Each refusal is drawn under
+      the field that caused it, in words, with the bad value still in place to correct.
+
+      Beside it is the same form for a transaction that came from a file or a bank, where the date,
+      the amount and the description are the source's and are not editable, while the category, the
+      payee and the note are the member's and are never overwritten (`ACC-R21`, `ACC-R22`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="accounts.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row" style="justify-content: space-between">
+          <div>
+            <h1 class="page__title">Add a transaction</h1>
+            <p class="page__subtitle">
+              One transaction you enter yourself, on an account you may change.
+            </p>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">Accounts</span>
+        </nav>
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">The transaction</h2>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="t-account">Account</label>
+                  <select class="select" id="t-account">
+                    <option selected>Everyday Checking — Checking · Shared</option>
+                    <option>Holiday Savings — Savings · Shared</option>
+                    <option>Rewards Card — Credit card · Shared</option>
+                    <option>Sam's own savings — Savings · Private</option>
+                  </select>
+                  <span class="field__hint">
+                    Archived accounts take no new transaction, so they are not offered here
+                    (`ACC-R06`).
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="t-date">Posted date</label>
+                  <input class="input" id="t-date" type="date" value="2026-11-29" />
+                  <span class="field__hint">
+                    The day the transaction happened, as a calendar date. It is stored as that date,
+                    not as a moment, so it never shifts by a time zone (`SPD-R04`).
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="t-amount">Amount</label>
+                  <input class="input input--amount" id="t-amount" value="-45.00" />
+                  <span class="field__hint">
+                    Money leaving the account is negative, so spending is written &minus;45.00. An
+                    amount of zero is refused (`ACC-R19`, `ACC-R26`).
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="t-description">Description</label>
+                  <input class="input" id="t-description" value="Northfield Coffee Roasters" />
+                  <span class="field__hint">18 of 200 characters</span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="t-payee">Payee (optional)</label>
+                  <input class="input" id="t-payee" value="Coffee Co" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="t-note">Note (optional)</label>
+                  <input class="input" id="t-note" value="beans for the office" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="t-category">Category (optional)</label>
+                  <select class="select" id="t-category">
+                    <option selected>Groceries</option>
+                    <option>Household</option>
+                    <option>Shopping</option>
+                    <option>No category</option>
+                  </select>
+                  <span class="field__hint">
+                    Setting a category here clears any split, and splitting clears this, so a
+                    transaction is counted once and in one way (`ACC-R33`).
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="checkbox" for="t-exclude">
+                    <input type="checkbox" id="t-exclude" />
+                    <span>
+                      Leave out of reports
+                      <span class="cell__sub">
+                        It stays in the account's list and balance, and it is left out of every
+                        income, spending and forecast figure (`ACC-R23`).
+                      </span>
+                    </span>
+                  </label>
+                </div>
+                <div class="form__actions">
+                  <button class="button button--primary" type="button">Add the transaction</button>
+                  <button class="button" type="button">Cancel</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>The three refusals this form can give.</strong></p>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="bad-amount">Amount</label>
+                  <input class="input input--invalid input--amount" id="bad-amount" value="0.00" />
+                  <span class="field__error">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <path d="M12 4l9 16H3z" />
+                      <path d="M12 10v4M12 17.2v.1" />
+                    </svg>
+                    Enter an amount that is not zero.
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="bad-empty">Description</label>
+                  <input class="input input--invalid" id="bad-empty" value="" />
+                  <span class="field__error">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <path d="M12 4l9 16H3z" />
+                      <path d="M12 10v4M12 17.2v.1" />
+                    </svg>
+                    A description is required.
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="bad-long">Description</label>
+                  <input class="input input--invalid" id="bad-long" value="Northfield Coffee Roasters — beans for the office, ground for the filter machine upstairs, paid on the company card" />
+                  <span class="field__hint">201 of 200 characters</span>
+                  <span class="field__error">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <path d="M12 4l9 16H3z" />
+                      <path d="M12 10v4M12 17.2v.1" />
+                    </svg>
+                    A description is at most 200 characters; this one is 201.
+                  </span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <p class="caption">
+                <strong>Editing a transaction that came from a file.</strong> The source's four values
+                are shown, not offered (`ACC-R21`).
+              </p>
+              <div class="form">
+                <div class="field">
+                  <span class="field__label">Posted date</span>
+                  <span class="fixed-value">
+                    26 Nov 2026
+                    <span class="cell__sub">from northfield-nov-2026.csv, line 41</span>
+                  </span>
+                </div>
+                <div class="field">
+                  <span class="field__label">Amount</span>
+                  <span class="fixed-value money">
+                    &minus;$89.00
+                    <span class="cell__sub">the file's amount</span>
+                  </span>
+                </div>
+                <div class="field">
+                  <span class="field__label">Description</span>
+                  <span class="fixed-value">
+                    SQ *HARBOUR CYCLE
+                    <span class="cell__sub">kept exactly as the file gave it (`ACC-R24`)</span>
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="i-payee">Payee</label>
+                  <input class="input" id="i-payee" value="Harbour Cycle" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="i-note">Note</label>
+                  <input class="input" id="i-note" value="new inner tube" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="i-category">Category</label>
+                  <select class="select" id="i-category">
+                    <option selected>Shopping</option>
+                    <option>Groceries</option>
+                    <option>Household</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="checkbox" for="i-exclude">
+                    <input type="checkbox" id="i-exclude" />
+                    <span>Leave out of reports</span>
+                  </label>
+                </div>
+                <div class="form__actions">
+                  <button class="button button--primary" type="button">Save</button>
+                  <button class="button" type="button">Cancel</button>
+                </div>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-4)">
+                These three are the member's, on a transaction of any origin, and no later import or
+                sync overwrites them (`ACC-R22`). Asking to change a date, an amount or a description
+                of a synced or imported row is refused by every route that could (`ACC-R21`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>Deleting one.</strong> Deleting is offered, and undoing it is offered after.
+              </p>
+              <div class="banner">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13" />
+                </svg>
+                <div>
+                  <p class="banner__title">Delete NORTHFIELD ONLINE PMT &minus;$129.99?</p>
+                  <p class="banner__body">
+                    It leaves the list and the balance, and its restoration is recorded. Undoing the
+                    delete brings it back with every value unchanged (`ACC-R20`).
+                  </p>
+                  <p style="margin: var(--space-2) 0 0">
+                    <button class="button button--small button--danger" type="button">Delete</button>
+                    <button class="button button--small" type="button">Keep it</button>
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>A row a bank synced.</strong> The same form, and the same three values the
+                member owns.
+              </p>
+              <p class="field__hint">
+                A synced row's date, amount, description and source id belong to the source. Its
+                category, payee, note, splits and "leave out of reports" flag belong to the member,
+                and the next sync leaves all five alone (`ACC-R21`, `ACC-R22`).
+              </p>
+              <span class="fixed-value" style="margin-top: var(--space-3)">
+                <span>
+                  <span class="cell__name">NORTHFIELD ONLINE PMT</span>
+                  <span class="cell__sub">source id 8821-4471-0012 · origin SYNC</span>
+                </span>
+                <span class="amount money">&minus;$129.99</span>
+              </span>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
+

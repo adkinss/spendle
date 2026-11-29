@@ -1,0 +1,474 @@
+/*
+ * The accounts and transactions mocks' own sheet — docs/mocks/phase-02-accounts/accounts.css
+ *
+ * Every page here loads the approved phase 0 sheets first (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), so the tokens, the font, the shell, the panels, the banners, the pills, the tiles and
+ * the money table are the ones already approved and are not repeated. This file adds only what these
+ * screens need on top: the money area's sub-navigation, the filter bar, form fields, the split
+ * editor, the import steps and the wider ledger tables.
+ *
+ * Three small groups are repeated from `../phase-01-identity/identity.css` rather than imported: the
+ * sub-navigation, the form fields, and the scrolling table with its small buttons. A mock folder is
+ * read on its own and rendered on its own, so a page here depends on the phase 0 sheets and nothing
+ * else. In the application these are components, declared once under
+ * `frontend/src/components/ui/`, and the repetition does not survive into it.
+ */
+
+/* ── The money area's sub-navigation ──────────────────────────────────────────────────────────── */
+
+.subnav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.subnav__item {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  position: relative;
+  white-space: nowrap;
+}
+
+.subnav__item--active {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.subnav__item--active::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-3) -1px;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+/* ── Layout ───────────────────────────────────────────────────────────────────────────────────── */
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-2 > *,
+.grid-split > * {
+  min-width: 0;
+}
+
+/* The long record on the left, the short panels on the right. */
+.grid-split {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-split__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* A caption over one state in a review column, in the manner of the phase 0 sheets. */
+.caption {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.caption strong {
+  color: var(--text);
+}
+
+/* ── Forms ────────────────────────────────────────────────────────────────────────────────────── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.form__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.field__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* An error is carried by a word and a glyph as well as by colour (`SPD-R34`). */
+.field__error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-xs);
+  color: var(--alert);
+}
+
+.field__error svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.input,
+.select {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.input--invalid,
+.select--invalid {
+  border-color: var(--alert);
+}
+
+.input--amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A value the member may not change, with the reason beside it: text in a dashed box, not a disabled
+   control, because a disabled control invites a click and explains nothing (`ACC-R21`). */
+.fixed-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.checkbox input {
+  margin: 0.2rem 0 0;
+}
+
+/* ── The filter bar of the transaction list ───────────────────────────────────────────────────── */
+
+/* Filters combine with AND (`ACC-R36`), so they are drawn as one row of controls that belong
+   together, over the list they narrow, rather than as a drawer or a dialog. */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.filters__wide {
+  grid-column: span 2;
+}
+
+.filters__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ── Figures ──────────────────────────────────────────────────────────────────────────────────── */
+
+/* The month's income, spending and net, read at a glance above the list. The signs carry the
+   meaning and the colour only repeats it (`SPD-R34`). */
+.totals {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.totals__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.totals__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.totals__value {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.totals__value--up {
+  color: var(--positive);
+}
+
+.totals__value--down {
+  color: var(--alert);
+}
+
+/* A balance and the moment it was taken, so no figure is ever shown without its time
+   (`ACC-R16`). */
+.balance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.balance__figure {
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-semibold);
+  line-height: 2.25rem;
+}
+
+.balance__when {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ── Tables ───────────────────────────────────────────────────────────────────────────────────── */
+
+/* A table wider than a phone: its panel scrolls sideways rather than the page, so no column of a
+   record is dropped and every row action stays reachable. */
+.table-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.table-scroll table {
+  white-space: nowrap;
+}
+
+/* A table of many one-line records: a ledger row is flatter than a member row. */
+table.ledger td {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+}
+
+table.ledger th:last-child,
+table.ledger td:last-child {
+  text-align: right;
+}
+
+/* The description is prose and wraps, so it keeps a readable minimum instead of running off. */
+table.ledger td.ledger__description,
+table.ledger--unwrap td.ledger__description {
+  white-space: normal;
+  min-width: 12rem;
+}
+
+table.ledger--unwrap {
+  white-space: normal;
+}
+
+.cell__name {
+  font-weight: var(--weight-semibold);
+}
+
+.cell__sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.cell__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.button--small {
+  padding: 0.25rem var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* A destructive action is named in words and is not the primary action of the row. */
+.button--danger {
+  color: var(--alert);
+  border-color: var(--alert);
+}
+
+/* ── The split editor ─────────────────────────────────────────────────────────────────────────── */
+
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* What is left to allocate. It is a running figure, not a hidden rule: the member sees the parts
+   add up (`ACC-R32`). */
+.unallocated {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  font-size: var(--text-sm);
+}
+
+.unallocated__value {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.unallocated--bad {
+  border-color: var(--alert);
+  background: var(--alert-soft);
+}
+
+.unallocated--bad .unallocated__value {
+  color: var(--alert);
+}
+
+
+/* ── Paging ───────────────────────────────────────────────────────────────────────────────────── */
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+
+.pager__info {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.pager__buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ── The import flow ──────────────────────────────────────────────────────────────────────────── */
+
+/* Four steps, drawn as one page: choose the file, match the columns, check the first rows, import.
+   Every step is visible at once, because the mapping and the preview are one decision
+   (`ACC-R39`, `ACC-R41`). */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.step__number {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.step__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.step__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.step--done .step__number {
+  border-color: var(--positive);
+  color: var(--positive);
+}
+
+/* What the file holds, before anything is mapped: the columns and one sample value from each. */
+table.mapping td,
+table.mapping th {
+  vertical-align: top;
+}
+
+.sample {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* A row of the file that will be rejected, shown in the preview rather than saved silently
+   (`ACC-R40`, `ACC-R42`, `ACC-R43`). */
+tr.row--rejected td {
+  background: var(--alert-soft);
+}
+
+.reason {
+  color: var(--alert);
+  font-size: var(--text-xs);
+}
+
+/* ── A narrow screen ──────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .grid-2,
+  .grid-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .part {
+    grid-template-columns: minmax(0, 1fr) 6rem auto;
+  }
+}
+

@@ -387,7 +387,13 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
 ### Phase 2 — Accounts and transactions `[ ]`
 Spec: `002-accounts-transactions.md`, all 52 scenarios.
 Mocks: `docs/mocks/phase-02-accounts/` — Accounts, Account detail, Transactions list, Add transaction,
-Split, Import (mapping and preview), Import report. **Stop for approval.**
+Split, Import (mapping and preview), Import report. **Stop for approval.** Drawn and rendered
+2026-11-29: `scripts/render-mocks.sh docs/mocks/phase-02-accounts` finished `exit=0`, seven pages and
+twenty-one captures. The twelve decisions it asks to be confirmed are listed in
+`docs/mocks/phase-02-accounts/README.md`; the one that needs more than a nod is decision 11 — the split
+editor offers the default category set that phase 4 seeds, because `ACC-R31` gives every part a category
+while `004` owns the set. **Nothing of phase 2 is built, and no phase 2 UI test is written, until this
+folder is approved** (`.clinerules` section 7).
 - [ ] **2.1 Accounts domain and the money boundary.** `ACC-S01` to `S04`, `S17`.
 - [ ] **2.2 Migration and accounts.** `accounts`, `balance_snapshots`, `transactions`,
   `transaction_splits`, `transfer_links`, `account_grants`; the uniqueness that makes `ACC-R03`,
