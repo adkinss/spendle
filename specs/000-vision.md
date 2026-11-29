@@ -1,0 +1,219 @@
+# Parent Specification: Spendle Vision & Architecture Foundation
+
+> Discovery rationale lives in `docs/research/discovery.md` (non-normative). Where that document and
+> any file under `/specs/` differ, the spec wins.
+
+- **Status:** draft for the user's approval, 2026-11-28.
+- **Scope of this file:** it defines what Spendle is, the words it uses, the rules that hold
+  everywhere, and the child specifications it owns. It is the parent of every other spec; a child
+  may add requirements but may not contradict one written here.
+
+---
+
+## 1. Purpose
+
+Spendle is a self-hosted household money tracker. It exists to answer three questions and nothing
+else:
+
+1. **Where did our money go?** Every account, every transaction, by month, category and member.
+2. **Where is it going?** A forecast of the rest of the month and the months ahead, built from what
+   has already happened and what is already committed.
+3. **What could we save?** Specific, explainable savings opportunities, each with the evidence that
+   produced it.
+
+Spendle (`SPD`) runs on hardware the household owns. Financial data leaves the machine only when a
+member explicitly connects a bank through SimpleFIN (section 4), and never for any other reason.
+
+**This product SHALL NOT:** move money, place trades, provide tax or investment advice, send data to
+a third party for analytics, or require an account with any Spendle-operated service.
+
+---
+
+## 2. Vocabulary
+
+Terms are used with exactly these meanings throughout every spec, the code and the UI.
+
+- **Household** — the single tenant of one Spendle instance: the set of members, accounts, categories,
+  budgets and settings that belong together. An instance serves exactly one household.
+- **Member** — a person with a login in the household. A member has exactly one role (section 3.2).
+- **Session** — a signed-in member's authenticated period, held server-side and tied to a cookie.
+- **Account** — one financial account at an institution, such as a checking account or a credit card,
+  with a name, a type, an optional institution, a currency and a **visibility** (shared or private).
+  An account holds transactions and balance snapshots; it is never edited by a sync.
+- **Connection** — the link between the household and SimpleFIN: the encrypted Access URL, the
+  institutions it reaches, its state (active, needs attention, revoked), and the time of the last
+  successful sync. One connection may feed many accounts.
+- **Balance snapshot** — an account's balance at a point in time, as reported by a source. Balances
+  are history, not a single mutable number.
+- **Transaction** — one money movement on one account: a posted calendar **date**, a signed integer
+  **amount** in minor units, a raw description from the source, an optional payee, an optional note,
+  a category, and an origin (synced or entered by hand).
+- **Category** — a named bucket a transaction belongs to, either income or expense, with a color.
+- **Split** — a transaction divided across more than one category so the parts sum to its amount.
+- **Category rule** — a saved condition (match on description, payee or amount range) that assigns a
+  category and a priority, applied to transactions as they are created or re-categorized.
+- **Budget** — a planned amount for one category in one period, with an optional rollover.
+- **Bill** — a recurring or one-off committed payment: a description, an expected amount, a cadence,
+  a next due date, an account, and a state (detected, confirmed, dismissed, or paid). A bill is
+  *committed*: it is expected whether or not it has happened yet.
+- **Bill occurrence** — one expected or actual instalment of a bill. Matching a transaction to an
+  occurrence is how a bill becomes paid.
+- **Forecast** — a computed projection of income and spend over a horizon, made of a committed part
+  (from bills) and a variable part (from history). A forecast point is either **actual** (it
+  happened), **committed** (a known bill) or **projected** (modelled). The three are never mixed
+  silently, in the data or in the UI.
+- **Insight** — a finding about the household's money, with a rule name, a severity, a confidence, a
+  human-readable explanation, and the **evidence** (the concrete transactions, bills or averages)
+  that produced it.
+- **Savings opportunity** — an insight of the kind that names money the household could keep, with
+  an estimated amount and the period it applies to.
+- **Month** — a calendar month in the household's time zone, the unit every report and the dashboard
+  are built from.
+
+---
+
+## 3. The rules that hold everywhere
+
+These are requirements of the parent specification. Every child spec and every line of code is
+subject to them, and each one is directly testable.
+
+### 3.1 Money and time
+
+- **SPD-R01** Money SHALL be stored and computed as a signed integer number of minor units (cents for
+  USD). A monetary value SHALL NOT be held, stored, serialized or compared as a floating-point number.
+- **SPD-R02** A value parsed from an external source SHALL be converted to minor units exactly once,
+  at the boundary where it enters the system, and the conversion SHALL round half away from zero.
+- **SPD-R03** Every monetary amount SHALL carry its sign: expenses are negative and income is
+  positive, in the database, the API and the domain. The sign SHALL NOT be a presentational choice.
+- **SPD-R04** A transaction's date SHALL be a calendar date with no time and no zone, taken from the
+  source's posting date.
+- **SPD-R05** Every instant (created-at, synced-at, session expiry) SHALL be stored in UTC and
+  rendered in the household's time zone.
+- **SPD-R06** A report month or period SHALL be computed in the household's time zone, so that a
+  transaction posted late on the last day of a month appears in that month.
+- **SPD-R07** A household SHALL have exactly one display time zone and exactly one currency, both
+  set at setup. Multi-currency and cross-currency totals are out of scope for the vision.
+- **SPD-R08** Money SHALL be rendered with a currency symbol, thousands separators, two decimals, and
+  an explicit sign for negative values and deltas, in tabular figures so columns align.
+
+### 3.2 People and access
+
+- **SPD-R09** An instance SHALL serve exactly one household, created by a first-run setup.
+- **SPD-R10** Every member SHALL have exactly one role: **Owner** (everything, including members and
+  settings), **Member** (all shared money data; may manage their own private accounts), or **Viewer**
+  (read-only over shared data).
+- **SPD-R11** A user SHALL have no access to another household's data, and every query that reads
+  money data SHALL be scoped to the viewer's household.
+- **SPD-R12** An account marked private SHALL be visible only to its owner and to no other member,
+  including an Owner of the household, except where the owner grants access explicitly.
+- **SPD-R13** A member SHALL authenticate with a password stored only as a salted hash, and sessions
+  SHALL be server-side, revocable, expiring, and carried in a cookie that JavaScript cannot read.
+- **SPD-R14** Any change to membership — inviting, removing, changing a role, transferring ownership
+  — SHALL be recorded in an audit trail with the acting member and the time.
+- **SPD-R15** Deactivating a member SHALL immediately invalidate their sessions without deleting the
+  money data they recorded.
+
+### 3.3 Where data comes from
+
+- **SPD-R16** Every transaction SHALL record its origin — synced from a connection, imported from a
+  file, or entered by hand — and its source identifier when one exists.
+- **SPD-R17** A transaction SHALL be identified by its connection and source id when the source
+  provides one, and otherwise by a fingerprint of account, date, amount and normalized description. A
+  repeated import of the same transaction SHALL NOT create a second row.
+- **SPD-R18** A sync SHALL NEVER modify or delete a value a member has set by hand (category,
+  payee, note, or an explicit inclusion in or exclusion from a report).
+- **SPD-R19** Re-running any import or sync SHALL be safe: the same input applied twice SHALL leave
+  the data identical to applying it once.
+- **SPD-R20** Data the household entered SHALL be exportable in full, in a documented format, without
+  any dependency on Spendle being reachable.
+
+### 3.4 Honesty of what is shown
+
+- **SPD-R21** A number shown as fact SHALL be derived from stored data: no figure on a screen may be
+  invented, estimated without a label, or carried over from an earlier period.
+- **SPD-R22** A forecast SHALL distinguish actual, committed and projected amounts everywhere it shows
+  them, and SHALL be able to state its own basis in plain words ("6 bills plus your 3-month average
+  of variable spending").
+- **SPD-R23** An insight SHALL NOT be shown without its rule, its evidence, and a confidence the user
+  can act on; a rule that cannot support its claim SHALL stay silent.
+- **SPD-R24** Every screen that shows synced data SHALL show when that data was last synced, because
+  a bank connection is polled and never live.
+- **SPD-R25** When data is missing, stale or partial, the screen SHALL say so rather than show a
+  smaller number as if it were complete.
+
+### 3.5 Dependability
+
+- **SPD-R26** A write SHALL either complete fully or change nothing: no partial import, partial split,
+  or half-applied sync may remain.
+- **SPD-R27** An external failure (a provider outage, a bad token, a malformed body) SHALL be
+  contained: it may mark a connection as needing attention, but it SHALL NOT lose stored data,
+  corrupt a total, or take down the application.
+- **SPD-R28** Every monetary mutation SHALL be undoable by a member, or recorded in the audit trail
+  with enough detail to reconstruct what it replaced.
+
+---
+
+# 4. Data egress (the only one)
+
+- **SPD-R29** The only outbound requests Spendle makes on its own initiative SHALL be to the bank
+  aggregator the household connected, and to any provider the household explicitly configured for
+  optional insight narration.
+- **SPD-R30** A bank connection SHALL store its credentials encrypted at rest with a key held outside
+  the database, SHALL never write them to a log or an error message, and SHALL be revocable from the
+  UI, which also deletes the stored credential.
+- **SPD-R31** Spendle SHALL NOT send transaction-level data to any analytics, telemetry, crash
+  reporting or advertising service.
+
+---
+
+# 5. Out of scope for the vision
+
+The following are deliberately not part of Spendle, and a later request for one of them is a change to
+this parent spec, not an implementation detail:
+
+- Multi-currency accounts, exchange rates, and cross-currency net worth.
+- Payments, transfers, or any write access to a financial institution.
+- Investment portfolio tracking, tax preparation, and invoicing.
+- Multiple households per instance, and any hosted multi-tenant service.
+- Imports from a file format other than the CSV and OFX/QFX forms the child spec names.
+- Mobile-native applications; the responsive web UI is the product.
+
+---
+
+# 6. Child specifications
+
+Each child owns its own requirement and scenario numbers (`XXX-Rnn`, `XXX-Snn`) and may refine the
+parent but never contradict it.
+
+| File | Code | Owns |
+|---|---|---|
+| `001-household-identity.md` | `IDN` | Household setup, members, roles, invitations, sign-in, sessions, audit trail |
+| `002-accounts-transactions.md` | `ACC` | Accounts, balance snapshots, transactions, splits, manual entry, CSV/OFX import |
+| `003-simplefin.md` | `SYN` | The SimpleFIN connection, claim flow, scheduled sync, deduplication, connection states |
+| `004-categories-budgets.md` | `CAT` | Categories, category rules, budgets, rollover, period maths |
+| `005-bills.md` | `BIL` | Bill detection, confirmation, occurrences, matching, due-soon states |
+| `006-forecast.md` | `FCT` | Committed and variable forecast, horizons, month projections, basis statement |
+| `007-insights.md` | `INS` | The rule engine, each rule's evidence, savings opportunities, dismiss and snooze |
+| `008-dashboard.md` | `DSH` | The dashboard composition the mock shows, and each panel's data contract |
+| `009-operations.md` | `OPS` | Backup, restore, upgrades, health, settings, the audit view |
+| `010-ai-insights.md` | `LLM` | The optional narrated summary, its provider, its redaction and its off-by-default state |
+
+---
+
+# 7. Non-functional requirements
+
+- **SPD-R32** The application SHALL run with one command from a clean checkout, on PostgreSQL 16 and
+  current Docker, with no dependency installed on the host.
+- **SPD-R33** A month dashboard SHALL render in under two seconds with twelve months of history and
+  20,000 transactions in the database.
+- **SPD-R34** The UI SHALL be usable at 1280 pixels wide and at a narrow phone width, at or above WCAG
+  AA contrast for text, and SHALL never encode a state in color alone.
+- **SPD-R35** The UI SHALL ship dark first, with the tokens of `docs/research/discovery.md`, and
+  SHALL support a light theme from the same tokens without redesigning a screen.
+- **SPD-R36** Every figure the UI shows SHALL be reproducible from the API, and every API response
+  SHALL be documented by the tests that exercise it.
+
+Concrete thresholds — session lifetimes, password rules, sync intervals, forecast horizons, the
+numbers behind each insight rule and each import limit — are owned by the child specification named
+in section 6, which sets them as its own numbered requirements. Until a child sets one, no
+implementation may choose it silently.

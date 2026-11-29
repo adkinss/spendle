@@ -1,9 +1,18 @@
 # .clinerules
 
 ## 1. Core Operating Philosophy
-- **Strict Plan Adherence:** Follow the approved architecture in `PLAN.md` or `ROADMAP.md`. Do not invent new architectural patterns, add unapproved third-party dependencies, or introduce external microservices without stopping and asking to re-enter Plan Mode.
-- **Incremental Verification:** Never scaffold the entire application in a single pass. Build, wire, and verify incrementally (setup -> domain models -> storage/adapters -> service layer -> presentation -> tests).
-- **Zero Mock / Zero Stub Policy:** Write complete, functioning implementations. Never leave placeholders such as `# TODO: implement later`, `/* rest of code here */`, or pass-through dummy methods.
+- **Spec Driven, Research First:** Work moves in a fixed order: research (`docs/research/`), vision
+  (`specs/000-vision.md`), feature specs (`specs/*.md`), plan (`PLAN.md`), then code. Never write
+  application code before its spec exists and has been approved.
+- **Strict Plan Adherence:** Follow the approved architecture in `PLAN.md`. Do not invent new
+  architectural patterns, add unapproved third-party dependencies, or introduce external services
+  without stopping and asking to re-enter Plan Mode.
+- **Incremental Verification:** Never scaffold the whole application in a single pass. Build, wire
+  and verify one slice at a time (setup -> domain -> adapters -> application -> API -> UI -> tests).
+- **Zero Mock / Zero Stub Policy (about code only):** Write complete, functioning implementations.
+  Never leave placeholders such as `# TODO: implement later`, `/* rest of code here */`, or
+  pass-through dummy methods. This is a rule about stub *code*; it has nothing to do with the design
+  mockups of section 11, which are required deliverables.
 
 ---
 
@@ -16,73 +25,173 @@
   - When introducing a required configuration, declare it immediately in `.env.example` with clear dummy defaults and document its purpose.
 - **Dependency Management:**
   - Pin dependency versions explicitly in lockfiles or package manifests.
-  - Justify any new dependency before installation; prefer the standard library or existing core dependencies where practical.
+  - Justify any new dependency before installation; prefer the standard library or existing core
+    dependencies where practical. A dependency the approved `PLAN.md` names is already justified;
+    anything else needs the user's approval first.
 
 ---
 
 ## 3. Code Quality & Formatting
 - **Type Safety & Linting:**
-  - Run the project's linter and static type checker (e.g., `ruff check`, `mypy --strict`, `tsc --noEmit`, or equivalent) after creating or modifying files.
-  - Address all warnings and type mismatches immediately; never suppress errors using broad `# type: ignore`, `any`, or blanket lint disable flags without an explicit architectural justification.
+  - Run the project's linter and static type checker (`ruff check`, `ruff format --check`,
+    `mypy --strict`, `tsc --noEmit`) after every change.
+  - Address all warnings and type mismatches immediately; never suppress errors using broad
+    `# type: ignore`, `any`, or blanket lint disable flags without an explicit justification written
+    beside the suppression and recorded in `PLAN.md`.
 - **File & Module Scaffolding:**
-  - Adhere strictly to the bounded context and modular directory structure defined during planning.
-  - Keep domain logic completely separated from external interfaces, framework handlers, and persistence adapters (Clean / Hexagonal boundaries).
+  - Adhere strictly to the bounded context and modular directory structure defined in `PLAN.md`.
+  - Keep domain logic completely separated from external interfaces, framework handlers, and
+    persistence adapters (Clean / Hexagonal boundaries).
 
 ---
 
 ## 4. Testing & Verification Gates
 - **Executable Tests Over Manual Checks:**
-  - Every newly implemented unit of business logic or data boundary must be backed by real, executable tests (e.g., `pytest`, `vitest`).
-  - Run the test suite via terminal execution immediately after generating a module to verify the implementation before moving to the next task.
+  - Every unit of business logic and every data boundary is backed by real, executable tests
+    (`pytest` on the backend, `vitest` on the frontend).
+- **Tests First, Proven Failing (RED before GREEN):**
+  - Every behavior is written as an executable test before the code that satisfies it, derived from
+    its spec scenario.
+  - The test is run and its failing output recorded in the `PLAN.md` progress note before any
+    implementation is written. It must fail for the right reason: a missing module or a wrong answer,
+    never a typo in the test itself.
+- **Tests Test Real Functionality:**
+  - Tests exercise our own code end to end inside the process: the real database, the real HTTP
+    layer, the real rules. Fakes are allowed only at outside systems we do not control (a bank
+    aggregator, SMTP, a model provider), and only when the spec and `PLAN.md` name them.
+  - A test that would still pass with the implementation deleted, or that only asserts on its own
+    double, is not a test; rewrite it.
+- **Never Change a Test to Make It Pass:**
+  - A failing test is a bug report about the code, or a wrong spec. Fix the code, or stop and ask the
+    user to amend the spec (section 6).
+  - Never weaken, skip, `xfail`, delete or renumber a test, and never edit its assertions to get a
+    green run. Editing a test is allowed only to correct a genuine mistake in the test itself, and
+    that must be said out loud in the handoff.
+- **Test Scope: Minimal per Slice, Full at Phase End:**
+  - **A slice that is not the last one in its phase:** run `scripts/check-slice.sh <test paths...>`.
+    It lints, format-checks and type-checks the changed files and runs only the named test files.
+    This keeps development quick. Code that later slices still have to write is expected to be
+    missing, so a failure that names only a later slice is reported as such, not hidden.
+  - **The last slice of a phase:** run the full battery, `scripts/check.sh`, and require zero
+    failures.
+  - A phase whose slices cannot be tested in isolation says so in `PLAN.md`, and those run the full
+    battery at every slice.
 - **Stop on Failure:**
-  - If a test, build, or type check fails, analyze the root cause and resolve it before proceeding down the checklist.
-  - Do not blindly patch tests to make them pass if the underlying domain logic violates the specification.
-  **Running Tests Polled Smartly:**
-  - Don't rely on user to monitor test results and ask agent to recheck.
-  - Don't do long sleeps to only use tail to see if tests completed.
-  - Use `scripts/watcher-run.sh` to poll smartly when monitoring output for running tests.
+  - If a test, build, or type check fails, analyze the root cause and resolve it before proceeding
+    down the checklist.
+  - Do not blindly patch tests to make them pass if the underlying domain logic violates the
+    specification.
+- **Running a Long Job (the watcher):**
+  - **A long job runs once, through the watcher.** A full `pytest` run, a mutation run and the full
+    gate are started once, in the background, as
+    `setsid nohup scripts/watched-run.sh <name> -- <command> > /dev/null 2>&1 &`, and they are never
+    started again to "check" them. The watcher runs the job, follows it, and ends it when it is done
+    or silent, so nobody sits and polls a log by hand.
+  - **The watcher polls every 10 seconds and stops only a silent job.** `scripts/watched-run.sh`
+    writes the job's output to `/tmp/<name>.log` and a one-line verdict to `/tmp/<name>.status`, one
+    of `running name=…`, `finished name=… exit=…`, or `stalled name=… quiet=…s`. When the log's
+    **byte size** has not grown for 300 seconds it stops the job, whole process group and all, and
+    records `stalled`; any new output resets that timer, so a test that is merely slow is never
+    stopped. The interval and the limit are the options `--poll` (default 10) and `--idle`
+    (default 300).
+  - **Wait with `scripts/await-run.sh <name>`, never with a hand-rolled polling loop.** It follows
+    `/tmp/<name>.status` every 10 seconds until the job finishes or is stalled, then prints the final
+    verdict and exits with the job's own exit code (or 3 when the job was stopped for silence). Every
+    check of a run is therefore made by a script, and no result is ever judged by eye.
+  - **An aborted tool call is not a failed job.** If a call is aborted or its output is lost, read
+    `/tmp/<name>.status` and the job's log before reporting anything. A result is the status file's
+    `finished … exit=` line, the log's `exit=` line, `GATE PASSED` or the pytest summary, never the
+    abort. Report an abort as "my wait was cut off"; report a failure only when one of those says so.
+  - **A `stalled` verdict is a problem, not a result.** It means the job produced no output for 300
+    seconds and was stopped. Read the tail of `/tmp/<name>.log`, work out why it went quiet, and
+    report that; never treat it as a pass or as an ordinary test failure.
+  - **A test that hangs is stopped by the suite itself.** `backend/pyproject.toml` sets `timeout = 60`
+    (`pytest-timeout`, method `thread`), so a hung test ends the run with the stack of every thread.
+    Do not raise or remove the limit to make a test pass; find out why it waits.
+- **Run Every Test the Same Way:** tests are always started through the watcher, so that every run
+  leaves its log and its verdict behind; a test started any other way has no evidence to report.
 
 ---
 
 ## 5. Act Mode Execution Protocol
 1. **Task Scope:** Execute only **one phase or sub-task at a time** as requested by the user.
-2. **Terminal Discipline:** Use non-interactive flags for CLI tools (e.g., `--yes`, `-y`, `--no-input`) to avoid hanging processes.
-   - **Long jobs run once, through the watcher.** The gate (`scripts/check.sh`), a full `pytest` run and a mutation run are started once as `setsid nohup scripts/watched-run.sh <name> -- <command> > /dev/null 2>&1`, and they are never started again to "check" them. The watcher runs the job, follows it, and ends it when it is done or silent, so nobody sits and polls a log by hand.
-   - **The watcher polls every 30 seconds and stops only a silent job.** `scripts/watched-run.sh` writes the job's output to `/tmp/<name>.log` and a one-line verdict to `/tmp/<name>.status`, one of `running …`, `finished name=… exit=…`, or `stalled name=… quiet=…s`. When the log has not grown for 5 minutes it stops the job, whole process group and all, and records `stalled`; any new output resets that timer, so a test that is merely slow is never stopped. The interval and the limit are `--poll` and `--idle`; the exit code is the job's, or 3 when the job was stopped for silence.
-   - **Take the verdict with one read of the status file, never a polling loop.** One `cat /tmp/<name>.status`, or one `tail -n 3 /tmp/<name>.log`, per call. Do not use `sleep` in a call that is only waiting for a job, and do not chain many such calls in one turn. If it still says `running`, say what is running and stop, or do other independent work; the user can ask for the result.
-   - **An aborted call is not a failed job.** If a tool call is aborted or its output is lost, read `/tmp/<name>.status` and the job's log before reporting anything. The result is the status file's `finished … exit=` line, the log's `exit=` line, `GATE PASSED` or the pytest summary, never the abort. Report an abort as "my wait was cut off", and report a failure only when one of those says so.
-   - **A `stalled` verdict is a problem, not a result.** It means the job had produced no output for 5 minutes and was stopped. Read the tail of `/tmp/<name>.log`, work out why it went quiet, and report that; never treat it as a pass or as an ordinary test failure.
-   - **A test that hangs is stopped by the suite itself.** `backend/pyproject.toml` sets `timeout = 60` (`pytest-timeout`, method `thread`), so a hung test ends the run with the stack of every thread. Do not raise or remove the limit to make a test pass; find out why it waits.
-3. **Progress Tracking:** Update the checklist in `PLAN.md` by marking completed milestones `[x]` as each step passes its verification gate. (The edit is expected and leaves the file modified; the commit that carries it is the user's to ask for — section 11.)
-4. **Handoff:** Conclude every execution turn by reporting:
+2. **Terminal Discipline:** Use non-interactive flags for CLI tools (e.g., `--yes`, `-y`,
+   `--no-input`) to avoid hanging processes. Long jobs follow the watcher rules of section 4.
+3. **The Two Gates:**
+   - `scripts/check-slice.sh <test paths...>` is the slice gate: lint, format-check and type-check
+     the changed files, then run only the named test files.
+   - `scripts/check.sh` is the phase gate, and it must pass with zero failures before the last slice
+     of a phase is called done. It runs the backend lint and format checks, `mypy --strict`, the test
+     services, `pytest`, the operations tests, the frontend type check and `vitest`, and the Compose
+     configuration check, and it prints `GATE PASSED` at the end.
+4. **Progress Tracking:** Update the checklist in `PLAN.md` by marking completed milestones `[x]` as
+   each step passes its verification gate. (The edit is expected and leaves the file modified; the
+   commit that carries it is the user's to ask for; see section 12.)
+5. **Handoff:** Conclude every execution turn by reporting:
    - Specific files created or modified.
-   - Exact terminal verification commands executed and their output status.
+   - Exact terminal verification commands executed, with their output status quoted from the
+     watcher's status file.
    - The immediate next task ready for execution.
 
 ---
 
 ## 6. Specification-Driven Development (SDD) Protocol
-- **Triggering:** For any new feature, module, or user-facing behavior, invoke the `spec-driven-dev` skill before touching implementation files.
+- **Triggering:** For any new feature, module, or user-facing behavior, invoke the `spec-driven-dev`
+  skill (`.cline/skills/spec-driven-dev/SKILL.md`) before touching implementation files.
 - **Spec Authority (`/specs`):**
-  - All functional changes must trace back to a corresponding Markdown spec under `/specs/` (e.g., `specs/001-user-auth.spec.md`).
-  - If a requested feature lacks a spec file, STOP and draft the spec (or ask to enter Plan Mode) before writing application code.
-  - The spec dictates *behavioral requirements* (`SHALL` statements and `GIVEN/WHEN/THEN` acceptance criteria). Implementation details must adapt to the spec, never the reverse.
+  - `specs/000-vision.md` is the parent specification: purpose, vocabulary, scope and the rules that
+    hold everywhere. Every feature spec is a child of it and may not contradict it.
+  - All functional changes must trace back to a numbered requirement and a named scenario in a spec
+    under `/specs/` (for example `specs/002-accounts.md`, `ACC-R04`, `ACC-S07`).
+  - If a requested feature lacks a spec file, STOP and draft the spec (or ask to enter Plan Mode)
+    before writing application code.
+  - The spec dictates *behavioral requirements* (`SHALL` statements and `GIVEN/WHEN/THEN` acceptance
+    criteria). Implementation details adapt to the spec, never the reverse.
 - **Strict Red-Green Verification Gate:**
-  1. **RED:** Write the executable test(s) derived directly from the spec scenarios. Execute the test command in the terminal and verify that the tests fail as expected.
-  2. **GREEN:** Write the minimal application code required to satisfy the spec and make the test(s) pass.
-  3. **REFACTOR:** Run linter, type-checker, and full test suite to ensure clean code hygiene with zero regressions.
-- **Spec Immutability:** Never alter a file in `/specs/` to make a failing test pass. If business logic requirements genuinely change, stop and explicitly prompt the user for spec amendment.
+  1. **RED:** Write the executable test(s) from the spec scenarios, run them, and record the failure
+     (section 4).
+  2. **GREEN:** Write the minimal application code required to satisfy the spec and make the test(s)
+     pass.
+  3. **REFACTOR:** Run the slice gate; at the end of a phase, run the full gate.
+- **Spec Immutability:** Never alter a file in `/specs/` to make a failing test pass. If requirements
+  genuinely change, stop and prompt the user for a spec amendment, and write the proposed amendment
+  under `docs/` first.
+
+---
+
+# Design Mocks (required deliverable)
+
+## 7. UI Mocks: Every UI Change, Approved Before It Is Built
+- **A mock accompanies every UI change.** No screen is written before the user has seen and approved
+  a mock of it, and no frontend test for a screen is written before its mock is approved.
+- **Where they live:** `docs/mocks/phase-NN-<short-name>/`, one folder per phase. Each folder holds
+  the page sources (`*.html`, with their CSS and any assets) and the rendered images
+  (`*.png`), and a short `README.md` naming the spec IDs each screen shows.
+- **They are real images of the real look.** A mock is an HTML page styled with the project's design
+  tokens that is rendered to PNG by `scripts/render-mocks.sh` with headless Firefox, at 1440x900 and
+  at a narrow viewport for the responsive check. Each screen gets a plain capture and one inside a
+  browser-window frame, so the review sees what a browser shows.
+- **They show the real thing, loaded with example data.** The mock uses the same fonts, colors,
+  spacing and components the app will use, and the states that matter: loading, empty, error, and
+  over-budget.
+- **The design tokens come from `docs/research/discovery.md`**, which is taken from the supplied
+  `docs/mocks/mock.jpg` and `logo.jpg`.
+- **Review is a stop point.** The mocks are listed with the spec IDs they satisfy, and the user
+  approves or sends them back. Approved mocks are the UI's reference; where a mock and a spec
+  differ, the spec wins and the mock is corrected.
+
+---
 
 # Execution & Token Discipline (Act Mode)
 
-## 7. Zero Conversational Filler
+## 8. Zero Conversational Filler
 - Do NOT write introductory summaries, polite acknowledgments, or post-change explanations.
 - Output ONLY a single-sentence intent statement before calling a tool.
 - Never repeat code in chat before or after applying it with a tool.
 
 ---
 
-## 8. Strict Diff Safety (`replace_in_file`)
+## 9. Strict Diff Safety (`replace_in_file`)
 - ALWAYS read the target file (`read_file`) in the current session before attempting `replace_in_file` if you have not seen its exact current state.
 - Keep `SEARCH` blocks small and surgical: include 3 to 5 lines of unchanged surrounding context above and below the target lines to anchor the match uniquely.
 - Never put multiple unrelated large functions inside a single `SEARCH` block; use multiple smaller `SEARCH/REPLACE` blocks in one tool call instead.
@@ -91,7 +200,7 @@
 
 ---
 
-## 9. Loop Breaker Protocol
+## 10. Loop Breaker Protocol
 - If `replace_in_file` fails once due to a search mismatch, immediately run `read_file` on the target file to refresh exact line contents before retrying.
 - If `replace_in_file` fails twice on the same file:
   - For files under 250 lines: switch immediately to `write_to_file` with the complete file contents.
@@ -99,18 +208,30 @@
 
 ---
 
-## 10. Context & Terminal Hygiene
+## 11. Context & Terminal Hygiene
 - Do NOT read entire directories, lockfiles (`package-lock.json`, `poetry.lock`, `uv.lock`), build artifacts (`dist/`, `build/`, `.next/`), or third-party libraries.
 - Use `search_files` with specific regex patterns to locate symbols before reading large files.
 - When running terminal commands (`execute_command`), pipe or limit verbose test/build output (e.g., run a single test file or append `--tb=short` / `--silent`) so stdout does not flood the context window.
 
 ---
 
-## 11. Git and Remote Discipline (User-Gated)
+## 12. Git and Remote Discipline (User-Gated)
 - **No write without an explicit request in the same turn.** Never run `git add`, `git commit`, `git push`, `git tag`, `git branch`, `git stash`, `git checkout`, `git reset` or any other state-changing git command unless the user asks for exactly that in their current message.
 - **Permission is per-turn and never standing.** Approval of one commit, or of one phase, does not license the next one. "Continue", "recheck", "start the next slice", "the tests are green" and anything similar are **not** permission to commit or push.
 - **Read-only git is always allowed.** `git status`, `git log`, `git show`, `git diff`, `git rev-list` and the like may be used at any time to report the state of the repository accurately.
 - **A green gate is not a licence.** A finished slice, a `GATE PASSED` or a full suite reporting zero failures ends the work, not a commit. Report the change set, the exact commands run and their results, then STOP and wait for the user.
 - **A handoff names the commands it would run**, for example `git add -A && git commit -F - <<'MSG' ...` and `git push origin main`, so the user can approve them in one word.
 - **Leave the working tree as it is.** If files are uncommitted, say which ones and leave them uncommitted. Never tidy, stash, amend or revert on your own initiative.
-- **This rule is written after a violation.** In Phase 11 slice 7 the agent committed and pushed (`3037671`, then `159aec5`) on the strength of an earlier "commit and push" that had been asked for other slices. The mistake was not about git mechanics but about consent: the user's history is the user's to write.
+- **Why this rule is this strict.** It is written after a violation elsewhere: work was committed and
+  pushed on the strength of an earlier request that had been made for other work. The mistake was not
+  about git mechanics but about consent, and the user's history is the user's to write.
+
+---
+
+## 13. Honesty and Accuracy in Reporting
+- Results are reported exactly as the evidence shows them. Quote the watcher's status line, the exact
+  command and the pass and fail counts.
+- Never claim a command ran when it did not, never claim a test passed without a green run to point
+  at, and never describe work as done while it is still running.
+- If a step was skipped, done differently, or could not be completed, say so plainly in the handoff.
+- A limitation in a solution is stated with the solution, not discovered later by the user.
