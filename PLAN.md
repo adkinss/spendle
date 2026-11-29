@@ -287,7 +287,7 @@ shell. **Stop for approval before any frontend code.**
 - [x] **0.3 Shared foundations.** Money (parse to minor units with half-away-from-zero, render with
   symbol, separators, two decimals and sign), the clock seam, the household time zone, ids, errors,
   pagination and the viewer identity. Gate: the slice gate.
-- [ ] **0.4 The backend app shell.** Application factory, settings validation that refuses to start
+- [x] **0.4 The backend app shell.** Application factory, settings validation that refuses to start
   and names the bad setting (`OPS-R02`), health routes that leak nothing (`OPS-R09`, `OPS-R10`),
   structured logging with redaction (`OPS-R37`), and the security headers (`OPS-R39`). Gate: the slice
   gate.
@@ -641,5 +641,81 @@ linted.
 cannot pass for it, and `check.sh` has no way to skip that step (`--only` needs at least one code, and
 no code's scenarios are covered yet). The flag that skips it, with its test, belongs with 0.6, which
 runs the full gate; it is recorded here so it is not discovered then.
+
+### Phase 0, slice 0.4 — the backend app shell
+
+**What was built.** `spendle/operations/`: `domain/settings.py` (one rule per setting, pure),
+`adapters/environment.py` (`Settings` and `read_settings`), `adapters/database.py`
+(`DatabaseProbe`), `adapters/logging.py` (`Redactor`, `JsonFormatter`, `configure_logging`),
+`application/ports.py` (`ReadinessProbe`), `application/health.py`, `api/health.py` (`/healthz`,
+`/readyz`), `api/headers.py` (`SecurityHeaders`), `api/app.py` (`build_api_app`, `create_app`) and
+`entrypoints/api.py` (`build`, `main`). `shared/domain/errors.py` gains `InvalidSetting`, which
+carries the setting's name. New tests: `test_settings.py`, `test_logging.py`, `test_health.py`,
+`test_headers.py`, `test_entrypoint.py`, and `tests/support/environment.py` (`.env.example` as data).
+
+**The failing run, before the code worked.** `slice-0-4-red`: `finished name=slice-0-4-red exit=1`.
+The first RED failed on nine lint problems in the new tests, so the tests were tidied until the run
+failed for the real reason: `Module "spendle.shared.domain.errors" has no attribute "InvalidSetting"`
+and `spendle.operations.**` unresolvable, because none of it existed yet.
+
+**The gate, run and passed.** `scripts/check-slice.sh …` over the five test files, run
+`slice-0-4-final`:
+
+```
+/tmp/slice-0-4-final.status:  finished name=slice-0-4-final exit=0 seconds=10 ...
+log tail:                     ruff check (src tests) ... All checks passed!
+                              ruff format --check (src tests) ... 43 files already formatted
+                              mypy --strict (src and tests) ... Success: no issues found in 43 files
+                              pytest ... 58 passed in 0.39s
+```
+
+`docker compose --profile app config` was read too: the web service publishes `${APP_PORT:-8080}`,
+and the file still validates (`config -q` exits 0).
+
+**Code faults the tests caught.** `read_settings` first fed the environment names into the model
+without lower-casing them, so pydantic reported every setting missing at once (20 errors). The
+settings test found it before it went anywhere.
+
+**Test faults corrected, and why.** Four, each said out loud: `tests/support/environment.py` used
+`parents[2]` where the repository root is `parents[3]` (every test that read `.env.example` failed on
+a missing file); the logging helper took `**kwargs`, which mypy cannot type against the keyword-only
+`detail`, so it takes a mapping; the reader of a log line assumed a `fields` key, which a line with
+nothing to add does not carry; and the failed-readiness test read `fields` on every line, where httpx
+logs a line of its own. None of these weakened a claim.
+
+**The example file was corrected, not the test.** `.env.example` held an encryption key that is not
+Base64 at all, and its comment blocks described several settings at once. The dummies are now valid
+shapes, so a clean checkout boots (`OPS-S01`), each setting has its own line above it (`OPS-R03`), and
+`.env.example` is a test fixture: the settings test feeds it to the real reader.
+
+**Decided here, and why.**
+- **The security headers are the outer ASGI layer, not `add_middleware`.** Starlette's
+  `ServerErrorMiddleware` sits outside the middleware stack, so a route that raised would answer a 500
+  without them. `create_app` is `build_api_app` wrapped in `SecurityHeaders`, and a test proves a 500
+  and a 404 carry all four.
+- **One policy decides what may be logged.** A credential field is always replaced, a connection
+  string's password is scrubbed in any text, the instance's own secrets are scrubbed wherever they
+  appear — a stack trace included — and household figures (an account name, an institution, a
+  description, an amount) are left out at the normal level, with `detail` as the switch `OPS-R38`
+  turns on in Phase 9.
+- **Readiness opens its own connection, with `NullPool`.** A health poll therefore never holds a
+  pooled connection, and a failure is logged and answered rather than raised.
+- **Interactive documentation is off.** No requirement asks for it, it would be an unauthenticated
+  surface, and its pages need inline script, which `OPS-R39` forbids.
+- **The same four headers are set in `docker/nginx.conf`**, because the browser also loads the shell
+  from there. A test reads the file and holds it in step with `SECURITY_HEADERS`.
+- **`APP_PORT` now means something.** It was declared in `.env.example` but used nowhere; Compose
+  publishes `${APP_PORT:-8080}` from it. The API's own port inside the instance is 8000, which is the
+  port the container healthcheck and nginx already name.
+
+**Known, and stated with the code.** `OPS-R09` asks readiness to confirm the schema revision as well
+as the database. There are no migrations until slice 1.2, so readiness checks the database only, and
+the check is a list of named probes so the schema probe is an added element rather than a rewrite.
+`OPS-R04`, `OPS-R05` and `OPS-R08` each have a documentation half — the reverse-proxy setup, the
+statement that an internet-reachable deployment needs HTTPS, and that a downgrade is not supported —
+which belongs with `docs/operations.md` in the operations phase, not here.
+
+**Unassigned in the plan, noted.** Section 3 says a test walks the import graph with `ast` to enforce
+the layering rule; no slice owns it yet. It belongs with the first real area, Phase 1.
 
 

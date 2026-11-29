@@ -52,6 +52,21 @@ class InvalidDate(ValidationFailed):
     code = "invalid_date"
 
 
+class InvalidSetting(ValidationFailed):
+    """A setting is missing or unusable, and the refusal names it (`OPS-R02`).
+
+    The message reads `SETTING: what is wrong with it`, because a start that refuses has to say
+    which setting to go and fix.
+    """
+
+    code = "invalid_setting"
+
+    def __init__(self, setting: str, problem: str) -> None:
+        super().__init__(f"{setting}: {problem}")
+        self.setting = setting
+        self.problem = problem
+
+
 class NotFound(SpendleError):
     """The thing asked for is not there, or the viewer may not know that it is (`ACC-R12`)."""
 
