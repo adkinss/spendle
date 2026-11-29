@@ -93,6 +93,17 @@ class Conflict(SpendleError):
     code = "conflict"
 
 
+class Unauthenticated(SpendleError):
+    """No valid identity is behind this request (`IDN-R34`, `IDN-R40`).
+
+    It is here rather than in one area's errors because it is about the request rather than about a
+    household: a sign-in that cannot be granted and a session that has ended are both answered this
+    way, and a client treats both by sending the member back to sign in.
+    """
+
+    code = "unauthenticated"
+
+
 class Forbidden(SpendleError):
     """The viewer's role may not do this, and the refusal names the role (`IDN-R50`)."""
 

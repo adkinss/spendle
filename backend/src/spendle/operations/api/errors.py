@@ -5,12 +5,11 @@ and a message a member can read. This module is the only place that turns one in
 a rule
 never becomes an accidental 500 and no route has to remember which refusal means what.
 
-The status is chosen from the kind of refusal: a value that cannot mean anything is 422,
-something the
-household cannot be asked for is 404, a role that may not act is 403, and a state that refuses
-the act
-is 409. Anything the layer does not recognise is answered as a 500 rather than guessed at, which is
-also what would happen without this handler at all.
+The status is chosen from the kind of refusal: a value that cannot mean anything is 422, a request
+with no valid identity behind it is 401, something the household cannot be asked for is 404, a role
+that may not act is 403, and a state that refuses the act is 409. Anything the layer does not
+recognise is answered as a 500 rather than guessed at, which is also what would happen without this
+handler at all.
 """
 
 from __future__ import annotations
@@ -23,12 +22,14 @@ from spendle.shared.domain.errors import (
     Forbidden,
     NotFound,
     SpendleError,
+    Unauthenticated,
     UnsafeRequest,
     ValidationFailed,
 )
 
 STATUS_BY_KIND: dict[type[SpendleError], int] = {
     ValidationFailed: 422,
+    Unauthenticated: 401,
     NotFound: 404,
     Forbidden: 403,
     UnsafeRequest: 403,

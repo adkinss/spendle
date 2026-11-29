@@ -20,8 +20,12 @@ from spendle.identity.adapters.database import SqlDatabase, create_database
 from spendle.identity.adapters.passwords import Argon2idHasher
 from spendle.identity.api.gate import SetupGate
 from spendle.identity.api.setup import setup_router
+from spendle.identity.api.sign_in import sign_in_router
+from spendle.identity.api.sign_out import sign_out_router
 from spendle.identity.application.instance import InstanceState
 from spendle.identity.application.setup import SetUpHousehold
+from spendle.identity.application.sign_in import SignIn
+from spendle.identity.application.sign_out import SignOut
 from spendle.operations.adapters.database import DatabaseProbe
 from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.operations.adapters.logging import configure_logging
@@ -51,18 +55,23 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
     configure_logging(level=settings.log_level, secrets=settings.secrets())
     probe = DatabaseProbe(settings.database_url)
     database = create_database(settings.database_url)
+    clock = clock or SystemClock()
+    secret = settings.session_secret.encode("utf-8")
+    hasher = Argon2idHasher()
     state = InstanceState(database)
-    set_up = SetUpHousehold(
-        database=database,
-        hasher=Argon2idHasher(),
-        clock=clock or SystemClock(),
-        secret=settings.session_secret.encode("utf-8"),
-    )
     return create_app(
         settings,
         probes=[probe],
         routers=[
-            setup_router(state=state, set_up=set_up, default_time_zone=settings.default_time_zone)
+            setup_router(
+                state=state,
+                set_up=SetUpHousehold(database=database, hasher=hasher, clock=clock, secret=secret),
+                default_time_zone=settings.default_time_zone,
+            ),
+            sign_in_router(
+                sign_in=SignIn(database=database, hasher=hasher, clock=clock, secret=secret)
+            ),
+            sign_out_router(sign_out=SignOut(database=database, clock=clock, secret=secret)),
         ],
         middleware=[Middleware(SetupGate, state=state)],
         lifespan=_dispose_when_stopped(probe, database),

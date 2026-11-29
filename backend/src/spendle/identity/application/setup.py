@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from spendle.identity.application.ports import Database, PasswordHasher
+from spendle.identity.application.signed_in import SignedIn
 from spendle.identity.domain.credentials import check_display_name, check_login_name, check_password
 from spendle.identity.domain.households import (
     Household,
@@ -44,21 +45,6 @@ class SetupRequest:
     login_name: str
     display_name: str
     password: str
-
-
-@dataclass(frozen=True)
-class SignedIn:
-    """What setup answers with: the household, the Founder, and the session it created.
-
-    `session_token` and `csrf_token` are the two secrets the response hands the browser. They exist
-    here and in no stored row: the session holds a hash of each (`IDN-R38`, `IDN-R41`).
-    """
-
-    household: Household
-    member: Member
-    session: Session
-    session_token: str
-    csrf_token: str
 
 
 class SetUpHousehold:

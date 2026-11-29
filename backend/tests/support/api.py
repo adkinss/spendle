@@ -26,6 +26,10 @@ from tests.support.environment import environment_with
 BASE_URL = "http://spendle.test"
 HTTPS_BASE_URL = "https://spendle.test"
 CSRF_HEADER = "X-CSRF-Token"
+# The address a client reports unless a test says otherwise (`IDN-R35`, `IDN-R37`), and the port
+# that goes with it, which is part of `scope["client"]` and which nothing in the application reads.
+CLIENT_ADDRESS = "203.0.113.7"
+CLIENT_PORT = 41100
 # The setup page's own cookie, and the session it turns into (`IDN-R39`, `IDN-R41`).
 SETUP_COOKIE = "spendle_setup"
 SESSION_COOKIE = "spendle_session"
@@ -48,9 +52,17 @@ def app_on(database: TestDatabase, *, clock: Clock | None = None) -> ASGIApp:
 
 
 @asynccontextmanager
-async def client(app: ASGIApp, *, base_url: str = BASE_URL) -> AsyncIterator[httpx.AsyncClient]:
-    """A client over the application's own ASGI stack, keeping cookies as a browser does."""
-    transport = httpx.ASGITransport(app=app)
+async def client(
+    app: ASGIApp, *, base_url: str = BASE_URL, client_address: str = CLIENT_ADDRESS
+) -> AsyncIterator[httpx.AsyncClient]:
+    """A client over the application's own ASGI stack, keeping cookies as a browser does.
+
+    The address is settable because `IDN-R35` locks one client address on its own, and because
+    `IDN-R37` records it: a test that needs two addresses is two clients, which is exactly what the
+    request's own `scope["client"]` is. A real deployment fills it from the socket, or from
+    `X-Forwarded-For` when the reverse proxy of `docker/nginx.conf` sits in front.
+    """
+    transport = httpx.ASGITransport(app=app, client=(client_address, CLIENT_PORT))
     async with httpx.AsyncClient(transport=transport, base_url=base_url) as made:
         yield made
 
@@ -73,3 +85,21 @@ async def set_up(client: httpx.AsyncClient, **fields: str) -> httpx.Response:
     """The whole first-run flow: ask for the token, then submit with it."""
     opened = await open_setup(client)
     return await submit_setup(client, token=opened.json()["csrf_token"], **fields)
+
+
+async def sign_in(
+    client: httpx.AsyncClient, *, login_name: str = "sam", password: str = PASSWORD
+) -> httpx.Response:
+    """`POST /api/sign-in` with the member of `SETUP_FIELDS` unless a test names another."""
+    return await client.post("/api/sign-in", json={"login_name": login_name, "password": password})
+
+
+async def sign_out(client: httpx.AsyncClient, *, token: str | None) -> httpx.Response:
+    """`POST /api/sign-out`, carrying the session's own token in the header of `IDN-R41`."""
+    headers = {} if token is None else {CSRF_HEADER: token}
+    return await client.post("/api/sign-out", headers=headers)
+
+
+def csrf_token_of(response: httpx.Response) -> str:
+    """The per-session token a sign-in or a setup answers with, which a write must carry."""
+    return str(response.json()["csrf_token"])

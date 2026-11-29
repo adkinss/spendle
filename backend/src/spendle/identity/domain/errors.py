@@ -8,13 +8,25 @@ expired, revoked or already used (`IDN-R24`), and `SessionExpired` says only tha
 
 from __future__ import annotations
 
-from spendle.shared.domain.errors import Conflict, SpendleError, UnsafeRequest, ValidationFailed
+from spendle.shared.domain.errors import (
+    Conflict,
+    SpendleError,
+    Unauthenticated,
+    UnsafeRequest,
+    ValidationFailed,
+)
 
 LINK_REFUSED_MESSAGE = "This link cannot be used."
 SESSION_ENDED_MESSAGE = "This session has ended. Sign in again."
 SETUP_REQUIRED_MESSAGE = "This instance has not been set up yet."
 ALREADY_SET_UP_MESSAGE = "This instance has already been set up."
 CROSS_SITE_REFUSED_MESSAGE = "This request did not come from the Spendle page."
+# `IDN-R34`: the one sentence an unknown login name, a wrong password, a deactivated member and a
+# locked attempt all get. It is word for word what the approved `sign-in.html` shows.
+SIGN_IN_REFUSED_MESSAGE = (
+    "Those details did not work. The login name or the password did not match, or that member is"
+    " not active. Nothing was changed."
+)
 
 
 class InvalidLoginName(ValidationFailed):
@@ -111,10 +123,30 @@ class LinkRefused(SpendleError):
         super().__init__(LINK_REFUSED_MESSAGE)
 
 
-class SessionExpired(SpendleError):
-    """A session that has ended, by idleness or by age (`IDN-R40`)."""
+class SessionExpired(Unauthenticated):
+    """A session that has ended, by idleness or by age (`IDN-R40`).
+
+    It is a kind of `Unauthenticated` rather than the root error, because that is what it is: the
+    request carries no identity any more, and the client's answer is the same as for a sign-in that
+    was not granted — ask the member to sign in again.
+    """
 
     code = "session_expired"
 
     def __init__(self) -> None:
         super().__init__(SESSION_ENDED_MESSAGE)
+
+
+class SignInRefused(Unauthenticated):
+    """Sign-in not granted (`IDN-R34`, `IDN-R35`).
+
+    One refusal covers four causes — an unknown login name, a wrong password, a deactivated member
+    and a locked attempt — and it deliberately does not say which one it was. That is the whole
+    point of `IDN-R34`, and `IDN-R35` sends a locked attempt down the same path so that a lock
+    cannot be used to learn whether a login name exists.
+    """
+
+    code = "sign_in_refused"
+
+    def __init__(self) -> None:
+        super().__init__(SIGN_IN_REFUSED_MESSAGE)

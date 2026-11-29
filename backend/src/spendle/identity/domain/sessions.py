@@ -1,16 +1,23 @@
-"""Sessions and the two lifetimes that end them: `IDN-R38` and `IDN-R40`.
+"""Sessions, their lifetimes, and the token a use must carry: `IDN-R38` to `IDN-R41`.
 
 A session lives 14 days without use and 30 days in total, whichever comes first, so it ends at
 whichever of those instants arrives first. Every use goes through `touch`, which moves the last-seen
 time and leaves the total lifetime exactly where it was.
+
+A request that changes data must also carry the session's own token (`IDN-R41`), which
+`require_the_session_token` checks. Only a hash of that token was stored when the session was made,
+so the check hashes what arrived and compares the two: the token itself is nowhere in the database,
+and a request that cannot repeat what the sign-in handed out is refused.
 """
 
 from __future__ import annotations
 
+import hmac
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
-from spendle.identity.domain.errors import SessionExpired
+from spendle.identity.domain.errors import CrossSiteRefused, SessionExpired
+from spendle.identity.domain.tokens import token_hash
 
 IDLE_LIMIT = timedelta(days=14)
 ABSOLUTE_LIMIT = timedelta(days=30)
@@ -67,3 +74,16 @@ def touch(session: Session, now: datetime) -> Session:
     """What a use does: record it, without extending the session's total lifetime (`IDN-R40`)."""
     require_live(session, now)
     return replace(session, last_seen_at=now)
+
+
+def require_the_session_token(session: Session, *, csrf_token: str | None, key: bytes) -> None:
+    """`IDN-R41`: refuse a request that changes data without this session's own token.
+
+    What the sign-in handed the browser is a token; what the row kept is a hash of it (`IDN-R38`).
+    So the check hashes what the header carried, with the same secret, and compares the two without
+    regard to how long either takes. A request from a page on another origin cannot put the value in
+    the header at all, which is the property the requirement is after.
+    """
+    arrival = token_hash(csrf_token or "", key=key)
+    if not hmac.compare_digest(arrival, session.csrf_hash):
+        raise CrossSiteRefused()

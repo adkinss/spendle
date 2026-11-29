@@ -10,10 +10,20 @@ from __future__ import annotations
 import anyio
 import pytest
 import sqlalchemy as sa
+from alembic.script import ScriptDirectory
 
-from tests.support.database import TestDatabase, downgrade_to, upgrade
+from tests.support.database import TestDatabase, alembic_config, downgrade_to, upgrade
 
-IDENTITY_TABLES = ("households", "members", "sessions", "invites", "resets", "audit_events")
+IDENTITY_TABLES = (
+    "households",
+    "members",
+    "sessions",
+    "invites",
+    "resets",
+    "audit_events",
+    # Slice 1.4's revision: the failed attempts `IDN-R35` counts.
+    "sign_in_attempts",
+)
 TRIGGER_NAME = "members_keep_an_active_owner"
 
 
@@ -51,11 +61,22 @@ async def trigger_of(database: TestDatabase, name: str) -> tuple[bool, bool] | N
 async def test_OPS_R06_the_migration_step_brings_the_identity_schema(
     database: TestDatabase,
 ) -> None:
-    """`OPS-R06`: one migration step, and the six tables slice 1.2 names are what it leaves."""
+    """`OPS-R06`: one step, and every table the identity schema holds is what it leaves."""
     held = await tables_in(database)
     missing = sorted(set(IDENTITY_TABLES) - held)
     assert not missing, f"the migration did not create: {missing}"
     assert await revision_of(database) != [], "the migration step recorded no revision"
+
+
+@pytest.mark.anyio
+async def test_OPS_R07_the_recorded_revision_is_the_newest_one(database: TestDatabase) -> None:
+    """`OPS-R07`: the database says which revision it is at, and that is the head of the chain.
+
+    Slice 1.4 adds the second revision, so "the migrations came up to date" stops being one name in
+    a test and becomes the question Alembic answers: one head, and the database standing on it.
+    """
+    script = ScriptDirectory.from_config(alembic_config(database.url))
+    assert await revision_of(database) == [script.get_current_head()]
 
 
 @pytest.mark.anyio

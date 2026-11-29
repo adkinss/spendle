@@ -12,8 +12,6 @@ screens after setup will send with every request that changes data (`IDN-R41`).
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict
@@ -26,8 +24,10 @@ from spendle.identity.api.cookies import (
     set_setup_cookie,
 )
 from spendle.identity.api.csrf import require_matching_token
+from spendle.identity.api.facts import HouseholdFacts, MemberFacts, household_facts, member_facts
 from spendle.identity.application.instance import InstanceState
-from spendle.identity.application.setup import SetUpHousehold, SetupRequest, SignedIn
+from spendle.identity.application.setup import SetUpHousehold, SetupRequest
+from spendle.identity.application.signed_in import SignedIn
 from spendle.identity.domain.errors import AlreadySetUp
 from spendle.identity.domain.households import CURRENCY
 from spendle.identity.domain.tokens import new_token
@@ -55,27 +55,6 @@ class SetupSubmission(BaseModel):
     login_name: str
     display_name: str
     password: str
-
-
-class HouseholdFacts(BaseModel):
-    """The household as the client is told about it."""
-
-    id: str
-    name: str
-    currency: str
-    time_zone: str
-    created_at: str
-
-
-class MemberFacts(BaseModel):
-    """The Founder as the client is told about it. The password hash is not among these."""
-
-    id: str
-    login_name: str
-    display_name: str
-    role: str
-    status: str
-    created_at: str
 
 
 class SignedInFacts(BaseModel):
@@ -139,25 +118,7 @@ def setup_router(
 def _facts(signed_in: SignedIn) -> SignedInFacts:
     """What the client is told about a household just set up, with instants in UTC (`SPD-R05`)."""
     return SignedInFacts(
-        household=HouseholdFacts(
-            id=signed_in.household.id,
-            name=signed_in.household.name,
-            currency=signed_in.household.currency,
-            time_zone=signed_in.household.time_zone,
-            created_at=_instant(signed_in.household.created_at),
-        ),
-        member=MemberFacts(
-            id=signed_in.member.id,
-            login_name=signed_in.member.login_name,
-            display_name=signed_in.member.display_name,
-            role=signed_in.member.role.value,
-            status=signed_in.member.status.value,
-            created_at=_instant(signed_in.member.created_at),
-        ),
+        household=household_facts(signed_in.household),
+        member=member_facts(signed_in.member),
         csrf_token=signed_in.csrf_token,
     )
-
-
-def _instant(value: datetime) -> str:
-    """An instant as the client reads it: UTC, with the offset that says so (`SPD-R05`)."""
-    return value.isoformat()

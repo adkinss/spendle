@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlalchemy as sa
+from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.identity.adapters import tables
@@ -29,3 +30,35 @@ class SqlSessions:
                 expires_at=session.expires_at,
             )
         )
+
+    async def find_by_token_hash(self, token_hash: str) -> Session | None:
+        """The session a browser's token belongs to, or nothing (`IDN-R38`, `IDN-R40`).
+
+        The lookup is on the hash, because a hash is all there is: the token itself was handed to
+        the browser and written down nowhere.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.sessions).where(tables.sessions.c.token_hash == token_hash)
+        )
+        row = found.mappings().first()
+        return None if row is None else _session(row)
+
+    async def remove(self, session_id: str) -> None:
+        """`IDN-R36`: the row goes, so that token opens nothing afterwards."""
+        await self._connection.execute(
+            sa.delete(tables.sessions).where(tables.sessions.c.id == session_id)
+        )
+
+
+def _session(row: RowMapping) -> Session:
+    """A session as the domain holds one, from the row the database keeps."""
+    return Session(
+        id=str(row["id"]),
+        household_id=str(row["household_id"]),
+        member_id=str(row["member_id"]),
+        token_hash=str(row["token_hash"]),
+        csrf_hash=str(row["csrf_hash"]),
+        created_at=row["created_at"],
+        last_seen_at=row["last_seen_at"],
+        expires_at=row["expires_at"],
+    )

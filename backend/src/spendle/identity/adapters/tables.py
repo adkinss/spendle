@@ -251,6 +251,25 @@ resets = sa.Table(
     ),
 )
 
+# The failures `IDN-R35` counts, added by slice 1.4's revision. There is deliberately no member and
+# no household here: what is kept is the login name that was *typed*, which need not belong to
+# anybody, and the address the attempt came from. `S32`'s lockout is five attempts on names nobody
+# holds, so a foreign key would make the rule untestable.
+sign_in_attempts = sa.Table(
+    "sign_in_attempts",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column("login_key", sa.Text, nullable=False),
+    sa.Column("client_address", sa.Text, nullable=False),
+    sa.Column("at", sa.DateTime(timezone=True), nullable=False),
+    sa.CheckConstraint("btrim(login_key) <> ''", name="login_key_is_not_blank"),
+    sa.CheckConstraint("btrim(client_address) <> ''", name="client_address_is_not_blank"),
+    # The two questions the lockout asks — five failures for this name, five from this address —
+    # each answered by one index rather than by reading a table that only ever grows.
+    sa.Index("ix_sign_in_attempts_login_key_at", "login_key", "at"),
+    sa.Index("ix_sign_in_attempts_client_address_at", "client_address", "at"),
+)
+
 audit_events = sa.Table(
     "audit_events",
     metadata,

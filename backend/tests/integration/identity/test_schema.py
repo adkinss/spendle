@@ -39,7 +39,7 @@ PASSWORD_HASH = (
     "$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0c2FsdA$"
     "3mFpSHmZz0n1vB0SgH3zN7lYQ0dKQ2v6pLmHq4nD8yE"
 )
-# The six tables by name, so a helper can count or clear one without building SQL from a string.
+# The tables by name, so a helper can count or clear one without building SQL from a string.
 TABLES: dict[str, sa.Table] = {
     "households": tables.households,
     "members": tables.members,
@@ -47,6 +47,8 @@ TABLES: dict[str, sa.Table] = {
     "invites": tables.invites,
     "resets": tables.resets,
     "audit_events": tables.audit_events,
+    # Added by slice 1.4's revision: the failed attempts `IDN-R35` counts.
+    "sign_in_attempts": tables.sign_in_attempts,
 }
 # One hash, used wherever a test needs the *same* token twice: two links, one secret.
 TOKEN_HASH = "the-one-and-only-token-hash"
@@ -200,6 +202,18 @@ async def household_with_an_owner(database: TestDatabase) -> tuple[str, str]:
         household_id = await add_household(connection)
         founder_id = await add_member(connection, household_id)
     return household_id, founder_id
+
+
+async def add_attempt(connection: AsyncConnection, **overrides: Any) -> None:
+    """One failed sign-in (`IDN-R35`), as the lockout counters are written."""
+    values: dict[str, Any] = {
+        "id": new_id(),
+        "login_key": "sam",
+        "client_address": "203.0.113.7",
+        "at": NOW,
+    }
+    values.update(overrides)
+    await connection.execute(sa.insert(tables.sign_in_attempts).values(**values))
 
 
 async def columns_of(database: TestDatabase, table: str) -> set[str]:
@@ -931,6 +945,32 @@ async def test_IDN_R40_no_session_can_outlive_its_limits(database: TestDatabase)
             expires_at=NOW,
         )
     assert await count_of(database, "sessions") == 3
+
+
+@pytest.mark.anyio
+async def test_IDN_R35_a_failed_attempt_is_stored_with_its_name_its_address_and_its_time(
+    database: TestDatabase,
+) -> None:
+    """`IDN-R35`: the three facts a failure is counted by, and none of them may be blank.
+
+    There is no member behind an attempt on purpose: what is kept is the login name that was
+    *typed*, which is a name nobody holds in the case `S32` turns on, so the table names no member
+    and holds no foreign key.
+    """
+    assert await columns_of(database, "sign_in_attempts") == {
+        "id",
+        "login_key",
+        "client_address",
+        "at",
+    }
+    for blank in ({"login_key": ""}, {"client_address": ""}, {"at": None}):
+        with pytest.raises(IntegrityError):
+            async with committed(database) as connection:
+                await add_attempt(connection, **blank)
+    async with committed(database) as connection:
+        await add_attempt(connection)
+        await add_attempt(connection, login_key="nobody", client_address="198.51.100.9")
+    assert await count_of(database, "sign_in_attempts") == 2
 
 
 @pytest.mark.anyio

@@ -26,6 +26,20 @@ class SqlHouseholds:
         result = await self._connection.execute(EXISTS_QUERY)
         return result.first() is not None
 
+    async def the_one(self) -> Household | None:
+        """The household, for the use cases that need the one there is (`IDN-R02`, `IDN-R34`)."""
+        found = await self._connection.execute(sa.select(tables.households))
+        row = found.mappings().first()
+        if row is None:
+            return None
+        return Household(
+            id=str(row["id"]),
+            name=str(row["name"]),
+            currency=str(row["currency"]),
+            time_zone=str(row["time_zone"]),
+            created_at=row["created_at"],
+        )
+
     async def add(self, household: Household) -> None:
         """Write the household, and refuse a second one.
 

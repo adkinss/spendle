@@ -346,7 +346,10 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
 - [x] **1.3 Setup.** `IDN-S01`, `S02`, `S03`, `S04`, `S05` to `S07`, with `S03` here rather than in
   1.2, because the route it names exists from this slice on. The progress note below records the
   three decisions this slice makes that the spec does not settle, and asks for them to be confirmed.
-- [ ] **1.4 Sign-in, sign-out and lockout.** `IDN-S30` to `S35`, `S37`.
+- [x] **1.4 Sign-in, sign-out and lockout.** `IDN-S30` to `S35`, `S37`. It adds the seventh table —
+  `sign_in_attempts`, in its own revision — because `IDN-R35` counts failures and a count needs
+  somewhere to be kept. The progress note below records the four decisions this slice makes that the
+  spec does not settle, and asks for them to be confirmed.
 - [ ] **1.5 Sessions, roles and the viewer identity.** `IDN-S09` to `S11`, `S13`, `S36`, `S38` to
   `S41`, and `S08` from 1.2: the member list a signed-in Owner reads.
 - [ ] **1.6 Invites.** `IDN-S15` to `S22`, and `S14` from 1.2: the 26th member is refused.
@@ -1434,5 +1437,116 @@ scenarios-1-3                   exit=1 with 38 scenarios still untested — `IDN
 - **No HTML.** This slice is the API. The setup page itself is `setup.html` of the approved mocks, and
   it is built in 1.9 with the rest of the screens.
 
-**Next:** slice 1.4, sign-in, sign-out and lockout — `IDN-S30` to `S35` and `S37` — over the session
-this slice already creates.
+**`IDN-R34` is one refusal, and it costs the same whoever it was about.** A login name that belongs to
+nobody, a password that is wrong, a member who is deactivated and a locked attempt are one sentence
+with one status. The first and third have no password to verify — so `PasswordHasher.verify_nobody`
+verifies against a hash the hasher made, of a secret nobody typed, and the answer can only be no; the
+`test_IDN_R34_the_three_refusals_take_about_the_same_time` test fixes the tolerance the requirement
+leaves to the tests, and fails when a refusal short-circuits.
+
+**Four decisions this slice makes that the spec does not settle, for the user to confirm or correct.**
+**The user confirmed all four on 2026-11-29**, so they stand as the spec's reading until something
+contradicts them.
+1. **The lockout counters are a table of their own**, `sign_in_attempts`, added by revision `0002` —
+   which is what slice 1.2's note said would happen: the plan's list for 1.2 named no counters, so
+   1.4 adds its own revision. A failure keeps the login name *as typed* (which need not belong to
+   anybody), the client address, and the instant; it names no member and holds no foreign key, because
+   `S32`'s lockout is five failures on names nobody holds. Nothing is ever deleted: the window is what
+   takes a row out of play.
+2. **Sign-in carries no token of its own.** `IDN-R41` is written for a request that has a session's
+   token to carry, and sign-in is the request that makes the session. There is also nothing for a page
+   on another origin to win here: the instance holds one household, and a member can only be signed in
+   as themselves. `IDN-R41` is enforced from the first route that has a session — sign-out, in this
+   slice — and 1.5 extends it to every write. If the reading is wrong, the answer is a `GET` for the
+   page's token and one more pre-session cookie, which is what setup has.
+3. **An ended session is refused when it is used, and signing-out is how this slice uses one.** `S37`
+   needs a route that uses a session and `S34` needs signing out twice to succeed, so the two are kept
+   apart by what signing out does: the first call deletes the row, the second finds nothing and
+   succeeds, while a session that ran out of time is still stored and is refused with `session_expired`
+   (401). 1.5's viewer route becomes the second way to use one.
+4. **A malformed login name is still a field refusal.** `IDN-R34`'s one message is for a name that is
+   *unknown*; a name that is not a login name at all (`IDN-R14`) is a form mistake and keeps its field
+   named, because it reveals nothing about anyone. `invalid_login_name` (422) and `sign_in_refused`
+   (401) are therefore two answers to two different questions.
+
+**RED.** The first attempts failed on my own test files — 20 long lines, one `S106` finding for a
+token-shaped argument, and a formatting pass — and every one was fixed before the run that counts.
+
+```
+red-1-4      (slice gate) exit=1 — ruff: 20 E501 findings, all in the three new test files
+red-1-4c     (slice gate) exit=1 — ruff clean, "2 files would be reformatted"
+red-1-4d     (slice gate) exit=1 — ruff "All checks passed!", "88 files already formatted",
+                            mypy: 5 errors, and they are exactly the missing pieces:
+                            "Skipping analyzing spendle.identity.domain.sign_in: module is installed,
+                            but missing library stubs or py.typed marker", three of
+                            "Module has no attribute sign_in_attempts", and
+                            "Returning Any from function declared to return bool"
+red-1-4-pytest (the tests)  exit=2 — two collection errors: ModuleNotFoundError: No module named
+                            'spendle.identity.domain.sign_in', and AttributeError: module
+                            'spendle.identity.adapters.tables' has no attribute 'sign_in_attempts'
+```
+
+**GREEN.**
+
+```
+green-1-4    (slice gate) exit=1 — 1 failed, 71 passed: test_IDN_R36_signing_out_without_a_session...
+                            asserted 204 and got 409, because that test never set the instance up and
+                            the gate of `IDN-R01` refused it. The test was wrong, not the code
+green-1-4b   (slice gate) exit=0 — ruff "All checks passed!", "97 files already formatted",
+                            mypy "Success: no issues found in 97 source files", "72 passed in 4.83s"
+full-1-4     (whole suite)      pytest -n auto -q: "328 passed in 6.51s", exit=0
+scenarios-1-4                   exit=1 with 31 scenarios still untested, down from 38: `IDN-S30` to
+                            `S37` are now covered, and every scenario this slice owns is among them
+```
+
+**Known, and stated with the code.**
+- **`IDN-R35`'s counters grow without bound.** Five rows per lockout per name or address keeps the
+  table small in any real household, and nothing prunes it; a retention job is a later phase's, and
+  the two indexes are what keep the counting query cheap if it is ever needed.
+- **A locked attempt writes no failure and no record.** A second lockout for the same name after the
+  window passes writes another, so the trail can hold two lockouts for one name; that is honest, and
+  it is what `IDN-R51` asks for.
+- **`Argon2idHasher.verify` answers no for a mismatch and raises for a value that is not a hash.**
+  The column refuses anything but an `$argon2id$` hash (`IDN-R17`), so such a value is a fault to
+  read in the log rather than a password to reject; a test does not cover it because nothing can
+  store one.
+- **A session that has ended is never deleted.** `IDN-R40` makes it useless from the moment it ends,
+  and the refusal says so; sweeping stale rows is a later phase's, and the sign-out of this slice is
+  what removes a row a member ends on purpose.
+- **`S36` (the cookie's flags) is still 1.5's.** The session cookie sign-in sets is the same one
+  setup sets, built by the same `api/cookies.py`, and the plan puts the test for it with the rest of
+  the session rules.
+- **No HTML.** This slice is the API. The sign-in page is `sign-in.html` of the approved mocks, and
+  it is built in 1.9 with the rest of the screens.
+
+**Next:** slice 1.5, sessions, roles and the viewer identity — `IDN-S09` to `S11`, `S13`, `S36`,
+`S38` to `S41`, and `S08` from 1.2 — which extends `IDN-R41` to every write and adds the route that
+reads a session as a viewer.
+
+### Phase 1, slice 1.4 — sign-in, the lockout around it, and sign-out
+
+**What was made.** The identity area's second row of use cases over the same household, and the
+seventh table they needed. `identity/domain/sign_in.py` holds the one piece of arithmetic in this
+phase (`IDN-R35`); `application/sign_in.py` and `application/sign_out.py` are the two use cases, with
+`application/signed_in.py` carrying the record both signing-in routes answer with; the repositories
+are `adapters/sign_in_attempts.py` plus a read-back method each on `households.py`, `members.py` and
+`sessions.py`; the edge is `api/sign_in.py`, `api/sign_out.py`, `api/facts.py` (the two response
+shapes setup and sign-in share) and `api/client.py`; the schema is `0002_sign_in_attempts.py`. The
+tests are `tests/unit/identity/test_sign_in.py` and `tests/integration/identity/test_sign_in.py`,
+with `test_schema.py` and `test_migration.py` grown to hold the new table and the new head.
+
+**`IDN-R35` is arithmetic, so it is tested as arithmetic.** Five failures for one login name inside
+fifteen minutes lock that name; five from one client address lock that address; either lock clears on
+its own fifteen minutes after the fifth failure. `locks_the_login_name`, `locks_the_address` and
+`is_locked` are pure functions over the failures a request's own name and address are part of, so the
+window is tested at its boundary — a failure exactly fifteen minutes old has left it — without a
+database or a clock, and the routes are tested separately with both.
+
+**The fifth failure is the one that locks, and a locked attempt is not a sixth.** A locked attempt is
+refused before anything is written; written down, it would move the window forward every time and the
+lock could never clear.
+
+**A failure is committed before its refusal is raised.** `IDN-R35` counts the failure and `IDN-R51`
+records it, so the refusal is raised *after* the transaction commits: raising through the block would
+roll the attempt back and no fifth failure would ever arrive. It is the opposite of setup's
+`IDN-R05`, where a refusal must leave nothing behind — and both are the rule that applies there.

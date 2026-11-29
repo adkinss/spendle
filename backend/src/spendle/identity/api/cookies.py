@@ -56,3 +56,13 @@ def set_setup_cookie(response: Response, token: str, *, secure: bool) -> None:
 def clear_setup_cookie(response: Response) -> None:
     """Forget the setup token once setup has happened; it opens nothing any more."""
     response.delete_cookie(SETUP_COOKIE, path=COOKIE_PATH)
+
+
+def clear_session_cookie(response: Response) -> None:
+    """Forget the session token when the session ends (`IDN-R36`).
+
+    The cookie is cleared even though the row is already gone: a token the browser still sent with
+    every request would be for a session that cannot be used, and the client can only read its own
+    state from what it holds.
+    """
+    response.delete_cookie(SESSION_COOKIE, path=COOKIE_PATH)

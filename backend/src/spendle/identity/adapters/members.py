@@ -1,12 +1,14 @@
-"""The members' rows (`IDN-R06`), written from the domain's own record."""
+"""The members' rows (`IDN-R06`), written and read as the domain's own record."""
 
 from __future__ import annotations
 
 import sqlalchemy as sa
+from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.identity.adapters import tables
-from spendle.identity.domain.members import Member
+from spendle.identity.domain.members import Member, Status
+from spendle.shared.domain.viewer import Role
 
 
 class SqlMembers:
@@ -38,3 +40,32 @@ class SqlMembers:
                 deactivated_at=None,
             )
         )
+
+    async def find_by_login_key(self, *, household_id: str, login_key: str) -> Member | None:
+        """The member this login name belongs to, compared as `IDN-R14` compares it.
+
+        The lookup is on the generated `login_key`, so `Sam` and `sam` are one member here for the
+        same reason they cannot both be stored.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.members).where(
+                tables.members.c.household_id == household_id,
+                tables.members.c.login_key == login_key,
+            )
+        )
+        row = found.mappings().first()
+        return None if row is None else _member(row)
+
+
+def _member(row: RowMapping) -> Member:
+    """A member as the domain holds one, from the row the database keeps."""
+    return Member(
+        id=str(row["id"]),
+        household_id=str(row["household_id"]),
+        login_name=str(row["login_name"]),
+        display_name=str(row["display_name"]),
+        password_hash=str(row["password_hash"]),
+        role=Role(str(row["role"])),
+        status=Status(str(row["status"])),
+        created_at=row["created_at"],
+    )
