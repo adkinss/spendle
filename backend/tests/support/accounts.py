@@ -1,0 +1,449 @@
+"""The accounts rows a test arranges, and the routes it drives (`PLAN.md` section 4, slice 2.3).
+
+Two kinds of helper, and the difference between them is the difference between the tests that use
+them. The row writers below put an account, a snapshot, a transaction, a transfer link or a grant
+straight into the schema, through `spendle.accounts.adapters.tables` and the real PostgreSQL of
+`docker-compose.yml`, because most of these tests are about one act and the state they start from
+should not be made by the route under test. The route helpers drive the real HTTP layer with the
+paths of `spendle.accounts.api.accounts`, so a test names an act rather than a string.
+
+Nothing of the application is doubled here, and every test reads its result back out of the tables
+rather than trusting a status code. `tests/support/identity.py` is the same shape for phase 1.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import replace
+from datetime import UTC, date, datetime
+from typing import Any
+
+import httpx
+import sqlalchemy as sa
+
+from spendle.accounts.adapters import tables
+from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.application.ports import Repositories
+from spendle.accounts.domain.accounts import (
+    Account,
+    AccountStatus,
+    AccountType,
+    Actor,
+    LinkedSource,
+    Visibility,
+    new_account,
+)
+from spendle.accounts.domain.transactions import Origin
+from spendle.identity.adapters import tables as identity_tables
+from spendle.identity.adapters.audit import SqlAuditTrail
+from spendle.shared.domain.money import Money
+from spendle.shared.domain.viewer import Role
+from tests.support import api
+from tests.support.database import TestDatabase
+
+#: The routes `spendle.accounts.api.accounts` answers, named once so a test names an act.
+ACCOUNTS_PATH = "/api/accounts"
+NET_WORTH_PATH = "/api/net-worth"
+
+#: An instant these helpers write rows at, unless a test says otherwise.
+NOW = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
+
+
+def account_path(account_id: str) -> str:
+    """One account (`ACC-R12`)."""
+    return f"{ACCOUNTS_PATH}/{account_id}"
+
+
+def account_archive_path(account_id: str) -> str:
+    """The archiving of one account (`ACC-R06`)."""
+    return f"{account_path(account_id)}/archive"
+
+
+def account_transactions_path(account_id: str) -> str:
+    """One account's transactions (`ACC-R12`)."""
+    return f"{account_path(account_id)}/transactions"
+
+
+def account_grants_path(account_id: str) -> str:
+    """The grants on one account (`ACC-R10`)."""
+    return f"{account_path(account_id)}/grants"
+
+
+def account_grant_path(account_id: str, member_id: str) -> str:
+    """One member's grant on one account (`ACC-R10`)."""
+    return f"{account_grants_path(account_id)}/{member_id}"
+
+
+# --- the routes -----------------------------------------------------------------------------------
+
+
+async def create_account(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    name: str,
+    type: str = AccountType.CHECKING.value,
+    opening_balance: str = "0.00",
+    visibility: str | None = None,
+    institution_name: str | None = None,
+    **extra: object,
+) -> httpx.Response:
+    """`POST /api/accounts`: a manual account, made the way a member makes one (`ACC-R05`)."""
+    body: dict[str, object] = {
+        "name": name,
+        "type": type,
+        "opening_balance": opening_balance,
+        **({} if visibility is None else {"visibility": visibility}),
+        **({} if institution_name is None else {"institution_name": institution_name}),
+        **extra,
+    }
+    return await client.post(ACCOUNTS_PATH, json=body, headers=api.headers(token))
+
+
+async def read_accounts(client: httpx.AsyncClient, *, status: str | None = None) -> httpx.Response:
+    """`GET /api/accounts`: the account list. Without a status, the active ones (`ACC-R06`)."""
+    asked = {} if status is None else {"status": status}
+    return await client.get(ACCOUNTS_PATH, params=asked)
+
+
+async def read_account(client: httpx.AsyncClient, account_id: str) -> httpx.Response:
+    """`GET /api/accounts/{id}`: one account the viewer may read (`ACC-R12`)."""
+    return await client.get(account_path(account_id))
+
+
+async def read_account_transactions(client: httpx.AsyncClient, account_id: str) -> httpx.Response:
+    """`GET /api/accounts/{id}/transactions`: the rows of one account (`ACC-R12`, `ACC-R20`)."""
+    return await client.get(account_transactions_path(account_id))
+
+
+async def read_net_worth(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/net-worth`: the total over the accounts the viewer may see (`ACC-R17`)."""
+    return await client.get(NET_WORTH_PATH)
+
+
+async def archive_account(
+    client: httpx.AsyncClient, account_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/accounts/{id}/archive`: the account is kept and hidden (`ACC-R06`)."""
+    return await client.post(account_archive_path(account_id), headers=api.headers(token))
+
+
+async def delete_account(
+    client: httpx.AsyncClient, account_id: str, *, token: str | None
+) -> httpx.Response:
+    """`DELETE /api/accounts/{id}`: a manual account with no transactions goes (`ACC-R07`)."""
+    return await client.delete(account_path(account_id), headers=api.headers(token))
+
+
+async def grant_access(
+    client: httpx.AsyncClient, account_id: str, *, member_id: str, token: str | None
+) -> httpx.Response:
+    """`POST /api/accounts/{id}/grants`: one member is given access (`ACC-R10`)."""
+    body = {"member_id": member_id}
+    return await client.post(account_grants_path(account_id), json=body, headers=api.headers(token))
+
+
+async def revoke_access(
+    client: httpx.AsyncClient, account_id: str, member_id: str, *, token: str | None
+) -> httpx.Response:
+    """`DELETE /api/accounts/{id}/grants/{member_id}`: the access is taken back (`ACC-R10`)."""
+    return await client.delete(
+        account_grant_path(account_id, member_id), headers=api.headers(token)
+    )
+
+
+# --- the rows ------------------------------------------------------------------------------------
+
+
+def new_id() -> str:
+    """An id, shaped like the one the application mints: a version 4 UUID (`SPD-R05`)."""
+    return str(uuid.uuid4())
+
+
+@asynccontextmanager
+async def database_on(database: TestDatabase) -> AsyncIterator[Repositories]:
+    """The accounts area's own database, built as the entrypoint builds it (`PLAN.md` section 3).
+
+    A test reaches for this when what it is proving is a fact about a *query* rather than about a
+    route: `ACC-R12` scopes every account read to the viewer's household, and that scoping is the
+    repository's own. The trail handed in is the identity area's writer, exactly as the composition
+    root hands it (slice 2.3's note), so the port is satisfied the way the application satisfies it.
+    """
+    made = create_accounts_database(database.url, trail=SqlAuditTrail)
+    try:
+        async with made.repositories() as repositories:
+            yield repositories
+    finally:
+        await made.dispose()
+
+
+async def rows(database: TestDatabase, table: sa.Table) -> list[dict[str, Any]]:
+    """Every row of `table` as the database holds it."""
+    async with database.connect() as connection:
+        result = await connection.execute(sa.select(table))
+        return [dict(row) for row in result.mappings()]
+
+
+async def account_row(database: TestDatabase, account_id: str) -> dict[str, Any] | None:
+    """One account as the database holds it, or nothing when it is not there (`ACC-R07`)."""
+    held = [row for row in await rows(database, tables.accounts) if str(row["id"]) == account_id]
+    assert len(held) <= 1, f"{len(held)} accounts share the id {account_id}"
+    return held[0] if held else None
+
+
+async def transaction_rows(
+    database: TestDatabase, *, account_id: str | None = None
+) -> list[dict[str, Any]]:
+    """The stored transactions, oldest first, or only one account's (`ACC-R18`)."""
+    held = [
+        row
+        for row in await rows(database, tables.transactions)
+        if account_id is None or str(row["account_id"]) == account_id
+    ]
+    return sorted(held, key=lambda row: (row["posted_date"], str(row["id"])))
+
+
+async def grant_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every stored grant, oldest first (`ACC-R10`)."""
+    held = await rows(database, tables.account_grants)
+    return sorted(held, key=lambda row: (row["created_at"], str(row["account_id"])))
+
+
+async def transfer_link_count(database: TestDatabase, account_id: str) -> int:
+    """How many transfer links this account holds, by either end (`ACC-R08`).
+
+    A link holds two transaction ids and the account is a property of the transaction, so which
+    links an account holds is a question about the transactions behind them.
+    """
+    mine = {str(row["id"]) for row in await transaction_rows(database, account_id=account_id)}
+    held = await rows(database, tables.transfer_links)
+    return sum(
+        1 for row in held if {str(row["transaction_a_id"]), str(row["transaction_b_id"])} & mine
+    )
+
+
+async def attempt_a_second_household(
+    database: TestDatabase, *, name: str = "The Joneses", created_at: datetime = NOW
+) -> str:
+    """Try to store a second household, which the schema refuses (`D1`, `IDN-R01`).
+
+    `uq_households_one_household` is the migration's unique index, so a second row cannot exist:
+    a test that calls this is asserting that refusal, and with it the reason `ACC-S12` is read as it
+    is — there is no other household for a member to belong to, so another household's *account* is
+    not a state this database can hold either.
+    """
+    household_id = new_id()
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(identity_tables.households).values(
+                id=household_id,
+                name=name,
+                currency="USD",
+                time_zone="America/New_York",
+                created_at=created_at,
+            )
+        )
+    return household_id
+
+
+async def add_account(
+    database: TestDatabase,
+    *,
+    household_id: str,
+    owner_member_id: str,
+    name: str = "A Hand-Made Account",
+    type: AccountType | str = AccountType.CHECKING,
+    visibility: Visibility | str = Visibility.SHARED,
+    status: AccountStatus | str = AccountStatus.ACTIVE,
+    opening_balance_minor: int = 0,
+    institution_name: str | None = None,
+    connection_id: str | None = None,
+    source_account_id: str | None = None,
+    created_at: datetime = NOW,
+) -> str:
+    """An account written straight to the schema, for the state a test needs to start from.
+
+    The two linked columns move together, as `accounts.a_linked_account_carries_both` requires: a
+    caller that passes neither gets a manual account, and one that passes both gets a linked one.
+    """
+    account_id = new_id()
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.accounts).values(
+                id=account_id,
+                household_id=household_id,
+                name=name,
+                type=AccountType(type).value,
+                institution_name=institution_name,
+                owner_member_id=owner_member_id,
+                visibility=Visibility(visibility).value,
+                status=AccountStatus(status).value,
+                opening_balance_minor=opening_balance_minor,
+                created_at=created_at,
+                connection_id=connection_id,
+                source_account_id=(source_account_id if connection_id is not None else None),
+            )
+        )
+    return account_id
+
+
+async def add_snapshot(
+    database: TestDatabase,
+    *,
+    account_id: str,
+    balance_minor: int,
+    balance_date: date,
+    taken_at: datetime = NOW,
+    synced_at: datetime = NOW,
+) -> str:
+    """One dated balance of a linked account, as a sync reports it (`ACC-R14`, `ACC-R16`)."""
+    snapshot_id = new_id()
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.balance_snapshots).values(
+                id=snapshot_id,
+                account_id=account_id,
+                balance_minor=balance_minor,
+                balance_date=balance_date,
+                taken_at=taken_at,
+                synced_at=synced_at,
+            )
+        )
+    return snapshot_id
+
+
+async def add_transaction(
+    database: TestDatabase,
+    *,
+    account_id: str,
+    amount_minor: int,
+    description: str = "A hand-written row",
+    posted_date: date = date(2026, 11, 20),
+    origin: Origin | str = Origin.MANUAL,
+    deleted_at: datetime | None = None,
+    household_id: str | None = None,
+    created_at: datetime = NOW,
+) -> str:
+    """A transaction written straight to the schema (`ACC-R18`, `ACC-R20`).
+
+    The household is read from the account unless a caller names one, because an account knows the
+    household it belongs to and a row that disagreed with its own account would be a state the
+    application never writes.
+    """
+    transaction_id = new_id()
+    if household_id is None:
+        held = await account_row(database, account_id)
+        assert held is not None, f"there is no account {account_id} for this row to belong to"
+        household_id = str(held["household_id"])
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.transactions).values(
+                id=transaction_id,
+                household_id=household_id,
+                account_id=account_id,
+                posted_date=posted_date,
+                amount_minor=amount_minor,
+                description=description,
+                payee=None,
+                note=None,
+                category_id=None,
+                origin=Origin(origin).value,
+                source_id=None,
+                fingerprint=None,
+                excluded_from_reports=False,
+                created_at=created_at,
+                deleted_at=deleted_at,
+            )
+        )
+    return transaction_id
+
+
+async def link_transfer(
+    database: TestDatabase,
+    *,
+    transaction_a_id: str,
+    transaction_b_id: str,
+    created_at: datetime = NOW,
+) -> str:
+    """Link two transactions as one transfer (`ACC-R27`)."""
+    link_id = new_id()
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.transfer_links).values(
+                id=link_id,
+                transaction_a_id=transaction_a_id,
+                transaction_b_id=transaction_b_id,
+                created_at=created_at,
+            )
+        )
+    return link_id
+
+
+async def add_grant(
+    database: TestDatabase, *, account_id: str, member_id: str, created_at: datetime = NOW
+) -> None:
+    """One member's access to one private account (`ACC-R10`)."""
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.account_grants).values(
+                account_id=account_id,
+                member_id=member_id,
+                created_at=created_at,
+            )
+        )
+
+
+# --- the records ---------------------------------------------------------------------------------
+#
+# The rules of slices 2.3 read records and the counts a repository hands them, so a unit test needs
+# an account without a database. These builders make one the way a member's create makes one
+# (`ACC-R01` to `ACC-R05`), and nothing here reaches for a connection.
+
+#: The household an account made by hand belongs to, and the member who owns it.
+HOUSEHOLD_ID = "household-1"
+OWNER_MEMBER_ID = "member-sam"
+#: The instant these records are made at.
+CREATED_AT = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
+ZERO = Money.from_minor(0)
+
+
+def actor(
+    member_id: str = OWNER_MEMBER_ID, *, role: Role = Role.OWNER, is_active: bool = True
+) -> Actor:
+    """The acting member as this area needs them: an id, a role and whether they are active."""
+    return Actor(member_id=member_id, role=role, is_active=is_active)
+
+
+def account(
+    *,
+    id: str = "account-1",
+    household_id: str = HOUSEHOLD_ID,
+    name: str = "Everyday Checking",
+    type: AccountType | str = AccountType.CHECKING,
+    owner_member_id: str = OWNER_MEMBER_ID,
+    visibility: Visibility = Visibility.SHARED,
+    opening_balance: Money = ZERO,
+    institution_name: str | None = None,
+    linked_to: LinkedSource | None = None,
+) -> Account:
+    """An account as a rule reads one: made as `ACC-S01` makes one, then as a test needs it."""
+    return new_account(
+        id=id,
+        household_id=household_id,
+        name=name,
+        type=type,
+        owner_member_id=owner_member_id,
+        actor=actor(owner_member_id),
+        opening_balance=opening_balance,
+        now=CREATED_AT,
+        visibility=visibility,
+        institution_name=institution_name,
+        linked_to=linked_to,
+    )
+
+
+def archived(held: Account) -> Account:
+    """The same account with the status `ACC-R06` gives it, and nothing else changed."""
+    return replace(held, status=AccountStatus.ARCHIVED)

@@ -1,0 +1,182 @@
+"""What a response tells a client about an account and its transactions (`ACC-R01`, `ACC-R18`).
+
+Two conventions, both from the parent spec. Money crosses the wire in minor units with the currency
+it is in (`SPD-R01`, `SPD-R07`): how an amount is *rendered* — symbol, thousands separators, two
+decimals and an explicit sign (`SPD-R08`) — belongs to the screen, and a number sent already
+formatted is a number a client has to parse back. Every instant is written in UTC with its offset,
+so a client never has to guess a zone (`SPD-R05`), and every calendar date is a plain date, because
+a transaction's date is a fact about the household's own day rather than about an instant
+(`SPD-R04`).
+
+`ACC-R16` is why the balance is not a bare number: it carries the time it was taken, and for a
+linked account the date the snapshot belongs to and the time of the last sync, so a screen can say
+what it is showing without asking a second route.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import BaseModel
+
+from spendle.accounts.application.accounts import AccountWithBalance
+from spendle.accounts.domain.balances import AccountBalance
+from spendle.accounts.domain.net_worth import NetWorth
+from spendle.accounts.domain.transactions import Transaction
+
+
+class BalanceFacts(BaseModel):
+    """`ACC-R16`: an amount with the time it was taken, and a linked account's last sync."""
+
+    minor_units: int
+    currency: str
+    taken_at: str
+    as_of: str | None
+    last_synced_at: str | None
+
+
+class AccountFacts(BaseModel):
+    """`ACC-R01` with `ACC-R16`: one account, and the balance it is shown with."""
+
+    id: str
+    name: str
+    type: str
+    institution_name: str | None
+    owner_member_id: str
+    visibility: str
+    status: str
+    linked: bool
+    opening_balance_minor: int
+    created_at: str
+    balance: BalanceFacts | None
+
+
+class AccountsFacts(BaseModel):
+    """`ACC-S09`: the account list, which holds only what the viewer may see."""
+
+    accounts: list[AccountFacts]
+
+
+class MadeAccountFacts(BaseModel):
+    """`ACC-S01`: the account a create made, read back the way the list reads one."""
+
+    account: AccountFacts
+
+
+class NetWorthFacts(BaseModel):
+    """`ACC-R17`: the total, the accounts it covers, and how many of those have no balance yet."""
+
+    minor_units: int
+    currency: str
+    account_count: int
+    without_a_balance: int
+
+
+class NetWorthAnswer(BaseModel):
+    """`ACC-R17`: net worth as one named field, so a screen reads one thing and not five."""
+
+    net_worth: NetWorthFacts
+
+
+class TransactionFacts(BaseModel):
+    """`ACC-R18`: one transaction, with the facts the requirement lists and no others."""
+
+    id: str
+    account_id: str
+    posted_date: str
+    amount_minor: int
+    description: str
+    payee: str | None
+    note: str | None
+    category_id: str | None
+    origin: str
+    source_id: str | None
+    fingerprint: str | None
+    excluded_from_reports: bool
+    created_at: str
+
+
+class TransactionsFacts(BaseModel):
+    """`ACC-R20`, `ACC-R35`: one account's live rows, newest posted first."""
+
+    transactions: list[TransactionFacts]
+
+
+class GrantFacts(BaseModel):
+    """`ACC-R10`: one grant, which is the pair of ids it is keyed by."""
+
+    account_id: str
+    member_id: str
+
+
+class MadeGrantFacts(BaseModel):
+    """`ACC-R10`: the grant a request made."""
+
+    grant: GrantFacts
+
+
+def account_facts(held: AccountWithBalance) -> AccountFacts:
+    """`ACC-R01`, `ACC-R16`: one account as a client is told about it."""
+    account = held.account
+    return AccountFacts(
+        id=account.id,
+        name=account.name,
+        type=account.type.value,
+        institution_name=account.institution_name,
+        owner_member_id=account.owner_member_id,
+        visibility=account.visibility.value,
+        status=account.status.value,
+        linked=account.is_linked,
+        opening_balance_minor=account.opening_balance.minor_units,
+        created_at=instant(account.created_at),
+        balance=balance_facts(held.balance),
+    )
+
+
+def balance_facts(balance: AccountBalance | None) -> BalanceFacts | None:
+    """`ACC-R16`: the amount and its times, or nothing when no balance is known at all."""
+    if balance is None:
+        return None
+    return BalanceFacts(
+        minor_units=balance.amount.minor_units,
+        currency=balance.amount.currency.value,
+        taken_at=instant(balance.taken_at),
+        as_of=None if balance.as_of is None else balance.as_of.isoformat(),
+        last_synced_at=(
+            None if balance.last_synced_at is None else instant(balance.last_synced_at)
+        ),
+    )
+
+
+def net_worth_facts(worth: NetWorth) -> NetWorthFacts:
+    """`ACC-R17`: the total with the count of accounts it covers, and of those with no balance."""
+    return NetWorthFacts(
+        minor_units=worth.total.minor_units,
+        currency=worth.total.currency.value,
+        account_count=worth.account_count,
+        without_a_balance=worth.without_a_balance,
+    )
+
+
+def transaction_facts(row: Transaction) -> TransactionFacts:
+    """`ACC-R18`: one transaction as a client is told about it."""
+    return TransactionFacts(
+        id=row.id,
+        account_id=row.account_id,
+        posted_date=row.posted_date.isoformat(),
+        amount_minor=row.amount.minor_units,
+        description=row.description,
+        payee=row.payee,
+        note=row.note,
+        category_id=row.category_id,
+        origin=row.origin.value,
+        source_id=row.source_id,
+        fingerprint=row.fingerprint,
+        excluded_from_reports=row.excluded_from_reports,
+        created_at=instant(row.created_at),
+    )
+
+
+def instant(value: datetime) -> str:
+    """An instant as the client reads it: UTC, with the offset that says so (`SPD-R05`)."""
+    return value.isoformat()

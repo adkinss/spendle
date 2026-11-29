@@ -1,0 +1,161 @@
+"""The ports the accounts area needs, so its use cases name no repository and no driver.
+
+Every one of these is what a use case needs and no more. A shape that is only ever read as a whole —
+a balance snapshot, a transaction — is passed as the domain's own record, because that is what the
+rule that reads it takes; everything a query asks for is a method here, so the SQL lives in the
+adapters layer (`PLAN.md` section 3).
+
+`AuditTrail` is a port like the rest, and the trail itself is not this area's table: the acts of
+every area are appended to one trail (`IDN-R51`, and the note in `PLAN.md` about its free-text
+kind), so an area writes through a port and never through another area's adapter. Which writer that
+is, is decided where everything else is: the composition root.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from contextlib import AbstractAsyncContextManager
+from datetime import datetime
+from typing import Protocol, runtime_checkable
+
+from spendle.accounts.domain.accounts import Account, AccountStatus
+from spendle.accounts.domain.snapshots import BalanceSnapshot
+from spendle.accounts.domain.transactions import Transaction
+from spendle.shared.domain.money import Money
+
+
+@runtime_checkable
+class Accounts(Protocol):
+    """The accounts themselves."""
+
+    async def add(self, account: Account) -> None:
+        """Store an account. The name key is the schema's, generated from the name (`ACC-R03`)."""
+        ...
+
+    async def find_by_id(self, account_id: str, *, household_id: str) -> Account | None:
+        """One account of this household, or nothing (`ACC-R12`).
+
+        Scoped by the household, which is what `ACC-R12` is about: another household's account is
+        not found rather than found and refused, so no rule after this one can reach it.
+        """
+        ...
+
+    async def all_in(
+        self, household_id: str, *, status: AccountStatus | None = None
+    ) -> list[Account]:
+        """The household's accounts, by name, all of them or only one status (`ACC-R06`)."""
+        ...
+
+    async def active_names(self, household_id: str) -> list[str]:
+        """The names the household's *active* accounts hold, which is what `ACC-R03` compares."""
+        ...
+
+    async def archive(self, account_id: str) -> None:
+        """`ACC-R06`: the status, and nothing else about the account."""
+        ...
+
+    async def remove(self, account_id: str) -> None:
+        """`ACC-R07`: the row itself, which only an account with nothing behind it reaches."""
+        ...
+
+    async def count_transactions(self, account_id: str) -> int:
+        """How many transactions the account holds, deleted ones included (`ACC-R06`).
+
+        A deleted row is still a row the account holds, and `ACC-R06`'s history is the rows
+        themselves: the undo of `ACC-R20` needs them, so they count here.
+        """
+        ...
+
+    async def count_transfer_links(self, account_id: str) -> int:
+        """How many transfer links the account is an end of, by either end (`ACC-R08`)."""
+        ...
+
+
+@runtime_checkable
+class BalanceSnapshots(Protocol):
+    """A linked account's dated balances (`ACC-R14`)."""
+
+    async def for_account(self, account_id: str) -> list[BalanceSnapshot]:
+        """Every snapshot of one account, in whatever order the database hands them over.
+
+        The order is not promised: which one counts is a rule about the dates they carry
+        (`spendle.accounts.domain.snapshots`), not about how they arrived.
+        """
+        ...
+
+
+@runtime_checkable
+class Transactions(Protocol):
+    """The rows behind a balance and the rows a reader sees (`ACC-R15`, `ACC-R20`)."""
+
+    async def amounts_for(self, account_id: str) -> list[Money]:
+        """The amounts of the account's live transactions, which `ACC-R15` sums.
+
+        A row whose delete is still in force is not among them (`ACC-R20`, `ACC-R28`); a row left
+        out of reports is, because it is only out of the figures for income and spending
+        (`ACC-R23`).
+        """
+        ...
+
+    async def all_for(self, account_id: str) -> list[Transaction]:
+        """The account's live transactions, newest posted first (`ACC-R35`, `ACC-R20`)."""
+        ...
+
+
+@runtime_checkable
+class Grants(Protocol):
+    """The members one account has been opened to (`ACC-R10`)."""
+
+    async def add(self, *, account_id: str, member_id: str, at: datetime) -> None:
+        """Write one grant, or refuse a member id that names nobody (`ACC-R10`)."""
+        ...
+
+    async def remove(self, *, account_id: str, member_id: str) -> bool:
+        """Take one grant away, and say whether there was one (`ACC-R10`)."""
+        ...
+
+    async def members_with_access(self, account_id: str) -> list[str]:
+        """The members this account has been granted to (`ACC-R09`)."""
+        ...
+
+    async def by_account(self, household_id: str) -> Mapping[str, list[str]]:
+        """Every grant of the household, keyed by account, so a list can be filtered in one read."""
+        ...
+
+
+@runtime_checkable
+class AuditTrail(Protocol):
+    """The one trail every act is appended to (`IDN-R51`, `ACC-R07`)."""
+
+    async def record(
+        self,
+        *,
+        id: str,
+        household_id: str,
+        acting_member_id: str | None,
+        kind: str,
+        at: datetime,
+        details: Mapping[str, object],
+    ) -> None:
+        """Append one act, and nothing here changes or removes one (`IDN-R52`)."""
+        ...
+
+
+@runtime_checkable
+class Repositories(Protocol):
+    """Every repository one transaction hands over."""
+
+    accounts: Accounts
+    grants: Grants
+    transactions: Transactions
+    snapshots: BalanceSnapshots
+    audit: AuditTrail
+
+
+@runtime_checkable
+class Database(Protocol):
+    """The database, as a series of transactions (`SPD-R26`)."""
+
+    def repositories(self) -> AbstractAsyncContextManager[Repositories]:
+        """The repositories of one transaction, which commits when the block ends well."""
+        ...

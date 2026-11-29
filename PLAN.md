@@ -407,10 +407,13 @@ folder is approved** (`.clinerules` section 7).
   `ACC-R27`, `R31` and `R32`. `ACC-S05`, `S07` and `S14` are named by tests against the real schema;
   `S06` and `S08` moved to 2.3, because each ends in a refusal or an audit record that the act makes,
   and the act is 2.3's.
-- [ ] **2.3 Visibility and access, and the account acts.** `ACC-S09` to `S13`, `S16`, and `ACC-S06`
-  and `S08` from 2.2's discovery: deleting an account records the act in the audit trail (`S06`) and
-  archiving one names the transfer links that block it (`S08`), so both need the act rather than the
-  table.
+- [x] **2.3 Visibility and access, and the account acts.** The accounts API over the schema of 2.2:
+  the account resource (`POST /api/accounts`, the list with its status filter, one account by id),
+  the rows of one account, `GET /api/net-worth`, and the acts — archive, delete, grant, revoke —
+  with the rules of `ACC-R09` to `ACC-R17` as pure modules under them. `ACC-S01` to `S13` and `S16`
+  are named, `S06` and `S08` from 2.2's discovery among them. The progress note below records what
+  the slice decided where the spec was silent; the user confirmed all twelve decisions on
+  2026-11-29.
 - [ ] **2.4 Manual transactions.** `ACC-S18` to `S24`, and `S15` from this slice's discovery: it was in
   no slice, and its missing half is the deletion that arrives with `S19`'s undo. Its wording was amended
   on 2026-11-29 (`docs/amendments/002-accounts-transactions-S15.md`, **applied**), so the test named
@@ -2536,3 +2539,136 @@ slice-2-2-suite2:   finished exit=0 — pytest -n auto -q: 447 passed in 8.05s, 
 
 **Next:** slice 2.3, the repositories, the account acts and the visibility rules over this schema —
 `ACC-S09` to `S13` and `S16`, with `ACC-S06` and `S08` from this slice.
+
+### Phase 2, slice 2.3 — the accounts API, visibility, and the acts on an account
+
+**What was made.** The accounts area's three layers over the schema of 2.2, and the wiring that puts
+them on the running application.
+
+| Layer | Files |
+|---|---|
+| domain | `accounts/domain/visibility.py` (`ACC-R09` to `R13`), `acts.py` (`ACC-R06` to `R08`), `net_worth.py` (`ACC-R17`), and additions to `balances.py` (`AccountBalance`, `ACC-R14`/`R16`), `transactions.py` (`Transaction`, `ACC-R18`), `errors.py`, `accounts.py` (`parse_visibility`) |
+| application | `accounts/application/ports.py`, `accounts.py` (nine use cases), `balances.py` (the one place a balance is composed) |
+| adapters | `accounts/adapters/{accounts,grants,transactions,snapshots,database}.py` |
+| api | `accounts/api/{accounts,facts,viewer}.py` |
+| composition root | `entrypoints/api.py`: the accounts router, the accounts database, and `viewer_for` |
+| tests | `tests/support/accounts.py`, `tests/unit/accounts/{test_visibility,test_acts,test_net_worth}.py`, additions to `test_balances.py`, `tests/integration/accounts/{test_creation,test_visibility,test_account_acts}.py` |
+
+**The routes, and the rules behind each.**
+
+| Route | Rule |
+|---|---|
+| `POST /api/accounts` | `ACC-R01` to `R05`: the name, the type, the visibility and the opening balance; a Viewer is refused by role before anything is read (`ACC-S03`'s "without storing anything") |
+| `GET /api/accounts[?status=]` | `ACC-R06`, `R09`, `R11`, `R12`: the active accounts by default, each with its balance and that balance's time |
+| `GET /api/accounts/{id}` | `ACC-R11`, `R12`: the account, or `404` with the code an id nobody holds gets |
+| `GET /api/accounts/{id}/transactions` | `ACC-R12`, `R20`, `R35`: the account's live rows, newest posted first, refused with the account |
+| `GET /api/net-worth` | `ACC-R17` with `ACC-R11`: the total over the accounts the viewer may see, how many that is, and how many have no balance yet |
+| `POST /api/accounts/{id}/archive` | `ACC-R06`, `R08`: one status written, or the count of blocking links named |
+| `DELETE /api/accounts/{id}` | `ACC-R06` to `R08`: the row removed and one audit record of its whole record, in one transaction |
+| `POST`/`DELETE /api/accounts/{id}/grants[/{member_id}]` | `ACC-R10` with `R13`: the owning member or a household Owner, and a Viewer never |
+
+**Decisions the spec does not settle, and why each went the way it did. Confirmed by the user on
+2026-11-29.**
+
+1. **A Viewer is refused before anything is read.** `require_a_creator`/`require_a_writer` run before
+   the household's name list is fetched, so `ACC-S03`'s "refused without storing anything" is a
+   property of the order rather than of luck. `ACC-S05`'s and `S09`'s reads still happen for a Viewer,
+   which is `ACC-R13`'s whole point.
+2. **The member who makes an account owns it.** The request has no owner field: `ACC-R01` gives an
+   account an owning member and `ACC-R04` gives that member its visibility, and the spec never says
+   the creator is the owner, so the route takes the step that cannot invent one.
+3. **A linked account cannot be made through this route.** Its connection and source account id belong
+   to a connection `003` owns and this phase has not got, so the body has no field for either and the
+   state `ACC-S04` refuses is unreachable rather than half-built. `ACC-R05`'s linked half stays
+   asserted where it is reachable, in 2.1's domain test.
+4. **A linked account is refused the delete** (`linked_account_not_deletable`, a `409`). `ACC-R07` is
+   written for a manual account and the spec settles nothing about a linked one; the row is what a
+   connection's mapping will point at, so the archive of `ACC-R06` is the way such an account stops
+   being used. If you would rather a linked account were deletable, this is the one line to change.
+5. **Net worth covers archived accounts too.** `ACC-R06` keeps an archived account's history and its
+   money, so a total that dropped it would be silently short; the count names how many accounts it
+   covers, which is what `ACC-R17` and `ACC-R11` together ask for. The default *list* still hides them.
+6. **A manual balance is taken at the instant it is read**, and carries no sync: `ACC-R15` computes it
+   from the rows, so `ACC-R16`'s "the time it was taken" is the read's own time, and a manual account
+   has never synced. A linked balance carries the snapshot's date, the time it was taken, and the time
+   of the newest sync.
+7. **An account whose balance is not known is named, not dropped.** A linked account no sync has
+   reported on has `"balance": null` in the list and counts in net worth's `account_count` while
+   adding nothing, with `without_a_balance` saying how many such accounts there are (`SPD-R25`).
+8. **The audit record of a deletion carries the account's whole record**, because the row is gone
+   afterwards and `SPD-R28` wants enough to reconstruct it: id, name, type, institution, owner,
+   visibility, status, opening balance, creation time and whether it was linked.
+9. **The trail's writer is handed in by the composition root.** The trail is one table with one
+   adapter (the identity area's `SqlAuditTrail`), and the accounts area declares an `AuditTrail` port;
+   the entrypoint builds the accounts transaction's writer over the accounts connection, so a deletion
+   and its record commit together. The alternative — a second definition of `audit_events` in the
+   accounts metadata — would give one table two owners, which the layering rule exists to prevent.
+10. **`ACC-R12`'s household scoping is asserted in the query.** The schema refuses a second household
+    (`uq_households_one_household`, `D1`, asserted by the test), so no account of another household can
+    be stored either, and the scenario's first half is tested where the scoping lives — the repository,
+    by household — with the route's half (a request with no viewer) asserted over HTTP. This is the
+    same judgement `IDN-S44` is deferred under.
+11. **`ACC-R04`'s visibility *change* has no route yet.** No scenario names that act, so the rule stays
+    the one 2.1 tested (`check_visibility_change`); the account screen's control for it arrives with
+    2.11, and the route with it.
+12. **`ACC-S13`'s transaction half waits for the route that changes one.** The Viewer is refused both
+    acts this slice has — the archive and the delete — and "attempt to change a transaction" arrives
+    with the edit route in 2.4, where its test belongs.
+
+**The failing runs, before any of the implementation existed.**
+
+```
+slice-2-3-red       (slice gate) exit=1 — ruff "All checks passed!", ruff format clean, and mypy
+                                  naming the four rule modules that were not written yet:
+                                  `spendle.accounts.domain.balances` has no attribute "AccountBalance",
+                                  `...domain.errors` has no attribute "AccountNotFound",
+                                  "AccountHasTransactions", "AccountHasTransferLinks",
+                                  "LinkedAccountNotDeletable", and
+                                  `spendle.accounts.domain.{visibility,acts,net_worth}` missing
+                                  entirely — "Found 9 errors in 4 files (checked 157 source files)"
+slice-2-3-redtests  (the tests)  exit=2 — "Interrupted: 4 errors during collection", each the right
+                                  one: ImportError: cannot import name 'AccountBalance' from
+                                  'spendle.accounts.domain.balances'; the same for 'AccountNotFound'
+                                  from 'spendle.accounts.domain.errors', and the two rule modules
+```
+
+**The gates, run and passed.**
+
+```
+slice-2-3-green3  (slice gate) exit=0 — ruff "All checks passed!", "173 files already formatted",
+                                mypy --strict "Success: no issues found in 173 source files",
+                                "84 passed in 5.95s" (accounts unit and integration, plus layering)
+slice-2-3-suite   (whole suite) exit=0 — pytest -n auto -q: "482 passed in 12.64s"
+```
+
+Two runs before `green3` failed, and both are worth recording rather than smoothing over:
+
+1. **`green` exit=1, `1 failed, 83 passed`** — `ACC-S12`'s own test, on
+   `IntegrityError: duplicate key value violates unique constraint "uq_households_one_household"`. The
+   test had tried to store a second household to be the "other household" of the scenario, and the
+   schema refuses one: `D1` and `IDN-R01` make a household a singleton, so a second row — and with it
+   any account of another household — cannot exist. The test was wrong about the world, not the code;
+   it now asserts that refusal, tests the scoping where it lives, and the decision is item 10 above.
+2. **`green2` exit=1, `1 failed, 83 passed`** — the same test, on
+   `assert 'session_expired' == 'unauthenticated'`. A request with no session is refused with the
+   identity area's `SessionExpired` (a `401`), which is the same refusal a request with an ended
+   session gets (`IDN-R40`); the test expected the wrong code and was corrected to the one the
+   application actually answers with. The status was right in both runs.
+
+**Known, and stated with the code.**
+- `transactions.category_id` still names a category with no key, as 2.2 recorded: `004` owns the
+  categories and no such table exists yet. Nothing in this slice reads one.
+- The routes read `Transaction` rows and never write one: `ACC-R19`'s rules, the edit rules of
+  `ACC-R21` and the delete of `ACC-R20` arrive with 2.4, and the two reads here already leave a
+  deleted row out and keep an out-of-reports one in.
+- The accounts area builds its own engine on the same URL as the identity area's. Both are poolless,
+  a household instance does not notice the second connection, and it is what keeps one area's
+  adapters out of the other's.
+- `GET /api/accounts?status=` takes a value the framework parses (`AccountStatus`), so a status that
+  is neither of the two is the framework's own `422` rather than an accounts `code`. The two *body*
+  fields that carry a rule — the type and the visibility — are parsed by the domain and answer with
+  its codes.
+
+**Next:** slice 2.4, manual transactions — `ACC-S18` to `S24` and `S15`, which is where a transaction
+is made, edited, deleted and brought back, and where `ACC-S13`'s other half lands.
+

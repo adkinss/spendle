@@ -1,0 +1,350 @@
+"""The accounts area's use cases: making an account, reading them, and the acts on one.
+
+`ACC-S01` to `ACC-S13` and `S16` live here, over the ports of this package. Every rule they apply is
+in `domain/`; what these do is the order and the transaction: who is asked first (`ACC-R13`,
+`IDN-R50`), what is read (`ACC-R12`), and what is written together — the archive as one write, the
+delete with its record as one act, a grant and the read it turns on as two sides of one row
+(`SPD-R26`).
+
+Three decisions in this module are the slice's rather than the spec's, and each is in its note:
+
+- **The member who makes an account owns it.** `ACC-R01` gives an account an owning member and
+  `ACC-R04` gives that member its visibility; the spec never says the creator is the owner, so the
+  route takes no owner from the request and a member's account is theirs.
+- **A Viewer is refused before anything is read**, which is what makes `ACC-S03`'s "without storing
+  anything" true of the refusal rather than lucky: the role is checked, and only then is the
+  household's name list asked for.
+- **An account's delete records its whole record** (`ACC-R07`): the row is gone afterwards, so the
+  trail is the only place the facts of it survive for `SPD-R28`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from spendle.accounts.application.balances import balance_of
+from spendle.accounts.application.ports import Database, Repositories
+from spendle.accounts.domain.accounts import (
+    Account,
+    AccountStatus,
+    AccountType,
+    Actor,
+    Visibility,
+    new_account,
+    require_a_creator,
+    require_a_writer,
+)
+from spendle.accounts.domain.acts import archived, require_archivable, require_deletable
+from spendle.accounts.domain.balances import AccountBalance
+from spendle.accounts.domain.errors import AccountNotFound, GrantNotFound
+from spendle.accounts.domain.net_worth import NetWorth, net_worth_of
+from spendle.accounts.domain.transactions import Transaction
+from spendle.accounts.domain.visibility import (
+    require_may_grant,
+    require_may_read,
+    visible_accounts,
+)
+from spendle.shared.domain.clock import Clock
+from spendle.shared.domain.ids import new_id
+from spendle.shared.domain.money import Money
+from spendle.shared.domain.viewer import Viewer
+
+#: `IDN-R51`: the one act of this slice the trail records, with the account's whole record.
+ACCOUNT_DELETED_KIND = "account_deleted"
+
+
+@dataclass(frozen=True)
+class AccountWithBalance:
+    """`ACC-R16`: an account and the balance a reader is shown with it, or nothing where none is."""
+
+    account: Account
+    balance: AccountBalance | None
+
+
+def account_details(account: Account) -> dict[str, object]:
+    """`ACC-R07`: the account's whole record, as the trail keeps it when the row is gone.
+
+    Every fact of `ACC-R01` is here, and the account's id among them, because the row the record
+    describes no longer exists to be read: `SPD-R28` wants enough to reconstruct what was there.
+    """
+    return {
+        "account_id": account.id,
+        "name": account.name,
+        "type": account.type.value,
+        "institution_name": account.institution_name,
+        "owner_member_id": account.owner_member_id,
+        "visibility": account.visibility.value,
+        "status": account.status.value,
+        "opening_balance_minor": account.opening_balance.minor_units,
+        "created_at": account.created_at.isoformat(),
+        "linked": account.is_linked,
+    }
+
+
+async def readable_account(
+    repositories: Repositories, *, viewer: Viewer, account_id: str
+) -> Account:
+    """`ACC-R11`, `ACC-R12`: the account the viewer may read, or the refusal absence gets.
+
+    One helper for every read and every act, so no route can scope a read a little differently from
+    its neighbour: the lookup is by the viewer's household, and what a household holds but the
+    viewer may not see is refused with the same answer an id nobody holds gets.
+    """
+    held = await repositories.accounts.find_by_id(account_id, household_id=viewer.household_id)
+    return require_may_read(
+        held,
+        viewer_member_id=viewer.member_id,
+        granted_member_ids=await repositories.grants.members_with_access(account_id),
+    )
+
+
+class CreateAccount:
+    """`ACC-S01` to `ACC-S04`: an active member makes a manual account, and owns it."""
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(
+        self,
+        *,
+        viewer: Viewer,
+        name: str,
+        type: AccountType | str,
+        opening_balance: Money,
+        visibility: Visibility | str = Visibility.SHARED,
+        institution_name: str | None = None,
+    ) -> AccountWithBalance:
+        """The account as it was stored, with the balance a reader is shown (`ACC-R15`, `R16`).
+
+        A linked account is not made here: it carries a connection and a source account id
+        (`ACC-R01`), and both belong to a connection this phase has not got.
+        """
+        actor = Actor.of(viewer)
+        require_a_creator(actor, linked=False)
+        now = self._clock.now()
+
+        async with self._database.repositories() as repositories:
+            made = new_account(
+                id=new_id(self._clock),
+                household_id=viewer.household_id,
+                name=name,
+                type=type,
+                owner_member_id=viewer.member_id,
+                actor=actor,
+                opening_balance=opening_balance,
+                now=now,
+                active_names=await repositories.accounts.active_names(viewer.household_id),
+                visibility=visibility,
+                institution_name=institution_name,
+            )
+            await repositories.accounts.add(made)
+            balance = await balance_of(repositories, made, now=now)
+
+        return AccountWithBalance(account=made, balance=balance)
+
+
+class ReadAccounts:
+    """`ACC-S05`, `ACC-S09`: the account list, and only what the viewer may see."""
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(
+        self, *, viewer: Viewer, status: AccountStatus = AccountStatus.ACTIVE
+    ) -> list[AccountWithBalance]:
+        """The household's accounts of one status, filtered to the viewer's own (`ACC-R09`, `R11`).
+
+        Without a status asked for, the list is the active accounts, which is what `ACC-R06` calls
+        the default list an archive leaves. An archived list is read by asking for it, and each
+        account is answered with its balance and the time that balance belongs to (`ACC-R16`).
+        """
+        now = self._clock.now()
+        async with self._database.repositories() as repositories:
+            held = visible_accounts(
+                await repositories.accounts.all_in(viewer.household_id, status=status),
+                viewer_member_id=viewer.member_id,
+                grants_by_account=await repositories.grants.by_account(viewer.household_id),
+            )
+            return [
+                AccountWithBalance(
+                    account=one, balance=await balance_of(repositories, one, now=now)
+                )
+                for one in held
+            ]
+
+
+class ReadAccount:
+    """`ACC-S09`, `ACC-S10`: one account, with the balance it is shown with."""
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer, account_id: str) -> AccountWithBalance:
+        """The account, or the refusal absence gets (`ACC-R11`, `ACC-R12`)."""
+        now = self._clock.now()
+        async with self._database.repositories() as repositories:
+            account = await readable_account(repositories, viewer=viewer, account_id=account_id)
+            return AccountWithBalance(
+                account=account, balance=await balance_of(repositories, account, now=now)
+            )
+
+
+class ReadAccountTransactions:
+    """`ACC-S12`, `ACC-S13`: one account's transactions, if the viewer may read the account."""
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer, account_id: str) -> list[Transaction]:
+        """The rows of an account the viewer may see, newest posted first (`ACC-R35`, `ACC-R20`).
+
+        The visibility of the account is checked before a row is read, and another household's
+        account is not found at all: `ACC-R12` scopes every read of money data, and this is one.
+        """
+        async with self._database.repositories() as repositories:
+            account = await readable_account(repositories, viewer=viewer, account_id=account_id)
+            return await repositories.transactions.all_for(account.id)
+
+
+class ReadNetWorth:
+    """`ACC-S16`: the total over the accounts the viewer may see, and how many accounts that is."""
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer) -> NetWorth:
+        """`ACC-R17`: one balance per visible account, added in minor units, with its count.
+
+        Every account the viewer may see is in the count, archived ones included: `ACC-R06` keeps an
+        archived account's history and its money, so a total that dropped it would be short by an
+        amount nobody chose to hide. What the answer never does is name or count an account the
+        viewer may not see (`ACC-R11`), so the two holes are the same shape and only one is ours.
+        """
+        now = self._clock.now()
+        async with self._database.repositories() as repositories:
+            held = visible_accounts(
+                await repositories.accounts.all_in(viewer.household_id),
+                viewer_member_id=viewer.member_id,
+                grants_by_account=await repositories.grants.by_account(viewer.household_id),
+            )
+            balances = [await balance_of(repositories, one, now=now) for one in held]
+        return net_worth_of(balances)
+
+
+class ArchiveAccount:
+    """`ACC-S05`, `ACC-S08`: the account is kept and hidden, or the link that blocks it is named."""
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer, account_id: str) -> AccountWithBalance:
+        """`ACC-R06`, `ACC-R08`: the archived account, or the refusal that changes nothing.
+
+        The role comes first (`ACC-R13`), then the account the viewer may see, then the count
+        `ACC-R08` blocks on. Nothing is written unless all three pass, and what is written is one
+        column: an archive changes a status and keeps everything else (`ACC-R06`) — the balance
+        among it, which is why it is read before the status moves.
+        """
+        actor = Actor.of(viewer)
+        require_a_writer(actor)
+        now = self._clock.now()
+
+        async with self._database.repositories() as repositories:
+            account = await readable_account(repositories, viewer=viewer, account_id=account_id)
+            require_archivable(
+                account,
+                transfer_link_count=await repositories.accounts.count_transfer_links(account.id),
+            )
+            balance = await balance_of(repositories, account, now=now)
+            await repositories.accounts.archive(account.id)
+
+        return AccountWithBalance(account=archived(account), balance=balance)
+
+
+class DeleteAccount:
+    """`ACC-S06` to `ACC-S08`: the account goes, and the trail keeps the record of what it was."""
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer, account_id: str) -> None:
+        """`ACC-R06` to `ACC-R08`: the row is removed and one record of it is written.
+
+        The two writes are one transaction (`SPD-R26`), the order the refusals are checked in is
+        `acts.require_deletable`'s, and the record is written before the block ends so the deletion
+        and the reason for it are never one without the other.
+        """
+        actor = Actor.of(viewer)
+        require_a_writer(actor)
+        now = self._clock.now()
+
+        async with self._database.repositories() as repositories:
+            account = await readable_account(repositories, viewer=viewer, account_id=account_id)
+            require_deletable(
+                account,
+                transaction_count=await repositories.accounts.count_transactions(account.id),
+                transfer_link_count=await repositories.accounts.count_transfer_links(account.id),
+            )
+            await repositories.accounts.remove(account.id)
+            await repositories.audit.record(
+                id=new_id(self._clock),
+                household_id=viewer.household_id,
+                acting_member_id=viewer.member_id,
+                kind=ACCOUNT_DELETED_KIND,
+                at=now,
+                details=account_details(account),
+            )
+
+
+class GrantAccess:
+    """`ACC-S11`, `ACC-R10`: a private account is opened to one member."""
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer, account_id: str, member_id: str) -> None:
+        """The grant is written, or the refusal that names who may not write one.
+
+        The account is read by household and *not* by visibility: `ACC-R10` gives the act to an
+        Owner of the household over an account `ACC-R11` keeps hidden from them, so an Owner who
+        cannot read it can still open it to somebody else. A Member who is not the owner, and a
+        Viewer, are refused by `require_may_grant` before anything is written.
+        """
+        actor = Actor.of(viewer)
+        async with self._database.repositories() as repositories:
+            account = await repositories.accounts.find_by_id(
+                account_id, household_id=viewer.household_id
+            )
+            if account is None:
+                raise AccountNotFound()
+            require_may_grant(actor, account)
+            await repositories.grants.add(
+                account_id=account.id, member_id=member_id, at=self._clock.now()
+            )
+
+
+class RevokeGrant:
+    """`ACC-S11`, `ACC-R10`: the access a member was given is taken back."""
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer, account_id: str, member_id: str) -> None:
+        """The grant is removed, or `GrantNotFound` says there was none to remove (`ACC-R10`)."""
+        actor = Actor.of(viewer)
+        async with self._database.repositories() as repositories:
+            account = await repositories.accounts.find_by_id(
+                account_id, household_id=viewer.household_id
+            )
+            if account is None:
+                raise AccountNotFound()
+            require_may_grant(actor, account)
+            if not await repositories.grants.remove(account_id=account.id, member_id=member_id):
+                raise GrantNotFound()

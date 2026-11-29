@@ -12,12 +12,28 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from starlette.middleware import Middleware
 from starlette.types import Lifespan
 
+from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
+from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.api.accounts import accounts_router
+from spendle.accounts.application.accounts import (
+    ArchiveAccount,
+    CreateAccount,
+    DeleteAccount,
+    GrantAccess,
+    ReadAccount,
+    ReadAccounts,
+    ReadAccountTransactions,
+    ReadNetWorth,
+    RevokeGrant,
+)
+from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import SqlDatabase, create_database
 from spendle.identity.adapters.passwords import Argon2idHasher
+from spendle.identity.api.asking import asking_for
 from spendle.identity.api.audit import audit_router
 from spendle.identity.api.gate import SetupGate
 from spendle.identity.api.household import household_router
@@ -71,6 +87,7 @@ from spendle.operations.api.app import create_app
 from spendle.operations.api.headers import SecurityHeaders
 from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.shared.domain.errors import InvalidSetting
+from spendle.shared.domain.viewer import Viewer
 
 # The API listens here inside the instance. Only the web service publishes a port, and only on the
 # loopback address (`OPS-R04`), so this port is never exposed.
@@ -98,6 +115,21 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
     hasher = Argon2idHasher()
     state = InstanceState(database)
     who = WhoIsAsking(database=database, clock=clock, secret=secret)
+    # The accounts area's own transaction, and the trail it writes through: the identity area's
+    # writer over the accounts connection, so a deletion and its record commit together
+    # (`SPD-R26`, `ACC-R07`). One trail, one writer, two areas that append to it (`IDN-R51`).
+    accounts_database = create_accounts_database(settings.database_url, trail=SqlAuditTrail)
+
+    async def viewer_for(request: Request, *, writes: bool = False) -> Viewer:
+        """The accounts routes' way of asking who is asking: the identity area's rules, the viewer.
+
+        `IDN-R48` and `IDN-R41` are the identity area's, so resolving a request stays there; what
+        crosses into the accounts area is the `Viewer`, which is `shared/domain`'s value. Assembling
+        the two is this function's job and nobody else's, which is what keeps the areas apart.
+        """
+        asking = await asking_for(request, who=who, writes=writes)
+        return asking.viewer
+
     return create_app(
         settings,
         probes=[probe],
@@ -155,9 +187,21 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                     database=database, hasher=hasher, clock=clock, secret=secret
                 ),
             ),
+            accounts_router(
+                viewer_for=viewer_for,
+                create_account=CreateAccount(database=accounts_database, clock=clock),
+                read_accounts=ReadAccounts(database=accounts_database, clock=clock),
+                read_account=ReadAccount(database=accounts_database, clock=clock),
+                read_transactions=ReadAccountTransactions(database=accounts_database),
+                read_net_worth=ReadNetWorth(database=accounts_database, clock=clock),
+                archive_account=ArchiveAccount(database=accounts_database, clock=clock),
+                delete_account=DeleteAccount(database=accounts_database, clock=clock),
+                grant_access=GrantAccess(database=accounts_database, clock=clock),
+                revoke_grant=RevokeGrant(database=accounts_database),
+            ),
         ],
         middleware=[Middleware(SetupGate, state=state)],
-        lifespan=_dispose_when_stopped(probe, database),
+        lifespan=_dispose_when_stopped(probe, database, accounts_database),
     )
 
 
@@ -174,12 +218,15 @@ def main() -> int:
     return 0
 
 
-def _dispose_when_stopped(probe: DatabaseProbe, database: SqlDatabase) -> Lifespan[FastAPI]:
+def _dispose_when_stopped(
+    probe: DatabaseProbe, database: SqlDatabase, accounts_database: AccountsDatabase
+) -> Lifespan[FastAPI]:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         yield
         await probe.dispose()
         await database.dispose()
+        await accounts_database.dispose()
 
     return lifespan
 

@@ -1,14 +1,20 @@
 """The refusals of the accounts area, each with a code a client can branch on.
 
 Every one is a `SpendleError` from `shared/domain`, so the API layer translates them in one place
-and a rule never becomes an accidental 500 (`SPD-R27`). Three of them are the refusals `ACC-S02`
-and `ACC-S04` name: a type that is not one of the six, a name another active account holds, and a
-member who is not the account's owner trying to change what belongs to them.
+and a rule never becomes an accidental 500 (`SPD-R27`). The ones of slices 2.1 and 2.2 are the
+refusals `ACC-S02` and `ACC-S04` name — a type that is not one of the six, a name another active
+account holds, a member who is not the account's owner changing what belongs to them — and slice 2.3
+adds the ones its own rules raise: a visibility that is not one of the two, an account that is not
+there or may not be known to be (`ACC-R11`), the two things that stop an account going (`ACC-R06` to
+`R08`), a grant that is not there, and a member id that names nobody.
+
+`AccountNotFound` is deliberately one refusal for two situations — an id nobody holds and an account
+the viewer may not see — because `ACC-R11` says the second is answered "as if it did not exist".
 """
 
 from __future__ import annotations
 
-from spendle.shared.domain.errors import Conflict, ValidationFailed
+from spendle.shared.domain.errors import Conflict, NotFound, ValidationFailed
 
 
 class UnknownAccountType(ValidationFailed):
@@ -19,6 +25,30 @@ class UnknownAccountType(ValidationFailed):
 
     def __init__(self, value: str) -> None:
         super().__init__(f"there is no account type {value!r}")
+
+
+class UnknownVisibility(ValidationFailed):
+    """A visibility `ACC-R04` does not name, such as `SECRET`."""
+
+    code = "unknown_visibility"
+    field = "visibility"
+
+    def __init__(self, value: str) -> None:
+        super().__init__(f"there is no account visibility {value!r}")
+
+
+class MemberNotFound(NotFound):
+    """A member id that names nobody (`ACC-R10`).
+
+    A grant names one member and one account (`ACC-R10`), and the key over the two is what makes the
+    pair unique. A member id nobody holds is refused rather than stored, so a request cannot make a
+    grant to a member this household has never had.
+    """
+
+    code = "member_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such member.")
 
 
 class InvalidAccountName(ValidationFailed):
@@ -57,3 +87,69 @@ class NotAccountOwner(Conflict):
 
     def __init__(self) -> None:
         super().__init__("Only the member who owns an account can change its visibility.")
+
+
+class AccountNotFound(NotFound):
+    """An account that is not there, or one the viewer may not know is there (`ACC-R11`, `ACC-R12`).
+
+    One refusal for both, deliberately: `ACC-R11` says a request for another member's private
+    account is refused "as if it did not exist", so the code, the message and the status are exactly
+    what an id nobody holds is answered with. Anything else would answer the question the refusal is
+    written not to answer.
+    """
+
+    code = "account_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such account.")
+
+
+class AccountHasTransactions(Conflict):
+    """A delete of an account that holds a transaction (`ACC-R06`, `ACC-R07`)."""
+
+    code = "account_has_transactions"
+
+    def __init__(self) -> None:
+        super().__init__("This account holds transactions, so it is archived rather than deleted.")
+
+
+class AccountHasTransferLinks(Conflict):
+    """An archive or a delete of an account that is an end of a transfer link (`ACC-R08`).
+
+    `ACC-R08` asks the refusal to name the count of links that block it, so how many there are is
+    part of the sentence: one blocking link and two read differently, and a member can act on both.
+    """
+
+    code = "account_has_transfer_links"
+
+    def __init__(self, link_count: int) -> None:
+        self.link_count = link_count
+        plural = "link" if link_count == 1 else "links"
+        super().__init__(
+            f"This account is part of {link_count} transfer {plural}; remove them first."
+        )
+
+
+class LinkedAccountNotDeletable(Conflict):
+    """A delete of an account a connection feeds (`ACC-R07`, read with `ACC-R06` and `003`).
+
+    `ACC-R07` is written for a manual account and the spec settles nothing about a linked one. What
+    a linked account's row is, is what a connection's mapping points at, so the delete is refused
+    and the archive of `ACC-R06` is the way it stops being used.
+    """
+
+    code = "linked_account_not_deletable"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This account is fed by a connection, so it is archived rather than deleted."
+        )
+
+
+class GrantNotFound(NotFound):
+    """A grant that is not there to remove (`ACC-R10`)."""
+
+    code = "no_such_grant"
+
+    def __init__(self) -> None:
+        super().__init__("That member has no access to this account.")

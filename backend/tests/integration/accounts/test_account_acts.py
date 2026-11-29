@@ -1,0 +1,152 @@
+"""Archiving and deleting an account, and the two things that stop them: `ACC-S06` to `S08`.
+
+The rules are `ACC-R06`, `ACC-R07` and `ACC-R08`, and what these tests hold is all three through the
+real HTTP layer over a database the real migrations made. An act is checked twice over: the response
+says what happened, and the tables say what is left behind — the account row, the transaction rows,
+the link, and the audit record `ACC-R07` asks for.
+
+One thing in this file is a decision rather than a quotation, and it is in the slice's note: a
+linked account is refused the delete. `ACC-R07` is written for a manual account, and the spec
+settles nothing about a linked one: deleting the row a connection's mapping points at is not a
+state this phase should be able to reach (`003` owns the connection).
+"""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import UTC, datetime
+
+import pytest
+from starlette.types import ASGIApp
+
+from tests.support import accounts as accounts_api
+from tests.support import api, identity
+from tests.support.database import TestDatabase
+from tests.support.fixed_clock import FixedClock
+
+NOW = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
+
+
+@pytest.fixture(autouse=True)
+def empty_tables(database: TestDatabase) -> None:
+    """Every test starts on an empty schema, because a household is a singleton (`PLAN.md` §4)."""
+    asyncio.run(identity.truncate(database))
+
+
+@pytest.fixture
+def clock() -> FixedClock:
+    """The instant these tests call now, and the one a test may move."""
+    return FixedClock(NOW)
+
+
+@pytest.fixture
+def app(database: TestDatabase, clock: FixedClock) -> ASGIApp:
+    """The whole application, as the entrypoint builds it, on this file's database."""
+    return api.app_on(database, clock=clock)
+
+
+@pytest.mark.anyio
+async def test_ACC_S06_deleting_an_account_with_no_transactions_records_the_act(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S06`, `ACC-R07`: the account is gone, and the trail holds one record of the account.
+
+    The record names the account and the member behind the act, and it carries the account's whole
+    record — `ACC-R07` asks for that because the row it describes no longer exists to be read.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        household = await identity.the_household(database)
+        sam_id = str((await identity.member_row(database, "sam"))["id"])
+        created = await accounts_api.create_account(
+            sam,
+            token=sam_token,
+            name="Old Checking",
+            institution_name="Northfield Bank",
+            opening_balance="12.34",
+        )
+        account_id = str(created.json()["account"]["id"])
+
+        gone = await accounts_api.delete_account(sam, account_id, token=sam_token)
+        assert gone.status_code == 204, gone.text
+        assert await accounts_api.account_row(database, account_id) is None
+
+        events = await identity.audit_rows(database, "account_deleted")
+        assert len(events) == 1, f"{len(events)} records of a deletion, not one"
+        record = events[0]
+        assert str(record["acting_member_id"]) == sam_id
+        assert str(record["household_id"]) == str(household["id"])
+        details = record["details"]
+        assert details["account_id"] == account_id
+        assert details["name"] == "Old Checking"
+        assert details["type"] == "CHECKING"
+        assert details["institution_name"] == "Northfield Bank"
+        assert details["owner_member_id"] == sam_id
+        assert details["visibility"] == "SHARED"
+        assert details["status"] == "ACTIVE"
+        assert details["opening_balance_minor"] == 1234
+        assert details["linked"] is False
+        assert details["created_at"] == NOW.isoformat()
+
+
+@pytest.mark.anyio
+async def test_ACC_S07_deleting_an_account_with_a_transaction_is_refused_and_changes_nothing(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S07`, `ACC-R06`: refused, unchanged, and no record of a deletion that did not happen."""
+    async with api.signed_in(app) as (sam, sam_token):
+        created = await accounts_api.create_account(sam, token=sam_token, name="Everyday Checking")
+        account_id = str(created.json()["account"]["id"])
+        await accounts_api.add_transaction(database, account_id=account_id, amount_minor=-2500)
+
+        refused = await accounts_api.delete_account(sam, account_id, token=sam_token)
+        assert refused.status_code == 409
+        assert refused.json()["error"]["code"] == "account_has_transactions"
+
+        held = await accounts_api.account_row(database, account_id)
+        assert held is not None
+        assert held["status"] == "ACTIVE"
+        assert len(await accounts_api.transaction_rows(database, account_id=account_id)) == 1
+        assert await identity.audit_rows(database, "account_deleted") == []
+
+
+@pytest.mark.anyio
+async def test_ACC_S08_a_transfer_link_refuses_both_acts_and_names_the_count(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S08`, `ACC-R08`: neither end is archived or deleted, and one blocking link is named.
+
+    Two accounts joined by one link, and both acts are attempted at both ends: the refusal names the
+    count `ACC-R08` asks for, and nothing moves — the accounts, their rows and the link are exactly
+    what they were.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        checking = await accounts_api.create_account(sam, token=sam_token, name="Everyday Checking")
+        card = await accounts_api.create_account(sam, token=sam_token, name="Credit Card")
+        checking_id = str(checking.json()["account"]["id"])
+        card_id = str(card.json()["account"]["id"])
+        out = await accounts_api.add_transaction(
+            database, account_id=checking_id, amount_minor=-5000, description="Card payment"
+        )
+        back = await accounts_api.add_transaction(
+            database, account_id=card_id, amount_minor=5000, description="Payment received"
+        )
+        await accounts_api.link_transfer(database, transaction_a_id=out, transaction_b_id=back)
+        assert await accounts_api.transfer_link_count(database, checking_id) == 1
+        assert await accounts_api.transfer_link_count(database, card_id) == 1
+
+        for account_id in (checking_id, card_id):
+            archive_refusal = await accounts_api.archive_account(sam, account_id, token=sam_token)
+            delete_refusal = await accounts_api.delete_account(sam, account_id, token=sam_token)
+            for refused in (archive_refusal, delete_refusal):
+                assert refused.status_code == 409
+                assert refused.json()["error"]["code"] == "account_has_transfer_links"
+                assert "1" in refused.json()["error"]["message"]
+
+            held = await accounts_api.account_row(database, account_id)
+            assert held is not None
+            assert held["status"] == "ACTIVE"
+
+        assert await accounts_api.transfer_link_count(database, checking_id) == 1
+        assert await accounts_api.transfer_link_count(database, card_id) == 1
+        assert len(await accounts_api.transaction_rows(database)) == 2
+        assert await identity.audit_rows(database, "account_deleted") == []

@@ -17,6 +17,7 @@ from spendle.accounts.domain.errors import (
     InvalidAccountName,
     NotAccountOwner,
     UnknownAccountType,
+    UnknownVisibility,
 )
 from spendle.shared.domain.errors import Forbidden
 from spendle.shared.domain.money import Money
@@ -144,6 +145,21 @@ def parse_account_type(value: AccountType | str) -> AccountType:
         raise UnknownAccountType(value) from exc
 
 
+def parse_visibility(value: Visibility | str) -> Visibility:
+    """`ACC-R04`: one of the two visibilities, or a refusal naming the one that was not.
+
+    Parsed here rather than by the request body's own type, so an unknown visibility is the same
+    kind of refusal as an unknown type: a code a client branches on and a sentence a member reads,
+    instead of a difference in how the framework reads the body (`SPD-R27`).
+    """
+    if isinstance(value, Visibility):
+        return value
+    try:
+        return Visibility(value)
+    except ValueError as exc:
+        raise UnknownVisibility(value) from exc
+
+
 def check_account_name(name: str, *, active_names: Sequence[str]) -> str:
     """`ACC-R03`: one to 64 characters, and unique among the household's active accounts.
 
@@ -185,15 +201,15 @@ def new_account(
     opening_balance: Money,
     now: datetime,
     active_names: Sequence[str] = (),
-    visibility: Visibility = Visibility.SHARED,
+    visibility: Visibility | str = Visibility.SHARED,
     linked_to: LinkedSource | None = None,
     institution_name: str | None = None,
 ) -> Account:
     """Make an account: `ACC-R01` to `ACC-R05`, checked in an order a refusal can be read from.
 
-    The role is checked first (`ACC-R05`), then the name (`ACC-R03`) and the type (`ACC-R02`). The
-    account is always `ACTIVE`, because `ACC-R06` archives one later and no path creates one already
-    archived, and `SHARED` is the visibility it has until its owner chooses otherwise (`ACC-R04`).
+    The role is checked first (`ACC-R05`), then the name (`ACC-R03`), the type (`ACC-R02`) and the
+    visibility (`ACC-R04`). The account is always `ACTIVE`, because `ACC-R06` archives one later and
+    no path creates one already archived.
 
     The owner is named by the caller rather than read from the actor: the spec sets no rule
     that the member who creates an account is the member who owns it, so none is invented
@@ -208,7 +224,7 @@ def new_account(
         name=check_account_name(name, active_names=active_names),
         type=parse_account_type(type),
         owner_member_id=owner_member_id,
-        visibility=visibility,
+        visibility=parse_visibility(visibility),
         status=AccountStatus.ACTIVE,
         opening_balance=opening_balance,
         created_at=now,
