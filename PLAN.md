@@ -367,10 +367,10 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
   reactivation — the route `POST /api/members/{id}/reactivate`, the status back with the role the
   member already held, and no session restored — and `GET /api/audit`, the one reader of the trail
   `IDN-R53` allows, newest first, narrowed by the kind of act or the member behind it. `IDN-S43`'s
-  literal request is unreachable, and the test says so with an amendment proposed under
-  `docs/amendments/`; the rule of `IDN-R45` is asserted where it is reachable. The progress note
-  below records the nine decisions this slice makes that the spec does not settle, and asks for them
-  to be confirmed.
+  literal request is unreachable, so the test says so and the scenario was **amended, and applied, on
+  2026-11-29** (`docs/amendments/001-household-identity-S43.md`); the rule of `IDN-R45` is asserted
+  where it is reachable. The progress note below records the nine decisions this slice makes that the
+  spec does not settle, and asks for them to be confirmed.
 - [ ] **1.9 Identity UI** from the approved mocks, with the passkey-free flows, the generic refusals
   and the session list (`IDN-S46`: a deactivated member is told apart by its text, not by colour alone).
   It carries one layout rule the mocks established: the shell's main grid track is
@@ -1228,8 +1228,9 @@ assertion was weakened, skipped or renumbered, and no test was deleted.
 - The layering checker enforces the four arrows section 3 states. It does not forbid `api` importing
   `adapters`, which `operations/api/app.py` already does: section 3 does not name that arrow.
 - `IDN-S43`'s wording still reads contradictorily ("the only active Owner is `sam`", then "another
-  Owner attempts to deactivate `sam`"). The rule covers it either way; the scenario is raised as a
-  possible spec amendment when 1.8 writes its test.
+  Owner attempts to deactivate `sam`"). The rule covers it either way; the scenario was raised as a
+  possible spec amendment when 1.8 wrote its test, and **that amendment was applied on 2026-11-29**
+  (`docs/amendments/001-household-identity-S43.md`), so the scenario now names the refusal it means.
 
 ### Phase 1, slice 1.2 — the migration, the six tables, and the constraints that hold the rules
 
@@ -2079,14 +2080,17 @@ answers each record with the member behind it as that member stands *now* — th
 not a copy of a name, which is what keeps `IDN-R52`'s promise that no later act rewrites an earlier
 record. The route is a read, so it carries no per-session token (`IDN-R41`).
 
-**`IDN-S43`, and what could not be reached.** The scenario's GIVEN and WHEN cannot both be true, and
-the test named after it says so in its docstring and asserts the refusals the route does give: `sam`,
-the household's only active Owner, cannot deactivate himself (`409 self_change`), and the household's
-other Owner — deactivated, and so without a session (`IDN-R42`) — cannot act at all, with the members
-and the trail unchanged. Beside it, the other half of `IDN-R45` is asserted: with a second `ACTIVE`
-Owner the deactivation succeeds and one active Owner remains. The reasoning is written up as a
-proposed amendment, `docs/amendments/001-household-identity-S43.md`, and nothing in `specs/` was
-changed.
+**`IDN-S43`, and the amendment it needed.** The scenario's GIVEN and WHEN could not both be true, so
+the test named after it asserted the refusals the route does give: `sam`, the household's only active
+Owner, cannot deactivate himself (`409 self_change`), and the household's other Owner — deactivated,
+and so without a session (`IDN-R42`) — cannot act at all, with the members and the trail unchanged.
+Beside it, the other half of `IDN-R45` is asserted: with a second `ACTIVE` Owner the deactivation
+succeeds and one active Owner remains. The reasoning was written up as a proposal, and **the user
+approved it and it was applied to `specs/001-household-identity.md` on 2026-11-29** — the scenario now
+reads "WHEN an Owner attempts to deactivate `sam`, THEN it is refused, because the only Owner who
+could act is `sam` himself, whom `IDN-R10` forbids, and the household still holds one `ACTIVE` Owner".
+`IDN-R45` and every other scenario are unchanged; the diff and the alternative that was not taken are
+in `docs/amendments/001-household-identity-S43.md`, and the test's docstring records the same.
 
 **Nine decisions this slice makes that the spec does not settle, for the user to confirm or correct.**
 **The user confirmed all nine on 2026-11-29**, so they stand as the spec's reading until something
@@ -2173,8 +2177,8 @@ was deleted.
   their new name beside that act. The alternative — storing a name in each record — would make the
   trail hold data that a later act must not be able to change (`IDN-R52`), and would still be wrong
   after a rename.
-- **`IDN-S43` remains unreachable as written**, with the amendment proposed in `docs/amendments/` and
-  awaiting the user's decision; the test says in its own docstring what it asserts and why.
+- **`IDN-S43` was amended on 2026-11-29** so that it can be tested as written; the decision is the
+  user's, the diff is in `docs/amendments/001-household-identity-S43.md`, and no requirement changed.
 - **The audit trail has no route that adds a record either.** An act's record is written by the use
   case that performs the act, inside the same transaction (`SPD-R26`); that is what makes `IDN-R51`'s
   "with the acting member and the time" true rather than best-effort.

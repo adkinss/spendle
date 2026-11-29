@@ -311,8 +311,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Two more are u
 - **IDN-S42** *(R45, R46)* GIVEN a deactivated member who recorded transactions, WHEN an Owner
   reactivates them, THEN the transactions are unchanged and the member signs in with their old
   password and role.
-- **IDN-S43** *(R45)* GIVEN a household whose only active Owner is `sam`, WHEN another Owner attempts
-  to deactivate `sam`, THEN it is refused.
+- **IDN-S43** *(R45)* GIVEN a household whose only active Owner is `sam`, WHEN an Owner attempts to
+  deactivate `sam`, THEN it is refused, because the only Owner who could act is `sam` himself, whom
+  `IDN-R10` forbids, and the household still holds one `ACTIVE` Owner.
 - **IDN-S44** *(R48, R49)* GIVEN a member of household A and a member of household B, WHEN the member
   of A reads any account or transaction, THEN no row of household B appears in the answer, and a
   request that carries no viewer identity is refused.

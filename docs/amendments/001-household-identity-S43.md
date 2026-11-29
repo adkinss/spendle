@@ -1,11 +1,25 @@
-# A proposed amendment to `IDN-S43`
+# An amendment to `IDN-S43`
 
-**Status: proposed. Awaiting the user's decision, and nothing in `specs/` has been changed.** Slice
-1.8 raises this because the scenario, as written, cannot be tested as written.
+**Status: applied on 2026-11-29, by the user's instruction, to `specs/001-household-identity.md`.** The
+proposal below was written by slice 1.8, which could not test the scenario as it then stood; the user
+approved it and it is now the scenario's wording. What changed, exactly:
 
-## What the spec says
+```
+- **IDN-S43** *(R45)* GIVEN a household whose only active Owner is `sam`, WHEN another Owner attempts
+- to deactivate `sam`, THEN it is refused.
++ **IDN-S43** *(R45)* GIVEN a household whose only active Owner is `sam`, WHEN an Owner attempts to
++ deactivate `sam`, THEN it is refused, because the only Owner who could act is `sam` himself, whom
++ `IDN-R10` forbids, and the household still holds one `ACTIVE` Owner.
+```
 
-`specs/001-household-identity.md`, section 4.7:
+`IDN-R45` itself is unchanged, no other scenario was touched, and the alternative wording recorded
+below was **not** taken: the user approved the smallest change, the one that keeps this scenario's
+GIVEN and makes its THEN say which refusal it means. The test named after the scenario
+(`test_IDN_S43_a_household_cannot_be_left_without_an_active_owner`) asserts exactly this: `sam`
+cannot deactivate himself (`409 self_change`), the household's deactivated other Owner has no session
+to act with (`401 session_expired`, `IDN-R42`), and one `ACTIVE` Owner remains.
+
+## What the spec said before
 
 > **IDN-S43** *(R45)* GIVEN a household whose only active Owner is `sam`, WHEN another Owner attempts
 > to deactivate `sam`, THEN it is refused.
@@ -45,18 +59,22 @@ target and role). What cannot be done is reaching that refusal *through the rout
 
 Both halves of the scenario's THEN — "it is refused" — are therefore asserted for the GIVEN it names.
 
-## The proposed wording
+## The wording that was applied
 
-The smallest change that keeps the scenario's intent and matches what can happen:
+The smallest change, which keeps the scenario's GIVEN and makes its THEN say which refusal it means —
+this is what the spec now carries (shown again at the top of this file, with the diff):
 
 > **IDN-S43** *(R45)* GIVEN a household whose only active Owner is `sam`, WHEN an Owner attempts to
 > deactivate `sam`, THEN it is refused, because the only Owner who could act is `sam` himself, whom
 > `IDN-R10` forbids, and the household still holds one `ACTIVE` Owner.
 
+The alternative below was offered and **not** taken; it stays here as the record of the choice, and
+the behaviour it describes is asserted by `test_IDN_R45_an_owner_deactivates_another_while_an_active_owner_remains`
+in the same file, so nothing it covered is lost either way.
+
 An alternative, if the literal reading is preferred: move the scenario's GIVEN to a household with two
 `ACTIVE` Owners and assert that deactivating one of them is allowed while the other remains — which is
-what `IDN-R45` actually adds to `IDN-R44`, and which the same test file already asserts under
-`test_IDN_R45_an_owner_deactivates_another_while_an_active_owner_remains`.
+what `IDN-R45` actually adds to `IDN-R44`.
 
-Neither proposal changes `IDN-R45` itself, and neither asks for a route that would let a `MEMBER` or a
+Neither wording changes `IDN-R45` itself, and neither asks for a route that would let a `MEMBER` or a
 `VIEWER` deactivate anybody: that would contradict `IDN-R09` and `IDN-R50`.

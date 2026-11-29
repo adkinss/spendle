@@ -5,19 +5,18 @@ This file is the two neighbours of that act: the household that must keep an `AC
 (`IDN-R45`), and the reactivation that gives a member their access back without their sessions
 (`IDN-R46`).
 
-**`IDN-S43` is refused, and the reason is not the one its wording names.** The scenario says "GIVEN
-a household whose only active Owner is `sam`, WHEN another Owner attempts to deactivate `sam`", and
-those two halves cannot both be true: whoever acts is an `ACTIVE` Owner, because that is what
-`require_an_owner_who_may_act` asks for, so a household that holds a second `ACTIVE` Owner does not
-hold `sam` as its only one. The state `IDN-R45`'s rule refuses — a household with no active Owner —
-is therefore unreachable through the route, and it is refused where it *is* reachable: by the
-deferred trigger of `IDN-R07` (`test_schema.py`) and by `require_an_active_owner`
-(`test_members.py`, down to its property test). This file asserts what the route does answer: `sam`,
-the only active Owner, cannot step aside by deactivating himself, and the household's other Owner —
-deactivated, and so without a session (`IDN-R42`) — cannot act at all. Both are refusals, which is
-what the scenario's THEN asks for, and the other half of `IDN-R45` is asserted beside them: the act
-*does* happen when an active Owner remains afterwards. A proposed amendment to `IDN-S43` is written
-up in `docs/amendments/001-household-identity-S43.md`.
+**`IDN-S43` was amended on 2026-11-29**, so that it can be tested as written. As it stood — "WHEN
+another Owner attempts to deactivate `sam`" — its GIVEN and its WHEN could not both hold: whoever
+acts is an `ACTIVE` Owner, because that is what `require_an_owner_who_may_act` asks for, so a
+household that holds a second `ACTIVE` Owner does not hold `sam` as its only one, and when `sam`
+*is* the only one the actor is `sam`, whom `IDN-R10` refuses. The state `IDN-R45`'s rule refuses — a
+household with no active Owner — is therefore unreachable through the route, and it is refused where
+it *is* reachable: by the deferred trigger of `IDN-R07` (`test_schema.py`) and by
+`require_an_active_owner` (`test_members.py`, down to its property test). The scenario now reads
+"WHEN an Owner attempts to deactivate `sam`, THEN it is refused, because the only Owner who could
+act is `sam` himself, whom `IDN-R10` forbids, and the household still holds one `ACTIVE` Owner".
+This test asserts exactly that, and the amendment is recorded, with its diff, in
+`docs/amendments/001-household-identity-S43.md`.
 """
 
 from __future__ import annotations
