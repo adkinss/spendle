@@ -17,6 +17,7 @@ from typing import Any
 import httpx
 import sqlalchemy as sa
 
+from spendle.accounts.adapters import tables as accounts_tables
 from spendle.identity.adapters import tables
 from spendle.identity.adapters.passwords import Argon2idHasher
 from spendle.identity.domain.links import INVITATION_LIFETIME, RESET_LIFETIME, InvitationState
@@ -45,6 +46,15 @@ TABLES: dict[str, sa.Table] = {
     "reset_asks": tables.reset_asks,
     "reset_requests": tables.reset_requests,
     "audit_events": tables.audit_events,
+    # Slice 2.2's revision: the accounts area's six tables point at `households` and `members`, so a
+    # `TRUNCATE` without them is refused by PostgreSQL (`fk_accounts_household_id` and its siblings)
+    # for the same reason slice 1.7's note above records.
+    "accounts": accounts_tables.accounts,
+    "balance_snapshots": accounts_tables.balance_snapshots,
+    "transactions": accounts_tables.transactions,
+    "transaction_splits": accounts_tables.transaction_splits,
+    "transfer_links": accounts_tables.transfer_links,
+    "account_grants": accounts_tables.account_grants,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

@@ -1,0 +1,312 @@
+"""The accounts area's tables, and the constraints that make its rules impossible to break.
+ `PLAN.md` section 3 puts the SQLAlchemy tables in the area's adapters layer, and slice 2.2 asks
+for the six tables of `specs/002-accounts-transactions.md` with the uniqueness that makes
+`ACC-R03`, `ACC-R14`, `ACC-R25` and `ACC-R18` hold. Four of those rules belong to the schema
+rather than to a rule in Python:
+- **`ACC-R03`**, a name unique among the household's active accounts without regard to case:
+`name_key`
+  is a generated column and the unique index over it is *partial*, limited to the active rows,
+  so an archived account keeps its history without keeping its name in the way of a new one
+  (`ACC-R06`).
+- **`ACC-R14`**, a linked account's balance as dated snapshots: the key over
+  `(account_id, balance_date)` makes "the snapshot with the latest balance date" one row rather
+  than a tie between two writes, and makes a re-synced day an update instead of a second row.
+- **`ACC-R25`**, identified by its account and source id or by its account and fingerprint: two
+partial
+  unique indexes, one per pair, each limited to the rows that carry the key at all.
+- **`ACC-R31`**, **`ACC-R32`** and **`ACC-R27`** are constraint triggers, created by the
+migration
+  (`migrations/versions/`) because a rule about a group of rows is not something a table
+  constraint can express: the parts of a split hold 2 to 20 rows and sum exactly to their
+  transaction, and no transaction may take part in two transfer links. Both are deferred to the
+  commit, so a transaction with its parts, or a link moved from one pairing to another, is one
+  commit's work (`ACC-R33`, `ACC-R29`).
+ **The keys that leave this area are the migration's.** `accounts`, `transactions` and
+`account_grants` point at `households` and `members`, which belong to the identity area: a
+`ForeignKey` to a table of another area's metadata cannot be resolved without importing that
+area, which the layering rule of `PLAN.md` section 3 forbids (`tests/unit/test_layering.py`).
+Those columns are therefore declared here without a key, and `FOREIGN_KEYS` below is the list
+the migration creates; the schema test reads the same keys back from PostgreSQL, so a missing or
+a stray one fails the suite rather than a route that trusted it. `transactions.category_id`
+names a category, which `004` owns and does not exist yet: that key arrives with that area's
+table.
+ The migration is the schema's history and this module is the application's view of it, so the
+tables are written twice. `tests/integration/accounts/test_schema.py` writes its rows through
+this metadata against a database the migration built, and fails loudly the moment the two
+disagree.
+"""
+
+from __future__ import annotations
+
+import sqlalchemy as sa
+
+from spendle.accounts.domain.accounts import (
+    NAME_MAX_LENGTH,
+    NAME_MIN_LENGTH,
+    AccountStatus,
+    AccountType,
+    Visibility,
+)
+from spendle.accounts.domain.transactions import Origin
+
+NAMING_CONVENTION = {
+    "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+metadata = sa.MetaData(naming_convention=NAMING_CONVENTION)
+
+TYPE_IN = ", ".join(f"'{kind.value}'" for kind in AccountType)
+VISIBILITY_IN = ", ".join(f"'{state.value}'" for state in Visibility)
+ACCOUNT_STATUS_IN = ", ".join(f"'{state.value}'" for state in AccountStatus)
+ORIGIN_IN = ", ".join(f"'{origin.value}'" for origin in Origin)
+# What counts as blank. `btrim` on its own trims spaces, and the domain strips every kind of
+# whitespace — `check_account_name` and `new_account` both call `strip()` — so a check that only
+# refused spaces would happily store a name or a description of a tab. Slice 2.2's first green run
+# found exactly that: a description of "\t" was stored, and the test named after `ACC-R19` said so.
+WHITESPACE = "E' \\t\\n\\r\\f'"
+
+
+def not_blank(column: str) -> str:
+    """A check that a column, when it holds anything at all, holds more than whitespace."""
+    return f"btrim({column}, {WHITESPACE}) <> ''"
+
+
+# The name is stored as it will be compared, so the length rule and the key are the same characters.
+NAME_SHAPE = (
+    f"name = btrim(name, {WHITESPACE})"
+    f" AND char_length(name) BETWEEN {NAME_MIN_LENGTH} AND {NAME_MAX_LENGTH}"
+)
+
+#: `(table, column, the column it points at, on delete)`: every key the six tables carry.
+#:
+#: The ones over `households` and `members` cannot appear as `ForeignKey`s in this module (see the
+#: docstring above), so the migration writes them and this list is what the schema test checks the
+#: database against. The rest are declared on the tables below as well, and the test keeps the two
+#: in step by comparing this list with PostgreSQL's own catalogue.
+FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
+    ("accounts", "household_id", "households.id", "RESTRICT"),
+    ("accounts", "owner_member_id", "members.id", "RESTRICT"),
+    ("balance_snapshots", "account_id", "accounts.id", "RESTRICT"),
+    ("transactions", "household_id", "households.id", "RESTRICT"),
+    ("transactions", "account_id", "accounts.id", "RESTRICT"),
+    ("transaction_splits", "transaction_id", "transactions.id", "RESTRICT"),
+    ("transfer_links", "transaction_a_id", "transactions.id", "RESTRICT"),
+    ("transfer_links", "transaction_b_id", "transactions.id", "RESTRICT"),
+    ("account_grants", "account_id", "accounts.id", "RESTRICT"),
+    ("account_grants", "member_id", "members.id", "RESTRICT"),
+)
+
+
+accounts = sa.Table(
+    "accounts",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    # `ACC-R01`: the household, which the migration's key holds to a real one.
+    sa.Column("household_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("name", sa.Text, nullable=False),
+    # `ACC-R03`: the name as it is compared, generated so a row cannot disagree with its own name.
+    sa.Column("name_key", sa.Text, sa.Computed("lower(btrim(name))", persisted=True)),
+    sa.Column("type", sa.Text, nullable=False),
+    sa.Column("institution_name", sa.Text, nullable=True),
+    sa.Column("owner_member_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column(
+        "visibility",
+        sa.Text,
+        nullable=False,
+        server_default=sa.text(f"'{Visibility.SHARED.value}'"),
+    ),
+    sa.Column(
+        "status",
+        sa.Text,
+        nullable=False,
+        server_default=sa.text(f"'{AccountStatus.ACTIVE.value}'"),
+    ),
+    # `SPD-R01`: an amount is a signed integer of minor units, here and everywhere below.
+    sa.Column("opening_balance_minor", sa.BigInteger, nullable=False),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    # `ACC-R01` with `003`: a linked account carries its connection and its source account id, and
+    # the check below makes half of one impossible to store.
+    sa.Column("connection_id", sa.Uuid(as_uuid=False), nullable=True),
+    sa.Column("source_account_id", sa.Text, nullable=True),
+    sa.CheckConstraint(NAME_SHAPE, name="name_shape"),
+    sa.CheckConstraint(
+        f"institution_name IS NULL OR {not_blank('institution_name')}",
+        name="institution_name_is_not_blank",
+    ),
+    sa.CheckConstraint(f"type IN ({TYPE_IN})", name="type_is_one_of_six"),
+    sa.CheckConstraint(f"visibility IN ({VISIBILITY_IN})", name="visibility_is_one_of_two"),
+    sa.CheckConstraint(f"status IN ({ACCOUNT_STATUS_IN})", name="status_is_one_of_two"),
+    sa.CheckConstraint(
+        "(connection_id IS NULL) = (source_account_id IS NULL)",
+        name="a_linked_account_carries_both",
+    ),
+    # `ACC-R03`: unique among the *active* accounts of a household, compared without regard to case.
+    # The index is partial, which is what frees an archived account's name (`ACC-R06`).
+    sa.Index(
+        "uq_accounts_the_active_name_of_a_household",
+        "household_id",
+        "name_key",
+        unique=True,
+        postgresql_where=sa.text(f"status = '{AccountStatus.ACTIVE.value}'"),
+    ),
+)
+
+balance_snapshots = sa.Table(
+    "balance_snapshots",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column(
+        "account_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("accounts.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column("balance_minor", sa.BigInteger, nullable=False),
+    # `ACC-R14`: the date the balance belongs to, which is what "the latest one" is measured in.
+    sa.Column("balance_date", sa.Date, nullable=False),
+    # `ACC-R16`: when the balance was taken, and when the sync that reported it ran. Two facts, two
+    # columns: the balance that counts carries the first, and the account last synced at the newest
+    # of the second.
+    sa.Column("taken_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("synced_at", sa.DateTime(timezone=True), nullable=False),
+    # `ACC-R14`: one snapshot per account per day, so "the latest balance date" is one row.
+    sa.UniqueConstraint("account_id", "balance_date", name="one_snapshot_per_account_per_day"),
+)
+
+transactions = sa.Table(
+    "transactions",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column("household_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column(
+        "account_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("accounts.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    # `SPD-R04`: a calendar date with no time and no zone, taken from the household's zone.
+    sa.Column("posted_date", sa.Date, nullable=False),
+    sa.Column("amount_minor", sa.BigInteger, nullable=False),
+    sa.Column("description", sa.Text, nullable=False),
+    sa.Column("payee", sa.Text, nullable=True),
+    sa.Column("note", sa.Text, nullable=True),
+    # `ACC-R18`: an optional category. `004` owns the categories and this migration does not create
+    # them, so the key arrives with that area's table.
+    sa.Column("category_id", sa.Uuid(as_uuid=False), nullable=True),
+    sa.Column("origin", sa.Text, nullable=False),
+    sa.Column("source_id", sa.Text, nullable=True),
+    sa.Column("fingerprint", sa.Text, nullable=True),
+    # `ACC-R18`, `ACC-R23`: the "leave out of reports" flag, which keeps the row in the list and out
+    # of every income and spending figure.
+    sa.Column("excluded_from_reports", sa.Boolean, nullable=False, server_default=sa.text("false")),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    # `ACC-R18`, `ACC-R20`: the deleted marker, so a delete is reversible and the row stays.
+    sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
+    # The non-blank rule is the part of `ACC-R19` every origin shares, and it is what makes
+    # `ACC-R43`'s rejected row unstoreable. The 1-to-200-character cap is `ACC-R19`'s own and
+    # arrives with manual entry in slice 2.4.
+    sa.CheckConstraint(not_blank("description"), name="description_is_not_blank"),
+    sa.CheckConstraint(
+        f"source_id IS NULL OR {not_blank('source_id')}", name="source_id_is_not_blank"
+    ),
+    sa.CheckConstraint(
+        f"fingerprint IS NULL OR {not_blank('fingerprint')}", name="fingerprint_is_not_blank"
+    ),
+    sa.CheckConstraint(f"origin IN ({ORIGIN_IN})", name="origin_is_one_of_three"),
+    # `ACC-R25`: identified by the connection and source id when the source gives one, and otherwise
+    # by the account and the fingerprint. Each pair is unique within its account and only among the
+    # rows that carry it, because a manual row carries neither (`ACC-R18`).
+    sa.Index(
+        "uq_transactions_a_source_id_in_its_account",
+        "account_id",
+        "source_id",
+        unique=True,
+        postgresql_where=sa.text("source_id IS NOT NULL"),
+    ),
+    sa.Index(
+        "uq_transactions_a_fingerprint_in_its_account",
+        "account_id",
+        "fingerprint",
+        unique=True,
+        postgresql_where=sa.text("fingerprint IS NOT NULL"),
+    ),
+    # `ACC-R35`: the list reads one account newest first, and the creation time settles two rows on
+    # one day, so paging has an index to walk rather than a sort over everything.
+    sa.Index(
+        "ix_transactions_account_id_posted_date_created_at",
+        "account_id",
+        sa.text("posted_date DESC"),
+        sa.text("created_at DESC"),
+    ),
+)
+
+transaction_splits = sa.Table(
+    "transaction_splits",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column(
+        "transaction_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("transactions.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    # `ACC-R31`: every part has a category. `004` owns the categories (see
+    # `transactions.category_id`).
+    sa.Column("category_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("amount_minor", sa.BigInteger, nullable=False),
+    sa.CheckConstraint("amount_minor <> 0", name="a_part_is_never_zero"),
+    # `ACC-R31`, `ACC-R32`: the count (2 to 20) and the sum (the parts are the whole) are a deferred
+    # constraint trigger, because neither can be read from one row. The migration creates it.
+)
+
+transfer_links = sa.Table(
+    "transfer_links",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column(
+        "transaction_a_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("transactions.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column(
+        "transaction_b_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("transactions.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    # `ACC-R27`: two transactions, so one row is never both ends of a link.
+    sa.CheckConstraint(
+        "transaction_a_id <> transaction_b_id", name="a_link_joins_two_transactions"
+    ),
+    # The pair, whichever way round it is written down. The one-to-one half of `ACC-R27` — that no
+    # transaction takes part in two links — is the deferred constraint trigger, which is what makes
+    # moving a link inside one transaction possible (`ACC-R29`).
+    sa.Index(
+        "uq_transfer_links_the_pair",
+        sa.func.least(sa.column("transaction_a_id"), sa.column("transaction_b_id")),
+        sa.func.greatest(sa.column("transaction_a_id"), sa.column("transaction_b_id")),
+        unique=True,
+    ),
+)
+
+account_grants = sa.Table(
+    "account_grants",
+    metadata,
+    sa.Column(
+        "account_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("accounts.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column("member_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    # `ACC-R10`: a grant names one member and one account, so the pair *is* the record and the same
+    # access cannot be granted twice. The key to `members` is the migration's (see the docstring).
+    sa.PrimaryKeyConstraint("account_id", "member_id"),
+)

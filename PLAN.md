@@ -401,10 +401,16 @@ folder is approved** (`.clinerules` section 7).
   account, only an Owner makes a linked one, a Viewer changes none), the visibility rule of `ACC-R04`,
   and the balance of `ACC-R15` computed in minor units. The progress note below records the one test
   that had to be corrected, and the `ACC-S15` gap it found in this very checklist.
-- [ ] **2.2 Migration and accounts.** `accounts`, `balance_snapshots`, `transactions`,
-  `transaction_splits`, `transfer_links`, `account_grants`; the uniqueness that makes `ACC-R03`,
-  `R14`, `R25` and `R18` hold. `ACC-S05` to `S08`, `S14`.
-- [ ] **2.3 Visibility and access.** `ACC-S09` to `S13`, `S16`.
+- [x] **2.2 Migration and accounts.** The six tables — `accounts`, `balance_snapshots`,
+  `transactions`, `transaction_splits`, `transfer_links`, `account_grants` — in one revision, with the
+  uniqueness that makes `ACC-R03`, `R14`, `R25` and `R18` hold and two deferred constraint triggers for
+  `ACC-R27`, `R31` and `R32`. `ACC-S05`, `S07` and `S14` are named by tests against the real schema;
+  `S06` and `S08` moved to 2.3, because each ends in a refusal or an audit record that the act makes,
+  and the act is 2.3's.
+- [ ] **2.3 Visibility and access, and the account acts.** `ACC-S09` to `S13`, `S16`, and `ACC-S06`
+  and `S08` from 2.2's discovery: deleting an account records the act in the audit trail (`S06`) and
+  archiving one names the transfer links that block it (`S08`), so both need the act rather than the
+  table.
 - [ ] **2.4 Manual transactions.** `ACC-S18` to `S24`, and `S15` from this slice's discovery: it was in
   no slice, and its missing half is the deletion that arrives with `S19`'s undo. Its wording was amended
   on 2026-11-29 (`docs/amendments/002-accounts-transactions-S15.md`, **applied**), so the test named
@@ -2427,3 +2433,106 @@ that the amended `specs/002-accounts-transactions.md` still parses and that noth
 renumbered. The second run is the whole accounts test directory beside `test_scripts.py`, the file that
 reads `PLAN.md` and counts the specs' scenarios (353 across the tree, unchanged).
 
+### Phase 2, slice 2.2 — the six tables, and the constraints that hold the accounts rules
+
+**What was built.** `backend/migrations/versions/0004_accounts_and_transactions.py` (revising
+`0003_reset_asks`), `backend/src/spendle/accounts/adapters/tables.py` (the six tables and their
+constraints), `backend/src/spendle/accounts/domain/snapshots.py` (the linked balance of `ACC-R14` and
+the two times of `ACC-R16`), `backend/src/spendle/accounts/domain/transactions.py` (the three origins of
+`ACC-R18`), and two more lines in `migrations/env.py` so `target_metadata` is every area's metadata
+rather than the identity area's alone.
+
+**The rules the schema makes impossible to break.**
+- **`ACC-R03`**: `name_key` is a generated column (`lower(btrim(name))`) and the unique index over
+  `(household_id, name_key)` is *partial*, limited to the active rows, so a name is unique among the
+  active accounts of a household without regard to case and an archived account keeps its history
+  without keeping its name in the way of a new one (`ACC-R06`).
+- **`ACC-R14`**: `uq_balance_snapshots_one_snapshot_per_account_per_day` makes "the snapshot with the
+  latest balance date" one row rather than a tie between two writes, and makes a re-synced day an
+  update. The rule that reads it is `spendle.accounts.domain.snapshots`, which takes the latest
+  *balance date* rather than the latest row written.
+- **`ACC-R25`**: two partial unique indexes, one over `(account_id, source_id)` and one over
+  `(account_id, fingerprint)`, each limited to the rows that carry the key — a manual row carries
+  neither and may be stored as often as a member enters one.
+- **`ACC-R31`**, **`ACC-R32`**: a deferred constraint trigger on `transactions` and
+  `transaction_splits` (`spendle_splits_match_their_transaction`, fired by
+  `transactions_keep_their_splits_whole` and `transaction_splits_match_their_transaction`) refuses a
+  commit in which a transaction's parts number other than 2 to 20 or do not sum to the whole. Deferring
+  is what lets a transaction and its parts be written in one commit, and what makes `ACC-R33`'s
+  clearing of one when the other is set pass.
+- **`ACC-R27`**: a deferred constraint trigger (`spendle_keep_transfer_links_one_to_one`, fired by
+  `transfer_links_are_one_to_one`) plus a unique index over the unordered pair, so neither transaction
+  takes part in two links (`ACC-S26`) while a link can still be moved inside one transaction
+  (`ACC-R29`).
+
+**The scenario names, and where each is held.** `ACC-S05` (archiving keeps three transactions reading
+back and counting while the default list no longer holds the account), `ACC-S07` (a delete is refused
+while a transaction points at the account, and an account with none is deletable) and `ACC-S14` (the
+latest balance date wins, and both times are named) are named in
+`backend/tests/integration/accounts/test_schema.py` against rows the real database holds. `ACC-S06` and
+`ACC-S08` are **not** named there, and the checklist above now gives them to 2.3: `S06` ends in an audit
+record that the deletion writes, and `S08` ends in a refusal that names the blocking links — both are
+things an act does, not things a table holds, and writing the audit row by hand in a test would assert
+nothing but the test's own insert. This is the same judgement slice 2.1 made about `ACC-S15`, recorded
+rather than papered over.
+
+**The failing run, before any of it existed.**
+
+```
+slice-2-2-red: finished name=slice-2-2-red exit=2 seconds=10
+               tests/integration/accounts/test_schema.py:49: E ModuleNotFoundError:
+                 No module named 'spendle.accounts.adapters'
+               tests/unit/accounts/test_snapshots.py:13: E ModuleNotFoundError:
+                 No module named 'spendle.accounts.domain.snapshots'
+               2 errors in 0.11s
+```
+
+**The gates, run and passed.**
+
+```
+slice-2-2-f:        finished exit=0 — ruff "All checks passed!", "150 files already formatted",
+                    mypy --strict "Success: no issues found in 150 source files", 41 passed in 1.41s
+slice-2-2-layering: finished exit=0 — tests/unit/test_layering.py on its own, for the new `adapters/`
+                    layer: it imports the standard library, sqlalchemy, and its own domain
+slice-2-2-mypy2:    finished exit=0 — mypy --strict src tests migrations, the migration included
+slice-2-2-suite2:   finished exit=0 — pytest -n auto -q: 447 passed in 8.05s, the whole backend
+```
+
+**What the tests found, and what was changed because of it.**
+1. **A tab is not a blank.** `test_ACC_R19_a_stored_description_is_never_blank` writes `""`, `"   "` and
+   `"\t"`, and the first green run refused only the first two: PostgreSQL's one-argument `btrim` trims
+   spaces, so a description of a tab was storable. The check now names the whitespace it means
+   (`btrim(description, E' \t\n\r\f') <> ''`), and the same treatment went to the account name, the
+   institution name, the source id and the fingerprint, because the domain's `strip()` already refuses
+   all of them. The test found a real hole and was not changed to fit it.
+2. **The identity tests' `TRUNCATE` had to grow.** The first whole-suite run of this slice came back
+   `320 passed, 127 errors`, every error at setup with
+   `cannot truncate a table referenced in a foreign key constraint`: `households` and `members` are now
+   pointed at by the accounts tables, so a `TRUNCATE` that leaves them out is refused. This is the same
+   ripple slice 1.7 recorded when `reset_requests` did it, and it is fixed the same way: the six
+   accounts tables were added to the truncate list in `tests/support/identity.py` and in the three
+   identity test files that keep their own (`test_setup.py`, `test_schema.py`, `test_sign_in.py`), each
+   with a comment saying why. No assertion was weakened; what a test starts from is still an empty
+   schema. The suite then reported `447 passed`, and the slice gate stayed green.
+3. **Faults of my own making, found by the gate.** The first slice gate named 51 long lines and three
+   `pytest.raises` blocks holding two statements instead of one — the helper `add_split_transaction` is
+   what the third wanted — and three of the long lines the rewrap left behind were still over the
+   limit. Every one was found by `scripts/check-slice.sh`, not by eye.
+
+**Known, and stated with the code.**
+- The keys that leave the accounts area — to `households` and to `members` — are the migration's alone:
+  an area's metadata cannot hold a `ForeignKey` to another area's table without importing it, which
+  `tests/unit/test_layering.py` forbids. `FOREIGN_KEYS` in `adapters/tables.py` is the list, and
+  `test_the_keys_the_six_tables_carry_are_the_ones_this_area_names` reads all ten keys back from
+  PostgreSQL's own catalogue, so a missing or a stray one fails the suite. The consequence is recorded
+  in `migrations/env.py`: `alembic revision --autogenerate` cannot be run against this chain, and every
+  revision here is written by hand from the spec.
+- `transactions.category_id` and `transaction_splits.category_id` name a category with no key, because
+  `004` owns the categories and no such table exists yet. The keys arrive with that area's table.
+- `ACC-R35`'s ordering index is the only index written for a rule that is not this slice's own: the list
+  arrives in 2.7, and the index is here because the table is.
+- The deferred triggers are bypassed by `SET session_replication_role = replica`, which needs rights the
+  application's role will not have — the same note slice 1.2 recorded for `IDN-R07`.
+
+**Next:** slice 2.3, the repositories, the account acts and the visibility rules over this schema —
+`ACC-S09` to `S13` and `S16`, with `ACC-S06` and `S08` from this slice.

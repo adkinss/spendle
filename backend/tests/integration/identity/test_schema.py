@@ -28,6 +28,7 @@ import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from spendle.accounts.adapters import tables as accounts_tables
 from spendle.identity.adapters import tables
 from tests.support.database import TestDatabase
 
@@ -52,6 +53,15 @@ TABLES: dict[str, sa.Table] = {
     # Added by slice 1.7's revision: the asks `IDN-R31` counts, and the requests an Owner acts on.
     "reset_asks": tables.reset_asks,
     "reset_requests": tables.reset_requests,
+    # Added by slice 2.2's revision: the accounts area's six tables point at `households` and
+    # `members`, so a `TRUNCATE` without them is refused by PostgreSQL, as the note on the
+    # `reset_requests` above says for the same reason.
+    "accounts": accounts_tables.accounts,
+    "balance_snapshots": accounts_tables.balance_snapshots,
+    "transactions": accounts_tables.transactions,
+    "transaction_splits": accounts_tables.transaction_splits,
+    "transfer_links": accounts_tables.transfer_links,
+    "account_grants": accounts_tables.account_grants,
 }
 # One hash, used wherever a test needs the *same* token twice: two links, one secret.
 TOKEN_HASH = "the-one-and-only-token-hash"

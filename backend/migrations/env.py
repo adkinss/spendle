@@ -9,6 +9,14 @@ uses (`OPS-R02`).
 The migrations run through asyncpg, as the application does, so this starts an engine of its own.
 Alembic's `command.upgrade` therefore cannot be called from inside a running event loop; the test
 harness runs it in a worker thread, and `migrations/` is never imported by the application.
+
+`target_metadata` is every area's own metadata, one per bounded context: each area writes the tables of
+its own schema (`PLAN.md` section 3), and a list is how Alembic is told the whole of it. Slice 2.2
+recorded what that cannot cover: the keys an area's tables point at *another* area's tables — accounts
+to `households` and `members` — are the migration's, because one area's metadata may not import
+another's (the layering rule of section 3), so the accounts metadata holds no `ForeignKey` for them and
+`alembic revision --autogenerate` is not a command this project can run against this chain. Revisions
+are written by hand, from the spec, as every one of them has been.
 """
 
 from __future__ import annotations
@@ -20,12 +28,13 @@ from alembic import context
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from spendle.identity.adapters.tables import metadata
+from spendle.accounts.adapters.tables import metadata as accounts_metadata
+from spendle.identity.adapters.tables import metadata as identity_metadata
 from spendle.operations.domain.settings import check_database_url
 from spendle.shared.domain.errors import InvalidSetting
 
 config = context.config
-target_metadata = metadata
+target_metadata = [identity_metadata, accounts_metadata]
 SETTING = "DATABASE_OWNER_URL"
 
 
