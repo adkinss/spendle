@@ -1,0 +1,375 @@
+# Child Specification 002: Accounts & Transactions
+
+> Child of `specs/000-vision.md`. Where this file and the parent differ, the parent wins.
+
+- **Code:** `ACC`
+- **Status:** draft for the user's approval, 2026-11-28.
+- **Owns:** accounts, their visibility, balance snapshots, transactions, transfers between accounts,
+  splits, manual entry, CSV and OFX/QFX import, and CSV export of transactions.
+
+---
+
+## 1. Scope
+
+This specification covers the money data itself: which accounts exist, what a transaction is, how one
+is entered by hand or imported from a file, how duplicates are prevented, and how a member's own
+edits are protected from a later import. It does not cover the SimpleFIN connection and its scheduled
+sync (003), categories as a managed set (004 — a transaction may carry a category, but this
+specification does not define one), bills (005), or the whole-household export and backup (009).
+
+**In scope:** account records and visibility, balance snapshots, manual transactions, the edit rules
+for synced and imported ones, transfers, splits, the transaction list and its filters, CSV import
+with column mapping, OFX/QFX import, and CSV export.
+
+**Out of scope:** categories as a managed set (004 — a transaction may carry a category, but this
+specification does not define one), investment holdings, loans' amortization schedules, attachments,
+and multi-currency.
+
+---
+
+## 2. Definitions
+
+Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are used here:
+
+- **Manual account** — an account whose transactions are entered by hand or imported from a file, and
+  whose balance is derived from its opening balance and its transactions.
+- **Linked account** — an account fed by a connection (003), whose balance comes from balance
+  snapshots reported by the source.
+- **Fingerprint** — the duplicate key of `SPD-R17`: a hash of the account, the posted date, the
+  amount, and the description normalized by `ACC-R24`. It is used when the source provides no id.
+
+---
+
+## 3. Requirements
+
+### 3.1 Accounts
+
+- **ACC-R01** An account SHALL have: an id, the household id, a name, a type, an optional institution
+  name, an owning member, a visibility, a status (`ACTIVE` | `ARCHIVED`), an opening balance in minor
+  units, and a creation time (`SPD-R05`). A linked account SHALL also carry the connection and the
+  source account id (003).
+- **ACC-R02** An account's type SHALL be one of `CHECKING`, `SAVINGS`, `CREDIT_CARD`, `CASH`, `LOAN`
+  or `OTHER`. For `CREDIT_CARD` and `LOAN`, a negative balance means money owed (`SPD-R03`).
+- **ACC-R03** An account's name SHALL be 1 to 64 characters and SHALL be unique among the household's
+  active accounts, compared without regard to case.
+- **ACC-R04** An account's visibility SHALL be `SHARED` or `PRIVATE`, set when it is created. Only the
+  account's owning member SHALL be able to change it, and only that member has any way to see it while
+  it is `PRIVATE` (`SPD-R12`, `ACC-R09`).
+- **ACC-R05** An `ACTIVE` member SHALL be able to create a manual account. Only an `OWNER` SHALL be
+  able to create a linked account, because creating one means managing a connection (003).
+- **ACC-R06** An account SHALL be archived, never deleted, once it has any transaction. Archiving
+  SHALL hide it from new entries and from the default account list, and SHALL keep its whole history.
+- **ACC-R07** A manual account with no transactions SHALL be deletable, and the deletion SHALL be
+  recorded in the audit trail with the account's full record (`IDN-R51`, `SPD-R28`).
+- **ACC-R08** An account SHALL NOT be deleted or archived while it holds a transfer link (`ACC-R27`);
+  the refusal SHALL name the count of links that block it.
+
+### 3.2 Visibility and access to an account
+
+- **ACC-R09** A `PRIVATE` account SHALL be readable and writable only by its owning member, and by
+  members that owner has explicitly granted access to. It SHALL NOT appear in any other member's
+  account list, balance total or net worth, and SHALL NOT be readable through a request that names
+  its id (`SPD-R12`).
+- **ACC-R10** A grant SHALL name one member and one account, and only the owning member or an `OWNER`
+  of the household SHALL be able to create or remove it.
+- **ACC-R11** A member SHALL NOT be able to discover a `PRIVATE` account of another member: it SHALL
+  be absent from every list, count and total they can read, and requesting it by its id SHALL be
+  refused as if it did not exist. An Owner of the household SHALL have no exception to this rule
+  (`SPD-R12`).
+- **ACC-R12** Every account read SHALL be scoped to the viewer's household and to their access to that
+  account, and a request for an account the viewer may not see SHALL be refused as if it did not
+  exist (`SPD-R11`, `IDN-R49`).
+- **ACC-R13** A `VIEWER` SHALL be able to read accounts they may see and SHALL NOT be able to change
+  any account (`IDN-R12`).
+
+### 3.3 Balances
+
+- **ACC-R14** A linked account's balance SHALL be stored as dated snapshots, and its current balance
+  SHALL be the snapshot with the latest balance date, not the latest one written (`SPD-R01`).
+- **ACC-R15** A manual account's current balance SHALL be computed as its opening balance plus the sum
+  of its non-deleted transactions, and SHALL be recomputed from those rows rather than stored as a
+  running total.
+- **ACC-R16** A balance SHALL always be shown with the time it was taken, and a linked account's
+  balance SHALL also show when it was last synced (`SPD-R24`).
+- **ACC-R17** Net worth SHALL be the sum of the current balances of the accounts the viewer may see,
+  and the screen SHALL name how many accounts it covers so a hidden one is never silently counted or
+  silently missing (`SPD-R25`).
+
+### 3.4 Transactions
+
+- **ACC-R18** A transaction SHALL have: an id, the household id, the account id, a posted date
+  (`SPD-R04`), a signed amount in minor units (`SPD-R03`), a description, an optional payee, an
+  optional note, an optional category, an origin (`MANUAL` | `IMPORT` | `SYNC`), an optional source
+  id, an optional fingerprint, a "leave out of reports" flag, a creation time, and a deleted marker
+  (`SPD-R05`, `SPD-R16`).
+- **ACC-R19** A manual transaction SHALL require an account, a date, a non-zero amount and a
+  description of 1 to 200 characters.
+- **ACC-R20** A member SHALL be able to create, edit and delete a manual transaction they may see. A
+  delete SHALL be reversible: the row is marked deleted and its restoration is recorded
+  (`SPD-R28`).
+- **ACC-R21** For a transaction whose origin is `SYNC` or `IMPORT`, the date, the amount, the
+  description and the source id SHALL NOT be changeable by any route (`SPD-R18`).
+- **ACC-R22** For any transaction, regardless of origin, a member SHALL be able to set and change its
+  category, its payee, its note, its splits and its "leave out of reports" flag, and no import or
+  sync SHALL overwrite any of them (`SPD-R18`).
+- **ACC-R23** A transaction whose "leave out of reports" flag is set SHALL still appear in the
+  account's list and SHALL still count toward the account's balance, and SHALL be excluded from every
+  income, spending and forecast figure.
+- **ACC-R24** A description SHALL be stored exactly as the source gave it, and the fingerprint SHALL
+  be computed from an uppercase, whitespace-collapsed, punctuation-stripped form of it, so that
+  "SQ *COFFEE CO." and "Sq Coffee Co" are one merchant to the duplicate check and two raw
+  descriptions in the record.
+- **ACC-R25** A transaction SHALL be identified by its connection and source id when the source
+  provides one, and otherwise by its account and fingerprint (`SPD-R17`). A second row with the same
+  pair SHALL NOT be created by any import.
+- **ACC-R26** A transaction whose amount is zero after parsing SHALL be rejected at entry, with the
+  reason recorded, and SHALL NOT be stored.
+
+### 3.5 Transfers
+
+- **ACC-R27** Two transactions in two different accounts of the household SHALL be linkable as a
+  transfer, and the link SHALL be one-to-one: neither transaction may take part in a second link.
+- **ACC-R28** A linked transfer pair SHALL be excluded from income and spending totals, and SHALL
+  still appear in each account's list and balance, because the money did move (`SPD-R21`).
+- **ACC-R29** Removing a transfer link SHALL return both transactions to ordinary income or spending
+  and SHALL be recorded in the audit trail.
+- **ACC-R30** The system SHALL suggest a transfer link when one transaction's amount is the exact
+  opposite of another's, the two are in different accounts, and their dates are within 3 days. A
+  suggestion SHALL be accepted or dismissed by a member, and SHALL never be linked on its own.
+
+### 3.6 Splits
+
+- **ACC-R31** A transaction SHALL be splittable into at least 2 parts, at most 20, each with a
+  category and a non-zero amount.
+- **ACC-R32** The parts of a split SHALL sum exactly to the transaction's amount, and a split that
+  does not SHALL be refused (`SPD-R26`).
+- **ACC-R33** A transaction with a category set directly SHALL NOT also carry splits, and setting one
+  SHALL clear the other, so a transaction is counted once and in one way (`SPD-R21`).
+- **ACC-R34** Splits SHALL be changeable on a transaction of any origin (`ACC-R22`).
+
+### 3.7 The transaction list
+
+- **ACC-R35** The list SHALL be ordered by posted date descending, then by creation time descending,
+  and SHALL be readable page by page with a stable order, so paging never repeats or skips a row.
+- **ACC-R36** The list SHALL be filterable by month or an explicit date range, by account, by
+  category, by text over the description, payee and note, and by an amount range, and by origin.
+  Filters SHALL combine with AND, and the response SHALL report the total count of matches.
+- **ACC-R37** Every figure the list returns — page, count, and any total — SHALL cover exactly the
+  accounts and rows the viewer may see (`ACC-R12`).
+- **ACC-R38** A monthly total over the list SHALL sum income and spending from the transactions
+  themselves, in minor units, and SHALL agree with the same month's dashboard figure (`SPD-R36`).
+
+
+### 3.8 CSV import
+
+- **ACC-R39** A CSV import SHALL begin with a member-supplied mapping of the file's columns to: a
+  posted date column, a description column, and one of either a single signed amount column or a
+  separate debit and credit pair; and optionally a payee column, a category column and a memo column.
+- **ACC-R40** The mapping SHALL name the file's date format, and the date order (month first or day
+  first) where the format is ambiguous. A date that does not match SHALL reject its row with a reason
+  and SHALL NOT be guessed.
+- **ACC-R41** An import SHALL be previewable: the first 20 mapped rows SHALL be shown with the parsed
+  date, the parsed amount in minor units, and the description, before anything is stored.
+- **ACC-R42** An amount SHALL be parsed to minor units by one shared rule that rounds half away from
+  zero (`SPD-R02`), so `12.345` becomes 1235 and `-12.345` becomes -1235, and a value that is not a
+  number SHALL reject its row with a reason.
+- **ACC-R43** A row whose description is empty SHALL reject that row with a reason, and the rest of
+  the file SHALL still import.
+- **ACC-R44** A file SHALL be limited to 5 MB and 20,000 rows, and a larger one SHALL be refused whole,
+  naming the limit it broke.
+- **ACC-R45** An import SHALL either store every accepted row or store nothing, in one transaction
+  (`SPD-R26`), and a file that cannot be read to its end — for example one with an unclosed quoted
+  field — SHALL be refused whole, storing nothing.
+- **ACC-R46** A row whose account and fingerprint, or whose account and source id, already exist SHALL
+  be counted as a duplicate and SHALL NOT create a second row, and running the same file twice SHALL
+  leave the data identical (`SPD-R17`, `SPD-R19`).
+- **ACC-R47** An import SHALL end with a report naming the rows imported, the rows skipped as
+  duplicates, and each rejected row with its line number and its reason.
+- **ACC-R48** An import SHALL target one account, chosen by the member, and SHALL record its origin as
+  `IMPORT` with the file's name and the importing member (`SPD-R16`).
+
+### 3.9 OFX and QFX import
+
+- **ACC-R49** An OFX or QFX file SHALL be read for its account, its currency and its transactions, and
+  each transaction's `FITID` SHALL become its source id (`SPD-R16`).
+- **ACC-R50** An OFX transaction whose `FITID` is already stored for that account SHALL be a
+  duplicate, and re-importing the same file SHALL change nothing (`SPD-R19`).
+- **ACC-R51** An OFX file whose currency is not the household's SHALL be refused whole, naming the
+  currency, rather than importing amounts that would compare wrongly (`SPD-R07`).
+- **ACC-R52** An OFX file that is malformed or missing its account block SHALL be refused with the
+  reason, and SHALL store nothing (`SPD-R26`).
+- **ACC-R53** An OFX import SHALL follow the limits, the all-or-nothing rule and the report of
+  `ACC-R44`, `R45` and `R47`.
+
+### 3.10 Export
+
+- **ACC-R54** The transactions a member may see SHALL be exportable as CSV, with the same filters as
+  the list (`ACC-R36`), and the columns: account, posted date, amount in minor units, amount as a
+  decimal string, description, payee, note, category, origin and source id.
+- **ACC-R55** A CSV export SHALL be written with a header row, UTC-independent dates in ISO form, and
+  no thousands separators, so a re-import of it into Spendle yields the same transactions
+  (`SPD-R20`, `SPD-R19`).
+
+
+---
+
+## 4. Acceptance Scenarios
+
+### 4.1 Accounts
+
+- **ACC-S01** *(R01, R02, R03)* GIVEN a household with a member `sam`, WHEN `sam` creates a manual
+  account "Everyday Checking" of type `CHECKING` with a 0 opening balance, THEN one account exists
+  with status `ACTIVE`, visibility `SHARED`, `sam` as its owner, and an amount of 0.
+- **ACC-S02** *(R02, R03)* GIVEN an account named "Holiday", WHEN another account is created with the
+  name "holiday", THEN it is refused, and WHEN an account is created with an unknown type `WALLET`,
+  THEN it is refused.
+- **ACC-S03** *(R05, R13)* GIVEN an active `MEMBER` and an active `VIEWER`, WHEN each creates a manual
+  account, THEN the Member's account is created and the Viewer's request is refused without storing
+  anything.
+- **ACC-S04** *(R05)* GIVEN an active `MEMBER` who is not an Owner, WHEN they attempt to create a
+  linked account, THEN it is refused by role.
+- **ACC-S05** *(R06)* GIVEN an account with three transactions, WHEN it is archived, THEN it is hidden
+  from new entries and from the default list, and all three transactions still read back and still
+  count toward its balance.
+- **ACC-S06** *(R07, R51)* GIVEN a manual account with no transactions, WHEN it is deleted, THEN it is
+  gone and the audit trail holds one record naming the account and the acting member.
+- **ACC-S07** *(R06)* GIVEN an account with one transaction, WHEN deletion is attempted, THEN it is
+  refused and the account is unchanged.
+- **ACC-S08** *(R08)* GIVEN two accounts joined by a transfer link, WHEN either is archived, THEN the
+  refusal names one blocking link and nothing changes.
+
+### 4.2 Visibility and access to an account
+
+- **ACC-S09** *(R09, R12)* GIVEN `sam`'s private account, WHEN another member `alex` reads the account
+  list, THEN the private account does not appear, and WHEN `alex` requests it by its id, THEN the
+  request is refused as if it did not exist.
+- **ACC-S10** *(R09, R11)* GIVEN `sam`'s private account and another member `pat` who is an `OWNER`,
+  WHEN `pat` reads the account list, the net worth and the account's own route, THEN the account is
+  absent from the first two, the third is refused as if it did not exist, and `pat` can discover
+  nothing about the account's name, balance or transactions.
+- **ACC-S11** *(R10, R12)* GIVEN `sam`'s private account, WHEN `sam` grants `alex` access, THEN `alex`
+  reads the account and its transactions and its balance; WHEN the grant is removed, THEN `alex`'s
+  next read is refused.
+- **ACC-S12** *(R12, R49)* GIVEN a household A account and a household B member, WHEN the household B
+  member requests that account's transactions, THEN no row is returned and a request with no viewer
+  identity is refused.
+- **ACC-S13** *(R13)* GIVEN a `VIEWER` who may see an account, WHEN they read its transactions, THEN
+  it is returned, and WHEN they attempt to change the account or a transaction, THEN both are
+  refused.
+
+### 4.3 Balances
+
+- **ACC-S14** *(R14, R16)* GIVEN a linked account with a snapshot dated 2026-11-20 and another dated
+  2026-11-10, WHEN its current balance is read, THEN the 2026-11-20 snapshot is returned with its own
+  time, and the answer also names when the account last synced.
+- **ACC-S15** *(R15)* GIVEN a manual account with an opening balance of 10000 minor units (100.00)
+  and transactions of -2500, -1500 and 3000, WHEN its balance is read, THEN it is 9000 minor units,
+  and WHEN a transaction is deleted, THEN it is 5500.
+- **ACC-S16** *(R17, R25)* GIVEN a household with two shared accounts and one private account of
+  another member, WHEN `sam` reads net worth, THEN it is the sum of the two shared balances and the
+  answer names that it covers two accounts.
+- **ACC-S17** *(R15, R01)* GIVEN a manual account, WHEN a transaction of -0.01 is added, THEN the
+  balance falls by exactly 1 minor unit and the stored amount is an integer.
+
+### 4.4 Transactions
+
+- **ACC-S18** *(R19)* GIVEN a manual account, WHEN a transaction is created with an amount of 0, THEN
+  it is refused; WHEN it is created with an empty description or one of 201 characters, THEN each is
+  refused.
+- **ACC-S19** *(R20, R28)* GIVEN a manual transaction, WHEN it is deleted, THEN it leaves the list and
+  the balance, and WHEN the deletion is undone, THEN it is back with all its values unchanged.
+- **ACC-S20** *(R21, R22)* GIVEN a synced transaction, WHEN a member changes its category, payee and
+  note, THEN all three change; WHEN they attempt to change its amount, date or description, THEN each
+  is refused; and WHEN the next sync runs, THEN the member's three values are still there.
+- **ACC-S21** *(R23)* GIVEN a transaction marked "leave out of reports", WHEN the month total and the
+  account balance are read, THEN the amount is absent from the month's income and spending and
+  present in the balance and in the account list.
+- **ACC-S22** *(R24)* GIVEN two transactions described "SQ *COFFEE CO." and "Sq Coffee Co" on the same
+  account, date and amount, WHEN the second is imported, THEN it is a duplicate, the stored
+  descriptions still differ exactly as given, and one row exists.
+- **ACC-S23** *(R26)* GIVEN a CSV row whose amount is `0.00`, WHEN the file is imported, THEN the row
+  is rejected with its reason, it is not stored, and the report names it.
+- **ACC-S24** *(R25, R16)* GIVEN a transaction imported with a source id, WHEN the same source id is
+  imported again in a later file, THEN no second row is created, and the origin of the stored row is
+  still the first file's.
+
+
+### 4.5 Transfers and splits
+
+- **ACC-S25** *(R27, R28)* GIVEN a checking account and a credit card, WHEN two transactions of -5000
+  and +5000 are linked as a transfer, THEN both still appear in their account lists and balances, and
+  neither counts as income or spending in the month's totals.
+- **ACC-S26** *(R27)* GIVEN a transaction already linked to another, WHEN a third transaction is
+  linked to it, THEN the request is refused and the existing link is unchanged.
+- **ACC-S27** *(R29)* GIVEN a linked pair, WHEN the link is removed, THEN the pair appears as ordinary
+  spending and income again and the audit trail holds one record of the removal.
+- **ACC-S28** *(R30)* GIVEN a payment of -12999 in checking on 2026-11-03 and a credit of +12999 in a
+  card on 2026-11-05, WHEN the transfer suggestions are read, THEN one suggestion names the pair, and
+  until a member accepts it neither transaction is linked.
+- **ACC-S29** *(R31, R32)* GIVEN a transaction of -10000, WHEN it is split into -6000 and -4000, THEN
+  two parts are stored and the sum equals the whole; WHEN it is split into -6000 and -3999, THEN the
+  split is refused and nothing is stored.
+- **ACC-S30** *(R33)* GIVEN a transaction split into two parts, WHEN a category is set directly on the
+  transaction, THEN the splits are cleared and the transaction counts once.
+- **ACC-S31** *(R31)* GIVEN a split of 21 parts, WHEN it is submitted, THEN it is refused naming the
+  20-part limit.
+
+### 4.6 The transaction list
+
+- **ACC-S32** *(R35)* GIVEN 50 transactions on one day, WHEN the list is paged 20 at a time, THEN the
+  three pages hold 20, 20 and 10 rows, no row appears twice, and no row is missing.
+- **ACC-S33** *(R36)* GIVEN transactions across two accounts and three categories, WHEN the list is
+  filtered by account, by category, by text and by an amount range, THEN each filter narrows the
+  answer, the filters combine, and the total count matches the rows returned across all pages.
+- **ACC-S34** *(R37)* GIVEN a member who may see one of two accounts, WHEN they read the list with no
+  filter, THEN every row and the total cover only that one account.
+- **ACC-S35** *(R38, R36)* GIVEN a month with income and spending, WHEN the list's month total is read,
+  THEN it equals the sum of the month's transactions in minor units, and the same figure is returned
+  by the month endpoint the dashboard uses.
+- **ACC-S36** *(R36)* GIVEN a household whose time zone is `America/New_York` and transactions dated 30
+  November and 1 December, WHEN the list and the month total are read for November, THEN the 30
+  November transaction is in November and the 1 December one is not, and a transaction the source
+  reported at 03:00 UTC on 1 December is stored as 30 November and is in November.
+
+### 4.7 CSV import
+
+- **ACC-S37** *(R41)* GIVEN a CSV of 100 rows and a mapping of its columns, WHEN the preview is
+  requested, THEN it shows the first 20 rows with parsed dates, amounts in minor units and
+  descriptions, and no transaction is stored.
+- **ACC-S38** *(R40)* GIVEN a CSV whose date column holds `31/02/2026`, WHEN it is imported, THEN that
+  row is rejected with a reason naming the line and the date, and the other rows import.
+- **ACC-S39** *(R42)* GIVEN a CSV whose amount column holds `12.345`, WHEN it is imported, THEN the
+  stored amount is 1235 minor units, a row of `-12.345` stores -1235, a row of `12.344` stores 1234,
+  and a row of `abc` is rejected with a reason naming its line.
+- **ACC-S40** *(R39, R42)* GIVEN a CSV with separate debit and credit columns, WHEN the mapping names
+  them, THEN a credit of `250.00` becomes +25000 and a debit of `250.00` becomes -25000.
+- **ACC-S41** *(R43)* GIVEN a CSV with one row whose description is empty, WHEN it is imported, THEN
+  that row is rejected and every other row is stored.
+- **ACC-S42** *(R44)* GIVEN a CSV of 20,001 rows, WHEN it is imported, THEN it is refused naming the
+  20,000-row limit and nothing is stored; GIVEN a file of 6 MB, THEN it is refused naming the 5 MB
+  limit.
+- **ACC-S43** *(R45)* GIVEN a CSV whose last row opens a quoted field that is never closed, WHEN it is
+  imported, THEN the whole file is refused with a reason and no transaction from it exists afterwards.
+- **ACC-S44** *(R46)* GIVEN a CSV of 10 rows imported once, WHEN the same file is imported again, THEN
+  the report names 10 duplicates and the account still holds 10 transactions.
+- **ACC-S45** *(R47)* GIVEN a CSV with 8 good rows, one duplicate and one bad date, WHEN it is
+  imported, THEN the report names 8 imported, 1 duplicate and 1 rejected with its line number.
+- **ACC-S46** *(R48, R22)* GIVEN an imported file, WHEN its transactions are read, THEN each carries
+  origin `IMPORT`, the file's name and the importing member, and a member may then set their
+  categories on them.
+
+### 4.8 OFX import and CSV export
+
+- **ACC-S47** *(R49)* GIVEN an OFX file with two transactions carrying `FITID`s, WHEN it is imported,
+  THEN each stored transaction's source id is its `FITID` and its origin is `IMPORT`.
+- **ACC-S48** *(R50)* GIVEN the OFX file of `ACC-S47`, WHEN it is imported a second time, THEN the
+  report names two duplicates and the account still holds two transactions.
+- **ACC-S49** *(R51)* GIVEN an OFX file whose currency is `EUR`, WHEN it is imported, THEN it is
+  refused naming the currency and nothing is stored.
+- **ACC-S50** *(R52)* GIVEN an OFX file with a broken header or with no account block, WHEN it is
+  imported, THEN it is refused with the reason and nothing is stored.
+- **ACC-S51** *(R54)* GIVEN transactions across two months, WHEN the November filter is exported as
+  CSV, THEN the file's rows are exactly the November transactions the member may see.
+- **ACC-S52** *(R55, R46)* GIVEN an exported CSV, WHEN it is imported into an empty account of the
+  same household, THEN the transactions are recreated with the same dates, amounts and descriptions,
+  and importing it a second time creates nothing.

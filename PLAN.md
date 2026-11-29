@@ -1,0 +1,447 @@
+# PLAN.md
+
+# Spendle — Implementation Plan
+
+- **Status:** draft for the user's approval, 2026-11-28. No application code exists yet.
+- **Specs this plan implements:** `specs/000-vision.md` (the parent) and children `001` to `010`.
+- **Research behind it:** `docs/research/discovery.md`, which is non-normative; where it and a spec
+  differ, the spec wins.
+- **How to read it:** section 1 fixes the decisions; sections 2 to 5 set the layout, data rules, test
+  strategy and the two gates; section 6 is the phased checklist that work follows; section 7 is where
+  each slice records its evidence.
+
+---
+
+## 1. Decisions fixed for this plan
+
+These are decided and are not open to a slice changing them on its own. A change to any of them is a
+change to the spec or to this plan, and needs the user's approval first.
+
+| # | Decision | Where it comes from |
+|---|---|---|
+| D1 | Self-hosted household instance, one household per instance, Docker Compose | `000` sections 1 and 5 |
+| D2 | Members with roles `OWNER`, `MEMBER`, `VIEWER`; several Owners allowed, at least one active | `IDN-R07` |
+| D3 | No email anywhere: invite and reset links are copied by the household; a command recovers a locked-out Owner | `IDN-R19`, `IDN-R32` |
+| D4 | SimpleFIN Bridge only, behind a provider port; manual entry and CSV/OFX import beside it | `SYN`, `ACC` 3.8 and 3.9 |
+| D5 | Money is a signed integer of minor units; one currency (USD) and one time zone per household | `SPD-R01`, `SPD-R07` |
+| D6 | A transaction's date is a calendar date; instants are stored in UTC and shown in the household's zone | `SPD-R04`, `SPD-R05`, `SPD-R06` |
+| D7 | Private accounts are invisible to every other member, including an Owner | `SPD-R12`, `ACC-R09`, `ACC-R11` |
+| D8 | Every figure covers exactly the accounts the viewer may read, and says nothing about any other | `CAT-R35`, `FCT-R14`, `DSH-R11` |
+| D9 | No budgets, envelopes or spending targets in version 1; the mock's *Monthly Progress* and *Progress to Plan* are not built | `000` section 5 |
+| D10 | Forecast horizon: the current month plus 3; variable spending is each category's 3-month average less its committed part | `FCT-R01`, `FCT-R15` |
+| D11 | *Potential Savings* shows projected surplus, income less spend, labelled as a projection | `DSH-R15` |
+| D12 | Insights are deterministic rules with evidence; every rule is separately tested | `INS-R06` |
+| D13 | AI narration is off by default, uses any OpenAI-style endpoint, and sends summary figures only | `LLM-R01`, `LLM-R06`, `LLM-R12` |
+| D14 | Toolchain: Python 3.13, Node 22, PostgreSQL 16, pinned in images; nothing installed on the host | `OPS-R01` |
+| D15 | Money is displayed with a symbol, thousands separators, two decimals and an explicit sign | `SPD-R08` |
+| D16 | Dark theme first from the tokens of `docs/research/discovery.md`, with a light theme from the same tokens | `SPD-R35` |
+
+**Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
+**Mocks are made per phase**, at the start of the phase that builds those screens (decision of
+2026-11-28); Phase 0 mocks only the design system, the logo and the app shell.
+
+---
+
+## 2. Dependencies
+
+Nothing on this list may be replaced or added to inside a slice. Anything else needs the user's
+approval first (`.clinerules` section 2).
+
+**Backend, runtime**
+
+| Package | Why it is here |
+|---|---|
+| `fastapi` | The HTTP layer and the request/response schemas |
+| `uvicorn` | The ASGI server |
+| `pydantic` | Request, response and settings models |
+| `sqlalchemy[asyncio]` | Database access |
+| `asyncpg` | The PostgreSQL driver |
+| `alembic` | Migrations (`OPS-R06`) |
+| `argon2-cffi` | Argon2id password hashing (`IDN-R17`) |
+| `cryptography` | Encrypting the SimpleFIN credential and the AI key (`SYN-R09`, `LLM-R08`) |
+| `httpx` | The SimpleFIN client, the AI provider client, and the test client (`SYN-R04`, `LLM-R11`) |
+| `python-multipart` | CSV and OFX file upload (`ACC-R39`) |
+
+**Backend, development** (a separate group, never installed in the running image)
+
+| Package | Why it is here |
+|---|---|
+| `pytest` | The test runner |
+| `anyio` | The async test support FastAPI already brings; no `pytest-asyncio` |
+| `pytest-timeout` | Stops a hung test at 60 seconds and prints every thread's stack |
+| `pytest-xdist` | Runs the suite across processes, which keeps the phase gate quick |
+| `mypy` | `--strict` type checking |
+| `ruff` | Lint and format |
+
+**Frontend**
+
+| Package | Why it is here |
+|---|---|
+| `react`, `react-dom` | The UI |
+| `react-router` | Page routing |
+| `@tanstack/react-query` | Fetching, caching and per-panel loading and error states (`DSH-R05`) |
+| `recharts` | The Spends & Forecast chart (`DSH-R16`), approved 2026-11-28 |
+| `tailwindcss` | Styling from the design tokens |
+| `vite`, `typescript` | Build and types |
+| `vitest`, `@testing-library/react`, `jsdom` | Component and logic tests |
+
+**Deliberately not added, with the reason**
+
+| Not added | Why |
+|---|---|
+| Any AI vendor SDK | The provider is an OpenAI-style HTTP endpoint, which `httpx` reaches (`LLM-R11`) |
+| Any OFX library | The OFX 1.x (SGML) and 2.x (XML) reader is hand-written in the import adapter, so no licence and no dependency (decided 2026-11-28) |
+| `testcontainers` | Tests use the Compose services |
+| Plaid or any second aggregator | Only SimpleFIN is in version 1; the provider port leaves room (`D4`) |
+| `import-linter` | A small `ast`-based test enforces the layering of section 3 |
+| An email library | There is no email (`D3`) |
+| A scheduler library | The four jobs of `OPS-R12` are a single worker loop over the database's own locking `OPS-R13` |
+
+**Pinned toolchain images:** `ghcr.io/astral-sh/uv:0.9.30-python3.13-bookworm-slim` for the backend,
+`node:22.23.3-bookworm-slim` for the frontend, and `postgres:16.15-bookworm` for the database. The
+exact versions land in `uv.lock` and `pnpm-lock.yaml` in Phase 0.
+
+
+---
+
+## 3. Repository layout
+
+```
+backend/                     a uv project (pyproject.toml, uv.lock)
+  src/spendle/
+    shared/                  money, clock, timezone, ids, errors, encryption, the viewer identity,
+                             audit writer, pagination
+    identity/    accounts/   sync/      categories/  bills/
+    forecast/    insights/   dashboard/ operations/  narration/
+      domain/                pure rules; the standard library and shared/domain only
+      application/           use cases; domain and ports only
+      adapters/              SQLAlchemy repositories, the SimpleFIN client, the AI client, file readers
+      api/                   FastAPI routers and Pydantic schemas
+    entrypoints/             api.py, worker.py, cli.py
+  migrations/                Alembic
+  tests/
+    unit/ integration/ api/ ops/   grouped by area
+    support/                 simplefin_fake/, llm_fake/, fixtures, the fixed clock
+frontend/                    a pnpm project
+  src/app/                   the shell, routing, the design tokens
+  src/features/<area>/       one folder per area of the backend
+  src/components/ui/         buttons, fields, panels, charts, tables
+  src/lib/api/               the typed client
+docker/                      backend.Dockerfile, frontend.Dockerfile, nginx.conf
+docs/                        research/, mocks/phase-NN-<name>/, ui/, operations.md
+scripts/                     watched-run.sh, await-run.sh, check.sh, check-slice.sh,
+                             check-scenarios.sh, render-mocks.sh, tool.sh, lib.sh
+docker-compose.yml           api, worker, web, postgres, postgres-test
+.env.example
+PLAN.md
+```
+
+**The layering rule, and how it is enforced.** Inside each area, `domain` imports only the standard
+library and `shared/domain`; `application` imports `domain` and ports; `adapters` implement ports and
+import nothing from `api`; `api` imports `application`. A test walks the import graph with `ast` and
+fails when an arrow points the wrong way, so no extra library is needed and a violation is caught the
+day it is written.
+
+**Bounded contexts and the spec each one answers to**
+
+| Area | Spec | Owns |
+|---|---|---|
+| `shared` | `000` | Money, time, ids, errors, the viewer identity, the audit writer, encryption |
+| `identity` | `001` | Setup, members, roles, invites, resets, sessions, audit |
+| `accounts` | `002` | Accounts, balances, transactions, splits, transfers, import, export |
+| `sync` | `003` | The connection, the claim flow, mapping, the sync, run records |
+| `categories` | `004` | Categories, rules, the review queue, monthly totals |
+| `bills` | `005` | Detection, bills, occurrences, matching, price history |
+| `forecast` | `006` | The horizon and the three kinds of figure |
+| `insights` | `007` | The engine, the six rules, per-member states |
+| `dashboard` | `008` | The combined panel answer, the month control, freshness |
+| `operations` | `009` | Settings, jobs, backup, restore, export, audit view, headers |
+| `narration` | `010` | The provider, the payload, the check, the call record |
+
+
+---
+
+## 4. Test strategy
+
+- **Real dependencies inside the process.** Tests use a real PostgreSQL database, the real HTTP layer
+  and the real rules. Nothing of ours is doubled: not the database, not the repositories, not the
+  engine.
+- **Fakes only for outside systems we do not control.** There are exactly three, each named by a spec,
+  and each is a local server or a local object:
+  1. **The bank:** `backend/tests/support/simplefin_fake/`, a standard-library HTTP server answering a
+     claim and an `/accounts` set, with a knob for each failure `003` names (`SYN-S05`, `SYN-S29` to
+     `SYN-S33`). Named in `003` section 4.
+  2. **The model provider:** `backend/tests/support/llm_fake/`, a standard-library HTTP server
+     answering an OpenAI-style request with a normal reply, an invented amount, a delay, a refusal and
+     a malformed body (`LLM-R27`). Named in `010` section 3.5.
+  3. **The clock:** one object the application reads instead of the system time (`FCT-R03`,
+     `SYN-R23`). It is not a network service; it is the seam that makes a forecast and a sync window
+     testable exactly.
+  Any other fake needs the user's approval first.
+- **One database per test file.** Each test file creates its own database from the migrations, so tests
+  never meet. `pytest-xdist` runs files in parallel for the same reason.
+- **Names carry the scenario.** A test function is named after its scenario, as in
+  `test_ACC_S36_month_boundary_in_household_timezone`. `scripts/check-scenarios.sh` reads every
+  `specs/*.md`, collects each `- **XXX-Snn**` definition, collects each `test_XXX_Snn…` name, and fails
+  the gate for a scenario with no test, a test naming a scenario that does not exist, a skipped test, a
+  gap in a spec's numbering, or a scenario that only looks covered.
+- **The suite stops a hang.** `backend/pyproject.toml` sets `timeout = 60` and
+  `timeout_method = "thread"`, so a waiting test ends the run with every thread's stack. A test that
+  hangs is a bug to find, never a limit to raise.
+- **Browser-level tests.** The icons, the tokens and a few component behaviours run in `vitest` with
+  `jsdom`. Pixel work is checked by the mocks and by the responsive scenario `DSH-S09`, not by a
+  screenshot test.
+- **Operations tests.** Backup, restore, startup failure, the job lock and the security headers run
+  against the real Docker setup through `scripts/test-ops.sh`, because they are about containers and
+  the socket rather than about Python.
+- **Performance.** `DSH-R07` and `SPD-R33` are checked by a test that seeds 20,000 transactions and 12
+  months and asserts the answer arrives within the budget.
+- **The rules that are never bent:** a test is written before its code and its failing run is recorded
+  here; a test is never weakened, skipped, deleted or renumbered to get a green run; a test that would
+  pass with the code deleted is not a test.
+
+---
+
+## 5. The two gates
+
+**`scripts/check.sh` — the phase gate.** Runs in order and stops at the first failure, then prints
+`GATE PASSED`.
+
+```
+scripts/tool.sh backend  uv run ruff check .
+scripts/tool.sh backend  uv run ruff format --check .
+scripts/tool.sh backend  uv run mypy --strict src tests migrations
+docker compose up -d --wait postgres-test
+scripts/tool.sh backend  uv run pytest -n auto -q
+scripts/test-ops.sh
+scripts/tool.sh frontend pnpm tsc --noEmit
+scripts/tool.sh frontend pnpm vitest run
+docker compose config -q
+scripts/check-scenarios.sh
+```
+
+**`scripts/check-slice.sh <test paths...>` — the slice gate.** Lints, format-checks and type-checks
+only the changed files, then runs only the named test files. It is the check a slice uses while the
+rest of its phase is still unwritten.
+
+**The toolchain.** Every command runs inside a pinned container through `scripts/tool.sh`, so nothing
+is installed on the host (`OPS-R01`).
+
+**Every run goes through the watcher.** A long job is started once as
+`setsid nohup scripts/watched-run.sh <name> -- <command> > /dev/null 2>&1 &`, which polls every 10
+seconds and stops a job whose log's byte size has not grown for 300 seconds. The result is read with
+`scripts/await-run.sh <name>`, which follows `/tmp/<name>.status` every 10 seconds and exits with the
+job's code. A run is reported from the status file, never from a guess.
+
+**Per-phase protocol.** For each phase:
+1. Re-read the phase's spec and list its scenarios.
+2. **MOCKS FIRST** for a phase with screens: build the mock pages, render them to PNG, list them with
+   the spec ids they show, and **stop for the user's approval**. No UI test and no UI code is written
+   before that.
+3. **RED:** write each slice's tests from its scenarios and record the failing run in section 7.
+4. **GREEN:** write the least code that passes, in the order domain, adapters, application, api, ui.
+5. **REFACTOR:** run the slice gate; on the phase's last slice run the full gate.
+6. Tick the phase, report the handoff with the status lines and the files changed, and stop.
+
+
+---
+
+## 6. Phased checklist
+
+Legend: `[ ]` not started, `[x]` done and its gate passed. Each phase ends with the gate named in its
+last slice, a handoff, and a stop.
+
+### Phase 0 — Foundation `[ ]`
+Spec: none; this phase builds what every later phase stands on.
+Mocks: `docs/mocks/phase-00-foundation/` — the design tokens, the logo redrawn as SVG, and the app
+shell. **Stop for approval before any frontend code.**
+- [ ] **0.1 Repository skeleton and toolchain.** `backend/pyproject.toml` with the section 2
+  dependencies, `frontend/package.json`, `docker-compose.yml` (api, worker, web, postgres,
+  postgres-test), `docker/*.Dockerfile`, `.env.example` with every setting and its purpose, and
+  `scripts/tool.sh` with `scripts/lib.sh`. Gate: `scripts/check-slice.sh` over a trivially passing
+  test, plus `docker compose config -q`.
+- [ ] **0.2 The scripts, tested.** `watched-run.sh` (10-second poll, 300-second byte-size stall,
+  `running`/`finished`/`stalled` verdicts), `await-run.sh`, `check.sh`, `check-slice.sh`,
+  `render-mocks.sh` and `check-scenarios.sh`. Each has a test that runs it against a fixture
+  (`tests/unit/test_scripts.py`, `tests/support/`): a job that finishes, a job that goes quiet and is
+  stopped, a scenario that is missing its test, and a mock that renders to a PNG. Gate: the slice
+  gate.
+- [ ] **0.3 Shared foundations.** Money (parse to minor units with half-away-from-zero, render with
+  symbol, separators, two decimals and sign), the clock seam, the household time zone, ids, errors,
+  pagination and the viewer identity. Gate: the slice gate.
+- [ ] **0.4 The backend app shell.** Application factory, settings validation that refuses to start
+  and names the bad setting (`OPS-R02`), health routes that leak nothing (`OPS-R09`, `OPS-R10`),
+  structured logging with redaction (`OPS-R37`), and the security headers (`OPS-R39`). Gate: the slice
+  gate.
+- [ ] **0.5 The frontend shell.** Tokens from `docs/research/discovery.md`, the light and dark themes,
+  the app shell and route skeleton, the SVG logo, and the typed API client. Gate: the slice gate plus
+  `tsc --noEmit`.
+- [ ] **0.6 The mock toolchain proven.** Render the Phase 0 mocks to PNG at 1440x900 and at a narrow
+  width, with and without the browser frame, and write their `README.md`. Gate: the slice gate.
+  **Then the full gate, a handoff and a stop.**
+
+### Phase 1 — Household and identity `[ ]`
+Spec: `001-household-identity.md`, all 49 scenarios.
+Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and reset links, Sessions.
+**Stop for approval before any UI test or UI code.**
+- [ ] **1.1 Identity domain.** Login name and password rules, roles, the last-Owner rule, invite and
+  reset states and expiries, session lifetimes. `IDN-S05` to `S07`, `S09` to `S13`.
+- [ ] **1.2 Migration and the household.** `households`, `members`, `sessions`, `invites`,
+  `resets`, `audit_events`, with the constraints that make `IDN-R07` and `IDN-R14` impossible to
+  break. `IDN-S03`, `S08`, `S14`.
+- [ ] **1.3 Setup.** `IDN-S01`, `S02`, `S04`, `S12`.
+- [ ] **1.4 Sign-in, sign-out and lockout.** `IDN-S30` to `S35`, `S37`.
+- [ ] **1.5 Sessions, roles and the viewer identity.** `IDN-S36`, `S38` to `S41`, `S44` to `S46`.
+- [ ] **1.6 Invites.** `IDN-S15` to `S22`.
+- [ ] **1.7 Resets and Owner recovery.** `IDN-S23` to `S29`.
+- [ ] **1.8 Deactivation and the audit trail.** `IDN-S19`, `S42`, `S43`, `S47` to `S49`.
+- [ ] **1.9 Identity UI** from the approved mocks, with the passkey-free flows, the generic refusals
+  and the session list. **Then the full gate, a handoff and a stop.**
+
+### Phase 2 — Accounts and transactions `[ ]`
+Spec: `002-accounts-transactions.md`, all 52 scenarios.
+Mocks: `docs/mocks/phase-02-accounts/` — Accounts, Account detail, Transactions list, Add transaction,
+Split, Import (mapping and preview), Import report. **Stop for approval.**
+- [ ] **2.1 Accounts domain and the money boundary.** `ACC-S01` to `S04`, `S17`.
+- [ ] **2.2 Migration and accounts.** `accounts`, `balance_snapshots`, `transactions`,
+  `transaction_splits`, `transfer_links`, `account_grants`; the uniqueness that makes `ACC-R03`,
+  `R14`, `R25` and `R18` hold. `ACC-S05` to `S08`, `S14`.
+- [ ] **2.3 Visibility and access.** `ACC-S09` to `S13`, `S16`.
+- [ ] **2.4 Manual transactions.** `ACC-S18` to `S24`.
+- [ ] **2.5 Transfers.** `ACC-S25` to `S28`.
+- [ ] **2.6 Splits.** `ACC-S29` to `S31`.
+- [ ] **2.7 The transaction list.** `ACC-S32` to `S36`.
+- [ ] **2.8 CSV import.** `ACC-S37` to `S46`.
+- [ ] **2.9 OFX and QFX import**, with the hand-written reader and samples of both versions.
+  `ACC-S47` to `S50`.
+- [ ] **2.10 CSV export.** `ACC-S51`, `S52`.
+- [ ] **2.11 Accounts UI and import UI.** **Then the full gate, a handoff and a stop.**
+
+
+### Phase 3 — The SimpleFIN connection `[ ]`
+Spec: `003-simplefin.md`, all 46 scenarios.
+Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run history, Failure states.
+**Stop for approval.**
+- [ ] **3.1 The provider port and the fake.** `tests/support/simplefin_fake/` with its fixture Account
+  Set and its failure knob; the port the client talks to. `SYN-S04`.
+- [ ] **3.2 The claim flow.** Token decoding, the `https` rule, the address rule, one `POST`.
+  `SYN-S01` to `S05`, `S09`.
+- [ ] **3.3 Encryption and the settings.** `SYN-S10` to `S12`.
+- [ ] **3.4 Migration and connections.** `connections`, `connection_accounts`, `sync_runs`; the
+  `402`/`403` states; the disconnect that deletes the credential in one transaction. `SYN-S13`,
+  `S29`, `S30`.
+- [ ] **3.5 Mapping.** `SYN-S14` to `S19`.
+- [ ] **3.6 The sync.** The window, the storage rules, the date conversion, the amount parsing, the
+  deduplication. `SYN-S20` to `S25`, `S36` to `S42`.
+- [ ] **3.7 Failures.** `SYN-S26`, `S27`, `S31` to `S35`, `S43` to `S46`.
+- [ ] **3.8 The scheduler and the worker.** The daily job, the manual limit, the once-only lock
+  (`SYN-S21`, `S28`).
+- [ ] **3.9 Connections UI**, with the state text and the last-sync time. **Then the full gate, a
+  handoff and a stop.** This phase also ends with a manual check against the real SimpleFIN Bridge,
+  written into `docs/operations.md`, because a fake cannot prove the real configuration.
+
+### Phase 4 — Categories and rules `[ ]`
+Spec: `004-categories.md`, all 30 scenarios.
+Mocks: `docs/mocks/phase-04-categories/` — Categories, Rules list, Rule editor, Apply-to-existing
+preview, Review queue. **Stop for approval.**
+- [ ] **4.1 Category domain and the default set.** `CAT-S01` to `S04`, `S09`.
+- [ ] **4.2 Migration and categories.** `categories`, `category_rules`; the unique name and the
+  unique priority. `CAT-S05` to `S08`.
+- [ ] **4.3 The rules engine.** Conditions, normalization, priority and the first match.
+  `CAT-S10` to `S15`, `S21`.
+- [ ] **4.4 Apply to existing, and undo.** `CAT-S16` to `S20`.
+- [ ] **4.5 The review queue.** `CAT-S22` to `S25`.
+- [ ] **4.6 Monthly totals.** `CAT-S26` to `S30`. This is the figure `006` and `008` both read.
+- [ ] **4.7 Categories UI.** **Then the full gate, a handoff and a stop.**
+
+### Phase 5 — Bills `[ ]`
+Spec: `005-bills.md`, all 37 scenarios.
+Mocks: `docs/mocks/phase-05-bills/` — Bills list, Candidate review, Bill detail with occurrences and
+price history. **Stop for approval.**
+- [ ] **5.1 Detection.** Grouping, cadences, thresholds, the price step, repeatability, and the
+  exclusions. `BIL-S01` to `S09`.
+- [ ] **5.2 Migration and bills.** `bills`, `bill_occurrences`, `bill_candidates`,
+  `bill_dismissals`, `bill_price_history`. `BIL-S10` to `S14`.
+- [ ] **5.3 Due dates.** `BIL-S15` to `S18`.
+- [ ] **5.4 Matching.** `BIL-S19` to `BIL-S26`.
+- [ ] **5.5 States.** `BIL-S27` to `S32`.
+- [ ] **5.6 Price history and visibility.** `BIL-S33` to `S37`.
+- [ ] **5.7 Bills UI.** **Then the full gate, a handoff and a stop.**
+
+### Phase 6 — Forecast `[ ]`
+Spec: `006-forecast.md`, all 28 scenarios.
+Mocks: `docs/mocks/phase-06-forecast/` — the Forecast page with the chart, the period table and the
+basis statement. **Stop for approval.**
+- [ ] **6.1 The horizon and the clock.** `FCT-S01` to `S04`.
+- [ ] **6.2 Actual.** `FCT-S05`, `S06`.
+- [ ] **6.3 Committed.** `FCT-S07` to `S15`, including the overdue rule and the paused rule.
+- [ ] **6.4 Projected.** `FCT-S16` to `S21`, including the subtraction of committed amounts and the
+  days-remaining scaling with exact rounding.
+- [ ] **6.5 The guarantees and the basis statement.** `FCT-S22` to `S29`.
+- [ ] **6.6 Forecast UI.** **Then the full gate, a handoff and a stop.**
+
+
+### Phase 7 — Insights `[ ]`
+Spec: `007-insights.md`, all 34 scenarios.
+Mocks: `docs/mocks/phase-07-insights/` — the Insights page, one card per rule, and the dismissed and
+snoozed states. **Stop for approval.**
+- [ ] **7.1 The engine.** Deduplication, determinism, one rule failing alone, update and withdrawal.
+  `INS-S01` to `S06`, `S07` to `S14`.
+- [ ] **7.2 Migration.** `insights`, `insight_evidence`, `insight_states`.
+- [ ] **7.3 The six rules.** `PRICE_INCREASED` `INS-S15`; `DUPLICATE_SUBSCRIPTION` `S16`, `S17`;
+  `CATEGORY_ABOVE_USUAL` `S18`, `S19`; `BILL_EARLIER_OR_EXTRA` `S20`; `NEW_REPEATING_CHARGE` `S21`,
+  `S22`; `BANK_FEES` `S23`, `S24`. Each rule gets its own slice if it needs one.
+- [ ] **7.4 Per-member states and the list.** `INS-S25` to `S34`.
+- [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
+
+### Phase 8 — Dashboard `[ ]`
+Spec: `008-dashboard.md`, all 24 scenarios.
+Mocks: `docs/mocks/phase-08-dashboard/` — the dashboard from `docs/mocks/mock.jpg`, with its loading,
+empty, error, partial, stale and shortfall states, at 1440x900 and at a narrow width. **Stop for
+approval.**
+- [ ] **8.1 The combined panel endpoint.** One answer per panel, each naming its source, its freshness
+  and whether it is stale. `DSH-S03`, `S04`.
+- [ ] **8.2 The month control and past months.** `DSH-S01`, `S02`, `S03`.
+- [ ] **8.3 Panel independence, timeouts and performance.** `DSH-S05` to `S08`, including the 20,000
+  transaction seed.
+- [ ] **8.4 The six panels.** `DSH-S09` to `S24`.
+- [ ] **8.5 Dashboard UI.** **Then the full gate, a handoff and a stop.**
+
+### Phase 9 — Operations `[ ]`
+Spec: `009-operations.md`, all 31 scenarios.
+Mocks: `docs/mocks/phase-09-operations/` — Settings, Audit view, Export, Connection states. **Stop for
+approval.**
+- [ ] **9.1 Startup validation and health.** `OPS-S01` to `S09`.
+- [ ] **9.2 Migrations and upgrades.** `OPS-S06`, `S07`, `S08`, and the version check.
+- [ ] **9.3 The jobs.** `OPS-S10` to `S13`.
+- [ ] **9.4 Backup and retention.** `OPS-S14` to `S17`.
+- [ ] **9.5 Restore, with its Docker round-trip test.** `OPS-S18` to `S20`.
+- [ ] **9.6 Export.** `OPS-S21` to `S24`.
+- [ ] **9.7 Settings, the audit view, log masking and headers.** `OPS-S25` to `S31`, and
+  `docs/operations.md`.
+- [ ] **9.8 Operations UI.** **Then the full gate, a handoff and a stop.**
+
+### Phase 10 — Optional AI narration `[ ]`
+Spec: `010-ai-insights.md`, all 22 scenarios.
+Mocks: `docs/mocks/phase-10-narration/` — Narration settings with the payload preview, and the summary
+card. **Stop for approval.**
+- [ ] **10.1 The fake provider and the port.** `LLM-S08`, `S21`.
+- [ ] **10.2 Settings, the address rule and encryption.** `LLM-S01` to `S07`.
+- [ ] **10.3 The payload and the preview.** `LLM-S09` to `S12`.
+- [ ] **10.4 Per-member narration, reuse and the amount check.** `LLM-S13` to `S18`.
+- [ ] **10.5 Call records and the manual check note.** `LLM-S19`, `S20`, `S22`.
+- [ ] **10.6 Narration UI.** **Then the full gate, a handoff and a stop.** Version 1 is complete.
+
+---
+
+## 7. Progress notes
+
+One entry per slice, written as it happens, holding:
+- the exact test command and the failing output quoted from `/tmp/<name>.status` and the log, before
+  the code existed;
+- the gate command and its `GATE PASSED` line, or the slice gate's result;
+- any test that had to be corrected, with the reason, said out loud;
+- anything the slice could not finish and why.
+
+*(No entries yet. The first is Phase 0, slice 0.1.)*
+

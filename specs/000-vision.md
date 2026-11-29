@@ -34,7 +34,7 @@ a third party for analytics, or require an account with any Spendle-operated ser
 Terms are used with exactly these meanings throughout every spec, the code and the UI.
 
 - **Household** — the single tenant of one Spendle instance: the set of members, accounts, categories,
-  budgets and settings that belong together. An instance serves exactly one household.
+  rules and settings that belong together. An instance serves exactly one household.
 - **Member** — a person with a login in the household. A member has exactly one role (section 3.2).
 - **Session** — a signed-in member's authenticated period, held server-side and tied to a cookie.
 - **Account** — one financial account at an institution, such as a checking account or a credit card,
@@ -47,12 +47,12 @@ Terms are used with exactly these meanings throughout every spec, the code and t
   are history, not a single mutable number.
 - **Transaction** — one money movement on one account: a posted calendar **date**, a signed integer
   **amount** in minor units, a raw description from the source, an optional payee, an optional note,
-  a category, and an origin (synced or entered by hand).
+  a category, and an origin (synced from a connection, imported from a file, or entered by hand;
+  `SPD-R16`).
 - **Category** — a named bucket a transaction belongs to, either income or expense, with a color.
 - **Split** — a transaction divided across more than one category so the parts sum to its amount.
-- **Category rule** — a saved condition (match on description, payee or amount range) that assigns a
-  category and a priority, applied to transactions as they are created or re-categorized.
-- **Budget** — a planned amount for one category in one period, with an optional rollover.
+- **Category rule** — a saved condition (match on description, payee, amount range or account) that
+  assigns a category and a priority, applied to transactions as they are created.
 - **Bill** — a recurring or one-off committed payment: a description, an expected amount, a cadence,
   a next due date, an account, and a state (detected, confirmed, dismissed, or paid). A bill is
   *committed*: it is expected whether or not it has happened yet.
@@ -89,8 +89,9 @@ subject to them, and each one is directly testable.
   source's posting date.
 - **SPD-R05** Every instant (created-at, synced-at, session expiry) SHALL be stored in UTC and
   rendered in the household's time zone.
-- **SPD-R06** A report month or period SHALL be computed in the household's time zone, so that a
-  transaction posted late on the last day of a month appears in that month.
+- **SPD-R06** A transaction SHALL belong to the month of its posted date. "This month", any date range
+  and every period boundary SHALL be computed in the household's time zone, so a transaction the
+  source reported late on the last day of a month stays in that month.
 - **SPD-R07** A household SHALL have exactly one display time zone and exactly one currency, both
   set at setup. Multi-currency and cross-currency totals are out of scope for the vision.
 - **SPD-R08** Money SHALL be rendered with a currency symbol, thousands separators, two decimals, and
@@ -176,6 +177,10 @@ this parent spec, not an implementation detail:
 - Investment portfolio tracking, tax preparation, and invoicing.
 - Multiple households per instance, and any hosted multi-tenant service.
 - Imports from a file format other than the CSV and OFX/QFX forms the child spec names.
+- Budgets, envelopes and spending targets of any kind: version 1 has no planned amounts per category.
+  Spending is measured against the household's own history and its forecast (006). The mock's *Monthly
+  Progress* and *Progress to Plan* panels depend on a budget and are therefore not built; the
+  dashboard (008) names them as excluded.
 - Mobile-native applications; the responsive web UI is the product.
 
 ---
@@ -188,9 +193,9 @@ parent but never contradict it.
 | File | Code | Owns |
 |---|---|---|
 | `001-household-identity.md` | `IDN` | Household setup, members, roles, invitations, sign-in, sessions, audit trail |
-| `002-accounts-transactions.md` | `ACC` | Accounts, balance snapshots, transactions, splits, manual entry, CSV/OFX import |
+| `002-accounts-transactions.md` | `ACC` | Accounts, balance snapshots, transactions, splits, transfers, manual entry, CSV/OFX import, CSV export |
 | `003-simplefin.md` | `SYN` | The SimpleFIN connection, claim flow, scheduled sync, deduplication, connection states |
-| `004-categories-budgets.md` | `CAT` | Categories, category rules, budgets, rollover, period maths |
+| `004-categories.md` | `CAT` | Categories, category rules, the review queue, category totals by month |
 | `005-bills.md` | `BIL` | Bill detection, confirmation, occurrences, matching, due-soon states |
 | `006-forecast.md` | `FCT` | Committed and variable forecast, horizons, month projections, basis statement |
 | `007-insights.md` | `INS` | The rule engine, each rule's evidence, savings opportunities, dismiss and snooze |

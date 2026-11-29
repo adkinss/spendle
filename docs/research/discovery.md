@@ -126,6 +126,14 @@ can be added later. Facts gathered from `https://www.simplefin.org/protocol.html
 
 ## 4. Design language, from the supplied mock
 
+> **Later decisions, 2026-11-28:** version 1 builds **no** *Progress to Plan* panel (the 70% ring and
+> the `-$34.50 Over Budget` alert) and **no** *Monthly Progress* tile, because version 1 has no
+> budgets; `specs/008-dashboard.md` lists both, and budgets, as out of scope. The *Potential Savings*
+> tile shows this month's projected surplus, forecast income less forecast spend, labelled as a
+> projection (`specs/008-dashboard.md`). The subscription alert that the *Progress to Plan* panel
+> carried is covered by the bills and insights specs instead. This section keeps the mock's full
+> palette and anatomy as the design reference.
+
 `docs/mocks/mock.jpg` is both the dashboard target and a palette sheet. Tokens, taken from it:
 
 | Token | Value | Use |
@@ -183,6 +191,7 @@ that redraw is part of Phase 0's mock review.
 | Time | All timestamps stored in UTC; one display time zone per household; posting dates kept as calendar dates | A transaction's date is the bank's calendar date, not an instant; showing it shifted by an hour is a bug |
 | Insights | Deterministic rules, each explainable with its own evidence | The user's answer; testable, and nothing leaves the house |
 | Forecast | Committed items plus a variable-spend model, drawn over actuals | The pattern every comparable tool uses, and what the mock's chart shows |
+| Budgets | Not in version 1 (decided 2026-11-28) | The household measures spending against its own history and the forecast instead; a planned amount per category is a later amendment |
 | Auth | Local accounts, password hashing, server-side sessions, roles | Household, self-hosted, no third party; an internet-reachable deployment gets TOTP as a later option |
 
 ### Boundaries
@@ -193,7 +202,7 @@ translation layer. This is the same Clean/Hexagonal split the sibling project us
 
 ### Candidate data model (to be confirmed by the specs)
 Household, Member (role), Session, Account, Connection (the SimpleFIN link), BalanceSnapshot,
-Transaction, Category, CategoryRule, Budget (category per period), Bill (detected or declared),
+Transaction, TransactionSplit, TransferLink, Category, CategoryRule, Bill (detected or declared),
 BillOccurrence, ForecastPoint, Insight, InsightState, AuditEvent.
 
 ---

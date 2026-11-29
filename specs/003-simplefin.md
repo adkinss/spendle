@@ -1,0 +1,345 @@
+# Child Specification 003: SimpleFIN Connection & Sync
+
+> Child of `specs/000-vision.md`. Where this file and the parent differ, the parent wins.
+
+- **Code:** `SYN`
+- **Status:** draft for the user's approval, 2026-11-28.
+- **Owns:** the SimpleFIN connection, the claim flow, the stored credential, how reported accounts are
+  mapped to Spendle accounts, when a sync runs and what it fetches, how synced data is stored, what
+  happens when SimpleFIN fails, and the record of each run.
+
+---
+
+## 1. Scope
+
+This specification covers everything between the household and SimpleFIN: making a connection,
+keeping its credential safe, choosing which reported accounts to track, the scheduled and manual
+sync, deduplication of what comes back, and the states a connection can be in. It does not cover the
+accounts themselves, their balances as records, or the transactions' edit rules (002), categories
+(004), or bills (005).
+
+**Out of scope:** any writer access to a bank, any aggregator other than SimpleFIN (the port exists so
+another can be added by a later spec), institution webhooks (the protocol has none), and pending
+transactions (not fetched in this version).
+
+---
+
+## 2. Definitions
+
+Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are used here:
+
+- **Access URL** — the credential SimpleFIN returns from a claim: an `https` address with Basic-Auth
+  user and password embedded in it. It is the whole secret of a connection.
+- **Setup token** — the Base64-encoded claim address a member obtains from the SimpleFIN Bridge and
+  pastes into Spendle.
+- **Sync window** — the inclusive start date and exclusive end date sent to SimpleFIN as
+  `start-date` and `end-date`.
+
+---
+
+## 3. Requirements
+
+### 3.1 Making a connection
+
+- **SYN-R01** Only an `ACTIVE` Owner SHALL be able to create, edit or delete a connection. A `MEMBER`
+  or a `VIEWER` SHALL be refused by role (`IDN-R11`).
+- **SYN-R02** Spendle SHALL accept a pasted setup token that is Base64, SHALL decode it to a claim
+  address, and SHALL accept only an address whose scheme is `https`. Anything else SHALL be refused
+  with a reason and SHALL make no outbound request.
+- **SYN-R03** Spendle SHALL refuse to call a claim address or an Access URL that resolves to a
+  loopback, link-local, private or otherwise non-public address, so a crafted token cannot make the
+  server reach a machine inside the household's network. The only exception SHALL be a setting that
+  is off by default and that the tests use with the local fake server (section 4).
+- **SYN-R04** Claiming SHALL be exactly one `POST` to the decoded claim address. The answer's body
+  SHALL be read as the Access URL. A `403` answer SHALL be reported as "this token has already been
+  used or is not valid", SHALL be worded as something that may mean a leaked token, and SHALL NOT be
+  retried.
+- **SYN-R05** Spendle SHALL NOT send any other request to the claim address, and SHALL NOT send the
+  setup token anywhere else.
+- **SYN-R06** A household SHALL hold at most 5 connections, and a new one beyond that SHALL be
+  refused without storing anything.
+- **SYN-R07** A connection SHALL have: an id, the household id, a name, the encrypted Access URL, its
+  state (section 3.5), the member who created it, a creation time, the time of the last successful
+  sync, the time of the last attempt and its outcome (`SPD-R05`).
+- **SYN-R08** Before the first sync, the Owner SHALL be able to add a connection and have it
+  validated, meaning one successful call that proves the Access URL works, and SHALL be able to
+  abandon it, which deletes the staged credential.
+
+### 3.2 The stored credential
+
+- **SYN-R09** The Access URL SHALL be stored encrypted with a key read from the environment, using an
+  authenticated cipher, and SHALL be stored nowhere else (`SPD-R30`).
+- **SYN-R10** The key SHALL come from the environment (`.env`), SHALL be declared in `.env.example`
+  with a dummy value and its purpose, and Spendle SHALL refuse to start when it is missing, malformed
+  or of the wrong length, naming the setting.
+- **SYN-R11** No API response, log line, error message, exception trace or audit record SHALL contain
+  the Access URL, its password, the setup token, or the `Authorization` header. Any of them SHALL be
+  redacted wherever a URL is written (`SPD-R30`).
+- **SYN-R12** Disconnecting SHALL delete the stored credential in the same transaction that marks the
+  connection removed, and SHALL be recorded in the audit trail (`IDN-R51`, `SPD-R30`).
+- **SYN-R13** After a disconnect, Spendle SHALL make no further request with that credential, and the
+  linked accounts SHALL keep their whole history and be marked as no longer syncing.
+
+### 3.3 Mapping reported accounts
+
+- **SYN-R14** A call that succeeds SHALL return the connection's institutions and accounts. Spendle
+  SHALL store the source account id, its name, its currency and its `conn_id` for each reported
+  account.
+- **SYN-R15** Only reported accounts the Owner has mapped SHALL be synced. An Owner SHALL map a
+  reported account to a new linked account with a name, a type, a visibility and an owning member
+  (002), or mark it ignored.
+- **SYN-R16** An ignored account SHALL NOT create or change a Spendle account, and SHALL be
+  re-offerable later.
+- **SYN-R17** A reported account whose currency is not the household's SHALL be refused at mapping
+  time, naming the currency, and SHALL NOT be mapped (`SPD-R07`).
+- **SYN-R18** A reported account that is mapped twice SHALL be refused: one reported account SHALL map
+  to exactly one Spendle account.
+- **SYN-R19** A reported account that is shared between two connections SHALL be reported to the Owner
+  as a duplicate, and only the first mapping SHALL be synced.
+- **SYN-R20** An Owner SHALL be able to unmap a linked account, which stops it syncing and keeps its
+  history (`SYN-R13`).
+
+### 3.4 When a sync runs and what it fetches
+
+- **SYN-R21** A sync SHALL run once a day for each active connection at the household's sync hour,
+  which defaults to 06:00 in the household's time zone and is set by an Owner.
+- **SYN-R22** An Owner SHALL be able to start a sync by hand, at most once per hour per connection. A
+  second attempt inside that hour SHALL be refused, and the refusal SHALL say when the next one is
+  allowed.
+- **SYN-R23** A sync SHALL ask for one window per connection: `start-date` at the start of the day 7
+  days before the date of the connection's last successful sync, so a transaction that posts late is
+  still caught, and `end-date` at the start of today. A connection that has never synced SHALL ask
+  for the last 90 days.
+- **SYN-R24** A sync SHALL fetch balances and transactions together, and SHALL record one balance
+  snapshot per reported account it syncs.
+- **SYN-R25** A sync SHALL NOT fetch pending transactions: it SHALL leave the `pending` parameter
+  unset, because the version 1 data model has no pending state.
+- **SYN-R26** A sync SHALL NOT run for a connection whose state is `NEEDS_REATTACH` or `PAYMENT_DUE`
+  until the Owner has acted, and an attempted manual sync SHALL say why it is refused.
+- **SYN-R27** A second sync for the same connection SHALL NOT run while one is in progress, and the
+  second request SHALL be refused rather than queued.
+- **SYN-R28** The daily sync SHALL NOT fail the household's other work: a failure SHALL be recorded
+  against its connection only.
+
+### 3.5 The states of a connection
+
+- **SYN-R29** A connection's state SHALL be one of `ACTIVE`, `NEEDS_ATTENTION`, `PAYMENT_DUE`,
+  `NEEDS_REATTACH` or `DISCONNECTED`.
+- **SYN-R30** Each state SHALL have a plain-language meaning shown to the Owner: `ACTIVE` (syncing
+  normally), `NEEDS_ATTENTION` (the last attempt failed; it will retry), `PAYMENT_DUE` (the SimpleFIN
+  Bridge subscription has lapsed, which is a billing problem, not a bug), `NEEDS_REATTACH` (the
+  credential was refused or revoked, so a new setup token is needed) and `DISCONNECTED` (the member
+  removed it).
+- **SYN-R31** The state SHALL be shown with text and not by color alone, and the screen SHALL name the
+  last successful sync time (`SPD-R24`, `SPD-R34`).
+- **SYN-R32** A `402` answer SHALL set `PAYMENT_DUE`, SHALL NOT be retried, and SHALL NOT delete or
+  change any stored data. A later success SHALL return the connection to `ACTIVE`.
+- **SYN-R33** A `403` answer SHALL set `NEEDS_REATTACH` and SHALL NOT be retried. Only a new setup
+  token, claimed successfully, SHALL return the connection to `ACTIVE`.
+
+### 3.6 How synced data is stored
+
+- **SYN-R34** A synced transaction SHALL be keyed by its connection, its source account id and its
+  transaction id, and SHALL carry origin `SYNC` with that transaction id as its source id
+  (`SPD-R16`, `SPD-R17`).
+- **SYN-R35** A transaction's date SHALL be its `posted` instant converted to the household's time
+  zone and reduced to a calendar date (`SPD-R04`, `SPD-R06`).
+- **SYN-R36** A transaction's amount SHALL be parsed from SimpleFIN's decimal string to minor units by
+  the same rounding rule as a file import (`SPD-R02`, `ACC-R42`).
+- **SYN-R37** A transaction's description SHALL be stored exactly as reported. When the source
+  provides a payee, Spendle SHALL store it as the payee of a transaction that has none. Neither SHALL
+  ever overwrite a value a member has set (`SPD-R18`, `ACC-R22`).
+- **SYN-R38** A transaction whose key already exists SHALL NOT create a second row, and running the
+  same window twice SHALL leave the data identical (`SPD-R17`, `SPD-R19`).
+- **SYN-R39** A balance snapshot SHALL record the reported balance, the reported balance date and the
+  time of the sync, and the current balance SHALL follow the ordering rule of `ACC-R14`.
+- **SYN-R40** A sync SHALL NOT edit or delete a manual account, a manual transaction, a member's
+  category, payee, note, splits or "leave out of reports" flag (`SPD-R18`).
+
+### 3.7 Failures
+
+- **SYN-R41** An entry in the answer's `errlist` for one connection SHALL NOT stop the sync of the
+  other connections, and each affected connection SHALL be marked `NEEDS_ATTENTION` with that error's
+  code and text recorded (`SPD-R27`).
+- **SYN-R42** A transport failure or a `5xx` answer SHALL be retried 3 times with increasing waits
+  within the same run, and after the last failure the connection SHALL be marked `NEEDS_ATTENTION`
+  and every stored row SHALL be unchanged.
+- **SYN-R43** A body that cannot be parsed, or that is missing the accounts list, SHALL change
+  nothing: no transaction, no balance snapshot and no state beyond the recorded failure (`SPD-R27`).
+- **SYN-R44** A failure SHALL NEVER delete a transaction, an account or a balance snapshot, and SHALL
+  NEVER move a transaction's date, amount or description.
+- **SYN-R45** A mapped account that the source stops reporting in a successful answer SHALL be marked
+  as no longer reported by the source, SHALL keep all its history and its last balance, and SHALL be
+  shown to the Owner rather than silently dropped (`SPD-R25`).
+- **SYN-R46** The sync hour, the daily schedule and the manual limit SHALL be enforced by the server,
+  not by the screen.
+
+### 3.8 The record of each run
+
+- **SYN-R47** Each run SHALL be recorded with its connection, its start and end time, its outcome
+  (`SUCCEEDED` | `FAILED`), the counts of transactions added, updated and skipped as duplicates, the
+  count of balance snapshots written, and the error text when it failed.
+- **SYN-R48** An Owner SHALL be able to read the last 30 runs of a connection, and the household's
+  members SHALL NOT (`IDN-R11`).
+- **SYN-R49** A run record SHALL contain no credential (`SYN-R11`) and SHALL NOT store a full
+  transaction description; its counts and error text SHALL be enough to explain what happened.
+
+---
+
+## 4. Testing this specification
+
+The bank is the one outside system this specification depends on, and it cannot be reached in a test.
+The Plan therefore names **one fake**: `backend/tests/support/simplefin_fake/`, a local HTTP server
+built on the standard library, behind the provider port, and used only by tests. It serves a claim
+address that answers `POST /claim/:token` with an Access URL, an `/accounts` endpoint that answers a
+fixture Account Set, and a knob for each failure this specification names (`402`, `403`, a partial
+`errlist`, a malformed body, a delay and a dropped connection). It also proves the loopback refusal of
+`SYN-R03`: the fake's address is a loopback one, so it is reachable only while the test-only
+`SIMPLEFIN_ALLOW_LOCAL_ADDRESSES` setting is on, and `SYN-S04` shows the same address refused with it
+off. A check against the real SimpleFIN Bridge is a manual step at the end of the phase, not a test.
+
+---
+
+## 5. Acceptance Scenarios
+
+### 5.1 Making a connection
+
+- **SYN-S01** *(R01)* GIVEN an active `MEMBER` and an active `VIEWER`, WHEN each attempts to create,
+  change or delete a connection, THEN every attempt is refused by role and no connection exists.
+- **SYN-S02** *(R02)* GIVEN a setup token that decodes to `http://bridge.example/claim/abc`, WHEN it
+  is submitted, THEN it is refused with a reason and no outbound request is made.
+- **SYN-S03** *(R02)* GIVEN a setup token that is not Base64, WHEN it is submitted, THEN it is refused
+  with a reason and no outbound request is made.
+- **SYN-S04** *(R03)* GIVEN the fake SimpleFIN server on a loopback address, WHEN its token is
+  submitted with the local-address setting off, THEN it is refused naming the address rule and no
+  request reaches the server; WHEN the setting is on, THEN the claim succeeds.
+- **SYN-S05** *(R04)* GIVEN a valid setup token whose claim address answers `403`, WHEN it is
+  submitted, THEN the message says the token has already been used or is not valid, mentions that it
+  may mean a leaked token, and the claim is not retried.
+- **SYN-S06** *(R01, R07, R08)* GIVEN an Owner, WHEN they submit a valid setup token, THEN a
+  connection exists in state `ACTIVE`, the Access URL is stored encrypted, and one validation call
+  proved it works.
+- **SYN-S07** *(R06)* GIVEN a household with 5 connections, WHEN an Owner submits a sixth setup
+  token, THEN it is refused and nothing is stored.
+- **SYN-S08** *(R08)* GIVEN a staged connection whose validation succeeded, WHEN the Owner abandons
+  it, THEN the connection and the staged credential are gone and no request is made afterwards.
+- **SYN-S09** *(R04)* GIVEN a valid setup token, WHEN it is submitted, THEN exactly one `POST` reaches
+  the claim address and no other request is made to it.
+
+### 5.2 The stored credential
+
+- **SYN-S10** *(R09)* GIVEN a stored connection, WHEN the database is read directly, THEN the Access
+  URL's password appears nowhere in plain text and the stored value does not equal the Access URL.
+- **SYN-S11** *(R10)* GIVEN a missing, a short and a wrong-length key in the environment, WHEN
+  Spendle starts, THEN each is refused with a message naming the setting; GIVEN a valid key, THEN it
+  starts.
+- **SYN-S12** *(R11)* GIVEN a sync that fails and one that succeeds, WHEN the log, the error body of
+  every route, the audit trail and the run records are read, THEN none contains the Access URL, its
+  password, the setup token or an `Authorization` header, and every URL written is redacted.
+- **SYN-S13** *(R12)* GIVEN a connection with synced transactions, WHEN the Owner disconnects it,
+  THEN the credential is gone in the same transaction, the audit trail holds one record, and the
+  linked accounts keep every transaction and are marked as no longer syncing.
+
+### 5.3 Mapping reported accounts
+
+- **SYN-S14** *(R14, R15)* GIVEN the fake server reporting two accounts, WHEN the Owner maps one and
+  ignores the other, THEN one linked account exists with the source account id and currency, and the
+  ignored one created nothing.
+- **SYN-S15** *(R15)* GIVEN a mapped account, WHEN the sync runs, THEN its reported transactions are
+  stored; and WHEN the account was ignored, THEN nothing of it is stored.
+- **SYN-S16** *(R17)* GIVEN the fake server reporting an account whose currency is `EUR`, WHEN the
+  Owner attempts to map it, THEN it is refused naming the currency and no account is created.
+- **SYN-S17** *(R18)* GIVEN a mapped reported account, WHEN the same reported account is mapped a
+  second time, THEN it is refused and only one linkage exists.
+- **SYN-S18** *(R19)* GIVEN two connections that both report the same source account id, WHEN the
+  second is mapped, THEN the Owner is told it is a duplicate and only the first mapping syncs.
+- **SYN-S19** *(R20)* GIVEN a synced linked account, WHEN the Owner unmaps it, THEN it stops syncing,
+  keeps its history, and later syncs create no new row for it.
+
+
+
+### 5.4 When a sync runs and what it fetches
+
+- **SYN-S20** *(R21)* GIVEN an active connection and a household sync hour of 06:00, WHEN the day's
+  scheduled work runs at 06:00 local time, THEN one sync starts for that connection.
+- **SYN-S21** *(R22)* GIVEN a manual sync started at 09:00, WHEN another is requested at 09:30, THEN
+  it is refused and the answer names 10:00 as the next allowed time; WHEN it is requested at 10:00,
+  THEN it runs.
+- **SYN-S22** *(R23)* GIVEN the fake server recording the query it receives, WHEN a connection syncs
+  for the first time on 2026-11-28, THEN the request carries a `start-date` 90 days earlier and an
+  `end-date` at the start of 2026-11-28.
+- **SYN-S23** *(R23)* GIVEN a connection whose last successful sync was 2026-11-27, WHEN it syncs on
+  2026-11-28, THEN the `start-date` is the start of 2026-11-20 and the `end-date` the start of
+  2026-11-28.
+- **SYN-S24** *(R24)* GIVEN the fake server reporting one account with a balance, WHEN the sync
+  succeeds, THEN one balance snapshot is stored with the reported balance and balance date.
+- **SYN-S25** *(R25)* GIVEN the fake server recording the query, WHEN a sync runs, THEN the request
+  carries no `pending` parameter.
+- **SYN-S26** *(R26)* GIVEN a connection in state `PAYMENT_DUE` and another in `NEEDS_REATTACH`, WHEN
+  the scheduled run reaches each, THEN neither calls the server and the Owner can read why.
+- **SYN-S27** *(R27)* GIVEN a sync in progress for a connection, WHEN a second sync is requested for
+  it, THEN the second is refused and only one run is recorded.
+- **SYN-S28** *(R28, R41)* GIVEN two connections where one fails and one succeeds, WHEN the daily run
+  finishes, THEN the second stored its transactions and only the first was marked
+  `NEEDS_ATTENTION`.
+
+### 5.5 States and failures
+
+- **SYN-S29** *(R32)* GIVEN an active connection, WHEN the server answers `402`, THEN the state is
+  `PAYMENT_DUE`, no retry is made, every stored transaction is unchanged, and the screen explains it
+  as a billing problem; WHEN a later sync succeeds, THEN the state is `ACTIVE` again.
+- **SYN-S30** *(R33)* GIVEN an active connection, WHEN the server answers `403`, THEN the state is
+  `NEEDS_REATTACH` and no retry is made; WHEN a new setup token is claimed, THEN the state is
+  `ACTIVE`.
+- **SYN-S31** *(R42)* GIVEN a server that drops the connection twice and then answers, WHEN the sync
+  runs, THEN it succeeds after the retries and one run is recorded; GIVEN a server that always drops
+  it, THEN after 3 retries the state is `NEEDS_ATTENTION` and no stored row changed.
+- **SYN-S32** *(R41)* GIVEN an answer whose `errlist` names one connection and whose accounts list
+  holds the other's data, WHEN the sync runs, THEN the other connection's transactions are stored and
+  only the first is marked `NEEDS_ATTENTION` with the error's code and text.
+- **SYN-S33** *(R43)* GIVEN the fake server answering a body that is not JSON and one with no
+  accounts list, WHEN each sync runs, THEN nothing is stored or changed and the failure is recorded.
+- **SYN-S34** *(R45)* GIVEN a mapped account with transactions and a later answer that omits it, WHEN
+  the sync succeeds, THEN the account and its transactions are intact, its last balance is unchanged,
+  and it is shown as no longer reported by the source.
+- **SYN-S35** *(R31)* GIVEN a connection in each of the five states, WHEN the connection screen is
+  read, THEN each state is named in words, the last successful sync time is shown, and the states are
+  distinguishable without relying on color.
+
+
+### 5.6 How synced data is stored
+
+- **SYN-S36** *(R34, R38)* GIVEN the fake server's fixture with three transactions, WHEN the sync
+  runs, THEN three transactions exist with origin `SYNC` and the reported ids as their source ids;
+  WHEN the same window is fetched again, THEN the run reports three duplicates and three rows exist.
+- **SYN-S37** *(R35)* GIVEN the household time zone `America/New_York` and a transaction the server
+  reports with a `posted` instant of 03:00 UTC on 1 December, WHEN it is stored, THEN its date is 30
+  November.
+- **SYN-S38** *(R36)* GIVEN transactions reported as `"100.23"` and `"-4.005"`, WHEN they are stored,
+  THEN their amounts are 10023 and -401 minor units; GIVEN one reported as `"0.00"`, THEN it is refused
+  like any zero-amount transaction (`ACC-R26`) and counted as rejected in that run's record; GIVEN one
+  whose amount is not a decimal number, THEN it is rejected and counted as failed.
+- **SYN-S39** *(R37)* GIVEN a reported transaction with a description and a payee, WHEN it is stored,
+  THEN the description is stored exactly as reported and the payee is stored; WHEN its description
+  differs in a later answer, THEN the stored description still holds the first value.
+- **SYN-S40** *(R40)* GIVEN a synced transaction whose category, payee and note a member has set, WHEN
+  the next sync returns the same transaction, THEN all three values are unchanged.
+- **SYN-S41** *(R39)* GIVEN a balance snapshot dated 2026-11-10 and a later sync reporting one dated
+  2026-11-20, WHEN the current balance is read, THEN the 2026-11-20 value is returned with its own
+  date and the sync time.
+- **SYN-S42** *(R40, R44)* GIVEN a manual account with transactions and a linked account, WHEN a sync
+  runs, THEN the manual account and its transactions are exactly as they were.
+
+### 5.7 The record of each run
+
+- **SYN-S43** *(R47)* GIVEN the fixture with five transactions, of which one duplicates an existing
+  row and one carries an amount of zero, WHEN the sync runs, THEN three are stored, one is counted as
+  a duplicate, one as rejected, and one run record names the connection, a start and end time,
+  `SUCCEEDED`, those counts and the number of balance snapshots written.
+- **SYN-S44** *(R47)* GIVEN a sync that ends in a transport failure, WHEN the run record is read, THEN
+  its outcome is `FAILED` and its error text names the failure without a credential (`SYN-R11`).
+- **SYN-S45** *(R48, R01)* GIVEN 31 runs of one connection, WHEN an Owner reads them, THEN 30 are
+  returned; WHEN a `MEMBER` or a `VIEWER` asks, THEN each is refused by role.
+- **SYN-S46** *(R49)* GIVEN a run that stored a transaction described "ACME STORE 12", WHEN the run
+  record is read, THEN it holds no full description and no credential.
+
