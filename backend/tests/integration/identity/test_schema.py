@@ -49,6 +49,9 @@ TABLES: dict[str, sa.Table] = {
     "audit_events": tables.audit_events,
     # Added by slice 1.4's revision: the failed attempts `IDN-R35` counts.
     "sign_in_attempts": tables.sign_in_attempts,
+    # Added by slice 1.7's revision: the asks `IDN-R31` counts, and the requests an Owner acts on.
+    "reset_asks": tables.reset_asks,
+    "reset_requests": tables.reset_requests,
 }
 # One hash, used wherever a test needs the *same* token twice: two links, one secret.
 TOKEN_HASH = "the-one-and-only-token-hash"
@@ -179,6 +182,22 @@ async def add_reset(
     }
     values.update(overrides)
     await connection.execute(sa.insert(tables.resets).values(**values))
+    return str(values["id"])
+
+
+async def add_reset_request(
+    connection: AsyncConnection, household_id: str, member_id: str, **overrides: Any
+) -> str:
+    """A pending reset request for `member_id`, as an ask that named them makes one (`IDN-R31`)."""
+    values: dict[str, Any] = {
+        "id": new_id(),
+        "household_id": household_id,
+        "member_id": member_id,
+        "requested_at": NOW,
+        "fulfilled_at": None,
+    }
+    values.update(overrides)
+    await connection.execute(sa.insert(tables.reset_requests).values(**values))
     return str(values["id"])
 
 
@@ -842,6 +861,60 @@ async def test_IDN_R28_a_reset_link_expires_one_hour_after_it_is_created(
             async with committed(database) as connection:
                 await add_reset(connection, household_id, founder_id, expires_at=wrong_expiry)
     assert await count_of(database, "resets") == 0
+
+
+@pytest.mark.anyio
+async def test_IDN_R31_an_ask_holds_the_address_and_names_nobody(database: TestDatabase) -> None:
+    """`IDN-R31`: the asks are the counter, so a row names an address and no member at all.
+
+    A counter that named the member would let the household read which login names were asked for
+    from one address, and that is the one thing the identical answer of `IDN-R31` must not say. It
+    names no household either, for the same reason `sign_in_attempts` does not (`IDN-R35`).
+    """
+    columns = await columns_of(database, "reset_asks")
+    assert columns == {"id", "client_address", "requested_at"}
+
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await connection.execute(
+                sa.insert(tables.reset_asks).values(
+                    id=new_id(), client_address="   ", requested_at=NOW
+                )
+            )
+    assert await count_of(database, "reset_asks") == 0
+
+
+@pytest.mark.anyio
+async def test_IDN_R31_a_member_holds_one_pending_request_and_it_is_answered_after_it_is_made(
+    database: TestDatabase,
+) -> None:
+    """`IDN-R31`: one pending request per member, answered no earlier than it was asked for."""
+    columns = await columns_of(database, "reset_requests")
+    assert columns == {"id", "household_id", "member_id", "requested_at", "fulfilled_at"}
+    household_id, founder_id = await household_with_an_owner(database)
+
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_reset_request(connection, household_id, founder_id, fulfilled_at=NOW - HOUR)
+
+    async with committed(database) as connection:
+        pending = await add_reset_request(connection, household_id, founder_id)
+
+    # A second *pending* request for the same member is not a state the schema can hold: the Owner's
+    # screen shows one ask per member, and a second row would be the same ask twice.
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_reset_request(connection, household_id, founder_id)
+
+    # An answered request leaves the member free to ask again, which is what "pending" means.
+    async with committed(database) as connection:
+        await connection.execute(
+            sa.update(tables.reset_requests)
+            .where(tables.reset_requests.c.id == pending)
+            .values(fulfilled_at=NOW)
+        )
+        await add_reset_request(connection, household_id, founder_id)
+    assert await count_of(database, "reset_requests") == 2
 
 
 @pytest.mark.anyio

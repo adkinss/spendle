@@ -16,6 +16,11 @@ dependencies = [
     "uvicorn>=0.54.0",
 ]
 
+[project.scripts]
+# `IDN-R32`: the recovery command an operator runs in the container
+# (`docker compose exec api spendle recover sam`), and the one command line this grows into.
+spendle = "spendle.entrypoints.cli:main"
+
 [dependency-groups]
 dev = [
     "anyio>=4.11.0",

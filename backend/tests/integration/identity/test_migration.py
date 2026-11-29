@@ -23,6 +23,9 @@ IDENTITY_TABLES = (
     "audit_events",
     # Slice 1.4's revision: the failed attempts `IDN-R35` counts.
     "sign_in_attempts",
+    # Slice 1.7's revision: the asks `IDN-R31` counts, and the requests an Owner acts on.
+    "reset_asks",
+    "reset_requests",
 )
 TRIGGER_NAME = "members_keep_an_active_owner"
 

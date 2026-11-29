@@ -24,6 +24,8 @@ from spendle.identity.api.invite_links import invite_links_router
 from spendle.identity.api.invites import invites_router
 from spendle.identity.api.me import me_router
 from spendle.identity.api.members import members_router
+from spendle.identity.api.reset_links import reset_links_router
+from spendle.identity.api.resets import resets_router
 from spendle.identity.api.setup import setup_router
 from spendle.identity.api.sign_in import sign_in_router
 from spendle.identity.api.sign_out import sign_out_router
@@ -47,6 +49,14 @@ from spendle.identity.application.own_sessions import (
 )
 from spendle.identity.application.password_change import ChangePassword
 from spendle.identity.application.profile import ChangeOwnProfile
+from spendle.identity.application.resets import (
+    AskForReset,
+    CreateResetLink,
+    FulfilResetRequest,
+    ReadResetLink,
+    ReadResetRequests,
+    SetPasswordFromReset,
+)
 from spendle.identity.application.setup import SetUpHousehold
 from spendle.identity.application.sign_in import SignIn
 from spendle.identity.application.sign_out import SignOut
@@ -122,6 +132,21 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
             invite_links_router(
                 read_link=ReadInvitationLink(database=database, clock=clock, secret=secret),
                 accept=AcceptInvitation(
+                    database=database, hasher=hasher, clock=clock, secret=secret
+                ),
+            ),
+            resets_router(
+                who=who,
+                create_reset_link=CreateResetLink(database=database, clock=clock, secret=secret),
+                read_reset_requests=ReadResetRequests(database=database),
+                fulfil_reset_request=FulfilResetRequest(
+                    database=database, clock=clock, secret=secret
+                ),
+                ask_for_reset=AskForReset(database=database, clock=clock),
+            ),
+            reset_links_router(
+                read_link=ReadResetLink(database=database, clock=clock, secret=secret),
+                set_password=SetPasswordFromReset(
                     database=database, hasher=hasher, clock=clock, secret=secret
                 ),
             ),

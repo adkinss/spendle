@@ -22,6 +22,7 @@ from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.households import SqlHouseholds
 from spendle.identity.adapters.invitations import SqlInvitations
 from spendle.identity.adapters.members import SqlMembers
+from spendle.identity.adapters.resets import SqlResets
 from spendle.identity.adapters.sessions import SqlSessions
 from spendle.identity.adapters.sign_in_attempts import SqlSignInAttempts
 from spendle.identity.application.ports import (
@@ -30,6 +31,7 @@ from spendle.identity.application.ports import (
     Invitations,
     Members,
     Repositories,
+    Resets,
     Sessions,
     SignInAttempts,
 )
@@ -38,7 +40,7 @@ from spendle.identity.application.ports import (
 class SqlRepositories:
     """Every repository of one transaction, all sharing its connection.
 
-    The six are named by their port, which is what makes this the one thing a use case sees: a
+    The seven are named by their port, which is what makes this the one thing a use case sees: a
     repository can grow a method the ports do not name, and the use case still cannot reach it.
     """
 
@@ -47,6 +49,7 @@ class SqlRepositories:
         self.members: Members = SqlMembers(connection)
         self.sessions: Sessions = SqlSessions(connection)
         self.invitations: Invitations = SqlInvitations(connection)
+        self.resets: Resets = SqlResets(connection)
         self.sign_in_attempts: SignInAttempts = SqlSignInAttempts(connection)
         self.audit: AuditTrail = SqlAuditTrail(connection)
 

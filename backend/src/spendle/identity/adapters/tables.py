@@ -270,6 +270,58 @@ sign_in_attempts = sa.Table(
     sa.Index("ix_sign_in_attempts_client_address_at", "client_address", "at"),
 )
 
+# The asks `IDN-R31` counts, added by slice 1.7's revision. Like the failed sign-ins of `IDN-R35`
+# and for the same reason, there is deliberately no member and no household here: what is kept is
+# that this address asked, so that the limit can be counted without the count answering which login
+# names were asked about — which is what the identical answer of `IDN-R31` promises.
+reset_asks = sa.Table(
+    "reset_asks",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column("client_address", sa.Text, nullable=False),
+    sa.Column("requested_at", sa.DateTime(timezone=True), nullable=False),
+    sa.CheckConstraint("btrim(client_address) <> ''", name="client_address_is_not_blank"),
+    # The one question the limit asks — how many asks this address made inside the hour — is
+    # answered by one index rather than by reading a table that only ever grows.
+    sa.Index("ix_reset_asks_client_address_requested_at", "client_address", "requested_at"),
+)
+
+# The requests an Owner sees and acts on: one per member, pending until an Owner turns it into a
+# link (`IDN-R31`). Unlike the asks, this names the member, because it is the member and their
+# display name that the Owner's screen shows, and it is the member a link is then made for.
+reset_requests = sa.Table(
+    "reset_requests",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column(
+        "household_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("households.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column(
+        "member_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("members.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column("requested_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("fulfilled_at", sa.DateTime(timezone=True), nullable=True),
+    sa.CheckConstraint(
+        "fulfilled_at IS NULL OR fulfilled_at >= requested_at",
+        name="a_request_is_answered_after_it_is_made",
+    ),
+    # One *pending* request per member, and no more: the Owner's screen shows an ask rather than a
+    # count of them, so a second pending row for one member is not a state the application should
+    # be able to reach. Answered rows stay, and a partial index is what lets a member ask again.
+    sa.Index(
+        "uq_reset_requests_one_pending_request_for_a_member",
+        "member_id",
+        unique=True,
+        postgresql_where=sa.text("fulfilled_at IS NULL"),
+    ),
+)
+
 audit_events = sa.Table(
     "audit_events",
     metadata,

@@ -46,6 +46,10 @@ TABLES: dict[str, sa.Table] = {
     "sessions": tables.sessions,
     "invites": tables.invites,
     "resets": tables.resets,
+    # Slice 1.7's revision: a request names a household and a member, so a `TRUNCATE` without this
+    # table is refused by PostgreSQL (`reset_requests_household_id_fkey`).
+    "reset_asks": tables.reset_asks,
+    "reset_requests": tables.reset_requests,
     "audit_events": tables.audit_events,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")

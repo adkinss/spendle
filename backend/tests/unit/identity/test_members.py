@@ -20,6 +20,7 @@ from spendle.identity.domain.errors import (
     InvitationRole,
     LastOwner,
     MemberLimit,
+    RecoveryRefused,
     SelfChange,
 )
 from spendle.identity.domain.members import (
@@ -34,6 +35,7 @@ from spendle.identity.domain.members import (
     check_role_change,
     new_founder,
     new_invitation_member,
+    require_a_recoverable_owner,
     require_an_active_owner,
 )
 from spendle.shared.domain.errors import Forbidden, SpendleError
@@ -284,3 +286,17 @@ def test_IDN_R26_an_invited_member_is_never_made_an_owner_by_a_link() -> None:
             role=Role.OWNER,
             now=CREATED_AT,
         )
+
+
+def test_IDN_R32_the_recovery_command_takes_an_active_owner_and_nobody_else() -> None:
+    """`IDN-R32`: the command is for a named `ACTIVE` Owner, and every other member is refused."""
+    require_a_recoverable_owner(member("sam", role=Role.OWNER))
+
+    refused = [
+        member("alex"),
+        member("rowan", role=Role.VIEWER),
+        member("sam", role=Role.OWNER, status=Status.DEACTIVATED),
+    ]
+    for held in refused:
+        with pytest.raises(RecoveryRefused):
+            require_a_recoverable_owner(held)

@@ -14,8 +14,9 @@ from pydantic import BaseModel
 from spendle.identity.application.acceptance import InvitePage
 from spendle.identity.application.own_sessions import OwnSession
 from spendle.identity.application.profile import OwnProfile
+from spendle.identity.application.resets import ResetPage, ResetRequestAsSeen
 from spendle.identity.domain.households import Household
-from spendle.identity.domain.links import Invitation, InvitationState
+from spendle.identity.domain.links import Invitation, InvitationState, ResetLink
 from spendle.identity.domain.members import Member
 
 
@@ -120,10 +121,64 @@ class InvitePageFacts(BaseModel):
 
 
 class SignedInFacts(BaseModel):
-    """`IDN-R23`, `IDN-R34`: who is signed in, and the token a later write must carry."""
+    """`IDN-R23`, `IDN-R29`, `IDN-R34`: who is signed in, and the token a later write must carry."""
 
     member: MemberFacts
     csrf_token: str
+
+
+class ResetFacts(BaseModel):
+    """`IDN-R27`: a reset link as a client is told about it. No token is among these."""
+
+    id: str
+    member_id: str
+    created_by: str | None
+    created_at: str
+    expires_at: str
+    used_at: str | None
+
+
+class MadeResetFacts(BaseModel):
+    """`IDN-R27`: a reset link, and the token of its link, which is shown exactly once."""
+
+    reset: ResetFacts
+    token: str
+
+
+class ResetRequestFacts(BaseModel):
+    """`IDN-R31`: a pending request, as the members screen shows it to an Owner."""
+
+    id: str
+    member_id: str
+    login_name: str
+    display_name: str
+    requested_at: str
+
+
+class ResetRequestsFacts(BaseModel):
+    """`IDN-R31`: the requests no Owner has answered yet, oldest first."""
+
+    requests: list[ResetRequestFacts]
+
+
+class ResetPageFacts(BaseModel):
+    """`IDN-R29`: what the new-password page is told: whose household, whose member, until when."""
+
+    household_name: str
+    display_name: str
+    expires_at: str
+
+
+class ResetAskFacts(BaseModel):
+    """`IDN-R31`: the one answer an ask gets, whatever came of it.
+
+    The sentence is the approved `sign-in.html`'s. It is the *same* sentence for a login name that
+    exists, one that does not, one whose request was already pending, and one refused by the limit,
+    which is the whole of what this route promises.
+    """
+
+    status: str
+    message: str
 
 
 class SessionsFacts(BaseModel):
@@ -176,6 +231,38 @@ def invite_page_facts(page: InvitePage) -> InvitePageFacts:
     return InvitePageFacts(
         household_name=page.household_name,
         role=page.role.value,
+        expires_at=instant(page.expires_at),
+    )
+
+
+def reset_facts(reset: ResetLink) -> ResetFacts:
+    """`IDN-R27`: a reset link's facts, with the token it was shown with left behind."""
+    return ResetFacts(
+        id=reset.id,
+        member_id=reset.member_id,
+        created_by=reset.created_by,
+        created_at=instant(reset.created_at),
+        expires_at=instant(reset.expires_at),
+        used_at=None if reset.used_at is None else instant(reset.used_at),
+    )
+
+
+def reset_request_facts(held: ResetRequestAsSeen) -> ResetRequestFacts:
+    """`IDN-R31`: one pending request, naming the member an Owner would make a link for."""
+    return ResetRequestFacts(
+        id=held.request.id,
+        member_id=held.member.id,
+        login_name=held.member.login_name,
+        display_name=held.member.display_name,
+        requested_at=instant(held.request.requested_at),
+    )
+
+
+def reset_page_facts(page: ResetPage) -> ResetPageFacts:
+    """`IDN-R29`: what a member at a reset link is told before they choose a password."""
+    return ResetPageFacts(
+        household_name=page.household_name,
+        display_name=page.display_name,
         expires_at=instant(page.expires_at),
     )
 

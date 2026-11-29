@@ -159,6 +159,14 @@ MY_PASSWORD_PATH = "/api/me/password"
 # The routes slice 1.6 adds: an Owner's invitations, and the link a stranger follows.
 INVITES_PATH = "/api/invites"
 INVITE_LINKS_PATH = "/api/invite-links"
+# The routes slice 1.7 adds: an Owner's reset links, the ask a member who cannot sign in makes, the
+# pending requests an Owner acts on, and the link a member follows to set a new password.
+RESET_ASKS_PATH = "/api/reset-asks"
+RESET_REQUESTS_PATH = "/api/reset-requests"
+RESET_LINKS_PATH = "/api/reset-links"
+# A password that satisfies `IDN-R16` for a member setting one from a reset link (`IDN-S24`), and
+# which is neither the login name nor the display name of anybody these tests make.
+RESET_PASSWORD = "a-brand-new-passphrase"
 # A password that satisfies `IDN-R16` for a member joining through a link (`IDN-S16`).
 JOIN_PASSWORD = "twelve-chars"
 
@@ -191,6 +199,67 @@ def invite_link_path(invite_token: str) -> str:
 def invite_acceptance_path(invite_token: str) -> str:
     """Where a link is submitted (`IDN-R23`)."""
     return f"{INVITE_LINKS_PATH}/{invite_token}/accept"
+
+
+def member_reset_link_path(member_id: str) -> str:
+    """An Owner's reset link for one member (`IDN-R27`)."""
+    return f"{MEMBERS_PATH}/{member_id}/reset-link"
+
+
+def reset_request_link_path(request_id: str) -> str:
+    """Turning one pending request into a reset link (`IDN-R31`)."""
+    return f"{RESET_REQUESTS_PATH}/{request_id}/link"
+
+
+def reset_link_path(reset_token: str) -> str:
+    """The address inside a reset link, which is what the Owner copies (`IDN-R27`)."""
+    return f"{RESET_LINKS_PATH}/{reset_token}"
+
+
+async def create_reset_link(
+    client: httpx.AsyncClient, member_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/members/{id}/reset-link`: an Owner's link for a member (`IDN-R27`)."""
+    return await client.post(member_reset_link_path(member_id), headers=headers(token))
+
+
+async def read_reset_requests(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/reset-requests`: the pending asks an Owner acts on (`IDN-R31`)."""
+    return await client.get(RESET_REQUESTS_PATH)
+
+
+async def fulfil_reset_request(
+    client: httpx.AsyncClient, request_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/reset-requests/{id}/link`: an ask turned into a link (`IDN-R31`)."""
+    return await client.post(reset_request_link_path(request_id), headers=headers(token))
+
+
+async def ask_for_reset(client: httpx.AsyncClient, *, login_name: str) -> httpx.Response:
+    """`POST /api/reset-asks`: the ask of a member who cannot sign in (`IDN-R31`).
+
+    It carries no session cookie and no per-session token, because the member asking cannot sign in;
+    that is the whole point of the route (`IDN-R31`).
+    """
+    return await client.post(RESET_ASKS_PATH, json={"login_name": login_name})
+
+
+async def read_reset_link(client: httpx.AsyncClient, reset_token: str) -> httpx.Response:
+    """`GET /api/reset-links/{token}`: what the new-password page is shown (`IDN-R29`)."""
+    return await client.get(reset_link_path(reset_token))
+
+
+async def set_password_from_reset(
+    client: httpx.AsyncClient, reset_token: str, *, new_password: str
+) -> httpx.Response:
+    """`POST /api/reset-links/{token}`: the new password, the ended sessions, the session.
+
+    `IDN-R29` is the act: it sets the password and ends every session of the member, and the session
+    it answers with is the one that act makes. Like the acceptance of an invitation, it carries no
+    per-session token: there is no identity behind the request yet, and this is the one that makes
+    one (`IDN-R41`).
+    """
+    return await client.post(reset_link_path(reset_token), json={"new_password": new_password})
 
 
 def headers(token: str | None) -> dict[str, str]:

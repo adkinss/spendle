@@ -27,6 +27,8 @@ SIGN_IN_REFUSED_MESSAGE = (
     "Those details did not work. The login name or the password did not match, or that member is"
     " not active. Nothing was changed."
 )
+# `IDN-R32`: the command recovers a named `ACTIVE` Owner, and says no more than that it did not.
+RECOVERY_REFUSED_MESSAGE = "There is no active Owner with that login name."
 
 
 class InvalidLoginName(ValidationFailed):
@@ -134,6 +136,28 @@ class InviteNotFound(NotFound):
 
     def __init__(self) -> None:
         super().__init__("There is no such invitation.")
+
+
+class ResetRequestNotFound(NotFound):
+    """A reset request id that names nothing pending in this household (`IDN-R31`)."""
+
+    code = "reset_request_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such reset request.")
+
+
+class RecoveryRefused(NotFound):
+    """A recovery command asked for a login name that is not an `ACTIVE` Owner (`IDN-R32`).
+
+    A kind of `NotFound` for the reason `MemberNotFound` is: the household cannot be asked for that
+    member. The command prints this sentence and stops; nothing is written.
+    """
+
+    code = "recovery_refused"
+
+    def __init__(self) -> None:
+        super().__init__(RECOVERY_REFUSED_MESSAGE)
 
 
 class SessionExpired(Unauthenticated):

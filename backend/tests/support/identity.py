@@ -19,7 +19,7 @@ import sqlalchemy as sa
 
 from spendle.identity.adapters import tables
 from spendle.identity.adapters.passwords import Argon2idHasher
-from spendle.identity.domain.links import INVITATION_LIFETIME, InvitationState
+from spendle.identity.domain.links import INVITATION_LIFETIME, RESET_LIFETIME, InvitationState
 from spendle.identity.domain.members import Status
 from spendle.identity.domain.tokens import token_hash
 from spendle.operations.adapters.environment import read_settings
@@ -30,6 +30,8 @@ from tests.support.environment import environment_with
 
 #: An invitation's token, as a test writes one into the schema: only its hash is ever stored.
 INVITATION_TOKEN = "an-invitation-token"
+#: A reset link's token, as a test writes one into the schema: only its hash is ever stored.
+RESET_TOKEN = "a-reset-token"
 
 #: The tables these tests read and clear, by name, so no helper builds SQL from a string.
 TABLES: dict[str, sa.Table] = {
@@ -39,6 +41,9 @@ TABLES: dict[str, sa.Table] = {
     "sign_in_attempts": tables.sign_in_attempts,
     "invites": tables.invites,
     "resets": tables.resets,
+    # Slice 1.7's revision: the asks `IDN-R31` counts, and the requests an Owner acts on.
+    "reset_asks": tables.reset_asks,
+    "reset_requests": tables.reset_requests,
     "audit_events": tables.audit_events,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
@@ -201,6 +206,86 @@ def digest_of(database: TestDatabase, token: str) -> str:
     """What the sessions table stores in place of `token` (`IDN-R38`)."""
     settings = read_settings(environment_with(DATABASE_URL=database.url))
     return token_hash(token, key=settings.session_secret.encode())
+
+
+async def reset_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every stored reset link, oldest first, as the database holds it (`IDN-R27`)."""
+    held = await rows(database, tables.resets)
+    return sorted(held, key=lambda row: (row["created_at"], str(row["id"])))
+
+
+async def reset_row(database: TestDatabase, token: str) -> dict[str, Any]:
+    """The stored reset link whose token is `token`, as the database holds it."""
+    digest = digest_of(database, token)
+    held = [row for row in await reset_rows(database) if row["token_hash"] == digest]
+    assert len(held) == 1, f"{len(held)} reset links match that token, not one"
+    return held[0]
+
+
+async def add_reset(
+    database: TestDatabase,
+    *,
+    created_at: datetime,
+    login_name: str = "sam",
+    token: str = RESET_TOKEN,
+    created_by: str | None = "sam",
+    used_at: datetime | None = None,
+) -> str:
+    """A reset link written straight to the schema, for the state a test needs to start from.
+
+    `created_by` of `None` is `IDN-R32`'s link: the recovery command has no session and no member
+    behind it, so the reset it prints names no creator. The id is returned because a route under
+    test is addressed by it.
+    """
+    household = await the_household(database)
+    member = await member_row(database, login_name)
+    creator = None if created_by is None else str((await member_row(database, created_by))["id"])
+    reset_id = str(uuid.uuid4())
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.resets).values(
+                id=reset_id,
+                household_id=str(household["id"]),
+                member_id=str(member["id"]),
+                created_by_member_id=creator,
+                token_hash=digest_of(database, token),
+                created_at=created_at,
+                expires_at=created_at + RESET_LIFETIME,
+                used_at=used_at,
+            )
+        )
+    return reset_id
+
+
+async def age_reset(database: TestDatabase, *, token: str, created_at: datetime) -> None:
+    """Give a stored reset link the instants of one made earlier, which is how it expires.
+
+    `IDN-R28` is one hour, and the schema keeps the expiry an hour after the creation
+    (`resets.a_reset_expires_in_an_hour`), so the two move together: this writes a link made before
+    the hour it lives.
+    """
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.update(tables.resets)
+            .where(tables.resets.c.token_hash == digest_of(database, token))
+            .values(created_at=created_at, expires_at=created_at + RESET_LIFETIME)
+        )
+
+
+async def reset_ask_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every stored ask, oldest first, as the database holds it (`IDN-R31`).
+
+    The asks are the counter, and nothing else: they hold no member, so a household can see how many
+    were made from an address without learning which names they were about.
+    """
+    held = await rows(database, tables.reset_asks)
+    return sorted(held, key=lambda row: (row["requested_at"], str(row["id"])))
+
+
+async def reset_request_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every stored reset request, oldest first, as the database holds it (`IDN-R31`)."""
+    held = await rows(database, tables.reset_requests)
+    return sorted(held, key=lambda row: (row["requested_at"], str(row["id"])))
 
 
 async def age_session(

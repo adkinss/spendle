@@ -18,6 +18,7 @@ from spendle.identity.domain.errors import (
     InvitationRole,
     LastOwner,
     MemberLimit,
+    RecoveryRefused,
     SelfChange,
 )
 from spendle.shared.domain.errors import Forbidden
@@ -122,6 +123,17 @@ def require_an_owner_who_may_act(actor: Member) -> None:
     """`IDN-R09`, `IDN-R11`, `IDN-R50`: only an active Owner changes membership or roles."""
     if not (actor.is_active and actor.role is Role.OWNER):
         raise Forbidden(f"a {actor.role.value} may not change membership or roles", actor.role)
+
+
+def require_a_recoverable_owner(member: Member) -> None:
+    """`IDN-R32`: the recovery command takes a named `ACTIVE` Owner, and refuses every other member.
+
+    The command has no session and no password (`IDN-R33`), so the member it is given has to be the
+    one it is allowed to act for: an active Owner. A `MEMBER`, a `VIEWER`, a deactivated Owner and a
+    login name that belongs to nobody are all the same refusal.
+    """
+    if not (member.is_active and member.role is Role.OWNER):
+        raise RecoveryRefused()
 
 
 def check_role_change(

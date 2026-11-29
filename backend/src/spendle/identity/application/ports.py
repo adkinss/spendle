@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 from spendle.identity.domain.households import Household
-from spendle.identity.domain.links import Invitation
+from spendle.identity.domain.links import Invitation, ResetAsk, ResetLink, ResetRequest
 from spendle.identity.domain.members import Member
 from spendle.identity.domain.sessions import Session
 from spendle.identity.domain.sign_in import SignInAttempt
@@ -113,6 +113,56 @@ class Invitations(Protocol):
 
 
 @runtime_checkable
+class Resets(Protocol):
+    """Reset links, the asks for them and the requests they make (`IDN-R27` to `IDN-R31`)."""
+
+    async def add(self, reset: ResetLink) -> None:
+        """Store a reset link. Only a hash of its token is written (`IDN-R27`)."""
+        ...
+
+    async def find_by_token_hash(self, token_hash: str) -> ResetLink | None:
+        """The reset link a link's token belongs to, or nothing (`IDN-R30`).
+
+        The lookup is on the hash, because a hash is all there is: an unknown token and a wrong one
+        are the same answer here, which is what `IDN-R30` hands to `IDN-R24`.
+        """
+        ...
+
+    async def mark_used(self, reset_id: str, *, at: datetime) -> None:
+        """`IDN-R29`: the instant a reset link was used, which is what makes it single use."""
+        ...
+
+    async def add_ask(self, ask: ResetAsk) -> None:
+        """Write one ask, so that the limit of `IDN-R31` can be counted from them."""
+        ...
+
+    async def asks_since(self, *, client_address: str, since: datetime) -> list[ResetAsk]:
+        """The asks this client address made at or after `since`, for the limit (`IDN-R31`)."""
+        ...
+
+    async def pending_requests(self, household_id: str) -> list[ResetRequest]:
+        """Every request of the household no Owner has answered yet (`IDN-R31`), oldest first."""
+        ...
+
+    async def find_request(self, request_id: str) -> ResetRequest | None:
+        """The request this id belongs to, or nothing (`IDN-R31`)."""
+        ...
+
+    async def add_request(self, request: ResetRequest) -> bool:
+        """Write a pending request, or leave the one the member already holds (`IDN-R31`).
+
+        The answer is whether it was written. An ask for a member whose request is still pending
+        leaves the household as it was, so one ask per member is what an Owner sees, and one record
+        of a request coming to be is what the trail holds.
+        """
+        ...
+
+    async def fulfil_request(self, request_id: str, *, at: datetime) -> None:
+        """`IDN-R31`: mark a pending request answered, which takes it off the Owner's screen."""
+        ...
+
+
+@runtime_checkable
 class Sessions(Protocol):
     """Signed-in browsers (`IDN-R38`)."""
 
@@ -212,6 +262,7 @@ class Repositories(Protocol):
     members: Members
     sessions: Sessions
     invitations: Invitations
+    resets: Resets
     sign_in_attempts: SignInAttempts
     audit: AuditTrail
 

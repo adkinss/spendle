@@ -356,7 +356,13 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
 - [x] **1.6 Invites.** `IDN-S15` to `S22`, and `S14` from 1.2: the 26th member is refused. The
   progress note below records the nine decisions this slice makes that the spec does not settle, and
   asks for them to be confirmed.
-- [ ] **1.7 Resets and Owner recovery.** `IDN-S23` to `S29`.
+- [x] **1.7 Resets and Owner recovery.** `IDN-S23` to `S29`, which is `IDN-R27` to `IDN-R33`: the
+  one-hour reset link, the ask that needs no session, the request an Owner answers, and the command
+  that gets a locked-out Owner back in. It adds an eighth and ninth table — `reset_asks` and
+  `reset_requests`, in its own revision — and a console script, `spendle recover`, because the one
+  act of this slice that cannot be a route is the act that works when nobody can sign in. The progress
+  note below records the nine decisions this slice makes that the spec does not settle, and asks for
+  them to be confirmed.
 - [ ] **1.8 Deactivation and the audit trail.** `IDN-S43`, `S47` to `S49`.
 - [ ] **1.9 Identity UI** from the approved mocks, with the passkey-free flows, the generic refusals
   and the session list (`IDN-S46`: a deactivated member is told apart by its text, not by colour alone).
@@ -1860,4 +1866,180 @@ own format check, which is the finding above and not a change of behaviour.
 **Next:** slice 1.7, resets and Owner recovery — `IDN-S23` to `S29`, which is `IDN-R27` to `IDN-R33`:
 the one-hour reset link, the pending requests an Owner sees, the ask limit of three an hour, and the
 command-line recovery that works while no Owner can sign in.
+
+### Phase 1, slice 1.7 — resets: the ask, the request, the link, and the way back in
+
+**What was made.** The identity area's fifth row of use cases, and the only act in it that is not a
+route. Two use-case modules — `application/resets.py` (`CreateResetLink`, `ReadResetRequests`,
+`FulfilResetRequest`, `AskForReset`, `ReadResetLink`, `SetPasswordFromReset`) and
+`application/recovery.py` (`RecoverOwner`) — one adapter, `adapters/resets.py`, over the eighth and
+ninth tables, which `migrations/versions/0003_reset_asks.py` adds; two routers, `api/resets.py` for
+the Owner's three acts and the ask, and `api/reset_links.py` for the two the link's address offers;
+and the command line's first command, `entrypoints/cli.py`'s `recover`, wired to the console script
+`spendle` in `pyproject.toml`, so a container runs it as the approved `links.html` draws it:
+`docker compose exec api spendle recover sam`.
+
+The ports grew a seventh repository, `Resets`, with ten methods and `SqlRepositories` names it;
+`domain/links.py` grew the ask and the request beside the link it already held; and
+`domain/credentials.py` grew `compared_name`, which is `IDN-R14`'s comparison without the judgement of
+whether what it was given is a login name at all — the ask needs exactly that. The `resets` table itself
+needed nothing: 1.2 gave it a nullable `created_by_member_id` for this command, and said so at the time.
+
+**An ask and a request are two records, and the schema says why.** `IDN-R31` limits asks per client
+address and shows an Owner the requests, and one table cannot do both. The limit counts every ask from
+an address, including asks about login names nobody holds, or a fourth ask for a name that does not
+exist would be answered differently from a fourth ask for one that does — which is the one thing the
+identical answer must never reveal. So `reset_asks` names an address, an instant and nothing else,
+exactly as `sign_in_attempts` names no member for `IDN-R35`; and `reset_requests` names the member,
+because the Owner's screen shows which member asked and when. One pending request per member is a
+partial unique index over `fulfilled_at IS NULL`, so the "one ask per member" the screen promises is a
+state the database refuses to reach rather than a rule a use case remembers.
+
+**Two refusals, and the reason for each.** A refused ask writes *nothing at all*, the way a locked
+sign-in attempt writes nothing: were the fourth ask recorded, the window would move forward with every
+attempt and it would never clear. And the link is read *before* the form is judged, because the
+password's own rule (`IDN-R16`) needs the member behind the link, so a dead link answers `404
+link_refused` whatever was sent with it — which is what `IDN-S25` asks for. That is the one place this
+slice differs from 1.6's acceptance of an invitation, where the form is checked first.
+
+**One command, and why it is not a route.** `IDN-R33` asks the recovery to work with neither a session
+nor a password. No route can do that without being an unauthenticated way into any household, so the
+command is a console script instead: `entrypoints/cli.py` reads the same settings the API process does,
+builds its own engine, calls the same application layer, and prints what an operator copies. The
+dispatcher is `argparse` with one subcommand, and `Parser.error` raises rather than exits, so `main`
+answers `REFUSED_USAGE` the way `entrypoints/api.main` answers a bad setting (`OPS-R02`) instead of a
+`SystemExit` no test can drive.
+
+**What this slice decides that the spec does not settle, for the user to confirm or correct.**
+
+1. **A link for a member is `POST /api/members/{id}/reset-link`**, an active Owner's act (`IDN-R11`,
+   `IDN-R27`), refused by role for a `MEMBER` like every other membership act (`IDN-R50`); an id that
+   names no member of this household is `404 member_not_found`.
+2. **The ask answers one sentence with one status, always.** `POST /api/reset-asks` answers
+   `{"status": "asked", "message": …}` with `200` whether the login name exists, whether a request was
+   written, whether one was already pending, and whether the ask was refused by the limit. The words
+   are the approved `sign-in.html`'s, word for word.
+3. **Only an active member's ask becomes a request.** A login name nobody holds writes an ask and no
+   request, and so does a deactivated member's: `IDN-R46` restores a deactivated member by reactivating
+   them, and a link is not that.
+4. **The Owner's list is every unfulfilled request, oldest first, unfiltered** — not by the member's
+   status and not by age. `IDN-R31` bounds the asks, and says nothing that would let a request go
+   unanswered.
+5. **Answering a request is `POST /api/reset-requests/{id}/link`**, and its answer carries the token
+   exactly once, like `IDN-R27`'s own route. An id that names nothing is `404 reset_request_not_found`;
+   one already answered is `409 conflict`, the split 1.5 and 1.6 use for a state that refuses an act.
+6. **Using a link ends every session of the member and then makes one, recorded once as `reset_used`.**
+   `IDN-R29` sets the password and ends the sessions in one transaction and `IDN-S24` wants the new
+   password to sign the member in, so the act's own session is made after the ending — and it is not
+   ended with the others, because it is the act's. One record, for the reason 1.6's decision 6 gives:
+   `IDN-R51` lists "each reset … used", and the sign-in is part of that act.
+7. **A deactivated member's link is refused with the dead ones.** `IDN-R29` does not name the case and
+   `IDN-R42` refuses a deactivated member's session, so a link that signed one in would hand out a
+   session the next request refuses, and would let a deactivated member back in that `IDN-R46` says
+   only reactivation may. The refusal is the generic one, so it reveals nothing.
+8. **The command is `spendle recover <login name>`, and its record is one.** `IDN-R32` asks it to print
+   a link and record the act; `IDN-S27` counts one record, so the record is the command —
+   `recovery_run`, naming the Owner and the time — and not a second `reset_created`. Its link names no
+   creator, and a login name that is not an active Owner is refused with one sentence on stderr and a
+   non-zero status, writing nothing at all.
+9. **The command's clock is a parameter**, `main(argv, clock=None)`: the seam `build()` uses
+   (`FCT-R03`), so a test drives a recovery at an instant it chooses and `IDN-S27`'s "the time" can be
+   asserted. The console script passes nothing and gets the system clock.
+
+These nine are put to you for confirmation, as 1.6's nine were.
+**The user confirmed all nine on 2026-11-29**, so they stand as the spec's reading until something
+contradicts them.
+
+**GREEN, and what the runs found.**
+
+```
+red-1-7a        (slice gate) exit=1 — 13 findings, all in the tests this slice wrote: twelve over-long
+                            lines and one unused unpacked variable
+red-1-7b        exit=1 — two more over-long lines of mine, both in `test_recovery.py`'s header
+red-1-7c        exit=1 — one over-long line left, the comment inside `S29`
+red-1-7d        exit=1 — ruff check clean; two files ruff would reformat, both of them mine
+red-1-7e        exit=1 — ruff and format clean, and the RED this slice records: mypy names exactly what
+                            does not exist yet — `spendle.entrypoints` has no attribute `cli`, `links`
+                            has no `ResetAsk`, `ResetRequest`, `new_ask`, `over_the_ask_limit`,
+                            `fulfil_reset_request` or `new_reset_request`, `errors` has no
+                            `RecoveryRefused`, `members` has no `require_a_recoverable_owner`, and
+                            `tables` has neither new table (20 errors, 6 files)
+green-1-7a      (slice gate) exit=1 — ruff's 30-odd E501 across the new modules and routers, and one
+                            import to sort
+green-1-7b..d   exit=1 — over-long lines, then two files to reformat, then mypy's cached package
+                            symbol table (the wart below)
+green-1-7e      exit=1 — one mypy cache stale entry and 4 real failures: two of my own expectations and
+                            two faults in my own test setup (below)
+green-1-7f      (slice gate) exit=0 — ruff "All checks passed!", "128 files already formatted",
+                            mypy "Success: no issues found in 128 source files", "90 passed in 5.01s"
+full-1-7        (whole gate)  exit=1 — the format check over `.` found three over-long lines in
+                            `migrations/versions/0003_reset_asks.py`, which no slice gate ever sees:
+                            a slice gate formats `src tests` and the whole gate formats everything
+full-1-7b       (whole gate)  exit=1 — the whole suite stopped at "cannot truncate a table referenced in
+                            a foreign key constraint": two older test files keep their own table lists
+full-1-7c       (whole gate)  exit=1 — ruff, format, mypy, pytest "386 passed in 7.06s", the ops tests,
+                            tsc, vitest "30 passed (30)" and the Compose check all passed; the only
+                            failure is the last step, scenario coverage, which this gate runs without a
+                            prefix and which cannot pass until 1.9
+scenarios-1-7b                exit=1 with 5 identity scenarios untested, down from 12: every scenario
+                            this slice owns (`S23` to `S29`) is covered, and what remains is 1.8's
+                            (`S43`, `S47` to `S49`) and 1.9's (`S46`)
+```
+
+**Four of my own expectations were wrong, and the runs found them.** Each was a mistake in a test this
+slice wrote, not in the code, and each is corrected there:
+
+- the domain's `over_the_ask_limit` asks "would a *further* ask be refused", so three recorded asks are
+  *at* the limit; the test asserted the boundary one ask late. It now checks two recorded asks allow a
+  third and three reach the limit.
+- the command line's own `argparse` message for a second login name is "unrecognized arguments: alex",
+  not a sentence about login names (that is the message for *no* name); the test now asserts the extra
+  name is named and refused.
+- `IDN-S25` asserted the audit trail held *one* record after a refused link, having forgotten that the
+  Owner's own link-creation is one of the records. It now records the trail before the refusals and
+  asserts it is unchanged afterwards, and that no `reset_used` is in it.
+- the schema test wrote a second pending request for a member that already held one, so its last block
+  tripped the partial unique index. It now answers the pending row it wrote and then asks again, which
+  is what "pending" means.
+
+**The whole gate found two things a slice gate cannot see.** The first is the three over-long lines in
+the migration. The second is a real cross-file coupling: `test_setup.py` and `test_sign_in.py` each keep
+their own table list for their empty-schema fixture, and `reset_requests` names `households` and
+`members`, so their `TRUNCATE` was refused until the two new tables joined both lists. Both are updated,
+and the lists are the one place where a new table has to be added twice.
+
+**A toolchain wart, found and worked around.** `green-1-7d` failed on a mypy error that was no longer
+true: `Module "spendle.entrypoints" has no attribute "cli"`. The incremental cache in the shared
+`/cache/mypy` volume had the package's symbol table from the RED run, when `cli.py` did not exist yet,
+and a new module inside an existing package does not invalidate it. Clearing `/cache/mypy` once and
+re-running the slice gate was green (`green-1-7f`), so the code was right and the cache was wrong. Any
+slice that adds a module to an existing package will meet this; the workaround is one command.
+
+**The command line, checked as the container runs it.** `uv lock --check` resolves the lock with the new
+console script; `uv run spendle --help` prints the two lines the container's PATH resolves, with
+`recover` in them; and `uv run spendle` alone prints the usage and `spendle: a command is required:
+spendle recover <login name>` — the refusal the unit test asserts a status for.
+
+**Known, and stated with the code.**
+- **The ask table grows without bound.** Three asks an hour from *one address* is the limit, and an
+  address is cheap: nothing bounds how many addresses ask, and nothing ever deletes an ask or an
+  answered request. Nothing reads the table but the limit's own query, and that query is indexed.
+- **`reset_asks` holds an address and an instant, and no member.** That is deliberate (decision 3), and
+  the consequence is that the household cannot say afterwards *which* login names were asked about — it
+  can only see the requests that were made for its own members, which is what `IDN-R31` wants shown.
+- **The recovery command is documented in this note and nowhere else.** `docs/operations.md` — the
+  operator's page `OPS-R08` names — does not exist yet; it is Phase 9's, and when it arrives it should
+  carry this command beside the migrate and backup commands.
+- **`GET /api/reset-requests` is not paginated**, like `GET /api/invites`: a household of twenty-five
+  members can have at most twenty-five pending requests, so the list is bounded by the member limit
+  rather than by a page.
+- **The lockout of `S29` is not cleared by the recovery.** Using the link sets the password and signs the
+  member in without touching `sign_in_attempts`, so a sign-in with the new password is still refused
+  until the fifteen minutes are up — which `S29` shows by moving the clock, and which is `IDN-R35`
+  working as written.
+
+**Next:** slice 1.8, deactivation and the audit trail — `IDN-S43` and `S47` to `S49`, which is
+`IDN-R44` to `IDN-R47`, `IDN-R51` to `IDN-R53`: the member a deactivation ends the sessions of, the
+member list that shows one as deactivated by its words, and the trail only an active Owner reads, over
+the acts 1.3 to 1.7 have been writing all along.
 

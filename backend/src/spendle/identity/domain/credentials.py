@@ -44,9 +44,19 @@ def check_login_name(value: str) -> str:
     return value
 
 
+def compared_name(value: str) -> str:
+    """`IDN-R14`: what two login names are compared in, so `Sam` and `sam` are one name.
+
+    It is the comparison on its own, without judging the name, because `IDN-R31`'s ask must answer
+    the same thing whether a login name is malformed, unknown or held: the ask looks a name up by
+    this, and never asks whether what it was given was a name at all.
+    """
+    return value.lower()
+
+
 def login_key(value: str) -> str:
-    """`IDN-R14`: what two login names are compared in, so `Sam` and `sam` are one name."""
-    return check_login_name(value).lower()
+    """`IDN-R14`: the same comparison, of a name that has been checked as a name."""
+    return compared_name(check_login_name(value))
 
 
 def check_password(password: str, *, login_name: str, display_name: str) -> str:
