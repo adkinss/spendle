@@ -124,10 +124,17 @@ async def test_IDN_S01_only_setup_answers_while_no_household_exists(
         # or the instance could never be reached to set it up.
         assert (await client.get("/healthz")).status_code == 200
 
-        # What the gate refused above is not the route's own answer: with a household in place the
-        # same path is an honest 404, because no members route exists yet.
+        # What the gate refused above is not the route's own answer: with a household in place these
+        # paths answer for themselves. `/api/members` is the member list slice 1.5 added, and this
+        # client is signed in as the Founder by the setup it just made, so it is answered (200);
+        # `/api/household` answers writes only, its screen being phase 9's, so reading it is a 405;
+        # and a path that names no route at all is a 404.
         assert (await api.set_up(client)).status_code == 201
-        assert (await client.get("/api/household")).status_code == 404
+        listed = await client.get("/api/members")
+        assert listed.status_code == 200
+        assert [one["login_name"] for one in listed.json()["members"]] == ["sam"]
+        assert (await client.get("/api/household")).status_code == 405
+        assert (await client.get("/api/nothing-here")).status_code == 404
 
 
 @pytest.mark.anyio

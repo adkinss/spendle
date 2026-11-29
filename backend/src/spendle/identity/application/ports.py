@@ -11,6 +11,7 @@ from spendle.identity.domain.households import Household
 from spendle.identity.domain.members import Member
 from spendle.identity.domain.sessions import Session
 from spendle.identity.domain.sign_in import SignInAttempt
+from spendle.shared.domain.viewer import Role
 
 
 @runtime_checkable
@@ -29,6 +30,10 @@ class Households(Protocol):
         """Store the household, or raise `AlreadySetUp` when one already exists (`IDN-R01`)."""
         ...
 
+    async def change_settings(self, household_id: str, *, name: str, time_zone: str) -> None:
+        """Change the name and time zone; the currency is fixed (`IDN-R03`, `IDN-R11`)."""
+        ...
+
 
 @runtime_checkable
 class Members(Protocol):
@@ -40,6 +45,36 @@ class Members(Protocol):
 
     async def find_by_login_key(self, *, household_id: str, login_key: str) -> Member | None:
         """The member this login name belongs to, or nothing (`IDN-R14`, `IDN-R34`)."""
+        ...
+
+    async def find_by_id(self, member_id: str) -> Member | None:
+        """The member this id belongs to, or nothing (`IDN-R09`, `IDN-R48`)."""
+        ...
+
+    async def all_in(self, household_id: str) -> list[Member]:
+        """Every member of the household, oldest first (`IDN-S08`)."""
+        ...
+
+    async def own_time_zone(self, member_id: str) -> str | None:
+        """A member's own display zone, or nothing when they follow the household (`IDN-R13`)."""
+        ...
+
+    async def set_role(self, member_id: str, role: Role) -> None:
+        """Change one member's role (`IDN-R09`)."""
+        ...
+
+    async def set_profile(
+        self, member_id: str, *, display_name: str, time_zone: str | None
+    ) -> None:
+        """Change what a member may change about themselves (`IDN-R13`)."""
+        ...
+
+    async def set_password_hash(self, member_id: str, *, password_hash: str) -> None:
+        """Replace a password hash; the plaintext is never stored (`IDN-R17`, `IDN-R18`)."""
+        ...
+
+    async def deactivate(self, member_id: str, *, at: datetime) -> None:
+        """Deactivate a member, and record when it happened (`IDN-R44`)."""
         ...
 
 
@@ -55,8 +90,24 @@ class Sessions(Protocol):
         """The session a browser's token belongs to, or nothing (`IDN-R38`, `IDN-R40`)."""
         ...
 
+    async def all_for_member(self, member_id: str) -> list[Session]:
+        """Every session this member is signed in on, oldest first (`IDN-R43`)."""
+        ...
+
+    async def touch(self, session_id: str, *, at: datetime) -> None:
+        """Record that a session was used, without moving its total lifetime (`IDN-R40`)."""
+        ...
+
     async def remove(self, session_id: str) -> None:
         """End a session, which is what signing out does (`IDN-R36`)."""
+        ...
+
+    async def remove_sessions(self, member_id: str, *, except_id: str | None = None) -> None:
+        """End this member's sessions, all of them or all but one (`IDN-R18`, `IDN-R43`, `IDN-R44`).
+
+        `IDN-R18` and `IDN-R43` keep the session making the change; `IDN-R44` keeps none, because a
+        deactivated member has no session that may go on being used.
+        """
         ...
 
 

@@ -23,7 +23,7 @@ from spendle.identity.api.cookies import (
     set_session_cookie,
     set_setup_cookie,
 )
-from spendle.identity.api.csrf import require_matching_token
+from spendle.identity.api.csrf import CSRF_HEADER, require_matching_token
 from spendle.identity.api.facts import HouseholdFacts, MemberFacts, household_facts, member_facts
 from spendle.identity.application.instance import InstanceState
 from spendle.identity.application.setup import SetUpHousehold, SetupRequest
@@ -32,7 +32,7 @@ from spendle.identity.domain.errors import AlreadySetUp
 from spendle.identity.domain.households import CURRENCY
 from spendle.identity.domain.tokens import new_token
 
-CSRF_HEADER = "X-CSRF-Token"
+#: `IDN-R02`: the setup submission is created, and the refusal of a second setup is the gate's.
 CREATED = 201
 
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import sqlalchemy as sa
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -55,6 +57,59 @@ class SqlMembers:
         )
         row = found.mappings().first()
         return None if row is None else _member(row)
+
+    async def find_by_id(self, member_id: str) -> Member | None:
+        """The member this id belongs to, or nothing (`IDN-R09`, `IDN-R48`)."""
+        found = await self._connection.execute(
+            sa.select(tables.members).where(tables.members.c.id == member_id)
+        )
+        row = found.mappings().first()
+        return None if row is None else _member(row)
+
+    async def all_in(self, household_id: str) -> list[Member]:
+        """Every member of the household, oldest first (`IDN-S08`).
+
+        Scoped by the household of the viewer asking (`IDN-R49`), and ordered so a list a member
+        reads twice holds the same order both times.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.members)
+            .where(tables.members.c.household_id == household_id)
+            .order_by(tables.members.c.created_at, tables.members.c.login_key)
+        )
+        return [_member(row) for row in found.mappings()]
+
+    async def own_time_zone(self, member_id: str) -> str | None:
+        """A member's own display zone, or nothing when they follow the household (`IDN-R13`)."""
+        found = await self._connection.execute(
+            sa.select(tables.members.c.time_zone).where(tables.members.c.id == member_id)
+        )
+        held = found.scalar_one_or_none()
+        return None if held is None else str(held)
+
+    async def set_role(self, member_id: str, role: Role) -> None:
+        """`IDN-R09`: one member's role, the household having already been checked to survive it."""
+        await self._update(member_id, role=role.value)
+
+    async def set_profile(
+        self, member_id: str, *, display_name: str, time_zone: str | None
+    ) -> None:
+        """`IDN-R13`: the display name and the display zone, and nothing else about the member."""
+        await self._update(member_id, display_name=display_name, time_zone=time_zone)
+
+    async def set_password_hash(self, member_id: str, *, password_hash: str) -> None:
+        """`IDN-R17`, `IDN-R18`: the new hash replaces the old one, and no plaintext is written."""
+        await self._update(member_id, password_hash=password_hash)
+
+    async def deactivate(self, member_id: str, *, at: datetime) -> None:
+        """`IDN-R44`: the status and the instant it happened, together, as the schema requires."""
+        await self._update(member_id, status=Status.DEACTIVATED.value, deactivated_at=at)
+
+    async def _update(self, member_id: str, **changes: object) -> None:
+        """One member's row, with the columns a use case decided have changed."""
+        await self._connection.execute(
+            sa.update(tables.members).where(tables.members.c.id == member_id).values(**changes)
+        )
 
 
 def _member(row: RowMapping) -> Member:

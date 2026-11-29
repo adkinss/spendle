@@ -18,6 +18,9 @@ import hmac
 
 from spendle.identity.domain.errors import CrossSiteRefused
 
+#: The header `IDN-R41` names: a request that changes data carries the session's own token here.
+CSRF_HEADER = "X-CSRF-Token"
+
 
 def require_matching_token(*, cookie: str | None, header: str | None) -> None:
     """Refuse the request unless the header repeats the cookie exactly (`IDN-R41`)."""

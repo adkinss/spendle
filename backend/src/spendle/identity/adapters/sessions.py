@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import sqlalchemy as sa
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -48,6 +50,31 @@ class SqlSessions:
         await self._connection.execute(
             sa.delete(tables.sessions).where(tables.sessions.c.id == session_id)
         )
+
+    async def all_for_member(self, member_id: str) -> list[Session]:
+        """Every session this member is signed in on, oldest first (`IDN-R43`)."""
+        found = await self._connection.execute(
+            sa.select(tables.sessions)
+            .where(tables.sessions.c.member_id == member_id)
+            .order_by(tables.sessions.c.created_at, tables.sessions.c.id)
+        )
+        return [_session(row) for row in found.mappings()]
+
+    async def touch(self, session_id: str, *, at: datetime) -> None:
+        """`IDN-R40`: the last-seen instant moves; `created_at` and `expires_at` are left alone, so
+        a use can never extend the thirty days a session is good for at the outside."""
+        await self._connection.execute(
+            sa.update(tables.sessions)
+            .where(tables.sessions.c.id == session_id)
+            .values(last_seen_at=at)
+        )
+
+    async def remove_sessions(self, member_id: str, *, except_id: str | None = None) -> None:
+        """`IDN-R18`, `IDN-R43`, `IDN-R44`: end a member's sessions, or all but the one asking."""
+        where = [tables.sessions.c.member_id == member_id]
+        if except_id is not None:
+            where.append(tables.sessions.c.id != except_id)
+        await self._connection.execute(sa.delete(tables.sessions).where(*where))
 
 
 def _session(row: RowMapping) -> Session:

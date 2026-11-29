@@ -14,10 +14,9 @@ from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
 from spendle.identity.api.cookies import SESSION_COOKIE, clear_session_cookie
+from spendle.identity.api.csrf import CSRF_HEADER
 from spendle.identity.application.sign_out import SignOut
 
-# The header `IDN-R41` names, which the setup route reads as well.
-CSRF_HEADER = "X-CSRF-Token"
 ENDED = 204
 
 

@@ -103,3 +103,153 @@ async def sign_out(client: httpx.AsyncClient, *, token: str | None) -> httpx.Res
 def csrf_token_of(response: httpx.Response) -> str:
     """The per-session token a sign-in or a setup answers with, which a write must carry."""
     return str(response.json()["csrf_token"])
+
+
+@asynccontextmanager
+async def signed_in(
+    app: ASGIApp,
+    *,
+    base_url: str = BASE_URL,
+    client_address: str = CLIENT_ADDRESS,
+    login_name: str = "sam",
+    password: str = PASSWORD,
+) -> AsyncIterator[tuple[httpx.AsyncClient, str]]:
+    """A browser that has set the instance up and signed in: the client, and its session's token.
+
+    Setup's own session ends first — properly, by signing it out rather than by dropping the
+    cookie — so the browser that comes out holds exactly the one session this sign-in made, and a
+    test about sessions counts what it made rather than what setup left behind (`IDN-R38`).
+    """
+    async with client(app, base_url=base_url, client_address=client_address) as browser:
+        created = await set_up(browser)
+        assert created.status_code == 201
+        assert (await sign_out(browser, token=csrf_token_of(created))).status_code == 204
+        granted = await sign_in(browser, login_name=login_name, password=password)
+        assert granted.status_code == 200, f"the sign-in of {login_name} was refused"
+        yield browser, csrf_token_of(granted)
+
+
+@asynccontextmanager
+async def joined(
+    app: ASGIApp,
+    *,
+    base_url: str = BASE_URL,
+    client_address: str = CLIENT_ADDRESS,
+    login_name: str = "sam",
+    password: str = PASSWORD,
+) -> AsyncIterator[tuple[httpx.AsyncClient, str]]:
+    """A second, later browser on an instance that is already set up (`IDN-R43`).
+
+    The first browser sets the instance up; every browser after it signs in, because `IDN-R01`
+    closes setup for good the moment a household exists. Two of these, and a test has a member
+    signed in on two browsers, which is what listing, ending and being refused a session are about.
+    """
+    async with client(app, base_url=base_url, client_address=client_address) as browser:
+        granted = await sign_in(browser, login_name=login_name, password=password)
+        assert granted.status_code == 200, f"the sign-in of {login_name} was refused"
+        yield browser, csrf_token_of(granted)
+
+
+# The routes slice 1.5 adds, in one place, so a test names an act rather than a path.
+MEMBERS_PATH = "/api/members"
+HOUSEHOLD_PATH = "/api/household"
+ME_PATH = "/api/me"
+MY_SESSIONS_PATH = "/api/me/sessions"
+MY_PASSWORD_PATH = "/api/me/password"
+
+
+def member_role_path(member_id: str) -> str:
+    """The role of one member (`IDN-R09`)."""
+    return f"{MEMBERS_PATH}/{member_id}/role"
+
+
+def member_deactivation_path(member_id: str) -> str:
+    """The deactivation of one member (`IDN-R44`)."""
+    return f"{MEMBERS_PATH}/{member_id}/deactivate"
+
+
+def my_session_path(session_id: str) -> str:
+    """One of the sessions this member is signed in on (`IDN-R43`)."""
+    return f"{MY_SESSIONS_PATH}/{session_id}"
+
+
+def headers(token: str | None) -> dict[str, str]:
+    """The header `IDN-R41` names, or none at all when a test is checking its absence."""
+    return {} if token is None else {CSRF_HEADER: token}
+
+
+async def read_members(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/members`: the member list an Owner reads (`IDN-S08`)."""
+    return await client.get(MEMBERS_PATH)
+
+
+async def change_role(
+    client: httpx.AsyncClient, member_id: str, *, role: str, token: str | None
+) -> httpx.Response:
+    """`PATCH /api/members/{id}/role`: another member's role (`IDN-R09`)."""
+    return await client.patch(
+        member_role_path(member_id), json={"role": role}, headers=headers(token)
+    )
+
+
+async def deactivate(
+    client: httpx.AsyncClient, member_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/members/{id}/deactivate`: a member stops being able to sign in (`IDN-R44`)."""
+    return await client.post(member_deactivation_path(member_id), headers=headers(token))
+
+
+async def change_household(
+    client: httpx.AsyncClient, *, name: str, time_zone: str, token: str | None
+) -> httpx.Response:
+    """`PATCH /api/household`: a household setting, which only an Owner changes (`IDN-R11`)."""
+    return await client.patch(
+        HOUSEHOLD_PATH, json={"name": name, "time_zone": time_zone}, headers=headers(token)
+    )
+
+
+async def read_me(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/me`: the viewer identity every request is resolved to (`IDN-R48`)."""
+    return await client.get(ME_PATH)
+
+
+async def change_me(
+    client: httpx.AsyncClient,
+    *,
+    display_name: str,
+    time_zone: str | None,
+    token: str | None,
+    **extra: str,
+) -> httpx.Response:
+    """`PATCH /api/me`: the member's own display name and time zone (`IDN-R13`)."""
+    body = {"display_name": display_name, "time_zone": time_zone, **extra}
+    return await client.patch(ME_PATH, json=body, headers=headers(token))
+
+
+async def change_password(
+    client: httpx.AsyncClient,
+    *,
+    current_password: str,
+    new_password: str,
+    token: str | None,
+) -> httpx.Response:
+    """`POST /api/me/password`: the member's own password (`IDN-R18`)."""
+    body = {"current_password": current_password, "new_password": new_password}
+    return await client.post(MY_PASSWORD_PATH, json=body, headers=headers(token))
+
+
+async def read_sessions(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/me/sessions`: the sessions this member is signed in on (`IDN-R43`)."""
+    return await client.get(MY_SESSIONS_PATH)
+
+
+async def end_session(
+    client: httpx.AsyncClient, session_id: str, *, token: str | None
+) -> httpx.Response:
+    """`DELETE /api/me/sessions/{id}`: one of this member's own sessions ends (`IDN-R43`)."""
+    return await client.delete(my_session_path(session_id), headers=headers(token))
+
+
+async def end_other_sessions(client: httpx.AsyncClient, *, token: str | None) -> httpx.Response:
+    """`DELETE /api/me/sessions`: every session of this member except the one asking (`IDN-R43`)."""
+    return await client.delete(MY_SESSIONS_PATH, headers=headers(token))

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from spendle.shared.domain.errors import (
     Conflict,
+    NotFound,
     SpendleError,
     Unauthenticated,
     UnsafeRequest,
@@ -150,3 +151,53 @@ class SignInRefused(Unauthenticated):
 
     def __init__(self) -> None:
         super().__init__(SIGN_IN_REFUSED_MESSAGE)
+
+
+class MemberNotFound(NotFound):
+    """A member id that names nobody in this household (`IDN-R09`, `IDN-R44`)."""
+
+    code = "member_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such member.")
+
+
+class SessionNotFound(NotFound):
+    """A session id that is not one of the member's own (`IDN-R43`)."""
+
+    code = "session_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such session.")
+
+
+class CurrentSession(Conflict):
+    """Ending the session in use, which signing out is for (`IDN-R36`, `IDN-R43`)."""
+
+    code = "current_session"
+
+    def __init__(self) -> None:
+        super().__init__("This is the session you are using. Sign out to end it.")
+
+
+class AlreadyDeactivated(Conflict):
+    """A member who is already deactivated (`IDN-R44`).
+
+    The act is refused rather than repeated, because a second deactivation would move the instant
+    the member stopped being able to sign in, and the first one is the truthful answer.
+    """
+
+    code = "already_deactivated"
+
+    def __init__(self) -> None:
+        super().__init__("That member is already deactivated.")
+
+
+class InvalidCurrentPassword(ValidationFailed):
+    """A password change that did not bring the current password (`IDN-R18`)."""
+
+    code = "invalid_current_password"
+    field = "current_password"
+
+    def __init__(self) -> None:
+        super().__init__("That is not your current password.")

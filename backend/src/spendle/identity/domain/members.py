@@ -21,6 +21,7 @@ from spendle.identity.domain.errors import (
     SelfChange,
 )
 from spendle.shared.domain.errors import Forbidden
+from spendle.shared.domain.timezone import parse_zone
 from spendle.shared.domain.viewer import Role
 
 MAX_MEMBERS = 25
@@ -144,3 +145,22 @@ def check_invitation_role(role: Role) -> Role:
 def _others(household: Sequence[Member], target: Member) -> list[Member]:
     """The household without the member a change is about, which the change replaces."""
     return [held for held in household if held.id != target.id]
+
+
+def check_time_zone(zone: str | None) -> str | None:
+    """`IDN-R13`: the display zone a member may set for themselves, where `None` is the household's.
+
+    A member's own zone is the one thing about a member that is not one of the facts `IDN-R06`
+    lists, so it is not a field of `Member`: it is written and read on its own, and `None` — which
+    the schema stores as a null — means "wherever the household is". A name no zone answers to is
+    refused here, before anything is written, as every other name in a form is (`SPD-R07`).
+    """
+    if zone is None:
+        return None
+    parse_zone(zone)
+    return zone
+
+
+def display_time_zone(member_zone: str | None, *, household_zone: str) -> str:
+    """`IDN-R48`: the zone a request is resolved to — the member's own, or the household's."""
+    return household_zone if member_zone is None else member_zone

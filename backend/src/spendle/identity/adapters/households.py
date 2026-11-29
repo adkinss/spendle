@@ -61,3 +61,15 @@ class SqlHouseholds:
             if tables.ONE_HOUSEHOLD_INDEX in str(refusal.orig):
                 raise AlreadySetUp() from refusal
             raise
+
+    async def change_settings(self, household_id: str, *, name: str, time_zone: str) -> None:
+        """`IDN-R11`: the name and the display zone, which only an active Owner changes.
+
+        The currency is not among the columns written: `IDN-R03` fixes it at USD for this version,
+        and the schema refuses anything else, so there is no path here that could change it.
+        """
+        await self._connection.execute(
+            sa.update(tables.households)
+            .where(tables.households.c.id == household_id)
+            .values(name=name, time_zone=time_zone)
+        )

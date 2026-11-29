@@ -350,8 +350,9 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
   `sign_in_attempts`, in its own revision — because `IDN-R35` counts failures and a count needs
   somewhere to be kept. The progress note below records the four decisions this slice makes that the
   spec does not settle, and asks for them to be confirmed.
-- [ ] **1.5 Sessions, roles and the viewer identity.** `IDN-S09` to `S11`, `S13`, `S36`, `S38` to
-  `S41`, and `S08` from 1.2: the member list a signed-in Owner reads.
+- [x] **1.5 Sessions, roles and the viewer identity.** `IDN-S09` to `S11`, `S13`, `S36`, `S38` to
+  `S41`, and `S08` from 1.2: the member list a signed-in Owner reads. The progress note below records
+  the decisions this slice makes that the spec does not settle, and asks for them to be confirmed.
 - [ ] **1.6 Invites.** `IDN-S15` to `S22`, and `S14` from 1.2: the 26th member is refused.
 - [ ] **1.7 Resets and Owner recovery.** `IDN-S23` to `S29`.
 - [ ] **1.8 Deactivation and the audit trail.** `IDN-S43`, `S47` to `S49`.
@@ -1550,3 +1551,166 @@ lock could never clear.
 records it, so the refusal is raised *after* the transaction commits: raising through the block would
 roll the attempt back and no fifth failure would ever arrive. It is the opposite of setup's
 `IDN-R05`, where a refusal must leave nothing behind — and both are the rule that applies there.
+
+### Phase 1, slice 1.5 — sessions, roles and the viewer identity
+
+**RED, recorded before the implementation.** Four runs, in the order they happened, through the
+watcher:
+
+```
+red-1-5a      (slice gate) exit=1 — ruff 30 findings, all in the files this slice wrote: 27 lines
+                            over 100 columns, two unused `Iterator` imports and one unused
+                            unpacked variable. All of them mine, all fixed before the run that counts.
+red-1-5b      (slice gate) exit=1 — ruff "All checks passed!", "101 files already formatted", then
+                            mypy --strict:
+                            tests/unit/identity/test_profiles.py:15: error: Module
+                              "spendle.identity.domain.members" has no attribute "check_time_zone"
+                            tests/unit/identity/test_profiles.py:15: error: … no attribute
+                              "display_time_zone"                                            [attr-defined]
+red-1-5-pytest             exit=2 — pytest, the three files: ImportError: cannot import name
+                            'check_time_zone' from 'spendle.identity.domain.members'; the gate stops
+                            at mypy, so this is the tests' own failing output.
+red-1-5-routes             exit=1 — the two integration files alone: 7 errors and 6 failed, 1 passed.
+                            The errors were my own fault, not the code's: an `alex` fixture wrote a
+                            second member before the household it belongs to existed. It is now a
+                            helper called after setup.
+red-1-5c      (the routes) exit=1 — 13 failed, 1 passed, and every failure is `assert 404 == 200`,
+                            `404 == 204` or `404 == 422`: the routes this slice writes do not exist
+                            yet. The one that passes is `IDN-S36`, the cookie's flags, which 1.4's
+                            `api/cookies.py` already sets — the plan left that scenario here, and the
+                            test says so rather than pretending it is new.
+```
+
+
+**What was made.** The identity area's third row of use cases, and the first route that reads a
+session as a viewer. In `domain/members.py` the two pure rules of a member's own zone (`IDN-R13`,
+`IDN-R48`) and in `domain/errors.py` five refusals (`member_not_found`, `session_not_found`,
+`current_session`, `already_deactivated`, `invalid_current_password`). The ports grew by ten methods —
+`Members` six, `Sessions` three, `Households` one — and the repositories their implementations. The
+use cases are `application/who_is_asking.py` (the viewer identity of `IDN-R48`, the session rules of
+`IDN-R40`, `IDN-R42` and the token of `IDN-R41` in one place), `application/members.py` (the list, a
+role change, a deactivation), `application/profile.py`, `application/password_change.py`,
+`application/own_sessions.py` and `application/household_settings.py`. The edge is `api/asking.py`
+(where a request becomes an `Asking`), `api/me.py`, `api/members.py`, `api/household.py` and the
+session shape in `api/facts.py`; `CSRF_HEADER` moved into `api/csrf.py`, because three modules now
+name it and two copies of a header's name is two chances to spell it differently. No migration: the
+schema of 1.2 already holds a member's zone and a session's last-seen instant, which is the whole of
+what this slice needed to write.
+
+**The guard is one place, so no route enforces `IDN-R41` differently from its neighbour.**
+`WhoIsAsking` is called by every route that needs to know who is asking, with `writes=True` for every
+request that changes data. It refuses, in this order: no session or an unknown token; a session past
+`IDN-R40`; a session whose member is deactivated (`IDN-R42`); and then, for a write, the missing or
+wrong per-session token (`IDN-R41`) — all before any use case runs, and all inside the transaction, so
+a refused request records nothing. A use that gets through moves the last-seen instant and never the
+total lifetime (`IDN-R40`), which is now tested for real: `test_IDN_R40_…` reads the row, advances the
+clock, reads again, and then ages the session past thirty days.
+
+**A member's own zone is not a field of `Member`.** `IDN-R06` lists a member's facts and a display
+zone is not among them, and 1.1's `test_IDN_R06_a_member_holds_the_facts_the_spec_names` holds that
+record to the list. So `Member` is unchanged and the zone is read and written on its own —
+`own_time_zone`, `set_profile` — and resolved against the household's by `display_time_zone` where the
+viewer is built. The cost is one extra read per request, which a household instance does not notice;
+the gain is that a record the spec fixes stays fixed.
+
+**What a route answers, and what it refuses.** `GET /api/members` is the member list (`IDN-S08`,
+`IDN-R47`); `PATCH /api/members/{id}/role` is `IDN-R09`; `POST /api/members/{id}/deactivate` is
+`IDN-R44`; `GET` and `PATCH /api/me` are `IDN-R48` and `IDN-R13`; `POST /api/me/password` is
+`IDN-R18`; `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}` and `DELETE /api/me/sessions` are
+`IDN-R43`; and `PATCH /api/household` is `IDN-R11`. A role that may not act is refused with `403` and
+the role named (`IDN-R50`), a member id that names nobody is `404 member_not_found`, a session id that
+is not one of the member's own is `404 session_not_found`, a self change is `409 self_change`, and a
+request with no usable identity is `401 session_expired`.
+
+**The decisions this slice makes that the spec does not settle, for the user to confirm or correct.**
+**The user confirmed all eight on 2026-11-29**, so they stand as the spec's reading until something
+contradicts them.
+
+1. **The member list is an active Owner's screen.** `IDN-R11` keeps membership and roles with the
+   Owner, and who is in the household is not shared money data, so a MEMBER or a VIEWER reading the
+   list is refused by role. If a member should see their household, that is one check to move.
+2. **The refusal by role comes before the self rule.** `IDN-R50` says a role that may not perform an
+   act is refused "before any other check", so a MEMBER asking to change their own role is refused as
+   a MEMBER (`403 forbidden`), and the self refusal of `IDN-R10` is what an Owner meets (`409
+   self_change`, `IDN-S10`). One test of mine asserted the other way round, and the RED run found it.
+3. **Deactivation is this slice's, reactivation is 1.8's.** `IDN-S39` is about a member whose sessions
+   are gone and whose next request is refused, and no such test can be written without the route, so
+   `IDN-R44` is here and `IDN-R46` stays where the plan put it. A member who is already deactivated is
+   refused (`409 already_deactivated`) rather than deactivated twice, so the instant they stopped
+   being able to sign in is the one that stands.
+4. **`PATCH /api/household` exists now, without a screen.** `IDN-S11` names a household setting as the
+   third act a MEMBER is refused for, and the settings screen is phase 9's (the approved mock sheet
+   draws it beside backup and instance settings). The route takes a name and a time zone and no
+   currency, because `IDN-R03` fixes it.
+5. **Ending the session you are using is refused, and signing out is how it ends.** `IDN-R43` lets a
+   member end any of their sessions, and decision 7 of the approved mock sheet draws the current one
+   as "You are here" with no control for it, so `DELETE /api/me/sessions/{id}` answers `409
+   current_session` for the session making the request.
+6. **A wrong current password is a field refusal.** `IDN-R18` requires the current password, and a
+   member who mistypes it is a form mistake rather than a request without an identity, so it is `422
+   invalid_current_password` naming the field, as setup's two name rules are.
+7. **`PATCH /api/me` carries the profile in full.** Both the display name and the zone are in the
+   body, and a zone of `null` is the value that means "wherever the household is". A partial update
+   would need a way to say "leave it alone" that `null` cannot carry.
+8. **A role change to the role a member already holds is accepted and recorded.** `IDN-R09` does not
+   settle it, and the audit record's `from` and `to` make the no-op visible rather than hiding it.
+
+
+
+
+**GREEN, and what the runs found.**
+
+```
+green-1-5        (slice gate) exit=1 — 2 lines over 100 columns, both mine
+green-1-5b       (slice gate) exit=1 — 3 failed, 15 passed, and every failure was a fault in my own
+                            tests: the session list held setup's own session because the helper
+                            dropped the cookie instead of ending the session; a "nothing changed"
+                            comparison read the members before setup made the Founder; and `IDN-S13`
+                            expected the self refusal where `IDN-R50` gives the role one. All three
+                            are fixed, and the helper now signs setup's own session out.
+green-1-5c       (slice gate) exit=1 — the three long lines those fixes added
+green-1-5d       (slice gate) exit=0 — ruff "All checks passed!", "111 files already formatted",
+                            mypy "Success: no issues found in 111 source files", "18 passed in 3.83s"
+full-1-5         (whole suite)   exit=1 — 1 failed, 345 passed: 1.3's `test_IDN_S01` asserted that
+                            `GET /api/household` is a 404 once the instance is set up, "because no
+                            members route exists yet". It does now, both of them, so that test now
+                            asserts what the two new routes answer: the member list of the client
+                            signed in by setup is a 200 holding one member, a read of the write-only
+                            household route is a 405, and an unknown path is still a 404.
+full-1-5c        (whole suite)   exit=0 — "346 passed in 6.50s"
+scenarios-1-5                    exit=1 with 21 scenarios still untested, down from 31: every
+                            scenario this slice owns is covered (`S08` to `S11`, `S13`, `S36`,
+                            `S38` to `S41`), and the 21 that remain belong to 1.6 to 1.9
+```
+
+**Two tests were edited, and one was written after its code.**
+- **1.3's `test_IDN_S01`** now asserts what the two routes 1.5 added answer, for the reason above.
+  Nothing was weakened: the paths are still checked for the gate's 409 before setup, and after setup
+  three routes are checked rather than one.
+- **Three faults in this slice's own tests** were found by the RED and GREEN runs — the session count
+  in `S40`, the "nothing changed" comparison in `R09`, and the 403-versus-409 expectation in `S13` —
+  and each was the expectation being wrong rather than the code, as described above.
+- **`test_IDN_R44_deactivating_a_member_who_is_already_deactivated_is_refused` was written after its
+  code**, because the decision to refuse rather than repeat came up while implementing (decision 3).
+  It is reported as what it is rather than dressed up as a RED run.
+
+**Known, and stated with the code.**
+- **The per-session token of `IDN-R41` is handed out once.** It arrives in the setup and sign-in
+  bodies, and only its hash is stored (`IDN-R38`), so a page reloaded in the same browser cannot ask
+  for it again; the frontend of 1.9 has to keep it in memory for the life of the page, and a reload
+  means signing in again. If that is too strict for the UI, the answer is a second token in a readable
+  cookie, and it is a change to `api/cookies.py` rather than to a rule.
+- **`IDN-R43`'s list is not paginated.** A member's sessions are few by nature, nothing in the spec
+  asks for a page, and `shared/domain/pagination.py` is there when something does.
+- **An ended session is deleted, and nothing records that it ended.** `IDN-R40`'s sessions are refused
+  while stored, `IDN-R36` and `IDN-R43` delete the row, and `IDN-R44` deletes every row of the member.
+  A later "was this session ended or simply abandoned" question would need a column that does not
+  exist, and nothing in this phase asks it.
+- **The guard reads the member twice** — the row, then their own zone — because the zone is not a
+  field of the record the domain keeps. One query per request is the cost of that decision.
+- **A role change on a deactivated member is allowed.** `IDN-R09` speaks of the acting Owner's state,
+  and a deactivated member is listed with their role (`IDN-R47`); the change cannot break `IDN-R07`,
+  because the count that rule checks is of active members.
+
+**Next:** slice 1.6, invites — `IDN-S15` to `S22` and `S14` from 1.2: the 26th member is refused.
+`S11`'s invitation clause is asserted there, where the route that creates an invitation exists.

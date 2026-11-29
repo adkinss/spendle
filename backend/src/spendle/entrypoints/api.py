@@ -19,13 +19,30 @@ from starlette.types import Lifespan
 from spendle.identity.adapters.database import SqlDatabase, create_database
 from spendle.identity.adapters.passwords import Argon2idHasher
 from spendle.identity.api.gate import SetupGate
+from spendle.identity.api.household import household_router
+from spendle.identity.api.me import me_router
+from spendle.identity.api.members import members_router
 from spendle.identity.api.setup import setup_router
 from spendle.identity.api.sign_in import sign_in_router
 from spendle.identity.api.sign_out import sign_out_router
+from spendle.identity.application.household_settings import ChangeHouseholdSettings
 from spendle.identity.application.instance import InstanceState
+from spendle.identity.application.members import (
+    ChangeMemberRole,
+    DeactivateMember,
+    ReadMembers,
+)
+from spendle.identity.application.own_sessions import (
+    EndOtherSessions,
+    EndOwnSession,
+    ReadOwnSessions,
+)
+from spendle.identity.application.password_change import ChangePassword
+from spendle.identity.application.profile import ChangeOwnProfile
 from spendle.identity.application.setup import SetUpHousehold
 from spendle.identity.application.sign_in import SignIn
 from spendle.identity.application.sign_out import SignOut
+from spendle.identity.application.who_is_asking import WhoIsAsking
 from spendle.operations.adapters.database import DatabaseProbe
 from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.operations.adapters.logging import configure_logging
@@ -59,6 +76,7 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
     secret = settings.session_secret.encode("utf-8")
     hasher = Argon2idHasher()
     state = InstanceState(database)
+    who = WhoIsAsking(database=database, clock=clock, secret=secret)
     return create_app(
         settings,
         probes=[probe],
@@ -72,6 +90,21 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 sign_in=SignIn(database=database, hasher=hasher, clock=clock, secret=secret)
             ),
             sign_out_router(sign_out=SignOut(database=database, clock=clock, secret=secret)),
+            me_router(
+                who=who,
+                read_sessions=ReadOwnSessions(database=database),
+                end_session=EndOwnSession(database=database),
+                end_others=EndOtherSessions(database=database),
+                change_profile=ChangeOwnProfile(database=database),
+                change_password=ChangePassword(database=database, hasher=hasher),
+            ),
+            members_router(
+                who=who,
+                read_members=ReadMembers(database=database),
+                change_role=ChangeMemberRole(database=database, clock=clock),
+                deactivate_member=DeactivateMember(database=database, clock=clock),
+            ),
+            household_router(who=who, change_settings=ChangeHouseholdSettings(database=database)),
         ],
         middleware=[Middleware(SetupGate, state=state)],
         lifespan=_dispose_when_stopped(probe, database),

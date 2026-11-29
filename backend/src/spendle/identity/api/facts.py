@@ -11,6 +11,8 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from spendle.identity.application.own_sessions import OwnSession
+from spendle.identity.application.profile import OwnProfile
 from spendle.identity.domain.households import Household
 from spendle.identity.domain.members import Member
 
@@ -56,6 +58,56 @@ def member_facts(member: Member) -> MemberFacts:
         role=member.role.value,
         status=member.status.value,
         created_at=instant(member.created_at),
+    )
+
+
+class ViewerFacts(BaseModel):
+    """`IDN-R48`: the identity a request carries — the household, the member and the zone."""
+
+    household: HouseholdFacts
+    member: MemberFacts
+    time_zone: str
+
+
+class SessionFacts(BaseModel):
+    """`IDN-R43`: one session of the member's own, and whether it is the one asking."""
+
+    id: str
+    created_at: str
+    last_seen_at: str
+    expires_at: str
+    current: bool
+
+
+class MembersFacts(BaseModel):
+    """`IDN-S08`: the member list, deactivated members included (`IDN-R47`)."""
+
+    members: list[MemberFacts]
+
+
+class SessionsFacts(BaseModel):
+    """`IDN-R43`: the sessions of the member asking, the one in use marked as such."""
+
+    sessions: list[SessionFacts]
+
+
+def session_facts(held: OwnSession) -> SessionFacts:
+    """`IDN-R43`: when a session was made, last used and expires, and whether it is this one."""
+    return SessionFacts(
+        id=held.session.id,
+        created_at=instant(held.session.created_at),
+        last_seen_at=instant(held.session.last_seen_at),
+        expires_at=instant(held.session.expires_at),
+        current=held.current,
+    )
+
+
+def viewer_facts(profile: OwnProfile) -> ViewerFacts:
+    """`IDN-R48`: everything a client needs to know who it is signed in as."""
+    return ViewerFacts(
+        household=household_facts(profile.household),
+        member=member_facts(profile.member),
+        time_zone=profile.time_zone,
     )
 
 
