@@ -54,9 +54,14 @@ body {
 
 /* ── The shell ─────────────────────────────────────────────────────────────────────────────────── */
 
+/* The main column is `minmax(0, 1fr)` rather than `1fr`, and that matters on a phone. A bare `1fr`
+   track cannot be narrower than the smallest thing it holds, so one wide table — the member list, the
+   audit trail — widened the column past the screen, and the header and every panel were clipped with
+   it. `minmax(0, 1fr)` lets the column be as narrow as the screen and leaves the table to scroll
+   inside its own panel (`SPD-R34`). */
 .app {
   display: grid;
-  grid-template-columns: var(--rail-width) 1fr;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
   grid-template-rows: var(--header-height) 1fr;
   grid-template-areas: "rail header" "rail main";
   min-height: 100vh;
@@ -168,6 +173,10 @@ body {
   gap: var(--space-3);
 }
 
+/* The main region is a column flex box, so a block in it must be told it may be narrower than its
+   own content; otherwise a table sets the width of the whole page instead of scrolling in its panel.
+   The `grid-area` line above already keeps the grid track narrow (`minmax(0, 1fr)`), and this is the
+   other half of the same idea for the blocks inside it. */
 .main {
   grid-area: main;
   padding: var(--space-6);
@@ -175,6 +184,7 @@ body {
   flex-direction: column;
   gap: var(--space-6);
   max-width: var(--width-content);
+  min-width: 0;
 }
 
 .page__title {

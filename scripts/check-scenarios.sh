@@ -6,6 +6,8 @@
 #   With no prefix, every spec must be fully covered. This is what the phase gate runs.
 #   With prefixes, only those specs must be covered, for example: IDN ACC
 #   A prefix that no spec defines fails the check, so a typo is never a pass.
+#   A scenario PLAN.md lists as deferred to another spec (section 5) is not required until that spec
+#   is part of the run; the list is read from the plan, so no flag here can forget it.
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"

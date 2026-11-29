@@ -79,3 +79,18 @@ screens but are decided by the clock in the tests.
   shell header and is drawn in phase 0.
 - **No figure of any kind appears anywhere in this folder.** Everything on these screens is a name, a
   role, a state or a time; no money is shown, because no money data exists in phase 1.
+
+## Decision 9, and what its evidence is
+
+Decision 9 was first approved on a description that turned out to be wrong: four of the seven phone
+captures were clipped, because the shell's main grid track was a bare `1fr` and a wide table set the
+width of the whole column. That is fixed — the track is `minmax(0, 1fr)` in
+`../phase-00-foundation/sheet.css`, the sub-navigation wraps instead of scrolling, and the tables hold
+their width so their panels scroll.
+
+The captures to read for decision 9 are `members.phone.png`, `audit.phone.png`,
+`sessions.phone.png` and `links.phone.png`. In them the header, the sub-navigation and every panel fit
+the 390x844 screen, and the wide tables are cut at the panel's edge as they are meant to be: the
+record continues inside the panel rather than off the page. The desktop captures are byte-identical to
+the ones approved earlier.
+

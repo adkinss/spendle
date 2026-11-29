@@ -302,8 +302,22 @@ def _write_fixture(root: Path, *, spec: str, tested: tuple[int, ...]) -> tuple[P
     return specs, tests, frontend
 
 
-def _check(specs: Path, tests: Path, frontend: Path, *codes: str, skips: bool = False) -> int:
-    return main(list(codes), specs_dir=specs, tests_dir=tests, frontend_dir=frontend, skips=skips)
+def _check(
+    specs: Path,
+    tests: Path,
+    frontend: Path,
+    *codes: str,
+    skips: bool = False,
+    plan: Path | None = None,
+) -> int:
+    return main(
+        list(codes),
+        specs_dir=specs,
+        tests_dir=tests,
+        frontend_dir=frontend,
+        skips=skips,
+        plan_path=plan,
+    )
 
 
 def test_check_scenarios_names_a_scenario_with_no_test(
@@ -443,6 +457,114 @@ def test_check_scenarios_finds_no_skipped_test_in_this_tree(
     assert main(["--no-specs"]) == 0
     output = capsys.readouterr().out
     assert "no skipped test" in output
+
+
+# --- scenarios deferred to a later phase (PLAN.md section 5) ---
+
+
+SECOND_SPEC = """
+# Second fixture spec
+
+- **SEC-S01** the later thing
+  GIVEN a thing
+  WHEN it happens
+  THEN it works
+"""
+
+
+def _write_deferral_fixture(root: Path, block: str) -> tuple[Path, Path, Path, Path]:
+    """A fixture tree with two specs, and a PLAN.md deferring one scenario to the other spec.
+
+    `FIX-S02` has a test and `SEC-S01` has one; `FIX-S01` is the scenario a phase cannot test yet.
+    """
+    specs, tests, frontend = _write_fixture(root, spec=FIXTURE_SPEC, tested=(2,))
+    (specs / "901-second.md").write_text(SECOND_SPEC)
+    # The name is joined, as `_write_fixture` builds its own, so this file does not contain the text
+    # the checker looks for: it scans the real tree, and a literal name here would be found in it.
+    (tests / "test_second_cases.py").write_text(
+        "\n".join(
+            [
+                "from __future__ import annotations",
+                "",
+                f"def test_SEC_S{1:02d}_case() -> None:",
+                "    assert True",
+            ]
+        )
+        + "\n"
+    )
+    plan = root / "PLAN.md"
+    plan.write_text(
+        "\n".join(
+            [
+                "# PLAN.md",
+                "",
+                "**Scenarios deferred to a later phase.**",
+                "",
+                "```",
+                block,
+                "```",
+                "",
+            ]
+        )
+    )
+    return specs, tests, frontend, plan
+
+
+def test_check_scenarios_defers_a_scenario_to_a_spec_outside_the_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A scenario whose covering spec is not in this run is not required, and the run says so."""
+    specs, tests, frontend, plan = _write_deferral_fixture(tmp_path, "FIX-S01 SEC")
+    assert _check(specs, tests, frontend, "FIX", plan=plan) == 0
+    assert "FIX-S01 is deferred to SEC" in capsys.readouterr().out
+
+
+def test_check_scenarios_requires_a_deferred_scenario_once_its_spec_is_in_the_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The covering spec's own gate requires it, so a deferral cannot drop a scenario for good."""
+    specs, tests, frontend, plan = _write_deferral_fixture(tmp_path, "FIX-S01 SEC")
+    assert _check(specs, tests, frontend, "FIX", "SEC", plan=plan) == 1
+    assert "FIX-S01 has no test named after it" in capsys.readouterr().err
+
+
+def test_check_scenarios_names_a_deferral_for_a_scenario_no_spec_defines(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A deferral naming a scenario no spec defines is reported, so a typo is not an exemption."""
+    specs, tests, frontend, plan = _write_deferral_fixture(tmp_path, "FIX-S99 SEC")
+    assert _check(specs, tests, frontend, plan=plan) == 1
+    assert "FIX-S99 is deferred to SEC but no spec defines it" in capsys.readouterr().err
+
+
+def test_check_scenarios_names_a_deferral_to_a_spec_no_spec_defines(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A deferral to a code no spec defines is reported: an exemption must end somewhere."""
+    specs, tests, frontend, plan = _write_deferral_fixture(tmp_path, "FIX-S01 NOPE")
+    assert _check(specs, tests, frontend, plan=plan) == 1
+    assert "FIX-S01 is deferred to NOPE, which matches no spec" in capsys.readouterr().err
+
+
+def test_check_scenarios_names_a_deferral_that_a_test_already_covers(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A deferral whose scenario has a test is reported, so the list cannot outlive its reason."""
+    specs, tests, frontend, plan = _write_deferral_fixture(tmp_path, "FIX-S02 SEC")
+    assert _check(specs, tests, frontend, plan=plan) == 1
+    assert "FIX-S02 is deferred to SEC but a test already names it" in capsys.readouterr().err
+
+
+def test_check_scenarios_reads_the_real_deferrals_from_the_plan() -> None:
+    """PLAN.md states which scenarios a phase cannot test yet, and the spec that will cover them."""
+    from tests.support.scenarios import read_deferrals
+
+    assert read_deferrals() == {
+        "IDN-S12": "ACC",
+        "IDN-S42": "ACC",
+        "IDN-S44": "ACC",
+        "IDN-S45": "ACC",
+    }
 
 
 # --- the scripts themselves (PLAN.md section 3) ---

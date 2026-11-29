@@ -61,6 +61,16 @@ Progress* and *Progress to Plan* are not built (`PLAN.md` decision D9). No figur
 this folder except the money panel of `tokens-type.html`, which is labelled as a formatting sample,
 because no figure may be shown that is not derived from stored data (`SPD-R21`).
 
+## One correction after phase 1
+
+`sheet.css` line 59 was `grid-template-columns: var(--rail-width) 1fr`. A bare `1fr` track cannot be
+narrower than its smallest content, so the first phase 1 screen carrying a wide table widened the main
+column past a phone's screen and clipped the panel and the header pill with it. It is now
+`minmax(0, 1fr)`, and `.main` carries `min-width: 0` for the same reason one level down. Nothing in
+this folder changed: re-rendering all six pages produced eighteen PNGs byte-identical to the approved
+ones (`cmp` on each), because no phase 0 page is wide enough for the track to matter. The phase 1
+phone captures are where the difference shows.
+
 ## What the renderer needed
 
 ```

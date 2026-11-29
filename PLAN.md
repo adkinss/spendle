@@ -242,6 +242,19 @@ The phase's spec codes, for the gate of its last slice:
 | 9 | `OPS` |
 | 10 | `LLM` (or no option, which requires every spec) |
 
+**Scenarios deferred to a later phase.** A scenario a phase cannot test yet, because the data it needs
+belongs to another area, is listed here with the spec code that will cover it. The coverage check does
+not require it while that spec is not part of the run, and requires it the moment it is — so Phase 1's
+gate can pass honestly, and Phase 2's gate (`--only ACC IDN`) cannot drop it. Listing a scenario that a
+test already names fails the check, so the list cannot outlive its reason.
+
+```
+IDN-S12 ACC   a Viewer creating a transaction: no transaction route exists before phase 2
+IDN-S42 ACC   the transactions a member recorded: nothing records one before phase 2
+IDN-S44 ACC   another household's accounts and transactions: no money data exists before phase 2
+IDN-S45 ACC   every write route for money data: those routes arrive with phase 2
+```
+
 **`scripts/check-slice.sh <test paths...>` — the slice gate.** Lints, format-checks and type-checks
 only the changed files, then runs only the named test files. It is the check a slice uses while the
 rest of its phase is still unwritten.
@@ -309,20 +322,30 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
 - [x] **1.0 The mocks.** Seven pages — `setup.html`, `sign-in.html`, `members.html`, `links.html`,
   `accept.html`, `sessions.html`, `audit.html` — their `README.md` with the spec ids each one answers
   to, and every page rendered three ways. Gate: the slice gate over the scripts tests, and a render
-  that leaves 21 PNGs. **Approved by the user on 2026-11-29, all nine decisions with it.**
+  that leaves 21 PNGs. **Approved by the user on 2026-11-29, all nine decisions with it. Re-opened and
+  re-approved the same day**, after four of the seven phone captures turned out to be clipped and the
+  note below had claimed they were not; the correction is the last part of this slice's progress note.
 - [ ] **1.1 Identity domain.** Login name and password rules, roles, the last-Owner rule, invite and
-  reset states and expiries, session lifetimes. `IDN-S05` to `S07`, `S09` to `S13`.
+  reset states and expiries, session lifetimes. Its tests are named after the requirements they hold
+  (`test_IDN_R14_…`), not after scenarios: every scenario in this area ends in "nothing is created" or
+  "no record changes", which only a test with the database and the HTTP layer can prove. Those
+  scenario-named tests are written where the whole scenario can run: setup's refusals in 1.3, and the
+  role and member-list scenarios in 1.5.
 - [ ] **1.2 Migration and the household.** `households`, `members`, `sessions`, `invites`,
   `resets`, `audit_events`, with the constraints that make `IDN-R07` and `IDN-R14` impossible to
   break. `IDN-S03`, `S08`, `S14`.
-- [ ] **1.3 Setup.** `IDN-S01`, `S02`, `S04`, `S12`.
+- [ ] **1.3 Setup.** `IDN-S01`, `S02`, `S04`, `S05` to `S07`.
 - [ ] **1.4 Sign-in, sign-out and lockout.** `IDN-S30` to `S35`, `S37`.
-- [ ] **1.5 Sessions, roles and the viewer identity.** `IDN-S36`, `S38` to `S41`, `S44` to `S46`.
+- [ ] **1.5 Sessions, roles and the viewer identity.** `IDN-S09` to `S11`, `S13`, `S36`, `S38` to `S41`.
 - [ ] **1.6 Invites.** `IDN-S15` to `S22`.
 - [ ] **1.7 Resets and Owner recovery.** `IDN-S23` to `S29`.
-- [ ] **1.8 Deactivation and the audit trail.** `IDN-S19`, `S42`, `S43`, `S47` to `S49`.
+- [ ] **1.8 Deactivation and the audit trail.** `IDN-S43`, `S47` to `S49`.
 - [ ] **1.9 Identity UI** from the approved mocks, with the passkey-free flows, the generic refusals
-  and the session list. **Then the full gate, a handoff and a stop.**
+  and the session list (`IDN-S46`: a deactivated member is told apart by its text, not by colour alone).
+  It carries one layout rule the mocks established: the shell's main grid track is
+  `minmax(0, 1fr)` and the main region has `min-w-0`, or a member table widens the page on a phone.
+  jsdom cannot measure layout, so the phone captures of this folder are what check it.
+  **Then the full gate, a handoff and a stop.**
 
 ### Phase 2 — Accounts and transactions `[ ]`
 Spec: `002-accounts-transactions.md`, all 52 scenarios.
@@ -976,14 +999,11 @@ read rather than assumed, which is the reason section 6 rule 2 has the mocks mad
 - **The members screen ran past the fold.** Five member rows, the invitation panel and the pending
   invitation panel do not fit one 1440x900 capture together, so the reset requests moved under the
   member list, where they belong to the member being acted on.
-- **A table widened the page instead of scrolling inside its panel.** The shell's main region is a
-  column flex box and every block in it defaults to `min-width: auto`, so the table stretched the page
-  on a phone and the panel's own scroll never engaged. `min-width: 0` on the region's blocks and the
-  grid items fixes it, and the phone capture now shows a table that scrolls sideways within the panel.
+- **A table was meant to scroll inside its panel.** `.table-scroll` was added with `min-width: 0` on
+  the grid items, and the fourth fault was called fixed on the strength of the desktop capture alone.
+  The phone capture said otherwise, and that is the correction below.
 
-**Evidence.** Nine renders, each through the watcher; the last of them:
-
-```
+**Evidence.** Nine renders, each through the watcher, the last of them at the time:
 render-phase1i:  finished name=render-phase1i exit=0 seconds=20      (all seven pages, three ways)
                  21 PNGs in docs/mocks/phase-01-identity, no leftover frame file
 slice-1-0:       exit=0, 41 passed (test_scripts.py and test_tokens.py),
@@ -991,10 +1011,107 @@ slice-1-0:       exit=0, 41 passed (test_scripts.py and test_tokens.py),
 ```
 
 **Approved, and what that settles.** The user approved the folder and all nine decisions on
-2026-11-29, so 1.0 is ticked and the sheets are now the UI's reference: where a mock and a spec
-differ, the spec wins and the mock is corrected. Nothing in this folder changes after this commit
-without a review, because the UI slice is built against it.
+2026-11-29, and the sheets are the UI's reference: where a mock and a spec differ, the spec wins and
+the mock is corrected. Nothing in this folder changes without a review, because the UI slice is built
+against it.
 
-**Next:** 1.1, the identity domain, whose own tests come first.
+**Correction, 2026-11-29 — the phone claim was false.** The paragraph committed in `baadbcb` said the
+phone capture showed a table scrolling inside its panel. It did not, and decision 9 was approved on
+that description rather than on a capture.
+
+What the four broken captures actually showed — `members`, `audit`, `sessions` and `links` at 390x844:
+- the panel ran off the right edge with no border, clipping the Added column mid-character and putting
+  every action button out of reach;
+- the header's `Sam · Owner` pill was clipped with it;
+- the sub-navigation broke *Profile & sessions* over three lines and drew a scrollbar under itself on
+  the audit and sessions sheets;
+- member rows were about 160px tall, because the cells wrapped instead of the panel scrolling.
+
+The real cause was one level above where the first attempt looked. `sheet.css` had
+`grid-template-columns: var(--rail-width) 1fr`, and a bare `1fr` track cannot be narrower than its
+smallest content, so a wide table set the width of the whole column and the `min-width: 0` rules
+inside it had nothing to constrain. The fix:
+- `sheet.css`: the track is `var(--rail-width) minmax(0, 1fr)`, and `.main` carries `min-width: 0`;
+- `identity.css`: `.subnav` wraps and its items never break mid-phrase, so no scrollbar is drawn;
+  `.table-scroll table.identity-table` keeps its cells on one line, so the table holds its width and
+  the panel scrolls; the audit trail's prose column wraps with a 14rem minimum;
+- the `.main > *` rule that never fixed anything is gone.
+
+**Evidence, and how it was checked.** Two renders, each through the watcher, against copies of the
+approved PNGs taken from `baadbcb`:
+
+```
+render-phase0-fix:  exit=0, 18/18 PNGs byte-identical (cmp) — the approved phase 0 sheets are untouched
+render-phase1-fix:  exit=0, 17/21 identical; the four that differ are exactly members/audit/sessions/
+                    links at phone width, and no desktop capture moved
+slice-1-0-fix:      exit=0, ruff clean, 44 files formatted, mypy --strict clean, 41 passed
+```
+
+All seven phone captures were then read, including `setup`, `sign-in` and `accept`, which the first
+review never opened: the header, the sub-navigation and every panel now fit the screen.
+
+**The reviewer's confirmation.** The user confirmed the corrected layout on 2026-11-29, so 1.0 is
+ticked again and the folder stands as approved.
+
+### Phase 1, before slice 1.1 — the deferral list in the gate
+
+**Why it exists.** Planning 1.1 turned up four scenarios of `001` that no phase 1 slice can test:
+`IDN-S12` (a Viewer creating a transaction), `IDN-S42` (the transactions a member recorded),
+`IDN-S44` (another household's accounts and transactions) and `IDN-S45` (every write route for money
+data). Each needs money data, which arrives in phase 2. Phase 1's gate is `scripts/check.sh --only IDN`
+and it requires every scenario of `IDN` to be named by a test, so without something in the plan the
+honest options were to write four tests that prove nothing, or to leave the gate red at the end of the
+phase. Both are worse than saying which four, and who covers them.
+
+**What was built, tests first.** `backend/tests/support/scenarios.py` now reads a deferral list from
+`PLAN.md` section 5 — a scenario and the spec code that will cover it — and behaves as follows: a
+deferred scenario is not required while that spec is outside the run, and *is* required the moment the
+run includes it, so Phase 1's gate passes honestly and Phase 2's gate (`--only ACC IDN`) cannot drop it.
+The list is read from the plan rather than passed as a flag, so there is one copy of it and no phase can
+forget it. Three dishonesty cases fail the check: a deferral naming a scenario no spec defines, a
+deferral pointing at a code no spec defines, and a deferral whose scenario already has a test.
+
+**RED, recorded before the implementation.** Seven tests were added to
+`backend/tests/unit/test_scripts.py` and run first:
+
+```
+red-deferral3  (slice gate)      exit=1 — ruff "All checks passed!", then mypy:
+                                 test_scripts.py:313: Unexpected keyword argument "plan_path" for "main"
+                                 test_scripts.py:558: no attribute "read_deferrals"
+red-deferral-pytest              exit=1 — 17 failed, 24 passed
+                                 TypeError: main() got an unexpected keyword argument 'plan_path'  ×12
+                                 ImportError: cannot import name 'read_deferrals'                      ×1
+```
+The gate stops at mypy, so the tests' own failures were captured by running the file directly; the
+failures are the missing argument and the missing function, not a broken test.
+
+**Two faults the RED run found, both mine.**
+- The fixture wrote the literal text `def test_SEC_S01_case()` into `test_scripts.py`, and the checker
+  scans the real tree for tests named after scenarios, so it reported `SEC-S01 named by a test does not
+  exist in any spec: backend/tests/unit/test_scripts.py`. The name is now built by joining its parts,
+  as this file already did for the skipped-test fixture.
+- `DEFERRAL_LINE_RE` demanded three letters for the covering code, so a mistyped covering code of four
+  letters was dropped silently and the scenario became quietly unrequired — the exact failure the check
+  exists to prevent. It now reads any token and lets the "matches no spec" check report it. Its own test
+  caught this.
+
+**GREEN.**
+
+```
+green-deferral4  (slice gate)    exit=0 — ruff "All checks passed!", "44 files already formatted",
+                                 mypy "Success: no issues found in 44 source files", 41 passed in 10.36s
+idn-coverage     (the real tree) exit=1 — 45 scenarios reported with no test, and IDN-S12/S42/S44/S45
+                                 absent from that list: 49 − 4. The exit is expected on purpose; no
+                                 phase 1 scenario test exists yet, and 1.4 to 1.9 write them.
+```
+
+**The slice mapping, corrected in the same pass.** `IDN-S12` was listed under 1.1 and 1.3, and
+`IDN-S19` under 1.6 and 1.8. A check of the phase 1 checklist now reports 45 scenarios assigned, each
+exactly once, and the only four unassigned are the four deferred ones. The corrected assignments:
+- 1.3 setup takes `S05`–`S07`, because their scenario-named tests belong where "nothing is created" can
+  be checked; 1.5 takes `S09`–`S11` and `S13` for the same reason, and `S46` moved to 1.9, where it is
+  drawn; 1.8 keeps `S43` and `S47`–`S49` and gives up its duplicate `S19` and its phase 2 `S42`.
+
+**Next:** the 1.1 tests themselves.
 
 

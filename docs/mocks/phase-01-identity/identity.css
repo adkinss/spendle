@@ -149,16 +149,21 @@
 .subnav {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-1);
   border-bottom: 1px solid var(--line);
   min-width: 0;
 }
 
+/* An item never breaks mid-phrase: "Profile & sessions" on three lines is unreadable. The bar wraps
+   to a second row on a phone instead (the grid track is `minmax(0, 1fr)` in `sheet.css`), and no
+   scrollbar appears under it, which is what `overflow-x: auto` used to draw. */
 .subnav__item {
   padding: var(--space-2) var(--space-3);
   color: var(--text-muted);
   font-size: var(--text-sm);
   position: relative;
+  white-space: nowrap;
 }
 
 .subnav__item--active {
@@ -201,13 +206,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  min-width: 0;
-}
-
-/* The shell's main region is a column flex box, so every block in it has to be told it may be
-   narrower than its content; otherwise a table inside widens the whole page instead of scrolling
-   inside its own panel. */
-.main > * {
   min-width: 0;
 }
 
@@ -333,10 +331,23 @@ table.identity-table--log td:last-child {
 }
 
 /* A table wider than a phone: its panel scrolls sideways rather than the page, so no column of a
-   record is dropped and every row action stays reachable. */
+   record is dropped and every row action stays reachable. The cells stay on one line, so the table
+   keeps its natural width and the panel does the scrolling; a cell that was allowed to wrap made a
+   member row three lines tall and still pushed the last column out of sight. */
 .table-scroll {
   overflow-x: auto;
   min-width: 0;
+}
+
+.table-scroll table.identity-table {
+  white-space: nowrap;
+}
+
+/* The exception: the audit trail's last column is a sentence, so it wraps and keeps a readable
+   minimum width rather than running off the sheet. */
+.table-scroll table.identity-table--log td:last-child {
+  white-space: normal;
+  min-width: 14rem;
 }
 
 /* ── A narrow screen ──────────────────────────────────────────────────────────────────────────── */
@@ -357,9 +368,5 @@ table.identity-table--log td:last-child {
   .grid-2,
   .grid-split {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .subnav {
-    overflow-x: auto;
   }
 }
