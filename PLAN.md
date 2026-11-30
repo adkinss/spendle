@@ -428,7 +428,12 @@ folder is approved** (`.clinerules` section 7).
   deferring it to the UI slice, before any of it was written. The progress note below records the
   decisions the slice makes where the spec is silent — all ten confirmed by the user on 2026-11-29 —
   the failing runs and the gates.
-- [ ] **2.6 Splits.** `ACC-S29` to `S31`.
+- [x] **2.6 Splits.** `ACC-S29` to `S31`, over `ACC-R31` to `ACC-R34`, and the slice's one schema
+  change: revision `0006`, which replaces the splits trigger function of `0004` with one that also
+  refuses a transaction carrying a category and splits at once (`ACC-R33` is the third rule of the
+  family already there, and a table constraint cannot express a fact about a row and its parts). The
+  progress note below records the six decisions the slice makes where the spec is silent — all six
+  confirmed by the user on 2026-11-29 — the failing runs and the gates.
 - [ ] **2.7 The transaction list.** `ACC-S32` to `S36`.
 - [ ] **2.8 CSV import.** `ACC-S37` to `S46`.
 - [ ] **2.9 OFX and QFX import**, with the hand-written reader and samples of both versions.
@@ -2943,4 +2948,156 @@ in the same way (`BIL-R11`, `BIL-R12`), so this is the shape this spec family al
 **Next:** slice 2.5, transfers — `ACC-S25` to `S28`: linking two rows as a transfer (`ACC-R27`), the
 pair's exclusion from income and spending (`ACC-R28`, which joins `counted_in_figures`), removing a
 link (`ACC-R29`) and the suggestion a member accepts or dismisses (`ACC-R30`).
+
+
+### Phase 2, slice 2.6 — splits, and the one way a transaction is counted
+
+Splits: `ACC-S29` to `S31`, over the rules `ACC-R31` to `ACC-R34`. A transaction is splittable into 2
+to 20 parts, each with a category and an amount that is not zero (`ACC-R31`); the parts sum exactly to
+the whole (`ACC-R32`); a transaction carries a category or a split and never both, because setting one
+clears the other (`ACC-R33`); and splits are changeable on a row of any origin (`ACC-R34`).
+
+**What landed.**
+
+- `domain/splits.py` — `SplitPart` and `RequestedPart`, `new_parts` (which builds the parts and then
+  checks the set, so a refusal stores nothing), `require_usable_parts`, `require_parts_sum_to_the_whole`,
+  `total_of`, `cleared_of_its_category` (the split's half of `ACC-R33`) and `the_refusal_for`, which is
+  the schema's own refusal read back in the domain's words.
+- `application/splits.py` — the three use cases (`ReadTransactionSplits`, `SetTransactionSplits`,
+  `RemoveTransactionSplits`), the two acts' kinds, and the trail builders `split_details`,
+  `cleared_details` and `part_details`.
+- `adapters/splits.py` — `SqlSplits`: the parts of a row, and the one write, which replaces the whole
+  set in a single commit.
+- `api/splits.py` — `GET`, `PUT` and `DELETE /api/transactions/{id}/splits`, with the parts carried as
+  text the domain parses, as every other amount of this area is.
+- `application/rows.py` — a new module holding `readable_transaction` and `transaction_details`, moved
+  out of `application/transactions.py` unchanged in behaviour: the split acts need the row read and the
+  transaction acts need the split record, so the two would have imported each other. `transfers.py`'s
+  import follows the move.
+- `application/transactions.py` — `EditTransaction` gains the clock, `ACC-R32`'s refusal of an amount
+  the stored parts do not add up to, and `ACC-R33`'s clearing of the splits with its record.
+- `adapters/tables.py` (the docstring's list of schema rules), `adapters/database.py`,
+  `application/ports.py` (the `Splits` port), `api/facts.py`, `entrypoints/api.py`, and five refusals
+  in `domain/errors.py`.
+- Migration `0006_a_category_excludes_a_split`: no new table, and no new trigger — the function both
+
+**Why `ACC-R33` is in the schema as well as in the domain.** `0004` put `ACC-R31` and `ACC-R32` in a
+deferred constraint trigger, because a fact about a group of rows is not something a table constraint
+can express, and left `ACC-R33` to the application — it had nothing to act on until splits existed.
+`ACC-R33` is a fact of the same shape: a statement about one row (its category) and the rows of its
+split, which is exactly what a trigger reads and a check cannot. So revision `0006` replaces the
+function with one that adds the branch, and the application's acts keep it unreachable in practice:
+setting a split clears the category, setting a category clears the parts. The trigger is therefore a
+backstop for a writer this slice does not have — an import or a sync of a later phase — and the
+adapter translates its refusal into the domain's rather than letting a commit fail as a 500.
+
+**Six decisions the slice makes where the spec is silent. Each changed behaviour, so each was put to
+the user and all six were confirmed on 2026-11-29.**
+
+1. **A split act is recorded in the trail** (`SPD-R28`'s second half, and the slice's own reading of
+   it). `ACC-R31` makes the parts of a transaction the whole set of them, so setting a split *replaces*
+   whatever stood, and giving one up destroys it: the amounts and the categories that were there are
+   reconstructible from nothing else, which is the case `SPD-R28` asks a record for. `transaction_split`
+   names the row and both sets of parts — the ones replaced and the ones written — and
+   `transaction_splits_removed` names the parts a clearing took away. The alternative reading, that a
+   split act is undoable by a member and so needs no record, does not hold for a replacement: the
+   previous parts are gone the moment it commits.
+2. **Giving up a split a row does not have changes nothing.** The row is already in the state the
+   request asked for, so there is no act to write and none to record, and `DELETE` answers `204`
+   either way: a client that retries a removal needs to know nothing about the state it was in. The
+   count the use case answers with is what distinguishes the two cases for anything that wants to know.
+3. **An amount the stored parts do not add up to is refused, not written past.** `ACC-R21` gives a
+   manual row's amount to its member and `ACC-R32` says the parts are the whole, so an edit that moved
+   the amount alone would leave the two disagreeing — the state the rule exists to prevent. The refusal
+   is `ACC-R32`'s own code with the whole's field, and the member changes the split before the amount.
+   The other candidate, clearing the parts silently, would destroy a split nobody asked to lose.
+4. **The clearing is each act's own, and never a refusal.** Setting a split clears the row's category
+   and setting a category clears the parts, which is the rule's words; a refusal would be a rule the
+   spec does not have. The `PUT` answers with the transaction as well as the parts, so a client sees
+   the clearing without a second read, and the edit's clearing is recorded because it destroyed
+   something.
+5. **A part's place in the split is not stored.** The schema gives a part neither a position nor a
+   creation time, and `ACC-R31` asks for a set of parts rather than an ordered list, so nothing here
+   invents one: a read orders by amount and then by id, which two reads agree on, and the trail keeps
+   the order the request itself was entered in.
+
+**The failing runs, before the implementation existed.**
+
+```
+slice-2-6-red       (slice gate) exit=1 — 22 ruff errors, every one of them a line of my own
+                                  test prose over the 100-column limit rather than anything missing
+slice-2-6-red2/3/4  (slice gate) exit=1 — my own prose again, narrowed each time by hand, and then
+                                  ruff clean, format clean, and mypy naming exactly what was not
+                                  written yet: the five refusals absent from `domain.errors`, no
+                                  module `spendle.accounts.domain.splits`, `Repositories` with no
+                                  `splits`, and the two test files importing what did not exist
+slice-2-6-redtests  (the tests)  exit=2 — "Interrupted: 2 errors during collection", both the missing
+                                  module, which is the right reason
+```
+
+**The runs that were not green, and why.** Each is recorded because each one taught the slice
+something it would otherwise have shipped.
+
+```
+slice-2-6-green   exit=1 — 49 ruff errors: long lines in the new `src/` prose and two unused imports.
+                           Fixed by hand, not by a script, which is what 2.4's note argues for.
+slice-2-6-green4  exit=1 — 8 failed of 39. The write asked for the deferred check *before* writing the
+                           parts, so the trigger fired after the first insert and read a split of one
+                           part: every split was refused as an `ACC-R31` count with an `ACC-R33`
+                           sentence, because the translation re-read the parts it held. The fix is in
+                           `SqlSplits.replace`: the parts go in first and `SET CONSTRAINTS ... IMMEDIATE`
+                           is asked for afterwards, so each deferred check reads the whole set. A test
+                           would not have caught it — only running it did.
+slice-2-6-green5  exit=1 — 7 failed of 39. The test file named its two categories `category-food` and
+                           `category-travel`; the column is a UUID, so PostgreSQL refused every write.
+                           The test now names two the way the application would.
+slice-2-6-green6/7/8/9/10 exit=1 — one assertion of my own at a time: a unit test built its
+                           twenty-one parts through the rule that refuses them, then a trail record
+                           was asserted in the order the read returns rather than as the set of two
+                           records made at one instant, and the parts a record names turned out to be
+                           the request's order rather than the read's.
+slice-2-6-green11 (slice gate) exit=0 — ruff "All checks passed!", "193 files already formatted",
+                           mypy --strict "Success: no issues found in 193 source files",
+                           "39 passed in 3.66s"
+slice-2-6-suite   (whole suite) exit=0 — pytest -q -n auto: "560 passed in 11.20s" (543 before this
+                           slice). The migration's new revision is applied by the test database build,
+                           so `test_migration`'s "the recorded revision is the head of the chain"
+                           covers `0006`, and the schema test holds its behaviour.
+scripts/check-scenarios.sh ACC — the first scenario with no test named after it is `ACC-S32`, so
+                           `ACC-S01` to `S31` are each named (21 of the 52 still to come)
+```
+
+6. **A part's category is not checked to exist.** `ACC-R31` says a part has a category, and the
+   categories themselves belong to phase 4: `transaction_splits.category_id` carries no key until
+   that area's table arrives, exactly as `transactions.category_id` does not. The write checks that a
+   category is *given*, which is what the rule states, and not that it names a row this database holds.
+
+  `0004` triggers call is replaced with one that also refuses a categorised transaction holding parts.
+
+**Known, and stated with the code.**
+- The order of a split's parts is nowhere: the schema keeps none, and the spec asks for none. A screen
+  that shows parts grouped by category is reading a set, and a re-read may order it differently than
+  the last one while holding the same parts.
+- A split's parts are not on the transaction facts. `GET /api/transactions/{id}/splits` is how a client
+  reads them, and slice 2.7's list — which may want to show a row as split — will need either a second
+  read or a fact of its own. Nothing here decides that.
+- `ACC-R38`'s month figure still has no route until 2.7, so `ACC-S30`'s figures half is asserted at the
+  storage boundary, as 2.4's and 2.5's notes record for their own.
+- `ACC-R34`'s coverage is a test of its own name (`test_ACC_R34_a_row_of_any_origin_takes_a_split_and_
+  gives_it_up`) rather than a scenario, because the spec gives the rule none: `ACC-S29` to `S31` name
+  `R31`, `R32` and `R33`.
+- A split on a linked row is allowed: `ACC-R27` says nothing about splits, and a transfer of one row of
+  a split is a state a member could reach. Nothing in this slice refuses it, and nothing in the spec
+  says it should — a note rather than a decision, so that a later slice meets it knowingly.
+- This slice is backend only: the split editor is 2.11's, and no frontend test is written before then.
+
+**Next:** slice 2.7, the transaction list — `ACC-S32` to `S36` over `ACC-R35` to `ACC-R38`: one order
+(posted date, then creation time, both descending, `ACC-R35`), the filters by month or range, account,
+category, payee and text (`ACC-R36`), every figure covering exactly the rows the viewer may see
+(`ACC-R37`), and the month's income, spending and net (`ACC-R38`) — which is the route `ACC-R23`'s,
+`ACC-S25`'s and `ACC-S30`'s figures halves have been waiting for.
+
+- Tests: `tests/unit/accounts/test_splits.py`, `tests/integration/accounts/test_split_transactions.py`,
+  an `ACC-R33` test in `tests/integration/accounts/test_schema.py`, and the routes, rows and builder
+  the integration file uses in `tests/support/accounts.py`.
 

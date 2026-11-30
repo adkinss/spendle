@@ -14,11 +14,17 @@ the viewer may not see — because `ACC-R11` says the second is answered "as if 
 `TransactionAlreadyLinked` and `TransactionInTransfer` are the transfer rules' own: a pair that is
 not two accounts, a row that is already an end of a link (`ACC-R27`, `ACC-S26`), and a row whose
 link stands in the way of its delete (`ACC-R29`, in `ACC-R08`'s shape).
+
+Slice 2.6 adds the split rules' five: a count outside `ACC-R31`'s two to twenty, a part with no
+category, a part of nothing, a set of parts that is not the whole they are parts of (`ACC-R32`), and
+the one state `ACC-R33` forbids — a transaction with a category and splits at once, which is the
+schema's backstop read back in the domain's words.
 """
 
 from __future__ import annotations
 
 from spendle.shared.domain.errors import Conflict, NotFound, ValidationFailed
+from spendle.shared.domain.money import Money
 
 
 class UnknownAccountType(ValidationFailed):
@@ -298,3 +304,84 @@ class TransferLinkNotFound(NotFound):
 
     def __init__(self) -> None:
         super().__init__("There is no such transfer link.")
+
+
+class SplitPartCountNotAllowed(ValidationFailed):
+    """`ACC-R31`, `ACC-S31`: a split of fewer than two parts or more than twenty.
+
+    The sentence names both ends of the range and the count that was sent, because `ACC-S31` asks
+    the refusal to name the 20-part limit: a member who split a row into twenty-one has one part too
+    many and has to be told which way to come back.
+    """
+
+    code = "split_part_count_not_allowed"
+    field = "parts"
+
+    def __init__(self, count: int) -> None:
+        super().__init__(f"A split holds between 2 and 20 parts; this one has {count}.")
+
+
+class SplitPartNeedsACategory(ValidationFailed):
+    """`ACC-R31`: a part of a split with no category of its own.
+
+    The position is the part's, 1-based, because a form holds up to twenty and the refusal has to
+    mark the one a member has to fix.
+    """
+
+    code = "split_part_needs_a_category"
+    field = "parts"
+
+    def __init__(self, position: int) -> None:
+        super().__init__(f"Part {position} of a split needs a category.")
+
+
+class ZeroSplitPartAmount(ValidationFailed):
+    """`ACC-R31`: a part of a split of nothing, which is not a part of anything.
+
+    It is not `ZeroTransactionAmount`: that rule is about the transaction a member entered, and this
+    one is about a line of a split into which a whole is divided.
+    """
+
+    code = "zero_split_part_amount"
+    field = "parts"
+
+    def __init__(self, position: int) -> None:
+        super().__init__(f"Part {position} of a split needs an amount that is not zero.")
+
+
+class SplitPartsDoNotSum(ValidationFailed):
+    """`ACC-R32`: the parts of a split and the transaction they are parts of disagree.
+
+    One refusal for the rule's two sides, because it is one rule: a request that sends parts the row
+    does not add up to, and an edit that moves the row's amount away from the parts that stand. The
+    field is the side the request carried — the parts, or the amount — and the sentence names both
+    figures, so a member can see which of the two to change.
+    """
+
+    code = "split_parts_do_not_sum"
+    field = "splits"
+
+    def __init__(self, total: Money, whole: Money, *, field: str = "splits") -> None:
+        super().__init__(
+            f"The parts of a split add up to {total.format()}, and the transaction is"
+            f" {whole.format()}."
+        )
+        self.field = field
+
+
+class TransactionIsBothCategorisedAndSplit(Conflict):
+    """`ACC-R33`, and the schema's own backstop for it: a row is counted one way and not two.
+
+    The application never meets this: setting a split clears the category and setting a category
+    clears the parts. It is raised when the migration's deferred constraint trigger refuses a write
+    anyway — a writer that overtook one of those two reads — so that the refusal is a code rather
+    than a 500 (`SPD-R27`).
+    """
+
+    code = "transaction_categorised_and_split"
+    field = "category_id"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This transaction has a category and splits; a transaction is counted one way, not two."
+        )

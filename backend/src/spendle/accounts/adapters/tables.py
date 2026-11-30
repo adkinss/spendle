@@ -15,11 +15,12 @@ schema rather than to a rule in Python:
 - **`ACC-R25`**, identified by its account and source id or by its account and fingerprint: two
 partial
   unique indexes, one per pair, each limited to the rows that carry the key at all.
-- **`ACC-R31`**, **`ACC-R32`** and **`ACC-R27`** are constraint triggers, created by the
-migration
+- **`ACC-R31`**, **`ACC-R32`**, **`ACC-R33`** and **`ACC-R27`** are constraint triggers, created
+  by the migration
   (`migrations/versions/`) because a rule about a group of rows is not something a table
   constraint can express: the parts of a split hold 2 to 20 rows and sum exactly to their
-  transaction, and no transaction may take part in two transfer links. Both are deferred to the
+  transaction, a transaction carries a category or a split and never both (`0006`), and no
+  transaction may take part in two transfer links. All of them are deferred to the
   commit, so a transaction with its parts, or a link moved from one pairing to another, is one
   commit's work (`ACC-R33`, `ACC-R29`).
  **The keys that leave this area are the migration's.** `accounts`, `transactions` and

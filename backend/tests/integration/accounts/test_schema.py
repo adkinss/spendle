@@ -16,11 +16,11 @@ latest by
   `spendle.accounts.domain.snapshots`.
 - `ACC-R25`: a transaction is identified by its account and source id, or by its account and
   fingerprint. Two partial unique indexes make a second row with either pair impossible.
-- `ACC-R31`, `ACC-R32`: a split holds 2 to 20 parts, each with a non-zero amount, and the parts
-sum
-  exactly to the transaction. The count and the sum are a deferred constraint trigger, so a
-  transaction and its parts are written in one commit and a commit that leaves them disagreeing
-  is refused (`ACC-R33`'s clearing of one when the other is set passes for the same reason).
+- `ACC-R31`, `ACC-R32`, `ACC-R33`: a split holds 2 to 20 parts, each with a non-zero amount, and the
+  parts sum exactly to the transaction; and a transaction carries a category or a split, never both.
+  The count, the sum and the exclusivity are deferred constraint triggers, so a transaction and its
+  parts are written in one commit, a commit that leaves them disagreeing is refused, and the way
+  `ACC-R33` clears one as the other is set is one commit's work as well.
 - `ACC-R27`: two transactions in two accounts are linkable, and the link is one-to-one. A
 deferred
   constraint trigger refuses a commit in which any transaction takes part in two links, which
@@ -232,6 +232,27 @@ async def add_split_transaction(
     async with committed(database) as connection:
         transaction_id = await add_transaction(
             connection, household_id, account_id, amount_minor=amount
+        )
+        for part in parts:
+            await add_split(connection, transaction_id, amount_minor=part)
+
+
+async def add_a_split_of_a_categorised_transaction(
+    database: TestDatabase,
+    household_id: str,
+    account_id: str,
+    category_id: str,
+    amount: int,
+    parts: list[int],
+) -> None:
+    """A categorised transaction and its parts in one commit, which `ACC-R33` refuses whole.
+
+    The state is built rather than stored: every correct split of this file carries no category, and
+    this helper exists so a test can ask what the database does with one that does.
+    """
+    async with committed(database) as connection:
+        transaction_id = await add_transaction(
+            connection, household_id, account_id, amount_minor=amount, category_id=category_id
         )
         for part in parts:
             await add_split(connection, transaction_id, amount_minor=part)
@@ -993,6 +1014,78 @@ async def test_ACC_R32_the_parts_of_a_split_sum_to_the_transaction(database: Tes
 
     assert await count_of(database, "transactions") == 1
     assert (await amounts_of(database, account_id)) == [Money.from_minor(-11_000)]
+
+
+@pytest.mark.anyio
+async def test_ACC_R33_a_transaction_is_never_both_categorised_and_split(
+    database: TestDatabase,
+) -> None:
+    """`ACC-R33`: a category and a set of parts never stand together at one commit.
+
+    Both directions are refused: parts written for a transaction that carries a category, and a
+    category set on one that carries parts. The two ways the rule *clears* are what has to keep
+    working, and both are here as well — taking one away as the other arrives is exactly the change
+    `ACC-R33` asks for, and because the check waits for the commit it is one commit's work rather
+    than two, which is what lets the application's own acts do it (`ACC-S30`).
+    """
+    household_id, sam, _alex = await household_with_two_members(database)
+    async with committed(database) as connection:
+        account_id = await add_account(connection, household_id, sam)
+        split_id = await add_transaction(connection, household_id, account_id, amount_minor=-10_000)
+        await add_split(connection, split_id, amount_minor=-6000)
+        await add_split(connection, split_id, amount_minor=-4000)
+
+    # A category set on a split transaction, on its own, is refused at the commit.
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await connection.execute(
+                sa.update(tables.transactions)
+                .where(tables.transactions.c.id == split_id)
+                .values(category_id=new_id())
+            )
+    async with database.connect() as connection:
+        held = await connection.execute(
+            sa.select(tables.transactions.c.category_id).where(tables.transactions.c.id == split_id)
+        )
+    assert held.scalar_one() is None, "the refused category was stored all the same"
+
+    # The clearing `ACC-R33` asks for, in the one commit setting a category does it in.
+    async with committed(database) as connection:
+        await connection.execute(
+            sa.delete(tables.transaction_splits).where(
+                tables.transaction_splits.c.transaction_id == split_id
+            )
+        )
+        await connection.execute(
+            sa.update(tables.transactions)
+            .where(tables.transactions.c.id == split_id)
+            .values(category_id=new_id())
+        )
+    assert await count_of(database, "transaction_splits") == 0
+
+    # Parts written for a categorised transaction, in one commit, are refused whole.
+    with pytest.raises(IntegrityError):
+        await add_a_split_of_a_categorised_transaction(
+            database, household_id, account_id, new_id(), -10_000, [-6000, -4000]
+        )
+
+    assert await count_of(database, "transactions") == 1, "the refused commit stored a row"
+    assert await count_of(database, "transaction_splits") == 0
+
+    # And the clearing the other way: the category goes as the parts arrive, in one commit.
+    async with committed(database) as connection:
+        categorised = await add_transaction(
+            connection, household_id, account_id, amount_minor=-10_000, category_id=new_id()
+        )
+    async with committed(database) as connection:
+        await connection.execute(
+            sa.update(tables.transactions)
+            .where(tables.transactions.c.id == categorised)
+            .values(category_id=None)
+        )
+        await add_split(connection, categorised, amount_minor=-6000)
+        await add_split(connection, categorised, amount_minor=-4000)
+    assert await count_of(database, "transaction_splits") == 2
 
 
 async def add_link(connection: AsyncConnection, a: str, b: str, **overrides: Any) -> str:

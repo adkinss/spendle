@@ -54,6 +54,7 @@ TRANSACTIONS_PATH = "/api/transactions"
 TRANSFERS_PATH = "/api/transfers"
 TRANSFER_SUGGESTIONS_PATH = "/api/transfers/suggestions"
 TRANSFER_DISMISS_PATH = "/api/transfers/suggestions/dismiss"
+#: The split sub-resource of one transaction: read, set and given up (`ACC-R31` to `ACC-R34`).
 
 #: An instant these helpers write rows at, unless a test says otherwise.
 NOW = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
@@ -97,6 +98,15 @@ def transaction_restore_path(transaction_id: str) -> str:
 def transfer_path(link_id: str) -> str:
     """One transfer link, addressed by its own id (`ACC-R27`, `ACC-R29`)."""
     return f"{TRANSFERS_PATH}/{link_id}"
+
+
+def transaction_splits_path(transaction_id: str) -> str:
+    """The parts of one transaction, which is a resource of its own (`ACC-R31` to `ACC-R34`).
+
+    A split is the parts *of* a transaction rather than a transaction, so it is addressed under the
+    row it belongs to and never by an id of its own.
+    """
+    return f"{transaction_path(transaction_id)}/splits"
 
 
 # --- the routes -----------------------------------------------------------------------------------
@@ -282,6 +292,36 @@ async def dismiss_transfer_suggestion(
     return await client.post(TRANSFER_DISMISS_PATH, json=body, headers=api.headers(token))
 
 
+def a_split(*, category_id: str, amount: str) -> dict[str, object]:
+    """One part as the request carries one: a category id and an amount as text (`ACC-R31`)."""
+    return {"category_id": category_id, "amount": amount}
+
+
+async def read_splits(client: httpx.AsyncClient, transaction_id: str) -> httpx.Response:
+    """`GET /api/transactions/{id}/splits`: the parts of a row the viewer may read (`ACC-R31`)."""
+    return await client.get(transaction_splits_path(transaction_id))
+
+
+async def set_splits(
+    client: httpx.AsyncClient,
+    transaction_id: str,
+    *,
+    token: str | None,
+    parts: list[dict[str, object]],
+) -> httpx.Response:
+    """`PUT /api/transactions/{id}/splits`: the parts replace whatever the row held (`ACC-R31`)."""
+    return await client.put(
+        transaction_splits_path(transaction_id), json={"parts": parts}, headers=api.headers(token)
+    )
+
+
+async def remove_splits(
+    client: httpx.AsyncClient, transaction_id: str, *, token: str | None
+) -> httpx.Response:
+    """`DELETE /api/transactions/{id}/splits`: the row is whole again (`ACC-R33`)."""
+    return await client.delete(transaction_splits_path(transaction_id), headers=api.headers(token))
+
+
 # --- the rows ------------------------------------------------------------------------------------
 
 
@@ -358,6 +398,46 @@ async def transfer_dismissal_rows(database: TestDatabase) -> list[dict[str, Any]
     """Every stored transfer dismissal, oldest first (`ACC-R30`)."""
     held = await rows(database, tables.transfer_dismissals)
     return sorted(held, key=lambda row: (row["dismissed_at"], str(row["id"])))
+
+
+async def split_rows(
+    database: TestDatabase, *, transaction_id: str | None = None
+) -> list[dict[str, Any]]:
+    """The stored parts of a split, or of every split (`ACC-R31`).
+
+    A part's order is the read's own: the schema gives a part no creation time and no position, so a
+    test that asks for them gets them by amount and then by id, which is the order the repository
+    reads them in.
+    """
+    held = await rows(database, tables.transaction_splits)
+    if transaction_id is not None:
+        held = [row for row in held if str(row["transaction_id"]) == transaction_id]
+    return sorted(held, key=lambda row: (row["amount_minor"], str(row["id"])))
+
+
+async def add_split(
+    database: TestDatabase,
+    *,
+    transaction_id: str,
+    category_id: str,
+    amount_minor: int,
+) -> str:
+    """One part of a split, written straight to the schema (`ACC-R31`).
+
+    Both halves of a split are written here rather than built by a rule, so a test can arrange the
+    rows a member's own request would have made without going through the request that makes them.
+    """
+    split_id = new_id()
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.transaction_splits).values(
+                id=split_id,
+                transaction_id=transaction_id,
+                category_id=category_id,
+                amount_minor=amount_minor,
+            )
+        )
+    return split_id
 
 
 async def transfer_link_count(database: TestDatabase, account_id: str) -> int:

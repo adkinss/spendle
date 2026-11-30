@@ -24,7 +24,7 @@ Three decisions are the slice's rather than the spec's, and each is in its note:
 from __future__ import annotations
 
 from spendle.accounts.application.ports import Database, Repositories
-from spendle.accounts.application.transactions import readable_transaction
+from spendle.accounts.application.rows import readable_transaction
 from spendle.accounts.domain.accounts import Actor, require_a_writer
 from spendle.accounts.domain.errors import TransactionNotFound, TransferLinkNotFound
 from spendle.accounts.domain.transactions import Transaction

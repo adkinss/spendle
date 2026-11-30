@@ -13,13 +13,14 @@ is, is decided where everything else is: the composition root.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 from spendle.accounts.domain.accounts import Account, AccountStatus
 from spendle.accounts.domain.snapshots import BalanceSnapshot
+from spendle.accounts.domain.splits import SplitPart
 from spendle.accounts.domain.transactions import Transaction
 from spendle.accounts.domain.transfers import TransferDismissal, TransferLink
 from spendle.shared.domain.money import Money
@@ -176,6 +177,37 @@ class Transfers(Protocol):
 
 
 @runtime_checkable
+class Splits(Protocol):
+    """The parts of a transaction (`ACC-R31` to `ACC-R34`)."""
+
+    async def all_for(self, transaction_id: str) -> list[SplitPart]:
+        """`ACC-R31`: one transaction's parts, in the one order two reads of them agree on.
+
+        A part carries neither a creation time nor a position in the schema, so the order is the
+        read's own — the amount and then the id — and it is stable rather than meaningful: the spec
+        asks for the parts of a split and says nothing about their order.
+        """
+        ...
+
+    async def replace(self, *, whole: Transaction, parts: Sequence[SplitPart]) -> None:
+        """`ACC-R31`, `ACC-R32`: these parts stand and no others, or nothing changes at all.
+
+        The schema's own check is deferred to the commit, so this is the write that has to bring it
+        forward and translate its refusal: a set of parts that breaks `ACC-R31`, `ACC-R32` or `R33`
+        arrives as the rule's own refusal rather than as a failure at the end of the transaction.
+        """
+        ...
+
+    async def remove_all(self, transaction_id: str) -> int:
+        """`ACC-R33` with `SPD-R28`: every part of one row, and how many there were.
+
+        The count is what the caller needs: giving up a split a row does not have is not an act, and
+        the trail of `SPD-R28` records acts.
+        """
+        ...
+
+
+@runtime_checkable
 class Grants(Protocol):
     """The members one account has been opened to (`ACC-R10`)."""
 
@@ -222,6 +254,7 @@ class Repositories(Protocol):
     grants: Grants
     transactions: Transactions
     transfers: Transfers
+    splits: Splits
     snapshots: BalanceSnapshots
     audit: AuditTrail
 

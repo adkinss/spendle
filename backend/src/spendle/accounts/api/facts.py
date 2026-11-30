@@ -15,6 +15,7 @@ what it is showing without asking a second route.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 
 from pydantic import BaseModel
@@ -22,6 +23,7 @@ from pydantic import BaseModel
 from spendle.accounts.application.accounts import AccountWithBalance
 from spendle.accounts.domain.balances import AccountBalance
 from spendle.accounts.domain.net_worth import NetWorth
+from spendle.accounts.domain.splits import SplitPart
 from spendle.accounts.domain.transactions import Transaction
 from spendle.accounts.domain.transfers import TransferDismissal, TransferLink, TransferSuggestion
 
@@ -182,6 +184,38 @@ class MadeTransferDismissalFacts(BaseModel):
     dismissal: TransferDismissalFacts
 
 
+class SplitPartFacts(BaseModel):
+    """`ACC-R31`: one part of a split — a category, an amount, and the row it is a part of."""
+
+    id: str
+    transaction_id: str
+    category_id: str
+    amount_minor: int
+
+
+class SplitsFacts(BaseModel):
+    """`ACC-R31`: the parts of one transaction, which is the whole of its split.
+
+    The order is the read's own and not a fact about the split: the schema gives a part no position
+    and no creation time, so what a client gets is a set it can group by category and add up.
+    """
+
+    transaction_id: str
+    parts: list[SplitPartFacts]
+
+
+class MadeSplitsFacts(BaseModel):
+    """`ACC-S29`: the split a request set, beside the transaction it is of.
+
+    The transaction is here as well as the parts because `ACC-R33`'s clearing is part of the same
+    act: setting a split clears the row's own category, and the row in this body is where a client
+    sees it.
+    """
+
+    transaction: TransactionFacts
+    splits: SplitsFacts
+
+
 def account_facts(held: AccountWithBalance) -> AccountFacts:
     """`ACC-R01`, `ACC-R16`: one account as a client is told about it."""
     account = held.account
@@ -261,6 +295,24 @@ def suggestion_facts(found: TransferSuggestion) -> TransferSuggestionFacts:
     return TransferSuggestionFacts(
         transaction_a=transaction_facts(found.transaction_a),
         transaction_b=transaction_facts(found.transaction_b),
+    )
+
+
+def split_part_facts(part: SplitPart) -> SplitPartFacts:
+    """`ACC-R31`: one part of a split as a client is told about it."""
+    return SplitPartFacts(
+        id=part.id,
+        transaction_id=part.transaction_id,
+        category_id=part.category_id,
+        amount_minor=part.amount.minor_units,
+    )
+
+
+def splits_facts(*, transaction_id: str, parts: Sequence[SplitPart]) -> SplitsFacts:
+    """`ACC-R31`: the parts of one transaction, in the order they were read."""
+    return SplitsFacts(
+        transaction_id=transaction_id,
+        parts=[split_part_facts(part) for part in parts],
     )
 
 

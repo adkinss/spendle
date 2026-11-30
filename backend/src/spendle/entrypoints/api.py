@@ -19,6 +19,7 @@ from starlette.types import Lifespan
 from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
 from spendle.accounts.api.accounts import accounts_router
+from spendle.accounts.api.splits import splits_router
 from spendle.accounts.api.transactions import transactions_router
 from spendle.accounts.api.transfers import transfers_router
 from spendle.accounts.application.accounts import (
@@ -31,6 +32,11 @@ from spendle.accounts.application.accounts import (
     ReadAccountTransactions,
     ReadNetWorth,
     RevokeGrant,
+)
+from spendle.accounts.application.splits import (
+    ReadTransactionSplits,
+    RemoveTransactionSplits,
+    SetTransactionSplits,
 )
 from spendle.accounts.application.transactions import (
     CreateTransaction,
@@ -216,9 +222,19 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
             transactions_router(
                 viewer_for=viewer_for,
                 create_transaction=CreateTransaction(database=accounts_database, clock=clock),
-                edit_transaction=EditTransaction(database=accounts_database),
+                edit_transaction=EditTransaction(database=accounts_database, clock=clock),
                 delete_transaction=DeleteTransaction(database=accounts_database, clock=clock),
                 restore_transaction=RestoreTransaction(database=accounts_database, clock=clock),
+            ),
+            splits_router(
+                viewer_for=viewer_for,
+                read_transaction_splits=ReadTransactionSplits(database=accounts_database),
+                set_transaction_splits=SetTransactionSplits(
+                    database=accounts_database, clock=clock
+                ),
+                remove_transaction_splits=RemoveTransactionSplits(
+                    database=accounts_database, clock=clock
+                ),
             ),
             transfers_router(
                 viewer_for=viewer_for,

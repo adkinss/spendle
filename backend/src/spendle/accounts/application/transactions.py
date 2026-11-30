@@ -18,16 +18,28 @@ Three decisions are the slice's rather than the spec's, and each is in its note:
 - **What the trail keeps of a transaction is the act's own account of it** — which row, in which
   account, for what amount, on what day — because the row survives a delete, and the record is about
   the act rather than about reconstructing a row that is gone (`SPD-R28`).
+
+Slice 2.6 adds two rules to the edit, and both are in `EditTransaction`'s own docstring: `ACC-R32`,
+which refuses an amount the stored parts do not add up to, and `ACC-R33`, which clears the splits
+when a category is set directly. The row-read every act here begins with, and the account of a row
+the trail keeps, are `spendle.accounts.application.rows`'s: the split acts need the same two, and
+neither module is the other's.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 
 from spendle.accounts.application.accounts import readable_account
 from spendle.accounts.application.ports import Database, Repositories
+from spendle.accounts.application.rows import readable_transaction, transaction_details
+from spendle.accounts.application.splits import (
+    TRANSACTION_SPLITS_REMOVED_KIND,
+    cleared_details,
+)
 from spendle.accounts.domain.accounts import Actor, require_a_writer
-from spendle.accounts.domain.errors import TransactionNotFound
+from spendle.accounts.domain.splits import SplitPart, require_parts_sum_to_the_whole
 from spendle.accounts.domain.transactions import (
     Origin,
     Transaction,
@@ -47,44 +59,6 @@ from spendle.shared.domain.viewer import Viewer
 #: `IDN-R51` with `ACC-R20`: the two acts on a transaction the trail records.
 TRANSACTION_DELETED_KIND = "transaction_deleted"
 TRANSACTION_RESTORED_KIND = "transaction_restored"
-
-
-def transaction_details(row: Transaction) -> dict[str, object]:
-    """`ACC-R20` with `SPD-R28`: what the trail keeps of a transaction an act moved.
-
-    The row itself survives a delete — the mark is what took it out — so the record is the act's own
-    account of what happened: which row, in which account, for what amount, and where it sat.
-    """
-    return {
-        "transaction_id": row.id,
-        "account_id": row.account_id,
-        "posted_date": row.posted_date.isoformat(),
-        "amount_minor": row.amount.minor_units,
-        "description": row.description,
-        "origin": row.origin.value,
-    }
-
-
-async def readable_transaction(
-    repositories: Repositories,
-    *,
-    viewer: Viewer,
-    transaction_id: str,
-    deleted: bool = False,
-) -> Transaction:
-    """`ACC-R11`, `ACC-R12`: the row the viewer may reach, or the refusal absence gets.
-
-    The row is scoped to the viewer's household, and then the account behind it is what decides: the
-    visibility rules are a statement about accounts, and a transaction is as visible as the account
-    it sits in — including the refusal, which is the one an id nobody holds gets.
-    """
-    held = await repositories.transactions.find_by_id(
-        transaction_id, household_id=viewer.household_id, deleted=deleted
-    )
-    if held is None:
-        raise TransactionNotFound()
-    await readable_account(repositories, viewer=viewer, account_id=held.account_id)
-    return held
 
 
 class CreateTransaction:
@@ -141,10 +115,22 @@ class CreateTransaction:
 
 
 class EditTransaction:
-    """`ACC-S20`, `ACC-R21`, `ACC-R22`: what a member owns of a row changes; a source's does not."""
+    """`ACC-S20`, `ACC-R21`, `ACC-R22`: what a member owns of a row changes; a source's does not.
 
-    def __init__(self, *, database: Database) -> None:
+    Slice 2.6 gives this act two more rules, both of them about a row that carries splits:
+
+    - `ACC-R32` — the parts are the whole, so the whole does not move on its own. An amount the
+      stored parts do not add up to is refused with the rule's own refusal, before anything is
+      written, so the row and its parts are never left disagreeing. The member whose amount really
+      did change changes the split as well, which is the act that owns it.
+    - `ACC-R33` — a category set directly clears the splits, "so a transaction is counted once and
+      in one way". The clearing is part of this act's one commit, and what it destroyed is in the
+      trail (`SPD-R28`), exactly as the delete and the undo of `ACC-R20` are.
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
         self._database = database
+        self._clock = clock
 
     async def __call__(
         self, *, viewer: Viewer, transaction_id: str, changes: TransactionChanges
@@ -153,7 +139,8 @@ class EditTransaction:
 
         A request that repeats what the row already holds — a whole-form submission does — is
         answered with the row and no write at all, so an edit that changes nothing leaves no trace
-        of having happened.
+        of having happened. The splits are read first when there are any, because both of slice
+        2.6's rules are about them.
         """
         actor = Actor.of(viewer)
         require_a_writer(actor)
@@ -163,10 +150,48 @@ class EditTransaction:
                 repositories, viewer=viewer, transaction_id=transaction_id
             )
             changed = edited(held, changes=changes)
+            standing = await repositories.splits.all_for(held.id)
+            if standing:
+                # `ACC-R32`: the parts are the whole, and the whole is what the request moved.
+                require_parts_sum_to_the_whole(standing, whole=changed, field="amount")
             if changed != held:
                 await repositories.transactions.save(changed)
+            if standing and changed.category_id is not None:
+                await _clear_the_splits(
+                    repositories,
+                    viewer=viewer,
+                    whole=changed,
+                    standing=standing,
+                    clock=self._clock,
+                )
 
         return changed
+
+
+async def _clear_the_splits(
+    repositories: Repositories,
+    *,
+    viewer: Viewer,
+    whole: Transaction,
+    standing: Sequence[SplitPart],
+    clock: Clock,
+) -> None:
+    """`ACC-R33` with `SPD-R28`: the parts go, and the trail keeps what they were.
+
+    The clearing is not a second act in the trail: it happens inside the edit, and the record is the
+    edit's own account of the state it destroyed — the parts and their categories, which nothing
+    else can reconstruct once they are gone.
+    """
+    now = clock.now()
+    await repositories.splits.remove_all(whole.id)
+    await repositories.audit.record(
+        id=new_id(clock),
+        household_id=viewer.household_id,
+        acting_member_id=viewer.member_id,
+        kind=TRANSACTION_SPLITS_REMOVED_KIND,
+        at=now,
+        details=cleared_details(whole=whole, removed=standing),
+    )
 
 
 class DeleteTransaction:
