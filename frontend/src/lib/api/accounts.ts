@@ -1,0 +1,359 @@
+/**
+ * The accounts area's calls, one function per route of `002-accounts-transactions.md`.
+ *
+ * Every accounts screen reaches the API through this module and never through `fetch`, so the shape
+ * of an answer is named once and a screen cannot invent a path. Reads carry nothing; every write
+ * repeats the session's token in the header of `IDN-R41`, which `csrfHeaders` takes from the cookie
+ * the API hands out. A file — an import — is sent as `FormData`, because that is what a browser sends
+ * and the API reads the file and the mapping from the parts of one body.
+ *
+ * Two things are worth naming here. The export is a *link* rather than a call
+ * (`exportCsvHref`), because a download is the browser's to make and `ACC-R55` answers it with
+ * `Content-Disposition: attachment`; and a transaction's amount crosses the wire as text
+ * (`SPD-R01`: money is never a floating-point number), so a screen sends what the member typed and
+ * the API parses it once, at the boundary.
+ */
+import { apiRequest } from "./client";
+import { csrfHeaders } from "./csrf";
+
+export type AccountType = "CHECKING" | "SAVINGS" | "CREDIT_CARD" | "CASH" | "LOAN" | "OTHER";
+export type Visibility = "SHARED" | "PRIVATE";
+export type AccountStatus = "ACTIVE" | "ARCHIVED";
+export type Origin = "MANUAL" | "IMPORT" | "SYNC";
+export type AccountField = "name" | "type" | "opening_balance" | "visibility";
+
+export type BalanceFacts = {
+  minor_units: number;
+  currency: string;
+  taken_at: string;
+  as_of: string | null;
+  last_synced_at: string | null;
+};
+
+export type AccountFacts = {
+  id: string;
+  name: string;
+  type: AccountType;
+  institution_name: string | null;
+  owner_member_id: string;
+  visibility: Visibility;
+  status: AccountStatus;
+  linked: boolean;
+  opening_balance_minor: number;
+  created_at: string;
+  balance: BalanceFacts | null;
+};
+
+export type TransactionFacts = {
+  id: string;
+  account_id: string;
+  posted_date: string;
+  amount_minor: number;
+  description: string;
+  payee: string | null;
+  note: string | null;
+  category_id: string | null;
+  origin: Origin;
+  source_id: string | null;
+  fingerprint: string | null;
+  excluded_from_reports: boolean;
+  created_at: string;
+  deleted_at: string | null;
+  transfer_link_id: string | null;
+  import_file_name: string | null;
+  imported_by_member_id: string | null;
+};
+
+export type PageFacts = { number: number; per_page: number; rows: number; pages: number };
+
+export type MonthFiguresFacts = {
+  month: string;
+  time_zone: string;
+  currency: string;
+  counted: number;
+  income_minor: number;
+  spending_minor: number;
+  net_minor: number;
+};
+
+export type TransactionsPageFacts = {
+  transactions: TransactionFacts[];
+  page: PageFacts;
+  total_count: number;
+  month: MonthFiguresFacts | null;
+};
+
+export type TransferFacts = {
+  id: string;
+  transaction_a_id: string;
+  transaction_b_id: string;
+  created_at: string;
+};
+
+export type TransferSuggestionFacts = {
+  transaction_a: TransactionFacts;
+  transaction_b: TransactionFacts;
+};
+
+export type SplitPartFacts = {
+  id: string;
+  transaction_id: string;
+  category_id: string;
+  amount_minor: number;
+};
+
+export type SplitsFacts = { transaction_id: string; parts: SplitPartFacts[] };
+export type GrantFacts = { account_id: string; member_id: string };
+export type GrantField = "member_id";
+
+export type AccountSubmission = {
+  name: string;
+  type: AccountType;
+  opening_balance: string;
+  visibility: Visibility;
+  institution_name?: string;
+};
+
+export type TransactionSubmission = {
+  posted_date: string;
+  amount: string;
+  description: string;
+  payee: string | null;
+  note: string | null;
+  category_id: string | null;
+  excluded_from_reports: boolean;
+};
+
+/** What an edit sends: only the member's own fields, because `ACC-R21` refuses the source's. */
+export type TransactionEdit = {
+  payee: string | null;
+  note: string | null;
+  category_id: string | null;
+  excluded_from_reports: boolean;
+};
+
+export type SplitPartSubmission = { category_id: string | null; amount: string };
+
+export type ImportPreviewRowFacts = {
+  line: number;
+  as_the_file_reads: string;
+  posted_date: string | null;
+  amount_minor: number | null;
+  description: string | null;
+  payee: string | null;
+  note: string | null;
+  refused: string | null;
+};
+
+export type ImportPreviewFacts = {
+  file_name: string;
+  account_id: string;
+  rows_in_the_file: number;
+  shown: number;
+  rows: ImportPreviewRowFacts[];
+  accepted: number;
+  duplicates: number;
+  rejected: number;
+  will_be_stored: number;
+  file_account_id: string | null;
+  file_currency: string | null;
+};
+
+export type RejectedRowFacts = { line: number; as_the_file_reads: string; reason: string };
+export type DuplicateRowFacts = {
+  line: number;
+  as_the_file_reads: string;
+  already_stored: TransactionFacts | null;
+};
+
+export type ImportReportFacts = {
+  file_name: string;
+  account_id: string;
+  imported_at: string;
+  imported_by_member_id: string;
+  rows_in_the_file: number;
+  imported: number;
+  duplicates: number;
+  rejected: number;
+  rejected_rows: RejectedRowFacts[];
+  duplicate_rows: DuplicateRowFacts[];
+  file_account_id: string | null;
+  file_currency: string | null;
+};
+
+/** The list's own filters, which are the same words `GET /api/transactions` and its file take. */
+export type TransactionFilters = {
+  month?: string | undefined;
+  date_from?: string | undefined;
+  date_to?: string | undefined;
+  account_id?: string | undefined;
+  category_id?: string | undefined;
+  text?: string | undefined;
+  amount_from?: string | undefined;
+  amount_to?: string | undefined;
+  origin?: Origin | undefined;
+  page?: number | undefined;
+};
+
+function write(method: string, body?: unknown): RequestInit {
+  const headers = new Headers(csrfHeaders());
+  if (body !== undefined) {
+    headers.set("content-type", "application/json");
+  }
+  return { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) };
+}
+
+function upload(form: FormData): RequestInit {
+  // No content-type: the browser sets it with the multipart boundary, and a header of our own would
+  // be a boundary the API cannot read.
+  return { method: "POST", headers: new Headers(csrfHeaders()), body: form };
+}
+
+function query(asked: Record<string, string | number | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(asked)) {
+    if (value !== undefined && value !== "") {
+      params.set(name, String(value));
+    }
+  }
+  return params.size === 0 ? "" : `?${params.toString()}`;
+}
+
+/* The accounts themselves (`ACC-R01` to `ACC-R08`). The list's status is the one filter it has, and
+   asking for nothing is asking for the active ones (`ACC-R06`). */
+export const readAccounts = (status?: AccountStatus): Promise<{ accounts: AccountFacts[] }> =>
+  apiRequest(`accounts${query({ status })}`);
+
+export const readAccount = (accountId: string): Promise<{ account: AccountFacts }> =>
+  apiRequest(`accounts/${accountId}`);
+
+export const readAccountTransactions = (
+  accountId: string,
+): Promise<{ transactions: TransactionFacts[] }> =>
+  apiRequest(`accounts/${accountId}/transactions`);
+
+export const readNetWorth = (): Promise<{
+  net_worth: {
+    minor_units: number;
+    currency: string;
+    account_count: number;
+    without_a_balance: number;
+  };
+}> => apiRequest("net-worth");
+
+export const createAccount = (submission: AccountSubmission): Promise<{ account: AccountFacts }> =>
+  apiRequest("accounts", write("POST", submission));
+
+export const archiveAccount = (accountId: string): Promise<{ account: AccountFacts }> =>
+  apiRequest(`accounts/${accountId}/archive`, write("POST"));
+
+export const deleteAccount = (accountId: string): Promise<void> =>
+  apiRequest(`accounts/${accountId}`, write("DELETE"));
+
+/* Who may see an account (`ACC-R04`, `ACC-R09` to `ACC-R11`): the visibility, and the grants. */
+export const changeVisibility = (
+  accountId: string,
+  visibility: Visibility,
+): Promise<{ account: AccountFacts }> =>
+  apiRequest(`accounts/${accountId}/visibility`, write("POST", { visibility }));
+
+export const readGrants = (accountId: string): Promise<{ grants: GrantFacts[] }> =>
+  apiRequest(`accounts/${accountId}/grants`);
+
+export const grantAccess = (accountId: string, memberId: string): Promise<{ grant: GrantFacts }> =>
+  apiRequest(`accounts/${accountId}/grants`, write("POST", { member_id: memberId }));
+
+export const revokeAccess = (accountId: string, memberId: string): Promise<void> =>
+  apiRequest(`accounts/${accountId}/grants/${memberId}`, write("DELETE"));
+
+/* The transactions themselves (`ACC-R19` to `ACC-R22`), and the list (`ACC-R35`, `ACC-R36`). */
+export const readTransactions = (filters: TransactionFilters): Promise<TransactionsPageFacts> =>
+  apiRequest(`transactions${query({ ...filters })}`);
+
+export const readMonth = (month: string): Promise<{ month: MonthFiguresFacts }> =>
+  apiRequest(`months/${month}`);
+
+/**
+ * `ACC-R54`: the list's own rows, as the file a browser saves.
+ *
+ * A link rather than a call, and the filters are the list's own — with no page, because a file holds
+ * every match rather than one page of them (the decision slice 2.10 records).
+ */
+export function exportCsvHref(filters: TransactionFilters): string {
+  const { page: _page, ...theFilters } = filters;
+  return `/api/transactions.csv${query({ ...theFilters })}`;
+}
+
+export const readTransaction = (
+  transactionId: string,
+): Promise<{ transaction: TransactionFacts }> => apiRequest(`transactions/${transactionId}`);
+
+export const createTransaction = (
+  accountId: string,
+  submission: TransactionSubmission,
+): Promise<{ transaction: TransactionFacts }> =>
+  apiRequest(`accounts/${accountId}/transactions`, write("POST", submission));
+
+export const editTransaction = (
+  transactionId: string,
+  changes: TransactionEdit,
+): Promise<{ transaction: TransactionFacts }> =>
+  apiRequest(`transactions/${transactionId}`, write("PATCH", changes));
+
+export const deleteTransaction = (transactionId: string): Promise<void> =>
+  apiRequest(`transactions/${transactionId}`, write("DELETE"));
+
+export const restoreTransaction = (
+  transactionId: string,
+): Promise<{ transaction: TransactionFacts }> =>
+  apiRequest(`transactions/${transactionId}/restore`, write("POST"));
+
+/* The splits of one transaction (`ACC-R31` to `ACC-R34`), and the transfers (`ACC-R27` to `R30`). */
+export const readSplits = (transactionId: string): Promise<SplitsFacts> =>
+  apiRequest(`transactions/${transactionId}/splits`);
+
+export const setSplits = (
+  transactionId: string,
+  parts: SplitPartSubmission[],
+): Promise<{ transaction: TransactionFacts; splits: SplitsFacts }> =>
+  apiRequest(`transactions/${transactionId}/splits`, write("PUT", { parts }));
+
+export const removeSplits = (transactionId: string): Promise<void> =>
+  apiRequest(`transactions/${transactionId}/splits`, write("DELETE"));
+
+export const readTransferSuggestions = (): Promise<{ suggestions: TransferSuggestionFacts[] }> =>
+  apiRequest("transfers/suggestions");
+
+export const linkTransfer = (
+  transactionAId: string,
+  transactionBId: string,
+): Promise<{ transfer: TransferFacts }> =>
+  apiRequest(
+    "transfers",
+    write("POST", { transaction_a_id: transactionAId, transaction_b_id: transactionBId }),
+  );
+
+export const dismissTransferSuggestion = (
+  transactionAId: string,
+  transactionBId: string,
+): Promise<{ dismissal: { id: string } }> =>
+  apiRequest(
+    "transfers/suggestions/dismiss",
+    write("POST", { transaction_a_id: transactionAId, transaction_b_id: transactionBId }),
+  );
+
+export const removeTransferLink = (linkId: string): Promise<void> =>
+  apiRequest(`transfers/${linkId}`, write("DELETE"));
+
+/* A file of transactions (`ACC-R39` to `ACC-R53`). A CSV is mapped; a statement is not. */
+export const previewImport = (form: FormData): Promise<ImportPreviewFacts> =>
+  apiRequest("imports/preview", upload(form));
+
+export const importCsv = (form: FormData): Promise<{ report: ImportReportFacts }> =>
+  apiRequest("imports", upload(form));
+
+export const previewOfx = (form: FormData): Promise<ImportPreviewFacts> =>
+  apiRequest("imports/ofx/preview", upload(form));
+
+export const importOfx = (form: FormData): Promise<{ report: ImportReportFacts }> =>
+  apiRequest("imports/ofx", upload(form));

@@ -249,10 +249,9 @@ gate can pass honestly, and Phase 2's gate (`--only ACC IDN`) cannot drop it. Li
 test already names fails the check, so the list cannot outlive its reason.
 
 ```
-IDN-S12 ACC   a Viewer creating a transaction: no transaction route exists before phase 2
-IDN-S42 ACC   the transactions a member recorded: nothing records one before phase 2
-IDN-S44 ACC   another household's accounts and transactions: no money data exists before phase 2
-IDN-S45 ACC   every write route for money data: those routes arrive with phase 2
+(none — phase 2 closed all four of the ones it was given: `IDN-S12`, `IDN-S42`, `IDN-S44` and
+`IDN-S45` are named by `backend/tests/integration/accounts/test_identity_deferrals.py`, whose own
+RED run was `scripts/check-scenarios.sh ACC IDN` reporting exactly those four as unnamed)
 ```
 
 **`scripts/check-slice.sh <test paths...>` — the slice gate.** Lints, format-checks and type-checks
@@ -384,7 +383,7 @@ Mocks: `docs/mocks/phase-01-identity/` — Setup, Sign-in, Members, Invite and r
   not settle, and asks for them to be confirmed. **Phase 1 is complete**: the gate is
   `scripts/check.sh --only IDN` and it prints `GATE PASSED`.
 
-### Phase 2 — Accounts and transactions `[ ]`
+### Phase 2 — Accounts and transactions `[x]`
 Spec: `002-accounts-transactions.md`, all 52 scenarios.
 Mocks: `docs/mocks/phase-02-accounts/` — Accounts, Account detail, Transactions list, Add transaction,
 Split, Import (mapping and preview), Import report. **Stop for approval.** Drawn and rendered
@@ -468,7 +467,15 @@ folder is approved** (`.clinerules` section 7).
   The progress note below records the slice's six decisions — all confirmed by the user on
   2026-11-30 — the failing runs, the gates, and the one run made twice because the first was fast
   enough to want checking.
-- [ ] **2.11 Accounts UI and import UI.** **Then the full gate, a handoff and a stop.**
+- [x] **2.11 Accounts UI and import UI.** The seven screens of the approved
+  `docs/mocks/phase-02-accounts/`, over the routes slices 2.3 to 2.10 built, and the three routes the
+  mocks needed and nothing answered: `POST /api/accounts/{id}/visibility` (`ACC-R04`, which 2.3's note
+  says arrives here), `GET /api/accounts/{id}/grants` (`ACC-R10`, so a grant can be found and taken
+  off) and `GET /api/transactions/{id}` (`ACC-R20`'s edit and split acts address a row by its id, and
+  nothing read one back). The money area gains the sub-navigation the mock's decision 1 approves, and
+  everything lives under `/transactions`. **Then the full gate, a handoff and a stop.** The progress
+  note below records the slice's decisions, the RED run and what it found about the schema, the gates,
+  and the two panels the mocks draw that this slice does not.
 
 
 ### Phase 3 — The SimpleFIN connection `[ ]`
@@ -3656,3 +3663,188 @@ nothing else.
 that turns all of this into pages: **then the full gate, a handoff and a stop.** Every screen it
 draws is in `docs/mocks/phase-02-accounts/`, which the user approved before any of phase 2 was
 written.
+
+
+### Phase 2, slice 2.11 — the accounts and import screens, and phase 2 closed
+
+**What was built.** The seven screens of the approved `docs/mocks/phase-02-accounts/`, over the routes
+slices 2.3 to 2.10 built, and nothing invented: the money area's sub-navigation (`MoneyLayout`), the
+list (`TransactionsScreen`), the accounts (`AccountsScreen`), one account (`AccountScreen`), the add
+and edit form (`TransactionScreen`), the split editor (`SplitScreen`) and the two import screens
+(`ImportScreen`, `ImportReportScreen`), with the area's own `wording.ts` (money, dates and the words a
+fact is said in) and `categories.ts` (the default set `ACC-R31` needs), the area's routes, the pieces
+`components/ui/primitives.tsx` gained (`Section`, `SectionNav`, `Totals`, `TotalsItem`, `Tile`,
+`Pager`, `Placeholder`), the API's calls in `lib/api/accounts.ts`, and the mock's sub-navigation wired
+into `app/routes.tsx` in place of the `NotBuiltYet` entry.
+
+**Three routes the mocks need and nothing answered.** The slice is not frontend-only, because the
+approved screens draw three things phase 2's routes did not:
+
+1. **`POST /api/accounts/{id}/visibility`** — `ACC-R04`. Slice 2.3's note says in as many words that
+   "the account screen's control for it arrives with 2.11, and the route with it". The rule itself is
+   2.1's (`check_visibility_change`); new here is the order (role, then the readable account, then the
+   ownership), one column written through a new port method (`Accounts.save_visibility`), and its test.
+2. **`GET /api/accounts/{id}/grants`** — `ACC-R10`. The mock draws the members a private account is
+   open to, and nothing could list them: a member could be granted access and never taken off it. The
+   read is scoped to the account's *readers* rather than to the members who may change a grant, which
+   is the slice's decision: it hands over nothing `ACC-R09` keeps back.
+3. **`GET /api/transactions/{id}`** — `ACC-R20`. The edit form and the split editor both open one row,
+   the acts on a row take its id, and no route read one back. It is the row `readable_transaction`
+   already scopes (`application/rows.py`), so a row of an account the viewer may not see is refused as
+   absence — the same refusal the four acts give it.
+
+Each has a test in `tests/integration/accounts/test_account_access.py` and helper functions in
+`tests/support/accounts.py`, and the refusals are compared with the ones absence gets rather than
+trusted to match.
+
+**The RED run, and the two things it found.** The slice's tests were written first — seven frontend
+files and the backend file — and run through the slice gate:
+
+```
+slice-2-11-red   exit=1 — ruff: 4 errors, my own docstring prose over 100 columns
+slice-2-11-red2  exit=1 — ruff clean, format clean, mypy clean, then
+                           "7 failed in 2.15s", every failure the route that did not
+                           exist yet ("Method Not Allowed", 404, 405)
+```
+
+Two findings came out of that run rather than out of a review:
+
+- **`transactions.category_id` and `transaction_splits.category_id` are `uuid` columns** (migration
+  `0004`), so a category id is a uuid and not a word. The frontend's default category set carries uuids
+  for that reason, and the earlier phases' "a category id is not checked to exist" (2.6, 2.7) does not
+  mean any string will do. The tests and the fixtures use uuids from then on.
+- **`ruff format` wanted a return on one line** in `api/transactions.py`, which the slice gate reported
+  rather than the review.
+
+**Decisions this slice makes where the spec is silent, all reversible.**
+
+1. **Everything is under `/transactions`,** with the sub-navigation the mock's decision 1 approves:
+   `/transactions` is the list, `/transactions/accounts` the accounts, `/transactions/accounts/{id}`
+   one account, `/transactions/new` the form, `/transactions/{id}/edit` and `/transactions/{id}/split`
+   the two editors, and `/transactions/import` with `/transactions/import/report` the import. The rail
+   and the header are untouched, because a sixth destination would change the shell the user approved.
+2. **The import report is the answer to the import that was just made.** No route reads a report back
+   (`ACC-R47` is what a write answers with), so the report travels with the navigation, and a page
+   opened without one says "Nothing to report" and offers the import again rather than showing a report
+   of zeroes.
+3. **The "Recently deleted" panel holds what this page has deleted since it was opened.** Nothing in
+   `002` asks for a route that lists deleted rows — `ACC-R20` is the mark and the restoration — so
+   `state=deleted` on the list or a route of its own would each be an addition the spec does not name.
+   The panel says so in its own words, and a reloaded page holds no such list.
+4. **The month's figures are the month's own and the caption says so.** `ACC-R38`'s total is the month
+   rather than the selection, which is slice 2.7's decision 1; the panel's label is "the month's own
+   figure" and the note under it names what is not counted. This is the correction 2.7's note asked for.
+5. **A row's category cell reads the row's parts.** `ACC-R18` gives a transaction no split count, so the
+   parts of the rows on the page *with no category of their own* are read to draw the mock's "Split · 2".
+   A split row has no category (`ACC-R33`), so the reads are bounded by the page and never happen for a
+   categorised row; the amendment 2.7 named would remove them.
+6. **The owner column says "You", and otherwise a short handle of the member's id.** `GET /api/members`
+   is an Owner's screen (`IDN-R11`), so a Member cannot be told another member's name at all; the handle
+   is the first eight characters of the id, as phase 1 shortens a session id. The same limit is why the
+   grant form falls back to a member-id field when the member list is refused, and says so in its hint.
+7. **The export is a link rather than a call** — `/api/transactions.csv` with the list's own filters and
+   no page — because a download is the browser's to make and `ACC-R55` already answers it with
+   `Content-Disposition: attachment`. It is on the list (mock decision 9) and at the foot of the report.
+8. **The list's filters live in the address** (`useSearchParams`), so the account screen's "see all of
+   this account's rows" and the report's "see the rows in the list" are links that carry them. A page is
+   asked for only when the address names one.
+9. **A refused write is shown where the API's `field` says it belongs**, and as a banner when the API
+   named no field: the API's sentence in one place rather than the same sentence twice.
+10. **The accounts area has its own `moment`,** which renders an instant day-first with a 24-hour time
+    ("21 Nov 2026, 06:14") because that is what the approved phase 2 mocks draw; the identity screens
+    keep their own.
+11. **The file's header is read in the browser**, so the mapping table can name the columns the member's
+    own bank wrote. It is the first line and nothing else — every row is the server's reader
+    (`adapters/csv_file.py`) and the preview is the server's answer — and the suggested mapping is a
+    suggestion from the column's name, which the member can change and the preview then checks.
+12. **A file whose name ends `.ofx` or `.qfx` is a statement**, so the screen offers no mapping and sends
+    it to `ACC-R49`'s reader instead. The name is the browser's only signal; the server refuses a file
+    that is not one either way.
+
+**The runs, all through the watcher.**
+
+```
+slice-2-11-fe     exit=1 — the first vitest run: 39 passed, 15 failed, and every
+                           failure one of five causes, each recorded here: the account
+                           options a select was changed before, a test asserting two
+                           refusals were identical when they are not, a category id
+                           that is not a uuid, a navigation the test router had no
+                           route for, and a `Totals` import the screen did not have
+slice-2-11-fe2    exit=1 — 9 failed: the same causes narrowed to two
+slice-2-11-fe3    exit=1 — 2 failed: one assertion about a tile that is not the tile
+                           it claimed, and a refusal drawn twice
+slice-2-11-fe4    exit=0 — "8 passed (8)", "54 passed (54)"
+slice-2-11-backend3 exit=1 — "3 failed, 4 passed": a second sign-in that tried to set
+                           the instance up again, a category id that is not a uuid,
+                           and my own claim that the two refusals are the same
+slice-2-11-b4     exit=0 — "All checks passed!", mypy "Success: no issues found in
+                           217 source files", "7 passed in 2.43s"
+slice-2-11-tsc2   exit=0 — tsc --noEmit clean, after six type errors: two unused
+                           declarations, one optional-property type, and two indexed
+                           accesses a pair object replaced
+slice-2-11-phase  exit=0 — scripts/check.sh --only ACC: ruff, format, mypy over 224
+                           files, pytest "675 passed in 48.42s", the operations tests,
+                           tsc, vitest "17 passed (17) / 115 passed (115)", compose
+                           config, and "scenario coverage: 97 scenario tests, every
+                           spec covered" → GATE PASSED
+slice-2-11-idn    exit=1 — scripts/check-scenarios.sh ACC IDN, the check this phase's
+                           deferral note names: "IDN-S12 has no test named after it"
+                           and the same for S42, S44 and S45. That is the RED for the
+                           four scenarios phase 1 deferred here, and it is what
+                           `test_identity_deferrals.py` was written for
+slice-2-11-def4   exit=0 — the four tests: "All checks passed!", mypy "Success: no
+                           issues found in 218 source files", "4 passed in 1.72s"
+slice-2-11-phase2 exit=1 — scripts/check.sh --only ACC IDN, and it failed exactly as
+                           the coverage check is designed to: "IDN-S12 is deferred to
+                           ACC but a test already names it" (and the other three), so
+                           the deferral list in section 5 outlived its reason and was
+                           emptied in the same edit as this note
+slice-2-11-final2 exit=1 — the same gate, and ruff found one line of the docstring this
+                           note's own correction added at 101 columns
+slice-2-11-final3 exit=0 — scripts/check.sh --only ACC IDN: ruff "All checks passed!",
+                           mypy "Success: no issues found in 224 source files", pytest
+                           "679 passed in 48.17s", the operations tests, tsc, vitest
+                           "17 passed (17) / 115 passed (115)", compose config, and
+                           "scenario coverage: 101 scenario tests, every spec covered"
+                           → GATE PASSED
+```
+
+**The one test whose expectation this slice changed, said out loud.**
+`backend/tests/unit/test_scripts.py::test_check_scenarios_reads_the_real_deferrals_from_the_plan`
+asserted that `PLAN.md`'s deferral block held the four `IDN` scenarios — a fact about the repository
+that this slice's work changed, because the coverage check itself fails while a deferral outlives its
+reason. It now asserts that the real plan's block is *empty* and that the heading is still there (a
+missing block and an empty one would answer the same mapping), which is what the file says today. No
+other test was touched to make a run green: everything else this slice failed was the code or the
+test's own mistake, and the runs above record each one.
+
+**What the mocks draw that this slice does not, said plainly.**
+
+- **The balance snapshots table of `account.html`.** No route reads an account's snapshots, and
+  `ACC-R14` is a rule about which one counts rather than a requirement for a list of them. Decision 3 of
+  the mock sheet names exactly this alternative, so the screen shows the balance in use with when it was
+  taken and stops. No screenshot test can hold it, because it is an absence.
+- **A control that brings an archived account back.** Nothing in `002` asks for one and no route does
+  it, and the archived panel says so in its own words.
+- **An account's transaction count in the archived list.** No route reports one, so the column is not
+  drawn rather than drawn from a count the screen made up.
+- **"Linked with Everyday Checking" on a linked row.** The row carries the link's id and not the other
+  end, and no route reads a link back by id (slice 2.5's note says the other row is "slice 2.11's to
+  arrange"; what could be arranged honestly is the link and its removal, and that is what the row
+  offers). Showing the other side would need a route `002` does not name.
+
+**The four identity scenarios this phase owed, named at last.**
+`backend/tests/integration/accounts/test_identity_deferrals.py` holds `IDN-S12` (a Viewer's create is
+refused, carries no money and stores nothing), `S45` (a Viewer reads shared data, and *fifteen* write
+routes of money data each refuse them by role, name the role and carry no money), `S42` (a member's
+imported rows survive their deactivation and reactivation, and they sign in again with their password
+and role) and `S44` (no other household's row can exist — the schema refuses a second household — and a
+request with no viewer identity is refused by every money read). Section 5's deferral list is now empty,
+because the check fails while a deferral outlives its reason, which is what the gate's second run said.
+
+**Phase 2 is done.** Its spec is `002-accounts-transactions.md`, all 52 scenarios are named by tests,
+and the phase gate with `ACC IDN` prints `GATE PASSED` with "scenario coverage: 101 scenario tests,
+every spec covered".
+
+**Next:** phase 3, the SimpleFIN connection — `specs/003-simplefin.md` and the mocks of
+`docs/mocks/phase-03-simplefin/`, beginning with the mocks-first stop `PLAN.md` section 5 requires.

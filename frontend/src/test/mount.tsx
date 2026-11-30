@@ -26,10 +26,17 @@ export function mount(
   );
 }
 
-/** One screen at one address, with no shell around it and whatever the route's own parameters are. */
+/**
+ * One screen at one address, with no shell around it and whatever the route's own parameters are.
+ *
+ * A catch-all route stands beside it, because a screen that writes navigates when the write lands —
+ * the list, or a report — and a router with no route for that address answers with its own error
+ * instead of the navigation the screen asked for. The catch-all says nothing and matches everything
+ * else, so a test reads the call that was made rather than a router's complaint.
+ */
 export function mountScreen(
   element: JSX.Element,
   { at = "/", route = "/" }: { at?: string; route?: string } = {},
 ): ReturnType<typeof render> {
-  return mount([{ path: route, element }], { at });
+  return mount([{ path: route, element }, { path: "*", element: <span /> }], { at });
 }

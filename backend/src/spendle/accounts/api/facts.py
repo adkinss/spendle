@@ -208,6 +208,16 @@ class MadeGrantFacts(BaseModel):
     grant: GrantFacts
 
 
+class GrantsFacts(BaseModel):
+    """`ACC-R10`: the members one account is open to.
+
+    A list of the pairs `account_grants` is keyed by, in the same shape a made grant has, so a
+    screen reads one thing whether it has just made a grant or is listing the ones that stand.
+    """
+
+    grants: list[GrantFacts]
+
+
 class TransferFacts(BaseModel):
     """`ACC-R27`: one transfer link, which is the two ids it joins and the time it was made."""
 

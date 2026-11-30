@@ -18,7 +18,7 @@ from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
-from spendle.accounts.domain.accounts import Account, AccountStatus
+from spendle.accounts.domain.accounts import Account, AccountStatus, Visibility
 from spendle.accounts.domain.importing import CsvFile
 from spendle.accounts.domain.listing import TransactionFilters
 from spendle.accounts.domain.ofx import OfxElement
@@ -58,6 +58,14 @@ class Accounts(Protocol):
 
     async def archive(self, account_id: str) -> None:
         """`ACC-R06`: the status, and nothing else about the account."""
+        ...
+
+    async def save_visibility(self, account_id: str, visibility: Visibility) -> None:
+        """`ACC-R04`: the visibility, and nothing else about the account.
+
+        One column, like the archive, because the rule `ACC-R04` is about is who may see an account
+        rather than what it holds: its name, its type, its owner and its balance are untouched.
+        """
         ...
 
     async def remove(self, account_id: str) -> None:

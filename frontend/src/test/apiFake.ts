@@ -6,6 +6,11 @@
  * an answer exactly as it does in a browser, and a request nobody planned for is refused the way the
  * API would refuse an unknown path rather than silently succeeding — a screen that calls the wrong
  * route fails its test instead of passing by accident.
+ *
+ * A body is read as the call carried it: a JSON string becomes the object it encodes, and a
+ * `FormData` — which is how a browser sends a file — becomes its fields, with a `File` under the
+ * name the browser gave it. The import screen of slice 2.11 sends one of those, and the file's name
+ * is a fact `ACC-R48` stores, so a test has to be able to see it.
  */
 export type ApiCall = {
   method: string;
@@ -23,8 +28,19 @@ export type Answer = {
 export type Reply = Answer | ((call: ApiCall) => Answer);
 
 function readInit(init: RequestInit): Omit<ApiCall, "method" | "path" | "query"> {
+  const body = init.body;
   return {
-    body: typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : undefined,
+    body:
+      typeof body === "string"
+        ? (JSON.parse(body) as unknown)
+        : body instanceof FormData
+          ? Object.fromEntries(
+              [...body.entries()].map(([name, value]) => [
+                name,
+                value instanceof File ? value.name : value,
+              ]),
+            )
+          : undefined,
     headers: new Headers(init.headers),
   };
 }

@@ -264,3 +264,23 @@ class RestoreTransaction:
             )
 
         return back
+
+
+class ReadTransaction:
+    """`ACC-R20`: one row, which is what the edit form and the split editor open.
+
+    A read rather than an act, and here rather than in the list's own module because it is the same
+    row the four acts above reach: scoped to the viewer's household and then to the account behind
+    it (`ACC-R11`, `ACC-R12`), so a row of an account the viewer may not see is refused as absent
+    exactly as the list would leave it out. `application/rows.py` is where that scoping lives.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer, transaction_id: str) -> Transaction:
+        """The row the viewer may read, or the refusal absence gets (`ACC-R12`)."""
+        async with self._database.repositories() as repositories:
+            return await readable_transaction(
+                repositories, viewer=viewer, transaction_id=transaction_id
+            )

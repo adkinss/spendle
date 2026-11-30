@@ -28,6 +28,7 @@ from spendle.accounts.application.transactions import (
     CreateTransaction,
     DeleteTransaction,
     EditTransaction,
+    ReadTransaction,
     RestoreTransaction,
 )
 from spendle.accounts.domain.transactions import TransactionChanges, parse_posted_date
@@ -98,12 +99,24 @@ def transactions_router(
     *,
     viewer_for: RequestViewer,
     create_transaction: CreateTransaction,
+    read_transaction: ReadTransaction,
     edit_transaction: EditTransaction,
     delete_transaction: DeleteTransaction,
     restore_transaction: RestoreTransaction,
 ) -> APIRouter:
     """The router over one transaction's own resource, and the account it is entered into."""
     router = APIRouter()
+
+    @router.get("/api/transactions/{transaction_id}", response_model=None)
+    async def one_transaction(request: Request, transaction_id: str) -> Response:
+        """`ACC-R20`, `ACC-R22`: one row, which is what the edit form and the split editor open.
+
+        A read of the row's own resource, refused the way absence is refused when the viewer may not
+        see the account behind it (`ACC-R11`, `ACC-R12`) — the same refusal a row nobody holds gets.
+        """
+        viewer = await viewer_for(request)
+        held = await read_transaction(viewer=viewer, transaction_id=transaction_id)
+        return JSONResponse(MadeTransactionFacts(transaction=transaction_facts(held)).model_dump())
 
     @router.post("/api/accounts/{account_id}/transactions", response_model=None)
     async def make_a_transaction(

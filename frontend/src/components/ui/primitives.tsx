@@ -8,6 +8,7 @@
  * colour, because a state is never carried by colour alone (`SPD-R34`).
  */
 import type { JSX, ReactNode } from "react";
+import { NavLink } from "react-router";
 
 export function Panel({
   children,
@@ -140,4 +141,141 @@ export function inputClass(invalid = false): string {
   return `rounded-md border bg-surface-high px-3 py-2 text-base text-text ${
     invalid ? "border-alert" : "border-line-strong"
   }`;
+}
+
+/*
+ * The pieces the money screens add to the identity ones, in the same place and for the same reason:
+ * a panel is a panel, and a total is not styled twice. Three of them are `<section>` elements rather
+ * than `<div>`s, because that is what the approved mocks use for a panel and what a screen's own test
+ * reads a panel by.
+ */
+
+/** A panel of the money area: the same card, as the region it is (`docs/mocks/phase-02-accounts/`). */
+export function Section({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}): JSX.Element {
+  return (
+    <section className={`rounded-lg border border-line bg-surface p-6 ${className}`}>{children}</section>
+  );
+}
+
+/** An amount is drawn by the screens' own `money` (`spendle`'s `SPD-R08`); a panel is not. */
+
+/** The sub-navigation an area with more than one screen carries (`SettingsLayout`, and the money area). */
+export function SectionNav({
+  label,
+  sections,
+}: {
+  label: string;
+  sections: readonly { path: string; label: string; exact?: boolean }[];
+}): JSX.Element {
+  return (
+    <nav aria-label={label} className="flex flex-wrap gap-1">
+      {sections.map((section) => (
+        <NavLink
+          key={section.path}
+          to={section.path}
+          end={section.exact === true}
+          className={({ isActive }) =>
+            `rounded-md px-3 py-2 text-sm ${
+              isActive ? "bg-surface-high text-accent-text" : "text-text-muted hover:text-text"
+            }`
+          }
+        >
+          {section.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+/** One figure with the words that say what it is, which is how every total here is drawn. */
+export function TotalsItem({
+  label,
+  value,
+  tone = "neutral",
+}: {
+  label: string;
+  value: string;
+  tone?: "neutral" | "positive" | "alert";
+}): JSX.Element {
+  const skin = tone === "positive" ? "text-positive" : tone === "alert" ? "text-alert" : "";
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">{label}</span>
+      <span className={`money text-xl font-semibold ${skin}`}>{value}</span>
+    </div>
+  );
+}
+
+/** A row of figures, which the list's month and the report's counts both use. */
+export function Totals({ children }: { children: ReactNode }): JSX.Element {
+  return <div className="grid grid-cols-2 gap-4 md:grid-cols-4">{children}</div>;
+}
+
+/** One count of a report, as the mocks draw them. */
+export function Tile({ label, value }: { label: string; value: string }): JSX.Element {
+  return (
+    <div className="rounded-lg border border-line bg-surface-high p-4">
+      <div className="text-xs font-semibold uppercase tracking-wide text-text-muted">{label}</div>
+      <div className="money mt-1 text-2xl font-semibold">{value}</div>
+    </div>
+  );
+}
+
+/**
+ * Where a page sits in a list, and the two controls that move it.
+ *
+ * The words name both the page and the count over every page, because `ACC-R36` makes the count the
+ * whole list's and a member reading "8 rows" would otherwise think the list held eight.
+ */
+export function Pager({
+  number,
+  pages,
+  rows,
+  totalCount,
+  onPage,
+}: {
+  number: number;
+  pages: number;
+  rows: number;
+  totalCount: number;
+  onPage: (page: number) => void;
+}): JSX.Element {
+  const last = Math.max(pages, 1);
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <span className="text-text-muted">{`Page ${number} of ${last} · ${rows} rows of ${totalCount}`}</span>
+      <span className="flex gap-2">
+        <Button variant="quiet" onClick={() => onPage(number - 1)} disabled={number <= 1}>
+          Previous
+        </Button>
+        <Button variant="quiet" onClick={() => onPage(number + 1)} disabled={number >= last}>
+          Next
+        </Button>
+      </span>
+    </div>
+  );
+}
+
+/** What a screen shows when it has nothing to show, with the way out of the state beside it. */
+export function Placeholder({
+  title,
+  children,
+}: {
+  title: string;
+  children?: ReactNode;
+}): JSX.Element {
+  return (
+    <div className="rounded-lg border border-dashed border-line-strong p-8 text-center">
+      <p className="mt-0 mb-1 font-semibold text-text">{title}</p>
+      {children === undefined ? null : (
+        <div className="m-0 text-sm text-text-muted">{children}</div>
+      )}
+    </div>
+  );
 }

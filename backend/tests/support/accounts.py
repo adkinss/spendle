@@ -76,6 +76,11 @@ def account_transactions_path(account_id: str) -> str:
     return f"{account_path(account_id)}/transactions"
 
 
+def account_visibility_path(account_id: str) -> str:
+    """The visibility of one account, which only its owning member changes (`ACC-R04`)."""
+    return f"{account_path(account_id)}/visibility"
+
+
 def account_grants_path(account_id: str) -> str:
     """The grants on one account (`ACC-R10`)."""
     return f"{account_path(account_id)}/grants"
@@ -218,6 +223,26 @@ async def revoke_access(
     return await client.delete(
         account_grant_path(account_id, member_id), headers=api.headers(token)
     )
+
+
+async def read_grants(client: httpx.AsyncClient, account_id: str) -> httpx.Response:
+    """`GET /api/accounts/{id}/grants`: the members one account is open to (`ACC-R10`)."""
+    return await client.get(account_grants_path(account_id))
+
+
+async def change_visibility(
+    client: httpx.AsyncClient, account_id: str, *, visibility: str, token: str | None
+) -> httpx.Response:
+    """`POST /api/accounts/{id}/visibility`: the owner changes who may see it (`ACC-R04`)."""
+    body = {"visibility": visibility}
+    return await client.post(
+        account_visibility_path(account_id), json=body, headers=api.headers(token)
+    )
+
+
+async def read_transaction(client: httpx.AsyncClient, transaction_id: str) -> httpx.Response:
+    """`GET /api/transactions/{id}`: one row the viewer may see (`ACC-R12`, `ACC-R20`)."""
+    return await client.get(transaction_path(transaction_id))
 
 
 async def create_transaction(

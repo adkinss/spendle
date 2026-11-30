@@ -556,15 +556,17 @@ def test_check_scenarios_names_a_deferral_that_a_test_already_covers(
 
 
 def test_check_scenarios_reads_the_real_deferrals_from_the_plan() -> None:
-    """PLAN.md states which scenarios a phase cannot test yet, and the spec that will cover them."""
-    from tests.support.scenarios import read_deferrals
+    """PLAN.md states which scenarios a phase cannot test yet, and the spec that will cover them.
 
-    assert read_deferrals() == {
-        "IDN-S12": "ACC",
-        "IDN-S42": "ACC",
-        "IDN-S44": "ACC",
-        "IDN-S45": "ACC",
-    }
+    Phase 1 deferred `IDN-S12`, `S42`, `S44` and `S45` to phase 2, and phase 2 named all four —
+    which is what emptied the block, because the check fails while a deferral outlives its reason.
+    What this holds is that the *real* plan is the file that is read: a missing block and an empty
+    one would answer the same mapping, so the heading is read as well.
+    """
+    from tests.support.scenarios import DEFERRAL_HEADING, PLAN_PATH, read_deferrals
+
+    assert read_deferrals() == {}
+    assert DEFERRAL_HEADING in PLAN_PATH.read_text(encoding="utf-8")
 
 
 # --- the scripts themselves (PLAN.md section 3) ---

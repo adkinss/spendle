@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict
 from spendle.accounts.api.facts import (
     AccountsFacts,
     GrantFacts,
+    GrantsFacts,
     MadeAccountFacts,
     MadeGrantFacts,
     NetWorthAnswer,
@@ -36,12 +37,14 @@ from spendle.accounts.api.facts import (
 from spendle.accounts.api.viewer import RequestViewer
 from spendle.accounts.application.accounts import (
     ArchiveAccount,
+    ChangeVisibility,
     CreateAccount,
     DeleteAccount,
     GrantAccess,
     ReadAccount,
     ReadAccounts,
     ReadAccountTransactions,
+    ReadGrants,
     ReadNetWorth,
     RevokeGrant,
 )
@@ -78,6 +81,19 @@ class GrantSubmission(BaseModel):
     member_id: str
 
 
+class VisibilitySubmission(BaseModel):
+    """`ACC-R04`: the visibility an account is to hold.
+
+    Read as text and parsed by the domain, so an unknown visibility is the same kind of refusal as
+    an unknown type — a code a client branches on and a sentence a member reads (`SPD-R27`) — rather
+    than a difference in how the framework reads a body.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    visibility: str
+
+
 def accounts_router(
     *,
     viewer_for: RequestViewer,
@@ -86,8 +102,10 @@ def accounts_router(
     read_account: ReadAccount,
     read_transactions: ReadAccountTransactions,
     read_net_worth: ReadNetWorth,
+    read_grants: ReadGrants,
     archive_account: ArchiveAccount,
     delete_account: DeleteAccount,
+    change_visibility: ChangeVisibility,
     grant_access: GrantAccess,
     revoke_grant: RevokeGrant,
 ) -> APIRouter:
@@ -151,6 +169,28 @@ def accounts_router(
         viewer = await viewer_for(request, writes=True)
         kept = await archive_account(viewer=viewer, account_id=account_id)
         return JSONResponse(MadeAccountFacts(account=account_facts(kept)).model_dump())
+
+    @router.post("/api/accounts/{account_id}/visibility", response_model=None)
+    async def change_an_accounts_visibility(
+        request: Request, account_id: str, submission: VisibilitySubmission
+    ) -> Response:
+        """`ACC-R04`: the owning member changes who may see the account, and nobody else."""
+        viewer = await viewer_for(request, writes=True)
+        changed = await change_visibility(
+            viewer=viewer, account_id=account_id, visibility=submission.visibility
+        )
+        return JSONResponse(MadeAccountFacts(account=account_facts(changed)).model_dump())
+
+    @router.get("/api/accounts/{account_id}/grants", response_model=None)
+    async def the_grants_of_an_account(request: Request, account_id: str) -> Response:
+        """`ACC-R10`: the members one account is open to, so a grant can be found and taken off."""
+        viewer = await viewer_for(request)
+        members = await read_grants(viewer=viewer, account_id=account_id)
+        return JSONResponse(
+            GrantsFacts(
+                grants=[GrantFacts(account_id=account_id, member_id=one) for one in members]
+            ).model_dump()
+        )
 
     @router.delete("/api/accounts/{account_id}", response_model=None)
     async def delete_an_account(request: Request, account_id: str) -> Response:

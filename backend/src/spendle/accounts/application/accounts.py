@@ -30,7 +30,9 @@ from spendle.accounts.domain.accounts import (
     AccountType,
     Actor,
     Visibility,
+    check_visibility_change,
     new_account,
+    parse_visibility,
     require_a_creator,
     require_a_writer,
 )
@@ -348,3 +350,57 @@ class RevokeGrant:
             require_may_grant(actor, account)
             if not await repositories.grants.remove(account_id=account.id, member_id=member_id):
                 raise GrantNotFound()
+
+
+class ReadGrants:
+    """`ACC-R10`: the members an account is open to.
+
+    The read is for the screen `docs/mocks/phase-02-accounts/account.html` draws, which is the one
+    place a grant can be found and taken off again: `ACC-R10` gives the *change* to the owning
+    member or an Owner, and nothing but this read tells either of them which members hold one.
+
+    Scoped the way every other read of an account is (`ACC-R11`, `ACC-R12`) rather than by who may
+    change a grant: what it answers is the members an account is open to, which is nothing
+    `ACC-R09` keeps from a reader of the account.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer, account_id: str) -> list[str]:
+        """`ACC-R10`: the member ids the account has been granted to, or the refusal of absence."""
+        async with self._database.repositories() as repositories:
+            account = await readable_account(repositories, viewer=viewer, account_id=account_id)
+            return await repositories.grants.members_with_access(account.id)
+
+
+class ChangeVisibility:
+    """`ACC-R04`: the owning member changes who may see an account, and nobody else does.
+
+    The rule itself is `domain/accounts.check_visibility_change`, which slice 2.1 tested; what is
+    here is the order and the one write. The role comes first (`ACC-R13`, so a Viewer is refused
+    before anything is read), then the account the viewer may see — which is what makes an account
+    another member owns and has hidden refused as *absent* rather than as theirs
+    (`ACC-R11`) — and then the ownership `ACC-R04` is about.
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(
+        self, *, viewer: Viewer, account_id: str, visibility: Visibility | str
+    ) -> AccountWithBalance:
+        """The account as it now stands, with the balance a reader is shown (`ACC-R16`)."""
+        actor = Actor.of(viewer)
+        require_a_writer(actor)
+        wanted = parse_visibility(visibility)
+        now = self._clock.now()
+
+        async with self._database.repositories() as repositories:
+            account = await readable_account(repositories, viewer=viewer, account_id=account_id)
+            changed = check_visibility_change(viewer.member_id, account, wanted)
+            await repositories.accounts.save_visibility(changed.id, changed.visibility)
+            balance = await balance_of(repositories, changed, now=now)
+
+        return AccountWithBalance(account=changed, balance=balance)

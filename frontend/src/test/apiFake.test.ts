@@ -51,4 +51,16 @@ describe("the API fake", () => {
     stubApi({});
     await expect(apiRequest("members")).rejects.toMatchObject({ status: 404 });
   });
+
+  it("reads a multipart body as its fields, with a file under the name it was sent with", async () => {
+    const api = stubApi({ "POST /imports/preview": { body: { file_name: "northfield.csv" } } });
+    const form = new FormData();
+    form.append("account_id", "a-1");
+    form.append("file", new File(["Date,Description,Amount\n"], "northfield-nov-2026.csv"));
+
+    await apiRequest("imports/preview", { method: "POST", body: form });
+
+    const [made] = callsTo(api.calls, "/imports/preview");
+    expect(made?.body).toEqual({ account_id: "a-1", file: "northfield-nov-2026.csv" });
+  });
 });

@@ -29,12 +29,14 @@ from spendle.accounts.api.transactions import transactions_router
 from spendle.accounts.api.transfers import transfers_router
 from spendle.accounts.application.accounts import (
     ArchiveAccount,
+    ChangeVisibility,
     CreateAccount,
     DeleteAccount,
     GrantAccess,
     ReadAccount,
     ReadAccounts,
     ReadAccountTransactions,
+    ReadGrants,
     ReadNetWorth,
     RevokeGrant,
 )
@@ -55,6 +57,7 @@ from spendle.accounts.application.transactions import (
     CreateTransaction,
     DeleteTransaction,
     EditTransaction,
+    ReadTransaction,
     RestoreTransaction,
 )
 from spendle.accounts.application.transfers import (
@@ -227,14 +230,17 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 read_account=ReadAccount(database=accounts_database, clock=clock),
                 read_transactions=ReadAccountTransactions(database=accounts_database),
                 read_net_worth=ReadNetWorth(database=accounts_database, clock=clock),
+                read_grants=ReadGrants(database=accounts_database),
                 archive_account=ArchiveAccount(database=accounts_database, clock=clock),
                 delete_account=DeleteAccount(database=accounts_database, clock=clock),
+                change_visibility=ChangeVisibility(database=accounts_database, clock=clock),
                 grant_access=GrantAccess(database=accounts_database, clock=clock),
                 revoke_grant=RevokeGrant(database=accounts_database),
             ),
             transactions_router(
                 viewer_for=viewer_for,
                 create_transaction=CreateTransaction(database=accounts_database, clock=clock),
+                read_transaction=ReadTransaction(database=accounts_database),
                 edit_transaction=EditTransaction(database=accounts_database, clock=clock),
                 delete_transaction=DeleteTransaction(database=accounts_database, clock=clock),
                 restore_transaction=RestoreTransaction(database=accounts_database, clock=clock),

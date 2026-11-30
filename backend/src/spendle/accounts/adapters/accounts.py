@@ -97,6 +97,10 @@ class SqlAccounts:
         """`ACC-R06`: the status, and nothing else about the account."""
         await self._update(account_id, status=AccountStatus.ARCHIVED.value)
 
+    async def save_visibility(self, account_id: str, visibility: Visibility) -> None:
+        """`ACC-R04`: the visibility, and nothing else about the account."""
+        await self._update(account_id, visibility=Visibility(visibility).value)
+
     async def remove(self, account_id: str) -> None:
         """`ACC-R07`: the row itself. Only an account with nothing behind it is ever passed here."""
         await self._connection.execute(
