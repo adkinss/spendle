@@ -164,6 +164,17 @@ class Transactions(Protocol):
         """`ACC-R35`: one page of the matches, newest posted first, each with its transfer link."""
         ...
 
+    async def all_matching(
+        self, *, household_id: str, account_ids: Sequence[str], filters: TransactionFilters
+    ) -> list[Transaction]:
+        """`ACC-R54` with `ACC-R36`: every row the filters match, in the list's own order.
+
+        The same clause the count and the page are read with and no page of its own, because an
+        export is the whole match rather than a window on it: a file that held one page would be a
+        file of twenty rows called the transactions a member may see (`ACC-S51`).
+        """
+        ...
+
     async def all_in_month(
         self, *, household_id: str, account_ids: Sequence[str], month: YearMonth
     ) -> list[Transaction]:
@@ -362,6 +373,21 @@ class OfxFiles(Protocol):
         rather than half-answered, which is what makes `ACC-R52`'s "nothing was stored" true rather
         than lucky.
         """
+        ...
+
+
+@runtime_checkable
+class CsvWriter(Protocol):
+    """A file written down: the rows of `ACC-R54`, as the bytes a browser saves.
+
+    A port like the two readers, and for the same reason: `PLAN.md` section 3 puts the `csv` module
+    in the adapters layer. What crosses it is text — the domain decided which columns there are and
+    what each field says (`spendle.accounts.domain.exporting`) — so the writer decides nothing about
+    a transaction, and nothing here can disagree with what the domain wrote down.
+    """
+
+    def write(self, rows: Sequence[Sequence[str]]) -> bytes:
+        """`ACC-R55`: the rows as a file's bytes, the header row first and every value text."""
         ...
 
 

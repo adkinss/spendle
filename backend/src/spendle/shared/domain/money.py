@@ -102,6 +102,16 @@ class Money:
         whole, cents = divmod(abs(self.minor_units), 100)
         return f"{mark}{self.currency.symbol}{whole:,}.{cents:02d}"
 
+    def as_a_decimal(self) -> str:
+        """`ACC-R55`, `SPD-R01`: the amount as a file writes one — a sign, two decimals, no more.
+
+        Not `format`, which is `SPD-R08`'s rendering for a screen: a file that is read back as a
+        number carries no symbol and no thousands separators, so an amount is written exactly as it
+        is and a re-import of the file parses the same minor units (`ACC-S52`).
+        """
+        whole, cents = divmod(abs(self.minor_units), 100)
+        return f"{'-' if self.minor_units < 0 else ''}{whole}.{cents:02d}"
+
 
 def sum_money(values: Iterable[Money]) -> Money:
     """Add amounts as integers, so no cent is lost (`SPD-R01`)."""

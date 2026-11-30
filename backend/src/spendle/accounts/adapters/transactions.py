@@ -152,6 +152,29 @@ class SqlTransactions:
         )
         return [_transaction(row) for row in found.mappings()]
 
+    async def all_matching(
+        self, *, household_id: str, account_ids: Sequence[str], filters: TransactionFilters
+    ) -> list[Transaction]:
+        """`ACC-R54`: every row the filters match, in the list's own order, each with its link.
+
+        `_matching` is the same clause the count and the page are read with, so what a file holds
+        and what the list counted are one answer rather than two that agree by hand. There is no
+        limit and no offset: an export is the whole match (`ACC-R54`), and the order is `ACC-R35`'s,
+        so a file is the list a member is reading, all of it.
+        """
+        found = await self._connection.execute(
+            _the_rows_with_their_link(
+                matching=_matching(
+                    household_id=household_id, account_ids=account_ids, filters=filters
+                )
+            ).order_by(
+                tables.transactions.c.posted_date.desc(),
+                tables.transactions.c.created_at.desc(),
+                tables.transactions.c.id.desc(),
+            )
+        )
+        return [_transaction(row) for row in found.mappings()]
+
     async def all_in_month(
         self, *, household_id: str, account_ids: Sequence[str], month: YearMonth
     ) -> list[Transaction]:

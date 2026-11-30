@@ -458,7 +458,16 @@ folder is approved** (`.clinerules` section 7).
   slice's nine decisions — all confirmed by the user on 2026-11-30 — the failing runs, the gates, the
   two things it corrected outside itself, and the rewrap of its own prose that went wrong and was put
   back.
-- [ ] **2.10 CSV export.** `ACC-S51`, `S52`.
+- [x] **2.10 CSV export.** `ACC-S51`, `S52`, over `ACC-R54` and `R55`, and no schema change: the ten
+  columns are facts a stored row already carries. New here: `GET /api/transactions.csv`, which takes
+  the list's own filters and one fewer (the page is not a filter) and parses them with the list's own
+  parser; `domain/exporting.py`, which decides the ten columns, what one row's fields say and what the
+  file is called; `adapters/csv_writer.py` behind the `CsvWriter` port, because `PLAN.md` section 3
+  keeps the `csv` module in the adapters layer; and `Transactions.all_matching`, which is the count
+  and the page's own `_matching` clause with no page, so a file cannot hold a row the list would not.
+  The progress note below records the slice's six decisions — all confirmed by the user on
+  2026-11-30 — the failing runs, the gates, and the one run made twice because the first was fast
+  enough to want checking.
 - [ ] **2.11 Accounts UI and import UI.** **Then the full gate, a handoff and a stop.**
 
 
@@ -3551,3 +3560,99 @@ do, with `file_account_id` and `file_currency` beside them for the panel `import
 columns, a header row, ISO dates and no thousands separators, the same filters as the list, and a
 re-import of its own output that recreates the same transactions and creates nothing the second
 time.
+
+### Phase 2, slice 2.10 — the CSV export, and the file that reads back as the transactions
+
+`ACC-S51` and `S52` over `ACC-R54` and `R55`, and **no schema change**: the ten columns are facts a
+stored row already carries (`ACC-R18`), so the export is a read with a file on the end of it. What
+is new is one route (`GET /api/transactions.csv`), one rule about text (`domain/exporting.py`), one
+adapter that writes a file down (`adapters/csv_writer.py`), and one read that takes no page
+(`Transactions.all_matching`).
+
+**The export is the list, not a second list.** The route takes the list's own query words and one
+fewer — the page is not a filter — and it parses them with the list's own parser
+(`domain.listing.parse_filters`), so a month that is not one is refused here exactly as it is there.
+The rows come from `_matching`, the same clause `count` and `a_page` are read with, in `ACC-R35`'s
+own order, and through `the_accounts_it_covers`, the list's own scope (`ACC-R37`, and `ACC-R12`'s
+refusal for an account the viewer may not see). So a file cannot hold a row the list would not, or
+miss one it would: that is `ACC-R54`'s "the same filters as the list" made structural rather than
+promised.
+
+**Six decisions, each of which changes what a member gets, and all six confirmed on 2026-11-30.**
+
+1. **The route is `GET /api/transactions.csv`** — the list's own resource in another representation,
+   rather than a route of its own under `/api/exports`. It answers as a download
+   (`Content-Disposition: attachment`, `text/csv; charset=utf-8`), because a browser that rendered a
+   file instead of saving it would be showing a member their transactions as one long line of text.
+2. **The ten column names** are `account_id, posted_date, amount_minor, amount, description, payee,
+   note, category_id, origin, source_id`. The requirement names the facts; the file names them as
+   the rest of the application does, because a file is read back by a mapping that names its columns
+   (`ACC-R39`), and `amount_minor` beside `amount` is the requirement's own way of telling the two
+   apart. A mapping that names `amount` re-imports the file; one that names `amount_minor` gets the
+   same number a hundred times too large, which is what the two columns mean.
+3. **The decimal amount is written plain** — `-1234.56`, no symbol, no thousands separators, two
+   decimals and the sign the value carries — by a new `Money.as_a_decimal`, beside `SPD-R08`'s
+   rendering for a screen. `ACC-R55` says "no thousands separators" for exactly this reason: a file
+   that is read back as a number is a file whose amount column a spreadsheet can add up.
+4. **The file is named for the month it holds** — `transactions-2026-11.csv` when the request named
+   a month, `transactions.csv` otherwise. A member who exports November and then October gets two
+   files rather than one overwriting the other, and the name is derived from the filters rather than
+   sent by the client.
+5. **The file holds every match, and no page of them.** `ACC-R35`'s twenty rows at a time is the
+   screen's window, not the file's: an export of one page would be twenty rows called the
+   transactions a member may see. The count is in the answer (`ExportedCsv.rows`) so a caller can
+   say how many rows it wrote without parsing them.
+6. **A fact a row has not got is an empty field, and every row holds all ten.** A column that
+   vanished for some rows would make the file's shape a function of its rows, which is not something
+   a reader — a spreadsheet, or the import that reads it back — should have to work out.
+
+**Two things here are design rather than decision, and both follow `PLAN.md` section 3.**
+The `csv` module is in the adapters layer, exactly as it is for reading, so the writing crosses the
+`CsvWriter` port and the domain decides only what each field *says*; and the writer writes CRLF
+lines and UTF-8 with no byte-order mark, because `adapters/text_file.py` decodes UTF-8 and a mark in
+front of the first column name would be a first column name a mapping does not look for (`ACC-R39`).
+The quoting is the `csv` module's own, which is what makes `ACC-S52` work: the same module reads the
+file back.
+
+**The round trip is the point of the slice.** `ACC-S52`'s file carries an ISO date, the amount as a
+decimal and the description exactly as it was written, so a re-import into an empty account of the
+same household recreates the rows; and the second import of the same file writes nothing, because
+`ACC-R25`'s second identity is the fingerprint of the account, the date, the amount and the
+normalized description — which is `SPD-R19`'s "the same input applied twice" holding for a file
+Spendle itself wrote. The test that proves it exports a description holding a comma, a quote *and* a
+line break, because that is the field a writer could get wrong and still look right.
+
+**Runs, through the watcher.**
+
+- `slice-2-10-red`: exit=1. Twelve long lines and one import-order mistake in the three new test
+  files: my own prose over 100 columns, a mistake of mine in writing the tests rather than a rule of
+  the slice.
+- `slice-2-10-red2`: exit=1. ruff "All checks passed!" and format clean, and mypy --strict naming
+  exactly what was not written yet: no module `spendle.accounts.domain.exporting` and no module
+  `spendle.accounts.adapters.csv_writer` — three errors, and the reason the tests never got to run.
+- `slice-2-10-green`: exit=1. Twenty-five long lines in the new `src` modules, all of them my own
+  prose.
+- `slice-2-10-green2`: exit=0. ruff "All checks passed!", `216 files already formatted`, mypy
+  --strict "Success: no issues found in 216 source files", "22 passed in 3.45s" — the three new test
+  files, unit and integration, over the real HTTP layer and the real PostgreSQL.
+- `slice-2-10-verbose`: exit=0. The integration file alone, because 3.45s for nine tests over a real
+  database is fast enough to want checking: "9 passed in 3.50s", so they ran rather than being
+  collected and skipped.
+- `slice-2-10-wide`: exit=0. The whole accounts surface, the layering check, the entrypoint and the
+  scripts' own test: "314 passed in 76.71s", which is 2.9's 292 plus this slice's twenty-two.
+- `slice-2-10-phase`: exit=0. `scripts/check.sh --only ACC`: ruff, format, mypy --strict over 224
+  files, "668 passed in 48.82s", the operations tests, `tsc --noEmit`, vitest's "65 passed" and the
+  Compose config all pass, and the coverage step — the one that named `ACC-S51` and `ACC-S52` as
+  missing at every gate of this phase — now says "scenario coverage: 97 scenario tests, every spec
+  covered". The phase's fifty-two scenarios are all named by tests, and the gate prints `GATE
+  PASSED`.
+
+**What the slice leaves behind.** 2.11 draws the screens and adds no rule: the export is a control
+on the list and a panel at the foot of the import report (mock decisions 9 and 12), and both answer
+what `GET /api/transactions.csv` answers. The frontend gets the route's media type and file name and
+nothing else.
+
+**Next:** slice 2.11, the accounts and import screens — the last slice of the phase, and the one
+that turns all of this into pages: **then the full gate, a handoff and a stop.** Every screen it
+draws is in `docs/mocks/phase-02-accounts/`, which the user approved before any of phase 2 was
+written.

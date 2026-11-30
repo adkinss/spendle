@@ -17,6 +17,7 @@ from starlette.middleware import Middleware
 from starlette.types import Lifespan
 
 from spendle.accounts.adapters.csv_file import CsvFiles as TheCsvFiles
+from spendle.accounts.adapters.csv_writer import CsvWriter as TheCsvWriter
 from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
 from spendle.accounts.adapters.ofx_file import OfxFiles as TheOfxFiles
@@ -37,6 +38,7 @@ from spendle.accounts.application.accounts import (
     ReadNetWorth,
     RevokeGrant,
 )
+from spendle.accounts.application.exporting import ExportTransactionsCsv
 from spendle.accounts.application.importing import (
     ImportCsvTransactions,
     ImportOfxTransactions,
@@ -241,6 +243,9 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 viewer_for=viewer_for,
                 read_transactions=ReadTransactions(database=accounts_database, clock=clock),
                 read_month_figures=ReadMonthFigures(database=accounts_database),
+                export_transactions=ExportTransactionsCsv(
+                    database=accounts_database, writer=TheCsvWriter()
+                ),
             ),
             imports_router(
                 viewer_for=viewer_for,

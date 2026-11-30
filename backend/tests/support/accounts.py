@@ -369,6 +369,21 @@ async def read_month(client: httpx.AsyncClient, month: str) -> httpx.Response:
     return await client.get(month_path(month))
 
 
+#: The route `spendle.accounts.api.listings` answers the list as a file: the same rows, in the same
+#: filters, written as CSV (`ACC-R54`).
+EXPORT_PATH = "/api/transactions.csv"
+
+
+async def export_csv(client: httpx.AsyncClient, **asked: str | int) -> httpx.Response:
+    """`GET /api/transactions.csv`: the list's rows as a file, with the filters a test names.
+
+    The same query words the list takes, sent the same way (`ACC-R54`): a filter a test does not
+    name is not sent, and the page is not among them, because a file holds every match rather than
+    one page of them.
+    """
+    return await client.get(EXPORT_PATH, params=dict(asked))
+
+
 def a_csv(*rows: str, header: str = "Date,Description,Amount") -> bytes:
     """A file as a bank writes one: a header row, then the rows a test names (`ACC-R39`)."""
     return ("\n".join([header, *rows]) + "\n").encode("utf-8")
