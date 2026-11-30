@@ -1,0 +1,57 @@
+{
+  "errlist": [],
+  "connections": [
+    {
+      "conn_id": "CON-NORTHFIELD",
+      "name": "Northfield Bank",
+      "org_id": "org-northfield",
+      "org_name": "Northfield Bank",
+      "org_url": "https://northfield.example/",
+      "sfin_url": "https://northfield.example/simplefin/"
+    }
+  ],
+  "accounts": [
+    {
+      "id": "1291-8823",
+      "name": "Everyday Checking",
+      "conn_id": "CON-NORTHFIELD",
+      "currency": "USD",
+      "balance": "4215.60",
+      "available-balance": "4100.00",
+      "balance-date": 1795932840,
+      "transactions": [
+        {
+          "id": "1291-8823-1",
+          "posted": 1796094000,
+          "transacted_at": 1796090400,
+          "amount": "100.23",
+          "description": "ACME STORE 12",
+          "payee": "Acme Store",
+          "memo": null,
+          "category": "Shopping"
+        },
+        {
+          "id": "1291-8823-2",
+          "posted": 1795770300,
+          "amount": "-4.005",
+          "description": "COFFEE BAR"
+        },
+        {
+          "id": "1291-8823-3",
+          "posted": 1795707900,
+          "amount": "2500.00",
+          "description": "PAYROLL"
+        }
+      ]
+    },
+    {
+      "id": "5510-2210",
+      "name": "Euro Travel",
+      "conn_id": "CON-NORTHFIELD",
+      "currency": "EUR",
+      "balance": "120.00",
+      "balance-date": 1795932840,
+      "transactions": []
+    }
+  ]
+}

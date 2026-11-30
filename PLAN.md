@@ -482,7 +482,7 @@ folder is approved** (`.clinerules` section 7).
 Spec: `003-simplefin.md`, all 46 scenarios.
 Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run history, Failure states.
 **Stop for approval.**
-- [ ] **3.1 The provider port and the fake.** `tests/support/simplefin_fake/` with its fixture Account
+- [x] **3.1 The provider port and the fake.** `tests/support/simplefin_fake/` with its fixture Account
   Set and its failure knob; the port the client talks to. `SYN-S04`.
 - [ ] **3.2 The claim flow.** Token decoding, the `https` rule, the address rule, one `POST`.
   `SYN-S01` to `S05`, `S09`.
@@ -3848,3 +3848,108 @@ every spec covered".
 
 **Next:** phase 3, the SimpleFIN connection — `specs/003-simplefin.md` and the mocks of
 `docs/mocks/phase-03-simplefin/`, beginning with the mocks-first stop `PLAN.md` section 5 requires.
+
+### Phase 3, slice 3.1 — the provider port, the local fake, and the address rule
+
+**What was built.** The `sync` area's first three layers — `domain/addresses.py` (the rule of
+`SYN-R03`), `domain/errors.py` (five refusals), `domain/reported.py` (the Account Set as the source
+reported it), `application/ports.py` (the `BankProvider` port) and `adapters/simplefin.py` (the HTTPS
+client that implements it) — and, in the tests, `tests/support/simplefin_fake/`: a real HTTPS server on
+a loopback address with the two calls the protocol has, a knob for every failure `003` names, and a
+record of every request it receives, over `fixtures/account_set.json`. Its test file is
+`tests/unit/sync/test_provider.py`, whose first two tests are `SYN-S04`.
+
+**The RED run.** Written first and started through the watcher as the rules require:
+
+```
+p3-3.1-red   exit=2 — "ModuleNotFoundError: No module named 'spendle.sync'",
+                      ERROR collecting tests/unit/sync/test_provider.py,
+                      "1 error in 0.06s"
+```
+
+**The GREEN run, and the one real fault it found.**
+
+```
+p3-3.1-green   exit=1 — "1 failed, 11 passed": the answer with no `accounts` list was
+                        read as a connection that reported no accounts, when `SYN-R43`
+                        says an answer missing the accounts list is a failure
+p3-3.1-green2  exit=0 — "12 passed in 5.67s", and a `socketserver` traceback in the log
+                        from the dropped connection
+p3-3.1-green3  exit=0 — "12 passed in 5.67s", the traceback gone
+```
+
+The fault was in the code, not the test: `_Answer.accounts` had a default, so "nothing to report" and
+"not a report" were the same answer. The model now requires the list, which is `SYN-R43`'s rule stated
+in one place. The traceback was the fake's: it closed the socket out from under the handler that was
+still finishing, and then wrote an answer to a client whose deadline had already passed. It now lets
+the connection close the ordinary way, and tolerates a client that hung up, because a server does not
+fail when a client leaves.
+
+**The slice gate, and the four faults it found before it passed.**
+
+```
+p3-3.1-gate       exit=1 — ruff: 11 lines over 100 columns, all mine
+p3-3.1-gate2      exit=1 — ruff clean; format: one line the formatter wanted joined
+p3-3.1-gate3      exit=1 — format clean; mypy: "Set comprehension has incompatible type
+                           Set[str | int]; expected Set[str]" on the resolved addresses
+p3-3.1-gate4      exit=0 — "All checks passed!", "231 files already formatted", mypy
+                           "Success: no issues found in 231 source files",
+                           "12 passed in 5.68s"
+p3-3.1-layering   exit=0 — the same gate with tests/unit/test_layering.py named as well,
+                           because the new area is what that test judges:
+                           "20 passed in 5.76s"
+```
+
+`scripts/check-scenarios.sh SYN` was read too: 45 of the spec's 46 scenarios have no test yet. `S04`
+is the one this slice names, and every other one belongs to a slice that has not run, which is what a
+phase's first slice is supposed to look like.
+
+**Decisions this slice makes where the spec is silent, all reversible.**
+
+1. **The fake speaks HTTPS, and the local-address setting is the one seam.** `SYN-S04` requires that
+   with the setting off the refusal names the *address* rule, which can only be true if the address's
+   scheme was already acceptable — so the fake's claim address is `https://`, and it makes itself a
+   self-signed certificate with `cryptography` at start (nothing secret is committed). With the
+   setting on the client also accepts that certificate; with it off, which is what a deployment runs,
+   every address is checked and every certificate is verified. `003` implies this and does not say it.
+2. **The address rule runs before the request, on every address a name resolves to.** `SYN-R03` is
+   about the addresses a name *resolves to*, so `localhost` is refused for the same reason `127.0.0.1`
+   is, and a name answering with a public and a private address is refused for the private one.
+3. **A name that resolves to nothing is a refusal, not a failure** (`AddressNotResolvable`): a host
+   that does not exist is something a member pasted, and a form can say so.
+4. **The port's vocabulary is five refusals**, translated in the adapter so no status code crosses the
+   port: the two address refusals, `ProviderUnreachable` (a transport failure or a `5xx`, which
+   `SYN-R42` retries as one thing), `ProviderRefused` (any other non-2xx) and
+   `ProviderAnswerUnreadable` (`SYN-R43`).
+5. **The Account Set keeps the source's own values.** An epoch is read as an instant in UTC because
+   that is what it is; an amount and a balance stay the decimal strings they arrived as. Which calendar
+   date an instant falls on in the household's zone (`SYN-R35`) and what a decimal string comes to in
+   minor units (`SYN-R36`) are slice 3.6's, applied where the rows are stored, so `SPD-R02`'s rounding
+   rule keeps its one home.
+6. **The window crosses the port as two instants,** not as two dates, so no day boundary is decided
+   behind the port: `SYN-R23`'s "the start of the day seven days before" is the caller's rule and the
+   household's zone is the caller's business.
+7. **No redirect is followed.** `SYN-R05` allows no second request to the address that was called, so
+   a `3xx` is a refusal rather than a request somewhere else.
+8. **The fake answers only the protocol's two paths** and `404`s anything else, so a client that sends
+   its claim to the wrong address fails a test instead of passing one.
+
+**Stated plainly, with the code.**
+
+- **`ProviderUnreachable` answers `500` today.** No route raises it yet, and the status a *manual*
+  sync answers with is slice 3.8's to choose, where the route that can raise it arrives. Nothing else
+  about it is provisional: the error, its code and its sentence are the port's.
+- **`402` and `403` are not told apart yet.** The adapter reports any non-2xx as `ProviderRefused`;
+  `SYN-S05` gives the claim's `403` its own words in slice 3.2 and `SYN-S29`/`S30` give the two states
+  theirs in slice 3.5, which is where the messages a member reads are specified.
+- **Two of the fake's knobs are not exercised yet**: `accounts_status` (the `402`) and `errors` (the
+  partial `errlist`). Both are `003` section 4's own list and are the fake's whole purpose; slice 3.4
+  and slice 3.7 are the slices that reach them. Every other knob — the claim's status and body, the
+  malformed account set, the delay and the dropped connection — is exercised by this slice's tests.
+- **The plan's slice list does not name `SYN-S06` to `S08`** (the connection in state `ACTIVE` with
+  its credential stored encrypted, the five-connection limit, and abandoning a staged connection).
+  They are the connection's own lifecycle, so slice 3.4 — the migration, the tables and the
+  disconnect — is where they belong, and its list should be read with them added.
+
+**Next:** slice 3.2, the claim flow — Base64 decoding, the `https` rule, the address rule and the one
+`POST`, with `SYN-S01` to `S05` and `S09`, and the route the Connections screen will call.
