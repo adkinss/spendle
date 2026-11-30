@@ -434,7 +434,12 @@ folder is approved** (`.clinerules` section 7).
   family already there, and a table constraint cannot express a fact about a row and its parts). The
   progress note below records the six decisions the slice makes where the spec is silent — all six
   confirmed by the user on 2026-11-29 — the failing runs and the gates.
-- [ ] **2.7 The transaction list.** `ACC-S32` to `S36`.
+- [x] **2.7 The transaction list.** `ACC-S32` to `S36`, over `ACC-R35` to `ACC-R38`: the one order, the
+  six filters that combine, the count over every page, the visibility of every figure, and the month's
+  income, spending and net — which is the route `ACC-R23`'s, `ACC-S25`'s and `ACC-S30`'s figures halves
+  have been waiting for. No schema change: `ACC-R35`'s ordering index arrived with the table in 2.2. The
+  progress note below records the five decisions the slice makes where the spec is silent — all five
+  confirmed by the user on 2026-11-29 — the failing runs, the gates, and what it leaves to 2.11.
 - [ ] **2.8 CSV import.** `ACC-S37` to `S46`.
 - [ ] **2.9 OFX and QFX import**, with the hand-written reader and samples of both versions.
   `ACC-S47` to `S50`.
@@ -3096,6 +3101,160 @@ scripts/check-scenarios.sh ACC — the first scenario with no test named after i
 category, payee and text (`ACC-R36`), every figure covering exactly the rows the viewer may see
 (`ACC-R37`), and the month's income, spending and net (`ACC-R38`) — which is the route `ACC-R23`'s,
 `ACC-S25`'s and `ACC-S30`'s figures halves have been waiting for.
+
+### Phase 2, slice 2.7 — the list, its pages and the month it totals
+
+The list: `ACC-S32` to `S36`, over `ACC-R35` to `ACC-R38`. One order — posted date, then creation time,
+both descending, with the row's id as the last word — read twenty rows at a time; six filters that
+combine with AND and a count over every page; every figure covering exactly the accounts the viewer may
+see; and the month's income, spending and net summed from the rows themselves, which is the figure the
+dashboard will read. No schema change: the ordering index `ACC-R35` asks for arrived with the table in
+2.2, and this slice reads by a household and a set of accounts rather than by a new key.
+
+**What landed.**
+
+- `domain/listing.py` — `TransactionFilters` (the six filters and the page), `Page`, `parse_filters`
+  (which reads the four texts as the domain's own values and refuses what cannot mean anything),
+  `parse_month`, `parse_origin`, `the_days_it_covers` (a month's own first and last day, or a range's
+  two), `offset_for`, `pages_for` and `the_month_it_totals`. `PER_PAGE` is 20 and `NO_CATEGORY` is the
+  word a category filter uses to ask for the rows that carry none.
+- `domain/reporting.py` — `MonthFigures.net`, income added to spending, so the figure the list shows as
+  a total needs no re-signing by a reader.
+- `domain/errors.py` — three refusals: `UnknownTransactionOrigin`, `InvalidPageNumber` and
+  `ContradictoryFilters` (which carries the field a form has to mark).
+- `application/listing.py` — `ReadTransactions` and `ReadMonthFigures`, the `TransactionList` record,
+  and the three helpers they share: `visible_account_ids` (`ACC-R09`, `ACC-R37`),
+  `the_accounts_it_covers` (one account the request named, or every one the viewer may see) and
+  `the_month_figures` (which reads the month's rows and sums them).
+- `application/ports.py` — `Transactions` gains the list's three reads: `count`, `a_page` and
+  `all_in_month`.
+- `adapters/transactions.py` — those three, over one `_matching` clause that the count and the page
+  share, so what a client is told matches and what it can page through are one answer. The query shape
+  is now one helper (`_the_rows_with_their_link`), used by the account's list, a row by id, a page and
+  the month.
+- `api/listings.py` — `GET /api/transactions` and `GET /api/months/{month}`, the list and the month the
+  dashboard reads, with one use case behind both.
+- `api/facts.py` — `PageFacts`, `MonthFiguresFacts`, `TransactionsPageFacts`, `MonthAnswer` and their
+  builders; the module's docstring now covers the list's two answer shapes as well as the row's.
+- `entrypoints/api.py` — the two routes wired into the composition root.
+- Tests: `tests/unit/accounts/test_listing.py`, `tests/integration/accounts/test_transaction_list.py`,
+  one test of the net in `tests/unit/accounts/test_reporting.py`, and the two route helpers and paths
+  the integration file drives in `tests/support/accounts.py`.
+
+**The routes, and the rules behind each.**
+
+| Route | Rule |
+|---|---|
+| `GET /api/transactions?month=&from=&to=&account_id=&category_id=&text=&amount_from=&amount_to=&origin=&page=` | `ACC-R35` to `ACC-R38`: the page (20 rows, one order), the count of matches over every page, and the month's income, spending and net |
+| `GET /api/months/{month}` | `ACC-R38` with `ACC-S35`: the month's figures, the same computation the list's body carries |
+
+**Five decisions the slice makes where the spec is silent. Each changed behaviour, so each was put to
+the user, and all five were confirmed on 2026-11-29.**
+
+1. **The month's figures cover the month, not the list's other filters.** `ACC-R38` requires them to
+   agree with "the same month's dashboard figure", and the dashboard has no filters: a total narrowed by
+   a text search or an amount range would be a different figure for the same month and the same viewer,
+   which is exactly the disagreement `SPD-R36` exists to prevent. So a filtered list reports the month's
+   own income, spending and net over the accounts the viewer may see, and the mock's totals caption
+   ("November 2026 · this selection") is corrected when 2.11 builds the screen: the figures are the
+   month's, and the *rows* are the selection's.
+2. **A range is not a month, so such a list reports no total.** A request names a month *or* an explicit
+   range; a request that names both is refused (`contradictory_filters`, naming the month), and one that
+   names a range gets `month: null` rather than a month chosen for it. A request that names no date at
+   all totals the household's current month, which is where the dashboard starts (`DSH-R01`).
+3. **Twenty rows a page, and the size is not a request's.** `ACC-S32` says "paged 20 at a time" and the
+   mock shows twenty-row pages, so there is no `per_page` parameter: a client cannot ask for a page the
+   size of the list, and `page.rows` reports how many the page actually holds. A page past the end is
+   answered — no rows and the true count — rather than refused, because a list can shrink between two
+   requests and a client must be able to tell that from a bad request; `page=0` and below is refused.
+4. **The filter by category reads the row's own category; "No category" is the word `none`.** A row is
+   filtered by the category set on it directly (`ACC-R36`), which is the same fact `ACC-R33` counts a
+   transaction by; a split row carries no category of its own, so it is found by "No category" and not
+   by its parts' categories. The mock offers "No category", so the filter needs a word for it, and
+   `category_id=none` is the one this slice chose. Categories themselves are phase 4's, so a category id
+   is not checked to exist — the same decision 2.6 made for a split part's category.
+5. **A filter by an account the viewer may not see is `404 account_not_found`.** The account is read the
+   way every other read reads one (`readable_account`), so `ACC-R12`'s "as if it did not exist" holds for
+   a filter exactly as it holds for a route. The alternative — an empty list — would answer a question
+   about an account the viewer may not know exists with a `200` that says nothing.
+
+**One thing the slice decided not to build, and what 2.11 must know.** The row facts do not say whether
+a row is split. `ACC-R18` lists a transaction's facts and a split is not among them — the parts are read
+by `GET /api/transactions/{id}/splits` — so the list sends the row's own facts, and the mock's "Split ·
+2" cell needs 2.11 to read the parts of the rows it shows, or a spec amendment adding the count to
+`ACC-R18`. Adding it here would have been a fact the spec does not give a transaction, which is drift.
+
+**The failing runs, before the implementation existed.**
+
+```
+slice-2-7-red       (slice gate) exit=1 — ruff: 13 errors, every one of them a line of my own test
+                                  prose over the 100-column limit rather than anything missing
+slice-2-7-red2      (slice gate) exit=1 — the same 13 narrowed by hand and still over, and one file
+                                  unformatted: a signature ruff format wanted on one line, and the
+                                  trailing blank lines my appends left
+slice-2-7-red3      (slice gate) exit=1 — ruff "All checks passed!" and "195 files already formatted",
+                                  and mypy naming exactly what was not written yet: the three refusals
+                                  absent from `domain.errors`, no module
+                                  `spendle.accounts.domain.listing`, and `MonthFigures` with no
+                                  attribute "net"
+```
+
+**The runs that were not green, and each one's lesson.** The first two are the same wall 2.6's note
+records — my own prose, not the code — and the last two are the slice's own mistakes.
+
+```
+slice-2-7-green     (slice gate) exit=1 — 31 errors, all long lines in the new `src/` prose, each one
+                                  between one and four characters over the limit and fixed by hand.
+slice-2-7-green2    (slice gate) exit=1 — ruff clean, and three files ruff format wanted rewrapped:
+                                  a call ruff wanted on one line, and two long returns.
+slice-2-7-green3    (slice gate) exit=1 — mypy: six errors, all of them one mistake — the scope
+                                  parameters of `count` and `a_page` were passed as `**scope`, a
+                                  `dict[str, object]` that loses what each argument is. Written out
+                                  as the three named arguments instead, which is also what a reader
+                                  wants.
+slice-2-7-green4    (slice gate) exit=0 — ruff "All checks passed!", "198 files already formatted",
+                                  mypy --strict "Success: no issues found in 198 source files",
+                                  "27 passed in 3.15s"
+slice-2-7-suite     (whole suite) exit=0 — pytest -q -n auto: "581 passed in 11.36s" (560 before this
+                                  slice). The list's adapter change touches the reads every other
+                                  accounts test goes through, and none of them moved.
+slice-2-7-suite-final (whole suite) exit=0 — the same run again on the tree this note describes,
+                                  "581 passed in 13.61s"
+slice-2-7-plan4     (slice gate) exit=0 — test_scripts, every accounts test, the layering check and the
+                                  entrypoint: "227 passed in 27.41s"
+scripts/check-scenarios.sh ACC — the first scenario with no test named after it is `ACC-S37`, so
+                                  `ACC-S01` to `S36` are each named (16 of the 52 still to come)
+```
+
+**Known, and stated with the code.**
+- **The mock's totals caption is corrected when 2.11 builds the screen.** `transactions.html` labels the
+  totals "November 2026 · this selection" where the figure is the month's own and the *rows* are the
+  selection's, which is decision 1 above. The PNGs are not re-rendered here: the screen is 2.11's, and a
+  mock change with the screen is one review rather than two.
+- **The list's rows do not say a row is split**, and 2.11 must read the parts of the rows it shows to
+  draw the mock's "Split · 2" cell (see above).
+- **The "Recently deleted" panel has no route.** `ACC-R20` keeps a deleted row and records its
+  restoration, and nothing in `002` asks for a *list* of deleted rows: the mock shows one, so 2.11 needs
+  either a filter here (`state=deleted`) or a route of its own. The grace period the mock implies is not
+  in the spec at all, which is why nothing here invents one.
+- **The count and the page are two queries.** `ACC-R36` wants a count over every page and `ACC-R35` a
+  page of it, so the list answers with one `COUNT(*)` and one ordered, limited read over the same
+  clause. A window function could return both in one round trip; nothing in the spec asks for it, and
+  `SPD-R33`'s two-second budget is the dashboard's, measured in phase 8.
+- **`ACC-R38`'s agreement is now between two routes here, and three later.** The list and
+  `/api/months/{month}` call one computation, so they cannot disagree. Phase 4's per-category endpoint
+  (`CAT-R31`, `CAT-R35`) is a third reader of the same month and must agree with these two; the shape it
+  has to agree with is this one.
+- **`ACC-S36`'s instant-to-date half is phase 3's.** A row the source reported at 03:00 UTC on
+  1 December is stored as 30 November — the conversion is the sync's (`003`) — and this slice's test
+  proves the boundary that makes such a row belong to November: the stored date, the month's list and
+  the month's figures, in the household's own zone.
+- This slice is backend only: the list screen is 2.11's, and no frontend test is written before then.
+
+**Next:** slice 2.8, the CSV import — `ACC-S37` to `S46` over `ACC-R39` to `ACC-R48`: the member's
+mapping of the file's columns, the date format and order it names, the twenty-row preview, the parse in
+minor units and the refusals a row gets with its line number, the file's size and row limits, the
+all-or-nothing write, the duplicate rules, and the report the import ends with.
 
 - Tests: `tests/unit/accounts/test_splits.py`, `tests/integration/accounts/test_split_transactions.py`,
   an `ACC-R33` test in `tests/integration/accounts/test_schema.py`, and the routes, rows and builder

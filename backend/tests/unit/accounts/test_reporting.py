@@ -104,6 +104,21 @@ def test_ACC_R23_a_deleted_row_is_in_no_figure_at_all() -> None:
     assert figures.spending == Money.from_minor(-2500)
 
 
+def test_ACC_R38_the_net_is_the_month_income_and_its_spending() -> None:
+    """`ACC-R38`: the figure the list's totals row shows as net is income added to spending.
+
+    Spending is negative (`SPD-R03`) and no callers re-sign it, so income + spending *is* the net,
+    and the number is exactly `SPD-R01`'s arithmetic over the rows.
+    """
+    income = transaction(id="transaction-1", amount=Money.from_minor(62000))
+    spending = transaction(id="transaction-2", amount=Money.from_minor(-46267))
+
+    figures = month_figures([income, spending], month=YearMonth.from_date(income.posted_date))
+
+    assert figures.net == figures.income + figures.spending
+    assert figures.net == Money.from_minor(15733)
+
+
 #: `ACC-S25`'s pair: money out of checking on 3 November, the same money back to the card on the 5th
 #: — and the month both belong to.
 OUT_OF_CHECKING = Money.from_minor(-5000)

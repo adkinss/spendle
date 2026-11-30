@@ -19,11 +19,13 @@ from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 from spendle.accounts.domain.accounts import Account, AccountStatus
+from spendle.accounts.domain.listing import TransactionFilters
 from spendle.accounts.domain.snapshots import BalanceSnapshot
 from spendle.accounts.domain.splits import SplitPart
 from spendle.accounts.domain.transactions import Transaction
 from spendle.accounts.domain.transfers import TransferDismissal, TransferLink
 from spendle.shared.domain.money import Money
+from spendle.shared.domain.timezone import YearMonth
 
 
 @runtime_checkable
@@ -88,7 +90,13 @@ class BalanceSnapshots(Protocol):
 
 @runtime_checkable
 class Transactions(Protocol):
-    """The rows behind a balance, and the rows a reader or a writer reaches (`ACC-R15`, `R20`)."""
+    """The rows behind a balance, the rows a reader or a writer reaches, and the list (`ACC-R15`).
+
+    Slice 2.7 adds the list's three reads — the count, one page of the matches, and the month's
+    rows — and they are here rather than in a port of their own because they are the same rows: the
+    same household scope, the same account scoping and the same leaving-out of a deleted row
+    (`ACC-R20`).
+    """
 
     async def amounts_for(self, account_id: str) -> list[Money]:
         """The amounts of the account's live transactions, which `ACC-R15` sums.
@@ -129,6 +137,40 @@ class Transactions(Protocol):
 
         What a source gave — the origin, the source id and the fingerprint — is not among them,
         which is `ACC-R21`'s rule at the write as well as in the shape a request can carry.
+        """
+        ...
+
+    async def count(
+        self, *, household_id: str, account_ids: Sequence[str], filters: TransactionFilters
+    ) -> int:
+        """`ACC-R36`, `ACC-R37`: how many rows the filters match, over every page and no others.
+
+        The count and the page are one clause read twice rather than two queries that might drift:
+        a client is told how many pages there are, and `ACC-S33` asserts the two agree.
+        """
+        ...
+
+    async def a_page(
+        self,
+        *,
+        household_id: str,
+        account_ids: Sequence[str],
+        filters: TransactionFilters,
+        limit: int,
+        offset: int,
+    ) -> list[Transaction]:
+        """`ACC-R35`: one page of the matches, newest posted first, each with its transfer link."""
+        ...
+
+    async def all_in_month(
+        self, *, household_id: str, account_ids: Sequence[str], month: YearMonth
+    ) -> list[Transaction]:
+        """`ACC-R38`: the month's live rows, which the figures are made of (`ACC-R23`, `ACC-R28`).
+
+        The rows rather than a sum, because the figures leave a flagged row and both halves of a
+        transfer out and that is a rule about a row (`spendle.accounts.domain.reporting`), not about
+        arithmetic a query could do. Each row carries the link it is an end of, which is how the
+        figure knows it is a transfer.
         """
         ...
 

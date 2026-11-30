@@ -55,6 +55,16 @@ class MonthFigures:
     spending: Money
     counted: int
 
+    @property
+    def net(self) -> Money:
+        """`ACC-R38`: income added to spending, in minor units, which is the month's net.
+
+        `SPD-R03` keeps spending negative and nothing re-signs it on the way here, so the net is one
+        addition rather than a question about direction, and it is the same figure whether a screen
+        shows it as a total or a forecast compares it (`SPD-R08` renders it, which is the screen's).
+        """
+        return self.income + self.spending
+
 
 def month_figures(rows: Iterable[Transaction], *, month: YearMonth) -> MonthFigures:
     """`ACC-R23`: the month's income and spending over the rows that count, in that month.

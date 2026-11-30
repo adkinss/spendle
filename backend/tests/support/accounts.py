@@ -109,6 +109,17 @@ def transaction_splits_path(transaction_id: str) -> str:
     return f"{transaction_path(transaction_id)}/splits"
 
 
+#: The routes `spendle.accounts.api.listings` answers: the list, and the month it adds up to
+#: (`ACC-R35` to `ACC-R38`).
+TRANSACTION_LIST_PATH = TRANSACTIONS_PATH
+MONTHS_PATH = "/api/months"
+
+
+def month_path(month: str) -> str:
+    """One month, as the list totals it and the dashboard reads it (`ACC-R38`)."""
+    return f"{MONTHS_PATH}/{month}"
+
+
 # --- the routes -----------------------------------------------------------------------------------
 
 
@@ -320,6 +331,20 @@ async def remove_splits(
 ) -> httpx.Response:
     """`DELETE /api/transactions/{id}/splits`: the row is whole again (`ACC-R33`)."""
     return await client.delete(transaction_splits_path(transaction_id), headers=api.headers(token))
+
+
+async def read_transaction_list(client: httpx.AsyncClient, **asked: str | int) -> httpx.Response:
+    """`GET /api/transactions`: the list, with only the filters a test names (`ACC-R36`).
+
+    A filter that is not among `asked` is not sent at all, so a test says what it is about and the
+    list's other filters stay unasked — the shape `edit_transaction` has for a patch.
+    """
+    return await client.get(TRANSACTION_LIST_PATH, params=dict(asked))
+
+
+async def read_month(client: httpx.AsyncClient, month: str) -> httpx.Response:
+    """`GET /api/months/{month}`: the month the dashboard reads (`ACC-R38`)."""
+    return await client.get(month_path(month))
 
 
 # --- the rows ------------------------------------------------------------------------------------

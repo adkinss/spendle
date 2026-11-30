@@ -2,7 +2,10 @@
 
 The two reads of slice 2.3 are here — the amounts a balance is computed from (`ACC-R15`) and the
 rows one account's list holds (`ACC-R35`) — and slice 2.4 adds the three writes: the row an edit, a
-delete or an undo changes, and the row a file or a sync hands over.
+delete or an undo changes, and the row a file or a sync hands over. Slice 2.7 adds the list: the
+count over every match (`ACC-R36`), one page of them (`ACC-R35`) and the month's rows for the
+figures (`ACC-R38`), and they share one `_matching` clause so a count and a page cannot disagree
+about what matches.
 
 Every read leaves out a row whose delete is still in force and none of them leaves out one flagged
 out of reports: `ACC-R20` and `ACC-R28` say a deleted row leaves the list and the balance, while
@@ -18,14 +21,22 @@ them to one duplicate would be the worst possible reading of `SPD-R17`.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from typing import Any
+
 import sqlalchemy as sa
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.accounts.adapters import tables
+from spendle.accounts.domain.listing import TransactionFilters, the_days_it_covers
 from spendle.accounts.domain.transactions import Origin, Transaction
 from spendle.shared.domain.money import Money
+from spendle.shared.domain.timezone import YearMonth
+
+#: The character `ILIKE` reads as a wildcard, escaped so a search is for the text itself (`ACC-R36`)
+_LIKE_ESCAPE = "\\"
 
 
 class SqlTransactions:
@@ -69,13 +80,12 @@ class SqlTransactions:
             else tables.transactions.c.deleted_at.is_(None)
         )
         found = await self._connection.execute(
-            sa.select(tables.transactions, tables.transfer_links.c.id.label("transfer_link_id"))
-            .select_from(tables.transactions)
-            .outerjoin(tables.transfer_links, _the_link_of(tables.transactions.c.id))
-            .where(
-                tables.transactions.c.id == transaction_id,
-                tables.transactions.c.household_id == household_id,
-                marker,
+            _the_rows_with_their_link(
+                matching=[
+                    tables.transactions.c.id == transaction_id,
+                    tables.transactions.c.household_id == household_id,
+                    marker,
+                ]
             )
         )
         row = found.mappings().first()
@@ -84,17 +94,77 @@ class SqlTransactions:
     async def _read(self, *, account_id: str) -> list[Transaction]:
         """`ACC-R35`, `ACC-R27`: one account's live rows, each with the link it is an end of."""
         found = await self._connection.execute(
-            sa.select(tables.transactions, tables.transfer_links.c.id.label("transfer_link_id"))
+            _the_rows_with_their_link(matching=_one_account(account_id)).order_by(
+                tables.transactions.c.posted_date.desc(),
+                tables.transactions.c.created_at.desc(),
+                tables.transactions.c.id.desc(),
+            )
+        )
+        return [_transaction(row) for row in found.mappings()]
+
+    async def count(
+        self, *, household_id: str, account_ids: Sequence[str], filters: TransactionFilters
+    ) -> int:
+        """`ACC-R36`, `ACC-R37`: how many rows match, which is the count over every page.
+
+        The count and the page are the same `_matching` clause, so what a client is told matches and
+        what it can page through are one answer rather than two that agree by hand.
+        """
+        found = await self._connection.execute(
+            sa.select(sa.func.count())
             .select_from(tables.transactions)
-            .outerjoin(tables.transfer_links, _the_link_of(tables.transactions.c.id))
-            .where(
-                tables.transactions.c.account_id == account_id,
-                tables.transactions.c.deleted_at.is_(None),
+            .where(*_matching(household_id=household_id, account_ids=account_ids, filters=filters))
+        )
+        return int(found.scalar_one())
+
+    async def a_page(
+        self,
+        *,
+        household_id: str,
+        account_ids: Sequence[str],
+        filters: TransactionFilters,
+        limit: int,
+        offset: int,
+    ) -> list[Transaction]:
+        """`ACC-R35`: one page of the matches, in the list's one order, with each row's link.
+
+        The order is the posted date and then the creation time, both descending, with the id as the
+        last word. `ACC-R35` asks for the first two so that paging never repeats or skips a row; the
+        id settles two rows that share both — a file's rows on one day, which is exactly the state
+        `ACC-S32` pages through — so the three pages are the same three every time they are read.
+        """
+        found = await self._connection.execute(
+            _the_rows_with_their_link(
+                matching=_matching(
+                    household_id=household_id, account_ids=account_ids, filters=filters
+                )
             )
             .order_by(
                 tables.transactions.c.posted_date.desc(),
                 tables.transactions.c.created_at.desc(),
                 tables.transactions.c.id.desc(),
+            )
+            .limit(limit)
+            .offset(offset)
+        )
+        return [_transaction(row) for row in found.mappings()]
+
+    async def all_in_month(
+        self, *, household_id: str, account_ids: Sequence[str], month: YearMonth
+    ) -> list[Transaction]:
+        """`ACC-R38`: the month's live rows, with their links, for the figures to be made of.
+
+        No order is promised and none is needed: the reader is a sum (`ACC-R23`, `ACC-R28` decide
+        which rows are in it), and the link each row carries is what tells the sum that a row is one
+        half of a transfer.
+        """
+        found = await self._connection.execute(
+            _the_rows_with_their_link(
+                matching=_matching(
+                    household_id=household_id,
+                    account_ids=account_ids,
+                    filters=TransactionFilters(month=month),
+                )
             )
         )
         return [_transaction(row) for row in found.mappings()]
@@ -194,6 +264,84 @@ def _the_link_of(transaction_id: sa.ColumnElement[str]) -> sa.ColumnElement[bool
     return sa.or_(
         tables.transfer_links.c.transaction_a_id == transaction_id,
         tables.transfer_links.c.transaction_b_id == transaction_id,
+    )
+
+
+def _the_rows_with_their_link(*, matching: Sequence[sa.ColumnElement[bool]]) -> sa.Select[Any]:
+    """The rows a reader is after, each with the link it is an end of (`ACC-R27`, `ACC-R35`).
+
+    One query shape for the account's list, the transaction list's page and the month's rows, so
+    every read hands a caller the same kind of record: a row with its link, which is what the
+    figures (`ACC-R28`) and the two acts that reach a linked row need (`ACC-R29`).
+    """
+    return (
+        sa.select(tables.transactions, tables.transfer_links.c.id.label("transfer_link_id"))
+        .select_from(tables.transactions)
+        .outerjoin(tables.transfer_links, _the_link_of(tables.transactions.c.id))
+        .where(*matching)
+    )
+
+
+def _one_account(account_id: str) -> list[sa.ColumnElement[bool]]:
+    """`ACC-R20`, `ACC-R35`: one account's live rows, which is the account's own list."""
+    return [
+        tables.transactions.c.account_id == account_id,
+        tables.transactions.c.deleted_at.is_(None),
+    ]
+
+
+def _matching(
+    *, household_id: str, account_ids: Sequence[str], filters: TransactionFilters
+) -> list[sa.ColumnElement[bool]]:
+    """`ACC-R35` to `ACC-R38`: the rows a list may hold — this household's, this viewer's, filtered.
+
+    One clause, used by the count and by the page, so `ACC-R36`'s count of matches and `ACC-R35`'s
+    page can never be about two different sets. The scope is three facts and the filters are six,
+    and each is a condition rather than a check afterwards: a row that was read and then refused
+    would be a row a later rule could reach (`ACC-R12`).
+    """
+    first, last = the_days_it_covers(filters)
+    conditions = [
+        tables.transactions.c.household_id == household_id,
+        tables.transactions.c.account_id.in_(list(account_ids)),
+        # `ACC-R20`: a row whose delete is still in force is in no list, and in no figure either.
+        tables.transactions.c.deleted_at.is_(None),
+    ]
+    if first is not None:
+        conditions.append(tables.transactions.c.posted_date >= first)
+    if last is not None:
+        conditions.append(tables.transactions.c.posted_date <= last)
+    if filters.category_id is not None:
+        conditions.append(tables.transactions.c.category_id == filters.category_id)
+    if filters.without_a_category:
+        conditions.append(tables.transactions.c.category_id.is_(None))
+    if filters.text is not None:
+        conditions.append(_mentions(filters.text))
+    if filters.amount_from is not None:
+        conditions.append(tables.transactions.c.amount_minor >= filters.amount_from.minor_units)
+    if filters.amount_to is not None:
+        conditions.append(tables.transactions.c.amount_minor <= filters.amount_to.minor_units)
+    if filters.origin is not None:
+        conditions.append(tables.transactions.c.origin == filters.origin.value)
+    return conditions
+
+
+def _mentions(text: str) -> sa.ColumnElement[bool]:
+    """`ACC-R36`: a row whose description, payee or note holds this text, either case.
+
+    The needle is escaped, so a member searching for `100%` or `_` searches for those characters
+    rather than for `ILIKE`'s wildcards: what a screen's search box does with what was typed is what
+    this is, and nothing else. A row's payee or note being nothing is not a match, which is the `or`
+    over the three saying what it should.
+    """
+    escaped = text.replace(_LIKE_ESCAPE, _LIKE_ESCAPE * 2)
+    for wildcard in ("%", "_"):
+        escaped = escaped.replace(wildcard, f"{_LIKE_ESCAPE}{wildcard}")
+    needle = f"%{escaped}%"
+    return sa.or_(
+        tables.transactions.c.description.ilike(needle, escape=_LIKE_ESCAPE),
+        tables.transactions.c.payee.ilike(needle, escape=_LIKE_ESCAPE),
+        tables.transactions.c.note.ilike(needle, escape=_LIKE_ESCAPE),
     )
 
 

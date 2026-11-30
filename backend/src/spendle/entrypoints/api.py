@@ -19,6 +19,7 @@ from starlette.types import Lifespan
 from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
 from spendle.accounts.api.accounts import accounts_router
+from spendle.accounts.api.listings import listings_router
 from spendle.accounts.api.splits import splits_router
 from spendle.accounts.api.transactions import transactions_router
 from spendle.accounts.api.transfers import transfers_router
@@ -33,6 +34,7 @@ from spendle.accounts.application.accounts import (
     ReadNetWorth,
     RevokeGrant,
 )
+from spendle.accounts.application.listing import ReadMonthFigures, ReadTransactions
 from spendle.accounts.application.splits import (
     ReadTransactionSplits,
     RemoveTransactionSplits,
@@ -225,6 +227,11 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 edit_transaction=EditTransaction(database=accounts_database, clock=clock),
                 delete_transaction=DeleteTransaction(database=accounts_database, clock=clock),
                 restore_transaction=RestoreTransaction(database=accounts_database, clock=clock),
+            ),
+            listings_router(
+                viewer_for=viewer_for,
+                read_transactions=ReadTransactions(database=accounts_database, clock=clock),
+                read_month_figures=ReadMonthFigures(database=accounts_database),
             ),
             splits_router(
                 viewer_for=viewer_for,

@@ -11,6 +11,11 @@ a transaction's date is a fact about the household's own day rather than about a
 `ACC-R16` is why the balance is not a bare number: it carries the time it was taken, and for a
 linked account the date the snapshot belongs to and the time of the last sync, so a screen can say
 what it is showing without asking a second route.
+
+Slice 2.7's shapes are the list's answer and the month's. `TransactionsPageFacts` is a page of rows
+with the count over every page and the month's figures beside them (`ACC-R35` to `ACC-R38`).
+`MonthFiguresFacts` is that month alone, which `GET /api/months/{month}` answers with and the list
+carries: one computation, two shapes, so a screen and the dashboard cannot show different numbers.
 """
 
 from __future__ import annotations
@@ -21,8 +26,11 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from spendle.accounts.application.accounts import AccountWithBalance
+from spendle.accounts.application.listing import TransactionList
 from spendle.accounts.domain.balances import AccountBalance
+from spendle.accounts.domain.listing import Page
 from spendle.accounts.domain.net_worth import NetWorth
+from spendle.accounts.domain.reporting import MonthFigures
 from spendle.accounts.domain.splits import SplitPart
 from spendle.accounts.domain.transactions import Transaction
 from spendle.accounts.domain.transfers import TransferDismissal, TransferLink, TransferSuggestion
@@ -110,6 +118,62 @@ class TransactionsFacts(BaseModel):
     """`ACC-R20`, `ACC-R35`: one account's live rows, newest posted first."""
 
     transactions: list[TransactionFacts]
+
+
+class PageFacts(BaseModel):
+    """`ACC-R35`, `ACC-R36`: where a page sits in the list, and how many pages the matches take.
+
+    `rows` is what this page holds, `pages` is what the count makes of the whole list, and the two
+    together are what a pager shows without reading anything else. `per_page` is the size the
+    server decided (`ACC-R35`), which is why it is in the answer rather than in the request.
+    """
+
+    number: int
+    per_page: int
+    rows: int
+    pages: int
+
+
+class MonthFiguresFacts(BaseModel):
+    """`ACC-R38`: a month's income, spending and net, with the rows that made them.
+
+    The `month` and the household's `time_zone` are named because a month is the household's own
+    calendar month (`SPD-R06`): a client that inferred the zone from anything else could label the
+    figure with the wrong month, and the label is part of the figure. `spending_minor` is negative
+    (`SPD-R03`) and `net_minor` is income added to spending, so no figure has to be re-signed by a
+    reader (`SPD-R01`). `counted` is the rows the figures are made of, which is fewer than the rows
+    a list may hold: `ACC-R23` and `ACC-R28` keep a flagged row and the two halves of a transfer in
+    the list and out of these two numbers.
+    """
+
+    month: str
+    time_zone: str
+    currency: str
+    counted: int
+    income_minor: int
+    spending_minor: int
+    net_minor: int
+
+
+class TransactionsPageFacts(BaseModel):
+    """`ACC-R35` to `ACC-R38`: one page of the list, the count over every page, and the month.
+
+    `total_count` is every match rather than the rows in hand, because that is what `ACC-R36` asks a
+    response to report and it is what tells a client how many pages there are. `month` is nothing
+    when the request named an explicit range instead of a month, because `ACC-R38`'s total is a
+    month's and a range has named none.
+    """
+
+    transactions: list[TransactionFacts]
+    page: PageFacts
+    total_count: int
+    month: MonthFiguresFacts | None
+
+
+class MonthAnswer(BaseModel):
+    """`ACC-R38` with `ACC-S35`: the month as one named field, so a client reads one thing."""
+
+    month: MonthFiguresFacts
 
 
 class MadeTransactionFacts(BaseModel):
@@ -256,6 +320,36 @@ def net_worth_facts(worth: NetWorth) -> NetWorthFacts:
         currency=worth.total.currency.value,
         account_count=worth.account_count,
         without_a_balance=worth.without_a_balance,
+    )
+
+
+def page_facts(page: Page) -> PageFacts:
+    """`ACC-R35`, `ACC-R36`: where the page sits in the list, and how many there are."""
+    return PageFacts(number=page.number, per_page=page.per_page, rows=page.rows, pages=page.pages)
+
+
+def month_figures_facts(figures: MonthFigures, *, time_zone: str) -> MonthFiguresFacts:
+    """`ACC-R38`: one month's income, spending and net, in minor units, for the month's own zone."""
+    return MonthFiguresFacts(
+        month=str(figures.month),
+        time_zone=time_zone,
+        currency=figures.income.currency.value,
+        counted=figures.counted,
+        income_minor=figures.income.minor_units,
+        spending_minor=figures.spending.minor_units,
+        net_minor=figures.net.minor_units,
+    )
+
+
+def transactions_page_facts(held: TransactionList, *, time_zone: str) -> TransactionsPageFacts:
+    """`ACC-R35` to `ACC-R38`: a page of the list, the count over every page, and the month."""
+    return TransactionsPageFacts(
+        transactions=[transaction_facts(row) for row in held.rows],
+        page=page_facts(held.page),
+        total_count=held.total,
+        month=(
+            None if held.month is None else month_figures_facts(held.month, time_zone=time_zone)
+        ),
     )
 
 
