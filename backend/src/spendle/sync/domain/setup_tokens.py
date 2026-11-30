@@ -15,6 +15,7 @@ import base64
 import binascii
 from urllib.parse import urlsplit
 
+from spendle.sync.domain.addresses import redacted
 from spendle.sync.domain.errors import InvalidClaimAddress, SetupTokenUnreadable
 
 HTTPS = "https"
@@ -28,19 +29,24 @@ def claim_address_of(token: str) -> str:
     a refusal rather than something quietly skipped over. Anything that is not Base64 of an `https`
     address with a host and a usable port is refused here, and refused before the client is called:
     a token that names nothing is not a call that failed, it is a call that was never made.
+
+    The address a refusal carries is the redacted one (`SYN-R11`): a token that decodes to an
+    address Spendle will not claim is still a token, and what it decoded to may hold credentials
+    and the Bridge's one-time token in its path, so the refusal says which host it was about.
     """
     text = _decoded(token.strip())
+    shown = redacted(text)
     parsed = urlsplit(text)
     if parsed.scheme != HTTPS:
-        raise InvalidClaimAddress(text, "is not an https address")
+        raise InvalidClaimAddress(shown, "is not an https address")
     if not parsed.hostname:
-        raise InvalidClaimAddress(text, "has no host")
+        raise InvalidClaimAddress(shown, "has no host")
     try:
         port = parsed.port
     except ValueError as refusal:
-        raise InvalidClaimAddress(text, "has a port that is not a number") from refusal
+        raise InvalidClaimAddress(shown, "has a port that is not a number") from refusal
     if port is not None and not 1 <= port <= 65535:
-        raise InvalidClaimAddress(text, "has a port outside 1 to 65535")
+        raise InvalidClaimAddress(shown, "has a port outside 1 to 65535")
     return text
 
 

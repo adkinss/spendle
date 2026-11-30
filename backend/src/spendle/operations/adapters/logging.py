@@ -5,6 +5,9 @@ credential is replaced by a marker at every level; a field whose name says it ho
 figure is left out at the normal level and appears only when detail is raised (`OPS-R38`). The
 redactor also holds the instance's own secret values, so one cannot reach a line by being quoted
 inside a message or a stack trace.
+
+A library's own request log is raised out of the way rather than redacted: `httpx` writes the whole
+URL it called, and a URL is what `SYN-R11` says a log line may not hold.
 """
 
 from __future__ import annotations
@@ -80,6 +83,12 @@ PERSONAL_MARKERS = (
 PASSWORD_IN_ADDRESS = re.compile(
     r"(?P<prefix>[a-zA-Z][a-zA-Z0-9+.\-]*://[^:/@\s]+:)(?P<password>[^@\s]+)@"
 )
+
+#: Libraries that log the address they called, at the level this instance writes at. `httpx` writes
+#: one line per request with the whole URL in it, and the path of a claim address is the Bridge's
+#: one-time token, which `SYN-R11` forbids a log line to hold. The transport's own request log is
+#: therefore raised out of the way: what Spendle writes about a call is its own line, redacted.
+QUIET_LOGGERS = ("httpx", "httpcore")
 
 
 def _says_credential(name: str) -> bool:
@@ -175,4 +184,6 @@ def configure_logging(
         root.removeHandler(existing)
     root.addHandler(handler)
     root.setLevel(level.upper())
+    for name in QUIET_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
     return handler

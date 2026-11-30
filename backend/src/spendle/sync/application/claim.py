@@ -1,4 +1,4 @@
-"""Claiming a setup token: `SYN-R02` to `SYN-R05` (`PLAN.md` slice 3.2).
+"""Claiming a setup token: `SYN-R02` to `SYN-R05` (`PLAN.md` slice 3.2, and 3.3's log line).
 
 One use case. It checks who is asking (`SYN-R01`), reads the address the pasted token names
 (`SYN-R02`), asks the bank to claim it (`SYN-R04`) and answers with what a response may say about it
@@ -11,10 +11,17 @@ that encrypts it is slice 3.3's and the table that holds it is slice 3.4's, so t
 token, proves the link works, and writes the credential down nowhere (`SYN-R11`). Nothing else about
 the claim is provisional: the rules above are all of `SYN-R01` to `R05`, and slice 3.4 adds the
 record this act will leave, not the act itself.
+
+**One log line, and it is redacted.** The act writes a line of its own, because a claim is the one
+thing this slice does that changes what the instance can reach, and because `SYN-R11` governs log
+lines as much as responses. The address in it goes through `redacted`, so what a reader sees is the
+host and the port: the token in the path of the claim address is the credential, and the path is not
+written.
 """
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from spendle.shared.domain.viewer import Viewer
@@ -26,6 +33,8 @@ from spendle.sync.domain.setup_tokens import claim_address_of
 
 #: `SYN-R04`: the one status that is about the token rather than about the call that carried it.
 ALREADY_CLAIMED = 403
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -46,7 +55,10 @@ class ClaimConnection:
         require_an_owner(viewer)
         address = claim_address_of(setup_token)
         await self._claim(address)
-        return Claim(claim_address=redacted(address))
+        redacted_address = redacted(address)
+        # `SYN-R11`: one line for the one act, and the only address in it is the host and the port.
+        logger.info("claimed a connection", extra={"fields": {"claim_address": redacted_address}})
+        return Claim(claim_address=redacted_address)
 
     async def _claim(self, address: str) -> None:
         """`SYN-R04`: the one `POST`, with the `403` reported in the spec's own words.

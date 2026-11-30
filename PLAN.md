@@ -486,7 +486,7 @@ Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run histo
   Set and its failure knob; the port the client talks to. `SYN-S04`.
 - [x] **3.2 The claim flow.** Token decoding, the `https` rule, the address rule, one `POST`.
   `SYN-S01` to `S05`, `S09`.
-- [ ] **3.3 Encryption and the settings.** `SYN-S10` to `S12`.
+- [x] **3.3 Encryption and the settings.** `SYN-S10` to `S12`.
 - [ ] **3.4 Migration and connections.** `connections`, `connection_accounts`, `sync_runs`; the
   `402`/`403` states; the disconnect that deletes the credential in one transaction. `SYN-S13`,
   `S29`, `S30`.
@@ -4071,3 +4071,135 @@ p3-3.2-full   exit=0 — "712 passed in 48.56s"
 
 **Next:** slice 3.3, encryption and the settings — the key read from the environment, the cipher the
 Access URL is stored with, and `SYN-S10` to `S12`.
+
+
+### Phase 3, slice 3.3 — the cipher, the key that stops a start, and what a claim may write
+
+**What was built.** `shared/adapters/encryption.py` is `AesGcmCipher`: AES-256-GCM over the 32 bytes
+`ENCRYPTION_KEY` decodes to, with a fresh 12-byte nonce for every value and the version bound into
+the ciphertext as its associated data, written as `v1.<base64 nonce>.<base64 ciphertext>`.
+`shared/application/ports.py` is the port it implements, `CredentialCipher`, so the slice that stores
+a credential hands a repository a port rather than a class; `shared/domain/errors.py` gains
+`CredentialUnreadable`, the one refusal a stored credential can meet; and
+`operations/adapters/logging.py` raises the client library's own request log out of the way.
+
+Three things changed in the connection area, and two of them are holes `SYN-S12` found in slice 3.2's
+code:
+
+- **`redacted` was not total.** `redacted("https://host:notaport/x")` raised `ValueError` out of
+  `urlsplit`, so the one function every written URL goes through could fail in the middle of writing
+  a refusal. It now answers with the host when the port cannot be read, and with an empty string when
+  there is no host at all.
+- **`InvalidClaimAddress` quoted the address its token decoded to.** A token that decodes to an
+  address Spendle will not claim may carry Basic-Auth credentials and the Bridge's one-time token in
+  its path, and the refusal put all of it into an API response, which `SYN-R11` forbids in its own
+  words — "Any of them SHALL be redacted wherever a URL is written". The caller now hands the refusal
+  the redacted address.
+- **`httpx` wrote the whole URL of every request into the log at `info`.** The RED run's own captured
+  output is what showed it: `{"logger": "httpx", "message": "HTTP Request: POST
+  https://127.0.0.1:39611/simplefin/claim/claim-token-1 ..."}`, which is the fake's claim address,
+  and the path of a claim address is the Bridge's one-time token. `configure_logging` now sets
+  `httpx` and `httpcore` to `warning`, so the library's request log is not written and what Spendle
+  says about a call is its own redacted line.
+
+**The claim writes one line.** `ClaimConnection` logs `claimed a connection` with
+`{"claim_address": "host:port"}`, through `redacted` (`SYN-R11`). It is the first line the sync area
+writes, and it is what `SYN-S12`'s log clause has to be about: a rule about log lines needs a log
+line to hold it.
+
+**The RED run, then the GREEN one.** Written first and started through the watcher: `p3-3.3-red`
+exit=2, pytest stopping at collection with `ModuleNotFoundError: No module named
+'spendle.shared.adapters'` (1 error in 0.29s), and `p3-3.3-red2` exit=1, "4 failed, 13 passed in
+1.81s" — the two `SYN-S12` rules of `test_claims.py`, the missing log line, and one failure of my
+own: I had written that three requests reach the bank when a claim is refused three ways, and the
+first refusal is made before anything is sent, so it is two. The captured stdout of that run is where
+the `httpx` line above was found.
+
+The gate then took seven runs: `gate` exit=1 (ruff: five lines over 100 columns), `gate2` exit=1
+("1 failed, 103 passed": `capfd.readouterr().out` was empty although pytest's own report showed the
+line under *Captured stdout call*, because the handler is created by `build` inside a fixture and
+does not hold the object a capture fixture reads), `gate3` exit=1 (the same, since reading the fd
+capture does not help when the handler holds the stream from the fixture's own phase), `gate4` exit=1
+(ruff: one long docstring line, and PT022 on the `log` fixture — a `yield` with no teardown),
+`gate5` exit=1 (mypy: unpacking `**ENVIRONMENT` into `app_on`, whose `clock` parameter is not a
+`str`), `gate6` exit=0 ("All checks passed!", "248 files already formatted", mypy "Success: no issues
+found in 248 source files", "104 passed in 12.77s"). The full suite, because this slice changed
+shared and logging code: `p3-3.3-full` exit=0, "732 passed in 49.45s", and on the finished tree
+`p3-3.3-full2` exit=0, "733 passed in 49.77s" — the one test more is the trace test named below.
+`scripts/check-scenarios.sh
+SYN` reports 37 of the spec's 46 scenarios with no test yet, down from 40, and the ones still unnamed
+begin at `S06`. One test was added after that (`SYN-S12`'s exception-trace clause, over the cipher's
+own refusal) and passed the first time it ran: its subject was RED-covered only as "the module does
+not exist", and that is stated here rather than left to be discovered. `p3-3.3-gate7` exit=0, "105
+passed in 12.59s".
+
+**Decisions this slice makes where the spec is silent, all reversible.**
+
+1. **The cipher is an adapter in `shared`, and its port is `shared/application/ports.py`.** Two reasons,
+   both structural: `domain` may import only the standard library and `shared/domain`, so a module
+   holding `cryptography` cannot live there (the layering test would fail the day it did), and two
+   areas meet this port — the bank's Access URL here, and the narration provider's key in phase 10 —
+   which is why it is `shared`'s rather than the sync area's. `PLAN.md` section 3 already lists
+   encryption under `shared`.
+2. **The stored form is `v1.<base64 nonce>.<base64 ciphertext>`, with the version as the ciphertext's
+   associated data.** The version is there because an operator rotates a key and a later release may
+   replace the cipher: a value that says which one wrote it needs no guess to be read. Binding it in
+   as associated data is what stops the version being edited to match a later reader.
+3. **`CredentialUnreadable` is a plain `SpendleError`, answered as a `500`, and it quotes neither the
+   value nor the key.** A key that does not open a stored credential is this instance's own fault
+   rather than the request's, so it is not a validation failure; and a refusal that repeated the
+   value would be the one place it could be read (`SYN-R11`).
+4. **`redacted` is total.** The rule is about what may be written, not about what can be parsed, so an
+   address `urlsplit` cannot read in full is still written as its host rather than raising where a
+   refusal is being written. `urlsplit(...).port` raising on a non-numeric port is what made this a
+   real hole rather than a hypothetical one.
+5. **`InvalidClaimAddress` carries the redacted address, and says "this one" when there is nothing to
+   quote.** A token that decodes to no host has no address to write, and a refusal that wrote `''`
+   would read like a bug. The `address` attribute is the redacted form too, so a caller that logs the
+   refusal writes nothing that could be used to call it.
+6. **The library's request log is raised out of the way rather than redacted.** `SYN-R11` forbids a
+   URL in a log line, and a third-party library's own formatter is not ours to redact; what Spendle
+   writes about a call is its own line, through the redactor. Warnings from the same libraries are
+   still written.
+7. **The claim writes one line, and its field is named `claim_address` with an already-redacted
+   value.** `SYN-R11` names log lines, so there has to be one for the rule to be about, and the claim
+   is the one act this slice's area performs. The field is not a credential name, which is why the
+   redactor leaves it alone: the guard is the `redacted` call, and the test holds it.
+8. **The test reads the log through the stream the process's own handler writes to.** `build`
+   configures the log inside a fixture, so the handler holds the stream of whatever phase it was
+   created in, and a capture fixture reads a different object: the test configures the same handler
+   over a stream of its own instead, which is also why the assertion is about the line the formatter
+   and the redactor wrote rather than about a captured record.
+
+**Stated plainly, with the code.**
+
+- **`SYN-S10`'s first clause is slice 3.4's.** "GIVEN a stored connection, WHEN the database is read
+  directly" needs a connection table, and there is none until 3.4. What is held here is the value
+  that table will hold: not the Access URL, with no part of it in the text, and readable back with
+  the same key. 3.4's own test reads the row.
+- **`build` does not construct the cipher yet, because nothing stores a credential until 3.4.** The
+  module is proven by its own tests, and the line 3.4 adds to the composition root is
+  `AesGcmCipher(settings.encryption_key)`, handed to whatever stores. This is the one thing about
+  this slice that is a library with no caller, and it is the plan's own order that makes it so.
+- **`SYN-S12`'s audit-record clause is 3.4's and its run-record clause is 3.6's.** A claim writes no
+  audit record today, and there are no run records at all; the two tests here hold the log line and
+  every refusal body, which are the places a claim can reach.
+- **`SYN-R11`'s exception-trace clause is held at the rule level, over the cipher's refusal.** No
+  route raises a trace that could carry a credential yet — the sync's own failures are 3.7's — so
+  what is held is the rule: a refusal's formatted trace holds neither the credential nor the stored
+  value.
+- **A claim is still not stored, and the credential is still read and dropped** (slice 3.2's
+  decision, unchanged). The Access URL is encrypted by nothing yet because nothing keeps it, and
+  3.4 is where the cipher and the claim meet.
+- **Slice 3.2's refusal message changed, and its test still passes.**
+  `test_SYN_S02_a_token_whose_address_is_not_https_is_refused` asserts `"http" in message`, which the
+  words "is not an https address" satisfy as well as the quoted address did; the assertion was left
+  as it is, because changing a passing test to make it more pointed is a change to a test rather than
+  to the code.
+- **The fake's `accounts_status` and `errors` knobs are still unexercised**, and are slices 3.4's and
+  3.7's. Its `claim_status` is exercised at `200`, `400`, `403` and `503`, and the claim token in the
+  path of its claim address is what found the `httpx` line.
+
+**Next:** slice 3.4, the migration and the connections — `connections`, `connection_accounts` and
+`sync_runs`, the `402`/`403` states, the disconnect that deletes the credential in one transaction,
+the cipher's first caller, `SYN-S10`'s database clause, `SYN-S13`, `S29` and `S30`.

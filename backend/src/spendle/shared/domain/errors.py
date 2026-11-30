@@ -105,6 +105,19 @@ class ExternalFailure(SpendleError):
     code = "external_failure"
 
 
+class CredentialUnreadable(SpendleError):
+    """A stored credential cannot be read with this instance's key (`SYN-R09`, `SPD-R30`).
+
+    Neither the value nor the key is quoted into the message, and that is the point of the refusal
+    existing here: a credential is stored encrypted so that it appears nowhere it could be read
+    (`SYN-R11`), and a refusal that repeated it would be the one place it did. It is answered as a
+    `500`, because a key that does not open a stored credential is this instance's own fault rather
+    than the request's.
+    """
+
+    code = "credential_unreadable"
+
+
 class Unauthenticated(SpendleError):
     """No valid identity is behind this request (`IDN-R34`, `IDN-R40`).
 

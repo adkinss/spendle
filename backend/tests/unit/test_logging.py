@@ -148,6 +148,19 @@ def test_OPS_R37_an_exception_stays_one_line_and_is_scrubbed_as_well() -> None:
     assert SESSION_SECRET not in line["error"]
 
 
+def test_SYN_R11_the_client_librarys_own_request_log_is_not_written() -> None:
+    """`SYN-R11`: `httpx` logs the whole URL it called at info level, and a URL is not written."""
+    stream = io.StringIO()
+    configure_logging(level="info", stream=stream, secrets=[])
+    logging.getLogger("httpx").info(
+        "HTTP Request: POST https://bridge.example/simplefin/claim/ec7f1d4a"
+    )
+    assert stream.getvalue() == "", "the client wrote the address it called into the log"
+    # What the application writes about a call is its own line, and this is the level it keeps.
+    logging.getLogger("httpx").warning("something the library wants to be read")
+    assert "something the library wants to be read" in stream.getvalue()
+
+
 def test_logging_the_level_setting_decides_what_is_written() -> None:
     """`LOG_LEVEL` is the baseline the container writes at (`.env.example`)."""
     stream = io.StringIO()

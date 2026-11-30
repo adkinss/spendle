@@ -69,8 +69,18 @@ def redacted(address: str) -> str:
     URL carries, the path, which often holds a one-time token, and the query. A URL written to a
     response, a log line, an error message or an audit record goes through here, so the credential
     cannot reach one by being quoted.
+
+    It answers whatever it is handed, a value that is not a URL at all and a port `urlsplit` cannot
+    read included. The rule is about what may be written rather than about what can be parsed, so an
+    address that cannot be read in full is still written as its host and nothing else, instead of
+    raising in the middle of writing a refusal.
     """
     parsed = urlsplit(address)
-    if not parsed.hostname:
+    host = parsed.hostname
+    if not host:
         return ""
-    return f"{parsed.hostname}:{parsed.port}" if parsed.port else parsed.hostname
+    try:
+        port = parsed.port
+    except ValueError:
+        return host
+    return f"{host}:{port}" if port else host

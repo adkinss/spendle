@@ -13,7 +13,9 @@ answers them as a `502` rather than as this household's own mistake.
 
 Slice 3.2 adds the three the claim flow raises: a pasted token that cannot be read at all
 (`SYN-R02`), a token that decodes to something that is not an `https` claim address (`SYN-R02`), and
-a claim the Bridge answered `403` to (`SYN-R04`).
+a claim the Bridge answered `403` to (`SYN-R04`). Slice 3.3 changes the second of those: the address
+it quotes is the redacted one, because a token's address may carry credentials and the Bridge's
+one-time token in its path (`SYN-R11`).
 """
 
 from __future__ import annotations
@@ -86,13 +88,18 @@ class InvalidClaimAddress(ValidationFailed):
     A scheme that is not `https`, no scheme at all, no host and a port that is not a number are one
     refusal, because they are one thing to the member: the token does not name an address Spendle
     will claim. It is raised before anything is sent, so a crafted token reaches nowhere at all.
+
+    The address it carries is the redacted one (`SYN-R11`), which is what the caller hands it: a
+    token that decodes to an address with credentials in it, or with the Bridge's one-time token in
+    its path, is still a token, and a refusal may not be the place that credential is written down.
     """
 
     code = "invalid_claim_address"
     field = "setup_token"
 
     def __init__(self, address: str, problem: str) -> None:
-        super().__init__(f"A setup token names a claim address, and {address!r} {problem}.")
+        shown = f"{address!r} " if address else "this one "
+        super().__init__(f"A setup token names a claim address, and {shown}{problem}.")
         self.address = address
         self.problem = problem
 

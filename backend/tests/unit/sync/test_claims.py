@@ -4,6 +4,9 @@ These are the claim flow's rules with no route, no socket and no database in the
 setup token decodes to, which addresses Spendle will claim, how an address may be written down
 (`SYN-R11`), and the role that may manage a connection. `SYN-S02` is here because the refusal is the
 rule's; `tests/integration/sync/test_claim.py` is the same refusal as a member meets it.
+
+Slice 3.3 adds the two `SYN-S12` rules at the bottom of this file, because they are about the same
+refusals: what a refusal may quote, and that redaction is total.
 """
 
 from __future__ import annotations
@@ -90,6 +93,32 @@ def test_SYN_R11_an_address_is_written_down_as_its_host_and_port_and_nothing_els
         assert "bridge-password" not in written
         assert "ec7f1d4a" not in written
         assert "claim-token-1" not in written
+
+
+def test_SYN_S12_a_refused_address_is_quoted_redacted() -> None:
+    """`SYN-R11`: what a refusal quotes is redacted, so a path holding a token is not echoed back.
+
+    A token that decodes to an address Spendle will not claim is still a token, and the address
+    inside it carries whatever the Bridge put there — a password, and a one-time token in the path.
+    The refusal says which host it was about, and nothing that could be used to call it.
+    """
+    address = "https://bridge-user:a-bridge-password@bridge.example:notaport/claim/ec7f1d4a"
+
+    with pytest.raises(InvalidClaimAddress) as refused:
+        claim_address_of(setup_token_for(address))
+
+    message = str(refused.value)
+    assert "bridge.example" in message
+    assert "a-bridge-password" not in message
+    assert "ec7f1d4a" not in message
+    assert refused.value.address == "bridge.example"
+
+
+def test_SYN_S12_redaction_is_total_so_every_url_can_be_written_down() -> None:
+    """`SYN-R11`, `SPD-R30`: whatever the address is, redacting it answers rather than raising."""
+    assert redacted("https://user:pass@bridge.example:notaport/x") == "bridge.example"
+    assert redacted("https://") == ""
+    assert redacted("not an address at all") == ""
 
 
 @pytest.mark.parametrize("role", [Role.MEMBER, Role.VIEWER])
