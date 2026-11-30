@@ -440,7 +440,15 @@ folder is approved** (`.clinerules` section 7).
   have been waiting for. No schema change: `ACC-R35`'s ordering index arrived with the table in 2.2. The
   progress note below records the five decisions the slice makes where the spec is silent — all five
   confirmed by the user on 2026-11-29 — the failing runs, the gates, and what it leaves to 2.11.
-- [ ] **2.8 CSV import.** `ACC-S37` to `S46`.
+- [x] **2.8 CSV import.** `ACC-S37` to `S46`, over `ACC-R39` to `ACC-R48`, and the slice's one schema
+  change: revision `0007`, which adds the two facts `ACC-R48` and `ACC-S46` read back off a stored row
+  — the file it was imported from and the member who imported it — since `transactions` held neither
+  and a report could not name them. The user chose the two columns over the trail alone before any of
+  it was written. Also here: the reader (`adapters/csv_file.py`, the file-reader port of `PLAN.md`
+  section 3), the mapping and row rules (`domain/importing.py`), the two use cases, the two routes, and
+  the report `ACC-R47` ends an import with. The progress note below records the slice's eleven
+  decisions — all confirmed by the user on 2026-11-30 — the failing runs, the gates, and the existing
+  test this slice's schema change corrected.
 - [ ] **2.9 OFX and QFX import**, with the hand-written reader and samples of both versions.
   `ACC-S47` to `S50`.
 - [ ] **2.10 CSV export.** `ACC-S51`, `S52`.
@@ -3102,6 +3110,10 @@ category, payee and text (`ACC-R36`), every figure covering exactly the rows the
 (`ACC-R37`), and the month's income, spending and net (`ACC-R38`) — which is the route `ACC-R23`'s,
 `ACC-S25`'s and `ACC-S30`'s figures halves have been waiting for.
 
+- Tests: `tests/unit/accounts/test_splits.py`, `tests/integration/accounts/test_split_transactions.py`,
+  an `ACC-R33` test in `tests/integration/accounts/test_schema.py`, and the routes, rows and builder
+  the integration file uses in `tests/support/accounts.py`.
+
 ### Phase 2, slice 2.7 — the list, its pages and the month it totals
 
 The list: `ACC-S32` to `S36`, over `ACC-R35` to `ACC-R38`. One order — posted date, then creation time,
@@ -3256,7 +3268,150 @@ mapping of the file's columns, the date format and order it names, the twenty-ro
 minor units and the refusals a row gets with its line number, the file's size and row limits, the
 all-or-nothing write, the duplicate rules, and the report the import ends with.
 
-- Tests: `tests/unit/accounts/test_splits.py`, `tests/integration/accounts/test_split_transactions.py`,
-  an `ACC-R33` test in `tests/integration/accounts/test_schema.py`, and the routes, rows and builder
-  the integration file uses in `tests/support/accounts.py`.
+### Phase 2, slice 2.8 — the CSV import, and the two facts a stored row had nowhere to keep
 
+`ACC-S37` to `S46`, over `ACC-R39` to `ACC-R48`, and the slice's one schema change: revision `0007`
+adds `import_file_name` and `imported_by_member_id` to `transactions`. `ACC-R48` says an import records
+its origin as `IMPORT` with the file's name and the importing member, and `ACC-S46` reads those facts
+back off every row it stored; the origin had a column, those two had none. **The user chose the two
+columns over recording the file in the trail alone, before any of it was written** — the precedent is
+2.5's, where a schema decision is put to the user first. The key to `members` is created by the
+migration rather than declared on the table, for the reason `tables.py` records: `members` is the
+identity area's, and this area's metadata cannot name it without importing that area.
+
+**What landed.** `accounts/domain/importing.py` is the rules: the mapping (`ACC-R39`), the format and
+the order (`ACC-R40`), the twenty-row preview and its limit (`ACC-R41`), the amount rule handed to
+`shared/domain/money` so `ACC-R42`'s rounding is `SPD-R02`'s one implementation, the description rule
+handed to `domain/transactions` so `ACC-R43` is `ACC-R18`'s own check, the two file limits
+(`ACC-R44`), and the row-by-row mapping that answers a `MappedRow` or a `Rejection` with its line.
+`accounts/adapters/csv_file.py` is the reader `PLAN.md` section 3 puts in the adapters layer, reached
+through a `CsvFiles` port so `application` never imports it: `csv.reader(..., strict=True)` is what
+makes `ACC-R45`'s unclosed quoted field a refusal rather than a value that quietly swallows the rest
+of the file. `accounts/application/importing.py` is the two use cases over one `_the_files_rows`, so a
+preview and the import that follows cannot read the same bytes two ways; `accounts/api/imports.py` is
+the two multipart routes; `accounts/adapters/transactions.py` gains `stored_by_fingerprint` (one read
+of the rows an import's rows could collide with) and writes the two new columns; `api/facts.py` gains
+the preview, the report and the two row facts; `entrypoints/api.py` wires it all.
+
+**`ACC-R45` is a shape rather than a rollback.** The whole file is read, mapped and counted before the
+first write, so a file that cannot be read, a mapping that cannot be used and a file over the limits
+are all refused with nothing stored — and the writes that follow are one transaction's (`SPD-R26`), so
+a failure among them takes the block with it. `store` is still the writer's own answer for a duplicate
+(`ACC-R25`), with the schema's unique index making a race the same answer; `stored_by_fingerprint` is
+what the *report* reads to name the row a duplicate already is.
+
+**Decisions the slice makes where the spec is silent. Each changed behaviour, so each was put to the
+user, and all eleven were confirmed on 2026-11-30 — one of them before any of it was written: the
+two columns of `0007`.**
+
+1. **A mapping that names a category column is refused** (`category_column_not_supported`, 422).
+   `ACC-R39` lets a mapping carry one and `004` owns the categories: there is no category to
+   resolve a name to yet, so accepting the column would drop what the member mapped without saying
+   so. The refusal lands at the preview, before anything is stored, with the mapping still on
+   screen to correct. The mock's own sample never maps it, and its preview shows three columns.
+
+2. **An import into a linked account is allowed; only an archived one is refused.** `ACC-R19`'s
+   refusal of manual entry on an account a connection feeds is about a hand-typed row, and an
+   imported row carries the identity `ACC-R25` needs, so a later sync meets it as a duplicate
+   rather than as a second row. `ACC-R06`'s archived account takes no new entry at all, and that
+   is the one refusal here.
+
+3. **The preview counts every row of the file and shows the first twenty.** `ACC-R41` fixes what a
+   preview shows; `accepted`, `duplicates`, `rejected` and `will_be_stored` are over the whole
+   file, so the button that says how many rows will be stored — the mock's approved decision 8 —
+   names the number the import will actually store. The duplicate count is one read of the rows
+   the account already holds (`ACC-R46`), so the promise is made before the write rather than
+   after it.
+
+4. **The report is the answer to the import**, not a route a client reads afterwards: `ACC-R47`
+   says an import *ends* with a report, and the body of the act is where a client reads it. The
+   mock's report page is the render of this body.
+
+5. **`ACC-R44`'s row count is the file's data rows.** The header is what the mapping names rather
+   than a transaction, so a file with a header and 20,000 rows is at the limit and one with 20,001
+   is refused. The size limit is the member's own file, measured before a byte of it is decoded.
+
+6. **A debit and a credit pair is read by the column, not by the number.** What a debit holds is
+   money out and what a credit holds is money in, so `250.00` is `-25000` in one and `25000` in
+   the other (`ACC-S40`), and a bank that writes its debits as negative numbers means the same by
+   them. A row that fills both, or neither, is a row with no one amount and is rejected with a
+   reason rather than guessed.
+
+7. **The date order is required only where the format is ambiguous**, and an order that disagrees
+   with the format is refused rather than obeyed. `YYYY-MM-DD` carries its own order; the two
+   slashed formats name theirs, and a member who sends `DD/MM/YYYY` with `MONTH_FIRST` has said
+   two things. A year that is not four digits is not a date, so `02/11/26` is rejected rather than
+   stored as the year 26.
+
+8. **A rejected row keeps what it could read.** `Rejection` carries the date, the amount and the
+   description that *were* read, and the reason names the field that stopped it, because the
+   approved mock shows a rejected row in place with its amount and description beside the reason.
+
+9. **An import is one act in the trail** (`SPD-R28`, `IDN-R51`): `import_completed`, with the
+   file's name, the account, and the four counts, and no rows — every stored row already carries
+   the file's own name (`ACC-R48`), so the record is what happened rather than a second copy of
+   the file.
+
+10. **The schema's checks are the one-way half of `ACC-R48`.** A file's name belongs to an
+    `IMPORT` row, the name and the member travel together, and neither is ever blank; that an
+    *imported* row has both is the use case's, and `ACC-S46` proves it by reading each stored row
+    back. A two-way check would have refused the `IMPORT` rows four existing tests write for other
+    reasons.
+
+11. **A CSV row carries no source id.** `ACC-R39` maps no such column, so a CSV row's identity is
+    its account and its fingerprint (`ACC-R24`), which is `ACC-R46`'s second half; `ACC-R49`'s
+    `FITID` is what gives an OFX row the first half in 2.9.
+
+**Two existing tests this slice's schema change corrected, said out loud.** `test_schema.py`'s
+`TRANSACTION_FACTS` set is the columns the table must hold, read back from PostgreSQL, and `0007`
+adds two facts `ACC-R18` does not name — the file and the importing member — so the set and that
+test's docstring now name them and say whose they are (`ACC-R48`). Nothing was weakened, skipped
+or renumbered: the assertion is the same assertion over a schema that legitimately grew, and the
+suite went from `1 failed, 611 passed` to `612 passed` when the list was corrected. The other
+correction was mine, in this slice's own tests, and it is in the runs below.
+
+**Runs, through the watcher.**
+
+- slice-2-8-red: exit=1. Sixteen ruff errors in the two new test files: eight lines of my own
+  prose over 100 columns, and eight parse errors — two assertions an edit had split in half, which
+  is a mistake of mine in *writing* the tests rather than a rule of the slice.
+- slice-2-8-red2: exit=1. ruff clean; `ruff format` wanted the two files rewrapped, which it did.
+- slice-2-8-red3: exit=1. ruff "All checks passed!" and format clean, and mypy --strict naming
+  exactly what was not written yet: the eight refusals absent from `domain/errors.py` and no
+  module `spendle.accounts.domain.importing` — nine errors, and the reason the tests never got to
+  run.
+- slice-2-8-green: exit=1. Thirteen ruff errors: `B008` twice (`File` called in an argument
+  default, which is what `Annotated[UploadFile, File()]` is for), one parse error from an edit
+  that split a return, and my own long lines in the new `src` prose.
+- slice-2-8-green2: exit=1. Four errors: `Annotated[UploadFile, File()]` written without a default
+  *after* parameters that had one, which is a syntax error rather than a style one — the file
+  parameter now comes first, after the request — plus an en dash ruff reads as ambiguous and one
+  long line.
+- slice-2-8-green3: exit=1. ruff and mypy clean, and the tests ran: `6 failed, 25 passed`. Four of
+  the six were mistakes of mine in the tests (a mapping checked against a header without the
+  columns it named, a first row expected on 1 November when the generator's first row is the 2nd,
+  a date compared as a `date` against an ISO string, and a day-first file written with ISO dates).
+  The other two were real: `Rejection` carried no parsed facts, so a preview could not show a
+  rejected row's amount as the approved mock does, and the stored amounts of `ACC-S39` were
+  asserted in the wrong order.
+- slice-2-8-green5: exit=0. ruff "All checks passed!", format clean, mypy --strict "Success: no
+  issues found in 204 source files", "31 passed in 2.76s".
+- slice-2-8-suite: exit=1. The whole backend: `1 failed, 611 passed in 11.92s`, and the failure
+  was `test_ACC_R18_a_transaction_holds_every_fact_the_rule_names` naming the two columns `0007`
+  adds.
+- slice-2-8-suite2: exit=0. The whole backend again: "612 passed in 11.71s" (581 before this slice).
+- scripts/check-scenarios.sh ACC: exit=1, and the first scenario with no test named after it is
+  `ACC-S47`, so `ACC-S01` to `S46` are each named.
+
+**What the slice leaves behind.** `ACC-R49` to `R53` (2.9) share this slice's reader port, its
+limits, its all-or-nothing write and its report, so the OFX reader is the only thing 2.9 adds to
+them. The import screen is 2.11's: `import.html`'s four steps and `import-report.html`'s report
+are fed by these two bodies, and the preview's rejected row and the report's duplicate row both
+carry what the mock shows. One thing the mock asks for that no route yet answers is the same gap
+2.7 recorded — nothing lists a deleted row — and the import screen's "Recently deleted" panel is
+still 2.11's to raise.
+
+**Next:** slice 2.9, the OFX and QFX import — `ACC-S47` to `S50` over `ACC-R49` to `R53`: the
+hand-written reader for both the SGML and the XML version, the `FITID` that becomes a row's source
+id, the currency refusal, the malformed-file refusal, and the same limits, write and report this
+slice built.

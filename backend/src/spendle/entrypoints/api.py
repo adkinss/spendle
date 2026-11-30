@@ -16,9 +16,11 @@ from fastapi import FastAPI, Request
 from starlette.middleware import Middleware
 from starlette.types import Lifespan
 
+from spendle.accounts.adapters.csv_file import CsvFiles as TheCsvFiles
 from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
 from spendle.accounts.api.accounts import accounts_router
+from spendle.accounts.api.imports import imports_router
 from spendle.accounts.api.listings import listings_router
 from spendle.accounts.api.splits import splits_router
 from spendle.accounts.api.transactions import transactions_router
@@ -34,6 +36,7 @@ from spendle.accounts.application.accounts import (
     ReadNetWorth,
     RevokeGrant,
 )
+from spendle.accounts.application.importing import ImportCsvTransactions, PreviewCsvImport
 from spendle.accounts.application.listing import ReadMonthFigures, ReadTransactions
 from spendle.accounts.application.splits import (
     ReadTransactionSplits,
@@ -232,6 +235,13 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 viewer_for=viewer_for,
                 read_transactions=ReadTransactions(database=accounts_database, clock=clock),
                 read_month_figures=ReadMonthFigures(database=accounts_database),
+            ),
+            imports_router(
+                viewer_for=viewer_for,
+                preview_import=PreviewCsvImport(database=accounts_database, files=TheCsvFiles()),
+                import_transactions=ImportCsvTransactions(
+                    database=accounts_database, files=TheCsvFiles(), clock=clock
+                ),
             ),
             splits_router(
                 viewer_for=viewer_for,

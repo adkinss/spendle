@@ -23,6 +23,13 @@ schema's backstop read back in the domain's words.
 Slice 2.7 adds the list's three: a source the origin filter does not know, a page below the first,
 and filters that cannot stand together — a month beside a range, a range that ends before it starts,
 an amount range the wrong way round (`ACC-R35`, `ACC-R36`).
+
+Slice 2.8 adds the import's ten: the two limits a file is refused whole for breaking (`ACC-R44`),
+the two ways a file is not a file of rows at all (`ACC-R45`), the five ways a mapping cannot be used
+— a column the file does not hold, nothing to read an amount from, two fields that cannot both be
+right, a category column with nothing to store it in, and a word that is not a format or an order
+(`ACC-R39`, `ACC-R40`). A *row* that cannot be read is not among them: `ACC-R43` keeps the rest of
+the file importing, so a refused row is a report's entry rather than a refusal of the act.
 """
 
 from __future__ import annotations
@@ -414,6 +421,120 @@ class InvalidPageNumber(ValidationFailed):
 
     def __init__(self, page: int) -> None:
         super().__init__(f"pages are counted from 1, and {page} is not one")
+
+
+class FileTooLarge(ValidationFailed):
+    """`ACC-R44`: a file over the size an import reads, refused whole with the limit it broke."""
+
+    code = "file_too_large"
+    field = "file"
+
+    def __init__(self, *, limit_in_bytes: int, size_in_bytes: int) -> None:
+        super().__init__(
+            f"A file is at most {limit_in_bytes} bytes, and this one is {size_in_bytes} bytes."
+        )
+        self.limit_in_bytes = limit_in_bytes
+        self.size_in_bytes = size_in_bytes
+
+
+class TooManyRows(ValidationFailed):
+    """`ACC-R44`: a file over the rows an import takes, refused whole with the limit it broke."""
+
+    code = "too_many_rows"
+    field = "file"
+
+    def __init__(self, *, limit: int, rows: int) -> None:
+        super().__init__(f"A file is at most {limit} rows, and this one holds {rows}.")
+        self.limit = limit
+        self.rows = rows
+
+
+class FileCannotBeRead(ValidationFailed):
+    """`ACC-R45`: a file that cannot be read to its end, refused whole at the line it stopped on."""
+
+    code = "file_cannot_be_read"
+    field = "file"
+
+    def __init__(self, line: int, problem: str) -> None:
+        super().__init__(f"The file cannot be read to its end at line {line}: {problem}.")
+
+
+class FileIsNotText(ValidationFailed):
+    """`ACC-R45`: a file that is not text at all, so there is no row in it to read."""
+
+    code = "file_is_not_text"
+    field = "file"
+
+    def __init__(self) -> None:
+        super().__init__("The file is not text; an import reads a CSV file written in UTF-8.")
+
+
+class UnknownColumnInTheFile(ValidationFailed):
+    """`ACC-R39`: a mapping that names a column the file does not hold."""
+
+    code = "unknown_column_in_the_file"
+
+    def __init__(self, column: str, *, field: str) -> None:
+        super().__init__(f"There is no column {column!r} in the file.")
+        self.field = field
+        self.column = column
+
+
+class IncompleteColumnMapping(ValidationFailed):
+    """`ACC-R39`: a mapping with nothing to read an amount from, or half of a pair."""
+
+    code = "incomplete_column_mapping"
+
+    def __init__(self, message: str, *, field: str) -> None:
+        super().__init__(message)
+        self.field = field
+
+
+class ContradictoryColumnMapping(ValidationFailed):
+    """`ACC-R39`, `ACC-R40`: two parts of a mapping that cannot both be right."""
+
+    code = "contradictory_column_mapping"
+
+    def __init__(self, message: str, *, field: str) -> None:
+        super().__init__(message)
+        self.field = field
+
+
+class CategoryColumnNotSupported(ValidationFailed):
+    """`ACC-R39` with `004`: a category column, which this phase has nothing to store it in.
+
+    The slice's decision, in its note: a category is a row of an area phase 2 has not got, so a
+    mapping that names one is refused rather than accepted with its values dropped.
+    """
+
+    code = "category_column_not_supported"
+    field = "category_column"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "A category column cannot be read yet: the categories are phase 4's, and a column that"
+            " stored nothing from what you mapped would be worse than one that says so."
+        )
+
+
+class UnknownDateFormat(ValidationFailed):
+    """`ACC-R40`: a date format that is not one of the three a mapping names."""
+
+    code = "unknown_date_format"
+    field = "date_format"
+
+    def __init__(self, value: str) -> None:
+        super().__init__(f"there is no date format {value!r}")
+
+
+class UnknownDateOrder(ValidationFailed):
+    """`ACC-R40`: a date order that is neither month first nor day first."""
+
+    code = "unknown_date_order"
+    field = "date_order"
+
+    def __init__(self, value: str) -> None:
+        super().__init__(f"there is no date order {value!r}")
 
 
 class ContradictoryFilters(ValidationFailed):

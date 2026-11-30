@@ -32,6 +32,12 @@ the migration creates; the schema test reads the same keys back from PostgreSQL,
 a stray one fails the suite rather than a route that trusted it. `transactions.category_id`
 names a category, which `004` owns and does not exist yet: that key arrives with that area's
 table.
+
+Slice 2.8 adds two columns to `transactions` — `import_file_name` and `imported_by_member_id` — and
+`0007` is the revision that writes them (`ACC-R48`). They are what a report and a row's screen read
+about where a row came from, and the schema holds the half of the rule that is a fact about one row:
+a file's name belongs to an imported row, the two facts travel together, and neither is ever blank.
+
  The migration is the schema's history and this module is the application's view of it, so the
 tables are written twice. `tests/integration/accounts/test_schema.py` writes its rows through
 this metadata against a database the migration built, and fails loudly the moment the two
@@ -95,6 +101,7 @@ FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
     ("balance_snapshots", "account_id", "accounts.id", "RESTRICT"),
     ("transactions", "household_id", "households.id", "RESTRICT"),
     ("transactions", "account_id", "accounts.id", "RESTRICT"),
+    ("transactions", "imported_by_member_id", "members.id", "RESTRICT"),
     ("transaction_splits", "transaction_id", "transactions.id", "RESTRICT"),
     ("transfer_links", "transaction_a_id", "transactions.id", "RESTRICT"),
     ("transfer_links", "transaction_b_id", "transactions.id", "RESTRICT"),
@@ -210,6 +217,12 @@ transactions = sa.Table(
     sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     # `ACC-R18`, `ACC-R20`: the deleted marker, so a delete is reversible and the row stays.
     sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
+    # `ACC-R48`: the file an imported row came in through, and the member who imported it. Both are
+    # written by the import and are nobody's to change afterwards, and the two checks below are the
+    # one-way half of the rule the schema can hold: a *file* comes from an import, and the two facts
+    # travel together — the member id is never stored on a row with no file, or the other way round.
+    sa.Column("import_file_name", sa.Text, nullable=True),
+    sa.Column("imported_by_member_id", sa.Uuid(as_uuid=False), nullable=True),
     # The non-blank rule is the part of `ACC-R19` every origin shares, and it is what makes
     # `ACC-R43`'s rejected row unstoreable. The 1-to-200-character cap is `ACC-R19`'s own and
     # arrives with manual entry in slice 2.4.
@@ -221,6 +234,18 @@ transactions = sa.Table(
         f"fingerprint IS NULL OR {not_blank('fingerprint')}", name="fingerprint_is_not_blank"
     ),
     sa.CheckConstraint(f"origin IN ({ORIGIN_IN})", name="origin_is_one_of_three"),
+    sa.CheckConstraint(
+        "import_file_name IS NULL OR origin = 'IMPORT'",
+        name="a_file_name_comes_from_an_import",
+    ),
+    sa.CheckConstraint(
+        f"import_file_name IS NULL OR {not_blank('import_file_name')}",
+        name="import_file_name_is_not_blank",
+    ),
+    sa.CheckConstraint(
+        "(import_file_name IS NULL) = (imported_by_member_id IS NULL)",
+        name="an_import_names_its_file_and_its_importer",
+    ),
     # `ACC-R25`: identified by the connection and source id when the source gives one, and otherwise
     # by the account and the fingerprint. Each pair is unique within its account and only among the
     # rows that carry it, because a manual row carries neither (`ACC-R18`).

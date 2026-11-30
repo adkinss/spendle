@@ -26,8 +26,10 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from spendle.accounts.application.accounts import AccountWithBalance
+from spendle.accounts.application.importing import ImportedFile, PreviewedFile
 from spendle.accounts.application.listing import TransactionList
 from spendle.accounts.domain.balances import AccountBalance
+from spendle.accounts.domain.importing import MappedRow, Rejection
 from spendle.accounts.domain.listing import Page
 from spendle.accounts.domain.net_worth import NetWorth
 from spendle.accounts.domain.reporting import MonthFigures
@@ -112,6 +114,8 @@ class TransactionFacts(BaseModel):
     created_at: str
     deleted_at: str | None
     transfer_link_id: str | None
+    import_file_name: str | None
+    imported_by_member_id: str | None
 
 
 class TransactionsFacts(BaseModel):
@@ -371,6 +375,8 @@ def transaction_facts(row: Transaction) -> TransactionFacts:
         created_at=instant(row.created_at),
         deleted_at=None if row.deleted_at is None else instant(row.deleted_at),
         transfer_link_id=row.transfer_link_id,
+        import_file_name=row.import_file_name,
+        imported_by_member_id=row.imported_by_member_id,
     )
 
 
@@ -418,6 +424,163 @@ def dismissal_facts(dismissal: TransferDismissal) -> TransferDismissalFacts:
         transaction_b_id=dismissal.transaction_b_id,
         dismissed_by_member_id=dismissal.dismissed_by_member_id,
         dismissed_at=instant(dismissal.dismissed_at),
+    )
+
+
+class ImportPreviewRowFacts(BaseModel):
+    """`ACC-R41`: one row of a file as it would be stored, or the reason it would not be.
+
+    A row that would be refused carries its reason in `refused` and no parsed facts, which is what a
+    preview shows in the row's own place: nothing about a rejected row is guessed (`ACC-R40`).
+    """
+
+    line: int
+    as_the_file_reads: str
+    posted_date: str | None
+    amount_minor: int | None
+    description: str | None
+    payee: str | None
+    note: str | None
+    refused: str | None
+
+
+class ImportPreviewFacts(BaseModel):
+    """`ACC-R41` with `ACC-R46`: the first rows of a file, the counts, and what would be stored.
+
+    `rows` is the first twenty rows of the file, a refused one in its place. The counts are of every
+    row the file holds, so `will_be_stored` is the number the import will store — the figure
+    `ACC-R45`'s all-or-nothing promise is made visible by before it is applied.
+    """
+
+    file_name: str
+    account_id: str
+    rows_in_the_file: int
+    shown: int
+    rows: list[ImportPreviewRowFacts]
+    accepted: int
+    duplicates: int
+    rejected: int
+    will_be_stored: int
+
+
+class RejectedRowFacts(BaseModel):
+    """`ACC-R47`: a row that was not stored, with its line, its reason and the row it read."""
+
+    line: int
+    as_the_file_reads: str
+    reason: str
+
+
+class DuplicateRowFacts(BaseModel):
+    """`ACC-R46`, `ACC-R47`: a row this account already holds, and the line it came from.
+
+    `already_stored` is the row as every other read hands one over, because a report names *which*
+    row a duplicate already is. It is nothing in the one case only two imports at once can make: the
+    row that won was written between this import's read and its own write.
+    """
+
+    line: int
+    as_the_file_reads: str
+    already_stored: TransactionFacts | None
+
+
+class ImportReportFacts(BaseModel):
+    """`ACC-R47` with `ACC-R48`: what became of every row of a file, and who imported it."""
+
+    file_name: str
+    account_id: str
+    imported_at: str
+    imported_by_member_id: str
+    rows_in_the_file: int
+    imported: int
+    duplicates: int
+    rejected: int
+    rejected_rows: list[RejectedRowFacts]
+    duplicate_rows: list[DuplicateRowFacts]
+
+
+class MadeImportFacts(BaseModel):
+    """`ACC-R47`: the report an import ends with, as one named field."""
+
+    report: ImportReportFacts
+
+
+def preview_facts(previewed: PreviewedFile) -> ImportPreviewFacts:
+    """`ACC-R41`, `ACC-R46`: a file's first rows, its counts, and the duplicates it would skip."""
+    return ImportPreviewFacts(
+        file_name=previewed.file_name,
+        account_id=previewed.account_id,
+        rows_in_the_file=previewed.rows_in_the_file,
+        shown=len(previewed.rows),
+        rows=[_preview_row(row) for row in previewed.rows],
+        accepted=previewed.accepted,
+        duplicates=previewed.duplicates,
+        rejected=len(previewed.rejected),
+        will_be_stored=previewed.will_be_stored,
+    )
+
+
+def import_report_facts(imported: ImportedFile) -> ImportReportFacts:
+    """`ACC-R47`: what an import did, row by row, with the file and the member it came from."""
+    return ImportReportFacts(
+        file_name=imported.file_name,
+        account_id=imported.account_id,
+        imported_at=instant(imported.imported_at),
+        imported_by_member_id=imported.imported_by_member_id,
+        rows_in_the_file=imported.rows_in_the_file,
+        imported=len(imported.imported),
+        duplicates=len(imported.duplicates),
+        rejected=len(imported.rejected),
+        rejected_rows=[
+            RejectedRowFacts(
+                line=refusal.line,
+                as_the_file_reads=refusal.as_the_file_reads,
+                reason=refusal.reason,
+            )
+            for refusal in imported.rejected
+        ],
+        duplicate_rows=[
+            DuplicateRowFacts(
+                line=duplicate.line,
+                as_the_file_reads=duplicate.as_the_file_reads,
+                already_stored=(
+                    None
+                    if duplicate.already_stored is None
+                    else transaction_facts(duplicate.already_stored)
+                ),
+            )
+            for duplicate in imported.duplicates
+        ],
+    )
+
+
+def _preview_row(row: MappedRow | Rejection) -> ImportPreviewRowFacts:
+    """`ACC-R41`: one row of a preview, mapped into the facts a screen shows or refused.
+
+    A refusal still carries what the row *could* read, so a preview shows a rejected row in place
+    with its own amount and description and the reason where the fact it could not read would be
+    (`ACC-R40` with the mock's preview).
+    """
+    if isinstance(row, Rejection):
+        return ImportPreviewRowFacts(
+            line=row.line,
+            as_the_file_reads=row.as_the_file_reads,
+            posted_date=None if row.posted_date is None else row.posted_date.isoformat(),
+            amount_minor=None if row.amount is None else row.amount.minor_units,
+            description=row.description,
+            payee=None,
+            note=None,
+            refused=row.reason,
+        )
+    return ImportPreviewRowFacts(
+        line=row.line,
+        as_the_file_reads=row.as_the_file_reads,
+        posted_date=row.posted_date.isoformat(),
+        amount_minor=row.amount.minor_units,
+        description=row.description,
+        payee=row.payee,
+        note=row.note,
+        refused=None,
     )
 
 

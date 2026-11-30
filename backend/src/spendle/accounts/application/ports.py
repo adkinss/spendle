@@ -19,6 +19,7 @@ from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 from spendle.accounts.domain.accounts import Account, AccountStatus
+from spendle.accounts.domain.importing import CsvFile
 from spendle.accounts.domain.listing import TransactionFilters
 from spendle.accounts.domain.snapshots import BalanceSnapshot
 from spendle.accounts.domain.splits import SplitPart
@@ -174,6 +175,18 @@ class Transactions(Protocol):
         """
         ...
 
+    async def stored_by_fingerprint(
+        self, *, account_id: str, fingerprints: Sequence[str]
+    ) -> Mapping[str, Transaction]:
+        """`ACC-R25`, `ACC-R46`: the rows the account already holds, by the fingerprint naming them.
+
+        One read of the rows an import's own rows could collide with, so a preview can count the
+        duplicates it would skip and a report can name the row each one already is, without a query
+        for every row of a file. `store` remains the writer's own answer: this is what the *report*
+        says, and the schema's unique index is what decides (`SPD-R17`).
+        """
+        ...
+
 
 @runtime_checkable
 class Transfers(Protocol):
@@ -299,6 +312,25 @@ class Repositories(Protocol):
     splits: Splits
     snapshots: BalanceSnapshots
     audit: AuditTrail
+
+
+@runtime_checkable
+class CsvFiles(Protocol):
+    """The files a member imports, read whole (`ACC-R39`, `ACC-R45`).
+
+    A port rather than a function the use cases import, because `PLAN.md` section 3 puts a file
+    reader in the adapters layer and the layering rule keeps `application` away from it. What
+    crosses the port is the domain's own shape — a header and rows, each with the line it was read
+    from — so the reader decides nothing and the mapping's rules stay in one place.
+    """
+
+    def read(self, content: bytes) -> CsvFile:
+        """`ACC-R39`, `ACC-R45`: the file's header and rows, or a refusal of a file that stops.
+
+        A file that cannot be read to its end is refused here rather than half-answered, which is
+        what makes `ACC-R45`'s "nothing from it was stored" true rather than lucky.
+        """
+        ...
 
 
 @runtime_checkable

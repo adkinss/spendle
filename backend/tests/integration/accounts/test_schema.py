@@ -776,6 +776,11 @@ TRANSACTION_FACTS = {
     "excluded_from_reports",
     "created_at",
     "deleted_at",
+    # `ACC-R48`, added by slice 2.8: the file an imported row came in through, and the member who
+    # imported it. The test named after `ACC-R18` reads the columns back, so the two facts that rule
+    # does not name have to be named here or the table would look like it had more than the spec's.
+    "import_file_name",
+    "imported_by_member_id",
 }
 
 
@@ -783,8 +788,13 @@ TRANSACTION_FACTS = {
 async def test_ACC_R18_a_transaction_holds_every_fact_the_rule_names(
     database: TestDatabase,
 ) -> None:
-    """`ACC-R18`: the columns are the rule's list, the optional ones may be absent, and the two
-    defaults the schema sets are a transaction that counts and one that is not deleted."""
+    """`ACC-R18` with `ACC-R48`: the columns are the rules' list, the optional ones may be absent,
+    and the two defaults the schema sets are a transaction that counts and one that is not deleted.
+
+    The list is two longer than `ACC-R18` alone since slice 2.8: the file an imported row came in
+    through and the member who imported it are facts `ACC-S46` reads back off a stored row, and a
+    schema that did not hold them could not answer it.
+    """
     household_id, sam, _alex = await household_with_two_members(database)
     async with committed(database) as connection:
         account_id = await add_account(connection, household_id, sam)

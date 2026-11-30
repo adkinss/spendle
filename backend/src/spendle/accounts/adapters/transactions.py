@@ -21,7 +21,7 @@ them to one duplicate would be the worst possible reading of `SPD-R17`.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import sqlalchemy as sa
@@ -169,6 +169,33 @@ class SqlTransactions:
         )
         return [_transaction(row) for row in found.mappings()]
 
+    async def stored_by_fingerprint(
+        self, *, account_id: str, fingerprints: Sequence[str]
+    ) -> Mapping[str, Transaction]:
+        """`ACC-R25`, `ACC-R46`: the account's own rows for these fingerprints, keyed by them.
+
+        One read rather than a query per row, because a file's rows are read as a set: an import of
+        twenty thousand rows asks this once, and the answer names which of them are already stored.
+        `_the_rows_with_their_link` is what the rows are read through, so a row handed to a report
+        is the same record every other read hands over.
+        """
+        asked = list(fingerprints)
+        if not asked:
+            return {}
+        found = await self._connection.execute(
+            _the_rows_with_their_link(
+                matching=[
+                    tables.transactions.c.account_id == account_id,
+                    tables.transactions.c.fingerprint.in_(asked),
+                ]
+            )
+        )
+        return {
+            str(row["fingerprint"]): _transaction(row)
+            for row in found.mappings()
+            if row["fingerprint"] is not None
+        }
+
     async def store(self, row: Transaction) -> bool:
         """`ACC-R25`: store the row, or say that one of its identity is already there.
 
@@ -250,6 +277,8 @@ class SqlTransactions:
                 excluded_from_reports=row.excluded_from_reports,
                 created_at=row.created_at,
                 deleted_at=row.deleted_at,
+                import_file_name=row.import_file_name,
+                imported_by_member_id=row.imported_by_member_id,
             )
         )
 
@@ -365,5 +394,11 @@ def _transaction(row: RowMapping) -> Transaction:
         deleted_at=row["deleted_at"],
         transfer_link_id=(
             None if row["transfer_link_id"] is None else str(row["transfer_link_id"])
+        ),
+        import_file_name=(
+            None if row["import_file_name"] is None else str(row["import_file_name"])
+        ),
+        imported_by_member_id=(
+            None if row["imported_by_member_id"] is None else str(row["imported_by_member_id"])
         ),
     )

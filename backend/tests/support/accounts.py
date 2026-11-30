@@ -120,6 +120,12 @@ def month_path(month: str) -> str:
     return f"{MONTHS_PATH}/{month}"
 
 
+#: The routes `spendle.accounts.api.imports` answers: a file previewed, and a file stored
+#: (`ACC-R39` to `ACC-R48`).
+IMPORTS_PATH = "/api/imports"
+IMPORT_PREVIEW_PATH = "/api/imports/preview"
+
+
 # --- the routes -----------------------------------------------------------------------------------
 
 
@@ -345,6 +351,124 @@ async def read_transaction_list(client: httpx.AsyncClient, **asked: str | int) -
 async def read_month(client: httpx.AsyncClient, month: str) -> httpx.Response:
     """`GET /api/months/{month}`: the month the dashboard reads (`ACC-R38`)."""
     return await client.get(month_path(month))
+
+
+def a_csv(*rows: str, header: str = "Date,Description,Amount") -> bytes:
+    """A file as a bank writes one: a header row, then the rows a test names (`ACC-R39`)."""
+    return ("\n".join([header, *rows]) + "\n").encode("utf-8")
+
+
+async def preview_import(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    account_id: str,
+    content: bytes,
+    file_name: str = "northfield-nov-2026.csv",
+    date_column: str = "Date",
+    description_column: str = "Description",
+    amount_column: str | None = "Amount",
+    debit_column: str | None = None,
+    credit_column: str | None = None,
+    payee_column: str | None = None,
+    category_column: str | None = None,
+    memo_column: str | None = None,
+    date_format: str = "YYYY-MM-DD",
+    date_order: str | None = None,
+) -> httpx.Response:
+    """`POST /api/imports/preview`: the file's first rows as they would be stored (`ACC-R41`).
+
+    Every column but the three `ACC-R39` requires is left out unless a test names it, so a test says
+    what it is about and the mapping's other fields stay unasked — the shape `create_transaction`
+    has. The file itself is a part of a multipart body, which is how a browser sends one.
+    """
+    return await client.post(
+        IMPORT_PREVIEW_PATH,
+        files={"file": (file_name, content, "text/csv")},
+        data=import_mapping(
+            account_id=account_id,
+            date_column=date_column,
+            description_column=description_column,
+            amount_column=amount_column,
+            debit_column=debit_column,
+            credit_column=credit_column,
+            payee_column=payee_column,
+            category_column=category_column,
+            memo_column=memo_column,
+            date_format=date_format,
+            date_order=date_order,
+        ),
+        headers=api.headers(token),
+    )
+
+
+async def import_csv(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    account_id: str,
+    content: bytes,
+    file_name: str = "northfield-nov-2026.csv",
+    date_column: str = "Date",
+    description_column: str = "Description",
+    amount_column: str | None = "Amount",
+    debit_column: str | None = None,
+    credit_column: str | None = None,
+    payee_column: str | None = None,
+    category_column: str | None = None,
+    memo_column: str | None = None,
+    date_format: str = "YYYY-MM-DD",
+    date_order: str | None = None,
+) -> httpx.Response:
+    """`POST /api/imports`: the file is stored, and the answer is what became of it (`ACC-R47`)."""
+    return await client.post(
+        IMPORTS_PATH,
+        files={"file": (file_name, content, "text/csv")},
+        data=import_mapping(
+            account_id=account_id,
+            date_column=date_column,
+            description_column=description_column,
+            amount_column=amount_column,
+            debit_column=debit_column,
+            credit_column=credit_column,
+            payee_column=payee_column,
+            category_column=category_column,
+            memo_column=memo_column,
+            date_format=date_format,
+            date_order=date_order,
+        ),
+        headers=api.headers(token),
+    )
+
+
+def import_mapping(
+    *,
+    account_id: str,
+    date_column: str = "Date",
+    description_column: str = "Description",
+    amount_column: str | None = "Amount",
+    debit_column: str | None = None,
+    credit_column: str | None = None,
+    payee_column: str | None = None,
+    category_column: str | None = None,
+    memo_column: str | None = None,
+    date_format: str = "YYYY-MM-DD",
+    date_order: str | None = None,
+) -> dict[str, str]:
+    """`ACC-R39`, `ACC-R40`: the form's fields, with the columns a test left out not sent at all."""
+    return {
+        "account_id": account_id,
+        "date_column": date_column,
+        "description_column": description_column,
+        "date_format": date_format,
+        **({} if amount_column is None else {"amount_column": amount_column}),
+        **({} if debit_column is None else {"debit_column": debit_column}),
+        **({} if credit_column is None else {"credit_column": credit_column}),
+        **({} if payee_column is None else {"payee_column": payee_column}),
+        **({} if category_column is None else {"category_column": category_column}),
+        **({} if memo_column is None else {"memo_column": memo_column}),
+        **({} if date_order is None else {"date_order": date_order}),
+    }
 
 
 # --- the rows ------------------------------------------------------------------------------------

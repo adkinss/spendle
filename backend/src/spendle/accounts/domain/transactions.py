@@ -85,6 +85,10 @@ class Transaction:
     excluded_from_reports: bool = False
     deleted_at: datetime | None = None
     transfer_link_id: str | None = None
+    #: `ACC-R48`, `SPD-R16`: the file an imported row came in through, and the member who imported
+    #: it. Both are facts of an `IMPORT` row and of no other, and neither is a member's to change.
+    import_file_name: str | None = None
+    imported_by_member_id: str | None = None
 
     @property
     def is_deleted(self) -> bool:
@@ -219,6 +223,8 @@ def new_transaction(
     category_id: str | None = None,
     source_id: str | None = None,
     excluded_from_reports: bool = False,
+    import_file_name: str | None = None,
+    imported_by_member_id: str | None = None,
 ) -> Transaction:
     """Make a transaction: `ACC-R18`'s record, with the checks a row must pass to exist.
 
@@ -226,9 +232,14 @@ def new_transaction(
     row carries: a manual row has neither a source id nor a fingerprint (`ACC-R25` — no source gave
     it one), and a row a source gave gets the fingerprint of `ACC-R24`, which is what a file whose
     rows carry no ids is deduplicated by.
+
+    The file a row was imported from and the member who imported it (`ACC-R48`) are kept for an
+    imported row and for no other: they are what a report names and what a row's screen shows, and a
+    manual row and a synced one came from no file at all.
     """
     checked_amount = check_amount(amount)
     manual = origin is Origin.MANUAL
+    imported = origin is Origin.IMPORT
     return Transaction(
         id=id,
         household_id=household_id,
@@ -253,6 +264,8 @@ def new_transaction(
             )
         ),
         excluded_from_reports=excluded_from_reports,
+        import_file_name=_or_nothing(import_file_name) if imported else None,
+        imported_by_member_id=imported_by_member_id if imported else None,
     )
 
 
