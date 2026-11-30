@@ -21,6 +21,7 @@ from typing import Protocol, runtime_checkable
 from spendle.accounts.domain.accounts import Account, AccountStatus
 from spendle.accounts.domain.importing import CsvFile
 from spendle.accounts.domain.listing import TransactionFilters
+from spendle.accounts.domain.ofx import OfxElement
 from spendle.accounts.domain.snapshots import BalanceSnapshot
 from spendle.accounts.domain.splits import SplitPart
 from spendle.accounts.domain.transactions import Transaction
@@ -187,6 +188,18 @@ class Transactions(Protocol):
         """
         ...
 
+    async def stored_by_source_id(
+        self, *, account_id: str, source_ids: Sequence[str]
+    ) -> Mapping[str, Transaction]:
+        """`ACC-R25`, `ACC-R50`: the account's own rows for these source ids, keyed by them.
+
+        The other half of the same read, for the rows a source did give an id (`ACC-R49`'s `FITID`):
+        an OFX file's rows are identified by their account and their source id, so a preview counts
+        the duplicates of a second import and a report names the row each one already is — and a row
+        whose source id is held is a duplicate whether or not its fingerprint is (`ACC-R46`).
+        """
+        ...
+
 
 @runtime_checkable
 class Transfers(Protocol):
@@ -329,6 +342,25 @@ class CsvFiles(Protocol):
 
         A file that cannot be read to its end is refused here rather than half-answered, which is
         what makes `ACC-R45`'s "nothing from it was stored" true rather than lucky.
+        """
+        ...
+
+
+@runtime_checkable
+class OfxFiles(Protocol):
+    """The OFX and QFX files a member imports, read whole (`ACC-R49`, `ACC-R52`).
+
+    A port like `CsvFiles`, and for the same reason: `PLAN.md` section 3 puts a file reader in the
+    adapters layer. What crosses it is the file's own elements — the domain's `OfxElement` — so the
+    reader decides nothing about which tag is an account, a currency or a transaction.
+    """
+
+    def read(self, content: bytes) -> tuple[OfxElement, ...]:
+        """`ACC-R49`, `ACC-R52`: the file's own elements, or the refusal of a file that is not one.
+
+        A file that is malformed, or that does not announce itself as an OFX file, is refused here
+        rather than half-answered, which is what makes `ACC-R52`'s "nothing was stored" true rather
+        than lucky.
         """
         ...
 

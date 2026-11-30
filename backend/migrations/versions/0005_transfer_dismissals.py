@@ -14,9 +14,9 @@ for a pair no member has answered about.
 The table is written the same way its neighbours are: the pair is unique whichever way round it is
 written down, through an index over `least`/`greatest`, and the two ends must be two different
 transactions, which is a check because it can be read from the row. The keys to `households` and
-`members` leave this area, exactly as `0004` records: the household a dismissal belongs to is the one
-behind its two transactions, and `dismissed_by_member_id` names a member without carrying a key to
-the identity area's table.
+`members` leave this area, exactly as `0004` records: the household a dismissal belongs to is the
+one behind its two transactions, and `dismissed_by_member_id` names a member without carrying a key
+to the identity area's table.
 
 A downgrade is refused (`OPS-R08`), as every revision in this chain is.
 """

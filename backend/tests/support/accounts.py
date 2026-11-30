@@ -19,6 +19,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -124,6 +125,21 @@ def month_path(month: str) -> str:
 #: (`ACC-R39` to `ACC-R48`).
 IMPORTS_PATH = "/api/imports"
 IMPORT_PREVIEW_PATH = "/api/imports/preview"
+#: The same two acts for a file that carries its own account, currency and transactions: there is
+#: nothing to map, so the request is the file and the account it goes into (`ACC-R49` to `ACC-R53`).
+OFX_IMPORTS_PATH = "/api/imports/ofx"
+OFX_IMPORT_PREVIEW_PATH = "/api/imports/ofx/preview"
+#: The samples of both versions of the format, which is what a member's own file looks like. The
+#: `.qfx` is Quicken's export: OFX 1.x, whose leaves are open tags, with the Intuit tags a QFX adds.
+#: The `.ofx` is the same statement as OFX 2.x, whose every leaf is closed.
+OFX_SAMPLES = Path(__file__).parent / "ofx"
+THE_QFX_SAMPLE = OFX_SAMPLES / "northfield-nov-2026.qfx"
+THE_XML_OFX_SAMPLE = OFX_SAMPLES / "northfield-nov-2026-x.ofx"
+#: The header a generated OFX 1.x file starts with, which is what announces it as an OFX file.
+OFX_HEADER = (
+    "OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\nSECURITY:NONE\nENCODING:USASCII\n"
+    "CHARSET:1252\nCOMPRESSION:NONE\nOLDFILEUID:NONE\nNEWFILEUID:NONE"
+)
 
 
 # --- the routes -----------------------------------------------------------------------------------
@@ -358,6 +374,72 @@ def a_csv(*rows: str, header: str = "Date,Description,Amount") -> bytes:
     return ("\n".join([header, *rows]) + "\n").encode("utf-8")
 
 
+def the_qfx_sample() -> bytes:
+    """The SGML sample of `ACC-R49`: a Quicken `.qfx`, CRLF lines and Intuit tags and all."""
+    return THE_QFX_SAMPLE.read_bytes()
+
+
+def the_xml_ofx_sample() -> bytes:
+    """The XML sample of `ACC-R49`: the same statement as OFX 2.x, whose every leaf is closed."""
+    return THE_XML_OFX_SAMPLE.read_bytes()
+
+
+def an_ofx_transaction(
+    *,
+    fit_id: str | None = "202611020001",
+    posted_date: str = "20261102120000[-5:EST]",
+    amount: str = "-89.00",
+    name: str | None = "SQ *HARBOUR CYCLE",
+    memo: str | None = "Card purchase 11/02",
+) -> str:
+    """One `<STMTTRN>` as a file writes it, with a tag a test leaves out not written at all.
+
+    A tag left out is what `ACC-R49` reads a file for: a transaction with no `FITID` is one no
+    source gave an id, and one with neither a `NAME` nor a `MEMO` is one with no description.
+    """
+    tags = ["<TRNTYPE>DEBIT", f"<DTPOSTED>{posted_date}", f"<TRNAMT>{amount}"]
+    if fit_id is not None:
+        tags.append(f"<FITID>{fit_id}")
+    if name is not None:
+        tags.append(f"<NAME>{name}")
+    if memo is not None:
+        tags.append(f"<MEMO>{memo}")
+    return "\n".join(["<STMTTRN>", *tags, "</STMTTRN>"])
+
+
+def an_ofx_file(
+    *transactions: str,
+    account_id: str = "1234567890",
+    currency: str = "USD",
+    header: str = OFX_HEADER,
+) -> bytes:
+    """An OFX 1.x file: its header, one account block, and the transactions a test names."""
+    return (
+        "\n".join(
+            [
+                header,
+                "",
+                "<OFX>",
+                "<BANKMSGSRSV1>",
+                "<STMTTRNRS>",
+                "<STMTRS>",
+                f"<CURDEF>{currency}",
+                "<BANKACCTFROM>",
+                f"<ACCTID>{account_id}",
+                "</BANKACCTFROM>",
+                "<BANKTRANLIST>",
+                *transactions,
+                "</BANKTRANLIST>",
+                "</STMTRS>",
+                "</STMTTRNRS>",
+                "</BANKMSGSRSV1>",
+                "</OFX>",
+            ]
+        )
+        + "\n"
+    ).encode("utf-8")
+
+
 async def preview_import(
     client: httpx.AsyncClient,
     *,
@@ -437,6 +519,44 @@ async def import_csv(
             date_format=date_format,
             date_order=date_order,
         ),
+        headers=api.headers(token),
+    )
+
+
+async def preview_ofx(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    account_id: str,
+    content: bytes,
+    file_name: str = "northfield-nov-2026.qfx",
+) -> httpx.Response:
+    """`POST /api/imports/ofx/preview`: the file's own statement, before anything is stored.
+
+    There is nothing to map, so the request is the file and the account it would go into: the
+    account, the currency and the transactions are the file's own (`ACC-R49`).
+    """
+    return await client.post(
+        OFX_IMPORT_PREVIEW_PATH,
+        files={"file": (file_name, content, "application/x-ofx")},
+        data={"account_id": account_id},
+        headers=api.headers(token),
+    )
+
+
+async def import_ofx(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    account_id: str,
+    content: bytes,
+    file_name: str = "northfield-nov-2026.qfx",
+) -> httpx.Response:
+    """`POST /api/imports/ofx`: the statement is stored, or none of it is (`ACC-R53`)."""
+    return await client.post(
+        OFX_IMPORTS_PATH,
+        files={"file": (file_name, content, "application/x-ofx")},
+        data={"account_id": account_id},
         headers=api.headers(token),
     )
 

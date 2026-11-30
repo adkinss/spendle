@@ -8,9 +8,9 @@ Create Date: 2026-11-29
 `ACC-R33` is the third rule of the same family — a transaction carries a category set directly or a
 split, never both, "so a transaction is counted once and in one way" — and it belongs in the same
 function, because it is a fact about the transaction and the rows of its split at once, which is
-exactly what a table constraint cannot express. This revision therefore replaces the function with one
-that also refuses a commit in which a categorised transaction holds parts, and neither creates nor
-drops a trigger: `transactions_keep_their_splits_whole` and
+exactly what a table constraint cannot express. This revision therefore replaces the function with
+one that also refuses a commit in which a categorised transaction holds parts, and neither creates
+nor drops a trigger: `transactions_keep_their_splits_whole` and
 `transaction_splits_match_their_transaction` both call it.
 
 The function is written out in full because PostgreSQL replaces a function whole: the previous body

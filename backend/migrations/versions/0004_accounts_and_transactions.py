@@ -13,21 +13,22 @@ database this revision built, so the two drift apart only if a test says so.
 Three of the constraints are the reason this slice exists, and none of them is something Alembic's
 autogenerate would have written:
 
-- `uq_accounts_the_active_name_of_a_household`, a partial unique index over a generated key, which is
-  what makes a name unique among the *active* accounts without regard to case (`ACC-R03`) and frees it
-  again when the account is archived (`ACC-R06`);
-- `transaction_splits_match_their_transaction` and `transactions_keep_their_splits_whole`, a deferred
-  constraint trigger, which is what makes a split hold 2 to 20 parts summing exactly to their
-  transaction (`ACC-R31`, `ACC-R32`);
-- `transfer_links_are_one_to_one`, a deferred constraint trigger, which is what makes a transfer link
-  one-to-one (`ACC-R27`) while still letting a link be moved inside one transaction (`ACC-R29`).
+- `uq_accounts_the_active_name_of_a_household`, a partial unique index over a generated key, which
+  is what makes a name unique among the *active* accounts without regard to case (`ACC-R03`) and
+  frees it again when the account is archived (`ACC-R06`);
+- `transaction_splits_match_their_transaction` and `transactions_keep_their_splits_whole`, a
+  deferred constraint trigger, which is what makes a split hold 2 to 20 parts summing exactly to
+  their transaction (`ACC-R31`, `ACC-R32`);
+- `transfer_links_are_one_to_one`, a deferred constraint trigger, which is what makes a transfer
+  link one-to-one (`ACC-R27`) while still letting a link be moved inside one transaction
+  (`ACC-R29`).
 
-Both triggers are deferred to the commit for the same reason as `0001`'s active-Owner trigger: a rule
-about a group of rows cannot be read from the row that was just written, and a transaction with its
-parts — or a link moved from one pairing to another — is one commit's work.
+Both triggers are deferred to the commit for the same reason as `0001`'s active-Owner trigger: a
+rule about a group of rows cannot be read from the row that was just written, and a transaction with
+its parts — or a link moved from one pairing to another — is one commit's work.
 
-The keys to `households` and `members` leave this area, and the tables are for the accounts domain of
-`specs/002-accounts-transactions.md`; `transactions.category_id` and
+The keys to `households` and `members` leave this area, and the tables are for the accounts domain
+of `specs/002-accounts-transactions.md`; `transactions.category_id` and
 `transaction_splits.category_id` name a category `004` owns, so they carry no key until that area's
 table exists.
 

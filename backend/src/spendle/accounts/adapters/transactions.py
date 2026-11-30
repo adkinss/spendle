@@ -17,6 +17,9 @@ which are a different reader's sum (`spendle.accounts.domain.reporting`).
 a race which still reaches the unique index is answered the same way and leaves the surrounding
 transaction able to carry on — an import stores many rows in one transaction, and losing the rest of
 them to one duplicate would be the worst possible reading of `SPD-R17`.
+
+Slice 2.9 adds the second half of that read: `stored_by_source_id` is the same one query for the
+rows a source gave an id, which is what an OFX file's rows are identified by (`ACC-R49`, `ACC-R50`).
 """
 
 from __future__ import annotations
@@ -194,6 +197,32 @@ class SqlTransactions:
             str(row["fingerprint"]): _transaction(row)
             for row in found.mappings()
             if row["fingerprint"] is not None
+        }
+
+    async def stored_by_source_id(
+        self, *, account_id: str, source_ids: Sequence[str]
+    ) -> Mapping[str, Transaction]:
+        """`ACC-R25`, `ACC-R50`: the account's own rows for these source ids, keyed by them.
+
+        The same one read as the fingerprint one, for the other identity: an OFX file's rows are
+        identified by their account and their `FITID` (`ACC-R49`), so a row whose source id the
+        account already holds is a duplicate whether or not its fingerprint is one (`ACC-R46`).
+        """
+        asked = list(source_ids)
+        if not asked:
+            return {}
+        found = await self._connection.execute(
+            _the_rows_with_their_link(
+                matching=[
+                    tables.transactions.c.account_id == account_id,
+                    tables.transactions.c.source_id.in_(asked),
+                ]
+            )
+        )
+        return {
+            str(row["source_id"]): _transaction(row)
+            for row in found.mappings()
+            if row["source_id"] is not None
         }
 
     async def store(self, row: Transaction) -> bool:

@@ -1,9 +1,9 @@
 """Reading a CSV file to its end: the bytes a member uploaded become a file's own rows.
 
-`PLAN.md` section 3 puts file readers in the adapters layer, so the `csv` module and the decoding of
-a file's bytes live here, and the application reaches them through the `CsvFiles` port. What the
-reading answers is the domain's own shape — `CsvFile`, `RawRow` — because the rules that follow are
-about rows and lines rather than about a stream.
+`PLAN.md` section 3 puts file readers in the adapters layer, so the `csv` module lives here, the
+decoding of a file's bytes is `adapters/text_file.py`'s one rule, and the application reaches both
+through the `CsvFiles` port. What the reading answers is the domain's own shape — `CsvFile`,
+`RawRow` — because the rules that follow are about rows and lines rather than about a stream.
 
 `ACC-R45` is the whole reason this module is one function with one refusal: a file that cannot be
 read to its end is refused *whole*, so reading it is finished before anything is parsed, let alone
@@ -21,11 +21,9 @@ from __future__ import annotations
 import csv
 import io
 
-from spendle.accounts.domain.errors import FileCannotBeRead, FileIsNotText
+from spendle.accounts.adapters.text_file import the_text_of
+from spendle.accounts.domain.errors import FileCannotBeRead
 from spendle.accounts.domain.importing import CsvFile, RawRow
-
-#: The encoding a CSV file is read as. A byte-order mark is the first thing a spreadsheet writes.
-ENCODING = "utf-8-sig"
 
 
 class CsvFiles:
@@ -39,7 +37,7 @@ class CsvFiles:
         names. A file of only a header is a file with no rows, and it is not a refusal: it imports
         nothing and stores nothing.
         """
-        reader = csv.reader(io.StringIO(_text_of(content)), strict=True)
+        reader = csv.reader(io.StringIO(the_text_of(content)), strict=True)
         records: list[RawRow] = []
         try:
             for values in reader:
@@ -52,11 +50,3 @@ class CsvFiles:
             return CsvFile(header=(), rows=())
         first, *rest = records
         return CsvFile(header=tuple(first.values), rows=tuple(rest))
-
-
-def _text_of(content: bytes) -> str:
-    """`ACC-R45`: the file as text, or the refusal of a file that is not text at all."""
-    try:
-        return content.decode(ENCODING)
-    except UnicodeDecodeError as refusal:
-        raise FileIsNotText() from refusal

@@ -155,6 +155,10 @@ class MappedRow:
 
     `as_the_file_reads` is the row's own fields as the file wrote them, which a report shows beside
     what became of it (`ACC-R47`): a duplicate names the row it already is *and* the row it read.
+
+    `source_id` is what a source gave the row, and it is nothing for a CSV row because `ACC-R39`
+    maps no such column: an OFX transaction's `FITID` is what `ACC-R49` puts here, and it is the
+    identity `ACC-R46` counts a duplicate by where there is one (`ACC-R25`).
     """
 
     line: int
@@ -164,6 +168,7 @@ class MappedRow:
     payee: str | None
     note: str | None
     as_the_file_reads: str
+    source_id: str | None = None
 
 
 @dataclass(frozen=True)

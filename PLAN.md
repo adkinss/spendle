@@ -449,8 +449,15 @@ folder is approved** (`.clinerules` section 7).
   the report `ACC-R47` ends an import with. The progress note below records the slice's eleven
   decisions — all confirmed by the user on 2026-11-30 — the failing runs, the gates, and the existing
   test this slice's schema change corrected.
-- [ ] **2.9 OFX and QFX import**, with the hand-written reader and samples of both versions.
-  `ACC-S47` to `S50`.
+- [x] **2.9 OFX and QFX import.** `ACC-S47` to `S50`, over `ACC-R49` to `R53`, with the hand-written
+  reader and samples of both versions: `adapters/ofx_file.py` reads a Quicken `.qfx` (OFX 1.x, whose
+  leaves are open tags) and an OFX 2.x `.ofx` (whose every leaf is closed) into one tree of elements,
+  and `domain/ofx.py` reads that tree for the account, the currency and the transactions. No schema
+  change: `ACC-R49`'s `FITID` becomes the `source_id` `transactions` has held since 2.4, and the
+  duplicate is the second identity `ACC-R46` already counts. The progress note below records the
+  slice's nine decisions — all confirmed by the user on 2026-11-30 — the failing runs, the gates, the
+  two things it corrected outside itself, and the rewrap of its own prose that went wrong and was put
+  back.
 - [ ] **2.10 CSV export.** `ACC-S51`, `S52`.
 - [ ] **2.11 Accounts UI and import UI.** **Then the full gate, a handoff and a stop.**
 
@@ -3415,3 +3422,132 @@ still 2.11's to raise.
 hand-written reader for both the SGML and the XML version, the `FITID` that becomes a row's source
 id, the currency refusal, the malformed-file refusal, and the same limits, write and report this
 slice built.
+
+### Phase 2, slice 2.9 — the OFX and QFX import, and the one walk that reads both versions
+
+`ACC-S47` to `S50` over `ACC-R49` to `R53`, and **no schema change**: `ACC-R49`'s `FITID` becomes
+the `source_id` `transactions` has held since 2.4, and a second import is the duplicate `ACC-R46`'s
+second identity already counts. What is new is a format that states its own account, its own
+currency and its own transactions, so there is nothing for a member to map and no column for a
+mapping to name.
+
+**The reader is hand-written, and both versions are one walk.** `PLAN.md` section 2 has refused an
+OFX library since 2026-11-28, so `adapters/ofx_file.py` is a scanner: it finds each tag, takes the
+text between a tag and the next one as that element's own, and reads the nesting its closing tags
+describe. One rule covers both versions, because OFX 1.x writes a leaf as an open tag with its text
+after it and closes only its aggregates, while OFX 2.x closes every leaf: a tag that holds text is a
+leaf, a tag that holds none is an aggregate, and a closing tag for a leaf already read is the file's
+own way of saying where the text ended. The samples are real files —
+`tests/support/ofx/northfield-nov-2026.qfx`, CRLF lines, the Intuit tags and unclosed leaves, and
+`northfield-nov-2026-x.ofx`, the same statement as OFX 2.x — so what is read is what a member would
+hand over.
+
+**Where each rule lives.** The reader is the syntax, and `ACC-R52` is why it refuses rather than
+repairs: a file that does not announce itself, a tag that is never closed, a closing tag that closes
+nothing and an aggregate that is never closed are all a file that cannot be read to its end, and
+half a statement is worse than none. `domain/ofx.py` is the meaning — `ACC-R49`'s account, currency
+and transactions, `ACC-R42`'s one amount rule, `ACC-R43`'s description rule, `ACC-R51`'s currency
+check — and `adapters/text_file.py` is the decoding rule the CSV reader and this one now share.
+`_the_statements_rows` in `application/importing.py` is the one place a file becomes rows, as
+`_the_files_rows` is for a CSV, and `_the_preview_of` and `_import_the_rows` are the tail both
+formats end in: that is what `ACC-R53` means by an OFX import following the limits, the
+all-or-nothing write and the report of a CSV's, and it is why neither format's use case writes a row
+of its own. `stored_by_source_id` is the second half of the duplicate read (`ACC-R46`), and
+`_the_rows_already_stored` asks both identities once, so a preview's count and a report's rows are
+the same answer.
+
+**Nine decisions, each of which changes behaviour, so each was put to the user — and all nine were
+confirmed on 2026-11-30.**
+
+1. **The two routes are two more, not one that sniffs the file.** A CSV's mapping fields are
+   required *of its request* (`ACC-R39`), so one route carrying both shapes would make 2.8's
+   refusals unreachable. `POST /api/imports/ofx/preview` and `POST /api/imports/ofx` take the file
+   and the account, and both answer the body 2.8's routes answer with — one screen, one shape.
+2. **A file has to announce itself.** An SGML file's header block must name `OFXHEADER`, and an XML
+   file must open with a processing instruction (`<?xml`, `<?OFX`); a file that begins with an
+   element has announced nothing. That is `ACC-S50`'s broken header, and it is refused as malformed.
+3. **The file's own account id is read, required and shown, and is not compared with the account it
+   goes into.** A file names a bank's account number and a Spendle account is its own id, and
+   nothing in phase 2 maps one to the other — that is phase 3's connection — so a comparison would
+   be between two namespaces. What the file says its account is, is a fact of the preview and the
+   report, which is what reading the file *for its account* means.
+4. **A stamp's first eight digits are the posted day.** `DTPOSTED` is `YYYYMMDD` with an optional
+   time, fraction and offset after it, and only the day is a fact this record holds (`SPD-R04`):
+   moving it by the offset would make the imported row disagree with the statement a member is
+   reconciling against. `ACC-S36`'s instant-to-day conversion is phase 3's, for a source that
+   reports instants rather than a posted date.
+5. **A transaction's `NAME` is its description and its `MEMO` the note.** A statement that writes
+   only a memo has written the description (`ACC-R24`), and the same text twice is not two facts.
+   One with neither has nothing to say, and it is rejected with a reason while the rest of the file
+   imports — `ACC-R43`'s shape, which `ACC-R53` hands the report the same way.
+6. **A transaction with no `FITID` is stored under its fingerprint**, exactly as a CSV row is: a
+   source that gave no id does not make the row unreadable, and the same file twice is still a
+   duplicate (`ACC-R25`'s "otherwise", `ACC-R50`).
+7. **The first account block is the one read.** One import is one account's (`ACC-R48`), so a file
+   that states two statements is a file whose second one no member asked for, and reading the first
+   is what makes `ACC-R52`'s refusal of a missing block mean something.
+8. **An account block with no currency is refused as malformed**, not as `ACC-R51`'s other currency:
+   a missing currency cannot be checked against the household's, and importing amounts nothing can
+   check is what `ACC-R51` exists to prevent.
+9. **The duplicate read is one helper over both identities.** A row whose account already holds its
+   fingerprint is a duplicate even when its source id is new (`ACC-R46`'s first half), so the
+   preview counts and the report names the row by whichever identity found it — the same transaction
+   imported once as a CSV row and once as an OFX one is one row.
+
+**Four limitations, stated with the slice rather than found later.** The file is decoded as UTF-8
+with a byte-order mark allowed, which is 2.8's rule moved to `adapters/text_file.py`: a legacy OFX
+1.x file that declares `CHARSET:1252` and holds a non-ASCII byte is refused as `file_is_not_text`,
+and the spec says nothing about encodings. `TRNTYPE`, `CHECKNUM` and every other tag the record has
+no field for are read and ignored. A character reference that stands for no character — beyond the
+last code point, or a lone surrogate — is left exactly as the file wrote it, so a malformed file
+cannot make a write fail with a 500. And a statement with no transactions stores nothing and refuses
+nothing, which is the shape a CSV of only a header has.
+
+**Runs, through the watcher.**
+
+- slice-2-9-red: exit=1. Twelve long lines in the three new test files: my own prose over 100
+  columns, which is a mistake of mine in writing the tests rather than a rule of the slice.
+- slice-2-9-red2: exit=1. ruff clean, and `ruff format` wanted the three files rewrapped, which it
+  did.
+- slice-2-9-red3: exit=1. ruff "All checks passed!" and format clean, and mypy --strict naming
+  exactly what was not written yet: `OfxFileCannotBeRead` and `FileCurrencyIsNotTheHouseholds`
+  absent from `domain/errors.py`, no module `spendle.accounts.domain.ofx`, no module
+  `spendle.accounts.adapters.ofx_file`, and no `source_id` on `MappedRow` — nine errors, and the
+  reason the tests never got to run.
+- slice-2-9-green: exit=1. Twenty-three long lines in the new `src` modules, all of my own prose.
+- slice-2-9-green2: exit=1. ruff clean, and `ruff format` wanted four files, which it rewrapped.
+- slice-2-9-green3: exit=1. ruff and mypy clean and the tests ran: `12 failed, 22 passed`. Two
+  causes, and both were real: the XML sample met a closing tag for a leaf the reader had already
+  read, so the reader now swallows a closing tag that closes the leaf just read, and eleven of the
+  twelve integration tests had no `@pytest.mark.anyio`, so pytest never ran them as async at all.
+- slice-2-9-green4: exit=1. `1 failed, 33 passed`, and the failure was mine in the test:
+  `source_fields_not_editable` is a `Conflict`, so `ACC-R21`'s refusal is 409 — the code 2.4's own
+  test asserts — and my assertion had said 422.
+- slice-2-9-green5: exit=0. ruff "All checks passed!", format clean, mypy --strict "Success: no
+  issues found in 210 source files", `34 passed in 42.01s`.
+- slice-2-9-suite: exit=1. The phase gate's first step, `ruff check`, over everything including
+  `migrations/`: twelve long lines in `migrations/env.py`, `0004`, `0005` and `0006`, none of them
+  this slice's and none of them ever met by a gate before, because no phase-2 slice has been its
+  last one. They are rewrapped here — prose only, nothing else touched — so the phase gate can pass
+  at 2.11.
+- slice-2-9-suite2: exit=1. `scripts/check.sh --only ACC`: ruff, `ruff format --check`, mypy
+  --strict, `646 passed in 48.08s`, the operations tests, `tsc --noEmit`, vitest's `65 passed` and
+  `docker compose config` all pass, and the last step names the only two scenarios with no test
+  named after them: `ACC-S51` and `ACC-S52`, which are 2.10's.
+
+**One thing this slice did to itself, said out loud.** The tool used to rewrap my own over-long
+prose ran past the end of three docstrings and joined the code that followed into them, in
+`domain/ofx.py`, `adapters/ofx_file.py` and `application/importing.py`. `ast.parse` found it — three
+files would not compile — and each damaged region was put back from the code as it was written, with
+`ast.parse` and then the gates above run on the repaired files. Nothing of the slice's behaviour
+changed; what changed is the tool, which now stops at a closing `"""`.
+
+**What the slice leaves behind.** 2.10's CSV export shares nothing with this slice but the list's
+filters (`ACC-R54`): the export's columns are `ACC-R18`'s facts, and `ACC-S52`'s re-import is 2.8's
+CSV import unchanged. The import screen is 2.11's, and both of these routes answer the body 2.8's
+do, with `file_account_id` and `file_currency` beside them for the panel `import.html` draws.
+
+**Next:** slice 2.10, the CSV export — `ACC-S51` and `S52` over `ACC-R54` and `R55`: the ten
+columns, a header row, ISO dates and no thousands separators, the same filters as the list, and a
+re-import of its own output that recreates the same transactions and creates nothing the second
+time.

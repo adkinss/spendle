@@ -30,6 +30,12 @@ the two ways a file is not a file of rows at all (`ACC-R45`), the five ways a ma
 right, a category column with nothing to store it in, and a word that is not a format or an order
 (`ACC-R39`, `ACC-R40`). A *row* that cannot be read is not among them: `ACC-R43` keeps the rest of
 the file importing, so a refused row is a report's entry rather than a refusal of the act.
+
+Slice 2.9 adds the two an OFX or QFX file is refused whole by: a file that is malformed, or that
+names no account, and a file whose amounts are in another currency (`ACC-R51`, `ACC-R52`). Both are
+the whole act rather than a row, because what is wrong is what the file *is*: amounts that would
+compare wrongly (`SPD-R07`), or a statement whose shape is not one. A transaction of such a file
+that cannot be read is a report's entry, exactly as a CSV row's is.
 """
 
 from __future__ import annotations
@@ -466,7 +472,43 @@ class FileIsNotText(ValidationFailed):
     field = "file"
 
     def __init__(self) -> None:
-        super().__init__("The file is not text; an import reads a CSV file written in UTF-8.")
+        super().__init__("The file is not text; an import reads a file written in UTF-8.")
+
+
+class OfxFileCannotBeRead(ValidationFailed):
+    """`ACC-R52`: a file that is not an OFX statement, refused whole with the reason.
+
+    One refusal for what a file *is* rather than what a row of it says: a file that does not
+    announce itself, a tag that is never closed or closes nothing, and an account block that names
+    no account or no currency are all the same answer to a member — this is not a file to import —
+    and the sentence beside the code says which one it was (`SPD-R27`).
+    """
+
+    code = "ofx_file_cannot_be_read"
+    field = "file"
+
+    def __init__(self, problem: str) -> None:
+        super().__init__(f"The OFX file cannot be read: {problem}.")
+
+
+class FileCurrencyIsNotTheHouseholds(ValidationFailed):
+    """`ACC-R51` with `SPD-R07`: a file whose amounts are in another currency, refused whole.
+
+    The refusal names the file's currency and the household's, because a member who imported a
+    statement from a foreign account needs to know which of the two was unexpected. Nothing of the
+    file is stored: amounts in one currency compared with amounts in another would be figures that
+    are wrong rather than missing, which is what `ACC-R51` refuses rather than converts.
+    """
+
+    code = "file_currency_is_not_the_households"
+    field = "file"
+
+    def __init__(self, *, currency: str, household_currency: str) -> None:
+        super().__init__(
+            f"This file is in {currency}, and this household's amounts are in {household_currency}."
+        )
+        self.currency = currency
+        self.household_currency = household_currency
 
 
 class UnknownColumnInTheFile(ValidationFailed):

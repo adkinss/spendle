@@ -16,6 +16,11 @@ Slice 2.7's shapes are the list's answer and the month's. `TransactionsPageFacts
 with the count over every page and the month's figures beside them (`ACC-R35` to `ACC-R38`).
 `MonthFiguresFacts` is that month alone, which `GET /api/months/{month}` answers with and the list
 carries: one computation, two shapes, so a screen and the dashboard cannot show different numbers.
+
+Slice 2.8's are the import's: `ImportPreviewFacts` is what a file's first rows would become, and
+`ImportReportFacts` is what an import did row by row (`ACC-R41`, `ACC-R47`). Slice 2.9 adds the two
+facts an OFX file states about itself — the account block it names and the currency it is in — to
+both of them (`ACC-R49`), so one screen shows either format without a shape of its own.
 """
 
 from __future__ import annotations
@@ -450,6 +455,10 @@ class ImportPreviewFacts(BaseModel):
     `rows` is the first twenty rows of the file, a refused one in its place. The counts are of every
     row the file holds, so `will_be_stored` is the number the import will store — the figure
     `ACC-R45`'s all-or-nothing promise is made visible by before it is applied.
+
+    `file_account_id` and `file_currency` are what an OFX file states about itself (`ACC-R49`), and
+    both are nothing for a CSV: one screen shows either format, so one shape carries what either of
+    them says.
     """
 
     file_name: str
@@ -461,6 +470,8 @@ class ImportPreviewFacts(BaseModel):
     duplicates: int
     rejected: int
     will_be_stored: int
+    file_account_id: str | None = None
+    file_currency: str | None = None
 
 
 class RejectedRowFacts(BaseModel):
@@ -485,7 +496,12 @@ class DuplicateRowFacts(BaseModel):
 
 
 class ImportReportFacts(BaseModel):
-    """`ACC-R47` with `ACC-R48`: what became of every row of a file, and who imported it."""
+    """`ACC-R47` with `ACC-R48`: what became of every row of a file, and who imported it.
+
+    `account_id` is the account the member chose, and `file_account_id` is the account the file
+    itself names — a bank's number rather than a Spendle id, which the report shows and nothing
+    compares (the slice's decision, in its note).
+    """
 
     file_name: str
     account_id: str
@@ -497,6 +513,8 @@ class ImportReportFacts(BaseModel):
     rejected: int
     rejected_rows: list[RejectedRowFacts]
     duplicate_rows: list[DuplicateRowFacts]
+    file_account_id: str | None = None
+    file_currency: str | None = None
 
 
 class MadeImportFacts(BaseModel):
@@ -517,6 +535,8 @@ def preview_facts(previewed: PreviewedFile) -> ImportPreviewFacts:
         duplicates=previewed.duplicates,
         rejected=len(previewed.rejected),
         will_be_stored=previewed.will_be_stored,
+        file_account_id=previewed.file_account_id,
+        file_currency=previewed.file_currency,
     )
 
 
@@ -551,6 +571,8 @@ def import_report_facts(imported: ImportedFile) -> ImportReportFacts:
             )
             for duplicate in imported.duplicates
         ],
+        file_account_id=imported.file_account_id,
+        file_currency=imported.file_currency,
     )
 
 
