@@ -7,17 +7,21 @@ arithmetic over the rows a reader hands in — the repository's read leaves a de
 excluded one in — and the figure half is `month_figures`, which is the one place that decides which
 rows a month's income and spending are made of.
 
-`ACC-R28` joins that decision in slice 2.5, where a transfer link exists: a linked pair is excluded
-from income and spending too. Nothing here pretends to know about a link today.
+`ACC-R28` joins that decision in slice 2.5, where a transfer link exists: a pair linked as a
+transfer is excluded from income and spending too, and for the same reason a flagged row is — the
+money moved between the household's own accounts, so it is neither income nor spending.
+`counted_in_figures` is the one place that reads both, and the last two tests here are the linked
+pair: out of the month's figures, and still in each account's balance, because `ACC-R28` says both.
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 from spendle.accounts.domain.balances import current_balance
 from spendle.accounts.domain.reporting import counted_in_figures, month_figures
-from spendle.accounts.domain.transactions import deleted
+from spendle.accounts.domain.transactions import Transaction, deleted
 from spendle.shared.domain.money import Money, sum_money
 from spendle.shared.domain.timezone import YearMonth
 from tests.support.accounts import CREATED_AT, transaction
@@ -98,3 +102,62 @@ def test_ACC_R23_a_deleted_row_is_in_no_figure_at_all() -> None:
     assert counted_in_figures(gone) is False
     assert figures.counted == 1
     assert figures.spending == Money.from_minor(-2500)
+
+
+#: `ACC-S25`'s pair: money out of checking on 3 November, the same money back to the card on the 5th
+#: — and the month both belong to.
+OUT_OF_CHECKING = Money.from_minor(-5000)
+INTO_THE_CARD = Money.from_minor(5000)
+A_LINK = "link-1"
+
+
+def a_linked_pair() -> list[Transaction]:
+    """`ACC-R28`'s two rows, each carrying the link it is an end of, as a read hands one over."""
+    return [
+        transaction(
+            id="transaction-out",
+            account_id="account-checking",
+            posted_date=date(2026, 11, 3),
+            amount=OUT_OF_CHECKING,
+            transfer_link_id=A_LINK,
+        ),
+        transaction(
+            id="transaction-back",
+            account_id="account-card",
+            posted_date=date(2026, 11, 5),
+            amount=INTO_THE_CARD,
+            transfer_link_id=A_LINK,
+        ),
+    ]
+
+
+def test_ACC_R28_a_linked_pair_is_out_of_the_figures_and_in_both_balances() -> None:
+    """`ACC-S25`, `ACC-R28`: neither end counts as income or spending, and both moved money."""
+    out, back = a_linked_pair()
+
+    figures = month_figures([out, back], month=NOVEMBER)
+
+    assert counted_in_figures(out) is False
+    assert counted_in_figures(back) is False
+    assert figures.counted == 0
+    assert figures.income == sum_money([])
+    assert figures.spending == sum_money([])
+    # The money did move (`ACC-R28`'s other half): one balance is short by it, the other up by it.
+    assert current_balance(OPENING, [out.amount]) == Money.from_minor(5000)
+    assert current_balance(OPENING, [back.amount]) == Money.from_minor(15_000)
+    assert current_balance(OPENING, [out.amount, back.amount]) == OPENING
+
+
+def test_ACC_R28_a_pair_without_a_link_is_ordinary_spending_and_income_again() -> None:
+    """`ACC-R29`: the same two rows with no link count once more, each in its own direction."""
+    linked_out, linked_back = a_linked_pair()
+    out = replace(linked_out, transfer_link_id=None)
+    back = replace(linked_back, transfer_link_id=None)
+
+    figures = month_figures([out, back], month=NOVEMBER)
+
+    assert counted_in_figures(out) is True
+    assert counted_in_figures(back) is True
+    assert figures.counted == 2
+    assert figures.spending == OUT_OF_CHECKING
+    assert figures.income == INTO_THE_CARD

@@ -1,11 +1,12 @@
 """The accounts rows a test arranges, and the routes it drives (`PLAN.md` section 4, slice 2.3).
 
 Two kinds of helper, and the difference between them is the difference between the tests that use
-them. The row writers below put an account, a snapshot, a transaction, a transfer link or a grant
-straight into the schema, through `spendle.accounts.adapters.tables` and the real PostgreSQL of
-`docker-compose.yml`, because most of these tests are about one act and the state they start from
-should not be made by the route under test. The route helpers drive the real HTTP layer with the
-paths of `spendle.accounts.api.accounts`, so a test names an act rather than a string.
+them. The row writers below put an account, a snapshot, a transaction, a transfer link, a transfer
+dismissal or a grant straight into the schema, through `spendle.accounts.adapters.tables` and the
+real PostgreSQL of `docker-compose.yml`, because most of these tests are about one act and the state
+they start from should not be made by the route under test. The route helpers drive the real HTTP
+layer with the paths of `spendle.accounts.api.accounts` and `spendle.accounts.api.transfers`, so a
+test names an act rather than a string.
 
 Nothing of the application is doubled here, and every test reads its result back out of the tables
 rather than trusting a status code. `tests/support/identity.py` is the same shape for phase 1.
@@ -48,6 +49,11 @@ ACCOUNTS_PATH = "/api/accounts"
 NET_WORTH_PATH = "/api/net-worth"
 #: The route `spendle.accounts.api.transactions` answers a transaction by its own id (`ACC-R20`).
 TRANSACTIONS_PATH = "/api/transactions"
+#: The routes `spendle.accounts.api.transfers` answers: the link, the pair a member dismisses, and
+#: the suggestions a member reads (`ACC-R27`, `ACC-R29`, `ACC-R30`).
+TRANSFERS_PATH = "/api/transfers"
+TRANSFER_SUGGESTIONS_PATH = "/api/transfers/suggestions"
+TRANSFER_DISMISS_PATH = "/api/transfers/suggestions/dismiss"
 
 #: An instant these helpers write rows at, unless a test says otherwise.
 NOW = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
@@ -86,6 +92,11 @@ def transaction_path(transaction_id: str) -> str:
 def transaction_restore_path(transaction_id: str) -> str:
     """The undo of one transaction's delete (`ACC-R20`)."""
     return f"{transaction_path(transaction_id)}/restore"
+
+
+def transfer_path(link_id: str) -> str:
+    """One transfer link, addressed by its own id (`ACC-R27`, `ACC-R29`)."""
+    return f"{TRANSFERS_PATH}/{link_id}"
 
 
 # --- the routes -----------------------------------------------------------------------------------
@@ -231,6 +242,46 @@ async def restore_transaction(
     return await client.post(transaction_restore_path(transaction_id), headers=api.headers(token))
 
 
+async def link_transactions(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    transaction_a_id: str,
+    transaction_b_id: str,
+) -> httpx.Response:
+    """`POST /api/transfers`: two rows of two accounts are linked (`ACC-R27`).
+
+    The pair is sent as the schema holds it — two ids, with no order implied — and the two names of
+    the fields are the row's own (`transfer_links.transaction_a_id` and `transaction_b_id`).
+    """
+    body = {"transaction_a_id": transaction_a_id, "transaction_b_id": transaction_b_id}
+    return await client.post(TRANSFERS_PATH, json=body, headers=api.headers(token))
+
+
+async def remove_transfer_link(
+    client: httpx.AsyncClient, link_id: str, *, token: str | None
+) -> httpx.Response:
+    """`DELETE /api/transfers/{id}`: the link goes and both rows are ordinary again (`ACC-R29`)."""
+    return await client.delete(transfer_path(link_id), headers=api.headers(token))
+
+
+async def read_transfer_suggestions(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/transfers/suggestions`: the pairs `ACC-R30` finds, and nothing linked."""
+    return await client.get(TRANSFER_SUGGESTIONS_PATH)
+
+
+async def dismiss_transfer_suggestion(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    transaction_a_id: str,
+    transaction_b_id: str,
+) -> httpx.Response:
+    """`POST /api/transfers/suggestions/dismiss`: a member rejects a suggested pair (`ACC-R30`)."""
+    body = {"transaction_a_id": transaction_a_id, "transaction_b_id": transaction_b_id}
+    return await client.post(TRANSFER_DISMISS_PATH, json=body, headers=api.headers(token))
+
+
 # --- the rows ------------------------------------------------------------------------------------
 
 
@@ -295,6 +346,18 @@ async def grant_rows(database: TestDatabase) -> list[dict[str, Any]]:
     """Every stored grant, oldest first (`ACC-R10`)."""
     held = await rows(database, tables.account_grants)
     return sorted(held, key=lambda row: (row["created_at"], str(row["account_id"])))
+
+
+async def transfer_link_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every stored transfer link, oldest first (`ACC-R27`)."""
+    held = await rows(database, tables.transfer_links)
+    return sorted(held, key=lambda row: (row["created_at"], str(row["id"])))
+
+
+async def transfer_dismissal_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every stored transfer dismissal, oldest first (`ACC-R30`)."""
+    held = await rows(database, tables.transfer_dismissals)
+    return sorted(held, key=lambda row: (row["dismissed_at"], str(row["id"])))
 
 
 async def transfer_link_count(database: TestDatabase, account_id: str) -> int:
@@ -488,6 +551,29 @@ async def add_grant(
         )
 
 
+async def add_transfer_dismissal(
+    database: TestDatabase,
+    *,
+    transaction_a_id: str,
+    transaction_b_id: str,
+    dismissed_by_member_id: str,
+    dismissed_at: datetime = NOW,
+) -> str:
+    """A dismissal of a suggested pair, written straight to the schema (`ACC-R30`)."""
+    dismissal_id = new_id()
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.transfer_dismissals).values(
+                id=dismissal_id,
+                transaction_a_id=transaction_a_id,
+                transaction_b_id=transaction_b_id,
+                dismissed_by_member_id=dismissed_by_member_id,
+                dismissed_at=dismissed_at,
+            )
+        )
+    return dismissal_id
+
+
 # --- the records ---------------------------------------------------------------------------------
 #
 # The rules of slices 2.3 read records and the counts a repository hands them, so a unit test needs
@@ -563,8 +649,13 @@ def transaction(
     fingerprint: str | None = None,
     excluded_from_reports: bool = False,
     deleted_at: datetime | None = None,
+    transfer_link_id: str | None = None,
 ) -> Transaction:
-    """A transaction as a rule reads one, built as a test needs it rather than through a rule."""
+    """A transaction as a rule reads one, built as a test needs it rather than through a rule.
+
+    `transfer_link_id` is the link the row is an end of, as a read hands a row over (`ACC-R27`): a
+    rule about figures reads it (`ACC-R28`) and so does the refusal of a delete on a linked row.
+    """
     return Transaction(
         id=id,
         household_id=household_id,
@@ -581,4 +672,5 @@ def transaction(
         fingerprint=fingerprint,
         excluded_from_reports=excluded_from_reports,
         deleted_at=deleted_at,
+        transfer_link_id=transfer_link_id,
     )

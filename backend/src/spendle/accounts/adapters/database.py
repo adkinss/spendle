@@ -29,6 +29,7 @@ from spendle.accounts.adapters.accounts import SqlAccounts
 from spendle.accounts.adapters.grants import SqlGrants
 from spendle.accounts.adapters.snapshots import SqlBalanceSnapshots
 from spendle.accounts.adapters.transactions import SqlTransactions
+from spendle.accounts.adapters.transfers import SqlTransfers
 from spendle.accounts.application.ports import (
     Accounts,
     AuditTrail,
@@ -36,6 +37,7 @@ from spendle.accounts.application.ports import (
     Grants,
     Repositories,
     Transactions,
+    Transfers,
 )
 
 #: How a transaction's connection becomes the trail's writer: handed in by the composition root.
@@ -49,6 +51,7 @@ class SqlRepositories:
         self.accounts: Accounts = SqlAccounts(connection)
         self.grants: Grants = SqlGrants(connection)
         self.transactions: Transactions = SqlTransactions(connection)
+        self.transfers: Transfers = SqlTransfers(connection)
         self.snapshots: BalanceSnapshots = SqlBalanceSnapshots(connection)
         self.audit: AuditTrail = audit
 

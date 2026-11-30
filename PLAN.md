@@ -422,7 +422,12 @@ folder is approved** (`.clinerules` section 7).
   refused every change). The progress note below records the ten decisions the slice makes where the
   spec is silent — all ten confirmed by the user on 2026-11-29 — the failing runs, the gates, and one
   mistake of mine in this slice and its repair.
-- [ ] **2.5 Transfers.** `ACC-S25` to `S28`.
+- [x] **2.5 Transfers.** `ACC-S25` to `S28`, and the one table this slice adds: revision `0005` for the
+  dismissal `ACC-R30` lets a member give, which had nowhere to live — `transfer_links` holds a link,
+  and a dismissal is not one. The user chose a table of its own over holding it in the trail alone or
+  deferring it to the UI slice, before any of it was written. The progress note below records the
+  decisions the slice makes where the spec is silent — all ten confirmed by the user on 2026-11-29 —
+  the failing runs and the gates.
 - [ ] **2.6 Splits.** `ACC-S29` to `S31`.
 - [ ] **2.7 The transaction list.** `ACC-S32` to `S36`.
 - [ ] **2.8 CSV import.** `ACC-S37` to `S46`.
@@ -2786,6 +2791,151 @@ rather than by how many there are.
 **Known, and stated with the code.**
 - `transactions.category_id` still names a category `004` owns, with no key, as 2.2 recorded.
 - `domain/reporting.py` serves no route yet (decision 8): the list of 2.7 is its reader.
+
+### Phase 2, slice 2.5 — transfers, and the pair a member is asked about
+
+Transfers: `ACC-S25` to `S28`, over the rules `ACC-R27` to `ACC-R30`. Two rows of two accounts are one
+link (`ACC-R27`), the pair leaves income and spending and stays in both lists and balances
+(`ACC-R28`), the link is removed and the removal is recorded (`ACC-R29`), and a pair whose amounts are
+exact opposites within three days is suggested, to be accepted or dismissed (`ACC-R30`).
+
+**What landed.** All of it is the accounts area, and four things arrived beside it:
+
+- `domain/transfers.py` — `TransferLink`, `TransferDismissal`, `TransferSuggestion`,
+  `require_two_accounts`, `require_no_existing_link`, `require_not_in_transfer`, `new_link`,
+  `new_dismissal`, `are_a_transfer_pair` and `suggestions`, which is where the three conditions of
+  `ACC-R30` and the dismissal filter live.
+- `domain/reporting.py` — `counted_in_figures` now reads `ACC-R28` as well, which is the one place a
+  figure decides a row is not part of it. `domain/transactions.py` carries the fact that reader needs:
+  `transfer_link_id`, the link a row is an end of, and `is_in_transfer`.
+- `application/transfers.py` — the four use cases (`LinkTransfer`, `RemoveTransferLink`,
+  `ReadTransferSuggestions`, `DismissTransferSuggestion`), each running the role, the scoping and then
+  the rule, as every act of 2.4 does.
+- `api/transfers.py` and its facts — `POST /api/transfers`, `DELETE /api/transfers/{id}`,
+  `GET /api/transfers/suggestions` and `POST /api/transfers/suggestions/dismiss`, with
+  `TransactionFacts` gaining `transfer_link_id` so a screen can say "linked as a transfer" and offer
+  the removal.
+- `adapters/transfers.py` — `SqlTransfers`, and the reads of a transaction now left-join the link it is
+  an end of. The write is where `ACC-S26` is answered even when the read was overtaken.
+- Migration `0005_transfer_dismissals` and `tables.transfer_dismissals`: the table the user chose,
+  written the way its neighbours are, with the pair unique whichever way round it is written down.
+
+
+**Ten decisions the slice makes where the spec is silent. Each changed behaviour, so each was put to
+the user; all ten were confirmed on 2026-11-29, together with the dismissal table above. Six are new
+and four are the shape a rule already had.**
+
+1. **A row that is an end of a link is not deleted until the link goes.** `ACC-R20` lets a member
+   delete a row and `ACC-R29` removes a link, and the spec never says which comes first. A delete that
+   went through first would leave a link in no list, in no balance and on no screen, while `ACC-R08`
+   still refused the account's archive because of it — a link nobody could see and so nobody could
+   remove. So `require_not_in_transfer` refuses the delete with `transaction_in_transfer`, the same
+   shape `ACC-R08` already gives an account: remove the link, then the row.
+2. **Removing a link dismisses that pair.** `ACC-R29` returns both rows to ordinary spending and income,
+   and `ACC-R30`'s conditions are all still true of them, so the next read would offer the member the
+   very pair they have just unlinked. The removal therefore writes the dismissal too, in the same
+   transaction. It is not a second act in the trail: `ACC-S27` asks for one record of the removal, and
+   the trail holds exactly one `transfer_unlinked` record.
+3. **A link does not get a trail record of its own.** `ACC-R29` names the removal as the act to record;
+   `ACC-R27` does not name a link. The link is a row that is read, named on both rows it joins and
+   removed by an act that is recorded, so it is the record — the same reading that makes a split's
+   parts rows rather than acts. `transfer_unlinked` and `transfer_suggestion_dismissed` are the two
+   kinds this slice adds to the trail.
+4. **What the trail keeps of a removal is the link and its two rows.** The link's row is gone
+   afterwards, so the record carries `link_id` and the two transaction ids — the pair is what the act
+   was about. It does not repeat the amounts: the two rows survive, and `ACC-R20`'s record already
+   keeps an account's own account of a row it moved.
+5. **A dismissal is stored *and* recorded.** The row says which pair and which member; the trail says
+   when, in the household's own history of acts, and it is the user's chosen answer's second half
+   ("the act is recorded in the trail as well").
+6. **A link the viewer may not see answers as a link nobody holds.** `ACC-R11`'s "as if it did not
+   exist" applied to a link: `DELETE /api/transfers/{id}` for a link whose ends are in another member's
+   private account is `transfer_link_not_found`, exactly as an id nobody holds is. Nothing about the
+   refusal says whether the other exists.
+7. **Dismissing a pair that is already linked is refused.** A linked pair is not a suggestion, and
+   storing "these two are not a transfer" beside a link that says they are would be a contradiction in
+   the record. It is refused with `transaction_already_linked`, which is the code for "one of these is
+   already part of a transfer".
+8. **The suggestion read covers every account the viewer may read, archived ones included, and a row
+   flagged out of reports can still be half of one.** `ACC-R30` names three conditions and no others,
+   and an archived account still holds rows a member may read (`ACC-R06`). Being linked is what takes
+   a row out of the figures (`ACC-R28`); being flagged is a separate fact with a separate meaning, so
+   the suggestion does not quietly add a fourth condition.
+9. **A suggestion names the earlier row as `transaction_a`, and the list is ordered.** The pair is
+   order-free in the schema, and the response needs one order so that two reads of the same rows are
+   the same answer. The earlier posted date comes first, then the ids.
+10. **`ACC-S25`'s and `S27`'s figures half is asserted at the storage boundary.** `ACC-R38`'s month
+    figure has no route until slice 2.7's list, exactly as `ACC-R23` had none in 2.4. The rows are read
+    back through the application's own repository — so the link is PostgreSQL's — and the figure is the
+    domain's own `month_figures` over them. Nothing is doubled: what is called is the function the list
+    of 2.7 will call.
+
+**The table, and why it is a second revision.** `ACC-R30` says a suggestion is "accepted or dismissed
+by a member". Accepting is the link `ACC-R27` already makes. A dismissal had nowhere to live: it is
+
+**One more thing is the slice's rather than the spec's, and it is not a behaviour: the write's
+guard rail.** The one-to-one rule of `ACC-R27` is the migration's *deferred* constraint trigger,
+because a link has to be movable inside one transaction (`ACC-R29`). An insert that broke it would
+therefore fail at the commit, past every place the application could catch it, and a race would be a
+500 rather than a refusal. So `SqlTransfers.add` asks for the trigger to fire inside a savepoint
+(`SET CONSTRAINTS transfer_links_are_one_to_one IMMEDIATE`), which brings the refusal forward and
+makes it local — the same shape `ACC-R25`'s duplicate already has in the transactions adapter. The
+rule's own check is still the read the domain makes; this is what answers a writer that overtook it.
+
+**The failing runs, before any of the implementation existed.**
+
+```
+slice-2-5-red5      (slice gate) exit=1 — ruff "All checks passed!" and "182 files already formatted",
+                                  and mypy naming only what was not written yet: 15 errors in 4 files,
+                                  among them no attribute "TransactionAlreadyLinked" on
+                                  domain.errors, no module `spendle.accounts.domain.transfers`,
+                                  "Transaction" with no attribute "transfer_link_id", "Repositories"
+                                  with no attribute "transfers", and no attribute "transfer_dismissals"
+                                  on the tables module
+slice-2-5-redtests  (the tests)  exit=2 — "Interrupted: 2 errors during collection", each an
+                                  ImportError for `TransactionAlreadyLinked`
+```
+
+An earlier run of the same gate (`slice-2-5-red`) failed on 18 lines of my own prose over the 100-column
+limit rather than on anything missing. Those were fixed by hand before the run above, so that the RED
+record names the missing code and nothing of mine — the same discipline 2.4's note argues for.
+
+**The gates, run and passed.**
+
+```
+slice-2-5-green6  (slice gate) exit=0 — ruff "All checks passed!", "186 files already formatted",
+                                mypy --strict "Success: no issues found in 186 source files",
+                                "28 passed in 2.92s"
+slice-2-5-suite   (whole suite) exit=0 — pytest -q -n auto: "543 passed in 10.86s" (519 before this
+                                slice; the migration's new revision is applied by the test database
+                                build, so `test_migration` and the schema tests cover it)
+scripts/check-scenarios.sh ACC — the first scenario with no test named after it is `ACC-S29`, so
+                                `ACC-S01` to `S28` are each named (24 of the 52 still to come)
+```
+
+not a link (nothing is linked), not a delete, not a flag on either row — it is a fact about the
+*pair*, and a suggestion that came back after being dismissed would not be a dismissal. The question
+
+**Known, and stated with the code.**
+- `ACC-R38`'s month figure still has no route: `domain/reporting.py` is read by tests and will be read
+  by 2.7's list, and `ACC-S25`'s and `S27`'s figures half is asserted at the storage boundary.
+- A row's facts carry the link it is an end of, not the account at the other end of it: a screen that
+  says "linked with Everyday Checking" reads the other row, which is slice 2.11's to arrange.
+- A dismissal has no undo route. It is stored and recorded (`ACC-R30`), and nothing in the spec asks
+  for its reversal; re-linking the pair is the way a member changes their mind, and the dismissal stays.
+- This slice is backend only: no screen reads any of these four routes until 2.11, and no frontend test
+  is written for one before then.
+
+**Next:** slice 2.6, splits — `ACC-S29` to `S31`: a transaction split into 2 to 20 parts with a
+category and a non-zero amount each (`ACC-R31`), the parts summing exactly to the whole (`ACC-R32`),
+and the category-on-the-whole and the parts being exclusive (`ACC-R33`), with the deferred constraint
+triggers `0004` already carries as the schema's own half of it.
+
+was put to the user before any of this was written, with three answers on the table, and the user
+chose a table of its own in the accounts schema over holding the answer in the audit trail and reading
+it back, or deferring the behaviour to the UI slice. Phase 5's bills store their dismissals as state
+in the same way (`BIL-R11`, `BIL-R12`), so this is the shape this spec family already uses.
+
 - `ACC-S22`'s and `S24`'s "imported" is a call to the storage boundary, not to a file (decision 9).
 - This slice is backend only: no screen reads any of these four routes until 2.11, and no frontend
   test is written for one before then.

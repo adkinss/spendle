@@ -81,13 +81,15 @@ TABLES: dict[str, sa.Table] = {
     "reset_asks": tables.reset_asks,
     "reset_requests": tables.reset_requests,
     "audit_events": tables.audit_events,
-    # Slice 2.2's revision: the accounts area's six tables point at `households` and `members`, so a
-    # `TRUNCATE` without them is refused by PostgreSQL, as slice 1.7's note above says.
+    # Slice 2.2's revision: the accounts area's tables point at `households` and `members`, so a
+    # `TRUNCATE` without them is refused by PostgreSQL, as slice 1.7's note above says. Slice 2.5's
+    # `transfer_dismissals` is among them for the same reason.
     "accounts": accounts_tables.accounts,
     "balance_snapshots": accounts_tables.balance_snapshots,
     "transactions": accounts_tables.transactions,
     "transaction_splits": accounts_tables.transaction_splits,
     "transfer_links": accounts_tables.transfer_links,
+    "transfer_dismissals": accounts_tables.transfer_dismissals,
     "account_grants": accounts_tables.account_grants,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")

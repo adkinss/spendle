@@ -23,6 +23,7 @@ from spendle.accounts.application.accounts import AccountWithBalance
 from spendle.accounts.domain.balances import AccountBalance
 from spendle.accounts.domain.net_worth import NetWorth
 from spendle.accounts.domain.transactions import Transaction
+from spendle.accounts.domain.transfers import TransferDismissal, TransferLink, TransferSuggestion
 
 
 class BalanceFacts(BaseModel):
@@ -79,7 +80,12 @@ class NetWorthAnswer(BaseModel):
 
 
 class TransactionFacts(BaseModel):
-    """`ACC-R18`: one transaction, with the facts the requirement lists and no others."""
+    """`ACC-R18`, `ACC-R27`: one transaction, with the facts the requirement lists and no others.
+
+    `transfer_link_id` is the one the schema keeps outside the row (`ACC-R27`): a link is about two
+    transactions, so what the row carries is which link it is an end of — what a screen needs to say
+    "linked as a transfer" and to offer the removal (`ACC-R29`).
+    """
 
     id: str
     account_id: str
@@ -95,6 +101,7 @@ class TransactionFacts(BaseModel):
     excluded_from_reports: bool
     created_at: str
     deleted_at: str | None
+    transfer_link_id: str | None
 
 
 class TransactionsFacts(BaseModel):
@@ -124,6 +131,55 @@ class MadeGrantFacts(BaseModel):
     """`ACC-R10`: the grant a request made."""
 
     grant: GrantFacts
+
+
+class TransferFacts(BaseModel):
+    """`ACC-R27`: one transfer link, which is the two ids it joins and the time it was made."""
+
+    id: str
+    transaction_a_id: str
+    transaction_b_id: str
+    created_at: str
+
+
+class MadeTransferFacts(BaseModel):
+    """`ACC-S25`: the link a request made."""
+
+    transfer: TransferFacts
+
+
+class TransferSuggestionFacts(BaseModel):
+    """`ACC-R30`: one suggested pair, named by both of its transactions in full.
+
+    Both rows are sent whole rather than by id, because the panel that offers a suggestion shows
+    each side's account, amount and date, and a second read for each would be three requests to say
+    one thing. The earlier of the two is always `transaction_a`.
+    """
+
+    transaction_a: TransactionFacts
+    transaction_b: TransactionFacts
+
+
+class TransferSuggestionsFacts(BaseModel):
+    """`ACC-S28`: every pair `ACC-R30` found, and nothing linked until one is accepted."""
+
+    suggestions: list[TransferSuggestionFacts]
+
+
+class TransferDismissalFacts(BaseModel):
+    """`ACC-R30`: one member's answer about one pair."""
+
+    id: str
+    transaction_a_id: str
+    transaction_b_id: str
+    dismissed_by_member_id: str
+    dismissed_at: str
+
+
+class MadeTransferDismissalFacts(BaseModel):
+    """`ACC-R30`: the dismissal a request stored."""
+
+    dismissal: TransferDismissalFacts
 
 
 def account_facts(held: AccountWithBalance) -> AccountFacts:
@@ -170,7 +226,7 @@ def net_worth_facts(worth: NetWorth) -> NetWorthFacts:
 
 
 def transaction_facts(row: Transaction) -> TransactionFacts:
-    """`ACC-R18`, `ACC-R20`: one transaction as a client is told about it."""
+    """`ACC-R18`, `ACC-R20`, `ACC-R27`: one transaction as a client is told about it."""
     return TransactionFacts(
         id=row.id,
         account_id=row.account_id,
@@ -186,6 +242,36 @@ def transaction_facts(row: Transaction) -> TransactionFacts:
         excluded_from_reports=row.excluded_from_reports,
         created_at=instant(row.created_at),
         deleted_at=None if row.deleted_at is None else instant(row.deleted_at),
+        transfer_link_id=row.transfer_link_id,
+    )
+
+
+def transfer_facts(link: TransferLink) -> TransferFacts:
+    """`ACC-R27`, `ACC-S25`: one link as a client is told about it."""
+    return TransferFacts(
+        id=link.id,
+        transaction_a_id=link.transaction_a_id,
+        transaction_b_id=link.transaction_b_id,
+        created_at=instant(link.created_at),
+    )
+
+
+def suggestion_facts(found: TransferSuggestion) -> TransferSuggestionFacts:
+    """`ACC-R30`, `ACC-S28`: one suggested pair, both rows in full."""
+    return TransferSuggestionFacts(
+        transaction_a=transaction_facts(found.transaction_a),
+        transaction_b=transaction_facts(found.transaction_b),
+    )
+
+
+def dismissal_facts(dismissal: TransferDismissal) -> TransferDismissalFacts:
+    """`ACC-R30`: one member's answer about one pair."""
+    return TransferDismissalFacts(
+        id=dismissal.id,
+        transaction_a_id=dismissal.transaction_a_id,
+        transaction_b_id=dismissal.transaction_b_id,
+        dismissed_by_member_id=dismissal.dismissed_by_member_id,
+        dismissed_at=instant(dismissal.dismissed_at),
     )
 
 

@@ -68,6 +68,7 @@ TABLES: dict[str, sa.Table] = {
     "transactions": tables.transactions,
     "transaction_splits": tables.transaction_splits,
     "transfer_links": tables.transfer_links,
+    "transfer_dismissals": tables.transfer_dismissals,
     "account_grants": tables.account_grants,
 }
 # `TRUNCATE` and not `DELETE`: it fires no row trigger, so clearing the tables does not run the two
@@ -315,7 +316,7 @@ async def trigger_of(database: TestDatabase, name: str) -> tuple[bool, bool, boo
 
 
 async def foreign_keys_of(database: TestDatabase) -> set[tuple[str, str, str, str]]:
-    """Every foreign key the six tables really carry, read from PostgreSQL's own catalogue.
+    """Every foreign key the accounts tables really carry, read from PostgreSQL's own catalogue.
     The metadata of an area cannot hold a reference to another area's table, so the keys to
     `households` and `members` live in the migration alone; this is what reads them back and
     makes a missing one fail here rather than in a route.

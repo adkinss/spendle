@@ -84,11 +84,24 @@ class Transaction:
     fingerprint: str | None = None
     excluded_from_reports: bool = False
     deleted_at: datetime | None = None
+    transfer_link_id: str | None = None
 
     @property
     def is_deleted(self) -> bool:
         """`ACC-R20`, `ACC-R28`: whether this row's delete is still in force."""
         return self.deleted_at is not None
+
+    @property
+    def is_in_transfer(self) -> bool:
+        """`ACC-R27`, `ACC-R28`: whether this row is an end of a transfer link.
+
+        The link itself is a row of its own (`transfer_links`), because it is about two transactions
+        rather than about one; what a read hands over with a transaction is the link it is an end
+        of, and that is what this is. A read that does not join the links — one that wants only the
+        amounts a balance is made of — leaves it as nothing, which is the honest answer for a row
+        nobody asked the question about.
+        """
+        return self.transfer_link_id is not None
 
 
 @dataclass(frozen=True)

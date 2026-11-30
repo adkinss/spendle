@@ -1,8 +1,9 @@
 """The accounts area's tables, and the constraints that make its rules impossible to break.
  `PLAN.md` section 3 puts the SQLAlchemy tables in the area's adapters layer, and slice 2.2 asks
 for the six tables of `specs/002-accounts-transactions.md` with the uniqueness that makes
-`ACC-R03`, `ACC-R14`, `ACC-R25` and `ACC-R18` hold. Four of those rules belong to the schema
-rather than to a rule in Python:
+`ACC-R03`, `ACC-R14`, `ACC-R25` and `ACC-R18` hold, with slice 2.5's `transfer_dismissals` added
+beside them by `0005` for the answer `ACC-R30` lets a member give. Four of those rules belong to the
+schema rather than to a rule in Python:
 - **`ACC-R03`**, a name unique among the household's active accounts without regard to case:
 `name_key`
   is a generated column and the unique index over it is *partial*, limited to the active rows,
@@ -81,7 +82,7 @@ NAME_SHAPE = (
     f" AND char_length(name) BETWEEN {NAME_MIN_LENGTH} AND {NAME_MAX_LENGTH}"
 )
 
-#: `(table, column, the column it points at, on delete)`: every key the six tables carry.
+#: `(table, column, the column it points at, on delete)`: every key the tables themselves carry.
 #:
 #: The ones over `households` and `members` cannot appear as `ForeignKey`s in this module (see the
 #: docstring above), so the migration writes them and this list is what the schema test checks the
@@ -96,6 +97,8 @@ FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
     ("transaction_splits", "transaction_id", "transactions.id", "RESTRICT"),
     ("transfer_links", "transaction_a_id", "transactions.id", "RESTRICT"),
     ("transfer_links", "transaction_b_id", "transactions.id", "RESTRICT"),
+    ("transfer_dismissals", "transaction_a_id", "transactions.id", "RESTRICT"),
+    ("transfer_dismissals", "transaction_b_id", "transactions.id", "RESTRICT"),
     ("account_grants", "account_id", "accounts.id", "RESTRICT"),
     ("account_grants", "member_id", "members.id", "RESTRICT"),
 )
@@ -289,6 +292,42 @@ transfer_links = sa.Table(
     # moving a link inside one transaction possible (`ACC-R29`).
     sa.Index(
         "uq_transfer_links_the_pair",
+        sa.func.least(sa.column("transaction_a_id"), sa.column("transaction_b_id")),
+        sa.func.greatest(sa.column("transaction_a_id"), sa.column("transaction_b_id")),
+        unique=True,
+    ),
+)
+
+# `ACC-R30`: a suggestion is a member's to accept or dismiss, and a dismissal is stored, because a
+# suggestion that came back after being dismissed would not be a dismissal. The row is about a pair
+# of transactions rather than about one act on one row: `transaction_a_id` and `transaction_b_id`
+# are its two ends, and the unique index over the ordered pair is what keeps one pair to one answer.
+# `dismissed_by_member_id` names the member whose answer it was; the key to `members` leaves this
+# area, as every key to it does (`0004`).
+transfer_dismissals = sa.Table(
+    "transfer_dismissals",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column(
+        "transaction_a_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("transactions.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column(
+        "transaction_b_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("transactions.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column("dismissed_by_member_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("dismissed_at", sa.DateTime(timezone=True), nullable=False),
+    sa.CheckConstraint(
+        "transaction_a_id <> transaction_b_id", name="a_dismissal_is_about_two_transactions"
+    ),
+    # The pair, whichever way round it is written down (`ACC-R30`).
+    sa.Index(
+        "uq_transfer_dismissals_the_pair",
         sa.func.least(sa.column("transaction_a_id"), sa.column("transaction_b_id")),
         sa.func.greatest(sa.column("transaction_a_id"), sa.column("transaction_b_id")),
         unique=True,

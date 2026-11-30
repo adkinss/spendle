@@ -1,4 +1,4 @@
-"""The migration step's accounts half: the six tables of slice 2.2, and `OPS-R06` to `OPS-R08`.
+"""The migration step's accounts half: the tables of slices 2.2 and 2.5, and `OPS-R06` to `OPS-R08`.
 
 The schema these tests read is the one the migration step built, so this file is what holds the
 migration and `spendle.accounts.adapters.tables` in step: `test_schema.py` writes rows through that
@@ -20,6 +20,7 @@ ACCOUNTS_TABLES = (
     "transactions",
     "transaction_splits",
     "transfer_links",
+    "transfer_dismissals",
     "account_grants",
 )
 
@@ -47,7 +48,7 @@ async def tables_in(database: TestDatabase) -> set[str]:
 async def test_OPS_R06_the_migration_step_brings_the_accounts_schema(
     database: TestDatabase,
 ) -> None:
-    """`OPS-R06`: the six tables are what the step leaves, over the identity schema it keeps."""
+    """`OPS-R06`: the accounts tables are what the step leaves, over the schema it keeps."""
     held = await tables_in(database)
     missing = sorted(set(ACCOUNTS_TABLES) - held)
     assert not missing, f"the migration did not create: {missing}"

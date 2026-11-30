@@ -1,17 +1,17 @@
-"""Which rows a figure is made of, and which month it covers: `ACC-R23`, `ACC-R38`.
+"""Which rows a figure is made of, and which month it covers: `ACC-R23`, `ACC-R28`, `ACC-R38`.
 
-`ACC-R23` is one sentence about two different readers. A row flagged "leave out of reports" still
-appears in the account's list and still counts toward its balance — the balance is `ACC-R15`'s sum
-over
-the rows the account *holds* — and is excluded from every income and spending figure. This module is
-the second reader: the one place that decides a row is not part of one, so a screen, a report and a
-forecast cannot each decide a little differently.
+`ACC-R23` and `ACC-R28` are two sentences about the same two readers. A row flagged "leave out of
+reports" still appears in the account's list and still counts toward its balance — the balance is
+`ACC-R15`'s sum over the rows the account *holds* — and is excluded from every income and spending
+figure. A pair linked as a transfer is excluded from those figures for a different reason and with
+the same consequence: the money moved between the household's own accounts, so it is neither income
+nor spending, while both rows stay in their own account's list and balance (`ACC-R28`). This module
+is the second reader: the one place that decides a row is not part of a figure, so a screen, a
+report and a forecast cannot each decide a little differently.
 
-`ACC-R28` joins this in slice 2.5, where a transfer link exists: a linked pair is excluded from
-income
-and spending too. `counted_in_figures` is where that will be read, and nothing here pretends to know
-about a link today. A month is `SPD-R06`'s — the household's own calendar month — which is why the
-month is a `YearMonth` and not a pair of instants (`shared/domain/timezone.py`).
+A month is `SPD-R06`'s — the household's own calendar month — which is why the month is a
+`YearMonth` and not a pair of instants (`shared/domain/timezone.py`). What a linked row is, the row
+carries: `transfer_link_id` is the link it is an end of, handed over by the read that fetched it.
 """
 
 from __future__ import annotations
@@ -25,13 +25,18 @@ from spendle.shared.domain.timezone import YearMonth
 
 
 def counted_in_figures(row: Transaction) -> bool:
-    """`ACC-R23`: whether this row counts toward income and spending.
+    """`ACC-R23`, `ACC-R28`: whether this row counts toward income and spending.
 
-    Two ways a row does not, and they are different in kind: a flagged row is *in* the list and the
-    balance and out of the figures, and a deleted row is out of all three (`ACC-R20`). Both are read
-    here rather than by a caller, so no caller can leave out one and keep the other.
+    Three ways a row does not, and they are different in kind. A flagged row is *in* the list and
+    the balance and out of the figures; a deleted row is out of all three (`ACC-R20`); and a row
+    linked as one half of a transfer is out of the figures as well, while staying in both the list
+    and the balance — the money did move between the household's own accounts, so it is neither
+    income nor spending (`ACC-R28`). All three are read here rather than by a caller, so no caller
+    can leave out one and keep another.
     """
     if row.is_deleted:
+        return False
+    if row.is_in_transfer:
         return False
     return not row.excluded_from_reports
 

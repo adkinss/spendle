@@ -10,6 +10,10 @@ there or may not be known to be (`ACC-R11`), the two things that stop an account
 
 `AccountNotFound` is deliberately one refusal for two situations — an id nobody holds and an account
 the viewer may not see — because `ACC-R11` says the second is answered "as if it did not exist".
+`TransferLinkNotFound` is the same shape in slice 2.5, and `TransferNeedsTwoAccounts`,
+`TransactionAlreadyLinked` and `TransactionInTransfer` are the transfer rules' own: a pair that is
+not two accounts, a row that is already an end of a link (`ACC-R27`, `ACC-S26`), and a row whose
+link stands in the way of its delete (`ACC-R29`, in `ACC-R08`'s shape).
 """
 
 from __future__ import annotations
@@ -245,3 +249,52 @@ class GrantNotFound(NotFound):
 
     def __init__(self) -> None:
         super().__init__("That member has no access to this account.")
+
+
+class TransferNeedsTwoAccounts(ValidationFailed):
+    """`ACC-R27`: two rows of one account are not a transfer, and neither is one row twice."""
+
+    code = "transfer_needs_two_accounts"
+    field = "transaction_b_id"
+
+    def __init__(self) -> None:
+        super().__init__("A transfer is between two transactions of two different accounts.")
+
+
+class TransactionAlreadyLinked(Conflict):
+    """`ACC-R27`, `ACC-S26`: one of the two rows is already an end of a transfer link.
+
+    The link is one-to-one, so this is the refusal rather than a second row in `transfer_links`:
+    what already exists is left exactly as it is, which is what `ACC-S26` asks for.
+    """
+
+    code = "transaction_already_linked"
+
+    def __init__(self) -> None:
+        super().__init__("One of these transactions is already part of a transfer.")
+
+
+class TransactionInTransfer(Conflict):
+    """`ACC-R29` with `ACC-R08`'s shape: a row that is an end of a link is not deleted yet.
+
+    The slice's decision, in its note: the link is removed by its own act, so that a link never
+    outlives the lists and balances that could show it while `ACC-R08` still counts it.
+    """
+
+    code = "transaction_in_transfer"
+
+    def __init__(self) -> None:
+        super().__init__("This transaction is part of a transfer; remove the link first.")
+
+
+class TransferLinkNotFound(NotFound):
+    """`ACC-R29` with `ACC-R11`: a link that is not there, or one the viewer may not know is there.
+
+    One refusal for both, as `AccountNotFound` is: a link whose ends the viewer may not read is
+    answered exactly as a link id nobody holds is, and neither answer says whether the other exists.
+    """
+
+    code = "transfer_link_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such transfer link.")

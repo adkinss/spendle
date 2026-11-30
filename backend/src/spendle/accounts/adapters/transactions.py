@@ -45,25 +45,15 @@ class SqlTransactions:
         return [Money.from_minor(int(amount)) for amount in found.scalars()]
 
     async def all_for(self, account_id: str) -> list[Transaction]:
-        """`ACC-R35`, `ACC-R20`: the account's live rows, newest posted first.
+        """`ACC-R35`, `ACC-R20`, `ACC-R27`: the account's live rows, newest first, with their link.
 
         The order is the posted date and then the creation time, both descending, with the id as the
         last word. `ACC-R35` asks for the first two so that paging never repeats or skips a row; the
-        id settles two rows that share both, which is what a stable order means.
+        id settles two rows that share both, which is what a stable order means. Each row also
+        carries the link it is an end of, because a transfer (`ACC-R27`) is a fact about a row that
+        a reader — of the figures (`ACC-R28`) or of a link to remove (`ACC-R29`) — needs with it.
         """
-        found = await self._connection.execute(
-            sa.select(tables.transactions)
-            .where(
-                tables.transactions.c.account_id == account_id,
-                tables.transactions.c.deleted_at.is_(None),
-            )
-            .order_by(
-                tables.transactions.c.posted_date.desc(),
-                tables.transactions.c.created_at.desc(),
-                tables.transactions.c.id.desc(),
-            )
-        )
-        return [_transaction(row) for row in found.mappings()]
+        return await self._read(account_id=account_id)
 
     async def find_by_id(
         self, transaction_id: str, *, household_id: str, deleted: bool = False
@@ -79,7 +69,10 @@ class SqlTransactions:
             else tables.transactions.c.deleted_at.is_(None)
         )
         found = await self._connection.execute(
-            sa.select(tables.transactions).where(
+            sa.select(tables.transactions, tables.transfer_links.c.id.label("transfer_link_id"))
+            .select_from(tables.transactions)
+            .outerjoin(tables.transfer_links, _the_link_of(tables.transactions.c.id))
+            .where(
                 tables.transactions.c.id == transaction_id,
                 tables.transactions.c.household_id == household_id,
                 marker,
@@ -87,6 +80,24 @@ class SqlTransactions:
         )
         row = found.mappings().first()
         return None if row is None else _transaction(row)
+
+    async def _read(self, *, account_id: str) -> list[Transaction]:
+        """`ACC-R35`, `ACC-R27`: one account's live rows, each with the link it is an end of."""
+        found = await self._connection.execute(
+            sa.select(tables.transactions, tables.transfer_links.c.id.label("transfer_link_id"))
+            .select_from(tables.transactions)
+            .outerjoin(tables.transfer_links, _the_link_of(tables.transactions.c.id))
+            .where(
+                tables.transactions.c.account_id == account_id,
+                tables.transactions.c.deleted_at.is_(None),
+            )
+            .order_by(
+                tables.transactions.c.posted_date.desc(),
+                tables.transactions.c.created_at.desc(),
+                tables.transactions.c.id.desc(),
+            )
+        )
+        return [_transaction(row) for row in found.mappings()]
 
     async def store(self, row: Transaction) -> bool:
         """`ACC-R25`: store the row, or say that one of its identity is already there.
@@ -173,6 +184,19 @@ class SqlTransactions:
         )
 
 
+def _the_link_of(transaction_id: sa.ColumnElement[str]) -> sa.ColumnElement[bool]:
+    """`ACC-R27`: the join condition that hands a row the link it is an end of, by either end.
+
+    A link names two transactions and nothing says which of the two a reader is holding, so the
+    condition is an `or` over the two ends. The join is an outer one, because a transaction that is
+    in no transfer is an ordinary row rather than a row that is missing.
+    """
+    return sa.or_(
+        tables.transfer_links.c.transaction_a_id == transaction_id,
+        tables.transfer_links.c.transaction_b_id == transaction_id,
+    )
+
+
 def _transaction(row: RowMapping) -> Transaction:
     """A transaction as the domain holds one, from the row the database keeps."""
     return Transaction(
@@ -191,4 +215,7 @@ def _transaction(row: RowMapping) -> Transaction:
         fingerprint=None if row["fingerprint"] is None else str(row["fingerprint"]),
         excluded_from_reports=bool(row["excluded_from_reports"]),
         deleted_at=row["deleted_at"],
+        transfer_link_id=(
+            None if row["transfer_link_id"] is None else str(row["transfer_link_id"])
+        ),
     )

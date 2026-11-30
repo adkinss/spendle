@@ -21,6 +21,7 @@ from typing import Protocol, runtime_checkable
 from spendle.accounts.domain.accounts import Account, AccountStatus
 from spendle.accounts.domain.snapshots import BalanceSnapshot
 from spendle.accounts.domain.transactions import Transaction
+from spendle.accounts.domain.transfers import TransferDismissal, TransferLink
 from spendle.shared.domain.money import Money
 
 
@@ -132,6 +133,49 @@ class Transactions(Protocol):
 
 
 @runtime_checkable
+class Transfers(Protocol):
+    """The links between two rows, and the pairs a member has answered about (`ACC-R27`, `R30`)."""
+
+    async def add(self, link: TransferLink) -> None:
+        """`ACC-R27`: write one link, or refuse a pair one of whose rows is already an end.
+
+        The refusal is the schema's own — the one-to-one trigger and the pair's unique index, both
+        of the migration — because the rule's own check is a read, and a second writer can overtake
+        a read. It raises `TransactionAlreadyLinked`, so `ACC-S26` is answered the same way whether
+        the read saw the existing link or the write did.
+        """
+        ...
+
+    async def find(self, link_id: str, *, household_id: str) -> TransferLink | None:
+        """One link of this household, or nothing (`ACC-R11`, `ACC-R12`).
+
+        Scoped by the household, like every other read of money data: a link is two transactions',
+        and the household those rows belong to is the one the query asks for.
+        """
+        ...
+
+    async def remove(self, link_id: str) -> None:
+        """`ACC-R29`: the link's row, which is all a link is; the two transactions are untouched."""
+        ...
+
+    async def dismiss(self, dismissal: TransferDismissal) -> None:
+        """`ACC-R30`: store one member's answer about one pair.
+
+        The state is one row per pair: a second dismissal of a pair a member has already dismissed
+        writes nothing, because the pair's own unique index is what holds one answer to one pair.
+        """
+        ...
+
+    async def dismissed_pairs(self, household_id: str) -> set[frozenset[str]]:
+        """`ACC-R30`: every pair of this household a member has dismissed, either way round.
+
+        What the suggestion read leaves out, so a pair a member has answered about is not offered
+        again — the whole point of storing a dismissal at all.
+        """
+        ...
+
+
+@runtime_checkable
 class Grants(Protocol):
     """The members one account has been opened to (`ACC-R10`)."""
 
@@ -177,6 +221,7 @@ class Repositories(Protocol):
     accounts: Accounts
     grants: Grants
     transactions: Transactions
+    transfers: Transfers
     snapshots: BalanceSnapshots
     audit: AuditTrail
 
