@@ -484,7 +484,7 @@ Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run histo
 **Stop for approval.**
 - [x] **3.1 The provider port and the fake.** `tests/support/simplefin_fake/` with its fixture Account
   Set and its failure knob; the port the client talks to. `SYN-S04`.
-- [ ] **3.2 The claim flow.** Token decoding, the `https` rule, the address rule, one `POST`.
+- [x] **3.2 The claim flow.** Token decoding, the `https` rule, the address rule, one `POST`.
   `SYN-S01` to `S05`, `S09`.
 - [ ] **3.3 Encryption and the settings.** `SYN-S10` to `S12`.
 - [ ] **3.4 Migration and connections.** `connections`, `connection_accounts`, `sync_runs`; the
@@ -3953,3 +3953,121 @@ phase's first slice is supposed to look like.
 
 **Next:** slice 3.2, the claim flow — Base64 decoding, the `https` rule, the address rule and the one
 `POST`, with `SYN-S01` to `S05` and `S09`, and the route the Connections screen will call.
+
+### Phase 3, slice 3.2 — the claim flow, and the refusal a leaked token gets
+
+**What was built.** The claim, as `SYN-R01` to `R05` hold it, and the one route that makes a connection
+today: `POST /api/connections/claim`. `sync/domain/setup_tokens.py` reads a pasted token — Base64, with
+`validate` on, stripped of the whitespace a copy leaves — and judges the address it names (`SYN-R02`);
+`sync/domain/connections.py` states `SYN-R01` once, for every act on a connection still to come;
+`sync/domain/addresses.py` gains `redacted`, the other half of `SYN-R11`; `sync/application/claim.py` is
+the use case, which asks the port to claim the address and reports the Bridge's `403` in the spec's own
+words; and `sync/api/` is the route, its facts and the viewer protocol. `shared/domain/errors.py` gains
+one kind, `ExternalFailure`, which `operations/api/errors.py` answers as a `502`.
+
+The tests are `tests/integration/sync/test_claim.py` (the six scenarios, through the real HTTP layer
+and against the fake over a real socket) and `tests/unit/sync/test_claims.py` (the rules, with no route
+in the way), over `tests/support/sync.py`. `tests/support/api.py`'s `app_on` now takes settings by
+name, so a test can build the application with `SYN-R03`'s test-only setting on or off.
+
+**The RED run**, written first and started through the watcher:
+
+```
+p3-3.2-red   exit=2 — "cannot import name 'redacted' from 'spendle.sync.domain.addresses'",
+                      ERROR collecting tests/unit/sync/test_claims.py, "1 error in 0.28s"
+p3-3.2-red2  exit=1 — the integration file, whose eight tests all failed the same way:
+                      "8 failed in 4.68s", every one "assert 404 == 200" (or 403, 422, 502),
+                      because no route answered the path
+```
+
+**The GREEN run, and the nine faults the gate found before it passed.**
+
+```
+p3-3.2-gate   exit=1 — ruff: 49 lines over 100 columns, all mine
+p3-3.2-gate2  exit=1 — 10 left: 8 long lines, B018 on the port check (`parsed.port` as a bare
+                       expression), S106 on a literal that reads like a credential
+p3-3.2-gate3  exit=1 — 2 long lines
+p3-3.2-gate4  exit=1 — 1 long line
+p3-3.2-gate5  exit=1 — ruff clean; format: 4 files the formatter wanted joined
+p3-3.2-gate6  exit=1 — format clean; mypy: 2 errors in my own tests
+p3-3.2-gate7  exit=1 — ruff: PT018, one assertion of mine doing two things
+p3-3.2-gate8  exit=1 — "3 failed, 42 passed": my three assertions asked for the role in lower
+                       case, and the code says "a MEMBER may not manage a connection"
+p3-3.2-gate9  exit=0 — "All checks passed!", "242 files already formatted", mypy "Success: no
+                       issues found in 242 source files", "45 passed in 5.48s"
+```
+
+Two of those were worth having. `B018` was the port check: reading `parsed.port` is what validates it,
+so the value is now kept and range-checked, which also refuses the port `0` and the port `99999` that
+`urlsplit` hands over without complaint. And the three failures of `gate8` were mine, not the code's:
+the refusal names the role in the case the role is written in, which is what the rest of the
+application does, and the tests now ask for that.
+
+**A full run too, because this slice changed shared code.** `ExternalFailure` is in `shared/domain`,
+`STATUS_BY_KIND` is the operations layer's, and the composition root builds a new router, so the whole
+backend suite was run once as well:
+
+```
+p3-3.2-full   exit=0 — "712 passed in 48.56s"
+```
+
+`scripts/check-scenarios.sh SYN` reports 40 of the spec's 46 scenarios with no test yet, down from 45:
+`S01` to `S05` and `S09` are named now, and the ones still unnamed begin at `S06`.
+
+**Decisions this slice makes where the spec is silent, all reversible.**
+
+1. **The claim is the route `POST /api/connections/claim`, and this slice stores nothing.** The record a
+   claim becomes — its name, its state, its encrypted Access URL — is `SYN-R07`'s and `SYN-R08`'s, and
+   it needs the key of slice 3.3 and the tables of slice 3.4; the plan's own order puts the claim first,
+   which is only coherent if the claim does not store. So the route does the claim itself, which is
+   `SYN-R01` to `R05` in full, and the credential it reads is written down nowhere.
+2. **The answer carries the claim address redacted to its host and port, and never the Access URL.**
+   `SYN-R11` forbids the Access URL, its password and the token in any response, and the mock draws the
+   fact as `bridge.simplefin.org · claimed just now`, so `redacted` keeps the host and the port and
+   drops the credentials, the path and the query. The test asserts the answer equals the claim address's
+   own `netloc`, which is what proves the one-time token in the path is not written down.
+3. **`ExternalFailure` is a new kind in `shared/domain/errors.py`, answered as `502`.** The claim is the
+   first route that can fail because of the bank, and `SPD-R27`'s "contained" is not the same as
+   "reported as this household's own mistake": a bank that does not answer, or that answers a status
+   Spendle cannot use, is the other side's failure. The three wire refusals of the port are its
+   children, and the model provider of phase 10 is the next one. Slice 3.8 may revisit the status for
+   the manual sync's own failures; nothing else about them changes.
+4. **The `403` is a validation failure rather than a conflict.** The remedy is a fresh token in the same
+   box, and the mock draws the refusal under the token field, so it is a `422` with
+   `field = "setup_token"` and the spec's sentence, which says the token may have leaked. It is never
+   retried: the same token would be refused again.
+5. **A paste is stripped before it is decoded, and read with `validate` on.** A token copied from the
+   Bridge arrives with a newline on it, and a value that is not Base64 is refused rather than quietly
+   skipped over.
+6. **Three refusals, one sentence each.** `SetupTokenUnreadable` (not Base64, not text, or nothing at
+   all), `InvalidClaimAddress` (not `https`, no host, a port that is not a number) and
+   `SetupTokenRefused` (the `403`). All three carry the field the form marks, and all three are raised
+   before any request is made, so "no outbound request" is a fact of the code's own shape rather than a
+   promise the tests take on trust.
+7. **`SYN-R01` is stated once, in `sync/domain/connections.py`.** Mapping, disconnecting and the manual
+   sync are all acts on a connection, and all of them are the Owner's, so the rule is written where
+   they will find it rather than inside the one route that exists today.
+8. **`S01`'s create clause only, and "no connection exists" is asserted as the bank's own record.**
+   Changing and deleting a connection need a connection to change, so both are slice 3.4's. Until the
+   table exists, the observable form of "nothing was made" is that the fake recorded no request at all —
+   which a role check that ran *after* the claim would fail.
+
+**Stated plainly, with the code.**
+
+- **The claim's credential is read and dropped.** That is decision 1's consequence and the one thing
+  about this slice that is not yet useful to a household: the claim proves the link works and the Access
+  URL is thrown away, because there is nowhere to put it until slice 3.3's key and slice 3.4's table
+  exist. The tests hold that it is never written down; they cannot hold that it is stored, because this
+  slice does not store.
+- **A claim is not retried.** `SYN-R42`'s three tries are a *run*'s, and a claim is not a run: the
+  member presses the button again. The `502` says what happened, and the screen's own words for it are
+  slice 3.9's.
+- **`SYN-R06`'s five-connection limit is slice 3.4's**, because counting a household's connections needs
+  the table they are counted in.
+- **The `402` and the sync's `403` are still slice 3.5's.** A claim answered `402` is reported as
+  `ProviderRefused`, a `502`, which is true but is not the state machine's sentence.
+- **The fake's `accounts_status` and `errors` knobs are still unexercised**, and are slices 3.4's and
+  3.7's. Its `claim_status` is now exercised at `200`, `400`, `403` and `503`.
+
+**Next:** slice 3.3, encryption and the settings — the key read from the environment, the cipher the
+Access URL is stored with, and `SYN-S10` to `S12`.

@@ -124,6 +124,9 @@ from spendle.operations.api.headers import SecurityHeaders
 from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.shared.domain.errors import InvalidSetting
 from spendle.shared.domain.viewer import Viewer
+from spendle.sync.adapters.simplefin import SimpleFinProvider
+from spendle.sync.api.connections import connections_router
+from spendle.sync.application.claim import ClaimConnection
 
 # The API listens here inside the instance. Only the web service publishes a port, and only on the
 # loopback address (`OPS-R04`), so this port is never exposed.
@@ -281,6 +284,17 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 read_transfer_suggestions=ReadTransferSuggestions(database=accounts_database),
                 dismiss_transfer_suggestion=DismissTransferSuggestion(
                     database=accounts_database, clock=clock
+                ),
+            ),
+            # The connection area's one route so far (`003`): the bank client is built here with the
+            # setting of `SYN-R03`, off in every deployment and on only in the tests that reach the
+            # fake. It takes no database: slice 3.2's claim stores nothing (slice 3.4 adds that).
+            connections_router(
+                viewer_for=viewer_for,
+                claim_connection=ClaimConnection(
+                    provider=SimpleFinProvider(
+                        allow_local_addresses=settings.simplefin_allow_local_addresses
+                    )
                 ),
             ),
         ],

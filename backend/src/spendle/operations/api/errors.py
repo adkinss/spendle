@@ -7,9 +7,9 @@ never becomes an accidental 500 and no route has to remember which refusal means
 
 The status is chosen from the kind of refusal: a value that cannot mean anything is 422, a request
 with no valid identity behind it is 401, something the household cannot be asked for is 404, a role
-that may not act is 403, and a state that refuses the act is 409. Anything the layer does not
-recognise is answered as a 500 rather than guessed at, which is also what would happen without this
-handler at all.
+that may not act is 403, a state that refuses the act is 409, and a system outside this application
+that did not answer or answered something unusable is 502. Anything the layer does not recognise is
+answered as a 500 rather than guessed at, which is what would happen without this handler at all.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse
 
 from spendle.shared.domain.errors import (
     Conflict,
+    ExternalFailure,
     Forbidden,
     NotFound,
     SpendleError,
@@ -34,6 +35,7 @@ STATUS_BY_KIND: dict[type[SpendleError], int] = {
     Forbidden: 403,
     UnsafeRequest: 403,
     Conflict: 409,
+    ExternalFailure: 502,
 }
 UNANSWERED = 500
 

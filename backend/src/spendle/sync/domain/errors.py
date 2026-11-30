@@ -8,14 +8,17 @@ an address that is loopback, link-local, private or otherwise not public, and a 
 to nothing at all — both refusals of what was pasted rather than failures of the call, and both
 raised before a packet is sent. Three are what can happen on the wire: a bank that does not answer
 (`SYN-R42`), a bank that answers a status this client does not accept, and an answer whose body is
-not the Account Set it should be (`SYN-R43`). The two refusals `SYN-R02` and `SYN-R04` name — a
-token that is not Base64, an address that is not `https`, a claim answered `403` — arrive with the
-claim flow in slice 3.2, which is where a token is first read.
+not the Account Set it should be (`SYN-R43`). All three are `ExternalFailure`s, so the API layer
+answers them as a `502` rather than as this household's own mistake.
+
+Slice 3.2 adds the three the claim flow raises: a pasted token that cannot be read at all
+(`SYN-R02`), a token that decodes to something that is not an `https` claim address (`SYN-R02`), and
+a claim the Bridge answered `403` to (`SYN-R04`).
 """
 
 from __future__ import annotations
 
-from spendle.shared.domain.errors import SpendleError, ValidationFailed
+from spendle.shared.domain.errors import ExternalFailure, ValidationFailed
 
 
 class AddressNotPublic(ValidationFailed):
@@ -61,7 +64,61 @@ class AddressNotResolvable(ValidationFailed):
         self.host = host
 
 
-class ProviderUnreachable(SpendleError):
+class SetupTokenUnreadable(ValidationFailed):
+    """`SYN-R02`: a pasted setup token that is not Base64, is not text, or names nothing at all.
+
+    One refusal for a paste that cannot be read, because the member's next move is the same in every
+    case: copy the token from the Bridge again. The sentence says which of the three it was, and the
+    field is the box the paste went into.
+    """
+
+    code = "setup_token_unreadable"
+    field = "setup_token"
+
+    def __init__(self, problem: str) -> None:
+        super().__init__(f"This is not a setup token: {problem}.")
+        self.problem = problem
+
+
+class InvalidClaimAddress(ValidationFailed):
+    """`SYN-R02`: a token that decodes to something that is not an `https` claim address.
+
+    A scheme that is not `https`, no scheme at all, no host and a port that is not a number are one
+    refusal, because they are one thing to the member: the token does not name an address Spendle
+    will claim. It is raised before anything is sent, so a crafted token reaches nowhere at all.
+    """
+
+    code = "invalid_claim_address"
+    field = "setup_token"
+
+    def __init__(self, address: str, problem: str) -> None:
+        super().__init__(f"A setup token names a claim address, and {address!r} {problem}.")
+        self.address = address
+        self.problem = problem
+
+
+class SetupTokenRefused(ValidationFailed):
+    """`SYN-R04`: the Bridge answered `403` to this token's claim.
+
+    The words are the spec's own, and the second half of them is the part that matters: a token
+    refused this way may have been claimed by somebody else, and whoever holds it can read the
+    accounts it covers. It is a validation failure rather than a conflict about the household's
+    state, because the remedy is a fresh token in the same box, and it is never retried — the same
+    token would be refused again.
+    """
+
+    code = "setup_token_refused"
+    field = "setup_token"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This token has already been used or is not valid. If you did not claim it, it may have"
+            " leaked: anyone who holds it can read the accounts it covers. Get a fresh token from"
+            " the Bridge, and disconnect anything you did not create."
+        )
+
+
+class ProviderUnreachable(ExternalFailure):
     """`SYN-R42`: the bank did not answer — a transport failure, or a `5xx`.
 
     One refusal for both, because `SYN-R42` treats them as one thing: the retry of a run is the same
@@ -76,12 +133,14 @@ class ProviderUnreachable(SpendleError):
         self.problem = problem
 
 
-class ProviderRefused(SpendleError):
+class ProviderRefused(ExternalFailure):
     """A status this client does not accept, reported rather than guessed at.
 
-    Slice 3.2 gives the claim's `403` its own refusal and the states of `SYN-R32` and `SYN-R33` get
-    theirs in slice 3.5; what is here is the answer to every other status, so a `400` or a `404`
-    from a claim address is a refusal a member can read instead of a body read as an Access URL.
+    The claim's `403` has its own refusal above, raised by the use case that knows what a token is.
+    What is here is the answer to every other status, so a `400` or a `404` from a claim address is
+    a refusal a member can read instead of a body read as an Access URL. The states of `SYN-R32` and
+    `SYN-R33` — `402` and the `403` of a sync — get theirs in slice 3.5, which is where the
+    sentences a screen shows them with are written.
     """
 
     code = "provider_refused"
@@ -91,7 +150,7 @@ class ProviderRefused(SpendleError):
         self.status = status
 
 
-class ProviderAnswerUnreadable(SpendleError):
+class ProviderAnswerUnreadable(ExternalFailure):
     """`SYN-R43`: a body that cannot be parsed, or one that is not an Account Set.
 
     Not a retry: `SYN-R42` retries a transport failure and a `5xx`, and an answer that arrived and

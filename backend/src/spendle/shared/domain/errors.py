@@ -93,6 +93,18 @@ class Conflict(SpendleError):
     code = "conflict"
 
 
+class ExternalFailure(SpendleError):
+    """An outside system did not answer, or answered something this application cannot use.
+
+    It is here rather than in one area's errors because every area that calls a system it does not
+    control meets it: the bank (`SYN-R42`, `SYN-R43`), the model provider of `010`, and whatever a
+    later spec puts behind the same kind of port. The API layer answers it as a `502`, because the
+    failure is the other side's rather than this household's (`SPD-R27`).
+    """
+
+    code = "external_failure"
+
+
 class Unauthenticated(SpendleError):
     """No valid identity is behind this request (`IDN-R34`, `IDN-R40`).
 

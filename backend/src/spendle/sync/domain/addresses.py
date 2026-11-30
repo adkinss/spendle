@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ipaddress
 from collections.abc import Sequence
+from urllib.parse import urlsplit
 
 from spendle.sync.domain.errors import AddressNotPublic
 
@@ -59,3 +60,17 @@ def check_public(host: str, addresses: Sequence[str]) -> None:
         problem = problem_with(address)
         if problem is not None:
             raise AddressNotPublic(host=host, address=address, problem=problem)
+
+
+def redacted(address: str) -> str:
+    """`SYN-R11`, `SPD-R30`: an address as it may be written down — its host and port, and no more.
+
+    Everything that could be used to call the bank is dropped: the Basic-Auth credentials an Access
+    URL carries, the path, which often holds a one-time token, and the query. A URL written to a
+    response, a log line, an error message or an audit record goes through here, so the credential
+    cannot reach one by being quoted.
+    """
+    parsed = urlsplit(address)
+    if not parsed.hostname:
+        return ""
+    return f"{parsed.hostname}:{parsed.port}" if parsed.port else parsed.hostname

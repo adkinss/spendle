@@ -48,9 +48,15 @@ SETUP_FIELDS: dict[str, str] = {
 }
 
 
-def app_on(database: TestDatabase, *, clock: Clock | None = None) -> ASGIApp:
-    """The whole application, as the entrypoint builds it, pointed at this file's database."""
-    settings = read_settings(environment_with(DATABASE_URL=database.url))
+def app_on(database: TestDatabase, *, clock: Clock | None = None, **environment: str) -> ASGIApp:
+    """The whole application, as the entrypoint builds it, pointed at this file's database.
+
+    A setting a test needs differently from `.env.example` is passed by name, as
+    `SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1"` is: the fake bank of `003` section 4 sits on a loopback
+    address, so the tests that reach it turn on the one exception `SYN-R03` names, and the tests
+    that hold the rule turn it off.
+    """
+    settings = read_settings(environment_with(DATABASE_URL=database.url, **environment))
     return build(settings, clock=clock)
 
 

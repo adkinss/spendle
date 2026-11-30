@@ -1,0 +1,106 @@
+"""The claim's own rules: the token, the address it names, and who may claim (`SYN-R01`, `SYN-R02`).
+
+These are the claim flow's rules with no route, no socket and no database in the way: what a pasted
+setup token decodes to, which addresses Spendle will claim, how an address may be written down
+(`SYN-R11`), and the role that may manage a connection. `SYN-S02` is here because the refusal is the
+rule's; `tests/integration/sync/test_claim.py` is the same refusal as a member meets it.
+"""
+
+from __future__ import annotations
+
+import base64
+
+import pytest
+
+from spendle.shared.domain.errors import Forbidden
+from spendle.shared.domain.viewer import Role, Viewer
+from spendle.sync.domain.addresses import redacted
+from spendle.sync.domain.connections import require_an_owner
+from spendle.sync.domain.errors import InvalidClaimAddress, SetupTokenUnreadable
+from spendle.sync.domain.setup_tokens import claim_address_of
+from tests.support.sync import setup_token_for
+
+#: The address the SimpleFIN Bridge's own token decodes to, as the approved mock draws it.
+THE_ADDRESS = "https://bridge.simplefin.org/claim/ec7f1d4a"
+
+
+def a_viewer(*, role: Role) -> Viewer:
+    """The viewer a request is resolved to, with the role a test is about."""
+    return Viewer(
+        household_id="household-1", member_id="member-1", role=role, time_zone="America/New_York"
+    )
+
+
+def test_a_base64_token_decodes_to_the_claim_address_it_names() -> None:
+    """`SYN-R02`: the token the Bridge hands over is Base64 of one claim address."""
+    assert claim_address_of(setup_token_for(THE_ADDRESS)) == THE_ADDRESS
+
+
+def test_a_pasted_token_is_read_with_the_whitespace_a_paste_leaves() -> None:
+    """A token copied from the Bridge arrives with a newline on it, and that is still the token."""
+    assert claim_address_of(f"  {setup_token_for(THE_ADDRESS)}\n") == THE_ADDRESS
+
+
+@pytest.mark.parametrize(
+    ("token", "fragment"),
+    [
+        ("not-a-token!!", "Base64"),
+        (base64.b64encode(b"\xff\xfe\x00\x01").decode("ascii"), "text"),
+        (setup_token_for("   "), "nothing"),
+    ],
+)
+def test_a_token_that_cannot_be_read_is_refused(token: str, fragment: str) -> None:
+    """`SYN-R02`: a token that is not Base64, is not text, or names nothing, is refused."""
+    with pytest.raises(SetupTokenUnreadable) as refused:
+        claim_address_of(token)
+    assert fragment in str(refused.value)
+    assert refused.value.field == "setup_token"
+
+
+def test_SYN_S02_a_token_whose_address_is_not_https_is_refused() -> None:
+    """`SYN-R02`: the decoded address must be `https`, and `http` is refused with the reason."""
+    with pytest.raises(InvalidClaimAddress) as refused:
+        claim_address_of(setup_token_for("http://bridge.example/claim/abc"))
+    assert "http" in str(refused.value)
+    assert "https" in str(refused.value)
+    assert refused.value.field == "setup_token"
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "https://",
+        "https://bridge.example:notaport/claim/abc",
+        "bridge.example/claim/abc",
+    ],
+)
+def test_an_address_spendle_cannot_claim_is_refused(address: str) -> None:
+    """`SYN-R02`: no host, a port that is not a number and no scheme are the same refusal."""
+    with pytest.raises(InvalidClaimAddress):
+        claim_address_of(setup_token_for(address))
+
+
+def test_SYN_R11_an_address_is_written_down_as_its_host_and_port_and_nothing_else() -> None:
+    """`SYN-R11`, `SPD-R30`: a URL written anywhere is its host, with no credential and no path."""
+    with_credentials = "https://bridge-user:bridge-password@bridge.simplefin.org/claim/ec7f1d4a"
+    with_a_token = "https://127.0.0.1:8443/simplefin/claim/claim-token-1"
+    assert redacted(with_credentials) == "bridge.simplefin.org"
+    assert redacted(with_a_token) == "127.0.0.1:8443"
+    for written in (redacted(with_credentials), redacted(with_a_token)):
+        assert "bridge-password" not in written
+        assert "ec7f1d4a" not in written
+        assert "claim-token-1" not in written
+
+
+@pytest.mark.parametrize("role", [Role.MEMBER, Role.VIEWER])
+def test_SYN_R01_only_an_owner_manages_a_connection(role: Role) -> None:
+    """`SYN-R01`, `IDN-R50`: a MEMBER and a VIEWER are refused, and the refusal names the role."""
+    with pytest.raises(Forbidden) as refused:
+        require_an_owner(a_viewer(role=role))
+    assert refused.value.role is role
+    assert role.value in str(refused.value)
+
+
+def test_SYN_R01_an_owner_may_manage_a_connection() -> None:
+    """`SYN-R01`: the rule lets an Owner through, which is what makes it a rule and not a wall."""
+    require_an_owner(a_viewer(role=Role.OWNER))
