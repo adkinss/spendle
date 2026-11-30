@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the states of a connection</title>
+    <!--
+      The states and failures of a connection (`SYN-R29` to `SYN-R33`, `SYN-R41` to `SYN-R46`), drawn
+      as the sheet a review needs: all five states at once, each in words, with the control that state
+      offers and the sentence that says what happens next.
+
+      Two things to approve. First, the five states are five sentences and five controls, not five
+      colours: `PAYMENT_DUE` is a billing problem at the Bridge, `NEEDS_REATTACH` needs a new setup
+      token, `DISCONNECTED` was a member's decision — and each card says so in the plainest words
+      available (`SYN-R30`, `SYN-R31`). Second, a failure is drawn as what it does *not* touch: every
+      card and panel here says what was left alone, because a sync that fails must never delete a
+      transaction, move a date, or change an amount (`SYN-R44`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="simplefin.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+      <main class="main">
+        <div>
+          <h1 class="page__title">When syncing goes wrong</h1>
+          <p class="page__subtitle">
+            Every state a connection can be in, in words, with the control it offers and what happens
+            next. These are the same five blocks the Connections screen draws, shown here together so
+            they can be compared.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <section class="panel">
+          <p class="caption" style="margin-bottom: var(--space-4)">
+            <strong>The five states</strong> (`SYN-R29`). Each one is a word, a sentence and a
+            control; none of them relies on its colour, and every card names the last successful sync
+            time (`SYN-R31`).
+          </p>
+          <div class="states">
+            <div class="state-card">
+              <div class="state-card__head">
+                <span class="state-card__name">Active</span>
+                <span class="pill pill--positive">Syncing normally</span>
+              </div>
+              <p class="state-card__needs">
+                The last run finished and nothing needs doing. Spendle asks the bank once a day.
+              </p>
+              <span class="cell__sub">Last successful sync 29 Nov 2026, 06:14</span>
+              <div class="state-card__actions">
+                <button class="button button--small" type="button">Sync now</button>
+                <button class="button button--small" type="button">Map accounts</button>
+                <button class="button button--small button--danger" type="button">Disconnect</button>
+              </div>
+            </div>
+
+            <div class="state-card">
+              <div class="state-card__head">
+                <span class="state-card__name">Needs attention</span>
+                <span class="pill pill--alert">The last attempt failed</span>
+              </div>
+              <p class="state-card__needs">
+                The bank did not answer, or its answer carried an error for this connection. It will
+                be tried again at the next daily run, and nothing it stored was changed.
+              </p>
+              <span class="cell__sub">Last successful sync 27 Nov 2026, 06:14 · last attempt failed
+                29 Nov 2026, 06:14</span>
+              <div class="state-card__actions">
+                <button class="button button--small" type="button">Sync now</button>
+                <button class="button button--small" type="button">Run history</button>
+                <button class="button button--small button--danger" type="button">Disconnect</button>
+              </div>
+            </div>
+
+            <div class="state-card">
+              <div class="state-card__head">
+                <span class="state-card__name">Payment due</span>
+                <span class="pill pill--alert">The bridge subscription has lapsed</span>
+              </div>
+              <p class="state-card__needs">
+                The Bridge answered <code>402</code>: this is a billing problem at SimpleFIN, not a
+                fault in Spendle. No request is retried, nothing is deleted, and the state returns to
+                Active by itself when a later run succeeds.
+              </p>
+              <span class="cell__sub">Last successful sync 24 Nov 2026, 06:14</span>
+              <div class="state-card__actions">
+                <button class="button button--small" type="button">Check again now</button>
+                <button class="button button--small button--danger" type="button">Disconnect</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="panel">
+          <p class="caption" style="margin-bottom: var(--space-4)">
+            <strong>The two that need you</strong> (`SYN-R32`, `SYN-R33`). Neither is retried, and
+            each says exactly what would end it.
+          </p>
+          <div class="states">
+            <div class="state-card">
+              <div class="state-card__head">
+                <span class="state-card__name">Needs re-attach</span>
+                <span class="pill pill--alert">The credential was refused or revoked</span>
+              </div>
+              <p class="state-card__needs">
+                The bank answered <code>403</code>, so the credential Spendle holds is no longer
+                accepted. It is not retried. Only a new setup token, claimed successfully, returns
+                this connection to Active — and until then no request is made at all.
+              </p>
+              <span class="cell__sub">Last successful sync 20 Nov 2026, 06:14</span>
+              <div class="state-card__actions">
+                <button class="button button--small button--primary" type="button">
+                  Use a new setup token
+                </button>
+                <button class="button button--small" type="button">Run history</button>
+                <button class="button button--small button--danger" type="button">Disconnect</button>
+              </div>
+            </div>
+
+            <div class="state-card">
+              <div class="state-card__head">
+                <span class="state-card__name">Disconnected</span>
+                <span class="pill">A member removed it</span>
+              </div>
+              <p class="state-card__needs">
+                The stored credential is gone, and no request will ever be made with it again. The
+                accounts it fed are still here with their whole history and their last balance, and
+                they are marked as no longer syncing.
+              </p>
+              <span class="cell__sub">Disconnected 22 Nov 2026 by Sam · 2 accounts kept</span>
+              <div class="state-card__actions">
+                <button class="button button--small" type="button">Connect this bank again</button>
+                <button class="button button--small" type="button">Read the accounts</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+                One connection's error is not the other's
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                A per-connection fault arrives inside a <code>200</code> answer, in the answer's own
+                error list. The connections that answered cleanly are still stored, and only the one
+                named by the error is marked (`SYN-R41`).
+              </p>
+              <div class="table-scroll">
+                <table class="money-table ledger">
+                  <thead>
+                    <tr>
+                      <th scope="col">Connection</th>
+                      <th scope="col">Outcome</th>
+                      <th scope="col">What was stored</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Northfield Bank</td>
+                      <td><span class="pill pill--positive">Succeeded</span></td>
+                      <td class="cell__sub">3 transactions added, 1 snapshot</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="cell__name">Coastal Credit Union</span>
+                        <span class="cell__sub">error 1023 · the institution's feed did not answer</span>
+                      </td>
+                      <td><span class="pill pill--alert">Needs attention</span></td>
+                      <td class="cell__sub">nothing — and nothing was changed either</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                The daily run does not fail the household's other work: a fault is recorded against
+                its own connection and the run carries on (`SYN-R28`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+                Three tries, then the state
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                A dropped connection or a <code>5xx</code> answer is tried 3 times with a growing wait
+                between tries, inside the same run (`SYN-R42`).
+              </p>
+              <div class="steps">
+                <div class="step step--done">
+                  <span class="step__number">1</span>
+                  <div class="step__body">
+                    <h3 class="step__title">The first attempt fails</h3>
+                    <p class="state__text">The connection dropped after 30 seconds. Nothing stored.</p>
+                  </div>
+                </div>
+                <div class="step step--done">
+                  <span class="step__number">2</span>
+                  <div class="step__body">
+                    <h3 class="step__title">It waits, then tries again</h3>
+                    <p class="state__text">
+                      A short wait, then the same request. Still nothing stored.
+                    </p>
+                  </div>
+                </div>
+                <div class="step">
+                  <span class="step__number">3</span>
+                  <div class="step__body">
+                    <h3 class="step__title">The last try</h3>
+                    <p class="state__text">
+                      When this one fails too, the run ends as Failed, the connection goes to Needs
+                      attention, and every stored row is exactly as it was (`SYN-R42`). A bank that
+                      answers on the second try costs nothing but the wait.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+                An answer we cannot read
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                A body that is not JSON, or that holds no accounts list, is not guessed at
+                (`SYN-R43`).
+              </p>
+              <div class="state">
+                <span class="pill pill--alert">Failed</span>
+                <p class="state__text">
+                  The answer could not be read: no accounts list in it.
+                </p>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-4)">
+                Nothing is stored: no transaction, no balance snapshot, and no state beyond this
+                failure and the run record that carries it — so a half-written answer cannot leave
+                half a day behind.
+              </p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+                What a failure never touches
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Every failure in this specification leaves the stored data exactly as it was
+                (`SYN-R44`, `SYN-R40`).
+              </p>
+              <div class="kv">
+                <span class="kv__item">
+                  <span class="kv__label">Transactions</span>
+                  <span class="kv__value">never deleted, never moved to another date</span>
+                </span>
+                <span class="kv__item">
+                  <span class="kv__label">Amounts and descriptions</span>
+                  <span class="kv__value">never rewritten by a later answer</span>
+                </span>
+                <span class="kv__item">
+                  <span class="kv__label">Balance snapshots</span>
+                  <span class="kv__value">kept, with the newest balance date still in use</span>
+                </span>
+                <span class="kv__item">
+                  <span class="kv__label">A member's own fields</span>
+                  <span class="kv__value">
+                    category, payee, note, splits and "leave out of reports" all stay
+                  </span>
+                </span>
+                <span class="kv__item">
+                  <span class="kv__label">A manual account</span>
+                  <span class="kv__value">untouched by every sync, entirely</span>
+                </span>
+              </div>
+            </section>
+          </div>
+        </div>
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption" style="margin-bottom: var(--space-4)">
+              <strong>The schedule is the server's</strong> (`SYN-R21`, `SYN-R46`).
+            </p>
+            <div class="kv">
+              <span class="kv__item">
+                <span class="kv__label">Daily sync at</span>
+                <span class="kv__value">06:00, household time</span>
+              </span>
+              <span class="kv__item">
+                <span class="kv__label">Sync hour set by</span>
+                <span class="kv__value">an Owner</span>
+              </span>
+              <span class="kv__item">
+                <span class="kv__label">Manual sync</span>
+                <span class="kv__value">once an hour per connection</span>
+              </span>
+              <span class="kv__item">
+                <span class="kv__label">Window asked for</span>
+                <span class="kv__value">7 days back from the last success · 90 days on a first run</span>
+              </span>
+              <span class="kv__item">
+                <span class="kv__label">Pending transactions</span>
+                <span class="kv__value">not fetched, and the request carries no pending parameter</span>
+              </span>
+              <span class="kv__item">
+                <span class="kv__label">Balances and transactions</span>
+                <span class="kv__value">fetched together, one snapshot per mapped account</span>
+              </span>
+            </div>
+            <p class="field__hint" style="margin-top: var(--space-4)">
+              The whole of this is enforced where the data is, not on the screen, so a rule cannot be
+              skipped by talking to the API directly (`SYN-R46`).
+            </p>
+          </section>
+
+          <section class="panel">
+            <p class="caption" style="margin-bottom: var(--space-4)">
+              <strong>What is never written down</strong> (`SYN-R11`).
+            </p>
+            <div class="stack">
+              <p class="state__text">
+                No response, log line, error message, exception trace or audit record carries the
+                Access URL, its password, the setup token, or an <code>Authorization</code> header.
+              </p>
+              <div class="one-time">
+                <span class="one-time__value">
+                  https://&bull;&bull;&bull;&bull;:&bull;&bull;&bull;&bull;@bridge.simplefin.org/simplefin
+                </span>
+                <span class="field__hint">every URL written looks like this</span>
+              </div>
+              <p class="state__text">
+                The credential is stored encrypted with one key, read from the environment, which is
+                declared with a dummy value in <code>.env.example</code> and never kept beside a
+                backup. Spendle refuses to start when it is missing, malformed or the wrong length,
+                naming the setting it wanted (`SYN-R10`).
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

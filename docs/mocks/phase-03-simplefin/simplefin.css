@@ -1,0 +1,567 @@
+/*
+ * The SimpleFIN mocks' own sheet — docs/mocks/phase-03-simplefin/simplefin.css
+ *
+ * Every page here loads the approved phase 0 sheets first (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), so the tokens, the font, the shell, the panels, the banners, the pills, the tiles,
+ * the notes and the money table are the ones already approved and are not repeated. This file adds
+ * only what these screens need on top: the Settings sub-navigation and the second level under it, the
+ * connection card, the one-time value box, the mapping table, the run table and the state sheet.
+ *
+ * The sub-navigation, the form fields, the one-time value box, the code block and the scrolling table
+ * are repeated from `../phase-01-identity/identity.css` and `../phase-02-accounts/accounts.css`
+ * rather than imported: a mock folder is read on its own and rendered on its own, so a page here
+ * depends on the phase 0 sheets and nothing else. In the application these are components, declared
+ * once under `frontend/src/components/ui/`, and the repetition does not survive into it.
+ */
+
+/* ── The Settings sub-navigation, and the second level under it ──────────────────────────────── */
+
+.subnav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.subnav__item {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  position: relative;
+  white-space: nowrap;
+}
+
+.subnav__item--active {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.subnav__item--active::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-3) -1px;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+/* The second level: one connection and the two screens that belong to it — Map accounts and Run
+   history. It is drawn quieter than the first level, because these are panels of one connection
+   rather than areas of the application, and it carries the connection's name so the screen always
+   says which bank it is about. */
+.subnav--child {
+  border-bottom: 0;
+  margin-top: calc(-1 * var(--space-4));
+}
+
+.subnav--child .subnav__item {
+  padding-top: 0;
+  padding-bottom: var(--space-1);
+}
+
+.subnav--child .subnav__item--active::after {
+  inset: auto var(--space-3) 0;
+}
+
+.subnav__where {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  padding: 0 var(--space-3) 0 0;
+  white-space: nowrap;
+}
+
+/* ── Layout ───────────────────────────────────────────────────────────────────────────────────── */
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-2 > *,
+.grid-split > * {
+  min-width: 0;
+}
+
+/* The long record on the left, the short panels on the right. */
+.grid-split {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-split__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* A caption over one state in a review column, in the manner of the phase 0 sheets. */
+.caption {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.caption strong {
+  color: var(--text);
+}
+
+/* What a run did, read at a glance above the table: the last success, the schedule and the manual
+   limit (`SYN-R21`, `SYN-R22`, `SYN-R31`). */
+.totals {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.totals__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.totals__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.totals__value {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.totals__value--muted {
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+}
+
+/* ── Paging ───────────────────────────────────────────────────────────────────────────────────── */
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+
+.pager__info {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.pager__buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ── Forms ────────────────────────────────────────────────────────────────────────────────────── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.form__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.field__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* An error is carried by a word and a glyph as well as by colour (`SPD-R34`). */
+.field__error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-xs);
+  color: var(--alert);
+}
+
+.field__error svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.input,
+.select,
+textarea.input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+textarea.input {
+  min-height: 4.5rem;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.input--invalid,
+.select--invalid {
+  border-color: var(--alert);
+}
+
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.checkbox input {
+  margin: 0.2rem 0 0;
+}
+
+/* A value the member does not type, shown as text in a dashed box rather than as a disabled control,
+   because a disabled control invites a click and explains nothing (`SYN-R04`). */
+.fixed-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+/* ── Tables ───────────────────────────────────────────────────────────────────────────────────── */
+
+/* A table wider than a phone: its panel scrolls sideways rather than the page, so no column of a
+   record is dropped and every row action stays reachable. */
+.table-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.table-scroll table {
+  white-space: nowrap;
+}
+
+table.ledger td {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+}
+
+table.ledger th:last-child,
+table.ledger td:last-child {
+  text-align: right;
+}
+
+table.ledger--unwrap td {
+  white-space: normal;
+}
+
+.cell__name {
+  font-weight: var(--weight-semibold);
+}
+
+.cell__sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.cell__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.button--small {
+  padding: 0.25rem var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* A destructive action is named in words and is not the primary action of the row. */
+.button--danger {
+  color: var(--alert);
+  border-color: var(--alert);
+}
+
+/* A row whose reported account cannot be mapped: the refusal is in the row, where the account is
+   (`SYN-R17`). */
+tr.row--refused td {
+  background: var(--alert-soft);
+}
+
+.reason {
+  color: var(--alert);
+  font-size: var(--text-xs);
+}
+
+/* ── One-time values, and code ───────────────────────────────────────────────────────────────── */
+
+/* The setup token a member pastes, and the value the Bridge hands back once. Drawn as a value rather
+   than as prose, and never readable again after it is stored (`SYN-R11`). */
+.one-time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+}
+
+.one-time__value {
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.one-time__meta {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.codeblock {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.codeblock b {
+  color: var(--text);
+  font-weight: var(--weight-regular);
+}
+
+/* ── A connection ────────────────────────────────────────────────────────────────────────────── */
+
+/* One bank link as one card: what it is called, the state in words, the four facts an Owner acts on
+   (`SYN-R07`), and then the controls. */
+.conn__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.conn__name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.conn__meta {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* The state: the pill carries the word and the sentence beside it says what the state means and what
+   happens next, so no state is carried by colour alone (`SYN-R30`, `SYN-R31`). */
+.state {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+}
+
+.state__text {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  max-width: 46rem;
+}
+
+/* The facts of a connection: the name, who created it, the last successful sync, the last attempt
+   and how it went (`SYN-R07`). */
+.kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.kv__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.kv__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.kv__value {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.kv__value--alert {
+  color: var(--alert);
+}
+
+.conn__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+
+/* A credential that is written nowhere: the mask is the whole of what a screen shows, and an error
+   text that carries a URL carries it this way (`SYN-R11`, `SYN-R30`). */
+.redacted {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ── The states sheet ────────────────────────────────────────────────────────────────────────── */
+
+.states {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+
+.state-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.state-card__name {
+  font-weight: var(--weight-semibold);
+}
+
+.state-card__needs {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.state-card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+/* ── The claim flow ──────────────────────────────────────────────────────────────────────────── */
+
+/* Steps, drawn as one panel: get a token, paste it, prove it works. Every step stays visible,
+   because the token and the claim address it decodes to are one decision (`SYN-R02`, `SYN-R04`). */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.step__number {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.step__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.step__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.step--done .step__number {
+  border-color: var(--positive);
+  color: var(--positive);
+}
+
+/* ── A narrow screen ─────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .grid-2,
+  .grid-split,
+  .states {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kv {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

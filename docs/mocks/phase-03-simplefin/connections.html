@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — connections</title>
+    <!--
+      Settings → Connections (`specs/003-simplefin.md`). One screen for the bank links: what each one
+      is, the state it is in and what that means, the accounts it feeds, and the controls an Owner has
+      over it. Only an `ACTIVE` Owner sees any of it (`SYN-R01`, `SYN-R48`).
+
+      Three things to approve here. First, the Settings sub-navigation gains one item, Connections, as
+      the second entry — the same kind of change the money area made in phase 2, and for the same
+      reason: a connection is household configuration, and Settings is where configuration lives.
+      Second, a connection is one card, and its state is a word with a sentence after it rather than a
+      colour: `PAYMENT_DUE` is a billing problem and `NEEDS_REATTACH` needs a new token, and neither
+      is something a dot can say (`SYN-R30`, `SYN-R31`). Third, the credential is never on this screen
+      in any form — not the setup token, not the Access URL, not a masked version of either
+      (`SYN-R11`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="simplefin.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Connections</h1>
+          <p class="page__subtitle">
+            The banks Spendle reads from. A connection is read-only: it can bring balances and
+            transactions in, and it can never move money.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <section class="panel">
+          <div class="totals">
+            <span class="totals__item">
+              <span class="totals__label">Connections</span>
+              <span class="totals__value totals__value--muted">2 active · 1 needs attention</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Accounts fed by them</span>
+              <span class="totals__value">3</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Syncs every day at</span>
+              <span class="totals__value">06:00</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Last sync</span>
+              <span class="totals__value totals__value--muted">29 Nov 2026, 06:14</span>
+            </span>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            The daily schedule, the sync hour and the rate limit are the server's, not this screen's
+            (`SYN-R21`, `SYN-R46`), and the times shown are the household's own zone,
+            America/New_York.
+          </p>
+        </section>
+        <section class="panel">
+          <div class="conn__head">
+            <h2 class="conn__name">Northfield Bank</h2>
+            <span class="pill pill--positive">Active · syncing normally</span>
+            <span class="conn__meta">Created 3 Nov 2026 by Sam · 3 accounts mapped</span>
+          </div>
+          <div class="state">
+            <p class="state__text">
+              The last run finished on time and nothing needs doing. Spendle asks the bank once a day,
+              because the protocol asks an application to poll no more than daily.
+            </p>
+          </div>
+          <div class="kv">
+            <span class="kv__item">
+              <span class="kv__label">Last successful sync</span>
+              <span class="kv__value">29 Nov 2026, 06:14</span>
+            </span>
+            <span class="kv__item">
+              <span class="kv__label">Last attempt</span>
+              <span class="kv__value">29 Nov 2026, 06:14 — succeeded</span>
+            </span>
+            <span class="kv__item">
+              <span class="kv__label">Accounts mapped</span>
+              <span class="kv__value">
+                Everyday Checking, Rewards Card, Visa &bull;&bull;4412 (no longer reported)
+              </span>
+            </span>
+            <span class="kv__item">
+              <span class="kv__label">Reported by the bank</span>
+              <span class="kv__value">6 accounts · 3 mapped · 1 ignored · 2 not tracked</span>
+            </span>
+          </div>
+          <div class="conn__actions">
+            <button class="button" type="button">Sync now</button>
+            <button class="button" type="button">Map accounts</button>
+            <button class="button" type="button">Run history</button>
+            <button class="button" type="button">Rename</button>
+            <button class="button button--danger" type="button">Disconnect</button>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            A manual sync is allowed once an hour per connection. One was started at 09:00 today, so
+            the next is allowed at 10:00, and asking before then is refused rather than queued
+            (`SYN-R22`). The control is bound by the server, not by this screen (`SYN-R46`).
+          </p>
+        </section>
+
+        <section class="panel">
+          <div class="conn__head">
+            <h2 class="conn__name">Coastal Credit Union</h2>
+            <span class="pill pill--alert">Needs attention · the last attempt failed</span>
+            <span class="conn__meta">Created 12 Nov 2026 by Sam · 1 account mapped</span>
+          </div>
+          <div class="state">
+            <p class="state__text">
+              The bank did not answer on time. Nothing was lost, nothing was changed, and Spendle will
+              try again at the next daily run. A failure is contained to this connection: the other
+              one synced normally (`SYN-R28`).
+            </p>
+          </div>
+          <div class="kv">
+            <span class="kv__item">
+              <span class="kv__label">Last successful sync</span>
+              <span class="kv__value">27 Nov 2026, 06:14</span>
+            </span>
+            <span class="kv__item">
+              <span class="kv__label">Last attempt</span>
+              <span class="kv__value kv__value--alert">29 Nov 2026, 06:14 — failed</span>
+            </span>
+            <span class="kv__item">
+              <span class="kv__label">Reported by the bank</span>
+              <span class="kv__value">error 1023: the institution's feed did not answer</span>
+            </span>
+            <span class="kv__item">
+              <span class="kv__label">Tried</span>
+              <span class="kv__value">3 times, with a growing wait between them</span>
+            </span>
+          </div>
+          <div class="conn__actions">
+            <button class="button" type="button">Sync now</button>
+            <button class="button" type="button">Map accounts</button>
+            <button class="button" type="button">Run history</button>
+            <button class="button" type="button">Re-attach with a new token</button>
+            <button class="button button--danger" type="button">Disconnect</button>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            Every attempt, its outcome and the bank's own error text are on the run history
+            (`SYN-R47`). A retry happens at the next daily run, not in a loop.
+          </p>
+        </section>
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Add a connection</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                You hold 2 of the 5 connections a household may have (`SYN-R06`). Adding a third is
+                these three steps and one outbound request.
+              </p>
+              <div class="steps">
+                <div class="step step--done">
+                  <span class="step__number">1</span>
+                  <div class="step__body">
+                    <h3 class="step__title">Get a setup token from the bridge</h3>
+                    <p class="state__text">
+                      The SimpleFIN Bridge puts a token on your clipboard for this household's
+                      account. It is a one-time value: it can be claimed once, and a second claim is
+                      refused.
+                    </p>
+                  </div>
+                </div>
+                <div class="step">
+                  <span class="step__number">2</span>
+                  <div class="step__body">
+                    <h3 class="step__title">Paste it here</h3>
+                    <div class="field">
+                      <label class="field__label" for="setup-token">Setup token</label>
+                      <textarea class="input" id="setup-token" rows="3">aHR0cHM6Ly9icmlkZ2Uuc2ltcGxlZmluLm9yZy9jbGFpbS9lYzdmMWQ0YQ==</textarea>
+                      <span class="field__hint">
+                        The token is Base64. Spendle decodes it to one claim address, accepts it only
+                        if that address is <code>https</code>, and sends the token nowhere else
+                        (`SYN-R02`, `SYN-R05`).
+                      </span>
+                    </div>
+                    <div class="form__actions">
+                      <button class="button button--primary" type="button">Claim this token</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="step">
+                  <span class="step__number">3</span>
+                  <div class="step__body">
+                    <h3 class="step__title">Spendle proves the link works</h3>
+                    <p class="state__text">
+                      Claiming is exactly one <code>POST</code> to the address the token names, and
+                      the answer is the Access URL — which is stored encrypted and never shown again
+                      (`SYN-R04`, `SYN-R09`, `SYN-R11`).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+                Waiting to be validated
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                A connection that has been claimed but not yet validated has no accounts and no runs.
+                Validating makes one call to it; abandoning deletes the staged credential
+                (`SYN-R08`).
+              </p>
+              <div class="one-time">
+                <span class="one-time__value">bridge.simplefin.org · claimed just now</span>
+                <button class="button button--small button--primary" type="button">Validate</button>
+                <button class="button button--small" type="button">Abandon</button>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                The credential is not shown, and there is nothing on this panel to copy
+                (`SYN-R11`).
+              </p>
+            </section>
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+                When a token is refused
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Each of these makes no outbound request and stores nothing (`SYN-R02`, `SYN-R06`).
+              </p>
+              <div class="stack">
+                <div class="banner banner--alert">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">Already used, or not valid</p>
+                    <p class="banner__body">
+                      The bridge answered <code>403</code> to this token's claim. It is not retried,
+                      and it may mean the token leaked: anyone who holds it can read the accounts it
+                      covers. Get a fresh token and disconnect anything you did not create
+                      (`SYN-R04`).
+                    </p>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="refused-token">Setup token</label>
+                  <textarea class="input input--invalid" id="refused-token" rows="2">http://bridge.example/claim/abc</textarea>
+                  <span class="field__error">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 8v5M12 16.2v.1" />
+                    </svg>
+                    This decodes to <code>http://</code>. Spendle claims only an <code>https</code>
+                    address, and made no request (`SYN-R02`).
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="not-base64">Setup token</label>
+                  <input class="input input--invalid" id="not-base64" value="not-a-token!!" />
+                  <span class="field__error">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 8v5M12 16.2v.1" />
+                    </svg>
+                    This is not Base64, so it names no claim address (`SYN-R02`).
+                  </span>
+                </div>
+                <div class="banner banner--alert">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">That address is inside your network</p>
+                    <p class="banner__body">
+                      The token decodes to <span class="redacted">127.0.0.1</span>, a loopback
+                      address. Spendle refuses to call a loopback, link-local or private address, so a
+                      crafted token cannot make the server reach a machine at home. Nothing was
+                      requested (`SYN-R03`).
+                    </p>
+                  </div>
+                </div>
+                <div class="banner banner--alert">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">This household already holds 5 connections</p>
+                    <p class="banner__body">
+                      Five is the limit, and the sixth is refused without storing anything. Disconnect
+                      one you no longer use (`SYN-R06`).
+                    </p>
+                  </div>
+                </div>
+                <div class="banner">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 8v5M12 16.2v.1" />
+                    <circle cx="12" cy="12" r="8.5" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">The private-address rule has one exception</p>
+                    <p class="banner__body">
+                      A setting that is off by default allows a local address, and the tests use it
+                      with a local fake server. It is never turned on in a household deployment
+                      (`SYN-R03`).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Disconnect</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Disconnecting deletes the stored credential in the same step that marks the
+                connection removed, and records one line in the audit trail (`SYN-R12`).
+              </p>
+              <div class="state">
+                <p class="state__text">
+                  The accounts it fed stay exactly where they are: their whole history is kept and
+                  they are marked as no longer syncing, so nothing a member has read or corrected
+                  moves (`SYN-R13`).
+                </p>
+              </div>
+              <div class="form__actions" style="margin-top: var(--space-4)">
+                <button class="button button--danger" type="button">Disconnect Northfield Bank</button>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                After this, no request is ever made with that credential again. The bank link can be
+                made once more with a new setup token, and the accounts it reports can be mapped to
+                the same Spendle accounts, so the history stays in one place.
+              </p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+                What a member sees instead
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                A connection belongs to an Owner (`SYN-R01`), and the runs of one are an Owner's to
+                read (`SYN-R48`). A member's Settings has four items, and a Viewer's the same four.
+              </p>
+              <nav class="subnav" aria-label="A member's Settings">
+                <span class="subnav__item">Household</span>
+                <span class="subnav__item">Members</span>
+                <span class="subnav__item subnav__item--active" aria-current="page">
+                  Profile &amp; sessions
+                </span>
+                <span class="subnav__item">Audit trail</span>
+              </nav>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                A member still reads the accounts and transactions a connection brings in; what they
+                cannot see is the link itself.
+              </p>
+            </section>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption"><strong>Empty.</strong> A household that has never linked a bank.</p>
+            <div class="placeholder">
+              <p class="placeholder__title">No connections yet</p>
+              <p style="margin: 0 0 var(--space-4)">
+                Spendle works without one: a manual account, an imported file and a hand-entered
+                transaction all live here already.
+              </p>
+              <button class="button button--primary" type="button">Add a connection</button>
+              <button class="button" type="button">Import a file instead</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption"><strong>Loading.</strong> The list while it is read.</p>
+            <div class="stack">
+              <div class="skeleton skeleton--title"></div>
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <p class="caption"><strong>Error.</strong> The read failed; the rest of the shell works.</p>
+          <div class="banner banner--alert">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 4l9 16H3z" />
+              <path d="M12 10v4M12 17.2v.1" />
+            </svg>
+            <div>
+              <p class="banner__title">The connections could not be read</p>
+              <p class="banner__body">The API refused this request (500).</p>
+              <p style="margin: var(--space-2) 0 0">
+                <button class="button button--small" type="button">Try again</button>
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
