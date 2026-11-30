@@ -19,6 +19,7 @@ from starlette.types import Lifespan
 from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
 from spendle.accounts.api.accounts import accounts_router
+from spendle.accounts.api.transactions import transactions_router
 from spendle.accounts.application.accounts import (
     ArchiveAccount,
     CreateAccount,
@@ -29,6 +30,12 @@ from spendle.accounts.application.accounts import (
     ReadAccountTransactions,
     ReadNetWorth,
     RevokeGrant,
+)
+from spendle.accounts.application.transactions import (
+    CreateTransaction,
+    DeleteTransaction,
+    EditTransaction,
+    RestoreTransaction,
 )
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import SqlDatabase, create_database
@@ -198,6 +205,13 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 delete_account=DeleteAccount(database=accounts_database, clock=clock),
                 grant_access=GrantAccess(database=accounts_database, clock=clock),
                 revoke_grant=RevokeGrant(database=accounts_database),
+            ),
+            transactions_router(
+                viewer_for=viewer_for,
+                create_transaction=CreateTransaction(database=accounts_database, clock=clock),
+                edit_transaction=EditTransaction(database=accounts_database),
+                delete_transaction=DeleteTransaction(database=accounts_database, clock=clock),
+                restore_transaction=RestoreTransaction(database=accounts_database, clock=clock),
             ),
         ],
         middleware=[Middleware(SetupGate, state=state)],

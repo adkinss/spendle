@@ -35,7 +35,7 @@ from spendle.accounts.domain.accounts import (
     Visibility,
     new_account,
 )
-from spendle.accounts.domain.transactions import Origin
+from spendle.accounts.domain.transactions import Origin, Transaction
 from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.shared.domain.money import Money
@@ -46,6 +46,8 @@ from tests.support.database import TestDatabase
 #: The routes `spendle.accounts.api.accounts` answers, named once so a test names an act.
 ACCOUNTS_PATH = "/api/accounts"
 NET_WORTH_PATH = "/api/net-worth"
+#: The route `spendle.accounts.api.transactions` answers a transaction by its own id (`ACC-R20`).
+TRANSACTIONS_PATH = "/api/transactions"
 
 #: An instant these helpers write rows at, unless a test says otherwise.
 NOW = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
@@ -74,6 +76,16 @@ def account_grants_path(account_id: str) -> str:
 def account_grant_path(account_id: str, member_id: str) -> str:
     """One member's grant on one account (`ACC-R10`)."""
     return f"{account_grants_path(account_id)}/{member_id}"
+
+
+def transaction_path(transaction_id: str) -> str:
+    """One transaction, addressed by its own id (`ACC-R20`)."""
+    return f"{TRANSACTIONS_PATH}/{transaction_id}"
+
+
+def transaction_restore_path(transaction_id: str) -> str:
+    """The undo of one transaction's delete (`ACC-R20`)."""
+    return f"{transaction_path(transaction_id)}/restore"
 
 
 # --- the routes -----------------------------------------------------------------------------------
@@ -154,6 +166,71 @@ async def revoke_access(
     )
 
 
+async def create_transaction(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    account_id: str,
+    posted_date: str = "2026-11-20",
+    amount: str = "-12.34",
+    description: str = "Coffee",
+    payee: str | None = None,
+    note: str | None = None,
+    category_id: str | None = None,
+    excluded_from_reports: bool | None = None,
+    **extra: object,
+) -> httpx.Response:
+    """`POST /api/accounts/{id}/transactions`: a manual transaction (`ACC-R19`, `ACC-R20`).
+
+    Every field but the four `ACC-R19` requires is left out unless a test names it, so a test says
+    what it is about and nothing else.
+    """
+    body: dict[str, object] = {
+        "posted_date": posted_date,
+        "amount": amount,
+        "description": description,
+        **({} if payee is None else {"payee": payee}),
+        **({} if note is None else {"note": note}),
+        **({} if category_id is None else {"category_id": category_id}),
+        **(
+            {}
+            if excluded_from_reports is None
+            else {"excluded_from_reports": excluded_from_reports}
+        ),
+        **extra,
+    }
+    return await client.post(
+        account_transactions_path(account_id), json=body, headers=api.headers(token)
+    )
+
+
+async def edit_transaction(
+    client: httpx.AsyncClient, transaction_id: str, *, token: str | None, **fields: object
+) -> httpx.Response:
+    """`PATCH /api/transactions/{id}`: only what a test names is sent (`ACC-R21`, `ACC-R22`).
+
+    A field that is not among `fields` is not sent at all, which is what a patch is: the test says
+    what the member changed and the row's other facts are the row's own.
+    """
+    return await client.patch(
+        transaction_path(transaction_id), json=dict(fields), headers=api.headers(token)
+    )
+
+
+async def delete_transaction(
+    client: httpx.AsyncClient, transaction_id: str, *, token: str | None
+) -> httpx.Response:
+    """`DELETE /api/transactions/{id}`: the row is marked deleted (`ACC-R20`)."""
+    return await client.delete(transaction_path(transaction_id), headers=api.headers(token))
+
+
+async def restore_transaction(
+    client: httpx.AsyncClient, transaction_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/transactions/{id}/restore`: the undo of a delete (`ACC-R20`)."""
+    return await client.post(transaction_restore_path(transaction_id), headers=api.headers(token))
+
+
 # --- the rows ------------------------------------------------------------------------------------
 
 
@@ -203,6 +280,15 @@ async def transaction_rows(
         if account_id is None or str(row["account_id"]) == account_id
     ]
     return sorted(held, key=lambda row: (row["posted_date"], str(row["id"])))
+
+
+async def transaction_row(database: TestDatabase, transaction_id: str) -> dict[str, Any] | None:
+    """One transaction as the database holds it, or nothing when it is not there (`ACC-R20`)."""
+    held = [
+        row for row in await rows(database, tables.transactions) if str(row["id"]) == transaction_id
+    ]
+    assert len(held) <= 1, f"{len(held)} transactions share the id {transaction_id}"
+    return held[0] if held else None
 
 
 async def grant_rows(database: TestDatabase) -> list[dict[str, Any]]:
@@ -322,6 +408,12 @@ async def add_transaction(
     description: str = "A hand-written row",
     posted_date: date = date(2026, 11, 20),
     origin: Origin | str = Origin.MANUAL,
+    payee: str | None = None,
+    note: str | None = None,
+    category_id: str | None = None,
+    source_id: str | None = None,
+    fingerprint: str | None = None,
+    excluded_from_reports: bool = False,
     deleted_at: datetime | None = None,
     household_id: str | None = None,
     created_at: datetime = NOW,
@@ -330,7 +422,8 @@ async def add_transaction(
 
     The household is read from the account unless a caller names one, because an account knows the
     household it belongs to and a row that disagreed with its own account would be a state the
-    application never writes.
+    application never writes. The identity columns are a caller's to set, so a test can arrange a
+    row a connection fed without going through the route that makes one.
     """
     transaction_id = new_id()
     if household_id is None:
@@ -346,13 +439,13 @@ async def add_transaction(
                 posted_date=posted_date,
                 amount_minor=amount_minor,
                 description=description,
-                payee=None,
-                note=None,
-                category_id=None,
+                payee=payee,
+                note=note,
+                category_id=category_id,
                 origin=Origin(origin).value,
-                source_id=None,
-                fingerprint=None,
-                excluded_from_reports=False,
+                source_id=source_id,
+                fingerprint=fingerprint,
+                excluded_from_reports=excluded_from_reports,
                 created_at=created_at,
                 deleted_at=deleted_at,
             )
@@ -447,3 +540,45 @@ def account(
 def archived(held: Account) -> Account:
     """The same account with the status `ACC-R06` gives it, and nothing else changed."""
     return replace(held, status=AccountStatus.ARCHIVED)
+
+
+#: The amount a row these helpers build carries unless a test says otherwise (`ACC-R18`).
+A_ROW = Money.from_minor(-1234)
+
+
+def transaction(
+    *,
+    id: str = "transaction-1",
+    account_id: str = "account-1",
+    household_id: str = HOUSEHOLD_ID,
+    posted_date: date = date(2026, 11, 20),
+    amount: Money = A_ROW,
+    description: str = "A hand-written row",
+    origin: Origin = Origin.MANUAL,
+    created_at: datetime = CREATED_AT,
+    payee: str | None = None,
+    note: str | None = None,
+    category_id: str | None = None,
+    source_id: str | None = None,
+    fingerprint: str | None = None,
+    excluded_from_reports: bool = False,
+    deleted_at: datetime | None = None,
+) -> Transaction:
+    """A transaction as a rule reads one, built as a test needs it rather than through a rule."""
+    return Transaction(
+        id=id,
+        household_id=household_id,
+        account_id=account_id,
+        posted_date=posted_date,
+        amount=amount,
+        description=description,
+        origin=origin,
+        created_at=created_at,
+        payee=payee,
+        note=note,
+        category_id=category_id,
+        source_id=source_id,
+        fingerprint=fingerprint,
+        excluded_from_reports=excluded_from_reports,
+        deleted_at=deleted_at,
+    )

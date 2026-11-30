@@ -1,20 +1,26 @@
-"""A transaction's rows, read as the domain's own record (`ACC-R15`, `ACC-R18`, `ACC-R20`).
+"""A transaction's rows: read as the domain's own record, and written by the acts that change one.
 
-The two reads here are the reading half of a transaction, which is what slice 2.3 needs: the
-amounts a balance is computed from (`ACC-R15`) and the rows one account's list holds (`ACC-R35`).
-What a row is *made* of — `ACC-R19`'s rules, the edit rules of `ACC-R21`, the delete of `ACC-R20` —
-arrives with the slices that write one.
+The two reads of slice 2.3 are here — the amounts a balance is computed from (`ACC-R15`) and the
+rows one account's list holds (`ACC-R35`) — and slice 2.4 adds the three writes: the row an edit, a
+delete or an undo changes, and the row a file or a sync hands over.
 
-Both reads leave out a row whose delete is still in force, and neither leaves out one flagged out of
-reports: `ACC-R20` and `ACC-R28` say a deleted row leaves the list and the balance, while `ACC-R23`
-keeps an excluded row in both and takes it out of the figures for income and spending — which are a
-different reader's sum.
+Every read leaves out a row whose delete is still in force and none of them leaves out one flagged
+out of reports: `ACC-R20` and `ACC-R28` say a deleted row leaves the list and the balance, while
+`ACC-R23` keeps an excluded row in both and takes it out of the figures for income and spending —
+which are a different reader's sum (`spendle.accounts.domain.reporting`).
+
+`store` is where `ACC-R25` bites. It asks first, so a second sighting of one source row is a quiet
+"no" rather than an error a caller has to interpret, and it wraps the insert in a savepoint so that
+a race which still reaches the unique index is answered the same way and leaves the surrounding
+transaction able to carry on — an import stores many rows in one transaction, and losing the rest of
+them to one duplicate would be the worst possible reading of `SPD-R17`.
 """
 
 from __future__ import annotations
 
 import sqlalchemy as sa
 from sqlalchemy.engine import RowMapping
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.accounts.adapters import tables
@@ -58,6 +64,113 @@ class SqlTransactions:
             )
         )
         return [_transaction(row) for row in found.mappings()]
+
+    async def find_by_id(
+        self, transaction_id: str, *, household_id: str, deleted: bool = False
+    ) -> Transaction | None:
+        """`ACC-R12`, `ACC-R20`: one row of this household, deleted or not, as the caller asks.
+
+        The two conditions are part of the lookup rather than checks afterwards, like every other
+        read of money data: a row that was read and then refused is a row a later rule could reach.
+        """
+        marker = (
+            tables.transactions.c.deleted_at.is_not(None)
+            if deleted
+            else tables.transactions.c.deleted_at.is_(None)
+        )
+        found = await self._connection.execute(
+            sa.select(tables.transactions).where(
+                tables.transactions.c.id == transaction_id,
+                tables.transactions.c.household_id == household_id,
+                marker,
+            )
+        )
+        row = found.mappings().first()
+        return None if row is None else _transaction(row)
+
+    async def store(self, row: Transaction) -> bool:
+        """`ACC-R25`: store the row, or say that one of its identity is already there.
+
+        The unique indexes of the schema are what make this true rather than a check: the lookup
+        below answers the ordinary case, and a duplicate that still reaches the insert — two writers
+        at once — is caught and answered `False` too, inside a savepoint so that the transaction
+        around it survives.
+        """
+        if await self._already_stored(row):
+            return False
+        try:
+            async with self._connection.begin_nested():
+                await self._insert(row)
+        except IntegrityError:
+            return False
+        return True
+
+    async def save(self, row: Transaction) -> None:
+        """`ACC-R20` to `ACC-R22`: the columns an edit, a delete or an undo changes.
+
+        The origin, the source id and the fingerprint are not among them: they are what a source
+        gave, and `ACC-R21` protects them from every route.
+        """
+        await self._connection.execute(
+            sa.update(tables.transactions)
+            .where(tables.transactions.c.id == row.id)
+            .values(
+                posted_date=row.posted_date,
+                amount_minor=row.amount.minor_units,
+                description=row.description,
+                payee=row.payee,
+                note=row.note,
+                category_id=row.category_id,
+                excluded_from_reports=row.excluded_from_reports,
+                deleted_at=row.deleted_at,
+            )
+        )
+
+    async def _already_stored(self, row: Transaction) -> bool:
+        """`ACC-R25`: whether this row's identity is held already, by either pair.
+
+        A manual row carries no identity at all, so this is `False` for it without a query: there is
+        nothing about it that could be somebody else's row.
+        """
+        identities = []
+        if row.source_id is not None:
+            identities.append(tables.transactions.c.source_id == row.source_id)
+        if row.fingerprint is not None:
+            identities.append(tables.transactions.c.fingerprint == row.fingerprint)
+        if not identities:
+            return False
+        found = await self._connection.execute(
+            sa.select(sa.literal(1))
+            .select_from(tables.transactions)
+            .where(
+                tables.transactions.c.account_id == row.account_id,
+                sa.or_(*identities),
+            )
+            .limit(1)
+        )
+        return found.first() is not None
+
+    async def _insert(self, row: Transaction) -> None:
+        """One row, with every column `ACC-R18` gives it."""
+        await self._connection.execute(
+            sa.insert(tables.transactions).values(
+                id=row.id,
+                household_id=row.household_id,
+                account_id=row.account_id,
+                posted_date=row.posted_date,
+                amount_minor=row.amount.minor_units,
+                description=row.description,
+                payee=row.payee,
+                note=row.note,
+                category_id=row.category_id,
+                origin=row.origin.value,
+                source_id=row.source_id,
+                fingerprint=row.fingerprint,
+                excluded_from_reports=row.excluded_from_reports,
+                created_at=row.created_at,
+                deleted_at=row.deleted_at,
+            )
+        )
 
 
 def _transaction(row: RowMapping) -> Transaction:

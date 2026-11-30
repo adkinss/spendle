@@ -94,12 +94,23 @@ class TransactionFacts(BaseModel):
     fingerprint: str | None
     excluded_from_reports: bool
     created_at: str
+    deleted_at: str | None
 
 
 class TransactionsFacts(BaseModel):
     """`ACC-R20`, `ACC-R35`: one account's live rows, newest posted first."""
 
     transactions: list[TransactionFacts]
+
+
+class MadeTransactionFacts(BaseModel):
+    """`ACC-S18`, `ACC-S19`: the row a create, an edit or an undo leaves behind.
+
+    `deleted_at` is why it is one shape for all three: after a delete the row is not in any list,
+    and after an undo the answer says the mark is gone (`ACC-R20`).
+    """
+
+    transaction: TransactionFacts
 
 
 class GrantFacts(BaseModel):
@@ -159,7 +170,7 @@ def net_worth_facts(worth: NetWorth) -> NetWorthFacts:
 
 
 def transaction_facts(row: Transaction) -> TransactionFacts:
-    """`ACC-R18`: one transaction as a client is told about it."""
+    """`ACC-R18`, `ACC-R20`: one transaction as a client is told about it."""
     return TransactionFacts(
         id=row.id,
         account_id=row.account_id,
@@ -174,6 +185,7 @@ def transaction_facts(row: Transaction) -> TransactionFacts:
         fingerprint=row.fingerprint,
         excluded_from_reports=row.excluded_from_reports,
         created_at=instant(row.created_at),
+        deleted_at=None if row.deleted_at is None else instant(row.deleted_at),
     )
 
 

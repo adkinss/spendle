@@ -86,7 +86,7 @@ class BalanceSnapshots(Protocol):
 
 @runtime_checkable
 class Transactions(Protocol):
-    """The rows behind a balance and the rows a reader sees (`ACC-R15`, `ACC-R20`)."""
+    """The rows behind a balance, and the rows a reader or a writer reaches (`ACC-R15`, `R20`)."""
 
     async def amounts_for(self, account_id: str) -> list[Money]:
         """The amounts of the account's live transactions, which `ACC-R15` sums.
@@ -99,6 +99,35 @@ class Transactions(Protocol):
 
     async def all_for(self, account_id: str) -> list[Transaction]:
         """The account's live transactions, newest posted first (`ACC-R35`, `ACC-R20`)."""
+        ...
+
+    async def find_by_id(
+        self, transaction_id: str, *, household_id: str, deleted: bool = False
+    ) -> Transaction | None:
+        """One row of this household, live unless the undo asks for a deleted one (`ACC-R12`).
+
+        Scoped by the household like every other read (`ACC-R12`), and scoped by the delete too: a
+        deleted row is out of the list and out of the balance, so the one act that reaches it is the
+        undo, and it is the one caller that passes `deleted=True` (`ACC-R20`).
+        """
+        ...
+
+    async def store(self, row: Transaction) -> bool:
+        """Write a row, unless one of its identity is already stored; say whether it was written.
+
+        `ACC-R25`: a row is identified by its account and its source id when a source gave one, and
+        otherwise by its account and its fingerprint, so a second sighting of either is the same row
+        and this answers `False` rather than writing a second. A manual row carries neither, so
+        there is nothing it can be a duplicate of and it is always written.
+        """
+        ...
+
+    async def save(self, row: Transaction) -> None:
+        """Write the columns an edit, a delete or an undo changes (`ACC-R20` to `ACC-R22`).
+
+        What a source gave — the origin, the source id and the fingerprint — is not among them,
+        which is `ACC-R21`'s rule at the write as well as in the shape a request can carry.
+        """
         ...
 
 
@@ -119,7 +148,7 @@ class Grants(Protocol):
         ...
 
     async def by_account(self, household_id: str) -> Mapping[str, list[str]]:
-        """Every grant of the household, keyed by account, so a list can be filtered in one read."""
+        """Every grant of the household, keyed by account, so a list is filtered in one read."""
         ...
 
 

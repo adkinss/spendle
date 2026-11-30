@@ -414,10 +414,14 @@ folder is approved** (`.clinerules` section 7).
   are named, `S06` and `S08` from 2.2's discovery among them. The progress note below records what
   the slice decided where the spec was silent; the user confirmed all twelve decisions on
   2026-11-29.
-- [ ] **2.4 Manual transactions.** `ACC-S18` to `S24`, and `S15` from this slice's discovery: it was in
+- [x] **2.4 Manual transactions.** `ACC-S18` to `S24`, and `S15` from this slice's discovery: it was in
   no slice, and its missing half is the deletion that arrives with `S19`'s undo. Its wording was amended
   on 2026-11-29 (`docs/amendments/002-accounts-transactions-S15.md`, **applied**), so the test named
-  after it belongs here, where a real deletion exists to assert it.
+  after it belongs here, where a real deletion exists to assert it. Also here: the other half of
+  `ACC-S05` (an archived account takes no new entry) and the transaction half of `ACC-S13` (a Viewer is
+  refused every change). The progress note below records the ten decisions the slice makes where the
+  spec is silent — all ten confirmed by the user on 2026-11-29 — the failing runs, the gates, and one
+  mistake of mine in this slice and its repair.
 - [ ] **2.5 Transfers.** `ACC-S25` to `S28`.
 - [ ] **2.6 Splits.** `ACC-S29` to `S31`.
 - [ ] **2.7 The transaction list.** `ACC-S32` to `S36`.
@@ -2671,4 +2675,122 @@ Two runs before `green3` failed, and both are worth recording rather than smooth
 
 **Next:** slice 2.4, manual transactions — `ACC-S18` to `S24` and `S15`, which is where a transaction
 is made, edited, deleted and brought back, and where `ACC-S13`'s other half lands.
+
+### Phase 2, slice 2.4 — manual transactions
+
+**What was made.** The rules that make and change a transaction, the use cases over them, and the four
+routes that expose them.
+
+| Layer | Files |
+|---|---|
+| domain | `domain/reporting.py` (new: `ACC-R23`'s figures and the month they cover), and `domain/transactions.py` grown into the rules: `check_amount`, `check_description`, `parse_posted_date`, `check_source_id`, `fingerprint_of`, `require_entry_allowed`, `new_transaction`, `edited`, `deleted`, `restored`, `TransactionChanges` |
+| application | `application/transactions.py` (new: `CreateTransaction`, `EditTransaction`, `DeleteTransaction`, `RestoreTransaction`, and `readable_transaction`), `application/ports.py` (`Transactions` grows `find_by_id`, `store`, `save`) |
+| adapters | `adapters/transactions.py`: the three writes — `store` (`ACC-R25`'s dedupe over the two partial unique indexes), `save` (the columns an edit, a delete or an undo changes), `find_by_id` |
+| api | `api/transactions.py` (new: the four routes and the two request models), `api/facts.py` (`deleted_at`, `MadeTransactionFacts`) |
+| composition root | `entrypoints/api.py`: `transactions_router` and the four use cases |
+| tests | `tests/unit/accounts/test_transactions.py`, `test_reporting.py`, `tests/integration/accounts/test_transaction_entry.py`, `test_transaction_storage.py`, and `tests/support/accounts.py` (route helpers, row writers, a record builder) |
+
+**The routes.** `POST /api/accounts/{id}/transactions` (`ACC-R19`); `PATCH /api/transactions/{id}`
+(`ACC-R21`, `R22`); `DELETE /api/transactions/{id}` (`ACC-R20`); `POST /api/transactions/{id}/restore`
+(`ACC-R20`'s undo). The account-scoped read of the same collection stayed where 2.3 wrote it.
+
+**The rules, and where each lives.** `ACC-R19`'s account is a required keyword, so half the rule is
+the signature's; the amount, the description and `ACC-R26`'s zero are `check_amount` and
+`check_description`, and the latter refuses a description of nothing but whitespace for *every*
+origin, because the schema does (`description_is_not_blank`). `ACC-R21` is `_with_source_fields`, and
+it refuses only an actual *change*: a whole-form submission that repeats the three source fields is
+not refused, or the form would be unusable on exactly the rows it is most needed for. The source id
+is not a field of `TransactionChanges` at all, so `ACC-R21`'s fourth protection holds by shape rather
+than by check. `ACC-R22` is `_with_member_fields`, on a row of any origin. `ACC-R24` and `ACC-R25` are
+`fingerprint_of` and `SqlTransactions.store`; `ACC-R23` is `domain/reporting.py`; `ACC-R20` is
+`deleted`/`restored` and the two recorded acts.
+
+**Ten decisions the spec does not settle, and why each went the way it did. Confirmed by the user on
+2026-11-29.**
+
+1. **A manual transaction is not entered on a linked account** (`linked_account_takes_no_manual_entry`,
+   a `409`). A linked account's balance is the snapshots its connection reported (`ACC-R14`), so a
+   hand-entered row would sit in its list and in no figure at all — a row nobody could reconcile.
+2. **A deleted row is reached by the undo and by nothing else.** Every other act looks a live row up,
+   so a second delete and a restore of a live row are both `transaction_not_found`, and no act is ever
+   done twice.
+3. **Both acts are recorded** — `transaction_deleted` and `transaction_restored`. `ACC-R20`'s "its
+   restoration is recorded" is read as the undo being an act of the trail's own, alongside the delete.
+4. **A description is stored exactly as it was typed**, and measured as typed: no trimming, no
+   case-folding, whatever the origin (`ACC-R24` is explicit for a source's). A description of nothing
+   but whitespace is refused for every origin; a payee or a note of nothing but whitespace is stored
+   as *nothing*, because neither is a fact a row has to have.
+5. **What the trail keeps of a transaction act is the act's own account of it** — the row's id, its
+   account, its date, its amount, its description and its origin — rather than the whole record, which
+   is the difference from an account's delete: the row survives this one, so there is nothing to
+   reconstruct (`SPD-R28`).
+6. **A patch's source fields sent as `null` mean "nothing said about them"**, while a member's field
+   sent as `null` is a member clearing it. A date and an amount have no nothing to be set to, so the
+   two readings cannot be one.
+7. **Only *creation* is refused on an archived account.** `ACC-R06`'s words are "hidden from new
+   entries", so an archived account's old rows may still be corrected, re-categorised or deleted.
+8. **`ACC-R23`'s month figure has no route yet.** It is `domain/reporting.py`, tested where it lives;
+   the route that serves it is the transaction list's, in 2.7 (`ACC-R38`).
+9. **`ACC-S22`, `S23` and `S24` are asserted at the storage boundary**, driven through the accounts
+   area's own database rather than through a route: the CSV file and its report are 2.8's, the sync is
+   phase 3's, and the rule all three are about — identity, the fingerprint, a zero amount refused at
+   entry — is the write's, which is what `ACC-R24` to `R26` are about.
+10. **A blank source id is not an id.** `ACC-R25` identifies a row by its source id *when the source
+    provides one*, and the schema refuses a blank one, so a blank or space-only id is held as none and
+    the row falls back to the fingerprint identity rather than being refused by PostgreSQL.
+
+**The failing runs, before any of the implementation existed.**
+
+```
+slice-2-4-red       (slice gate) exit=1 — ruff "All checks passed!" and "177 files already formatted",
+                                  and mypy naming only what was not written yet: 29 errors in 4
+                                  files, among them `spendle.accounts.domain.transactions` has no
+                                  attribute "check_description" / "deleted" / "edited" /
+                                  "fingerprint_of" / "new_transaction" / "parse_posted_date" /
+                                  "require_entry_allowed" / "restored", no attribute
+                                  "ZeroTransactionAmount" on domain.errors, no module
+                                  `spendle.accounts.domain.reporting`, and "Transactions" with no
+                                  attribute "store"
+slice-2-4-redtests  (the tests)  exit=2 — "Interrupted: 4 errors during collection", each an
+                                  ImportError for `ZeroTransactionAmount`, for
+                                  `spendle.accounts.domain.reporting`, and for the missing rules
+```
+
+**The gates, run and passed.**
+
+```
+slice-2-4-green3  (slice gate) exit=0 — ruff "All checks passed!", "180 files already formatted",
+                                mypy --strict "Success: no issues found in 180 source files",
+                                "37 passed in 3.74s"
+slice-2-4-suite   (whole suite) exit=0 — pytest -q -n auto: "519 passed in 10.20s" (482 before this
+                                slice)
+scripts/check-scenarios.sh ACC — the first scenario with no test named after it is `ACC-S25`, so
+                                `ACC-S01` to `S24` are each named (28 of the 52 still to come)
+```
+
+**One mistake in this slice, and its repair — stated rather than smoothed over.** The prose in the new
+and changed modules had lines over the 100-column limit, and instead of fixing them by hand I ran a
+short script to re-wrap them. The script's test for "am I inside a docstring" was wrong for a closing
+`"""` on a line of its own, so it treated the code after such a docstring as prose and joined short
+lines there too: five files — `domain/transactions.py`, `application/ports.py`,
+`application/transactions.py`, `adapters/transactions.py` and `api/transactions.py` — came out with
+joined statements, and `ruff` refused to parse them. Nothing was lost (each join only ever appended
+one line to the line before it, and one join turned a two-statement line into a valid but wrong one),
+but the files could not be trusted line by line, so all five were written again in full from their
+intended content rather than patched, and the whole suite was then run: the 2.3 tests that cover the
+rewritten ports and adapter — `test_visibility`, `test_account_acts`, `test_creation`, `test_schema`
+and the unit rules — pass unchanged, which is what shows the rewrite kept what was there. Two lessons,
+both now mine: never script over source prose, and count a docstring's quotes by *where* they are
+rather than by how many there are.
+
+**Known, and stated with the code.**
+- `transactions.category_id` still names a category `004` owns, with no key, as 2.2 recorded.
+- `domain/reporting.py` serves no route yet (decision 8): the list of 2.7 is its reader.
+- `ACC-S22`'s and `S24`'s "imported" is a call to the storage boundary, not to a file (decision 9).
+- This slice is backend only: no screen reads any of these four routes until 2.11, and no frontend
+  test is written for one before then.
+
+**Next:** slice 2.5, transfers — `ACC-S25` to `S28`: linking two rows as a transfer (`ACC-R27`), the
+pair's exclusion from income and spending (`ACC-R28`, which joins `counted_in_figures`), removing a
+link (`ACC-R29`) and the suggestion a member accepts or dismisses (`ACC-R30`).
 
