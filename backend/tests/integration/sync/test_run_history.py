@@ -26,6 +26,7 @@ import pytest
 from starlette.types import ASGIApp
 
 from spendle.shared.domain.viewer import Role
+from spendle.sync.domain.schedule import MANUAL_LIMIT
 from tests.support import accounts as accounts_api
 from tests.support import api, identity, sync
 from tests.support.database import TestDatabase
@@ -103,7 +104,7 @@ def every_secret_of(bank: FakeBank) -> tuple[str, ...]:
 
 @pytest.mark.anyio
 async def test_SYN_S43_a_run_records_what_it_stored_counted_and_refused(
-    database: TestDatabase, app: ASGIApp
+    database: TestDatabase, app: ASGIApp, clock: FixedClock
 ) -> None:
     """`SYN-S43`, `SYN-R47`, `SYN-R38`: three stored, one already had, one refused, one snapshot.
 
@@ -128,7 +129,7 @@ async def test_SYN_S43_a_run_records_what_it_stored_counted_and_refused(
             assert first.status_code == 200, first.text
 
             bank.account_set = an_answer_with(five)
-            synced = await sync.sync_connection(sam, connection_id, token=sam_token)
+            synced = await sync.sync_an_hour_later(sam, connection_id, clock=clock, token=sam_token)
 
         run_id = str(synced.json()["run"]["id"])
         written = await sync.run_row(database, run_id)
@@ -138,10 +139,11 @@ async def test_SYN_S43_a_run_records_what_it_stored_counted_and_refused(
     assert run["outcome"] == "SUCCEEDED"
     assert (run["added"], run["updated"], run["duplicates"]) == (3, 0, 1)
     assert (run["rejected"], run["snapshots"]) == (1, 1)
-    assert (run["started_at"], run["ended_at"]) == (NOW.isoformat(), NOW.isoformat())
+    second_run = (NOW + MANUAL_LIMIT).isoformat()
+    assert (run["started_at"], run["ended_at"]) == (second_run, second_run)
     assert run["error_text"] is None
-    # The row is read by the id the answer named, because both runs of this connection start at the
-    # same instant (`clock` is fixed) and the order of two runs begun at one moment is the id's.
+    # The row is read by the id the answer named rather than as the newest: the two runs of this
+    # connection are an hour apart, and the order of runs is the read's own business (`SYN-R48`).
     assert written is not None
     assert str(written["connection_id"]) == connection_id
     assert written["transactions_added"] == 3
@@ -192,7 +194,7 @@ async def test_SYN_S45_an_owner_reads_the_last_thirty_runs_and_a_member_or_viewe
 ) -> None:
     """`SYN-S45`, `SYN-R48`, `SYN-R01`: thirty of thirty-one, newest first, and only for an Owner.
 
-    Thirty-one runs are made — one a minute, so the history has an order of its own — and the read
+    Thirty-one runs are made — one an hour, so the history has an order of its own — and the read
     answers thirty of them, newest first, which is the bound `SYN-R48` names rather than a page size
     somebody chose. A `MEMBER` and a `VIEWER` are refused by role, in `SYN-R01`'s own words.
     """
@@ -200,8 +202,8 @@ async def test_SYN_S45_an_owner_reads_the_last_thirty_runs_and_a_member_or_viewe
         bank.account_set = an_answer_with((a_reported_row("t-1", DESCRIPTION, "100.23"),))
         async with api.signed_in(app) as (sam, sam_token):
             connection_id, _ = await a_mapped_connection(sam, token=sam_token, bank=bank)
-            for minute in range(31):
-                clock.set(NOW + timedelta(minutes=minute))
+            for hour in range(31):
+                clock.set(NOW + timedelta(hours=hour))
                 synced = await sync.sync_connection(sam, connection_id, token=sam_token)
                 assert synced.status_code == 200, synced.text
 
@@ -215,8 +217,8 @@ async def test_SYN_S45_an_owner_reads_the_last_thirty_runs_and_a_member_or_viewe
         assert [one["started_at"] for one in runs] == sorted(
             (one["started_at"] for one in runs), reverse=True
         )
-        assert runs[0]["started_at"] == (NOW + timedelta(minutes=30)).isoformat()
-        assert runs[-1]["started_at"] == (NOW + timedelta(minutes=1)).isoformat()
+        assert runs[0]["started_at"] == (NOW + timedelta(hours=30)).isoformat()
+        assert runs[-1]["started_at"] == (NOW + timedelta(hours=1)).isoformat()
 
         for login_name, role in (("alex", Role.MEMBER), ("pat", Role.VIEWER)):
             async with api.joined(app, login_name=login_name) as (them, their_token):

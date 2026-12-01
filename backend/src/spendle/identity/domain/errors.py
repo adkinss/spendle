@@ -59,6 +59,24 @@ class InvalidHouseholdName(ValidationFailed):
     field = "household_name"
 
 
+class InvalidSyncHour(ValidationFailed):
+    """`SYN-R21`: a sync hour that is not an hour of a day.
+
+    An hour is 0 to 23 on the household's own clock, and `SYN-R46` keeps it the server's: a value
+    outside that range cannot be stored at all, so it is refused where it is written — at setup and
+    when an Owner changes it — rather than at the job that would have to guess what it meant.
+    """
+
+    code = "invalid_sync_hour"
+    field = "sync_hour"
+
+    def __init__(self, value: int) -> None:
+        super().__init__(
+            f"A sync hour is an hour of the day, from 0 to 23, and this one is {value}."
+        )
+        self.value = value
+
+
 class SetupRequired(Conflict):
     """A request refused because no household exists yet (`IDN-R01`)."""
 

@@ -1,4 +1,4 @@
-"""The connection area's routes, and the rows a test arranges (`PLAN.md` §4, slices 3.2 to 3.7).
+"""The connection area's routes, and the rows a test arranges (`PLAN.md` §4, slices 3.2 to 3.8).
 `setup_token_for` makes the Base64 value the SimpleFIN Bridge hands a member (`SYN-R02`), and the
 helpers below drive the real HTTP layer with the paths of `spendle.sync.api.connections`, so a test
 names an act rather than a string. Nothing here is doubled: the token is the real encoding, and an
@@ -8,7 +8,9 @@ directly" is a fact about the ciphertext in the row, so a test has to be able to
 repository in the way. `tests/support/accounts.py` is the same shape for phase 2, and `identity.py`
 for phase 1. Slice 3.6 adds the sync itself and the builders an Account Set with transactions in it
 needs: `a_reported_account` and `an_account_set_of` are the two a test uses to say what the bank
-reported, and `run_rows` reads back what a run left behind (`SYN-R47`).
+reported, and `run_rows` reads back what a run left behind (`SYN-R47`). Slice 3.8 adds the day's
+work, run through the worker's own composition: `run_the_days_syncs` is `SYN-S20`, `S26` and `S28`
+driven the way the process drives them.
 """
 
 from __future__ import annotations
@@ -22,9 +24,14 @@ from typing import Any
 import httpx
 import sqlalchemy as sa
 
+from spendle.entrypoints.worker import build_daily_syncs
+from spendle.shared.domain.clock import Clock
 from spendle.sync.adapters import tables
+from spendle.sync.application.retrying import Sleeper
+from spendle.sync.domain.schedule import MANUAL_LIMIT, DailyRun
 from tests.support import api
 from tests.support.database import TestDatabase
+from tests.support.fixed_clock import FixedClock
 from tests.support.simplefin_fake import FakeBank
 
 #: `SYN-R01`: the connection resource, and every act this slice has on it.
@@ -359,6 +366,20 @@ async def sync_connection(
     return await client.post(connection_sync_path(connection_id), headers=api.headers(token))
 
 
+async def sync_an_hour_later(
+    client: httpx.AsyncClient, connection_id: str, *, clock: FixedClock, token: str | None
+) -> httpx.Response:
+    """`SYN-R22`: a second sync of one connection, an hour after the run before it.
+
+    One connection is synced at most once an hour, and the hour is measured from its last *run*, so
+    a test that syncs the same connection twice waits the hour an Owner waits. An hour later is the
+    same household day, so `SYN-R23`'s window is the same window: what a second sync through this
+    helper sees is what the bank answered rather than a different period.
+    """
+    clock.advance(MANUAL_LIMIT)
+    return await sync_connection(client, connection_id, token=token)
+
+
 async def run_rows(database: TestDatabase) -> list[dict[str, Any]]:
     """Every run the database holds, oldest first (`SYN-R47`)."""
     held = await rows(database, tables.sync_runs)
@@ -385,3 +406,24 @@ async def read_runs(
 ) -> httpx.Response:
     """`GET /api/connections/{id}/runs`: the run history an Owner reads (`SYN-R48`)."""
     return await client.get(connection_runs_path(connection_id), headers=api.headers(token))
+
+
+# --- the day's work, as the worker runs it (`SYN-R21`, `SYN-R26`, `SYN-R28`) ----------------------
+
+
+async def run_the_days_syncs(
+    database: TestDatabase, *, clock: Clock, sleeper: Sleeper | None = None
+) -> DailyRun:
+    """`SYN-R21`: one pass of the day's work, through the worker's own composition.
+
+    `SYN-S20`, `SYN-S26` and `SYN-S28` are about what a pass of the worker comes to, so the job is
+    built the way `spendle.entrypoints.worker` builds it — the same settings, the same seams, the
+    same database — rather than by a test assembling its own. The test-only setting `SYN-R03` names
+    is on, because the fake bank of `003` section 4 sits on a loopback address.
+    """
+    job = build_daily_syncs(
+        api.settings_for(database, SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1"),
+        clock=clock,
+        sleeper=sleeper,
+    )
+    return await job()

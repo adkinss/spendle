@@ -78,6 +78,17 @@ class Connections(Protocol):
         """The household's connections, oldest first, removed ones included (`SYN-R06`, `R13`)."""
         ...
 
+    async def every_live(self) -> list[Connection]:
+        """`SYN-R21`: every connection whose bank needs calling, oldest first, removed ones out.
+
+        The day's job runs for the instance rather than for a household it was told about, and a
+        connection carries its own household (`SYN-R07`), so what the job reads first is this — one
+        list, with the removed connections already gone rather than filtered by the caller. A
+        removed connection holds no credential at all (`SYN-R12`), so a pass that reached one could
+        only refuse it.
+        """
+        ...
+
     async def count_live(self, household_id: str) -> int:
         """`SYN-R06`: how many connections the household holds, which a removed one does not count
         as.
@@ -309,6 +320,18 @@ class SyncRuns(Protocol):
         """
         ...
 
+    async def last_started_at(self, connection_id: str) -> datetime | None:
+        """`SYN-R22`: when this connection's last run that ended began, or nothing if none has.
+
+        A run still in progress is *not* counted, and deliberately: a second sync of a connection
+        that is being synced is `SYN-R27`'s own refusal (`SyncAlreadyRunning`), and the hour between
+        runs is about syncs that have happened rather than about one that is happening. What this
+        reads is the run's own row rather than the connection's last attempt, because an attempt is
+        also what a validation call writes (`SYN-R08`) — and a connection that has only been
+        validated has not been synced at all.
+        """
+        ...
+
 
 @runtime_checkable
 class Households(Protocol):
@@ -324,6 +347,15 @@ class Households(Protocol):
 
     async def time_zone_of(self, household_id: str) -> str:
         """The zone the household keeps its dates in (`IDN-R11`)."""
+        ...
+
+    async def sync_hour_of(self, household_id: str) -> int:
+        """`SYN-R21`: the hour of the household's own day the daily sync runs at.
+
+        A read of one column and no rule of its own — whether an hour is a valid one is decided
+        where it is written (`IDN-R11`, `SYN-R21`) — so the value a job reads is the value an Owner
+        set.
+        """
         ...
 
 

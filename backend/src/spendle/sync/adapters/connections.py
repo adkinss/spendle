@@ -89,6 +89,23 @@ class SqlConnections:
         )
         return int(found.scalar_one())
 
+    async def every_live(self) -> list[Connection]:
+        """`SYN-R21`: every connection that still has a bank to call, oldest first.
+
+        One read for the instance rather than for a household, because the day's job is the
+        instance's: it runs for whatever connections exist, and each one names its own household
+        (`SYN-R07`), which is how the job then reads that household's own schedule. A removed
+        connection is left out here rather than filtered later, and the order is the one
+        `SYN-R06`'s reads use, so a test that needs two connections in an order can say so with the
+        clock.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.connections)
+            .where(tables.connections.c.state != ConnectionState.DISCONNECTED.value)
+            .order_by(tables.connections.c.created_at, tables.connections.c.id)
+        )
+        return [_connection(row) for row in found.mappings()]
+
     async def access_url(self, connection_id: str) -> str:
         """`SYN-R09`: the credential, decrypted, or the refusal that there is none."""
         found = await self._connection.execute(

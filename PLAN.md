@@ -508,8 +508,14 @@ Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run histo
   tested through the manual route, and the *scheduled* run that reaches it is 3.8's. `S35`'s screen is
   3.9's; what is held here is the half the server owns. The progress note below records the RED runs,
   the gates, the five faults its own tests had, and the decisions.
-- [ ] **3.8 The scheduler and the worker.** The daily job, the manual limit, the once-only lock
-  (`SYN-S20`, `S21`, `S28`).
+- [x] **3.8 The scheduler and the worker.** `SYN-S20`, `S21`, `S26`'s scheduled half and `S28`. New
+  here: `sync/domain/schedule.py` (`SYN-R21`'s day and `SYN-R22`'s hour as rules over instants),
+  `sync/application/scheduling.py` (the day's work, one connection at a time, containing each one's
+  refusal — `SYN-R28`), `entrypoints/worker.py` (the process, and the sync job it runs), the
+  household's own `sync_hour` (migration `0010_a_household_sync_hour`, set by an Owner through
+  `IDN-R11`'s route), and `SyncTooSoon` — the refusal that names when the next sync is allowed. The
+  progress note below records the RED runs, the gates, the one real regression this slice's own rule
+  caused (a validation call is not a sync), the thirteen faults it then found, and the decisions.
 - [ ] **3.9 Connections UI**, with the state text and the last-sync time. **Then the full gate, a
   handoff and a stop.** This phase also ends with a manual check against the real SimpleFIN Bridge,
   written into `docs/operations.md`, because a fake cannot prove the real configuration.
@@ -4845,4 +4851,217 @@ schedule at all, and the three scenarios it holds are the last three of the 46 w
 
 
 
+
+### Phase 3, slice 3.8 — the scheduler and the worker
+
+**What was built.** `sync/domain/schedule.py` — `SYN-R21`'s day and `SYN-R22`'s hour as rules over
+instants (`MANUAL_LIMIT`, `next_sync_allowed_at`, `require_an_hour_has_passed`, `todays_sync_hour`,
+`why_not_owed`, and the three records `NotRun`, `PassedOver` and `DailyRun`) — and
+`sync/application/scheduling.py` (`RunDailySyncs`: one pass over the instance's connections, each one
+synced in its own transaction, and each refusal contained so one connection cannot stop another —
+`SYN-R28`), and `entrypoints/worker.py` (`build_daily_syncs`, and the process `docker-compose.yml`
+has named since slice 0.1 and nothing had written). The household gains an hour of its own: migration
+`0010_a_household_sync_hour` (a `NOT NULL` column with a default of 6 and a rule that it is an hour
+of a day), `Household.sync_hour` with `check_sync_hour`, setup seeding it from `DEFAULT_SYNC_HOUR`,
+`PATCH /api/household` accepting it as a third optional setting (`SYN-R21`'s "set by an Owner"), and
+`HouseholdFacts.sync_hour` — which 3.9's Connections screen reaches through the `GET /api/me` it
+already reads, whose household block is these same facts. The sync act is split in two: `__call__` is
+the Owner's own act (`SYN-R01`, `SYN-R22`) and `synchronise` is the sync itself, whoever asked for
+it — and the day's job is the second caller, which is why the split exists. `SyncTooSoon` is the new
+refusal; `SpendleError.details()` is how its `next_allowed_at` reaches a client as an instant rather
+than as a number read out of prose; and `as_moment` in `shared/domain/timezone.py` is how the
+sentence names a time in the shape the approved mocks draw ("30 Nov 2026, 06:00").
+
+**The failing runs, before the code worked.** Started through the watcher, as the rules require
+(`p3-3.8-red3`, whose log is `/tmp/p3-3.8-red3.log`).
+
+**How the RED was taken, said plainly.** The tests and the code were written in the same pass, so the
+failing run could not be taken in the ordinary way — `git stash` and `git checkout` are the user's to
+ask for, not mine. What was done instead is honest and checkable, and it is written out here so it can
+be repeated:
+
+```
+git archive HEAD backend | tar -x -C .cache/red38        # the committed tree, without this slice
+cp backend/tests/unit/sync/test_schedule.py           .cache/red38/backend/tests/unit/sync/
+cp backend/tests/integration/sync/test_scheduling.py  .cache/red38/backend/tests/integration/sync/
+cp backend/tests/unit/test_compose.py                 .cache/red38/backend/tests/unit/
+cp backend/tests/unit/identity/test_households.py     .cache/red38/backend/tests/unit/identity/
+cp backend/tests/support/api.py backend/tests/support/sync.py .cache/red38/backend/tests/support/
+git show HEAD:docker-compose.yml > .cache/red38/docker-compose.yml
+# then, in the toolchain container, with the scratch tree first on the path:
+cd /workspace/.cache/red38/backend
+PYTHONPATH=/workspace/.cache/red38/backend/src:/workspace/.cache/red38/backend \
+    /cache/venv/bin/python -m pytest -q tests/unit/sync/test_schedule.py \
+    tests/unit/identity/test_households.py tests/unit/test_compose.py \
+    tests/integration/sync/test_scheduling.py
+```
+
+The tests therefore ran exactly as they would have with no new code in the repository, and each of
+the three runs failed for the right reason. (The scratch tree was removed afterwards; nothing of it
+is committed, and `.cache/` is ignored.)
+
+```
+p3-3.8-red   exit=1 — my own reconstruction script: "/usr/local/bin/python: No module named
+                       pytest" — the container's python is not the venv's. Fixed by naming
+                       /cache/venv/bin/python, which is what the toolchain installs into.
+p3-3.8-red2  exit=2 — 3 collection errors, naming exactly what had to be written:
+                       "ImportError: cannot import name 'InvalidSyncHour' from
+                       'spendle.identity.domain.errors'",
+                       "ModuleNotFoundError: No module named 'spendle.sync.domain.schedule'" (x2).
+p3-3.8-red3  exit=1 — the compose test, against the committed docker-compose.yml:
+                       "AssertionError: api is not given DEFAULT_BACKUP_HOUR, DEFAULT_SYNC_HOUR,
+                       DEFAULT_TIME_ZONE".
+```
+
+That third run is the finding below, and it is the reason the check exists: the API and worker
+services had never been given the three household defaults their own settings reader requires, so
+neither container could have started.
+
+**The gates, run and passed.**
+
+```
+p3-3.8-gate9   exit=0 — the slice gate over the four new and changed test files: ruff,
+                        `ruff format --check` and `mypy --strict` clean, "36 passed in 5.38s".
+p3-3.8-sync7   exit=0 — the whole sync area (the two directories the slice gate names, which hold
+                        the unit and integration tests): "185 passed in 64.15s" — 17 more than the
+                        same selection held at 3.7 (168), which is this slice's ten schedule tests
+                        and seven scheduler tests.
+p3-3.8-verif2  exit=0 — the phase gate's own steps over everything: `ruff check .` "All checks
+                        passed!", `ruff format --check .`, `mypy --strict src tests migrations`
+                        ("Success: no issues found in 295 source files"), `docker compose config -q`,
+                        `scripts/check-scenarios.sh SYN` (all 46 scenarios named, none missing),
+                        and the whole backend suite: "874 passed in 171.26s" (was 848 at 3.7;
+                        this slice adds 26).
+p3-3.8-frontend exit=0 — `tsc --noEmit` clean and `vitest run`: "Test Files 17 passed (17),
+                        Tests 115 passed (115)" — the frontend this slice does not touch, checked
+                        because the household's facts gained a field.
+```
+
+**The one real regression, and it was the rule's own fault.** The full suite's first run was
+`p3-3.8-verif exit=1` — "23 failed, 851 passed" — and every one of the 23 was the same refusal,
+`sync_too_soon`, in a test that had done nothing wrong:
+
+```
+E   AssertionError: {"error":{"code":"sync_too_soon","message":"A sync runs at most once an hour for
+    each connection: the last one was at 28 Nov 2026, 07:00, and the next is allowed at
+    28 Nov 2026, 08:00.","next_allowed_at":"2026-11-28T13:00:00+00:00"}}
+```
+
+The hour was read from the connection's `last_attempt_at`, and a **validation call writes that
+column**: `SYN-R08`'s one call to prove a credential works is an attempt. So every connection was
+refused a sync for an hour after being claimed — which is not a rule any scenario has, and it made
+the ordinary flow (claim, validate, map, sync) impossible. The measure was moved to the fact that
+really says "this connection has been synced": the run's own row, `SYN-R47`'s record, which a sync
+writes and nothing else does (`SyncRuns.last_started_at`). A run *still going* is deliberately not
+counted either: a second sync of a connection being synced is `SYN-R27`'s refusal, and the first
+draft counted it, which turned `SYN-S27`'s "already running" into "too soon" (`p3-3.8-sync3`,
+"11 failed, 174 passed" — the eleven were the tests that sync one connection twice, and S27's own).
+Both facts are in the rule's own docstring now, so the next slice does not rediscover them.
+
+**Thirteen faults, in three kinds: ten in the tests that already existed, and three of my own in the
+new ones.**
+
+1. **A clock moved backwards — two of the new tests** (`p3-3.8-gate6`, "2 failed, 34 passed"). A test
+   that set the clock earlier than the instant its session was signed in at met the schema's own
+   check, `ck_sessions_a_use_is_not_before_creation`, from the session's `last_seen_at`. Both now
+   start at an earlier instant and move forward, which is what the fixture is for: the file's `NOW` is
+   05:00 on the 27th, the day before `SYN-S20`'s hour.
+2. **A second sync of one connection, at one instant — ten tests that already existed.** `SYN-R22` is
+   a real rule, so a test that syncs a connection twice waits the hour an Owner waits.
+   `tests/support/sync.py` gained `sync_an_hour_later`, which advances the clock and then syncs — and
+   an hour later is the same household day, so the window `SYN-R23` asks for is unchanged. Five tests
+   of the sync itself (`S19`, `S36`, `S39`, `S40`, `S41`), three of the failures (`S31`'s
+   always-dropping bank, `S33`, `S34` — whose clock now moves an hour rather than a minute) and two
+   of the run history (`S43`, and `S45`, whose thirty-one runs are one an hour rather than one a
+   minute) are the ten.
+3. **A time that followed the sync — one assertion inside one of the ten.** `SYN-S41` asserted the
+   balance's `last_synced_at` was the *first* sync's instant. It is the second one's, because the
+   second sync is the one that reported the balance; the assertion now says `NOW + MANUAL_LIMIT`,
+   which is what the test describes rather than a weaker claim.
+4. **My own mistake in a new test — one.** `PATCH /api/household` answers with the household's own
+   facts rather than a `{"household": ...}` wrapper, which the run said plainly
+   (`KeyError: 'household'`, `p3-3.8-gate8`). Nothing was weakened: the assertion was wrong about a
+   shape and is now right about it, and the route it is about is unchanged.
+
+**Decisions this slice makes where the spec is silent, all reversible.**
+
+1. **The sync hour is the household's own column.** `SYN-R21` says the hour "defaults to 06:00 in the
+   household's time zone and is set by an Owner", so it cannot be an instance setting alone:
+   `households.sync_hour` (migration `0010_a_household_sync_hour`, `NOT NULL DEFAULT 6`, checked
+   `BETWEEN 0 AND 23`), seeded by setup from `DEFAULT_SYNC_HOUR`, changed by an Owner through
+   `PATCH /api/household` as a third *optional* field — which is what keeps phase 1's own tests, and
+   its approved screen, exactly as they were — and read by the day's job through the sync area's
+   `Households.sync_hour_of`. Nothing new is needed to read it back: `GET /api/me` already answers
+   the household's facts, and `sync_hour` is one of them, so 3.9's Connections screen has its read.
+2. **The hour is measured from the last run.** `SYN-R47`'s row, and only that: a validation call
+   (`SYN-R08`) is an attempt and not a sync, and a run still going is `SYN-R27`'s refusal rather than
+   the hour's. This is the one thing the full suite caught, and it is written into the rule's own
+   docstring.
+3. **The rate is per connection, so a scheduled run counts.** `SYN-R22` says "at most once per hour
+   per connection", and the mock draws "one hour between manual syncs": a connection synced by hand
+   twenty minutes before its household's hour is passed over by that pass with `TOO_SOON` and picked
+   up by a later one (the worker passes every five minutes), so the day's sync is late rather than
+   lost. Reading the limit as a *manual* act's alone would call the bank twice in twenty minutes,
+   which is the thing the protocol asks not to do.
+4. **A pass contains the refusals it knows and nothing else.** Four are caught per connection —
+   `ConnectionWaitsForTheOwner` (`SYN-R26`), `ConnectionIsGone`, `SyncTooSoon` (`SYN-R22`) and
+   `SyncAlreadyRunning` (`SYN-R27`) — and anything else is raised, because a pass that swallowed a
+   database failure would report a healthy household while nothing was working. A bank failure is not
+   among them: the act records it as a failed run and returns.
+5. **The day's job is the instance's, and the household comes from the connections.** A pass reads
+   `Connections.every_live()` — the sync area's own record, removed connections already gone — and
+   takes the household id from the first connection it names, because the instance holds one household
+   (`IDN-R04`) and every connection carries its own (`SYN-R07`). No read of "the household there is"
+   was invented for it.
+6. **"Once a day" is read from the connection's own last attempt.** Before the household's hour it is
+   not yet owed; an attempt at or after that hour settles the day. A worker that restarts, or a pass
+   that runs every five minutes, therefore starts nothing twice, which is what makes `OPS-R13`'s lock
+   something the sync does not need.
+7. **The worker is built as far as its sync job, and its other three jobs are 9.3's.** `OPS-R12`
+   names four jobs, and three of them have no spec yet; what is here is the process, the two seams
+   (`clock`, `sleeper`) and a pass every five minutes (`PASS_SECONDS = 300`, a constant rather than a
+   setting, because no requirement names one). The job lock, the missed-run catch-up and the failure
+   record (`OPS-R13` to `OPS-R15`) belong to 9.3 — and the sync does not depend on them: a pass is
+   idempotent by `SYN-R21`'s own day rule and by the run row that refuses a second sync of one
+   connection (`SYN-R27`).
+8. **A refused sync is not a run.** The hour is checked before the run is written, so a refusal leaves
+   no row — `SYN-S21`'s two syncs leave exactly two, and the history never shows an attempt that did
+   not happen.
+9. **The refusal names the moment in two ways.** `SpendleError.details()` is new and additive: it lets
+   `SyncTooSoon` carry `next_allowed_at` as an instant, so a screen renders it in the household's own
+   zone (`SPD-R05`) instead of reading a time out of prose. The sentence names it too, in the mocks'
+   own shape ("28 Nov 2026, 10:00"), through `as_moment` in `shared/domain/timezone.py`.
+10. **The migration's revision id is 27 characters** (`0010_a_household_sync_hour`), for the reason
+    3.7 recorded: `alembic_version.version_num` is `varchar(32)`, and a name longer than that fails
+    when Alembic writes the version down.
+11. **The compose file was wrong about both application services, and is put right here.** Neither
+    `api` nor `worker` declared `DEFAULT_TIME_ZONE`, `DEFAULT_SYNC_HOUR` or `DEFAULT_BACKUP_HOUR`, and
+    the worker declared no `SESSION_SECRET` — four settings the reader requires (`OPS-R02`), so
+    neither container could have started, and nothing had ever run them. The three household defaults
+    are given the values `.env.example` documents (`${VAR:-default}`, as `APP_ENV` has), so a stack
+    that was never given one still comes up, and the session secret is `${SESSION_SECRET:?}`, as the
+    api service's already was. `tests/unit/test_compose.py` is the test that found it, in its own RED
+    run, and it reads the file rather than a list: it holds every service whose command runs
+    `spendle.entrypoints.api` or `.worker` to every setting the reader requires.
+12. **The read helper gained a sibling, and the eight call sites did not move.** The day's job has no
+    viewer to scope its read with, so `sync.application.connections.the_connection` reads by household
+    id, and `readable_connection` — used in eight places — now delegates to it.
+
+**Stated plainly, with the code.**
+
+- **The other three jobs of `OPS-R12`, the job lock, the missed-run catch-up and the failure record
+  are 9.3's**, exactly as decision 7 says. Until then the worker runs the sync's job every five
+  minutes and nothing else.
+- **The frontend's `HouseholdFacts` type does not carry `sync_hour` yet.** No frontend code reads it,
+  and a field nothing reads is a field that drifts; 3.9's screen is where it arrives, with the
+  connections page's own read of it.
+- **`SYN-S35`'s screen half is still 3.9's**, as 3.7 recorded. The server's half of the states gains
+  nothing here: `SYN-R26`'s two waiting states are reached by the day's job and passed over, and what
+  an Owner reads about them is `SYN-R30`'s sentence, which was already there.
+
+**Next:** slice 3.9, the Connections UI — the four approved pages of
+`docs/mocks/phase-03-simplefin/`, with the five states' own words (`SYN-S35`), the last successful
+sync time, the sync hour and the manual limit drawn from responses this phase already answers — and
+then the phase's full gate, a handoff, a stop, and the manual check against the real SimpleFIN Bridge
+written into `docs/operations.md`.
 

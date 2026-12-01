@@ -39,6 +39,37 @@ def as_local_iso(instant: datetime, zone: Zone) -> str:
     return to_local(instant, zone).isoformat()
 
 
+#: `SPD-R05`: the months as a sentence writes them. The screens render their own instants — the
+#: frontend's `wording.ts` does that — so this is not a second rendering of a stored value, but the
+#: wording of the prose a refusal is read as.
+MONTHS = (
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+)
+
+
+def as_moment(instant: datetime, zone: Zone) -> str:
+    """`SPD-R05`: an instant as a sentence names it — the day, the month and a 24-hour time.
+
+    The shape the approved mocks draw ("30 Nov 2026, 06:00"), so a refusal that names a moment reads
+    like the screen showing it, and it is here rather than in one area because two areas' refusals
+    name one: two renderings of one instant is how two screens come to disagree about a time.
+    """
+    local = to_local(instant, zone)
+    day = f"{local.day} {MONTHS[local.month - 1]} {local.year}"
+    return f"{day}, {local.hour:02d}:{local.minute:02d}"
+
+
 @dataclass(frozen=True, order=True)
 class YearMonth:
     """A calendar month: the unit every report and the dashboard are built from."""

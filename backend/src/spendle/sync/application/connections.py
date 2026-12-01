@@ -85,6 +85,21 @@ def connection_details(connection: Connection) -> dict[str, object]:
     }
 
 
+async def the_connection(
+    repositories: Repositories, *, connection_id: str, household_id: str
+) -> Connection:
+    """`SYN-R12`, `IDN-R49`: the connection one household holds, or the refusal of absence.
+
+    The lookup is by household, so another household's connection is refused with the same answer an
+    id nobody holds gets — and it is the same read for every act, including the ones the day's job
+    makes, which have no viewer to scope it with (`SYN-R21`).
+    """
+    held = await repositories.connections.find_by_id(connection_id, household_id=household_id)
+    if held is None:
+        raise ConnectionNotFound()
+    return held
+
+
 async def readable_connection(
     repositories: Repositories, *, viewer: Viewer, connection_id: str
 ) -> Connection:
@@ -93,12 +108,9 @@ async def readable_connection(
     neighbour: the lookup is by the viewer's household, and another household's connection is
     refused with the same answer an id nobody holds gets.
     """
-    held = await repositories.connections.find_by_id(
-        connection_id, household_id=viewer.household_id
+    return await the_connection(
+        repositories, connection_id=connection_id, household_id=viewer.household_id
     )
-    if held is None:
-        raise ConnectionNotFound()
-    return held
 
 
 async def attempt_at_the_bank(

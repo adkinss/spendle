@@ -38,6 +38,7 @@ class SqlHouseholds:
             currency=str(row["currency"]),
             time_zone=str(row["time_zone"]),
             created_at=row["created_at"],
+            sync_hour=int(row["sync_hour"]),
         )
 
     async def add(self, household: Household) -> None:
@@ -55,6 +56,7 @@ class SqlHouseholds:
                     currency=household.currency,
                     time_zone=household.time_zone,
                     created_at=household.created_at,
+                    sync_hour=household.sync_hour,
                 )
             )
         except IntegrityError as refusal:
@@ -62,8 +64,10 @@ class SqlHouseholds:
                 raise AlreadySetUp() from refusal
             raise
 
-    async def change_settings(self, household_id: str, *, name: str, time_zone: str) -> None:
-        """`IDN-R11`: the name and the display zone, which only an active Owner changes.
+    async def change_settings(
+        self, household_id: str, *, name: str, time_zone: str, sync_hour: int
+    ) -> None:
+        """`IDN-R11`, `SYN-R21`: the name, the display zone and the hour the daily sync runs at.
 
         The currency is not among the columns written: `IDN-R03` fixes it at USD for this version,
         and the schema refuses anything else, so there is no path here that could change it.
@@ -71,7 +75,7 @@ class SqlHouseholds:
         await self._connection.execute(
             sa.update(tables.households)
             .where(tables.households.c.id == household_id)
-            .values(name=name, time_zone=time_zone)
+            .values(name=name, time_zone=time_zone, sync_hour=sync_hour)
         )
 
     async def time_zone_of(self, household_id: str) -> str:
@@ -90,3 +94,17 @@ class SqlHouseholds:
         if row is None:
             raise HouseholdNotFound()
         return str(row[0])
+
+    async def sync_hour_of(self, household_id: str) -> int:
+        """`SYN-R21`: one household's own sync hour, which the day's job runs at.
+
+        The sibling of `time_zone_of`, and a read of one column for the same reason: the hour is a
+        fact about the household's day, and the job that runs at it has no viewer to read it with.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.households.c.sync_hour).where(tables.households.c.id == household_id)
+        )
+        row = found.first()
+        if row is None:
+            raise HouseholdNotFound()
+        return int(row[0])

@@ -24,13 +24,23 @@ class SpendleError(Exception):
         super().__init__(message)
         self.message = message
 
+    def details(self) -> dict[str, object]:
+        """The facts a client branches on, beside the code and the sentence (`SPD-R27`).
+
+        Empty for every refusal whose whole content is its sentence, which is nearly all of them. A
+        refusal that names a moment — a sync's next allowed time (`SYN-R22`) — adds it here, so a
+        screen can render it in the household's own zone (`SPD-R05`) instead of reading a time out
+        of the prose it prints.
+        """
+        return {}
+
     def as_body(self) -> dict[str, dict[str, object]]:
         """How this refusal reads as a response body; the API layer decides its status.
 
         One shape for every refusal in the application, so a client branches on `code` and a form
         marks `field`, and the API layer never has to invent a second way to say no (`SPD-R27`).
         """
-        error: dict[str, object] = {"code": self.code, "message": self.message}
+        error: dict[str, object] = {"code": self.code, "message": self.message, **self.details()}
         if self.field is not None:
             error["field"] = self.field
         return {"error": error}

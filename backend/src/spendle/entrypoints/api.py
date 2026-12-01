@@ -217,7 +217,13 @@ def build(
         routers=[
             setup_router(
                 state=state,
-                set_up=SetUpHousehold(database=database, hasher=hasher, clock=clock, secret=secret),
+                set_up=SetUpHousehold(
+                    database=database,
+                    hasher=hasher,
+                    clock=clock,
+                    secret=secret,
+                    default_sync_hour=settings.default_sync_hour,
+                ),
                 default_time_zone=settings.default_time_zone,
             ),
             sign_in_router(

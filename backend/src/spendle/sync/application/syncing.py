@@ -24,9 +24,11 @@ Four decisions are worth naming here, and each is in the slice's note.
   and its outcome, and the row exists from the first of them: what a second sync is refused by is
   the unfinished row, which is the schema's own rule rather than a lock this act keeps (`SYN-R27`).
 
-`SYN-R21` and `SYN-R22` are the *schedule* — the daily job at the household's sync hour and the
-once-an-hour limit on a manual sync — and they are slice 3.8's; what this act is, is the sync they
-will start.
+`SYN-R21`'s *schedule* — the hour the day's sync runs at, and which connections a pass owes one — is
+`sync.domain.schedule`'s and `sync.application.scheduling`'s, because a daily job is a job rather
+than a sync. `SYN-R22`'s hour between requests is this act's, and it is the second thing read after
+the state: it holds for a sync a hand started and for one the day's job started, which is what makes
+it the protocol's request limit rather than a button's.
 """
 
 from __future__ import annotations
@@ -42,7 +44,7 @@ from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.connections import (
     Attempt,
-    readable_connection,
+    the_connection,
     what_the_source_reported,
 )
 from spendle.sync.application.ports import BankProvider, Database, Repositories
@@ -56,6 +58,7 @@ from spendle.sync.domain.errors import (
 )
 from spendle.sync.domain.reported import ReportedSet, ReportedTransaction
 from spendle.sync.domain.runs import RunCounts, RunInProgress, SyncRun
+from spendle.sync.domain.schedule import require_an_hour_has_passed
 from spendle.sync.domain.states import AttemptOutcome, may_run, state_after
 from spendle.sync.domain.storing import (
     SyncedTransaction,
@@ -202,16 +205,36 @@ class SynchroniseConnection:
         self._sleeper = sleeper
 
     async def __call__(self, *, viewer: Viewer, connection_id: str) -> SyncRun:
-        """The run this call made, or the refusal of a viewer, a connection, its state or a run."""
+        """`SYN-R01`, `SYN-R22`: an Owner starting a sync by hand, or the refusal that stops it."""
         require_an_owner(viewer)
+        return await self.synchronise(connection_id=connection_id, household_id=viewer.household_id)
+
+    async def synchronise(self, *, connection_id: str, household_id: str) -> SyncRun:
+        """The run this call made, or the refusal of a connection, its state, its hour or a run.
+
+        Two callers reach one act. An Owner reaches it through `__call__`, which is the only part of
+        this that is about a role (`SYN-R01`); the day's job reaches it directly, because a
+        scheduled run is nobody's act (`SYN-R21`). Everything below the role is the same for both —
+        the hour between requests (`SYN-R22`), the state that waits for the Owner (`SYN-R26`), the
+        run already going (`SYN-R27`) and the retries (`SYN-R42`) — and the household is what scopes
+        the read either way.
+        """
         started_at = self._clock.now()
 
         async with self._database.repositories() as repositories:
-            connection = await readable_connection(
-                repositories, viewer=viewer, connection_id=connection_id
+            connection = await the_connection(
+                repositories, connection_id=connection_id, household_id=household_id
             )
             require_a_sync_may_run(connection)
             zone = await repositories.households.time_zone_of(connection.household_id)
+            # `SYN-R22`, `SYN-R46`: the hour is between one connection's runs, and the server is
+            # what keeps it — read here, before the run is written, because a refused sync is not a
+            # run.
+            require_an_hour_has_passed(
+                started_at,
+                last_run_at=await repositories.runs.last_started_at(connection.id),
+                zone=zone,
+            )
             window = window_for(
                 now=started_at,
                 last_successful_sync_at=connection.last_successful_sync_at,

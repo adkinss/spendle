@@ -18,7 +18,7 @@ import httpx
 from starlette.types import ASGIApp
 
 from spendle.entrypoints.api import build
-from spendle.operations.adapters.environment import read_settings
+from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.shared.domain.clock import Clock
 from spendle.sync.application.retrying import Sleeper
 from tests.support.database import TestDatabase
@@ -49,6 +49,16 @@ SETUP_FIELDS: dict[str, str] = {
 }
 
 
+def settings_for(database: TestDatabase, **environment: str) -> Settings:
+    """The configuration surface, read from `.env.example` and pointed at this file's database.
+
+    A setting a test needs differently from `.env.example` is passed by name, and the reader that
+    validates it is the application's own (`OPS-R02`), so a test cannot configure the application in
+    a way a deployment could not.
+    """
+    return read_settings(environment_with(DATABASE_URL=database.url, **environment))
+
+
 def app_on(
     database: TestDatabase,
     *,
@@ -67,8 +77,7 @@ def app_on(
     waits between a sync's retries are handed in as a callable, so a test records them instead of
     spending eleven seconds per case, and the process hands in nothing and waits for real.
     """
-    settings = read_settings(environment_with(DATABASE_URL=database.url, **environment))
-    return build(settings, clock=clock, sleeper=sleeper)
+    return build(settings_for(database, **environment), clock=clock, sleeper=sleeper)
 
 
 @asynccontextmanager
@@ -339,12 +348,23 @@ async def read_audit(
 
 
 async def change_household(
-    client: httpx.AsyncClient, *, name: str, time_zone: str, token: str | None
+    client: httpx.AsyncClient,
+    *,
+    name: str,
+    time_zone: str,
+    token: str | None,
+    sync_hour: int | None = None,
 ) -> httpx.Response:
-    """`PATCH /api/household`: a household setting, which only an Owner changes (`IDN-R11`)."""
-    return await client.patch(
-        HOUSEHOLD_PATH, json={"name": name, "time_zone": time_zone}, headers=headers(token)
-    )
+    """`PATCH /api/household`: a household setting, which only an Owner changes (`IDN-R11`).
+
+    `sync_hour` is `SYN-R21`'s: the hour the daily sync runs, in the household's own zone. It is
+    left out of the body unless a test names it, so a test that is about the name or the zone does
+    not have to say what the hour is as well.
+    """
+    body: dict[str, object] = {"name": name, "time_zone": time_zone}
+    if sync_hour is not None:
+        body["sync_hour"] = sync_hour
+    return await client.patch(HOUSEHOLD_PATH, json=body, headers=headers(token))
 
 
 async def read_me(client: httpx.AsyncClient) -> httpx.Response:

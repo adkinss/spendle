@@ -84,6 +84,12 @@ services:
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
+      # The values a new household starts with (OPS-R32), which the application reads and refuses to
+      # start without (OPS-R02). Each has the default .env.example documents, so a stack that was
+      # never given one still comes up rather than dying for want of a default.
+      DEFAULT_TIME_ZONE: ${DEFAULT_TIME_ZONE:-America/Chicago}
+      DEFAULT_SYNC_HOUR: ${DEFAULT_SYNC_HOUR:-06}
+      DEFAULT_BACKUP_HOUR: ${DEFAULT_BACKUP_HOUR:-03}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SIMPLEFIN_ALLOW_LOCAL_ADDRESSES: ${SIMPLEFIN_ALLOW_LOCAL_ADDRESSES:-0}
       API_BIND: ${API_BIND:-0.0.0.0}
@@ -107,7 +113,14 @@ services:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
       APP_ENV: ${APP_ENV:-development}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      # The worker runs the daily sync (SYN-R21), so it reads the same settings the API process does
+      # and refuses to start on one it cannot use (OPS-R02): the session secret it does not use, the
+      # three household defaults it does, and the key its cipher is built from.
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
+      DEFAULT_TIME_ZONE: ${DEFAULT_TIME_ZONE:-America/Chicago}
+      DEFAULT_SYNC_HOUR: ${DEFAULT_SYNC_HOUR:-06}
+      DEFAULT_BACKUP_HOUR: ${DEFAULT_BACKUP_HOUR:-03}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SIMPLEFIN_ALLOW_LOCAL_ADDRESSES: ${SIMPLEFIN_ALLOW_LOCAL_ADDRESSES:-0}
     depends_on:

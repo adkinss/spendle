@@ -24,7 +24,10 @@ state waits for the Owner (`SYN-R26`), which no run calls the bank for at all.
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from spendle.shared.domain.errors import Conflict, ExternalFailure, NotFound, ValidationFailed
+from spendle.shared.domain.timezone import as_moment
 from spendle.sync.domain.states import MEANING, ConnectionState
 
 
@@ -333,3 +336,32 @@ class SyncAlreadyRunning(Conflict):
 
     def __init__(self) -> None:
         super().__init__("a sync of this connection is already running")
+
+
+class SyncTooSoon(Conflict):
+    """`SYN-R22`, `SYN-R46`: the connection was synced less than an hour ago, so this is refused.
+
+    The sentence names both moments as the household's own clock shows them, because what the Owner
+    reads has to be a time they can act on, and `next_allowed_at` travels beside it as an instant so
+    a screen can render it itself (`SPD-R05`) rather than reading a time out of the prose. The limit
+    is the protocol's — `docs/research/discovery.md` records it as "at least an hour between
+    requests" — and it is between *requests* rather than between successes: a run that failed made
+    its request, and clicking again straight away would hammer a bank that is having a bad day,
+    which is the thing the rule exists to prevent. It is a conflict rather than a validation
+    failure, because nothing about the request is wrong: the connection's own history refuses it.
+    """
+
+    code = "sync_too_soon"
+
+    def __init__(self, *, last_run_at: datetime, next_allowed_at: datetime, zone: str) -> None:
+        super().__init__(
+            "A sync runs at most once an hour for each connection: the last one was at"
+            f" {as_moment(last_run_at, zone)}, and the next is allowed at"
+            f" {as_moment(next_allowed_at, zone)}."
+        )
+        self.last_run_at = last_run_at
+        self.next_allowed_at = next_allowed_at
+
+    def details(self) -> dict[str, object]:
+        """`SYN-S21`: the moment the next sync is allowed, as an instant a client renders itself."""
+        return {"next_allowed_at": self.next_allowed_at.isoformat()}

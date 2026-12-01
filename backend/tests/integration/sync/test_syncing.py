@@ -26,6 +26,7 @@ import pytest
 from starlette.types import ASGIApp
 
 from spendle.accounts.adapters import tables as account_tables
+from spendle.sync.domain.schedule import MANUAL_LIMIT
 from tests.support import accounts as accounts_api
 from tests.support import api, identity, sync
 from tests.support.database import TestDatabase
@@ -266,7 +267,7 @@ async def test_SYN_S25_a_sync_asks_for_no_pending_transactions(
 
 @pytest.mark.anyio
 async def test_SYN_S36_three_reported_rows_are_stored_and_a_second_sync_stores_none(
-    database: TestDatabase, app: ASGIApp
+    database: TestDatabase, app: ASGIApp, clock: FixedClock
 ) -> None:
     """`SYN-S36`, `SYN-R34`, `SYN-R38`: origin `SYNC`, the source's own ids, and no second row.
 
@@ -286,7 +287,7 @@ async def test_SYN_S36_three_reported_rows_are_stored_and_a_second_sync_stores_n
             assert first.json()["run"]["duplicates"] == 0
             stored = await accounts_api.transaction_rows(database, account_id=account_id)
 
-            second = await sync.sync_connection(sam, connection_id, token=sam_token)
+            second = await sync.sync_an_hour_later(sam, connection_id, clock=clock, token=sam_token)
             assert second.status_code == 200, second.text
             assert second.json()["run"]["added"] == 0
             assert second.json()["run"]["duplicates"] == 3
@@ -393,7 +394,7 @@ async def test_SYN_S38_amounts_become_minor_units_and_the_impossible_ones_are_re
 
 @pytest.mark.anyio
 async def test_SYN_S39_the_description_stays_as_first_reported_and_a_payee_is_stored(
-    database: TestDatabase, app: ASGIApp
+    database: TestDatabase, app: ASGIApp, clock: FixedClock
 ) -> None:
     """`SYN-S39`, `SYN-R37`: the description exactly as reported, the payee beside it, and neither
     of the two ever rewritten.
@@ -431,7 +432,7 @@ async def test_SYN_S39_the_description_stays_as_first_reported_and_a_payee_is_st
                     ),
                 )
             )
-            second = await sync.sync_connection(sam, connection_id, token=sam_token)
+            second = await sync.sync_an_hour_later(sam, connection_id, clock=clock, token=sam_token)
             assert second.status_code == 200, second.text
 
         stored = await accounts_api.transaction_rows(database, account_id=account_id)
@@ -443,7 +444,7 @@ async def test_SYN_S39_the_description_stays_as_first_reported_and_a_payee_is_st
 
 @pytest.mark.anyio
 async def test_SYN_S40_a_members_own_fields_survive_a_sync(
-    database: TestDatabase, app: ASGIApp
+    database: TestDatabase, app: ASGIApp, clock: FixedClock
 ) -> None:
     """`SYN-S40`, `SYN-R40`: the category, the payee, the note and the flag are the member's.
 
@@ -470,7 +471,7 @@ async def test_SYN_S40_a_members_own_fields_survive_a_sync(
             )
             assert changed.status_code == 200, changed.text
 
-            second = await sync.sync_connection(sam, connection_id, token=sam_token)
+            second = await sync.sync_an_hour_later(sam, connection_id, clock=clock, token=sam_token)
             assert second.status_code == 200, second.text
 
         after = await accounts_api.transaction_row(database, row_id)
@@ -486,7 +487,7 @@ async def test_SYN_S40_a_members_own_fields_survive_a_sync(
 
 @pytest.mark.anyio
 async def test_SYN_S41_the_latest_balance_date_is_the_balance_in_use(
-    database: TestDatabase, app: ASGIApp
+    database: TestDatabase, app: ASGIApp, clock: FixedClock
 ) -> None:
     """`SYN-S41`, `SYN-R39`, `ACC-R14`: the snapshot with the latest date, and both of its times.
 
@@ -506,7 +507,7 @@ async def test_SYN_S41_the_latest_balance_date_is_the_balance_in_use(
             bank.account_set = an_answer_with(
                 (), balance="250.00", balance_date=sync.epoch_of(later)
             )
-            second = await sync.sync_connection(sam, connection_id, token=sam_token)
+            second = await sync.sync_an_hour_later(sam, connection_id, clock=clock, token=sam_token)
             assert second.status_code == 200, second.text
 
             read = await accounts_api.read_account(sam, account_id)
@@ -516,7 +517,9 @@ async def test_SYN_S41_the_latest_balance_date_is_the_balance_in_use(
         snapshots = await accounts_api.rows(database, account_tables.balance_snapshots)
 
     assert (balance["minor_units"], balance["as_of"]) == (25000, "2026-11-20")
-    assert balance["last_synced_at"] == NOW.isoformat()
+    # The second sync is an hour after the first (`SYN-R22`), and the time the balance is shown
+    # with is the time of the sync that reported it (`ACC-R16`).
+    assert balance["last_synced_at"] == (NOW + MANUAL_LIMIT).isoformat()
     assert sorted(row["balance_date"] for row in snapshots) == [
         date(2026, 11, 10),
         date(2026, 11, 20),
@@ -604,7 +607,7 @@ async def test_SYN_S15_only_a_mapped_account_is_synced_and_an_ignored_one_is_not
 
 @pytest.mark.anyio
 async def test_SYN_S19_an_unmapped_account_stops_syncing_and_keeps_its_history(
-    database: TestDatabase, app: ASGIApp
+    database: TestDatabase, app: ASGIApp, clock: FixedClock
 ) -> None:
     """`SYN-S19`, `SYN-R20`, `SYN-R13`: the unmap stops the syncing and takes nothing away.
 
@@ -632,7 +635,7 @@ async def test_SYN_S19_an_unmapped_account_stops_syncing_and_keeps_its_history(
             bank.account_set = an_answer_with(
                 (a_reported_row("1291-8823-4", "AFTER THE UNMAP", "-5.00"), *the_three_rows())
             )
-            later = await sync.sync_connection(sam, connection_id, token=sam_token)
+            later = await sync.sync_an_hour_later(sam, connection_id, clock=clock, token=sam_token)
             assert later.status_code == 200, later.text
 
         assert later.json()["run"]["added"] == 0

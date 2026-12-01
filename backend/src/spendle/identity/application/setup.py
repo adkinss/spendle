@@ -20,6 +20,7 @@ from spendle.identity.application.ports import Database, PasswordHasher
 from spendle.identity.application.signed_in import SignedIn, start_session
 from spendle.identity.domain.credentials import check_display_name, check_login_name, check_password
 from spendle.identity.domain.households import (
+    DEFAULT_SYNC_HOUR,
     check_household_name,
     check_household_time_zone,
     new_household,
@@ -53,11 +54,16 @@ class SetUpHousehold:
         hasher: PasswordHasher,
         clock: Clock,
         secret: bytes,
+        default_sync_hour: int = DEFAULT_SYNC_HOUR,
     ) -> None:
         self._database = database
         self._hasher = hasher
         self._clock = clock
         self._secret = secret
+        # `SYN-R21`: the hour the household starts with, which is the instance's own default. It is
+        # a setting rather than a form field, because the setup page of `IDN-R02` has five facts and
+        # an Owner changes this one afterwards (`IDN-R11`).
+        self._default_sync_hour = default_sync_hour
 
     async def __call__(self, request: SetupRequest) -> SignedIn:
         """Every value checked, then four rows written, or a refusal that wrote nothing."""
@@ -71,7 +77,11 @@ class SetUpHousehold:
 
         now = self._clock.now()
         household = new_household(
-            id=new_id(self._clock), name=household_name, time_zone=time_zone, now=now
+            id=new_id(self._clock),
+            name=household_name,
+            time_zone=time_zone,
+            now=now,
+            sync_hour=self._default_sync_hour,
         )
         member = new_founder(
             id=new_id(self._clock),

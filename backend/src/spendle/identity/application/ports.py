@@ -32,8 +32,14 @@ class Households(Protocol):
         """Store the household, or raise `AlreadySetUp` when one already exists (`IDN-R01`)."""
         ...
 
-    async def change_settings(self, household_id: str, *, name: str, time_zone: str) -> None:
-        """Change the name and time zone; the currency is fixed (`IDN-R03`, `IDN-R11`)."""
+    async def change_settings(
+        self, household_id: str, *, name: str, time_zone: str, sync_hour: int
+    ) -> None:
+        """Change the name, the time zone and the sync hour; the currency is fixed (`IDN-R03`).
+
+        The sync hour is `SYN-R21`'s — the hour the household's daily sync runs at — and it is one
+        write with the other two because the three are one form.
+        """
         ...
 
 

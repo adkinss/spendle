@@ -22,13 +22,20 @@ from spendle.identity.domain.members import Member
 
 
 class HouseholdFacts(BaseModel):
-    """The household as the client is told about it."""
+    """The household as the client is told about it.
+
+    `sync_hour` is `SYN-R21`'s: the hour of the household's own day its daily sync runs at. It is
+    here so the screen that draws it — the Connections screen, whose approved mock shows "Syncs
+    every day at 06:00" — reads it rather than computing it, and so `SYN-R46`'s "the server's, not
+    the screen's" is a fact about where the number comes from.
+    """
 
     id: str
     name: str
     currency: str
     time_zone: str
     created_at: str
+    sync_hour: int
 
 
 class MemberFacts(BaseModel):
@@ -50,6 +57,7 @@ def household_facts(household: Household) -> HouseholdFacts:
         currency=household.currency,
         time_zone=household.time_zone,
         created_at=instant(household.created_at),
+        sync_hour=household.sync_hour,
     )
 
 

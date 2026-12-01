@@ -14,6 +14,9 @@ asks for.
 
 from __future__ import annotations
 
+from datetime import datetime
+from typing import cast
+
 import sqlalchemy as sa
 from sqlalchemy import RowMapping
 from sqlalchemy.exc import IntegrityError
@@ -87,6 +90,26 @@ class SqlSyncRuns:
             .limit(limit)
         )
         return [_a_run(row) for row in found.mappings()]
+
+    async def last_started_at(self, connection_id: str) -> datetime | None:
+        """`SYN-R22`: the start of this connection's newest run that has ended, or nothing.
+
+        One column of one row, narrowed and ordered the way the history is (`SYN-R48`), so the
+        moment the hour is measured from is the moment the last finished run began. A run still
+        going is left out, because a second sync of a connection being synced is `SYN-R27`'s refusal
+        rather than the hour's.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.sync_runs.c.started_at)
+            .where(
+                tables.sync_runs.c.connection_id == connection_id,
+                tables.sync_runs.c.ended_at.is_not(None),
+            )
+            .order_by(tables.sync_runs.c.started_at.desc(), tables.sync_runs.c.id.desc())
+            .limit(1)
+        )
+        row = found.first()
+        return None if row is None else cast(datetime, row[0])
 
 
 def _a_run(row: RowMapping) -> SyncRun:

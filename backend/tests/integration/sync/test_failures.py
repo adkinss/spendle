@@ -26,13 +26,14 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import httpx
 import pytest
 from starlette.types import ASGIApp
 
 from spendle.accounts.adapters import tables as account_tables
+from spendle.sync.domain.schedule import MANUAL_LIMIT
 from spendle.sync.domain.states import MEANING, ConnectionState
 from tests.support import accounts as accounts_api
 from tests.support import api, identity, sync
@@ -297,7 +298,7 @@ async def test_SYN_S31_a_bank_that_drops_twice_then_answers_is_retried_into_one_
 
 @pytest.mark.anyio
 async def test_SYN_S31_a_bank_that_always_drops_leaves_the_connection_needing_attention(
-    database: TestDatabase, app: ASGIApp, waits: RecordedWaits
+    database: TestDatabase, app: ASGIApp, clock: FixedClock, waits: RecordedWaits
 ) -> None:
     """`SYN-S31`, `SYN-R42`, `SYN-R44`: four calls, three waits, and not one stored row moved.
 
@@ -316,7 +317,7 @@ async def test_SYN_S31_a_bank_that_always_drops_leaves_the_connection_needing_at
 
             reached = len(bank.requests)
             bank.drops = 99
-            synced = await sync.sync_connection(sam, connection_id, token=sam_token)
+            synced = await sync.sync_an_hour_later(sam, connection_id, clock=clock, token=sam_token)
             listed = await sync.read_connections(sam)
 
         held = await sync.run_rows(database)
@@ -398,7 +399,7 @@ async def test_SYN_S32_an_error_naming_one_connection_leaves_the_other_connectio
 
 @pytest.mark.anyio
 async def test_SYN_S33_a_body_this_application_cannot_read_changes_nothing_and_is_recorded(
-    database: TestDatabase, app: ASGIApp, waits: RecordedWaits
+    database: TestDatabase, app: ASGIApp, clock: FixedClock, waits: RecordedWaits
 ) -> None:
     """`SYN-S33`, `SYN-R43`, `SYN-R44`: two unreadable answers, and only the failures to show.
 
@@ -419,10 +420,14 @@ async def test_SYN_S33_a_body_this_application_cannot_read_changes_nothing_and_i
 
             reached = len(bank.requests)
             bank.accounts_body = "this is not an account set"
-            unreadable = await sync.sync_connection(sam, connection_id, token=sam_token)
+            unreadable = await sync.sync_an_hour_later(
+                sam, connection_id, clock=clock, token=sam_token
+            )
 
             bank.accounts_body = json.dumps({"connections": [], "errlist": []})
-            no_accounts = await sync.sync_connection(sam, connection_id, token=sam_token)
+            no_accounts = await sync.sync_an_hour_later(
+                sam, connection_id, clock=clock, token=sam_token
+            )
             listed = await sync.read_connections(sam)
 
         runs = await sync.run_rows(database)
@@ -466,7 +471,7 @@ async def test_SYN_S34_an_account_the_source_stops_reporting_keeps_its_history_a
             stored = await accounts_api.transaction_rows(database, account_id=account_id)
             reported_before = await sync.reported_account_rows(database)
 
-            clock.set(NOW + timedelta(minutes=1))
+            clock.set(NOW + MANUAL_LIMIT)
             bank.account_set = sync.an_account_set_of()
             later = await sync.sync_connection(sam, connection_id, token=sam_token)
 

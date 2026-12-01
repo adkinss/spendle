@@ -87,9 +87,14 @@ households = sa.Table(
     sa.Column("currency", sa.Text, nullable=False, server_default=sa.text(f"'{CURRENCY}'")),
     sa.Column("time_zone", sa.Text, nullable=False),
     sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    # `SYN-R21`: the hour of the household's own day the daily sync runs at. It has a server default
+    # so that the migration can add it to a household that already exists without inventing a value
+    # per row, and the check is the rule `IDN-R11` and `SYN-R21` write through.
+    sa.Column("sync_hour", sa.Integer, nullable=False, server_default=sa.text("6")),
     sa.CheckConstraint("btrim(name) <> ''", name="name_is_not_blank"),
     sa.CheckConstraint("btrim(time_zone) <> ''", name="time_zone_is_not_blank"),
     sa.CheckConstraint(f"currency = '{CURRENCY}'", name="currency_is_usd"),
+    sa.CheckConstraint("sync_hour BETWEEN 0 AND 23", name="sync_hour_is_an_hour_of_the_day"),
     # `IDN-R01`, `IDN-R04`: one household per instance, which the database settles and the
     # application cannot be talked out of. An index on a constant expression admits exactly one row.
     sa.Index(ONE_HOUSEHOLD_INDEX, sa.literal_column("(true)"), unique=True),
