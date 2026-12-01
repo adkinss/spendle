@@ -492,11 +492,17 @@ Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run histo
   `S29`, `S30`.
 - [x] **3.5 Mapping.** `SYN-S14` to `S19`. `S15`'s and `S19`'s sync clauses are slice 3.6's; see the
   note below.
-- [ ] **3.6 The sync.** The window, the storage rules, the date conversion, the amount parsing, the
-  deduplication. `SYN-S20` to `S25`, `S36` to `S42`.
+- [x] **3.6 The sync.** The window, the storage rules, the date conversion, the amount parsing, the
+  deduplication. `SYN-S15`, `S19`, `S22` to `S25`, `S36` to `S42` — with `S20` and `S21` the
+  scheduler's (3.8, below) and `S43` to `S46` 3.7's. New here: `sync/domain/window.py` (`SYN-R23`),
+  `sync/domain/storing.py` (`SYN-R34` to `R37`), `sync/domain/runs.py` (`SYN-R47`),
+  `sync/application/syncing.py` and `POST /api/connections/{id}/sync` (`SYN-R22`'s manual sync), and
+  the three writers the rules forced — `sync/adapters/runs.py`, `accounts/adapters/synced.py` behind
+  a `SyncedRows` port, and `SqlHouseholds.time_zone_of` behind a `Households` port. The progress note
+  below records the RED runs, the gates, the four faults its own tests had, and the nine decisions.
 - [ ] **3.7 Failures.** `SYN-S26`, `S27`, `S31` to `S35`, `S43` to `S46`.
 - [ ] **3.8 The scheduler and the worker.** The daily job, the manual limit, the once-only lock
-  (`SYN-S21`, `S28`).
+  (`SYN-S20`, `S21`, `S28`).
 - [ ] **3.9 Connections UI**, with the state text and the last-sync time. **Then the full gate, a
   handoff and a stop.** This phase also ends with a manual check against the real SimpleFIN Bridge,
   written into `docs/operations.md`, because a fake cannot prove the real configuration.
@@ -4475,4 +4481,183 @@ connection an Owner has *mapped* — which is what slice 3.4's docstring promise
 with their sync clauses: the window, the storage rules, the date conversion, the amount parsing, the
 deduplication and the run record. It is also the first reader of the three facts this slice leaves
 behind for it — `last_successful_sync_at`, `reported_at` and `connection_accounts.state`.
+
+
+### Phase 3, slice 3.6 — the sync, and the first rows it stores
+
+**What was built.** `SYN-R21` to `SYN-R28`, `SYN-R34` to `SYN-R40` and `SYN-R47`, held by thirteen
+scenario tests — `SYN-S15`, `S19`, `S22` to `S25` and `S36` to `S42` — and by three named after their
+requirements, because the scenarios that read a run's record (`S43` to `S46`) are the next slice's.
+Three new rules modules, one act, one route and three writers.
+
+- `sync/domain/window.py` is `SYN-R23`: the two instants one sync asks for, both of them the
+  household's own midnight (`SPD-R06`) and not UTC's, seven days of overlap when the connection has
+  synced before and ninety days when it has not.
+- `sync/domain/storing.py` is `SYN-R34` to `SYN-R37`: the row's identity (the source's id, origin
+  `SYNC`), the date (the `posted` instant in the household's zone), the amount (`Money.parse`, so a
+  synced amount and an imported one round by one rule) and the source's own text — and the refusals
+  of a row that cannot be stored, which a run counts rather than raises.
+- `sync/domain/runs.py` is `SYN-R47`: the five counts, the two outcomes, and the two shapes a run may
+  not have (an end before its start, and a failure with nothing to say).
+- `sync/application/syncing.py` is the act: read the connection, its zone, its window and its mapped
+  accounts; call the bank once, outside any transaction; then write everything the answer came to in
+  one transaction, so the rows and the record of them commit together (`SPD-R26`).
+- `POST /api/connections/{connection_id}/sync` is `SYN-R22`'s manual sync, and its answer is the run
+  it made.
+- The three writers, each behind a port, because the layering rule of `PLAN.md` section 3 forbids an
+  area to name another's tables: `sync/adapters/runs.py` (this area's `sync_runs`),
+  `accounts/adapters/synced.py` (that area's `transactions` and `balance_snapshots`, built on this
+  transaction's own connection) and `SqlHouseholds.time_zone_of` (the identity area's household row).
+
+
+**The RED runs, and this time both halves of the slice were written before their code.** The three
+rule files were written first and run alone; they failed on the missing modules, which is the right
+reason for the first run of a slice that has not been written. Then the integration file was written,
+and it failed on a route that did not exist yet.
+
+```
+p3-3.6-red       exit=2 — mypy: `Module "spendle.sync.domain.window" has no attribute ...`, and the
+                          same for `storing` and `runs` — the three modules, missing.
+p3-3.6-red2      exit=1 — ruff: 10 E501s in the three new test files, so the gate stopped before
+                          pytest.
+p3-3.6-red3      exit=2 — pytest alone: `ModuleNotFoundError: No module named
+                          'spendle.sync.domain.runs'`, 3 collection errors.
+p3-3.6-green     exit=1 — ruff: 22 E501s in the three new rule modules.
+p3-3.6-green2    exit=1 — "1 failed, 29 passed": the Auckland case, and the test was wrong (below).
+p3-3.6-green3    exit=0 — "30 passed in 0.04s", ruff, `ruff format --check` and `mypy --strict`
+                          clean.
+p3-3.6-sync-red  exit=1 — mypy: `Argument 3 to "a_reported_account" has incompatible type
+                          "**dict[str, object]"` — the test helper's own signature.
+p3-3.6-sync-red2 exit=1 — "16 failed": every test met `assert 404 == 200`, the route that did not
+                          exist yet.
+p3-3.6-green-int exit=1 — ruff: 19 E501s and two import orders, in the new modules and the wiring.
+p3-3.6-int2      exit=1 — "6 failed, 10 passed": four faults, all of them in the tests (below).
+p3-3.6-int3      exit=1 — "2 failed": two more of the same key.
+p3-3.6-int4      exit=1 — "1 failed": the order of two rows that fall on one household date.
+p3-3.6-int5      exit=0 — "16 passed in 13.46s".
+p3-3.6-slice     exit=0 — "46 passed in 13.46s" for the whole slice, every check clean.
+p3-3.6-full      exit=0 — "828 passed in 146.51s" (was 782 at slice 3.5; this slice adds 46 tests).
+p3-3.6-final3    exit=0 — the slice gate again on the frozen tree: "46 passed in 13.40s".
+p3-3.6-full2     exit=0 — the full suite again on the frozen tree: "828 passed in 146.81s".
+```
+
+`scripts/check-scenarios.sh SYN` reports **14 of the 46 scenarios with no test yet** — down from 27 —
+and the ones it names are exactly the ones the plan gives away: `S20` and `S21` to the scheduler
+(3.8), `S26` to `S28` and `S31` to `S35` to the failures (3.7), and `S43` to `S46` to the run history
+(3.7).
+
+**Four faults the runs found, and all four were in the tests rather than in the code.** They are
+recorded because a test that was wrong for two runs is worth knowing about when it is read.
+
+1. **The Auckland window.** One test asserted a single expectation for three zones, but an instant
+   falls on a *different household date* east of UTC: the last success of 27 November 11:14 UTC is
+   the 28th in Auckland, so that connection's seven days begin a day later. The rule is right and the
+   test was wrong; it now pins all three zones' instants and says why in its docstring.
+2. **The facts key.** Three tests read `run["duplicate"]` where the response names the count
+   `duplicates`, as `SYN-R47`'s own list does.
+3. **A request after the client closed.** One test read the connection list after its `httpx` client
+   had been closed, so the read raised instead of asserting.
+4. **The order of two rows on one day.** A test expected the three stored rows in the source's order,
+   but two of them are on the same household date — 03:00 UTC on 1 December is 30 November in New
+   York — and the order of two rows on one day is the id's, not the source's. It is asserted as a
+   mapping keyed by source id now.
+
+No test was weakened to pass: each was corrected where it was wrong, and each correction is described
+here.
+
+
+**Decisions this slice makes where the spec is silent, all reversible.**
+
+1. **A manual sync exists here; its once-an-hour limit does not.** `SYN-R22` has two halves, and the
+   route is the half that has to exist for the sync to be tested at all: `POST /sync` runs one, and
+   nothing yet refuses a second within the hour. That refusal is `SYN-R22`'s own second sentence and
+   `SYN-R46`'s "enforced by the server", and both are the scheduler's — slice 3.8, where `SYN-S21` is
+   written. Until then a manual sync may be started as often as an Owner clicks, which is a gap this
+   slice opens deliberately and closes two slices on.
+2. **A run is one row, written when it ended.** `SYN-R47` asks for a run's start and end time and its
+   outcome, and both times are stored — but the row is written once, at the end, rather than begun and
+   then finished. Nothing is ever in the "in progress" state that `SYN-R27`'s partial index makes
+   unstoreable; that refusal belongs to slice 3.7, which is where a run that can be interrupted (by
+   retries) makes an in-progress row mean something.
+3. **A connection waiting for the Owner is refused, in the state's own words.** `SYN-R26` is kept here
+   even though its scenario (`SYN-S26`) is 3.7's, because a sync that called a bank whose subscription
+   had lapsed would be the request the rule forbids. The refusal is a `409` whose message is
+   `SYN-R30`'s meaning for that state, so `SYN-S26`'s own assertion — "the Owner can read why" — is
+   already true of it.
+4. **The window is measured in the household's zone, and so is every date.** A viewer's zone is the
+   *member's* (`IDN-R13`), and a member may set it to somewhere the household does not live, so the
+   sync reads the household's own zone through a `Households` port instead of taking the viewer's.
+   This is the one place this slice departs from what the rest of the application does with
+   `Viewer.time_zone`, and it is deliberate.
+5. **A transaction that cannot be stored is counted, not raised.** `SYN-S38` names two — an amount of
+   zero (`ACC-R26`'s rule, which is about transactions and not about how one was entered) and an
+   amount that is not a number (`Money.parse`'s refusal) — and a third is added here: a description of
+   nothing, which the schema refuses for every origin (`description_is_not_blank`) and which would
+   otherwise be a `500` rather than a rejected row. The three are one count, `transactions_rejected`,
+   because `SYN-R47` names no fourth and the approved run history draws five columns.
+6. **A balance that cannot be read fails the run instead.** The contrast with the row above is
+   deliberate: `SYN-S38` gives a transaction a count to be rejected into, and a *balance* has no such
+   count — so an answer whose balance is not an amount is read as `SYN-R43`'s unreadable answer, which
+   changes nothing at all and records the failure. The whole answer is read before the first write,
+   which is what makes that "nothing" structural rather than lucky.
+7. **A sync records what it reported, exactly as the validation call does.** Without it `reported_at`
+   would only ever advance on a validation, and `SYN-R45`'s "no longer reported by the source" — a
+   comparison between `reported_at` and `last_successful_sync_at` — would call every mapped account
+   stale the moment a sync succeeded, because the success moves the second and nothing would move the
+   first. Writing the answer down beside the rows keeps the two comparable, and it is the same helper
+   slice 3.5 wrote.
+8. **A duplicate is left exactly as it is, so `updated` is always zero.** `SYN-R37` says a
+   source-provided payee is stored "as the payee of a transaction that has none", which could be read
+   as filling one in on a row that already exists. It is read as `SYN-R38` and the approved run
+   history read it: a row the account already holds is not written at all, which is how a member's own
+   category, payee, note and flag survive a sync (`SYN-R40`) and why the "Updated" column is drawn
+   with a zero in it.
+9. **No migration, and no sixth column.** The three tables of slice 3.4 already hold everything: the
+   run's counts and its sentence, and the transaction's identity. The one thing the approved run
+   history draws that the record cannot hold is named below rather than invented.
+
+
+**Stated plainly, with the code.**
+
+- **`SYN-S20` and `SYN-S21` are not held in this slice, and the plan's line is annotated to say so.**
+  The first is the daily job at the household's sync hour and the second the once-an-hour limit on a
+  manual sync: both are the scheduler's, which is slice 3.8, and neither can be held by a test that
+  has no schedule to run. The plan's 3.6 line now names the four scenarios it does hold first, and
+  3.8's line names `S20` alongside `S21`. `SYN-S43` to `S46` stay where the plan put them — slice 3.7
+  — so this slice's run-record tests are named after `SYN-R47` rather than after a scenario it does
+  not hold. The three are `test_SYN_R47_a_run_records_its_connection_its_two_times_and_its_counts`,
+  `test_SYN_R47_a_run_that_failed_names_what_happened_and_stores_nothing` and
+  `test_SYN_R26_a_sync_does_not_call_a_bank_that_is_waiting_for_the_owner`.
+- **The approved run history draws a sentence the schema has no column for.** `run-history.html` shows
+  a manual run as "Started by hand by Sam", and `sync_runs` records no trigger and no member:
+  `SYN-R47`'s list is the counts, the two times, the outcome and the error text, and slice 3.4 wrote
+  the table from it. Nothing here invents a column; if that sentence is wanted it is a spec amendment
+  (`SYN-R47` plus a migration) and belongs with the screen that draws it, which is 3.9. It is recorded
+  here so the difference is not discovered at the screen.
+- **Four faults were in the tests, and three of them were found by a run rather than by reading.** No
+  test was weakened to pass: each was corrected where it was wrong, and each correction is described
+  above.
+- **Over-long lines were split by a throwaway script, twice, and the second pass is worth
+  recording.** The prose in this slice's new modules was rewrapped by a script that only ever splits
+  a long line and never joins two, so the `#:` mangling the 3.5 note records cannot happen here — a
+  grep for a comment marker with no space after it finds nothing. But its first pass split at 100 and
+  left ten lines at 101 characters, and its second split them at 96 and left four-word tails on lines
+  of their own. Both were put right by hand, all seven files were checked for a line over the limit
+  and for a paragraph orphaned onto a line of one word, and the two runs above (`final3`, `full2`)
+  are the gates of the result. `ruff check --fix` fixed the two import-order complaints, which is a
+  formatter rather than a hand edit.
+- **`HouseholdNotFound` is new in the identity area, and nothing in that area can raise it.** A
+  household is a singleton and a viewer's session points at the one there is, so the refusal exists
+  only so that the `Households` port cannot answer with a zone nobody declared. It mirrors
+  `MemberNotFound`, and it is unreachable through the application's own routes.
+- **`SYN-R33`'s re-attach still returns a connection to `ACTIVE` without a sync**, which is what
+  slice 3.4 built and what `SYN-S30` holds. Nothing here changed it; what is new is that a connection
+  in `NEEDS_REATTACH` is now refused a run (`SYN-R26`) rather than calling a bank that has already
+  said no.
+
+**Next:** slice 3.7, the failures — `SYN-S26`, `S27`, `S31` to `S35` and `S43` to `S46`: the retries
+of `SYN-R42`, the `errlist` of `SYN-R41`, the unreadable bodies of `SYN-R43`, the run history an Owner
+reads (`SYN-R48`, `R49`) and the run that is refused while another is in progress (`SYN-R27`). It is
+the first slice that will write a run row twice — begun and then finished — and the first reader of
+`sync_runs`.
 

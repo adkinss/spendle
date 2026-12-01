@@ -1,4 +1,4 @@
-"""The connection area's routes, and the rows a test arranges (`PLAN.md` §4, slices 3.2 to 3.5).
+"""The connection area's routes, and the rows a test arranges (`PLAN.md` §4, slices 3.2 to 3.6).
 `setup_token_for` makes the Base64 value the SimpleFIN Bridge hands a member (`SYN-R02`), and the
 helpers below drive the real HTTP layer with the paths of `spendle.sync.api.connections`, so a test
 names an act rather than a string. Nothing here is doubled: the token is the real encoding, and an
@@ -6,13 +6,17 @@ act made with it reaches the real client and the fake bank of `tests/support/sim
 row readers below them are the other half, and they exist for `SYN-S10`: "WHEN the database is read
 directly" is a fact about the ciphertext in the row, so a test has to be able to read it without the
 repository in the way. `tests/support/accounts.py` is the same shape for phase 2, and `identity.py`
-for phase 1.
+for phase 1. Slice 3.6 adds the sync itself and the builders an Account Set with transactions in it
+needs: `a_reported_account` and `an_account_set_of` are the two a test uses to say what the bank
+reported, and `run_rows` reads back what a run left behind (`SYN-R47`).
 """
 
 from __future__ import annotations
 
 import base64
 import json
+from collections.abc import Mapping, Sequence
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -235,8 +239,53 @@ def an_account_set(*accounts: tuple[str, str, str]) -> str:
     """`SYN-R14`: an Account Set the fake answers with, holding the accounts a test names. Each
     account is `(source account id, the name the bank calls it, its currency)`, and the answer names
     one institution. A test that wants the bank to stop reporting an account writes a second set
-    without it, which is how `SYN-R45`'s "no longer reported" is met.
+    without it, which is how `SYN-R45`'s "no longer reported" is met. A test that needs a balance, a
+    balance date or transactions says so through `an_account_set_of`.
     """
+    return an_account_set_of(*(a_reported_account(*one) for one in accounts))
+
+
+def a_reported_transaction(
+    id: str, *, posted: int, amount: str, description: str, payee: str | None = None
+) -> dict[str, object]:
+    """`SYN-R24`, `SYN-R34`: one transaction of an Account Set, in the protocol's own fields.
+
+    `posted` is epoch seconds, as the protocol writes an instant, and `amount` is the decimal string
+    it was sent as: what those become in the household's zone and in minor units is the sync's own
+    rule (`SYN-R35`, `SYN-R36`) and not this helper's.
+    """
+    return {
+        "id": id,
+        "posted": posted,
+        "amount": amount,
+        "description": description,
+        **({} if payee is None else {"payee": payee}),
+    }
+
+
+def a_reported_account(
+    source_account_id: str,
+    name: str,
+    currency: str,
+    *,
+    balance: str = A_BALANCE,
+    balance_date: int = A_BALANCE_DATE,
+    transactions: Sequence[Mapping[str, object]] = (),
+) -> dict[str, object]:
+    """`SYN-R14`, `SYN-R24`: one account of an Account Set, with the rows it reported."""
+    return {
+        "id": source_account_id,
+        "name": name,
+        "conn_id": CONN_ID,
+        "currency": currency,
+        "balance": balance,
+        "balance-date": balance_date,
+        "transactions": [dict(one) for one in transactions],
+    }
+
+
+def an_account_set_of(*accounts: Mapping[str, object]) -> str:
+    """`SYN-R14`: an Account Set built from whole accounts, which `a_reported_account` makes."""
     return json.dumps(
         {
             "errlist": [],
@@ -248,20 +297,14 @@ def an_account_set(*accounts: tuple[str, str, str]) -> str:
                     "org_name": INSTITUTION,
                 }
             ],
-            "accounts": [
-                {
-                    "id": source_account_id,
-                    "name": name,
-                    "conn_id": CONN_ID,
-                    "currency": currency,
-                    "balance": A_BALANCE,
-                    "balance-date": A_BALANCE_DATE,
-                    "transactions": [],
-                }
-                for source_account_id, name, currency in accounts
-            ],
+            "accounts": [dict(one) for one in accounts],
         }
     )
+
+
+def epoch_of(moment: datetime) -> int:
+    """The protocol's own way of writing an instant: Unix epoch seconds (`SYN-R23`)."""
+    return int(moment.timestamp())
 
 
 def reported_account_id_for(answered: httpx.Response, source_account_id: str) -> str:
@@ -292,4 +335,32 @@ async def reported_account_row(
         if str(row["id"]) == reported_account_id
     ]
     assert len(held) <= 1, f"{len(held)} reported accounts share the id {reported_account_id}"
+    return held[0] if held else None
+
+
+# --- the sync itself, and what a run leaves behind (`SYN-R21` to `SYN-R28`, `SYN-R47`) -----------
+
+
+def connection_sync_path(connection_id: str) -> str:
+    """`SYN-R22`: an Owner starting one sync by hand."""
+    return f"{CONNECTIONS_PATH}/{connection_id}/sync"
+
+
+async def sync_connection(
+    client: httpx.AsyncClient, connection_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/connections/{id}/sync`: one sync of one connection, now (`SYN-R22`)."""
+    return await client.post(connection_sync_path(connection_id), headers=api.headers(token))
+
+
+async def run_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every run the database holds, oldest first (`SYN-R47`)."""
+    held = await rows(database, tables.sync_runs)
+    return sorted(held, key=lambda row: (row["started_at"], str(row["id"])))
+
+
+async def run_row(database: TestDatabase, run_id: str) -> dict[str, Any] | None:
+    """One run as the database holds it, counts and all (`SYN-R47`)."""
+    held = [row for row in await rows(database, tables.sync_runs) if str(row["id"]) == run_id]
+    assert len(held) <= 1, f"{len(held)} runs share the id {run_id}"
     return held[0] if held else None

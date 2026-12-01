@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from spendle.sync.application.claim import Claim
 from spendle.sync.application.mapping import ReportedAccountsView, ReportedAccountView
 from spendle.sync.domain.connections import Connection
+from spendle.sync.domain.runs import SyncRun
 from spendle.sync.domain.states import MEANING
 
 
@@ -143,6 +144,50 @@ class MadeReportedAccountFacts(BaseModel):
     """`SYN-R15`, `R16`, `R20`: the answer to an act on one reported account, which is that row."""
 
     reported_account: ReportedAccountFacts
+
+
+class RunFacts(BaseModel):
+    """`SYN-R47`, `SYN-R49`: what one run did — its two times, its outcome and its five counts.
+
+    Every count is named as `SYN-R47` names it, and the source's own sentence is here when the run
+    failed. Nothing else is: no credential (`SYN-R11`) and no transaction description, because a run
+    record explains what happened rather than holding a second copy of what was stored.
+    """
+
+    id: str
+    connection_id: str
+    started_at: str
+    ended_at: str
+    outcome: str
+    added: int
+    updated: int
+    duplicates: int
+    rejected: int
+    snapshots: int
+    error_text: str | None
+
+
+class MadeRunFacts(BaseModel):
+    """`SYN-R47`: the answer to a sync, which is the run it made."""
+
+    run: RunFacts
+
+
+def run_facts(run: SyncRun) -> RunFacts:
+    """One run, as a response carries it."""
+    return RunFacts(
+        id=run.id,
+        connection_id=run.connection_id,
+        started_at=run.started_at.isoformat(),
+        ended_at=run.ended_at.isoformat(),
+        outcome=run.outcome.value,
+        added=run.counts.added,
+        updated=run.counts.updated,
+        duplicates=run.counts.duplicate,
+        rejected=run.counts.rejected,
+        snapshots=run.counts.snapshots,
+        error_text=run.error_text,
+    )
 
 
 def reported_account_facts(view: ReportedAccountView) -> ReportedAccountFacts:

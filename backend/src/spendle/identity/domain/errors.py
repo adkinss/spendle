@@ -198,6 +198,21 @@ class MemberNotFound(NotFound):
         super().__init__("There is no such member.")
 
 
+class HouseholdNotFound(NotFound):
+    """A household id that names no row (`SPD-R06`, `SYN-R23`).
+
+    A household is a singleton (`IDN-R04`) and a viewer's session points at the one there is, so
+    nothing in this area can reach this state. It exists for the ports another area reads the
+    household's own zone through (`spendle.sync.application.ports.Households`), because a reader
+    that answered with a zone nobody declared would be inventing one rather than refusing.
+    """
+
+    code = "household_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such household.")
+
+
 class SessionNotFound(NotFound):
     """A session id that is not one of the member's own (`IDN-R43`)."""
 

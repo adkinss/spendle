@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.identity.adapters import tables
-from spendle.identity.domain.errors import AlreadySetUp
+from spendle.identity.domain.errors import AlreadySetUp, HouseholdNotFound
 from spendle.identity.domain.households import Household
 
 EXISTS_QUERY: sa.Select[tuple[int]] = (
@@ -73,3 +73,20 @@ class SqlHouseholds:
             .where(tables.households.c.id == household_id)
             .values(name=name, time_zone=time_zone)
         )
+
+    async def time_zone_of(self, household_id: str) -> str:
+        """`SPD-R06`, `SYN-R23`: one household's own zone, which is where its dates are read.
+
+        A read of one column, and it exists for the areas whose dates are the household's rather
+        than a member's: the sync asks for a window at this zone's midnight and stores every synced
+        date in it (`SYN-R35`), and `IDN-R13` lets a member set a display zone of their own that the
+        household does not live in. A household id that names no row is the refusal below, because a
+        reader that answered with a zone nobody declared would be inventing one.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.households.c.time_zone).where(tables.households.c.id == household_id)
+        )
+        row = found.first()
+        if row is None:
+            raise HouseholdNotFound()
+        return str(row[0])

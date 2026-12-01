@@ -30,12 +30,16 @@ from sqlalchemy.pool import NullPool
 from spendle.shared.application.ports import CredentialCipher
 from spendle.sync.adapters.connections import SqlConnections
 from spendle.sync.adapters.reported import SqlReportedAccounts
+from spendle.sync.adapters.runs import SqlSyncRuns
 from spendle.sync.application.ports import (
     AuditTrail,
     Connections,
+    Households,
     LinkedAccounts,
     ReportedAccounts,
     Repositories,
+    SyncedRows,
+    SyncRuns,
 )
 
 #: How a transaction's connection becomes the trail's writer: handed in by the composition root.
@@ -43,6 +47,12 @@ type TrailWriter = Callable[[AsyncConnection], AuditTrail]
 #: How a transaction's connection becomes the accounts writer a mapping makes its account through
 #: (`SYN-R15`): handed in by the composition root, the only layer allowed to know both areas.
 type LinkedWriter = Callable[[AsyncConnection], LinkedAccounts]
+#: How a transaction's connection becomes the writer a sync stores its rows through (`SYN-R34` to
+#: `SYN-R40`): handed in the same way, and for the same reason.
+type SyncedWriter = Callable[[AsyncConnection], SyncedRows]
+#: How a transaction's connection becomes the reader of the household's own zone (`SYN-R23`): the
+#: identity area's, handed in here because the household is that area's row.
+type HouseholdReader = Callable[[AsyncConnection], Households]
 
 
 class SqlRepositories:
@@ -55,10 +65,15 @@ class SqlRepositories:
         cipher: CredentialCipher,
         audit: AuditTrail,
         linked: LinkedAccounts,
+        synced: SyncedRows,
+        households: Households,
     ) -> None:
         self.connections: Connections = SqlConnections(connection, cipher=cipher)
         self.reported: ReportedAccounts = SqlReportedAccounts(connection)
+        self.runs: SyncRuns = SqlSyncRuns(connection)
         self.linked: LinkedAccounts = linked
+        self.synced: SyncedRows = synced
+        self.households: Households = households
         self.audit: AuditTrail = audit
 
 
@@ -72,11 +87,15 @@ class SqlDatabase:
         trail: TrailWriter,
         cipher: CredentialCipher,
         linked: LinkedWriter,
+        synced: SyncedWriter,
+        households: HouseholdReader,
     ) -> None:
         self._engine = engine
         self._trail = trail
         self._cipher = cipher
         self._linked = linked
+        self._synced = synced
+        self._households = households
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
@@ -87,6 +106,8 @@ class SqlDatabase:
                 cipher=self._cipher,
                 audit=self._trail(connection),
                 linked=self._linked(connection),
+                synced=self._synced(connection),
+                households=self._households(connection),
             )
 
     async def dispose(self) -> None:
@@ -95,12 +116,24 @@ class SqlDatabase:
 
 
 def create_database(
-    url: str, *, trail: TrailWriter, cipher: CredentialCipher, linked: LinkedWriter
+    url: str,
+    *,
+    trail: TrailWriter,
+    cipher: CredentialCipher,
+    linked: LinkedWriter,
+    synced: SyncedWriter,
+    households: HouseholdReader,
 ) -> SqlDatabase:
     """A database on `url`, writing the trail through `trail` and encrypting with `cipher`. `linked`
-    is the accounts area's writer, handed in for the reason `trail` is: a mapping makes an account,
-    and the account is another area's table.
+    and `synced` are the accounts area's writers and `households` the identity area's reader, all
+    handed in for the reason `trail` is: a mapping makes an account, a sync stores rows in that
+    area's tables, and the household's own zone is that area's row.
     """
     return SqlDatabase(
-        create_async_engine(url, poolclass=NullPool), trail=trail, cipher=cipher, linked=linked
+        create_async_engine(url, poolclass=NullPool),
+        trail=trail,
+        cipher=cipher,
+        linked=linked,
+        synced=synced,
+        households=households,
     )

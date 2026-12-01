@@ -29,8 +29,10 @@ from spendle.sync.api.facts import (
     ConnectionsFacts,
     MadeClaimFacts,
     MadeConnectionFacts,
+    MadeRunFacts,
     claim_facts,
     connection_facts,
+    run_facts,
 )
 from spendle.sync.api.viewer import RequestViewer
 from spendle.sync.application.claim import ClaimConnection
@@ -40,6 +42,7 @@ from spendle.sync.application.connections import (
     ReadConnections,
     ValidateConnection,
 )
+from spendle.sync.application.syncing import SynchroniseConnection
 
 #: `SYN-R01`: the connection resource, and every act this slice has on it.
 CONNECTIONS_PATH = "/api/connections"
@@ -82,6 +85,7 @@ def connections_router(
     validate_connection: ValidateConnection,
     abandon_connection: AbandonConnection,
     disconnect_connection: DisconnectConnection,
+    synchronise_connection: SynchroniseConnection,
 ) -> APIRouter:
     """The router over the connections and the acts on them."""
     router = APIRouter()
@@ -127,5 +131,16 @@ def connections_router(
         viewer = await viewer_for(request, writes=True)
         held = await disconnect_connection(viewer=viewer, connection_id=connection_id)
         return JSONResponse(MadeConnectionFacts(connection=connection_facts(held)).model_dump())
+
+    @router.post(f"{CONNECTIONS_PATH}/{{connection_id}}/sync", response_model=None)
+    async def sync_a_connection(request: Request, connection_id: str) -> Response:
+        """`SYN-S15`, `S19`, `S22` to `S25`, `S36` to `S42`: one sync, and the run it left behind.
+
+        The answer is the run rather than the connection: what an Owner wants to read after starting
+        one is what it did, and the connection's own state comes back on the next read of it.
+        """
+        viewer = await viewer_for(request, writes=True)
+        run = await synchronise_connection(viewer=viewer, connection_id=connection_id)
+        return JSONResponse(MadeRunFacts(run=run_facts(run)).model_dump())
 
     return router

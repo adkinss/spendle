@@ -89,6 +89,17 @@ def current_year_month(clock: Clock, zone: Zone) -> YearMonth:
     return YearMonth.from_date(to_local(clock.now(), zone).date())
 
 
+def start_of_day(day: date, zone: Zone) -> datetime:
+    """`SPD-R06`, `SYN-R23`: midnight where the household is on `day`, as an instant in UTC.
+
+    Every period boundary in this application is the household's own midnight rather than UTC's — a
+    month's (`month_bounds`) and a sync window's (`spendle.sync.domain.window`) — so the conversion
+    has one home instead of one per caller.
+    """
+    local = parse_zone(zone)
+    return datetime(day.year, day.month, day.day, tzinfo=local).astimezone(UTC)
+
+
 def month_bounds(month: YearMonth, zone: Zone) -> tuple[datetime, datetime]:
     """`SPD-R06`: the month's first and last instant, as the household's midnights, in UTC."""
     local = parse_zone(zone)

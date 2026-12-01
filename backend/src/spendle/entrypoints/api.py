@@ -21,6 +21,7 @@ from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
 from spendle.accounts.adapters.ofx_file import OfxFiles as TheOfxFiles
+from spendle.accounts.adapters.synced import SqlSyncedRows
 from spendle.accounts.api.accounts import accounts_router
 from spendle.accounts.api.imports import imports_router
 from spendle.accounts.api.listings import listings_router
@@ -68,6 +69,7 @@ from spendle.accounts.application.transfers import (
 )
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import SqlDatabase, create_database
+from spendle.identity.adapters.households import SqlHouseholds
 from spendle.identity.adapters.passwords import Argon2idHasher
 from spendle.identity.api.asking import asking_for
 from spendle.identity.api.audit import audit_router
@@ -143,6 +145,7 @@ from spendle.sync.application.mapping import (
     ReadReportedAccounts,
     UnmapReportedAccount,
 )
+from spendle.sync.application.syncing import SynchroniseConnection
 
 # The API listens here inside the instance. Only the web service publishes a port, and only on the
 # loopback address (`OPS-R04`), so this port is never exposed.
@@ -182,6 +185,8 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
         trail=SqlAuditTrail,
         cipher=AesGcmCipher(settings.encryption_key),
         linked=SqlLinkedAccounts,
+        synced=SqlSyncedRows,
+        households=SqlHouseholds,
     )
     # One bank for every act that talks to it (`SYN-R03`'s test-only setting, off in every
     # deployment), so a claim and a validation reach the same client.
@@ -328,6 +333,9 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 ),
                 abandon_connection=AbandonConnection(database=sync_database, clock=clock),
                 disconnect_connection=DisconnectConnection(database=sync_database, clock=clock),
+                synchronise_connection=SynchroniseConnection(
+                    database=sync_database, provider=bank, clock=clock
+                ),
             ),
             # The accounts a connection's bank reported, and the three decisions an Owner makes
             # about them (`SYN-R14` to `SYN-R20`): the same sync database, because the mapping and

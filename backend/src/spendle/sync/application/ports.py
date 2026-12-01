@@ -19,13 +19,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
-from datetime import datetime
+from datetime import date, datetime
 from typing import Protocol, runtime_checkable
 
+from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.mapping import ReportedAccount
 from spendle.sync.domain.reported import ReportedSet
+from spendle.sync.domain.runs import SyncRun
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
 
 
@@ -218,6 +220,89 @@ class LinkedAccounts(Protocol):
 
 
 @runtime_checkable
+class SyncedRows(Protocol):
+    """`SYN-R34` to `SYN-R40`: what a sync writes into the accounts area.
+
+    Two rows, and both are another area's tables: a transaction, and the balance a linked account is
+    shown with. A port like `LinkedAccounts` and for the same reason (`PLAN.md` §3,
+    `tests/unit/test_layering.py`): this area names no table of the accounts area's, and
+    `spendle.accounts.adapters.synced` — built on this transaction's own connection — is what the
+    composition root hands in, so everything one sync writes commits together (`SPD-R26`). What
+    crosses it are plain values rather than records, so neither area names the other's types.
+    """
+
+    async def add_transaction(
+        self,
+        *,
+        id: str,
+        household_id: str,
+        account_id: str,
+        posted_date: date,
+        amount: Money,
+        description: str,
+        source_id: str,
+        at: datetime,
+        payee: str | None = None,
+    ) -> bool:
+        """`SYN-R34`, `SYN-R38`: store one transaction, or say the account already holds its row.
+
+        The answer is what a run counts: `True` is a row added and `False` is a duplicate — the
+        identity of `ACC-R25`, by the account and the source id — and neither is a failure. Nothing
+        here updates a stored row, which is how a sync never rewrites one (`SYN-R38`, `SYN-R40`).
+        """
+        ...
+
+    async def record_balance(
+        self,
+        *,
+        id: str,
+        account_id: str,
+        balance: Money,
+        balance_date: date,
+        taken_at: datetime,
+        synced_at: datetime,
+    ) -> None:
+        """`SYN-R39`, `ACC-R14`: one report of a linked account's balance, on its own date.
+
+        `taken_at` is when the source said the balance was taken and `synced_at` is when this sync
+        ran, the two facts `ACC-R16` shows together. A day already reported is written again rather
+        than duplicated — the schema's key is the account and the balance date — so an id that names
+        a row already there is not the id the row keeps.
+        """
+        ...
+
+
+@runtime_checkable
+class SyncRuns(Protocol):
+    """`SYN-R47`: the record of each run."""
+
+    async def record(self, run: SyncRun) -> None:
+        """Write one finished run: its connection, its two times, its outcome, its counts and, when
+        it failed, the source's own sentence. One row per run, written once the run has ended — so
+        the row that has no outcome is only ever the run in progress, which is what `SYN-R27`'s
+        partial index is about.
+        """
+        ...
+
+
+@runtime_checkable
+class Households(Protocol):
+    """`SPD-R06`, `SYN-R23`, `SYN-R35`: the household's own time zone.
+
+    A port for the reason every port here is one: the household is the identity area's row, so this
+    area names no table of it, and the composition root hands in that area's own reader. One fact is
+    what a sync needs — where the household is — because every date it stores is that household's
+    (`SYN-R35`) and so is every boundary it asks the bank for (`SYN-R23`). The zone on a viewer is
+    deliberately not used for either: it is the *member's* own display zone, which `IDN-R13` lets
+    them set to something the household does not live in.
+    """
+
+    async def time_zone_of(self, household_id: str) -> str:
+        """The zone the household keeps its dates in (`IDN-R11`)."""
+        ...
+
+
+@runtime_checkable
 class AuditTrail(Protocol):
     """The one trail every act is appended to (`IDN-R51`, `SYN-R12`). A port like the accounts
     area's, and the trail is not this area's table: the acts of every area are appended to one trail
@@ -246,6 +331,9 @@ class Repositories(Protocol):
     connections: Connections
     reported: ReportedAccounts
     linked: LinkedAccounts
+    synced: SyncedRows
+    runs: SyncRuns
+    households: Households
     audit: AuditTrail
 
 

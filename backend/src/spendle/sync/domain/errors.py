@@ -16,12 +16,16 @@ one-time token in its path (`SYN-R11`). Slice 3.5 adds the five the mapping rais
 (`SYN-R18`), one whose currency is not the household's (`SYN-R17`), a source account another
 connection already maps (`SYN-R19`), and an unmap with nothing to remove (`SYN-R20`). Each is a
 conflict or a validation failure rather than a failure of the call, because in every one of them the
-bank answered and the household's own state is what refuses the act.
+bank answered and the household's own state is what refuses the act. Slice 3.6 adds the two the sync
+itself meets: a transaction the source reported that cannot be stored as it stands (`SYN-R36`,
+`SYN-R37`), which a run counts among its rejections and carries on past, and a connection whose
+state waits for the Owner (`SYN-R26`), which no run calls the bank for at all.
 """
 
 from __future__ import annotations
 
 from spendle.shared.domain.errors import Conflict, ExternalFailure, NotFound, ValidationFailed
+from spendle.sync.domain.states import MEANING, ConnectionState
 
 
 class AddressNotPublic(ValidationFailed):
@@ -284,3 +288,32 @@ class ReportedAccountIsNotMapped(Conflict):
 
     def __init__(self) -> None:
         super().__init__("This reported account is not mapped, so there is no mapping to remove.")
+
+
+class UnstorableTransaction(ValidationFailed):
+    """`SYN-R36`, `ACC-R26`, `SYN-R37`: a transaction the source reported that cannot be stored.
+
+    Not a refusal of a request: nobody asked for this row. The sync counts it among the run's
+    rejected rows and carries on (`SYN-R38`, `SYN-S38`), so it is caught where the count is kept and
+    never reaches the API layer — but it is a `ValidationFailed` all the same, because that is what
+    it is: a value that cannot mean anything, with the sentence a run's record is read against.
+    """
+
+    code = "unstorable_transaction"
+
+
+class ConnectionWaitsForTheOwner(Conflict):
+    """`SYN-R26`: the connection is in a state only the Owner can end, so no run calls the bank.
+
+    The sentence is the state's own meaning (`SYN-R30`), because what the Owner needs to read is
+    what the state means and what to do about it, and the state itself travels beside it so a client
+    can branch on a word rather than on a sentence. A `PAYMENT_DUE` connection is a billing problem
+    and a `NEEDS_REATTACH` one needs a fresh setup token: calling the bank would be a request the
+    spec forbids rather than one that merely fails.
+    """
+
+    code = "connection_waits_for_the_owner"
+
+    def __init__(self, state: ConnectionState) -> None:
+        super().__init__(MEANING[state])
+        self.state = state

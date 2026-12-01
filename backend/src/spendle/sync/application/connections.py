@@ -19,7 +19,7 @@ change any stored data" is the rule, and an answer that could not be read report
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from spendle.shared.domain.clock import Clock
@@ -47,6 +47,27 @@ from spendle.sync.domain.states import (
 #: reach, and each is recorded with the connection's whole record — the credential is not among it.
 CONNECTION_DISCONNECTED_KIND = "connection_disconnected"
 CONNECTION_ABANDONED_KIND = "connection_abandoned"
+
+
+@dataclass(frozen=True)
+class Attempt:
+    """`SYN-R08`, `SYN-R47`: what one call to the bank came to, as the acts that make one read it.
+
+    `reported` is what the answer held and is nothing when the call failed, because `SYN-R14` stores
+    what a successful call reported and a call that failed reported nothing. `problem` is the
+    source's
+    own sentence about a failure, which is what a run's record keeps (`SYN-R47`) and what a state's
+    screen explains (`SYN-R30`); a call that succeeded has none.
+    """
+
+    outcome: AttemptOutcome
+    reported: ReportedSet | None = None
+    problem: str | None = None
+
+    @property
+    def succeeded(self) -> bool:
+        """`SYN-R14`: whether this call has an answer worth writing down."""
+        return self.reported is not None
 
 
 def connection_details(connection: Connection) -> dict[str, object]:
@@ -81,26 +102,31 @@ async def readable_connection(
 
 
 async def attempt_at_the_bank(
-    provider: BankProvider, access_url: str, *, at: datetime
-) -> tuple[AttemptOutcome, ReportedSet | None]:
-    """`SYN-R08`, `SYN-R32`, `SYN-R33`: one call to the Access URL, read as what it came to. The
-    window is empty — the call is made to prove the credential works, not to fetch a period — and
-    the answer is read as what it means rather than as what it was: a status this client does not
-    accept goes through `outcome_for_status`, which is what makes a `402` a billing state and a
-    `403` a refused credential, and a bank that did not answer and a body that cannot be read are
-    each their own outcome. The answer itself comes back only when the call succeeded, because
-    `SYN-R14` stores what a successful call reported and a call that failed reported nothing. The
-    transactions inside the empty window are the answer's own and are not stored: what a sync stores
-    is slice 3.6's, and this call asked for no period at all.
+    provider: BankProvider, access_url: str, *, since: datetime, until: datetime
+) -> Attempt:
+    """`SYN-R08`, `SYN-R23`, `SYN-R32`, `SYN-R33`: one call to the Access URL, read as what it
+    came to.
+
+    The window is the caller's: the validation call of `SYN-R08` passes an empty one, because it is
+    made to prove the credential works rather than to fetch a period, and the sync passes the window
+    of `SYN-R23`. The answer is read as what it *means* rather than as what it was — a status this
+    client does not accept goes through `outcome_for_status`, which is what makes a `402` a billing
+    state and a `403` a refused credential, and a bank that did not answer and a body that cannot be
+    read are each their own outcome. What the source said about a failure comes back with it,
+    because `SYN-R47`'s run record keeps that sentence, and an act that swallowed it would leave a
+    row saying a run failed and nothing about why.
     """
     try:
-        return AttemptOutcome.SUCCEEDED, await provider.accounts(access_url, since=at, until=at)
+        return Attempt(
+            outcome=AttemptOutcome.SUCCEEDED,
+            reported=await provider.accounts(access_url, since=since, until=until),
+        )
     except ProviderRefused as refused:
-        return outcome_for_status(refused.status), None
-    except ProviderUnreachable:
-        return AttemptOutcome.UNAVAILABLE, None
-    except ProviderAnswerUnreadable:
-        return AttemptOutcome.UNREADABLE, None
+        return Attempt(outcome_for_status(refused.status), problem=str(refused))
+    except ProviderUnreachable as unreachable:
+        return Attempt(AttemptOutcome.UNAVAILABLE, problem=str(unreachable))
+    except ProviderAnswerUnreadable as unreadable:
+        return Attempt(AttemptOutcome.UNREADABLE, problem=str(unreadable))
 
 
 def what_the_source_reported(
@@ -111,7 +137,9 @@ def what_the_source_reported(
     every id in this application is a version 7 UUID made from the clock and the clock is this
     layer's seam (`SPD-R05`, `FCT-R03`). The id is used only for an account the connection has not
     reported before: the source's own id is its identity, so a re-report updates the row it already
-    has.
+    has. What a *sync* does with these records is the same write (`SYN-R14`, slice 3.6): the answer
+    is written down beside the rows it reported, which is what keeps `reported_at` comparable with
+    `last_successful_sync_at` for `SYN-R45`'s mark.
     """
     return [
         mapping.new_reported_account(
@@ -153,23 +181,25 @@ class ValidateConnection:
             access_url = await repositories.connections.access_url(connection.id)
 
         at = self._clock.now()
-        outcome, reported = await attempt_at_the_bank(self._provider, access_url, at=at)
-        state = state_after(outcome)
+        attempt = await attempt_at_the_bank(self._provider, access_url, since=at, until=at)
+        state = state_after(attempt.outcome)
 
         async with self._database.repositories() as repositories:
             # `SYN-R14`: what a successful call reported is written down, and a call that failed
             # wrote nothing at all.
-            if reported is not None:
+            if attempt.reported is not None:
                 await repositories.reported.record(
                     connection.id,
                     accounts=what_the_source_reported(
-                        reported, connection_id=connection.id, at=at, clock=self._clock
+                        attempt.reported, connection_id=connection.id, at=at, clock=self._clock
                     ),
                 )
             await repositories.connections.save_attempt(
-                connection.id, at=at, outcome=outcome, state=state
+                connection.id, at=at, outcome=attempt.outcome, state=state
             )
-        return replace(connection, state=state, last_attempt_at=at, last_attempt_outcome=outcome)
+        return replace(
+            connection, state=state, last_attempt_at=at, last_attempt_outcome=attempt.outcome
+        )
 
 
 class AbandonConnection:
