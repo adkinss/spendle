@@ -1,0 +1,174 @@
+"""The connections, as the schema holds them (`SYN-R07` to `SYN-R13`).
+
+This is the only place a credential is ever seen. `add` is handed the Access URL and stores
+`cipher.encrypt(...)` of it (`SYN-R09`); `access_url` decrypts one back for a call; and `disconnect`
+sets the state and writes NULL over the ciphertext **in one statement**, which is what `SYN-R12`
+asks for and what the row's own check refuses to let be two. Nothing here returns a ciphertext, so a
+use case cannot write one down by accident (`SYN-R11`).
+
+The cipher arrives as a port rather than as a class, for the reason `PLAN.md` section 3 records:
+adapters implement ports, and the composition root is the only layer that knows which class that is.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+import sqlalchemy as sa
+from sqlalchemy.engine import RowMapping
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from spendle.shared.application.ports import CredentialCipher
+from spendle.sync.adapters import tables
+from spendle.sync.domain.connections import Connection
+from spendle.sync.domain.errors import ConnectionIsGone
+from spendle.sync.domain.states import AttemptOutcome, ConnectionState
+
+
+class SqlConnections:
+    """The connections table, with the cipher that guards the one secret in it."""
+
+    def __init__(self, connection: AsyncConnection, *, cipher: CredentialCipher) -> None:
+        self._connection = connection
+        self._cipher = cipher
+
+    async def add(self, connection: Connection, *, access_url: str) -> None:
+        """`SYN-R09`: the row and the ciphertext, written together.
+
+        The credential is encrypted here rather than by the caller, so the plaintext never leaves
+        this method and the row is never briefly readable in the clear.
+        """
+        await self._connection.execute(
+            sa.insert(tables.connections).values(
+                id=connection.id,
+                household_id=connection.household_id,
+                name=connection.name,
+                encrypted_access_url=self._cipher.encrypt(access_url),
+                state=connection.state.value,
+                created_by_member_id=connection.created_by_member_id,
+                created_at=connection.created_at,
+                last_successful_sync_at=connection.last_successful_sync_at,
+                last_attempt_at=connection.last_attempt_at,
+                last_attempt_outcome=(
+                    None
+                    if connection.last_attempt_outcome is None
+                    else connection.last_attempt_outcome.value
+                ),
+            )
+        )
+
+    async def find_by_id(self, connection_id: str, *, household_id: str) -> Connection | None:
+        """One connection of one household, or nothing (`SYN-R12`, `IDN-R49`)."""
+        found = await self._connection.execute(
+            sa.select(tables.connections).where(
+                tables.connections.c.id == connection_id,
+                tables.connections.c.household_id == household_id,
+            )
+        )
+        row = found.mappings().one_or_none()
+        return None if row is None else _connection(row)
+
+    async def all_in(self, household_id: str) -> list[Connection]:
+        """The household's connections, oldest first (`SYN-R06`)."""
+        found = await self._connection.execute(
+            sa.select(tables.connections)
+            .where(tables.connections.c.household_id == household_id)
+            .order_by(tables.connections.c.created_at, tables.connections.c.id)
+        )
+        return [_connection(row) for row in found.mappings()]
+
+    async def count_live(self, household_id: str) -> int:
+        """`SYN-R06`: the connections that still count, which a removed one does not."""
+        found = await self._connection.execute(
+            sa.select(sa.func.count())
+            .select_from(tables.connections)
+            .where(
+                tables.connections.c.household_id == household_id,
+                tables.connections.c.state != ConnectionState.DISCONNECTED.value,
+            )
+        )
+        return int(found.scalar_one())
+
+    async def access_url(self, connection_id: str) -> str:
+        """`SYN-R09`: the credential, decrypted, or the refusal that there is none."""
+        found = await self._connection.execute(
+            sa.select(tables.connections.c.encrypted_access_url).where(
+                tables.connections.c.id == connection_id
+            )
+        )
+        stored = found.scalar_one_or_none()
+        if stored is None:
+            raise ConnectionIsGone()
+        return self._cipher.decrypt(str(stored))
+
+    async def save_attempt(
+        self,
+        connection_id: str,
+        *,
+        at: datetime,
+        outcome: AttemptOutcome,
+        state: ConnectionState,
+    ) -> None:
+        """`SYN-R07`, `SYN-R32`, `SYN-R33`: the last attempt and the state it left, in one write."""
+        await self._connection.execute(
+            sa.update(tables.connections)
+            .where(tables.connections.c.id == connection_id)
+            .values(
+                state=state.value,
+                last_attempt_at=at,
+                last_attempt_outcome=outcome.value,
+            )
+        )
+
+    async def disconnect(self, connection_id: str) -> None:
+        """`SYN-R12`: the state and the deleted credential, written in one statement.
+
+        The row's own check — `(state = 'DISCONNECTED') = (encrypted_access_url IS NULL)` — is what
+        makes this one statement rather than two: a commit that marked a connection removed and left
+        the credential behind is not a state the database will hold.
+        """
+        await self._connection.execute(
+            sa.update(tables.connections)
+            .where(tables.connections.c.id == connection_id)
+            .values(state=ConnectionState.DISCONNECTED.value, encrypted_access_url=None)
+        )
+
+    async def reattach(self, connection_id: str, *, access_url: str, at: datetime) -> None:
+        """`SYN-R33`: a fresh credential, and the connection back to `ACTIVE`, in one write.
+
+        The new ciphertext is a value of its own — a fresh nonce, so re-storing the same Access URL
+        twice writes two different ciphertexts — and the state cannot be set without it, because the
+        one statement sets both.
+        """
+        await self._connection.execute(
+            sa.update(tables.connections)
+            .where(tables.connections.c.id == connection_id)
+            .values(
+                encrypted_access_url=self._cipher.encrypt(access_url),
+                state=ConnectionState.ACTIVE.value,
+                last_attempt_at=at,
+                last_attempt_outcome=AttemptOutcome.SUCCEEDED.value,
+            )
+        )
+
+    async def remove(self, connection_id: str) -> None:
+        """`SYN-R08`: the row itself, which takes the credential with it."""
+        await self._connection.execute(
+            sa.delete(tables.connections).where(tables.connections.c.id == connection_id)
+        )
+
+
+def _connection(row: RowMapping) -> Connection:
+    """A connection as the domain holds one, from the row the database keeps."""
+    outcome = row["last_attempt_outcome"]
+    return Connection(
+        id=str(row["id"]),
+        household_id=str(row["household_id"]),
+        name=str(row["name"]),
+        state=ConnectionState(str(row["state"])),
+        created_by_member_id=str(row["created_by_member_id"]),
+        created_at=row["created_at"],
+        last_successful_sync_at=row["last_successful_sync_at"],
+        last_attempt_at=row["last_attempt_at"],
+        last_attempt_outcome=None if outcome is None else AttemptOutcome(str(outcome)),
+    )

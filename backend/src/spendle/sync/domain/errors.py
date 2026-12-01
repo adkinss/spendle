@@ -20,7 +20,7 @@ one-time token in its path (`SYN-R11`).
 
 from __future__ import annotations
 
-from spendle.shared.domain.errors import ExternalFailure, ValidationFailed
+from spendle.shared.domain.errors import Conflict, ExternalFailure, NotFound, ValidationFailed
 
 
 class AddressNotPublic(ValidationFailed):
@@ -169,3 +169,48 @@ class ProviderAnswerUnreadable(ExternalFailure):
     def __init__(self, problem: str) -> None:
         super().__init__(f"The bank's answer could not be read: {problem}.")
         self.problem = problem
+
+
+class TooManyConnections(Conflict):
+    """`SYN-R06`: the household already holds five connections, so nothing is stored.
+
+    A conflict rather than a validation failure, because there is nothing wrong with the token: the
+    household is full, and the way to make room is to disconnect a connection no longer used.
+    """
+
+    code = "too_many_connections"
+
+    def __init__(self, limit: int) -> None:
+        super().__init__(
+            f"A household holds at most {limit} connections, so nothing was stored. Disconnect one"
+            " that is no longer used to make room."
+        )
+        self.limit = limit
+
+
+class ConnectionNotFound(NotFound):
+    """`SYN-R12`: the connection asked for is not this household's, or is not there at all.
+
+    Scoped by the household like every other read (`IDN-R49`), so another household's connection is
+    refused as absent rather than found and refused — `accounts.domain.errors.AccountNotFound` is
+    the same refusal for the same reason.
+    """
+
+    code = "connection_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such connection.")
+
+
+class ConnectionIsGone(Conflict):
+    """`SYN-R12`, `SYN-R13`: the connection has already been disconnected.
+
+    Nothing is written, because the credential is already deleted and the state already says so: the
+    act the member is asking for is one that has happened, and doing it twice would write a second
+    audit record for one act.
+    """
+
+    code = "connection_is_gone"
+
+    def __init__(self) -> None:
+        super().__init__("This connection has already been disconnected.")

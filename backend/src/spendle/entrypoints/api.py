@@ -121,12 +121,21 @@ from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.operations.adapters.logging import configure_logging
 from spendle.operations.api.app import create_app
 from spendle.operations.api.headers import SecurityHeaders
+from spendle.shared.adapters.encryption import AesGcmCipher
 from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.shared.domain.errors import InvalidSetting
 from spendle.shared.domain.viewer import Viewer
+from spendle.sync.adapters.database import SqlDatabase as SyncDatabase
+from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.api.connections import connections_router
 from spendle.sync.application.claim import ClaimConnection
+from spendle.sync.application.connections import (
+    AbandonConnection,
+    DisconnectConnection,
+    ReadConnections,
+    ValidateConnection,
+)
 
 # The API listens here inside the instance. Only the web service publishes a port, and only on the
 # loopback address (`OPS-R04`), so this port is never exposed.
@@ -158,6 +167,18 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
     # writer over the accounts connection, so a deletion and its record commit together
     # (`SPD-R26`, `ACC-R07`). One trail, one writer, two areas that append to it (`IDN-R51`).
     accounts_database = create_accounts_database(settings.database_url, trail=SqlAuditTrail)
+    # The sync area's own transaction, its cipher, and the same trail (`SYN-R09`, `SYN-R12`): the
+    # credential is encrypted with the instance's key and read back only to call the bank, and a
+    # disconnect writes its record on the very connection its delete commits on. The cipher is built
+    # here and nowhere else — it is the one thing that may ever hold an Access URL.
+    sync_database = create_sync_database(
+        settings.database_url,
+        trail=SqlAuditTrail,
+        cipher=AesGcmCipher(settings.encryption_key),
+    )
+    # One bank for every act that talks to it (`SYN-R03`'s test-only setting, off in every
+    # deployment), so a claim and a validation reach the same client.
+    bank = SimpleFinProvider(allow_local_addresses=settings.simplefin_allow_local_addresses)
 
     async def viewer_for(request: Request, *, writes: bool = False) -> Viewer:
         """The accounts routes' way of asking who is asking: the identity area's rules, the viewer.
@@ -286,20 +307,25 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                     database=accounts_database, clock=clock
                 ),
             ),
-            # The connection area's one route so far (`003`): the bank client is built here with the
-            # setting of `SYN-R03`, off in every deployment and on only in the tests that reach the
-            # fake. It takes no database: slice 3.2's claim stores nothing (slice 3.4 adds that).
+            # The connection area's routes (`003`). The bank client is built once above, with the
+            # setting of `SYN-R03` off in every deployment and on only in the tests that reach the
+            # fake, and the sync area's database is the one slice 3.4 gave the claim somewhere to
+            # write: the connection, its encrypted credential and the trail its acts append to.
             connections_router(
                 viewer_for=viewer_for,
                 claim_connection=ClaimConnection(
-                    provider=SimpleFinProvider(
-                        allow_local_addresses=settings.simplefin_allow_local_addresses
-                    )
+                    database=sync_database, provider=bank, clock=clock
                 ),
+                read_connections=ReadConnections(database=sync_database),
+                validate_connection=ValidateConnection(
+                    database=sync_database, provider=bank, clock=clock
+                ),
+                abandon_connection=AbandonConnection(database=sync_database, clock=clock),
+                disconnect_connection=DisconnectConnection(database=sync_database, clock=clock),
             ),
         ],
         middleware=[Middleware(SetupGate, state=state)],
-        lifespan=_dispose_when_stopped(probe, database, accounts_database),
+        lifespan=_dispose_when_stopped(probe, database, accounts_database, sync_database),
     )
 
 
@@ -317,7 +343,10 @@ def main() -> int:
 
 
 def _dispose_when_stopped(
-    probe: DatabaseProbe, database: SqlDatabase, accounts_database: AccountsDatabase
+    probe: DatabaseProbe,
+    database: SqlDatabase,
+    accounts_database: AccountsDatabase,
+    sync_database: SyncDatabase,
 ) -> Lifespan[FastAPI]:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -325,6 +354,7 @@ def _dispose_when_stopped(
         await probe.dispose()
         await database.dispose()
         await accounts_database.dispose()
+        await sync_database.dispose()
 
     return lifespan
 

@@ -487,7 +487,7 @@ Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run histo
 - [x] **3.2 The claim flow.** Token decoding, the `https` rule, the address rule, one `POST`.
   `SYN-S01` to `S05`, `S09`.
 - [x] **3.3 Encryption and the settings.** `SYN-S10` to `S12`.
-- [ ] **3.4 Migration and connections.** `connections`, `connection_accounts`, `sync_runs`; the
+- [x] **3.4 Migration and connections.** `connections`, `connection_accounts`, `sync_runs`; the
   `402`/`403` states; the disconnect that deletes the credential in one transaction. `SYN-S13`,
   `S29`, `S30`.
 - [ ] **3.5 Mapping.** `SYN-S14` to `S19`.
@@ -4203,3 +4203,137 @@ passed in 12.59s".
 **Next:** slice 3.4, the migration and the connections — `connections`, `connection_accounts` and
 `sync_runs`, the `402`/`403` states, the disconnect that deletes the credential in one transaction,
 the cipher's first caller, `SYN-S10`'s database clause, `SYN-S13`, `S29` and `S30`.
+
+### Phase 3, slice 3.4 — the three tables, the states, and the credential's one home
+
+**What was built.** The sync area's storage and the connection's whole lifecycle. `0008` is the
+migration — `connections`, `connection_accounts` and `sync_runs`, with three constraints that make
+rules impossible to break: a connection's state and the presence of its credential are one statement
+(`SYN-R12`), one reported account is one source account on one connection and one Spendle account
+(`SYN-R18`), and at most one run per connection is in progress (`SYN-R27`).
+`sync/adapters/tables.py` is the application's view of the same schema, with `FOREIGN_KEYS` naming
+the five keys that cross into `households`, `members` and `accounts`.
+`sync/domain/states.py` is the five states, their plain-language meanings and the three transitions
+(`SYN-R29` to `R33`, `R42`, `R43`); `sync/domain/connections.py` gains `SYN-R07`'s record, `SYN-R06`'s
+limit and a name's shape; `sync/application/connections.py` is the acts — validate, abandon,
+disconnect, list — and `sync/application/claim.py` is the claim, which now **stores**: the Access URL
+is encrypted by `sync/adapters/connections.py` through `CredentialCipher` (`SYN-R09`), and five
+routes answer the resource. `entrypoints/api.py` builds the cipher (`AesGcmCipher`) and hands it to
+the one repository that may ever hold a credential, exactly as slice 3.3 said it would.
+
+The tests are `tests/unit/sync/test_states.py` (the transitions, as rules),
+`tests/integration/sync/test_connections.py` (seven scenarios through the real HTTP layer, the real
+database and the fake bank over a real socket) and `tests/integration/sync/test_schema.py` (the
+schema and its constraints), with rule tests for `SYN-R06` and `SYN-R07` added to
+`tests/unit/sync/test_claims.py`.
+
+**The RED runs, and how they were made.** The implementation and the tests were written in one pass,
+which is *not* the order section 4 asks for, so the failure was produced afterwards: the behaviour
+the tests hold was removed from the code, the tests were run, and it was put back. Two runs, both
+started through the watcher:
+
+```
+p3-3.4-red-plaintext  exit=1 — "5 failed, 3 passed in 6.07s": `SqlConnections.add` stored the
+                              Access URL in the clear, so `SYN-S10` failed on
+                              "assert 'https://bridge-user:bridge-password-…' != 'https://…'"
+                              and the four validate-based tests were refused with
+                              `credential_unreadable` — the cipher refusing to open plaintext,
+                              which is the right reason for those four.
+p3-3.4-red-unstored   exit=1 — "8 failed in 6.14s": `add` wrote no row at all, so every integration
+                              test failed at the first read of it (`connection_not_found`) and
+                              `SYN-S07`'s sixth claim was answered 200 rather than 409 because the
+                              household's count was 0.
+```
+
+That is stated plainly rather than glossed: the tests were not written first, and the two runs above
+are what shows they are real — each fails exactly when the behaviour it names is deleted, and for
+the reason it names.
+
+**The GREEN runs, and the fault the full suite found.**
+
+```
+p3-3.4-gate   exit=0 — "All checks passed!", "256 files already formatted", mypy "Success: no issues
+                       found in 256 source files", "47 passed in 6.63s"
+p3-3.4-gate2  exit=0 — the same with `test_claim.py` and `test_redaction.py` named as well:
+                       "57 passed in 13.61s"  (the restored tree)
+p3-3.4-full   exit=1 — "690 passed, 75 errors in 49.85s": every identity integration test failed at
+                       setup with "cannot truncate a table referenced in a foreign key constraint —
+                       Table \"connection_accounts\" references \"accounts\""
+p3-3.4-full2  exit=0 — "765 passed in 50.49s", on the fixed tree
+```
+
+The 75 errors were the one real fault of this slice, and the full suite is what found it: three
+identity test files — `test_setup.py`, `test_sign_in.py` and `test_schema.py` — keep their own
+`TABLES` list and their own `TRUNCATE`, and a new key from `connection_accounts` to `accounts` means
+PostgreSQL now refuses to clear `accounts` without it. All three lists gained the three sync tables,
+with the same reason written beside them that slice 2.2 recorded. `SYN` is now at 31 of its 46
+scenarios with no test yet, down from 37, and the ones still unnamed begin at `S14`.
+
+**Decisions this slice makes where the spec is silent, all reversible.**
+
+1. **The claim stores, and one call validates — the two are separate acts.** `SYN-S09` says a claim
+   is "exactly one `POST` to the claim address and no other request is made to it", and its test,
+   written in slice 3.2, holds `[request.method …] == ["POST"]`; `SYN-R08` says a connection is
+   *validated* by "one successful call that proves the Access URL works". Both cannot be true of one
+   act, and a test may not be edited to fit a later slice (`.clinerules` section 4), so the
+   validation is `POST /api/connections/{id}/validate` — the control the approved mock draws on its
+   "Waiting to be validated" panel — and `SYN-S06`'s "one validation call" is that act, one call
+   after the claim rather than inside it.
+2. **A connection has a name the form supplies, and the redacted address is the fallback.** `SYN-R07`
+   gives a connection a name and never says where it comes from; the claim carries an optional
+   `name`, and `name_for` falls back to the host `SYN-R11` allows to be written.
+3. **The credential is one nullable column, and the row's own check ties it to the state.** `SYN-R12`
+   asks for the credential to be deleted "in the same transaction" as the state change, and the
+   cleanest way to make two writes impossible to separate is to make them one statement: a
+   `DISCONNECTED` row with a ciphertext, or a live one without, is not a state the database holds.
+   `disconnect` is therefore one `UPDATE`, and `reattach` (`SYN-R33`) is one too.
+4. **"No longer syncing" is the connection's state rather than a second column.** `SYN-R13` asks for
+   a disconnected connection's accounts to be marked as no longer syncing, and an account that
+   carries a `connection_id` is synced by the connection that id names: the state of that connection
+   *is* the mark, so `accounts` gains no column and its history is untouched by the act.
+5. **`SYN-R06`'s limit is an application rule, not a trigger.** Counting a household's live
+   connections is a read of the rows the insert would join, and the count is read before the bank is
+   called, which is what makes "nothing was stored" and "nothing was asked" the same fact. A
+   `DISCONNECTED` connection does not occupy a slot, which is `SYN-R12`'s "removed".
+6. **`SYN-R06`'s refusal is a `409` naming the limit.** The remedy is to disconnect something rather
+   than to paste a different token, so it is a `Conflict` rather than a validation failure of the
+   paste.
+7. **`SYN-R33`'s re-attach is the claim with a `connection_id`.** "Only a new setup token, claimed
+   successfully, SHALL return the connection to `ACTIVE`" is one act on an existing connection, so
+   the claim takes an optional `connection_id` and replaces that connection's credential and state
+   rather than making a second row — which is what `SYN-S30`'s second clause reads.
+8. **`connection_accounts.state` is three words and no fourth.** `MAPPED`, `IGNORED` and `UNMAPPED`
+   are what `SYN-R15` and `R16` name; "no longer reported by the source" (`SYN-R45`) is
+   `reported_at`, and "a duplicate two connections share" (`SYN-R19`) is a fact about a *pair* of
+   rows, so neither needs a state of its own and slice 3.5 can read them without one.
+9. **`sync_runs` carries the counts the mock draws and no trigger column.** `SYN-R47` names the
+   outcome, the counts and the error text, and the mock's "Started by hand" is prose rather than a
+   field; who or what started a run is slice 3.8's, where the manual sync arrives.
+
+**Stated plainly, with the code.**
+
+- **The tests were not written first.** Section 4 asks for the failing run to be recorded *before*
+  the implementation; this slice wrote both together and produced the failing runs afterwards by
+  deleting the behaviour. The two runs above are real and their output is quoted, but the order was
+  not the one the rules ask for, and this is the place that says so.
+- **`SYN-S29` and `SYN-S30` are held twice**: as the rule (`tests/unit/sync/test_states.py`) and as
+  the act (`tests/integration/sync/test_connections.py`, whose two tests are named after `SYN-R32`
+  and `SYN-R33`). The sync that produces a `402` or a `403` in the ordinary course of a day is slice
+  3.6's, and the three-try retry budget is slice 3.7's; what is held here is the state each answer
+  leaves and that neither is retried.
+- **`connection_accounts` and `sync_runs` are created and not yet used.** Their rules are `SYN-R14`
+  to `R20` (slice 3.5) and `SYN-R47` (slice 3.6); what this slice proves is the schema, through
+  `test_schema.py`. That is the plan's own order, and it is the same shape slice 2.2 had.
+- **Slice 3.2's `Claim` gained a `connection`, and slice 3.3's log line did not move.**
+  `MadeClaimFacts.claim` now carries the connection's facts beside `claim_address`, so the existing
+  assertion about `claimed.json()["claim"]["claim_address"]` still holds, and the one line the claim
+  writes still comes from `spendle.sync.application.claim`.
+- **Three identity test files changed, and none of their assertions did.** Their `TABLES` lists
+  gained the three sync tables so their `TRUNCATE` is still allowed; that is the fix the 75 errors
+  asked for, and no test was weakened to get a green run.
+
+**Next:** slice 3.5, the mapping — `SYN-R14` to `R20`, `SYN-S14` to `S19`: the reported accounts
+table, the linked account a mapping makes, the duplicate two connections share, and the unmap that
+stops a sync without touching a row.
+
+

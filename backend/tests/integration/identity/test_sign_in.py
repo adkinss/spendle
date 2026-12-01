@@ -43,6 +43,7 @@ from spendle.identity.adapters import tables
 from spendle.identity.adapters.passwords import Argon2idHasher
 from spendle.identity.domain.tokens import token_hash
 from spendle.operations.adapters.environment import read_settings
+from spendle.sync.adapters import tables as sync_tables
 from tests.support import api
 from tests.support.database import TestDatabase
 from tests.support.environment import environment_with
@@ -91,6 +92,11 @@ TABLES: dict[str, sa.Table] = {
     "transfer_links": accounts_tables.transfer_links,
     "transfer_dismissals": accounts_tables.transfer_dismissals,
     "account_grants": accounts_tables.account_grants,
+    # Slice 3.4's revision: the sync area's tables point at `households`, `members` and `accounts`,
+    # so a `TRUNCATE` without them is refused by PostgreSQL for the reason above.
+    "connections": sync_tables.connections,
+    "connection_accounts": sync_tables.connection_accounts,
+    "sync_runs": sync_tables.sync_runs,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

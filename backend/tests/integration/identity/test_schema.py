@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.accounts.adapters import tables as accounts_tables
 from spendle.identity.adapters import tables
+from spendle.sync.adapters import tables as sync_tables
 from tests.support.database import TestDatabase
 
 NOW = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
@@ -63,6 +64,11 @@ TABLES: dict[str, sa.Table] = {
     "transfer_links": accounts_tables.transfer_links,
     "transfer_dismissals": accounts_tables.transfer_dismissals,
     "account_grants": accounts_tables.account_grants,
+    # Added by slice 3.4's revision: the sync area's tables point at `households`, `members` and
+    # `accounts`, so `TRUNCATE` without them is refused for the reason above.
+    "connections": sync_tables.connections,
+    "connection_accounts": sync_tables.connection_accounts,
+    "sync_runs": sync_tables.sync_runs,
 }
 # One hash, used wherever a test needs the *same* token twice: two links, one secret.
 TOKEN_HASH = "the-one-and-only-token-hash"
