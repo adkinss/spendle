@@ -1,26 +1,30 @@
 """The ports the sync talks to its bank through (`SYN-R04`, `SYN-R05`), and the storage it needs.
-
 One provider port, and the client in `adapters/` is its only implementation: SimpleFIN is the
 provider this version has, and the port is what a second one would implement (`003` section 1). What
 crosses it is the protocol's own shapes — the Access URL as text, and the answer as the records of
 `sync.domain.reported` — so a use case names no status code, no header and no JSON key, and the
-translations of everything that can go wrong on the wire are the adapter's.
-
-The other ports here are the storage the connection lifecycle needs, and they follow the shape
+translations of everything that can go wrong on the wire are the adapter's. The other ports here are
+the storage the connection lifecycle needs, and they follow the shape
 `spendle.accounts.application.ports` uses: one protocol per thing a use case does, and a `Database`
 that hands over every repository of one transaction. The cipher is deliberately **not** declared
 here: `shared/application/ports.py` owns `CredentialCipher`, because the same cipher guards the
-narration provider's key in phase 10 (`SYN-R09`, `LLM-R08`).
+narration provider's key in phase 10 (`SYN-R09`, `LLM-R08`). Slice 3.5 adds two more, and they are
+of two different kinds on purpose. `ReportedAccounts` is this area's own table and its adapter is
+this area's; `LinkedAccounts` is the accounts area's, reached through a port the composition root
+satisfies with that area's own writer — exactly as `AuditTrail` is, and for the same reason
+(`PLAN.md` §3, `tests/unit/test_layering.py`).
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
+from spendle.shared.domain.viewer import Viewer
 from spendle.sync.domain.connections import Connection
+from spendle.sync.domain.mapping import ReportedAccount
 from spendle.sync.domain.reported import ReportedSet
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
 
@@ -30,34 +34,30 @@ class BankProvider(Protocol):
     """The bank, as the application calls it: one claim, and one read of an Account Set."""
 
     async def claim(self, address: str) -> str:
-        """`SYN-R04`: one `POST` to `address`, and the Access URL the answer carries.
-
-        Raises `AddressNotPublic` or `AddressNotResolvable` when the address is not one Spendle will
-        call (`SYN-R03`) — before anything is sent — `ProviderRefused` for a status this client does
-        not accept, `ProviderUnreachable` when the bank does not answer, and
-        `ProviderAnswerUnreadable` when what it answered is not an Access URL.
+        """`SYN-R04`: one `POST` to `address`, and the Access URL the answer carries. Raises
+        `AddressNotPublic` or `AddressNotResolvable` when the address is not one Spendle will call
+        (`SYN-R03`) — before anything is sent — `ProviderRefused` for a status this client does not
+        accept, `ProviderUnreachable` when the bank does not answer, and `ProviderAnswerUnreadable`
+        when what it answered is not an Access URL.
         """
         ...
 
     async def accounts(self, access_url: str, *, since: datetime, until: datetime) -> ReportedSet:
-        """`SYN-R24`, `SYN-R25`: the accounts and transactions one window holds.
-
-        `since` is inclusive and `until` exclusive (`SYN-R23`), and both are instants: which
-        instants they are is the caller's rule, so nothing behind this port decides a day
-        boundary. The `pending` parameter is never sent, because version 1 has no pending state
-        (`SYN-R25`).
+        """`SYN-R24`, `SYN-R25`: the accounts and transactions one window holds. `since` is
+        inclusive and `until` exclusive (`SYN-R23`), and both are instants: which instants they are
+        is the caller's rule, so nothing behind this port decides a day boundary. The `pending`
+        parameter is never sent, because version 1 has no pending state (`SYN-R25`).
         """
         ...
 
 
 @runtime_checkable
 class Connections(Protocol):
-    """The connections themselves (`SYN-R07` to `SYN-R13`).
-
-    The port is the only thing that ever sees a credential. `add` is handed the Access URL and
-    stores it encrypted (`SYN-R09`); `access_url` reads it back for a call; and `disconnect` deletes
-    it in the same statement that marks the connection removed (`SYN-R12`). Nothing here returns the
-    ciphertext, so no use case can write one down by accident (`SYN-R11`).
+    """The connections themselves (`SYN-R07` to `SYN-R13`). The port is the only thing that ever
+    sees a credential. `add` is handed the Access URL and stores it encrypted (`SYN-R09`);
+    `access_url` reads it back for a call; and `disconnect` deletes it in the same statement that
+    marks the connection removed (`SYN-R12`). Nothing here returns the ciphertext, so no use case
+    can write one down by accident (`SYN-R11`).
     """
 
     async def add(self, connection: Connection, *, access_url: str) -> None:
@@ -65,10 +65,9 @@ class Connections(Protocol):
         ...
 
     async def find_by_id(self, connection_id: str, *, household_id: str) -> Connection | None:
-        """One connection of this household, or nothing (`SYN-R12`, `IDN-R49`).
-
-        Scoped by the household like every other read: another household's connection is not found
-        rather than found and refused, so no rule after this one can reach it.
+        """One connection of this household, or nothing (`SYN-R12`, `IDN-R49`). Scoped by the
+        household like every other read: another household's connection is not found rather than
+        found and refused, so no rule after this one can reach it.
         """
         ...
 
@@ -83,9 +82,8 @@ class Connections(Protocol):
         ...
 
     async def access_url(self, connection_id: str) -> str:
-        """The Access URL, decrypted, for the one call that needs it (`SYN-R08`, `SYN-R09`).
-
-        Raises `CredentialUnreadable` when this instance cannot read the stored value, and
+        """The Access URL, decrypted, for the one call that needs it (`SYN-R08`, `SYN-R09`). Raises
+        `CredentialUnreadable` when this instance cannot read the stored value, and
         `ConnectionIsGone` when the connection holds no credential at all (`SYN-R12`).
         """
         ...
@@ -98,10 +96,11 @@ class Connections(Protocol):
         outcome: AttemptOutcome,
         state: ConnectionState,
     ) -> None:
-        """`SYN-R07`, `SYN-R32`, `SYN-R33`: the last attempt, and the state it left behind.
-
-        One write, because the two are one fact: `SYN-R07` asks for the time of the last attempt and
-        its outcome, and the outcome is exactly what decides the state (`SYN-R30`).
+        """`SYN-R07`, `SYN-R32`, `SYN-R33`: the last attempt, the state it left, and its time. One
+        write, because the three are one fact: `SYN-R07` asks for the time of the last attempt and
+        its outcome, the outcome is exactly what decides the state (`SYN-R30`), and an attempt that
+        succeeded is the time of the last successful sync as well — which is the time `SYN-R23`'s
+        window and `SYN-R45`'s mark are both read from.
         """
         ...
 
@@ -112,11 +111,10 @@ class Connections(Protocol):
         ...
 
     async def reattach(self, connection_id: str, *, access_url: str, at: datetime) -> None:
-        """`SYN-R33`: a fresh credential, and the connection back to `ACTIVE`.
-
-        The other half of `SYN-R32`'s "a later success returns it to `ACTIVE`": the way out of
-        `NEEDS_REATTACH` is a new setup token, claimed successfully, so the state and the credential
-        move together here as they do in `disconnect`.
+        """`SYN-R33`: a fresh credential, and the connection back to `ACTIVE`. The other half of
+        `SYN-R32`'s "a later success returns it to `ACTIVE`": the way out of `NEEDS_REATTACH` is a
+        new setup token, claimed successfully, so the state and the credential move together here as
+        they do in `disconnect`.
         """
         ...
 
@@ -126,13 +124,105 @@ class Connections(Protocol):
 
 
 @runtime_checkable
-class AuditTrail(Protocol):
-    """The one trail every act is appended to (`IDN-R51`, `SYN-R12`).
+class ReportedAccounts(Protocol):
+    """`SYN-R14` to `SYN-R20`: what the source reported, and what the Owner decided about each one.
+    One repository for both halves, because they are one row: `record` writes down the four facts of
+    `SYN-R14` as a successful call answered them, and the three acts beside it change the one
+    decision the row carries. A re-report updates what the source said and never touches the
+    decision, which is what makes a mapping survive a sync (`SYN-R15`).
+    """
 
-    A port like the accounts area's, and the trail is not this area's table: the acts of every area
-    are appended to one trail (`IDN-R51`), so an area writes through a port and never through
-    another area's adapter. Which writer that is, is decided where everything else is — the
-    composition root.
+    async def record(self, connection_id: str, *, accounts: Sequence[ReportedAccount]) -> None:
+        """`SYN-R14`: the accounts a successful call reported, kept as the source stated them. Each
+        record carries the row's own id, which is what a row that is not there yet is written with.
+        The source's own id is the identity — the pair `(connection_id, source_account_id)` is
+        unique — so a re-report updates what the source said and leaves the decision an Owner made
+        about that row exactly as it was (`SYN-R15`).
+        """
+        ...
+
+    async def all_for(self, connection_id: str) -> list[ReportedAccount]:
+        """Every account one connection's bank reported, as the source's own order is read back."""
+        ...
+
+    async def find_by_id(
+        self, reported_account_id: str, *, connection_id: str
+    ) -> ReportedAccount | None:
+        """One reported account of one connection, or nothing (`SYN-R18`)."""
+        ...
+
+    async def mappings_by_source_account(self, household_id: str) -> Mapping[str, str]:
+        """`SYN-R19`: the household's mappings, keyed by source account id, valued by connection.
+        One read for the whole household, because the duplicate rule is a fact about two
+        connections: a row can only be judged against the mappings that are not its own by holding
+        all of them.
+        """
+        ...
+
+    async def map_to(self, reported_account_id: str, *, spendle_account_id: str) -> None:
+        """`SYN-R15`: the decision, and the account it names, in one write."""
+        ...
+
+    async def ignore(self, reported_account_id: str) -> None:
+        """`SYN-R16`: the decision to track nothing, which names no account at all."""
+        ...
+
+    async def unmap(self, reported_account_id: str) -> None:
+        """`SYN-R20`: the mapping goes, and the reported account is open to another one. The linked
+        account is not touched: it keeps every transaction, and what makes it no longer syncing is
+        that no mapping names it.
+        """
+        ...
+
+    async def remove_all_for(self, connection_id: str) -> None:
+        """`SYN-R08`: the reported accounts go with the connection that reported them. Abandoning a
+        staged connection takes its row and its credential; the accounts the source reported are the
+        connection's own record of it, so they go too. The key that keeps this from taking anything
+        else is the migration's: an account an Owner mapped carries the connection as well (`ON
+        DELETE RESTRICT`), so a connection that has been mapped cannot be abandoned at all.
+        """
+        ...
+
+
+@runtime_checkable
+class LinkedAccounts(Protocol):
+    """`SYN-R15` with `ACC-R01`: the account a mapping makes, which the accounts area owns. A port
+    like `AuditTrail`, and for the same reason: the row is another area's table, and an area talks
+    to its neighbours through ports rather than through their internals (`PLAN.md` §3). What crosses
+    it are plain values — the mapping form's four fields, the connection, and the source's own id —
+    so neither area has to name the other's records, and which writer is handed in is decided where
+    everything else is, the composition root. The writer is built on this transaction's own
+    connection, so the new account and the mapping that names it commit together (`SYN-R15`).
+    """
+
+    async def add(
+        self,
+        *,
+        id: str,
+        name: str,
+        type: str,
+        visibility: str,
+        owner_member_id: str,
+        connection_id: str,
+        source_account_id: str,
+        at: datetime,
+        viewer: Viewer,
+    ) -> str:
+        """Make the linked account and answer its id, or refuse it by the accounts area's own rules.
+        `ACC-R02` to `ACC-R05` are applied where they are written — a type out of the six, a name no
+        active account holds, the visibility, and the role a linked account needs — and the refusals
+        are the accounts area's, so a mapping is refused in the same words as an account made by
+        hand. The household is the viewer's, as it is for every other account this area makes.
+        """
+        ...
+
+
+@runtime_checkable
+class AuditTrail(Protocol):
+    """The one trail every act is appended to (`IDN-R51`, `SYN-R12`). A port like the accounts
+    area's, and the trail is not this area's table: the acts of every area are appended to one trail
+    (`IDN-R51`), so an area writes through a port and never through another area's adapter. Which
+    writer that is, is decided where everything else is — the composition root.
     """
 
     async def record(
@@ -154,6 +244,8 @@ class Repositories(Protocol):
     """Every repository one transaction hands over."""
 
     connections: Connections
+    reported: ReportedAccounts
+    linked: LinkedAccounts
     audit: AuditTrail
 
 

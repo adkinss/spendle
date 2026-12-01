@@ -109,15 +109,24 @@ class SqlConnections:
         outcome: AttemptOutcome,
         state: ConnectionState,
     ) -> None:
-        """`SYN-R07`, `SYN-R32`, `SYN-R33`: the last attempt and the state it left, in one write."""
+        """`SYN-R07`, `SYN-R32`, `SYN-R33`: the last attempt and the state it left, in one write.
+
+        A successful attempt is also the time of the last successful sync (`SYN-R07`), and it is
+        written here rather than by a second call: the two are one fact about one attempt, and a
+        reader that had to join them could find one without the other. What that time is *used* for
+        — the window of `SYN-R23`, the mark of `SYN-R45` — is read and never written back.
+        """
+        values: dict[str, object] = {
+            "state": state.value,
+            "last_attempt_at": at,
+            "last_attempt_outcome": outcome.value,
+        }
+        if outcome is AttemptOutcome.SUCCEEDED:
+            values["last_successful_sync_at"] = at
         await self._connection.execute(
             sa.update(tables.connections)
             .where(tables.connections.c.id == connection_id)
-            .values(
-                state=state.value,
-                last_attempt_at=at,
-                last_attempt_outcome=outcome.value,
-            )
+            .values(**values)
         )
 
     async def disconnect(self, connection_id: str) -> None:

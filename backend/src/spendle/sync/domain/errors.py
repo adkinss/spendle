@@ -1,21 +1,22 @@
-"""The refusals of the connection area, each with a code a client can branch on.
-
-Every one is a `SpendleError` from `shared/domain`, so the API layer translates them in one place
-and a rule never becomes an accidental 500 (`SPD-R27`).
-
-Slice 3.1 adds the five the client of the bank raises. Two of them are the address rule (`SYN-R03`):
-an address that is loopback, link-local, private or otherwise not public, and a name that resolves
-to nothing at all — both refusals of what was pasted rather than failures of the call, and both
-raised before a packet is sent. Three are what can happen on the wire: a bank that does not answer
-(`SYN-R42`), a bank that answers a status this client does not accept, and an answer whose body is
-not the Account Set it should be (`SYN-R43`). All three are `ExternalFailure`s, so the API layer
-answers them as a `502` rather than as this household's own mistake.
-
-Slice 3.2 adds the three the claim flow raises: a pasted token that cannot be read at all
+"""The refusals of the connection area, each with a code a client can branch on. Every one is a
+`SpendleError` from `shared/domain`, so the API layer translates them in one place and a rule never
+becomes an accidental 500 (`SPD-R27`). Slice 3.1 adds the five the client of the bank raises. Two of
+them are the address rule (`SYN-R03`): an address that is loopback, link-local, private or otherwise
+not public, and a name that resolves to nothing at all — both refusals of what was pasted rather
+than failures of the call, and both raised before a packet is sent. Three are what can happen on the
+wire: a bank that does not answer (`SYN-R42`), a bank that answers a status this client does not
+accept, and an answer whose body is not the Account Set it should be (`SYN-R43`). All three are
+`ExternalFailure`s, so the API layer answers them as a `502` rather than as this household's own
+mistake. Slice 3.2 adds the three the claim flow raises: a pasted token that cannot be read at all
 (`SYN-R02`), a token that decodes to something that is not an `https` claim address (`SYN-R02`), and
 a claim the Bridge answered `403` to (`SYN-R04`). Slice 3.3 changes the second of those: the address
 it quotes is the redacted one, because a token's address may carry credentials and the Bridge's
-one-time token in its path (`SYN-R11`).
+one-time token in its path (`SYN-R11`). Slice 3.5 adds the five the mapping raises (`SYN-R15` to
+`SYN-R20`): a reported account that is not on the connection asked about, one that is already mapped
+(`SYN-R18`), one whose currency is not the household's (`SYN-R17`), a source account another
+connection already maps (`SYN-R19`), and an unmap with nothing to remove (`SYN-R20`). Each is a
+conflict or a validation failure rather than a failure of the call, because in every one of them the
+bank answered and the household's own state is what refuses the act.
 """
 
 from __future__ import annotations
@@ -24,11 +25,10 @@ from spendle.shared.domain.errors import Conflict, ExternalFailure, NotFound, Va
 
 
 class AddressNotPublic(ValidationFailed):
-    """`SYN-R03`: an address that is not one Spendle will call, refused before any request.
-
-    The sentence names the host, the address it resolved to and the kind of address that is, because
-    the thing to fix is in the household's network or on the token, not on the form the token was
-    pasted into.
+    """`SYN-R03`: an address that is not one Spendle will call, refused before any request. The
+    sentence names the host, the address it resolved to and the kind of address that is, because the
+    thing to fix is in the household's network or on the token, not on the form the token was pasted
+    into.
     """
 
     code = "address_not_public"
@@ -52,10 +52,9 @@ class AddressNotPublic(ValidationFailed):
 
 
 class AddressNotResolvable(ValidationFailed):
-    """`SYN-R03`: a claim address whose host resolves to nothing.
-
-    A refusal rather than a failure, for the same reason the rule above is one: a host that does not
-    exist is something the member pasted, and the form can say so.
+    """`SYN-R03`: a claim address whose host resolves to nothing. A refusal rather than a failure,
+    for the same reason the rule above is one: a host that does not exist is something the member
+    pasted, and the form can say so.
     """
 
     code = "address_not_resolvable"
@@ -67,9 +66,8 @@ class AddressNotResolvable(ValidationFailed):
 
 
 class SetupTokenUnreadable(ValidationFailed):
-    """`SYN-R02`: a pasted setup token that is not Base64, is not text, or names nothing at all.
-
-    One refusal for a paste that cannot be read, because the member's next move is the same in every
+    """`SYN-R02`: a pasted setup token that is not Base64, is not text, or names nothing at all. One
+    refusal for a paste that cannot be read, because the member's next move is the same in every
     case: copy the token from the Bridge again. The sentence says which of the three it was, and the
     field is the box the paste went into.
     """
@@ -83,15 +81,13 @@ class SetupTokenUnreadable(ValidationFailed):
 
 
 class InvalidClaimAddress(ValidationFailed):
-    """`SYN-R02`: a token that decodes to something that is not an `https` claim address.
-
-    A scheme that is not `https`, no scheme at all, no host and a port that is not a number are one
-    refusal, because they are one thing to the member: the token does not name an address Spendle
-    will claim. It is raised before anything is sent, so a crafted token reaches nowhere at all.
-
-    The address it carries is the redacted one (`SYN-R11`), which is what the caller hands it: a
-    token that decodes to an address with credentials in it, or with the Bridge's one-time token in
-    its path, is still a token, and a refusal may not be the place that credential is written down.
+    """`SYN-R02`: a token that decodes to something that is not an `https` claim address. A scheme
+    that is not `https`, no scheme at all, no host and a port that is not a number are one refusal,
+    because they are one thing to the member: the token does not name an address Spendle will claim.
+    It is raised before anything is sent, so a crafted token reaches nowhere at all. The address it
+    carries is the redacted one (`SYN-R11`), which is what the caller hands it: a token that decodes
+    to an address with credentials in it, or with the Bridge's one-time token in its path, is still
+    a token, and a refusal may not be the place that credential is written down.
     """
 
     code = "invalid_claim_address"
@@ -105,13 +101,11 @@ class InvalidClaimAddress(ValidationFailed):
 
 
 class SetupTokenRefused(ValidationFailed):
-    """`SYN-R04`: the Bridge answered `403` to this token's claim.
-
-    The words are the spec's own, and the second half of them is the part that matters: a token
-    refused this way may have been claimed by somebody else, and whoever holds it can read the
-    accounts it covers. It is a validation failure rather than a conflict about the household's
-    state, because the remedy is a fresh token in the same box, and it is never retried — the same
-    token would be refused again.
+    """`SYN-R04`: the Bridge answered `403` to this token's claim. The words are the spec's own, and
+    the second half of them is the part that matters: a token refused this way may have been claimed
+    by somebody else, and whoever holds it can read the accounts it covers. It is a validation
+    failure rather than a conflict about the household's state, because the remedy is a fresh token
+    in the same box, and it is never retried — the same token would be refused again.
     """
 
     code = "setup_token_refused"
@@ -126,11 +120,10 @@ class SetupTokenRefused(ValidationFailed):
 
 
 class ProviderUnreachable(ExternalFailure):
-    """`SYN-R42`: the bank did not answer — a transport failure, or a `5xx`.
-
-    One refusal for both, because `SYN-R42` treats them as one thing: the retry of a run is the same
-    three tries with the same increasing waits, and after the last of them the connection is
-    `NEEDS_ATTENTION` with this sentence recorded.
+    """`SYN-R42`: the bank did not answer — a transport failure, or a `5xx`. One refusal for both,
+    because `SYN-R42` treats them as one thing: the retry of a run is the same three tries with the
+    same increasing waits, and after the last of them the connection is `NEEDS_ATTENTION` with this
+    sentence recorded.
     """
 
     code = "provider_unreachable"
@@ -141,13 +134,12 @@ class ProviderUnreachable(ExternalFailure):
 
 
 class ProviderRefused(ExternalFailure):
-    """A status this client does not accept, reported rather than guessed at.
-
-    The claim's `403` has its own refusal above, raised by the use case that knows what a token is.
-    What is here is the answer to every other status, so a `400` or a `404` from a claim address is
-    a refusal a member can read instead of a body read as an Access URL. The states of `SYN-R32` and
-    `SYN-R33` — `402` and the `403` of a sync — get theirs in slice 3.5, which is where the
-    sentences a screen shows them with are written.
+    """A status this client does not accept, reported rather than guessed at. The claim's `403` has
+    its own refusal above, raised by the use case that knows what a token is. What is here is the
+    answer to every other status, so a `400` or a `404` from a claim address is a refusal a member
+    can read instead of a body read as an Access URL. The states of `SYN-R32` and `SYN-R33` — `402`
+    and the `403` of a sync — get theirs in slice 3.5, which is where the sentences a screen shows
+    them with are written.
     """
 
     code = "provider_refused"
@@ -158,10 +150,9 @@ class ProviderRefused(ExternalFailure):
 
 
 class ProviderAnswerUnreadable(ExternalFailure):
-    """`SYN-R43`: a body that cannot be parsed, or one that is not an Account Set.
-
-    Not a retry: `SYN-R42` retries a transport failure and a `5xx`, and an answer that arrived and
-    cannot be read is the source's own problem, recorded as a failure of the run.
+    """`SYN-R43`: a body that cannot be parsed, or one that is not an Account Set. Not a retry:
+    `SYN-R42` retries a transport failure and a `5xx`, and an answer that arrived and cannot be read
+    is the source's own problem, recorded as a failure of the run.
     """
 
     code = "provider_answer_unreadable"
@@ -172,10 +163,9 @@ class ProviderAnswerUnreadable(ExternalFailure):
 
 
 class TooManyConnections(Conflict):
-    """`SYN-R06`: the household already holds five connections, so nothing is stored.
-
-    A conflict rather than a validation failure, because there is nothing wrong with the token: the
-    household is full, and the way to make room is to disconnect a connection no longer used.
+    """`SYN-R06`: the household already holds five connections, so nothing is stored. A conflict
+    rather than a validation failure, because there is nothing wrong with the token: the household
+    is full, and the way to make room is to disconnect a connection no longer used.
     """
 
     code = "too_many_connections"
@@ -189,11 +179,10 @@ class TooManyConnections(Conflict):
 
 
 class ConnectionNotFound(NotFound):
-    """`SYN-R12`: the connection asked for is not this household's, or is not there at all.
-
-    Scoped by the household like every other read (`IDN-R49`), so another household's connection is
-    refused as absent rather than found and refused — `accounts.domain.errors.AccountNotFound` is
-    the same refusal for the same reason.
+    """`SYN-R12`: the connection asked for is not this household's, or is not there at all. Scoped
+    by the household like every other read (`IDN-R49`), so another household's connection is refused
+    as absent rather than found and refused — `accounts.domain.errors.AccountNotFound` is the same
+    refusal for the same reason.
     """
 
     code = "connection_not_found"
@@ -203,14 +192,95 @@ class ConnectionNotFound(NotFound):
 
 
 class ConnectionIsGone(Conflict):
-    """`SYN-R12`, `SYN-R13`: the connection has already been disconnected.
-
-    Nothing is written, because the credential is already deleted and the state already says so: the
-    act the member is asking for is one that has happened, and doing it twice would write a second
-    audit record for one act.
+    """`SYN-R12`, `SYN-R13`: the connection has already been disconnected. Nothing is written,
+    because the credential is already deleted and the state already says so: the act the member is
+    asking for is one that has happened, and doing it twice would write a second audit record for
+    one act.
     """
 
     code = "connection_is_gone"
 
     def __init__(self) -> None:
         super().__init__("This connection has already been disconnected.")
+
+
+class ReportedAccountNotFound(NotFound):
+    """`SYN-R15`: the reported account asked about is not this connection's, or is not there at all.
+    Scoped by the connection the route named, the way `ConnectionNotFound` is scoped by the
+    household: a reported account belongs to one connection (`SYN-R18`), so an id reached through
+    another one is refused as absent rather than found and refused.
+    """
+
+    code = "reported_account_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such reported account on this connection.")
+
+
+class ReportedAccountAlreadyMapped(Conflict):
+    """`SYN-R18`: one reported account maps to exactly one Spendle account, and this one already
+    does. A conflict rather than a validation failure, because there is nothing wrong with the
+    mapping that was sent: the reported account is spoken for, and the way to change that is to
+    remove the mapping that is there (`SYN-R20`).
+    """
+
+    code = "reported_account_already_mapped"
+
+    def __init__(self, source_account_id: str) -> None:
+        super().__init__(
+            f"The reported account {source_account_id} is already mapped to a Spendle account, and"
+            " one reported account maps to exactly one. Unmap it first to map it again."
+        )
+        self.source_account_id = source_account_id
+
+
+class ReportedAccountCurrencyIsNotTheHouseholds(ValidationFailed):
+    """`SYN-R17` with `SPD-R07`: an account the source reports in another currency, refused
+    unmapped. Nothing is converted: an amount in one currency compared with amounts in another would
+    be a figure that is wrong rather than one that is missing, which is why the refusal is the whole
+    act. The sentence names both currencies, because a member with a foreign account needs to know
+    which of the two was unexpected.
+    """
+
+    code = "reported_account_currency_is_not_the_households"
+    field = "currency"
+
+    def __init__(self, *, currency: str, household_currency: str) -> None:
+        super().__init__(
+            f"This account is in {currency}, and this household keeps its money in"
+            f" {household_currency}, so nothing was mapped."
+        )
+        self.currency = currency
+        self.household_currency = household_currency
+
+
+class DuplicateReportedAccount(Conflict):
+    """`SYN-R19`: another connection already maps this source account, and only the first one syncs.
+    Two connections of one household can report the same account at the source — two banks may use
+    the same name for different accounts, which is why the source's own id is kept — so the second
+    mapping is refused rather than made and left unsynced. The connection that holds the mapping is
+    carried beside the sentence, because the read that reported the duplicate is what names it.
+    """
+
+    code = "duplicate_reported_account"
+
+    def __init__(self, *, source_account_id: str, mapped_by_connection_id: str) -> None:
+        super().__init__(
+            f"The account {source_account_id} is already mapped from another connection of this"
+            " household, and only the first mapping is synced. Unmap it there to map it here."
+        )
+        self.source_account_id = source_account_id
+        self.mapped_by_connection_id = mapped_by_connection_id
+
+
+class ReportedAccountIsNotMapped(Conflict):
+    """`SYN-R20`: there is no mapping to remove, so the act has nothing to do. Nothing is written,
+    and the state the member is asking for is the state the reported account is already in:
+    unmapping an account nothing feeds is not a change, and answering as though it were would record
+    an act that did not happen.
+    """
+
+    code = "reported_account_is_not_mapped"
+
+    def __init__(self) -> None:
+        super().__init__("This reported account is not mapped, so there is no mapping to remove.")

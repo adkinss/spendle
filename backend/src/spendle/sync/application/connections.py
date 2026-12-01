@@ -1,16 +1,20 @@
 """The acts on a connection other than the claim: validating, abandoning and disconnecting one.
-
 `SYN-S08`, `S13`, `S29` and `S30` live here, over the ports of this package, and `SYN-S06`, `S07`
 and `S09` live in `claim.py` beside them. Every rule these apply is in `domain/`; what they do is
 the order and the transaction — who is asked first (`SYN-R01`), what is read (`SYN-R06`, `SYN-R12`),
-and what is written together.
-
-**One call validates, and it is its own act.** `SYN-R08` asks for a connection to be *validated*,
-meaning one call that proves the Access URL works. That is `ValidateConnection`, which is what the
-approved mock draws on the "Waiting to be validated" panel — deliberately not part of the claim,
-because the claim is "exactly one `POST` to the claim address" (`SYN-S09`) and nothing else. The
-state a validation leaves is `SYN-R32`'s and `SYN-R33`'s, which is how a lapsed subscription and a
-refused credential are told apart from a bank that merely did not answer.
+and what is written together. **One call validates, and it is its own act.** `SYN-R08` asks for a
+connection to be *validated*, meaning one call that proves the Access URL works. That is
+`ValidateConnection`, which is what the approved mock draws on the "Waiting to be validated" panel —
+deliberately not part of the claim, because the claim is "exactly one `POST` to the claim address"
+(`SYN-S09`) and nothing else. The state a validation leaves is `SYN-R32`'s and `SYN-R33`'s, which is
+how a lapsed subscription and a refused credential are told apart from a bank that merely did not
+answer. **And the call that succeeded stores what it reported** (`SYN-R14`, slice 3.5). The
+validation call is one `GET` of the bank's account list, so writing its answer down here is what
+makes the reported accounts exist at all — without a second request and without a second act — and
+it happens inside the same transaction as the attempt it came with, so a call and the record of it
+cannot become one without the other. A call that failed writes neither: `SYN-R32`'s "SHALL NOT
+change any stored data" is the rule, and an answer that could not be read reported nothing to store
+(`SYN-R43`).
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.ports import BankProvider, Database, Repositories
+from spendle.sync.domain import mapping
 from spendle.sync.domain.connections import Connection, require_an_owner
 from spendle.sync.domain.errors import (
     ConnectionIsGone,
@@ -30,6 +35,7 @@ from spendle.sync.domain.errors import (
     ProviderRefused,
     ProviderUnreachable,
 )
+from spendle.sync.domain.reported import ReportedSet
 from spendle.sync.domain.states import (
     AttemptOutcome,
     ConnectionState,
@@ -44,11 +50,10 @@ CONNECTION_ABANDONED_KIND = "connection_abandoned"
 
 
 def connection_details(connection: Connection) -> dict[str, object]:
-    """`SYN-R07`: the connection's facts as the trail keeps them, and never its credential.
-
-    Every fact of `SYN-R07` that is not the Access URL is here, and the Access URL is not: an audit
-    record is one of the five places `SYN-R11` forbids it to appear, and the record is written by
-    acts that have just deleted or replaced it.
+    """`SYN-R07`: the connection's facts as the trail keeps them, and never its credential. Every
+    fact of `SYN-R07` that is not the Access URL is here, and the Access URL is not: an audit record
+    is one of the five places `SYN-R11` forbids it to appear, and the record is written by acts that
+    have just deleted or replaced it.
     """
     return {
         "connection_id": connection.id,
@@ -63,7 +68,6 @@ async def readable_connection(
     repositories: Repositories, *, viewer: Viewer, connection_id: str
 ) -> Connection:
     """`SYN-R12`, `IDN-R49`: the connection the viewer's household holds, or the refusal of absence.
-
     One helper for every read and every act, so no route scopes a read a little differently from its
     neighbour: the lookup is by the viewer's household, and another household's connection is
     refused with the same answer an id nobody holds gets.
@@ -78,33 +82,59 @@ async def readable_connection(
 
 async def attempt_at_the_bank(
     provider: BankProvider, access_url: str, *, at: datetime
-) -> AttemptOutcome:
-    """`SYN-R08`, `SYN-R32`, `SYN-R33`: one call to the Access URL, read as what it came to.
-
-    The window is empty — the call is made to prove the credential works, not to fetch anything —
-    and the answer is read as what it means rather than as what it was: a status this client does
-    not accept goes through `outcome_for_status`, which is what makes a `402` a billing state and a
+) -> tuple[AttemptOutcome, ReportedSet | None]:
+    """`SYN-R08`, `SYN-R32`, `SYN-R33`: one call to the Access URL, read as what it came to. The
+    window is empty — the call is made to prove the credential works, not to fetch a period — and
+    the answer is read as what it means rather than as what it was: a status this client does not
+    accept goes through `outcome_for_status`, which is what makes a `402` a billing state and a
     `403` a refused credential, and a bank that did not answer and a body that cannot be read are
-    each their own outcome.
+    each their own outcome. The answer itself comes back only when the call succeeded, because
+    `SYN-R14` stores what a successful call reported and a call that failed reported nothing. The
+    transactions inside the empty window are the answer's own and are not stored: what a sync stores
+    is slice 3.6's, and this call asked for no period at all.
     """
     try:
-        await provider.accounts(access_url, since=at, until=at)
+        return AttemptOutcome.SUCCEEDED, await provider.accounts(access_url, since=at, until=at)
     except ProviderRefused as refused:
-        return outcome_for_status(refused.status)
+        return outcome_for_status(refused.status), None
     except ProviderUnreachable:
-        return AttemptOutcome.UNAVAILABLE
+        return AttemptOutcome.UNAVAILABLE, None
     except ProviderAnswerUnreadable:
-        return AttemptOutcome.UNREADABLE
-    return AttemptOutcome.SUCCEEDED
+        return AttemptOutcome.UNREADABLE, None
+
+
+def what_the_source_reported(
+    reported: ReportedSet, *, connection_id: str, at: datetime, clock: Clock
+) -> list[mapping.ReportedAccount]:
+    """`SYN-R14`: one answer's accounts, as the rows that will hold them. The four facts the rule
+    names are the source's own, and the row's id is minted here rather than by the adapter, because
+    every id in this application is a version 7 UUID made from the clock and the clock is this
+    layer's seam (`SPD-R05`, `FCT-R03`). The id is used only for an account the connection has not
+    reported before: the source's own id is its identity, so a re-report updates the row it already
+    has.
+    """
+    return [
+        mapping.new_reported_account(
+            id=new_id(clock),
+            connection_id=connection_id,
+            source=mapping.SourceAccount(
+                source_account_id=one.id,
+                conn_id=one.conn_id,
+                name=one.name,
+                currency=one.currency,
+            ),
+            reported_at=at,
+        )
+        for one in reported.accounts
+    ]
 
 
 class ValidateConnection:
-    """`SYN-S29`, `S30`, `SYN-R08`, `SYN-R32`, `SYN-R33`: one call, and the state it leaves.
-
-    The credential is read out of the table for this call and for no other, and only after the
-    viewer has been found to be an Owner of the household that holds the connection (`SYN-R01`,
-    `SYN-R12`). A connection that has been removed holds no credential at all, so this refuses
-    rather than calling the bank with nothing.
+    """`SYN-S29`, `S30`, `SYN-R08`, `SYN-R32`, `SYN-R33`: one call, and the state it leaves. The
+    credential is read out of the table for this call and for no other, and only after the viewer
+    has been found to be an Owner of the household that holds the connection (`SYN-R01`, `SYN-R12`).
+    A connection that has been removed holds no credential at all, so this refuses rather than
+    calling the bank with nothing.
     """
 
     def __init__(self, *, database: Database, provider: BankProvider, clock: Clock) -> None:
@@ -123,10 +153,19 @@ class ValidateConnection:
             access_url = await repositories.connections.access_url(connection.id)
 
         at = self._clock.now()
-        outcome = await attempt_at_the_bank(self._provider, access_url, at=at)
+        outcome, reported = await attempt_at_the_bank(self._provider, access_url, at=at)
         state = state_after(outcome)
 
         async with self._database.repositories() as repositories:
+            # `SYN-R14`: what a successful call reported is written down, and a call that failed
+            # wrote nothing at all.
+            if reported is not None:
+                await repositories.reported.record(
+                    connection.id,
+                    accounts=what_the_source_reported(
+                        reported, connection_id=connection.id, at=at, clock=self._clock
+                    ),
+                )
             await repositories.connections.save_attempt(
                 connection.id, at=at, outcome=outcome, state=state
             )
@@ -134,13 +173,14 @@ class ValidateConnection:
 
 
 class AbandonConnection:
-    """`SYN-S08`, `SYN-R08`: the staged connection and its credential are gone.
-
+    """`SYN-S08`, `SYN-R08`: the staged connection, its credential and what it reported are gone.
     The row is deleted rather than marked, which is what makes abandoning different from
     disconnecting (`SYN-R13` keeps a connection and its history): a staged connection has nothing
-    behind it — no mapped account, no run — so there is nothing to keep. A connection that has been
-    mapped is refused by the schema itself, because `connection_accounts` points at it
-    (`ON DELETE RESTRICT`), so "abandon" cannot quietly take a mapping away.
+    behind it — no mapped account, no run — so there is nothing to keep. The accounts the source
+    reported go with it, for the same reason: they are that connection's own record of what it
+    holds. A connection that *has* been mapped cannot be abandoned at all, and that refusal is the
+    schema's rather than this act's: `accounts` points at `connections` with `ON DELETE RESTRICT`,
+    so the delete fails before a mapping could quietly be taken away (`SYN-R15`).
     """
 
     def __init__(self, *, database: Database, clock: Clock) -> None:
@@ -155,6 +195,7 @@ class AbandonConnection:
             connection = await readable_connection(
                 repositories, viewer=viewer, connection_id=connection_id
             )
+            await repositories.reported.remove_all_for(connection.id)
             await repositories.connections.remove(connection.id)
             await repositories.audit.record(
                 id=new_id(self._clock),
@@ -167,12 +208,11 @@ class AbandonConnection:
 
 
 class DisconnectConnection:
-    """`SYN-S13`, `SYN-R12`, `SYN-R13`: the credential goes, the history stays.
-
-    One transaction holds both writes — the state and the deleted credential, which the row's own
-    check makes one statement (`SYN-R12`), and the audit record. The linked accounts are not touched
-    at all: they keep every transaction, and they are marked as no longer syncing by the connection
-    they point at being `DISCONNECTED` (`SYN-R13`).
+    """`SYN-S13`, `SYN-R12`, `SYN-R13`: the credential goes, the history stays. One transaction
+    holds both writes — the state and the deleted credential, which the row's own check makes one
+    statement (`SYN-R12`), and the audit record. The linked accounts are not touched at all: they
+    keep every transaction, and they are marked as no longer syncing by the connection they point at
+    being `DISCONNECTED` (`SYN-R13`).
     """
 
     def __init__(self, *, database: Database, clock: Clock) -> None:
@@ -202,11 +242,10 @@ class DisconnectConnection:
 
 
 class ReadConnections:
-    """`SYN-R07`: the household's connections, as the Connections screen lists them.
-
-    An Owner's read (`SYN-R01`), like every other act here: `SYN-S01` refuses a Member and a Viewer
-    the connection resource entirely, and the read is no exception until slice 3.9 draws what a
-    household that may not manage connections is shown.
+    """`SYN-R07`: the household's connections, as the Connections screen lists them. An Owner's read
+    (`SYN-R01`), like every other act here: `SYN-S01` refuses a Member and a Viewer the connection
+    resource entirely, and the read is no exception until slice 3.9 draws what a household that may
+    not manage connections is shown.
     """
 
     def __init__(self, *, database: Database) -> None:

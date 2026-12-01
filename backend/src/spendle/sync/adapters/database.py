@@ -1,24 +1,22 @@
 """The database behind the sync ports: one transaction, the repositories over it, and the cipher.
-
 `PLAN.md` section 3 puts SQLAlchemy in the adapters layer, so the statements live in this package's
 sibling modules and the use cases see ports. `repositories()` is one transaction: everything the
 block writes commits together or not at all (`SPD-R26`), which is what `SYN-R12` asks for — the
 credential is deleted in the same transaction that marks the connection removed, so the two cannot
-become one without the other.
-
-**The cipher is built once, by the composition root.** `AesGcmCipher(settings.encryption_key)` is
-handed in here and reaches the connections repository, which is the only thing in the application
-that ever holds a credential (`SYN-R09`). It arrives as a port (`CredentialCipher`), so this module
-names no class and no library.
-
-**The audit trail comes in from outside**, exactly as it does for the accounts area: every area
-appends its acts to one trail (`IDN-R51`), and the trail is neither this area's table nor its
-adapter, so this area declares an `AuditTrail` port and the composition root hands in a writer built
-on this transaction's own connection — so the record of a disconnect commits with the disconnect.
-
-The engine is poolless, for the reason `spendle.identity.adapters.database` records: an asyncpg
-connection belongs to the event loop that made it, and the tests build an application per test, each
-in a loop of its own.
+become one without the other. **The cipher is built once, by the composition root.**
+`AesGcmCipher(settings.encryption_key)` is handed in here and reaches the connections repository,
+which is the only thing in the application that ever holds a credential (`SYN-R09`). It arrives as a
+port (`CredentialCipher`), so this module names no class and no library. **The audit trail comes in
+from outside**, exactly as it does for the accounts area: every area appends its acts to one trail
+(`IDN-R51`), and the trail is neither this area's table nor its adapter, so this area declares an
+`AuditTrail` port and the composition root hands in a writer built on this transaction's own
+connection — so the record of a disconnect commits with the disconnect. Slice 3.5 hands in a second
+writer the same way. A mapping makes a Spendle account (`SYN-R15`), the account is the accounts
+area's table, and this area may not reach for it (`PLAN.md` §3), so `LinkedAccounts` is a port here
+and `SqlLinkedAccounts` — the accounts area's own writer over this same connection — is what the
+composition root passes. The engine is poolless, for the reason `spendle.identity.adapters.database`
+records: an asyncpg connection belongs to the event loop that made it, and the tests build an
+application per test, each in a loop of its own.
 """
 
 from __future__ import annotations
@@ -31,19 +29,36 @@ from sqlalchemy.pool import NullPool
 
 from spendle.shared.application.ports import CredentialCipher
 from spendle.sync.adapters.connections import SqlConnections
-from spendle.sync.application.ports import AuditTrail, Connections, Repositories
+from spendle.sync.adapters.reported import SqlReportedAccounts
+from spendle.sync.application.ports import (
+    AuditTrail,
+    Connections,
+    LinkedAccounts,
+    ReportedAccounts,
+    Repositories,
+)
 
 #: How a transaction's connection becomes the trail's writer: handed in by the composition root.
 type TrailWriter = Callable[[AsyncConnection], AuditTrail]
+#: How a transaction's connection becomes the accounts writer a mapping makes its account through
+#: (`SYN-R15`): handed in by the composition root, the only layer allowed to know both areas.
+type LinkedWriter = Callable[[AsyncConnection], LinkedAccounts]
 
 
 class SqlRepositories:
     """Every repository of one transaction, all sharing its connection."""
 
     def __init__(
-        self, connection: AsyncConnection, *, cipher: CredentialCipher, audit: AuditTrail
+        self,
+        connection: AsyncConnection,
+        *,
+        cipher: CredentialCipher,
+        audit: AuditTrail,
+        linked: LinkedAccounts,
     ) -> None:
         self.connections: Connections = SqlConnections(connection, cipher=cipher)
+        self.reported: ReportedAccounts = SqlReportedAccounts(connection)
+        self.linked: LinkedAccounts = linked
         self.audit: AuditTrail = audit
 
 
@@ -51,23 +66,41 @@ class SqlDatabase:
     """The sync area's database: an engine, and a transaction per use case."""
 
     def __init__(
-        self, engine: AsyncEngine, *, trail: TrailWriter, cipher: CredentialCipher
+        self,
+        engine: AsyncEngine,
+        *,
+        trail: TrailWriter,
+        cipher: CredentialCipher,
+        linked: LinkedWriter,
     ) -> None:
         self._engine = engine
         self._trail = trail
         self._cipher = cipher
+        self._linked = linked
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
         """The repositories of one transaction, committed when the block ends well."""
         async with self._engine.connect() as connection, connection.begin():
-            yield SqlRepositories(connection, cipher=self._cipher, audit=self._trail(connection))
+            yield SqlRepositories(
+                connection,
+                cipher=self._cipher,
+                audit=self._trail(connection),
+                linked=self._linked(connection),
+            )
 
     async def dispose(self) -> None:
         """Close the engine when the application stops."""
         await self._engine.dispose()
 
 
-def create_database(url: str, *, trail: TrailWriter, cipher: CredentialCipher) -> SqlDatabase:
-    """A database on `url`, writing the trail through `trail` and encrypting with `cipher`."""
-    return SqlDatabase(create_async_engine(url, poolclass=NullPool), trail=trail, cipher=cipher)
+def create_database(
+    url: str, *, trail: TrailWriter, cipher: CredentialCipher, linked: LinkedWriter
+) -> SqlDatabase:
+    """A database on `url`, writing the trail through `trail` and encrypting with `cipher`. `linked`
+    is the accounts area's writer, handed in for the reason `trail` is: a mapping makes an account,
+    and the account is another area's table.
+    """
+    return SqlDatabase(
+        create_async_engine(url, poolclass=NullPool), trail=trail, cipher=cipher, linked=linked
+    )

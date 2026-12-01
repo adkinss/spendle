@@ -1,10 +1,13 @@
-"""What a response says about a connection (`SYN-R07`, `SYN-R11`, `SYN-R30`).
-
-Two things, and neither is the credential: the facts of `SYN-R07` — the name, the state, the times —
-and the state's own sentence, which `SYN-R30` asks for in words and `SYN-R31` asks to be the thing a
-screen shows rather than a colour. A response names which bank answered and holds no part of the
-secret — not the Access URL, not its password, not the token that was pasted (`SYN-R11`, `SPD-R30`).
-The shape is `accounts/api/facts.py`'s: the thing the act made, under the name of the thing.
+"""What a response says about a connection (`SYN-R07`, `SYN-R11`, `SYN-R30`), and about the accounts
+its bank reported (`SYN-R14` to `SYN-R20`). Two things about a connection, and neither is the
+credential: the facts of `SYN-R07` — the name, the state, the times — and the state's own sentence,
+which `SYN-R30` asks for in words and `SYN-R31` asks to be the thing a screen shows rather than a
+colour. A response names which bank answered and holds no part of the secret — not the Access URL,
+not its password, not the token that was pasted (`SYN-R11`, `SPD-R30`). The shape is
+`accounts/api/facts.py`'s: the thing the act made, under the name of the thing. The reported
+accounts are the same shape. What the source said about an account is here as the source said it,
+and what an Owner decided about it is beside it, so the screen draws one row per reported account
+rather than joining two resources to draw its table.
 """
 
 from __future__ import annotations
@@ -14,17 +17,17 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from spendle.sync.application.claim import Claim
+from spendle.sync.application.mapping import ReportedAccountsView, ReportedAccountView
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.states import MEANING
 
 
 class ConnectionFacts(BaseModel):
-    """`SYN-R07`, `SYN-R30`: one connection's facts, with the state said in words.
-
-    `state_text` is `SYN-R30`'s meaning rather than a second copy of it: the screen prints this
-    string, and `SYN-R31`'s "text and not colour alone" is satisfied by its being here at all. Every
-    instant is text, as `accounts/api/facts.py` renders one (`SPD-R05`), so a response is JSON
-    without a serialiser being told about `datetime`.
+    """`SYN-R07`, `SYN-R30`: one connection's facts, with the state said in words. `state_text` is
+    `SYN-R30`'s meaning rather than a second copy of it: the screen prints this string, and
+    `SYN-R31`'s "text and not colour alone" is satisfied by its being here at all. Every instant is
+    text, as `accounts/api/facts.py` renders one (`SPD-R05`), so a response is JSON without a
+    serialiser being told about `datetime`.
     """
 
     id: str
@@ -90,3 +93,86 @@ def claim_facts(claim: Claim) -> ClaimFacts:
 def _instant(value: datetime | None) -> str | None:
     """An instant as the client reads it, or nothing when there is none (`SYN-R07`)."""
     return None if value is None else value.isoformat()
+
+
+class ReportedAccountFacts(BaseModel):
+    """`SYN-R14`, `R15`, `R19`, `R45`: one reported account as a response carries it. Every fact the
+    rules name is here and nothing derived is left out: the state is what the Owner decided
+    (`SYN-R15`), `spendle_account_id` is the account it feeds, `duplicate_of_connection_id` is
+    `SYN-R19`'s "reported to the Owner as a duplicate", and `no_longer_reported` is `SYN-R45`'s
+    mark, read from the two times rather than stored as a state of its own.
+    """
+
+    id: str
+    source_account_id: str
+    conn_id: str
+    name: str
+    currency: str
+    state: str
+    spendle_account_id: str | None
+    reported_at: str
+    no_longer_reported: bool
+    duplicate_of_connection_id: str | None
+
+
+class ReportedAccountCounts(BaseModel):
+    """`SYN-R14`, `R15`, `R19`: the five counts the Map accounts screen totals."""
+
+    reported: int
+    mapped: int
+    ignored: int
+    not_tracked: int
+    duplicates: int
+
+
+class ReportedAccountsFacts(BaseModel):
+    """`SYN-R14`: one connection's reported accounts, as the screen reads them. `reported_by` is the
+    connection's own name, which is what the screen's "Reported by" column says: a row's institution
+    is the connection it arrived through, and a second connection reporting the same source account
+    is a second row (`SYN-R19`).
+    """
+
+    connection_id: str
+    reported_by: str
+    last_reported_at: str | None
+    counts: ReportedAccountCounts
+    accounts: list[ReportedAccountFacts]
+
+
+class MadeReportedAccountFacts(BaseModel):
+    """`SYN-R15`, `R16`, `R20`: the answer to an act on one reported account, which is that row."""
+
+    reported_account: ReportedAccountFacts
+
+
+def reported_account_facts(view: ReportedAccountView) -> ReportedAccountFacts:
+    """One reported account, as a response carries it."""
+    return ReportedAccountFacts(
+        id=view.account.id,
+        source_account_id=view.account.source_account_id,
+        conn_id=view.account.conn_id,
+        name=view.account.name,
+        currency=view.account.currency,
+        state=view.account.state.value,
+        spendle_account_id=view.account.spendle_account_id,
+        reported_at=view.account.reported_at.isoformat(),
+        no_longer_reported=view.no_longer_reported,
+        duplicate_of_connection_id=view.duplicate_of_connection_id,
+    )
+
+
+def reported_accounts_facts(view: ReportedAccountsView) -> ReportedAccountsFacts:
+    """One connection's reported accounts, as a response carries them."""
+    return ReportedAccountsFacts(
+        connection_id=view.connection.id,
+        reported_by=view.connection.name,
+        last_reported_at=_instant(view.last_reported_at),
+        counts=ReportedAccountCounts(
+            reported=view.counts.reported,
+            mapped=view.counts.mapped,
+            ignored=view.counts.ignored,
+            not_tracked=view.counts.not_tracked,
+            duplicates=view.counts.duplicates,
+        ),
+        accounts=[reported_account_facts(one) for one in view.accounts],
+    )

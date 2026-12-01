@@ -1,7 +1,6 @@
-"""`python -m spendle.entrypoints.api`: the API process (`OPS-R01`, `OPS-R09`).
-
-It reads the settings, refuses to start on a setting it cannot use, points the log at the
-container's own output, and serves the application until it is stopped.
+"""`python -m spendle.entrypoints.api`: the API process (`OPS-R01`, `OPS-R09`). It reads the
+settings, refuses to start on a setting it cannot use, points the log at the container's own output,
+and serves the application until it is stopped.
 """
 
 from __future__ import annotations
@@ -20,6 +19,7 @@ from spendle.accounts.adapters.csv_file import CsvFiles as TheCsvFiles
 from spendle.accounts.adapters.csv_writer import CsvWriter as TheCsvWriter
 from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.linked import SqlLinkedAccounts
 from spendle.accounts.adapters.ofx_file import OfxFiles as TheOfxFiles
 from spendle.accounts.api.accounts import accounts_router
 from spendle.accounts.api.imports import imports_router
@@ -129,12 +129,19 @@ from spendle.sync.adapters.database import SqlDatabase as SyncDatabase
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.api.connections import connections_router
+from spendle.sync.api.reported import reported_accounts_router
 from spendle.sync.application.claim import ClaimConnection
 from spendle.sync.application.connections import (
     AbandonConnection,
     DisconnectConnection,
     ReadConnections,
     ValidateConnection,
+)
+from spendle.sync.application.mapping import (
+    IgnoreReportedAccount,
+    MapReportedAccount,
+    ReadReportedAccounts,
+    UnmapReportedAccount,
 )
 
 # The API listens here inside the instance. Only the web service publishes a port, and only on the
@@ -144,16 +151,12 @@ REFUSED_TO_START = 2
 
 
 def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
-    """Configure the log and build the application from `settings`, without serving it.
-
-    This is the composition root of `PLAN.md` section 3: the only place that knows an area's
-    adapters,
-    its use cases and its routes at once. Everything the application runs on is made here — the
-    engines, the hasher, the clock — and both engines are disposed when the server stops, so the
-    process leaves nothing behind.
-
-    The clock is a parameter because it is the seam that pins "now" (`FCT-R03`): a test hands in a
-    fixed one, and the process hands in nothing and gets the system clock.
+    """Configure the log and build the application from `settings`, without serving it. This is the
+    composition root of `PLAN.md` section 3: the only place that knows an area's adapters, its use
+    cases and its routes at once. Everything the application runs on is made here — the engines, the
+    hasher, the clock — and both engines are disposed when the server stops, so the process leaves
+    nothing behind. The clock is a parameter because it is the seam that pins "now" (`FCT-R03`): a
+    test hands in a fixed one, and the process hands in nothing and gets the system clock.
     """
     configure_logging(level=settings.log_level, secrets=settings.secrets())
     probe = DatabaseProbe(settings.database_url)
@@ -164,17 +167,21 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
     state = InstanceState(database)
     who = WhoIsAsking(database=database, clock=clock, secret=secret)
     # The accounts area's own transaction, and the trail it writes through: the identity area's
-    # writer over the accounts connection, so a deletion and its record commit together
-    # (`SPD-R26`, `ACC-R07`). One trail, one writer, two areas that append to it (`IDN-R51`).
+    # writer over the accounts connection, so a deletion and its record commit together (`SPD-R26`,
+    # `ACC-R07`). One trail, one writer, two areas that append to it (`IDN-R51`).
     accounts_database = create_accounts_database(settings.database_url, trail=SqlAuditTrail)
     # The sync area's own transaction, its cipher, and the same trail (`SYN-R09`, `SYN-R12`): the
     # credential is encrypted with the instance's key and read back only to call the bank, and a
     # disconnect writes its record on the very connection its delete commits on. The cipher is built
-    # here and nowhere else — it is the one thing that may ever hold an Access URL.
+    # here and nowhere else — it is the one thing that may ever hold an Access URL. Slice 3.5 hands
+    # in the second writer for the same reason: a mapping makes a Spendle account (`SYN-R15`), the
+    # account is the accounts area's table, and `SqlLinkedAccounts` writes it on this transaction's
+    # own connection — so the account and the mapping that names it commit together.
     sync_database = create_sync_database(
         settings.database_url,
         trail=SqlAuditTrail,
         cipher=AesGcmCipher(settings.encryption_key),
+        linked=SqlLinkedAccounts,
     )
     # One bank for every act that talks to it (`SYN-R03`'s test-only setting, off in every
     # deployment), so a claim and a validation reach the same client.
@@ -182,7 +189,6 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
 
     async def viewer_for(request: Request, *, writes: bool = False) -> Viewer:
         """The accounts routes' way of asking who is asking: the identity area's rules, the viewer.
-
         `IDN-R48` and `IDN-R41` are the identity area's, so resolving a request stays there; what
         crosses into the accounts area is the `Viewer`, which is `shared/domain`'s value. Assembling
         the two is this function's job and nobody else's, which is what keeps the areas apart.
@@ -322,6 +328,16 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 ),
                 abandon_connection=AbandonConnection(database=sync_database, clock=clock),
                 disconnect_connection=DisconnectConnection(database=sync_database, clock=clock),
+            ),
+            # The accounts a connection's bank reported, and the three decisions an Owner makes
+            # about them (`SYN-R14` to `SYN-R20`): the same sync database, because the mapping and
+            # the account it makes commit as one act.
+            reported_accounts_router(
+                viewer_for=viewer_for,
+                read_reported_accounts=ReadReportedAccounts(database=sync_database),
+                map_reported_account=MapReportedAccount(database=sync_database, clock=clock),
+                ignore_reported_account=IgnoreReportedAccount(database=sync_database, clock=clock),
+                unmap_reported_account=UnmapReportedAccount(database=sync_database, clock=clock),
             ),
         ],
         middleware=[Middleware(SetupGate, state=state)],

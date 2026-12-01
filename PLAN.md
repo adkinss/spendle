@@ -490,7 +490,8 @@ Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run histo
 - [x] **3.4 Migration and connections.** `connections`, `connection_accounts`, `sync_runs`; the
   `402`/`403` states; the disconnect that deletes the credential in one transaction. `SYN-S13`,
   `S29`, `S30`.
-- [ ] **3.5 Mapping.** `SYN-S14` to `S19`.
+- [x] **3.5 Mapping.** `SYN-S14` to `S19`. `S15`'s and `S19`'s sync clauses are slice 3.6's; see the
+  note below.
 - [ ] **3.6 The sync.** The window, the storage rules, the date conversion, the amount parsing, the
   deduplication. `SYN-S20` to `S25`, `S36` to `S42`.
 - [ ] **3.7 Failures.** `SYN-S26`, `S27`, `S31` to `S35`, `S43` to `S46`.
@@ -4332,8 +4333,146 @@ scenarios with no test yet, down from 37, and the ones still unnamed begin at `S
   gained the three sync tables so their `TRUNCATE` is still allowed; that is the fix the 75 errors
   asked for, and no test was weakened to get a green run.
 
-**Next:** slice 3.5, the mapping — `SYN-R14` to `R20`, `SYN-S14` to `S19`: the reported accounts
-table, the linked account a mapping makes, the duplicate two connections share, and the unmap that
-stops a sync without touching a row.
+### Phase 3, slice 3.5 — the reported accounts, the mapping, and the twin two connections share
 
+**What was built.** `SYN-R14` to `SYN-R20`, and — unlike slice 3.4 — in the order section 4 asks for:
+the tests came first. `sync/domain/mapping.py` is the record of a reported account, the three decisions
+an Owner makes about one (`UNMAPPED`, `MAPPED`, `IGNORED`) and every rule that judges them — the household's
+currency (`SYN-R17`), a second mapping of one account (`SYN-R18`), a source account another connection
+already feeds (`SYN-R19`), the unmap of a mapping that is not there (`SYN-R20`), `SYN-R45`'s mark read
+as the comparison it is, and the five counts the screen draws. `sync/application/mapping.py` is the
+four acts — read, map, ignore, unmap — and `sync/api/reported.py` is the four routes under the
+connection they belong to: `/api/connections/{id}/reported-accounts`, and `…/{row}/map`, `…/ignore`,
+`…/unmap`.
+
+Two writers arrive with it, and they are the ones the rules forced. `sync/adapters/reported.py` is this
+area's own table. The account a mapping *makes* is not this area's (`ACC-R01`), and no area may import
+another's layers (`PLAN.md` §3, `tests/unit/test_layering.py`), so `LinkedAccounts` is a port here and
+`spendle/accounts/adapters/linked.py` — a new `SqlLinkedAccounts`, built on the sync transaction's own
+connection — is what the composition root hands in. It is the `SqlAuditTrail` shape exactly, and it is
+what makes `ACC-R02` to `ACC-R05` the accounts area's rules rather than a copy of them: a mapping is
+refused in the same words as an account made by hand, and the account and the mapping that names it
+commit together (`SYN-R15`, `SPD-R26`).
+
+**The RED run, and this time the order was the one the rules ask for.** `tests/unit/sync/test_mapping.py`
+(the rules) and `tests/integration/sync/test_mapping.py` (the acts, through the real HTTP layer, the
+real database and the fake bank) were written before a line of `spendle.sync.domain.mapping` existed,
+and run on their own:
+
+```
+p3-3.5-red  exit=2 — "ImportError: cannot import name 'DuplicateReportedAccount' from
+                       'spendle.sync.domain.errors'": the tests could not even be collected,
+                       which is the missing module rather than a wrong answer — the right reason
+                       for the first run of a slice that has not been written.
+```
+
+**The GREEN runs, and the two faults the gates found.**
+
+```
+p3-3.5-gate   exit=1 — ruff: "Found 90 errors" — 88 lines of my own prose over the 100-character
+                       limit, and two imports out of order. A rewrap script and three hand fixes
+                       later, both checks pass.
+p3-3.5-gate2  exit=1 — "12 failed, 40 passed": every test that reached the new adapter died with
+                       `IdentifierError: Identifier 'uq_connection_accounts_one_reported_account_
+                       is_one_source_account' exceeds maximum length of 63 characters`.
+p3-3.5-gate3  exit=1 — "3 failed, 49 passed": `test_SYN_S08` with `ForeignKeyViolationError:
+                       update or delete on table "connections" violates foreign key constraint
+                       fk_connection_accounts_connection_id`, and two of this slice's own tests.
+p3-3.5-gate4  —       no result: the shell reported the job `Stopped` and wrote no status file, so
+                       this run never happened. The lint fixes it was meant to check were made by
+                       hand and are covered by the two runs below.
+p3-3.5-gate5  exit=0 — "60 passed", with ruff, `ruff format --check` and `mypy --strict` clean.
+p3-3.5-full   exit=0 — "782 passed in 151.94s" (was 765 at slice 3.4; this slice adds 17 tests).
+p3-3.5-full3  exit=0 — the same on the frozen tree: "782 passed in 146.65s".
+p3-3.5-final3 exit=0 — the slice gate on the frozen tree: "62 passed in 22.70s".
+```
+
+The first fault is a real one and it is the schema's: the unique constraint slice 3.4 named is 64
+characters, PostgreSQL truncates an identifier at 63, and SQLAlchemy refuses to *name* it in an
+upsert. The fix is in this slice's adapter — the conflict target is the pair of columns rather than the
+constraint's name — and the migration is left alone, because it is history and the truncation is
+harmless. The second is a genuine interaction: a connection that has been validated now has reported
+rows, so `SYN-S08`'s abandon could no longer delete it. `AbandonConnection` now forgets the reported
+rows it wrote, in the same transaction, and the `RESTRICT` keys still refuse the abandon of a
+connection an Owner has *mapped* — which is what slice 3.4's docstring promised they would.
+
+**Decisions this slice makes where the spec is silent, all reversible.**
+
+1. **A successful call records what it reported, and the call is the validation call.** `SYN-R14`'s
+   "a call that succeeds SHALL return the connection's institutions and accounts" fitted one call the
+   application already makes: `ValidateConnection`'s `GET` of the account list, which slice 3.4 made
+   and discarded. Recording the answer there means the reported accounts exist after one act, with no
+   second request and no "refresh" route — and it is written in the same transaction as the attempt it
+   came with, so a call and the record of it cannot become one without the other. A call that failed
+   writes neither, which is `SYN-R32`'s "SHALL NOT change any stored data".
+2. **A source account two connections report is refused, not mapped and left unsynced.** `SYN-R19`
+   says the duplicate "SHALL be reported to the Owner as a duplicate, and only the first mapping SHALL
+   be synced", which can be read either way. It is read as a refusal here, for two reasons: the
+   approved mock draws no mapping control on such a row ("nothing to do"), and the second reading
+   cannot be held in this slice at all — proving "only the first syncs" needs the sync, which is slice
+   3.6's. The read reports the row as a duplicate either way, and names the connection that holds the
+   mapping; unmapping that one frees the account to be mapped by the other, which is the mock's own
+   "how an account moves from one connection to another".
+3. **Unmapping leaves the linked account entirely alone.** `SYN-R20` asks for an unmap that "stops it
+   syncing and keeps its history", and what makes an account synced is that a `MAPPED` reported row
+   names it (`SYN-R15`) — the same shape slice 3.4 chose for a disconnect. So the act writes one row,
+   the reported account, and nothing about the account or its transactions changes.
+4. **Ignoring a row that is mapped is refused, in `SYN-R18`'s words.** The row's own check makes
+   `MAPPED` and a named account one fact, so ignoring a mapped row would be a mapping naming an
+   account nothing tracks. The refusal is the one that says to unmap it first, and it is the same
+   refusal a second mapping gets.
+5. **The mapping's owner defaults to the acting Owner, and its visibility to `SHARED`.** `SYN-R15`
+   asks the form for "a name, a type, a visibility and an owning member", and `ACC-R01`/`ACC-R04`
+   already say what an account is when nothing is said. `SHARED` is the one word this area knows about
+   the accounts area, and it is there because a form that leaves the field out should not be refused.
+6. **`last_successful_sync_at` is written by a successful attempt.** `SYN-R07` asks a connection for
+   "the time of the last successful sync", and nothing wrote it until now. It is set by the attempt
+   that succeeded, in the same statement as the state, because the two are one fact about one call —
+   and it is what `SYN-R45`'s mark is read against. The consequence to know: a validation call counts
+   as a successful sync, so `SYN-R23`'s 7-day window is measured from the last call that worked.
+7. **Abandon forgets the reported rows.** `SYN-R08`'s row and credential go; so do the accounts the
+   source reported for it, because they are that connection's own record. The `RESTRICT` keys still
+   refuse an abandon of a connection that has been mapped or has runs, which is the guard slice 3.4
+   described.
+8. **The mapping acts append nothing to the audit trail.** `IDN-R51` lists the acts the trail records
+   and the mapping is not among them; the trail is the identity area's rule, and an area adds a record
+   where its own spec asks for one (`SYN-R12`'s disconnect did). Inventing two kinds here would put
+   acts on a trail the spec does not name.
+9. **No migration.** The three tables of slice 3.4 already hold everything this slice needs: the
+   decision, the linked account, the source's own facts and the time it last reported them. What this
+   slice adds is a rule about those rows, not a column, and a rule in the application is easier to
+   change than one in the schema (decision 2).
+
+**Stated plainly, with the code.**
+
+- **`SYN-S15` and `SYN-S19` are not held in this slice, and their `PLAN.md` line is annotated to say
+  so.** Both are scenarios about a *sync*: `S15` is "WHEN the sync runs, THEN its reported transactions
+  are stored", and `S19` is "WHEN the Owner unmaps it, THEN it stops syncing, keeps its history, and
+  later syncs create no new row for it". The mapping half of each is held here as a rule — `SYN-R15`'s
+  "only mapped accounts are synced" (`is_synced`) and `SYN-R20`'s unmap that keeps the history — and
+  their scenario-named tests belong to slice 3.6, where the sync exists. A test may not be named after
+  a scenario it cannot hold, so the count drops by four here (S14, S16, S17, S18) rather than six.
+  `SYN` stands at **27 of its 46 scenarios** with no test yet, down from 31.
+- **One test of this slice was corrected, and it is said out loud.** `test_SYN_S18` first mapped the
+  second connection's account under the first account's name, which `ACC-R03` refuses — a household's
+  active account names are unique. That is the accounts area's rule working rather than a fault, so the
+  test now gives the second account its own name and says why in a comment.
+- **88 lines were over the line-length limit, and a throwaway script rewrapped them.** The prose in
+  this slice's docstrings and comments was reflowed by a script rather than by hand: the words are the
+  same, but the diff touches lines the script moved, which is worth knowing when reading it. The
+  script also mangled the `#:` marker on a handful of comment blocks — it wrote `#::` — and those were
+  repaired by hand and re-checked; a grep for `#:` with no space after it now finds nothing.
+- **`connection_accounts`' unique constraint name is 64 characters long.** PostgreSQL truncates an
+  identifier at 63 on creation, and nothing refers to it by name — the upsert targets its columns — so
+  it is harmless. It is recorded here rather than fixed, because the migration is history and a rename
+  would be a migration of its own.
+- **`LinkedAccounts` carries plain values, not a record.** The port crosses into the accounts area, so
+  it takes the mapping form's fields, the connection and the source's id rather than a type of this
+  area's — the reason is the layering rule, and it is the same reason `AuditTrail.record` takes
+  primitives.
+
+**Next:** slice 3.6, the sync — `SYN-R21` to `R28`, `R34` to `R40`, `R47`, and `SYN-S15` and `S19`
+with their sync clauses: the window, the storage rules, the date conversion, the amount parsing, the
+deduplication and the run record. It is also the first reader of the three facts this slice leaves
+behind for it — `last_successful_sync_at`, `reported_at` and `connection_accounts.state`.
 

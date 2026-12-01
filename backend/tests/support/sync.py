@@ -1,19 +1,18 @@
-"""The connection area's routes, and the rows a test arranges (`PLAN.md` §4, slices 3.2 to 3.4).
-
+"""The connection area's routes, and the rows a test arranges (`PLAN.md` §4, slices 3.2 to 3.5).
 `setup_token_for` makes the Base64 value the SimpleFIN Bridge hands a member (`SYN-R02`), and the
 helpers below drive the real HTTP layer with the paths of `spendle.sync.api.connections`, so a test
 names an act rather than a string. Nothing here is doubled: the token is the real encoding, and an
-act made with it reaches the real client and the fake bank of `tests/support/simplefin_fake/`.
-
-The row readers below them are the other half, and they exist for `SYN-S10`: "WHEN the database is
-read directly" is a fact about the ciphertext in the row, so a test has to be able to read it
-without the repository in the way. `tests/support/accounts.py` is the same shape for phase 2, and
-`identity.py` for phase 1.
+act made with it reaches the real client and the fake bank of `tests/support/simplefin_fake/`. The
+row readers below them are the other half, and they exist for `SYN-S10`: "WHEN the database is read
+directly" is a fact about the ciphertext in the row, so a test has to be able to read it without the
+repository in the way. `tests/support/accounts.py` is the same shape for phase 2, and `identity.py`
+for phase 1.
 """
 
 from __future__ import annotations
 
 import base64
+import json
 from typing import Any
 
 import httpx
@@ -22,6 +21,7 @@ import sqlalchemy as sa
 from spendle.sync.adapters import tables
 from tests.support import api
 from tests.support.database import TestDatabase
+from tests.support.simplefin_fake import FakeBank
 
 #: `SYN-R01`: the connection resource, and every act this slice has on it.
 CONNECTIONS_PATH = "/api/connections"
@@ -44,9 +44,8 @@ def connection_path(connection_id: str) -> str:
 
 
 def setup_token_for(claim_address: str) -> str:
-    """`SYN-R02`: the Base64 token that decodes to `claim_address`, as the Bridge hands one over.
-
-    A test makes its own token by encoding the address it wants claimed, which is exactly what the
+    """`SYN-R02`: the Base64 token that decodes to `claim_address`, as the Bridge hands one over. A
+    test makes its own token by encoding the address it wants claimed, which is exactly what the
     Bridge does: what the application decodes is a real Base64 token, and no fixture stands in for
     the encoding a member's paste carries.
     """
@@ -62,7 +61,6 @@ async def claim_connection(
     name: str | None = None,
 ) -> httpx.Response:
     """`POST /api/connections/claim`: a pasted setup token, claimed in one request (`SYN-R04`).
-
     `connection_id` is `SYN-R33`'s re-attach and `name` is `SYN-R07`'s; each is left out of the body
     unless a test names it, so a test says what it is about and nothing else.
     """
@@ -72,6 +70,25 @@ async def claim_connection(
         **({} if name is None else {"name": name}),
     }
     return await client.post(CLAIM_PATH, json=body, headers=api.headers(token))
+
+
+async def a_claimed_connection(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    bank: FakeBank,
+    name: str = "Northfield Bank",
+) -> str:
+    """Claim one token through the route and answer the connection's id (`SYN-S06`). One helper for
+    every test file that needs a connection to exist, so what a test arranges is a connection rather
+    than the JSON of one: the token is the real encoding, and the claim reaches the fake bank over a
+    real socket.
+    """
+    claimed = await claim_connection(
+        client, setup_token=setup_token_for(bank.claim_address), token=token, name=name
+    )
+    assert claimed.status_code == 200, claimed.text
+    return str(claimed.json()["claim"]["connection"]["id"])
 
 
 async def read_connections(client: httpx.AsyncClient) -> httpx.Response:
@@ -119,4 +136,160 @@ async def connection_row(database: TestDatabase, connection_id: str) -> dict[str
         row for row in await rows(database, tables.connections) if str(row["id"]) == connection_id
     ]
     assert len(held) <= 1, f"{len(held)} connections share the id {connection_id}"
+    return held[0] if held else None
+
+
+# --- the reported accounts, and what the Owner decided about each (`SYN-R14` to `SYN-R20`) --------
+
+
+def connection_reported_accounts_path(connection_id: str) -> str:
+    """`SYN-R14`: the accounts the connection's bank reported, and what each became."""
+    return f"{CONNECTIONS_PATH}/{connection_id}/reported-accounts"
+
+
+def reported_account_path(connection_id: str, reported_account_id: str) -> str:
+    """`SYN-R15`, `SYN-R20`: one reported account, addressed by the row's own id. The id is the
+    row's rather than the source's own, because two connections may report the same source account
+    id (`SYN-R19`) and a route has to name one of the two.
+    """
+    return f"{connection_reported_accounts_path(connection_id)}/{reported_account_id}"
+
+
+def reported_account_map_path(connection_id: str, reported_account_id: str) -> str:
+    """`SYN-R15`: the mapping of one reported account to a new linked account."""
+    return f"{reported_account_path(connection_id, reported_account_id)}/map"
+
+
+def reported_account_ignore_path(connection_id: str, reported_account_id: str) -> str:
+    """`SYN-R16`: the decision to track nothing of one reported account."""
+    return f"{reported_account_path(connection_id, reported_account_id)}/ignore"
+
+
+def reported_account_unmap_path(connection_id: str, reported_account_id: str) -> str:
+    """`SYN-R20`: the removal of a mapping, which stops the syncing and keeps the history."""
+    return f"{reported_account_path(connection_id, reported_account_id)}/unmap"
+
+
+async def read_reported_accounts(
+    client: httpx.AsyncClient, connection_id: str, *, token: str | None = None
+) -> httpx.Response:
+    """`GET /api/connections/{id}/reported-accounts`: what the bank reported (`SYN-R14`, `R19`)."""
+    return await client.get(
+        connection_reported_accounts_path(connection_id), headers=api.headers(token)
+    )
+
+
+async def map_reported_account(
+    client: httpx.AsyncClient,
+    connection_id: str,
+    reported_account_id: str,
+    *,
+    token: str | None,
+    name: str,
+    type: str = "CHECKING",
+    visibility: str | None = None,
+    owner_member_id: str | None = None,
+) -> httpx.Response:
+    """`POST .../map`: one reported account becomes one linked account (`SYN-R15`, `R17`, `R18`)."""
+    body: dict[str, object] = {
+        "name": name,
+        "type": type,
+        **({} if visibility is None else {"visibility": visibility}),
+        **({} if owner_member_id is None else {"owner_member_id": owner_member_id}),
+    }
+    return await client.post(
+        reported_account_map_path(connection_id, reported_account_id),
+        json=body,
+        headers=api.headers(token),
+    )
+
+
+async def ignore_reported_account(
+    client: httpx.AsyncClient, connection_id: str, reported_account_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST .../ignore`: nothing of this account is tracked, and nothing is created (`SYN-R16`)."""
+    return await client.post(
+        reported_account_ignore_path(connection_id, reported_account_id), headers=api.headers(token)
+    )
+
+
+async def unmap_reported_account(
+    client: httpx.AsyncClient, connection_id: str, reported_account_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST .../unmap`: the mapping goes and the linked account keeps its history (`SYN-R20`)."""
+    return await client.post(
+        reported_account_unmap_path(connection_id, reported_account_id), headers=api.headers(token)
+    )
+
+
+#: `SYN-R14`: what a fixture Account Set names, so a test arranges the accounts and not the JSON.
+CONN_ID = "CON-NORTHFIELD"
+INSTITUTION = "Northfield Bank"
+#: A balance and its date, which every fixture account carries: what a balance comes to is slice
+#: 3.6's, and what a test arranges here is which accounts the bank reports and in what currency.
+A_BALANCE = "0.00"
+A_BALANCE_DATE = 1795932840
+
+
+def an_account_set(*accounts: tuple[str, str, str]) -> str:
+    """`SYN-R14`: an Account Set the fake answers with, holding the accounts a test names. Each
+    account is `(source account id, the name the bank calls it, its currency)`, and the answer names
+    one institution. A test that wants the bank to stop reporting an account writes a second set
+    without it, which is how `SYN-R45`'s "no longer reported" is met.
+    """
+    return json.dumps(
+        {
+            "errlist": [],
+            "connections": [
+                {
+                    "conn_id": CONN_ID,
+                    "name": INSTITUTION,
+                    "org_id": "org-northfield",
+                    "org_name": INSTITUTION,
+                }
+            ],
+            "accounts": [
+                {
+                    "id": source_account_id,
+                    "name": name,
+                    "conn_id": CONN_ID,
+                    "currency": currency,
+                    "balance": A_BALANCE,
+                    "balance-date": A_BALANCE_DATE,
+                    "transactions": [],
+                }
+                for source_account_id, name, currency in accounts
+            ],
+        }
+    )
+
+
+def reported_account_id_for(answered: httpx.Response, source_account_id: str) -> str:
+    """The row id of one reported account, read from the answer that listed it (`SYN-R14`)."""
+    held = [
+        str(row["id"])
+        for row in answered.json()["accounts"]
+        if str(row["source_account_id"]) == source_account_id
+    ]
+    assert held, f"nothing reported an account {source_account_id}"
+    assert len(held) == 1, f"{len(held)} rows reported the account {source_account_id}"
+    return held[0]
+
+
+async def reported_account_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every stored reported account (`SYN-R14`), in a stable order."""
+    held = await rows(database, tables.connection_accounts)
+    return sorted(held, key=lambda row: (row["source_account_id"], str(row["connection_id"])))
+
+
+async def reported_account_row(
+    database: TestDatabase, reported_account_id: str
+) -> dict[str, Any] | None:
+    """One reported account as the database holds it (`SYN-R15`, `R18`)."""
+    held = [
+        row
+        for row in await rows(database, tables.connection_accounts)
+        if str(row["id"]) == reported_account_id
+    ]
+    assert len(held) <= 1, f"{len(held)} reported accounts share the id {reported_account_id}"
     return held[0] if held else None
