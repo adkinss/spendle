@@ -1,33 +1,37 @@
-"""The sync itself: `SYN-R21` to `SYN-R28`, `SYN-R34` to `SYN-R40` and `SYN-R47`, as one act.
+"""The sync itself: `SYN-R21` to `SYN-R28`, `SYN-R34` to `SYN-R45` and `SYN-R47`, as one act.
 
 One sync of one connection, in three steps, and the order is the whole of the design. **Read** the
 connection, its state and its window, and read the credential for this call and no other
-(`SYN-R09`, `SYN-R12`); **call** the bank once, outside any transaction, with the window of
-`SYN-R23`; then **write** everything the answer came to in one transaction, so what a run stored and
-the record of that run commit together (`SPD-R26`).
+(`SYN-R09`, `SYN-R12`) — and begin the run, so the sync that is happening is a row the next request
+meets (`SYN-R27`); **call** the bank, outside any transaction, with the window of `SYN-R23` and with
+`SYN-R42`'s three retries; then **write** everything the answer came to in one transaction, the
+run's own end among it, so what a run stored and the record of that run commit together (`SPD-R26`).
 
-Three decisions are worth naming here, and each is in the slice's note.
+Four decisions are worth naming here, and each is in the slice's note.
 
 - **The window is the household's, and so is every date.** Where the household is comes from
   `Households` rather than from the viewer's own zone, which `IDN-R13` lets a member set to
   something the household does not live in.
 - **The whole answer is read before the first write.** Every row that will be stored is made first,
-  and an answer whose values cannot be read (`SYN-R43`'s "change nothing") is therefore a failure
-  that stored nothing rather than a half-written run.
+  and an answer whose values cannot be read (`SYN-R43`'s "change nothing") — or one that names this
+  connection in its `errlist` (`SYN-R41`) — is therefore a failure that stored nothing rather than a
+  half-written run.
 - **Only what the Owner has mapped is stored.** The connection's reported rows are read once and the
   `MAPPED` ones — and only those — decide which accounts the answer's rows belong to (`SYN-R15`),
   which is how an ignored account stores nothing and an unmapped one stops syncing (`SYN-R16`,
   `SYN-R20`).
+- **A run is one row, written at its start and at its end.** `SYN-R47` asks for a run's two times
+  and its outcome, and the row exists from the first of them: what a second sync is refused by is
+  the unfinished row, which is the schema's own rule rather than a lock this act keeps (`SYN-R27`).
 
 `SYN-R21` and `SYN-R22` are the *schedule* — the daily job at the household's sync hour and the
 once-an-hour limit on a manual sync — and they are slice 3.8's; what this act is, is the sync they
-will start. `SYN-R42`'s retries are slice 3.7's: a bank that did not answer fails this run once, and
-the record says so.
+will start.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -38,11 +42,11 @@ from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.connections import (
     Attempt,
-    attempt_at_the_bank,
     readable_connection,
     what_the_source_reported,
 )
 from spendle.sync.application.ports import BankProvider, Database, Repositories
+from spendle.sync.application.retrying import Sleeper, attempt_at_the_bank_with_retries, wait_for
 from spendle.sync.domain import mapping
 from spendle.sync.domain.connections import Connection, require_an_owner
 from spendle.sync.domain.errors import (
@@ -51,7 +55,7 @@ from spendle.sync.domain.errors import (
     UnstorableTransaction,
 )
 from spendle.sync.domain.reported import ReportedSet, ReportedTransaction
-from spendle.sync.domain.runs import RunCounts, SyncRun
+from spendle.sync.domain.runs import RunCounts, RunInProgress, SyncRun
 from spendle.sync.domain.states import AttemptOutcome, may_run, state_after
 from spendle.sync.domain.storing import (
     SyncedTransaction,
@@ -60,6 +64,9 @@ from spendle.sync.domain.storing import (
     posted_date_of,
 )
 from spendle.sync.domain.window import window_for
+
+#: `SYN-R42`: what a run says when it failed and the failure came with no words of its own.
+NO_REASON_GIVEN = "the bank's answer could not be read"
 
 
 @dataclass(frozen=True)
@@ -172,21 +179,30 @@ def _the_rows_of(
 
 
 class SynchroniseConnection:
-    """`SYN-S15`, `S19`, `SYN-R21` to `SYN-R28`, `SYN-R34` to `SYN-R40`, `SYN-R47`: one sync.
+    """`SYN-S15`, `S19`, `S26`, `S27`, `S31` to `S34`, `S43`, `S44`: one sync, and its record.
 
     The act is an Owner's (`SYN-R01`), and it answers the run it made, which is the record a screen
-    reads the counts from. Nothing here decides a rule: the window is
-    `spendle.sync.domain.window`'s,
-    what may be stored is `storing`'s, and what a run leaves behind is `runs`'s.
+    reads the counts from. Nothing here decides a rule: the window is `sync.domain.window`'s, what
+    may be stored is `storing`'s, what a run leaves behind is `runs`'s, and how many times a bank
+    that did not answer is called is `retrying`'s. The wait between those calls is handed in as a
+    `Sleeper`, because it is the clock's own kind of seam (`FCT-R03`).
     """
 
-    def __init__(self, *, database: Database, provider: BankProvider, clock: Clock) -> None:
+    def __init__(
+        self,
+        *,
+        database: Database,
+        provider: BankProvider,
+        clock: Clock,
+        sleeper: Sleeper = wait_for,
+    ) -> None:
         self._database = database
         self._provider = provider
         self._clock = clock
+        self._sleeper = sleeper
 
     async def __call__(self, *, viewer: Viewer, connection_id: str) -> SyncRun:
-        """The run this call made, or the refusal of a viewer, a connection or its state."""
+        """The run this call made, or the refusal of a viewer, a connection, its state or a run."""
         require_an_owner(viewer)
         started_at = self._clock.now()
 
@@ -202,23 +218,39 @@ class SynchroniseConnection:
                 zone=zone,
             )
             access_url = await repositories.connections.access_url(connection.id)
-            synced = {
-                row.source_account_id: row
-                for row in await repositories.reported.all_for(connection.id)
-                if row.is_synced
-            }
+            reported_rows = await repositories.reported.all_for(connection.id)
+            synced = {row.source_account_id: row for row in reported_rows if row.is_synced}
+            # `SYN-R41`: the source's own ids for this connection, which is how an answer's error
+            # is read as this connection's rather than as another one's.
+            conn_ids = {row.conn_id for row in reported_rows}
+            # `SYN-R27`: the run begins here, inside the transaction that read the connection, so a
+            # second sync of it is refused by the row this one has just written.
+            begun = RunInProgress(
+                id=new_id(self._clock), connection_id=connection.id, started_at=started_at
+            )
+            await repositories.runs.begin(begun)
 
-        attempt = await attempt_at_the_bank(
-            self._provider, access_url, since=window.since, until=window.until
+        attempt = await attempt_at_the_bank_with_retries(
+            self._provider,
+            access_url,
+            since=window.since,
+            until=window.until,
+            sleeper=self._sleeper,
         )
         ended_at = self._clock.now()
         attempt, accounts, rejected = self._what_to_store(
-            attempt, connection=connection, synced=synced, zone=zone, at=ended_at
+            attempt,
+            connection=connection,
+            synced=synced,
+            conn_ids=conn_ids,
+            zone=zone,
+            at=ended_at,
         )
 
         async with self._database.repositories() as repositories:
             run = await self._record_the_run(
                 repositories,
+                run_id=begun.id,
                 attempt=attempt,
                 connection=connection,
                 accounts=accounts,
@@ -226,8 +258,8 @@ class SynchroniseConnection:
                 started_at=started_at,
                 ended_at=ended_at,
             )
-            # `SYN-R07`, `SYN-R32`, `SYN-R33`: the attempt and the state it left, which is the state
-            # every screen draws this connection in.
+            # `SYN-R07`, `SYN-R32`, `SYN-R33`, `SYN-R41`: the attempt and the state it left, which
+            # is the state every screen draws this connection in.
             await repositories.connections.save_attempt(
                 connection.id,
                 at=ended_at,
@@ -242,18 +274,29 @@ class SynchroniseConnection:
         *,
         connection: Connection,
         synced: Mapping[str, mapping.ReportedAccount],
+        conn_ids: Collection[str],
         zone: str,
         at: datetime,
     ) -> tuple[Attempt, list[SyncedAccount], int]:
-        """`SYN-R43`: the whole answer read, or the failure that an unreadable value is.
+        """`SYN-R41`, `SYN-R43`: the whole answer read, or the failure it turned out to be.
 
-        A balance that is not an amount cannot be refused the way a transaction is — `SYN-S38`
-        counts those and carries on — so an answer whose values cannot be read is read as a failure
-        of the call. `SYN-R43`'s "SHALL change nothing: no transaction, no balance snapshot and no
-        state beyond the recorded failure" is then what happens, because nothing is written yet.
+        Two failures are read here, and both of them mean *nothing is written*. An entry in the
+        answer's `errlist` that names this connection is `SYN-R41`'s partial failure: it becomes its
+        own outcome, with the source's code and text as the run's sentence, and the run stores
+        nothing — what a source could not serve is not half a sync, and the rule's other half is
+        that another connection's entry changes nothing here at all. An answer whose balances cannot
+        be read is `SYN-R43`'s: a balance has no count to be rejected into the way a transaction has
+        (`SYN-S38`), so it is read as an unreadable answer rather than as a row to pass over.
         """
         if attempt.reported is None:
             return attempt, [], 0
+        error = attempt.reported.error_about(conn_ids=conn_ids)
+        if error is not None:
+            return (
+                Attempt(outcome=AttemptOutcome.REPORTED_AN_ERROR, problem=error.sentence),
+                [],
+                0,
+            )
         try:
             accounts, rejected = what_the_sync_stores(
                 attempt.reported,
@@ -275,6 +318,7 @@ class SynchroniseConnection:
         self,
         repositories: Repositories,
         *,
+        run_id: str,
         attempt: Attempt,
         connection: Connection,
         accounts: Sequence[SyncedAccount],
@@ -282,23 +326,23 @@ class SynchroniseConnection:
         started_at: datetime,
         ended_at: datetime,
     ) -> SyncRun:
-        """`SYN-R38`, `SYN-R47`: the rows, and the one record that says what became of them.
+        """`SYN-R38`, `SYN-R47`: the rows, and the run begun above finished with what it did.
 
-        A call that failed writes the record and nothing else, because there is nothing else to
-        write: `SYN-R44` keeps every stored row exactly as it was. A call that succeeded stores what
-        it has and counts what it did as it goes — and writes the reported accounts down beside
-        them, so `SYN-R45`'s "the source stopped reporting this" stays a comparison of two times
-        rather than a state somebody has to remember to set.
+        A call that failed completes the run with its end and its sentence and nothing else, because
+        there is nothing else to write: `SYN-R44` keeps every stored row exactly as it was. A call
+        that succeeded stores what it has and counts what it did as it goes — and writes what the
+        source reported down beside them, so `SYN-R45`'s "the source stopped reporting this" stays a
+        comparison of two times rather than a state somebody has to remember to set.
         """
         if attempt.reported is None:
             run = SyncRun.failed(
-                id=new_id(self._clock),
+                id=run_id,
                 connection_id=connection.id,
                 started_at=started_at,
                 ended_at=ended_at,
-                error_text=attempt.problem or "the bank's answer could not be read",
+                error_text=attempt.problem or NO_REASON_GIVEN,
             )
-            await repositories.runs.record(run)
+            await repositories.runs.finish(run)
             return run
 
         added = 0
@@ -334,7 +378,7 @@ class SynchroniseConnection:
             ),
         )
         run = SyncRun.succeeded(
-            id=new_id(self._clock),
+            id=run_id,
             connection_id=connection.id,
             started_at=started_at,
             ended_at=ended_at,
@@ -346,5 +390,5 @@ class SynchroniseConnection:
                 snapshots=len(accounts),
             ),
         )
-        await repositories.runs.record(run)
+        await repositories.runs.finish(run)
         return run

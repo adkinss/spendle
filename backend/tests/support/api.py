@@ -20,6 +20,7 @@ from starlette.types import ASGIApp
 from spendle.entrypoints.api import build
 from spendle.operations.adapters.environment import read_settings
 from spendle.shared.domain.clock import Clock
+from spendle.sync.application.retrying import Sleeper
 from tests.support.database import TestDatabase
 from tests.support.environment import environment_with
 
@@ -48,16 +49,26 @@ SETUP_FIELDS: dict[str, str] = {
 }
 
 
-def app_on(database: TestDatabase, *, clock: Clock | None = None, **environment: str) -> ASGIApp:
+def app_on(
+    database: TestDatabase,
+    *,
+    clock: Clock | None = None,
+    sleeper: Sleeper | None = None,
+    **environment: str,
+) -> ASGIApp:
     """The whole application, as the entrypoint builds it, pointed at this file's database.
 
     A setting a test needs differently from `.env.example` is passed by name, as
     `SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1"` is: the fake bank of `003` section 4 sits on a loopback
     address, so the tests that reach it turn on the one exception `SYN-R03` names, and the tests
     that hold the rule turn it off.
+
+    `sleeper` is the second seam beside the clock, and it is the same kind of thing (`SYN-R42`): the
+    waits between a sync's retries are handed in as a callable, so a test records them instead of
+    spending eleven seconds per case, and the process hands in nothing and waits for real.
     """
     settings = read_settings(environment_with(DATABASE_URL=database.url, **environment))
-    return build(settings, clock=clock)
+    return build(settings, clock=clock, sleeper=sleeper)
 
 
 @asynccontextmanager

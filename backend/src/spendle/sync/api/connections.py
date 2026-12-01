@@ -1,10 +1,12 @@
-"""The connection resource and the acts on it: the claim, the list, and the three acts on one.
+"""The connection resource and the acts on it: the claim, the list, the three acts on one, and its
+run history.
 
-Five routes, and the one slice 3.2 added is now the one that stores: `POST /api/connections/claim`
+Six routes, and the one slice 3.2 added is now the one that stores: `POST /api/connections/claim`
 reads a pasted setup token, claims it with one request to the address it names, and writes the
 connection it becomes down (`SYN-S06`, `SYN-S09`). Beside it are the list (`SYN-R07`), the
 validation call of `SYN-R08` (`SYN-S29`, `SYN-S30`), the abandonment of a staged connection
-(`SYN-S08`) and the disconnect (`SYN-S13`).
+(`SYN-S08`), the disconnect (`SYN-S13`) and the two the sync brought (`SYN-R22`'s manual sync, and
+the run history of `SYN-R48`).
 
 Every route resolves the viewer before it does anything, and every write asks for the right one
 (`writes=True`, `IDN-R41`): a request with no identity and a request with no session token are both
@@ -33,6 +35,7 @@ from spendle.sync.api.facts import (
     claim_facts,
     connection_facts,
     run_facts,
+    runs_facts,
 )
 from spendle.sync.api.viewer import RequestViewer
 from spendle.sync.application.claim import ClaimConnection
@@ -42,6 +45,7 @@ from spendle.sync.application.connections import (
     ReadConnections,
     ValidateConnection,
 )
+from spendle.sync.application.history import ReadRuns
 from spendle.sync.application.syncing import SynchroniseConnection
 
 #: `SYN-R01`: the connection resource, and every act this slice has on it.
@@ -86,6 +90,7 @@ def connections_router(
     abandon_connection: AbandonConnection,
     disconnect_connection: DisconnectConnection,
     synchronise_connection: SynchroniseConnection,
+    read_runs: ReadRuns,
 ) -> APIRouter:
     """The router over the connections and the acts on them."""
     router = APIRouter()
@@ -142,5 +147,17 @@ def connections_router(
         viewer = await viewer_for(request, writes=True)
         run = await synchronise_connection(viewer=viewer, connection_id=connection_id)
         return JSONResponse(MadeRunFacts(run=run_facts(run)).model_dump())
+
+    @router.get(f"{CONNECTIONS_PATH}/{{connection_id}}/runs", response_model=None)
+    async def the_run_history(request: Request, connection_id: str) -> Response:
+        """`SYN-S45`, `SYN-R48`: the last thirty runs of one connection, which only an Owner reads.
+
+        A read, so no write token is asked for (`IDN-R41`), and an Owner's all the same: `SYN-R48`
+        names the role, and `SYN-R01` refuses a `MEMBER` and a `VIEWER` the connection resource
+        entirely.
+        """
+        viewer = await viewer_for(request)
+        held = await read_runs(viewer=viewer, connection_id=connection_id)
+        return JSONResponse(runs_facts(connection_id, held).model_dump())
 
     return router

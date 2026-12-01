@@ -1,4 +1,4 @@
-"""The connection area's routes, and the rows a test arranges (`PLAN.md` §4, slices 3.2 to 3.6).
+"""The connection area's routes, and the rows a test arranges (`PLAN.md` §4, slices 3.2 to 3.7).
 `setup_token_for` makes the Base64 value the SimpleFIN Bridge hands a member (`SYN-R02`), and the
 helpers below drive the real HTTP layer with the paths of `spendle.sync.api.connections`, so a test
 names an act rather than a string. Nothing here is doubled: the token is the real encoding, and an
@@ -268,15 +268,21 @@ def a_reported_account(
     name: str,
     currency: str,
     *,
+    conn_id: str = CONN_ID,
     balance: str = A_BALANCE,
     balance_date: int = A_BALANCE_DATE,
     transactions: Sequence[Mapping[str, object]] = (),
 ) -> dict[str, object]:
-    """`SYN-R14`, `SYN-R24`: one account of an Account Set, with the rows it reported."""
+    """`SYN-R14`, `SYN-R24`: one account of an Account Set, with the rows it reported.
+
+    `conn_id` is the connection the source attributes the account to, and it is settable because
+    `SYN-R41` is a rule about which connection an error names: a test that needs an answer holding
+    one connection's data while the `errlist` names another says so here.
+    """
     return {
         "id": source_account_id,
         "name": name,
-        "conn_id": CONN_ID,
+        "conn_id": conn_id,
         "currency": currency,
         "balance": balance,
         "balance-date": balance_date,
@@ -364,3 +370,18 @@ async def run_row(database: TestDatabase, run_id: str) -> dict[str, Any] | None:
     held = [row for row in await rows(database, tables.sync_runs) if str(row["id"]) == run_id]
     assert len(held) <= 1, f"{len(held)} runs share the id {run_id}"
     return held[0] if held else None
+
+
+# --- the record of each run, as an Owner reads it (`SYN-R47` to `SYN-R49`) ------------------------
+
+
+def connection_runs_path(connection_id: str) -> str:
+    """`SYN-R48`: the last runs of one connection, which is a resource of that connection."""
+    return f"{CONNECTIONS_PATH}/{connection_id}/runs"
+
+
+async def read_runs(
+    client: httpx.AsyncClient, connection_id: str, *, token: str | None = None
+) -> httpx.Response:
+    """`GET /api/connections/{id}/runs`: the run history an Owner reads (`SYN-R48`)."""
+    return await client.get(connection_runs_path(connection_id), headers=api.headers(token))

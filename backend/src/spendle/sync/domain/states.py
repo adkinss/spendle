@@ -4,7 +4,8 @@
 shows (`SYN-R31`), and `SYN-R32` and `SYN-R33` are the two transitions that are about an *answer*
 rather than about an act: a `402` is the SimpleFIN Bridge's subscription having lapsed and a `403`
 is the credential having been refused, and neither is retried. `SYN-R42` is the third transition and
-the one that is retried; `SYN-R43`'s unreadable body is a failure that is not.
+the one that is retried; `SYN-R41` is a partial failure — an answer that named this connection as
+one it could not serve — and `SYN-R43`'s unreadable body is a failure that is not.
 
 The states are read here and nowhere else, so the words a screen shows for a state (`SYN-R30`), the
 decision a run makes about whether to call the bank at all (`SYN-R26`) and the state a claim stores
@@ -65,9 +66,11 @@ class AttemptOutcome(StrEnum):
     REFUSED = "REFUSED"
     UNAVAILABLE = "UNAVAILABLE"
     UNREADABLE = "UNREADABLE"
+    #: `SYN-R41`: the call worked and the answer named this connection as one it could not serve.
+    REPORTED_AN_ERROR = "REPORTED_AN_ERROR"
 
 
-#: `SYN-R32`, `SYN-R33`, `SYN-R30`, `SYN-R42`, `SYN-R43`: the state each outcome leaves behind.
+#: `SYN-R32`, `SYN-R33`, `SYN-R30`, `SYN-R41`, `SYN-R42`, `SYN-R43`: the state each outcome leaves.
 _STATE_BY_OUTCOME: dict[AttemptOutcome, ConnectionState] = {
     AttemptOutcome.SUCCEEDED: ConnectionState.ACTIVE,
     AttemptOutcome.PAYMENT_REQUIRED: ConnectionState.PAYMENT_DUE,
@@ -75,9 +78,10 @@ _STATE_BY_OUTCOME: dict[AttemptOutcome, ConnectionState] = {
     AttemptOutcome.REFUSED: ConnectionState.NEEDS_ATTENTION,
     AttemptOutcome.UNAVAILABLE: ConnectionState.NEEDS_ATTENTION,
     AttemptOutcome.UNREADABLE: ConnectionState.NEEDS_ATTENTION,
+    AttemptOutcome.REPORTED_AN_ERROR: ConnectionState.NEEDS_ATTENTION,
 }
 
-#: `SYN-R42`, `SYN-R32`, `SYN-R33`: the one outcome a run tries again, and the two it never does.
+#: `SYN-R42`, `SYN-R32`, `SYN-R33`, `SYN-R41`: the one outcome a run tries again, and the rest.
 RETRIED = frozenset({AttemptOutcome.UNAVAILABLE})
 
 #: `SYN-R32`, `SYN-R33`: the two statuses the spec names, each with its own sentence.

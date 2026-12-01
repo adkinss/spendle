@@ -176,7 +176,9 @@ def upgrade() -> None:
         sa.Column("ended_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("outcome", sa.Text(), nullable=True),
         sa.Column("transactions_added", sa.Integer(), nullable=False, server_default=sa.text("0")),
-        sa.Column("transactions_updated", sa.Integer(), nullable=False, server_default=sa.text("0")),
+        sa.Column(
+            "transactions_updated", sa.Integer(), nullable=False, server_default=sa.text("0")
+        ),
         sa.Column(
             "transactions_duplicate", sa.Integer(), nullable=False, server_default=sa.text("0")
         ),
@@ -231,6 +233,3 @@ def downgrade() -> None:
         "a downgrade is not supported: take a backup, then upgrade the pinned images and run the"
         " migration step (`docs/operations.md`, `OPS-R08`)"
     )
-
-
-

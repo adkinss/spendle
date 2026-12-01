@@ -317,3 +317,19 @@ class ConnectionWaitsForTheOwner(Conflict):
     def __init__(self, state: ConnectionState) -> None:
         super().__init__(MEANING[state])
         self.state = state
+
+
+class SyncAlreadyRunning(Conflict):
+    """`SYN-R27`: a sync of this connection is in progress, so a second one is refused, not queued.
+
+    The refusal is read where the run's own row is written: a run begins when it starts and is
+    finished when it ends (`SYN-R47`), so the unfinished row *is* the sync that is happening, and a
+    second attempt to begin one is what the schema refuses. Nothing is queued, nothing waits for the
+    first to finish, and the connection is the subject of the sentence rather than the caller: what
+    the Owner reads is that Spendle is already syncing this connection.
+    """
+
+    code = "sync_already_running"
+
+    def __init__(self) -> None:
+        super().__init__("a sync of this connection is already running")

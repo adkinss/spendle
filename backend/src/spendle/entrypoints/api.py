@@ -139,12 +139,14 @@ from spendle.sync.application.connections import (
     ReadConnections,
     ValidateConnection,
 )
+from spendle.sync.application.history import ReadRuns
 from spendle.sync.application.mapping import (
     IgnoreReportedAccount,
     MapReportedAccount,
     ReadReportedAccounts,
     UnmapReportedAccount,
 )
+from spendle.sync.application.retrying import Sleeper, wait_for
 from spendle.sync.application.syncing import SynchroniseConnection
 
 # The API listens here inside the instance. Only the web service publishes a port, and only on the
@@ -153,18 +155,26 @@ API_PORT = 8000
 REFUSED_TO_START = 2
 
 
-def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
+def build(
+    settings: Settings,
+    *,
+    clock: Clock | None = None,
+    sleeper: Sleeper | None = None,
+) -> SecurityHeaders:
     """Configure the log and build the application from `settings`, without serving it. This is the
     composition root of `PLAN.md` section 3: the only place that knows an area's adapters, its use
     cases and its routes at once. Everything the application runs on is made here — the engines, the
     hasher, the clock — and both engines are disposed when the server stops, so the process leaves
     nothing behind. The clock is a parameter because it is the seam that pins "now" (`FCT-R03`): a
-    test hands in a fixed one, and the process hands in nothing and gets the system clock.
+    test hands in a fixed one, and the process hands in nothing and gets the system clock. `sleeper`
+    is the same kind of seam for `SYN-R42`'s retry waits, and the process waits for real: nothing is
+    handed in and `retrying.wait_for` is what a sync calls between attempts.
     """
     configure_logging(level=settings.log_level, secrets=settings.secrets())
     probe = DatabaseProbe(settings.database_url)
     database = create_database(settings.database_url)
     clock = clock or SystemClock()
+    sleeper = sleeper or wait_for
     secret = settings.session_secret.encode("utf-8")
     hasher = Argon2idHasher()
     state = InstanceState(database)
@@ -334,8 +344,9 @@ def build(settings: Settings, *, clock: Clock | None = None) -> SecurityHeaders:
                 abandon_connection=AbandonConnection(database=sync_database, clock=clock),
                 disconnect_connection=DisconnectConnection(database=sync_database, clock=clock),
                 synchronise_connection=SynchroniseConnection(
-                    database=sync_database, provider=bank, clock=clock
+                    database=sync_database, provider=bank, clock=clock, sleeper=sleeper
                 ),
+                read_runs=ReadRuns(database=sync_database),
             ),
             # The accounts a connection's bank reported, and the three decisions an Owner makes
             # about them (`SYN-R14` to `SYN-R20`): the same sync database, because the mapping and

@@ -12,6 +12,7 @@ rather than joining two resources to draw its table.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 
 from pydantic import BaseModel
@@ -171,6 +172,24 @@ class MadeRunFacts(BaseModel):
     """`SYN-R47`: the answer to a sync, which is the run it made."""
 
     run: RunFacts
+
+
+class RunsFacts(BaseModel):
+    """`SYN-R48`: one connection's run history, newest first, as `run-history.html` draws it.
+
+    The connection is named in the answer because the screen is a screen *of* a connection: its
+    heading is the connection's, and a response that held only a list would make the screen look one
+    up to draw its own title. Every run in it is `RunFacts`, which is the same shape a sync answers
+    with — so the row a run makes and the row the history shows are one record rather than two.
+    """
+
+    connection_id: str
+    runs: list[RunFacts]
+
+
+def runs_facts(connection_id: str, runs: Sequence[SyncRun]) -> RunsFacts:
+    """One connection's runs, as a response carries them."""
+    return RunsFacts(connection_id=connection_id, runs=[run_facts(run) for run in runs])
 
 
 def run_facts(run: SyncRun) -> RunFacts:

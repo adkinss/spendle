@@ -1,10 +1,12 @@
-"""The five states and what an answer does to one: `SYN-R26`, `R29`, `R30`, `R32`, `R33`, `R42`.
+"""The five states and what an answer does to one: `SYN-R26`, `R29`, `R30`, `R32`, `R33`, `R41`,
+`R42`.
 
 These are the rules with no route, no socket and no database in the way: which states exist, what
 each one means, and the transition an answer from the bank leaves behind. `SYN-S29` and `SYN-S30`
-are here because the transition is the rule's — the sync that produces the answer is slice 3.6's and
-the retry budget is slice 3.7's — and `tests/integration/sync/test_connections.py` is the same two
-states as a member reaches them, through the validation call of `SYN-R08`.
+are here because the transition is the rule's — the sync that produces the answer is slice 3.6's —
+and the retry budget and the partial failure are slice 3.7's: what a run does with an outcome is
+`tests/integration/sync/test_failures.py`, and `tests/integration/sync/test_connections.py` is the
+same two states as a member reaches them, through the validation call of `SYN-R08`.
 """
 
 from __future__ import annotations
@@ -35,6 +37,7 @@ OUTCOMES = (
     AttemptOutcome.REFUSED,
     AttemptOutcome.UNAVAILABLE,
     AttemptOutcome.UNREADABLE,
+    AttemptOutcome.REPORTED_AN_ERROR,
 )
 
 
@@ -84,10 +87,24 @@ def test_SYN_S30_a_403_leaves_the_connection_needs_reattach_and_is_never_retried
 
 
 def test_SYN_R42_only_a_bank_that_did_not_answer_is_tried_again() -> None:
-    """`SYN-R42`, `SYN-R32`, `SYN-R33`: one outcome is retried and the rest are answers."""
+    """`SYN-R42`, `SYN-R32`, `SYN-R33`, `SYN-R41`: one outcome is retried, the rest are answers."""
     assert may_be_retried(AttemptOutcome.UNAVAILABLE) is True
     for outcome in (o for o in OUTCOMES if o is not AttemptOutcome.UNAVAILABLE):
         assert may_be_retried(outcome) is False, f"{outcome.value} would be called again"
+
+
+def test_SYN_R41_an_error_the_answer_reported_leaves_the_connection_needing_attention() -> None:
+    """`SYN-R41`: a partial failure is that connection's state, and it is not called again.
+
+    The call worked — the source answered `200` and named one of its connections as broken — so
+    there is nothing to retry: the entry is an answer, and what it asks for is a state a screen can
+    read rather than a second request. It is the one outcome the spec adds to the six, and it is
+    here rather than folded into `REFUSED` because the two are different failures: a status Spendle
+    cannot use, and an answer that named its own failure.
+    """
+    assert state_after(AttemptOutcome.REPORTED_AN_ERROR) is ConnectionState.NEEDS_ATTENTION
+    assert may_be_retried(AttemptOutcome.REPORTED_AN_ERROR) is False
+    assert AttemptOutcome.REPORTED_AN_ERROR.value == "REPORTED_AN_ERROR"
 
 
 def test_SYN_R26_a_run_does_not_call_the_bank_for_a_connection_waiting_for_its_owner() -> None:

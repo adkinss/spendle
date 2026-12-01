@@ -500,7 +500,14 @@ Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run histo
   the three writers the rules forced — `sync/adapters/runs.py`, `accounts/adapters/synced.py` behind
   a `SyncedRows` port, and `SqlHouseholds.time_zone_of` behind a `Households` port. The progress note
   below records the RED runs, the gates, the four faults its own tests had, and the nine decisions.
-- [ ] **3.7 Failures.** `SYN-S26`, `S27`, `S31` to `S35`, `S43` to `S46`.
+- [x] **3.7 Failures.** `SYN-S26`, `S27`, `S31` to `S35`, `S43` to `S46`. New here:
+  `sync/application/retrying.py` (`SYN-R42`'s three retries and the wait handed in as a seam),
+  `sync/application/history.py` (`SYN-R48`'s read) and `ReportedSet.error_about` (`SYN-R41`), the run
+  written twice — begun and finished (`SYN-R27`) — and the first migration since 3.4
+  (`0009_a_seventh_attempt_outcome`). `S26` is held as far as a server can hold it: the refusal is
+  tested through the manual route, and the *scheduled* run that reaches it is 3.8's. `S35`'s screen is
+  3.9's; what is held here is the half the server owns. The progress note below records the RED runs,
+  the gates, the five faults its own tests had, and the decisions.
 - [ ] **3.8 The scheduler and the worker.** The daily job, the manual limit, the once-only lock
   (`SYN-S20`, `S21`, `S28`).
 - [ ] **3.9 Connections UI**, with the state text and the last-sync time. **Then the full gate, a
@@ -4660,4 +4667,182 @@ of `SYN-R42`, the `errlist` of `SYN-R41`, the unreadable bodies of `SYN-R43`, th
 reads (`SYN-R48`, `R49`) and the run that is refused while another is in progress (`SYN-R27`). It is
 the first slice that will write a run row twice — begun and then finished — and the first reader of
 `sync_runs`.
+
+### Phase 3, slice 3.7 — the failures, and the run that is written twice
+
+**What was built.** `sync/application/retrying.py` (`SYN-R42`: `RETRY_WAITS` — three retries with
+increasing waits — the `Sleeper` seam and `attempt_at_the_bank_with_retries`),
+`sync/application/history.py` (`ReadRuns`, `SYN-R48`'s thirty newest runs of one connection, an
+Owner's alone) and `ReportedSet.error_about` with `ReportedError.sentence` (`SYN-R41`'s "which
+connection is this error about, and what does it say"). `sync/domain/runs.py` gains `RunInProgress`
+— the half-written row `SYN-R27` is refused by — and `RECENT_RUNS` (`SYN-R48`'s thirty);
+`sync/domain/states.py` gains `REPORTED_AN_ERROR`, the seventh attempt outcome;
+`sync/domain/errors.py` gains `SyncAlreadyRunning`; and migration `0009_a_seventh_attempt_outcome`
+replaces the six-word check on `connections.last_attempt_outcome` with a seven-word one. The sync
+act now begins its run in the transaction that reads the connection, calls the bank with the
+retries outside any transaction, and finishes the run in the transaction that writes what it
+stored; a run whose answer names this connection in its `errlist` fails with the source's own code
+and text and stores nothing. `GET /api/connections/{id}/runs` (`RunsFacts`) is the new route, and
+`build(settings, *, clock, sleeper)` is the composition root's second seam.
+
+**The failing run, before the code worked.** Started through the watcher, as the rules require:
+
+```
+setsid nohup scripts/watched-run.sh p3-3.7-red3 -- scripts/check-slice.sh \
+    backend/tests/unit/sync/test_reported.py backend/tests/unit/sync/test_runs.py \
+    backend/tests/unit/sync/test_states.py backend/tests/integration/sync/test_failures.py \
+    backend/tests/integration/sync/test_run_history.py > /dev/null 2>&1 &
+```
+
+```
+p3-3.7-red   exit=1 — ruff: six E501s in the new test files.
+p3-3.7-red2  exit=1 — ruff format --check: two new files would be reformatted.
+p3-3.7-red3  exit=2 — mypy: 14 errors, naming exactly what had to be written —
+                       "ReportedSet" has no attribute "error_about" (×4), "ReportedError" has no
+                       attribute "sentence" (×2), AttemptOutcome has no "REPORTED_AN_ERROR" (×3),
+                       spendle.sync.domain.runs has no "RECENT_RUNS" or "RunInProgress",
+                       spendle.sync.application.retrying is missing, and "Unexpected keyword
+                       argument "sleeper" for "build"".
+p3-3.7-green  exit=1 — ruff: 13 E501s, in the new modules.
+p3-3.7-green2 exit=1 — ruff: one E501 and two W292 (no newline at end of file).
+p3-3.7-green3 exit=1 — mypy: RowMapping is not a Mapping[str, Any] (the reader's own signature).
+p3-3.7-green4 exit=1 — "25 passed, 12 errors": every test that builds a database died on
+                       `value too long for type character varying(32)`, which is
+                       alembic_version.version_num refusing a 40-character revision id.
+p3-3.7-green5 exit=1 — "5 failed, 32 passed": five faults, all five in the tests (below).
+p3-3.7-green6 exit=1 — "1 failed, 36 passed": the last of the same kind.
+p3-3.7-green7 exit=0 — "37 passed in 18.97s", with ruff, `ruff format --check` and `mypy --strict`
+                       clean.
+p3-3.7-sync   exit=0 — the whole sync area (unit and integration, plus the layering test):
+                       "176 passed in 58.72s".
+p3-3.7-full   exit=0 — the full suite: "848 passed in 165.37s" (was 828 at slice 3.6; this slice
+                       adds 20 tests).
+p3-3.7-final  exit=0 — the whole sync area again on the frozen tree: "176 passed in 58.55s".
+p3-3.7-lintall2 exit=0 — the phase gate's own `ruff check .` over the whole backend, migrations
+                       included: "All checks passed!".
+p3-3.7-gatecheck2 exit=0 — `ruff check .`, `ruff format --check .` and
+                       `mypy --strict src tests migrations`: "Success: no issues found in 288 source
+                       files".
+p3-3.7-final2 exit=0 — the whole sync area once more, after the whitespace-only fix to `0008`:
+                       "176 passed in 58.68s".
+p3-3.7-full2  exit=0 — the full suite on the frozen tree: "848 passed in 165.60s".
+```
+
+The tests came first and failed for the right reason: the modules and the members did not exist, and
+`p3-3.7-red3` names each one. `scripts/check-scenarios.sh SYN` reports **3 of the 46 scenarios with
+no test yet** — `S20`, `S21` and `S28`, which are the scheduler's and 3.8's, exactly as the plan
+says.
+
+**Five faults the runs found, in three kinds, and all five were in the tests rather than in the
+code.**
+
+1. **Two runs begun at one instant have no defined order — four tests.** They asserted the order of
+   rows `run_rows` sorts by `(started_at, id)`, and every run in them starts at the same fixed
+   instant (`clock`), so the order they were written in is not the order they are read in. Two are
+   keyed by their connection now, one by the id the answer named, and two read a sorted list of
+   outcomes — the same fault slice 3.6 found once, in another place.
+2. **A frozen clock makes "later than" equal rather than greater — one test.** `SYN-S34` reads
+   `reported_at < last_successful_sync_at`, and with both instants at the same fixed moment the
+   account was correctly *not* marked as no longer reported. The test moves the clock on before the
+   second sync now, which is what a real pair of calls does.
+3. **A disconnected connection has a last successful sync time — one test.** `SYN-S35` asserted that
+   only the `ACTIVE` connection had one, but the connection that was later disconnected had been
+   validated successfully first — and `SYN-R13` keeps that history, which is the point of keeping
+   it. The test now says so, and still holds that the three connections that never succeeded have no
+   time to show.
+
+No test was weakened to pass: each was corrected where it was wrong, and each correction is
+described here.
+
+**Decisions this slice makes where the spec is silent, all reversible.**
+
+1. **A run is begun before the call and finished after it.** `SYN-R27`'s rule is held by the schema —
+   a partial unique index over the runs that have not ended — so the act writes the row and reads the
+   refusal rather than checking a lock of its own (`SYN-R47`'s two times are the row's own two writes,
+   and `spendle.sync.adapters.tables` has said so since 3.4: "the schema holding the rule slice 3.7's
+   sync would otherwise have to check by reading"). The begun row is committed before the bank is
+   called, which is what makes a sync in progress something a *second* request can see.
+2. **A partial failure is a seventh outcome, not `REFUSED`.** `SYN-R41` names a failure of its own —
+   the call worked and the answer named this connection — and folding it into "a status Spendle cannot
+   use" would lose the distinction the spec draws. It costs migration
+   `0009_a_seventh_attempt_outcome`, which replaces one check constraint, and `REPORTED_AN_ERROR` maps
+   to `NEEDS_ATTENTION` and is never retried.
+3. **A connection named in the `errlist` stores nothing at all.** The rule says only that the entry
+   must not stop the *other* connections and that this one is marked `NEEDS_ATTENTION` with the
+   error's code and text; it does not say the named connection still gets its rows. It does not: what a
+   source has just said it could not serve is not half a sync, and `SYN-R44`'s promise is easier to
+   keep whole than in part. `SYN-S32`'s "the other connection's transactions are stored" is the *other*
+   connection's own run, which succeeds and stays `ACTIVE`.
+4. **An `errlist` entry that names no connection is this connection's.** A connection is identified by
+   the `conn_id`s its reported accounts carry, and an entry the source did not attribute came back from
+   this connection's own call, so it is read as being about the call it answered. An entry naming a
+   `conn_id` that is not this connection's is another connection's business and is not raised
+   (`SYN-R41`'s first half).
+5. **The retry budget is the run's, not the validation call's.** `SYN-R42` says "within the same run",
+   and `ValidateConnection` is not a run: it makes one call and records its outcome, so a bank that is
+   unreachable during a validation fails it at once. The sync is where the three waits are spent, and
+   `retrying.py`'s docstring says why the module is not simply part of `connections.py`.
+6. **The wait is a seam, like the clock.** `Sleeper` is handed in by the composition root and defaults
+   to `retrying.wait_for`; a test hands in a recorder, so `SYN-S31` proves the waits (two for two
+   failures, three for three, each longer than the last) instead of spending eleven seconds in them.
+   `build(settings, *, clock, sleeper)` is the second parameter of that kind, and `.env.example` gains
+   nothing: a wait is code, not configuration.
+7. **The history is the runs that ended.** `SYN-R48` asks for "the last 30 runs", and a run that is
+   still going has no outcome and no end to show — what an Owner needs to read about *that* is the
+   connection's own state, which the connection list already says. The read is ordered by the start time
+   and the id, so thirty runs that began at one moment still have an order.
+8. **The rule lives in the domain and the loop in the application.** "Which connection is this error
+   about, and what does it say" is a fact about what the source reported
+   (`ReportedSet.error_about`, `ReportedError.sentence`); "call the bank again, wait, and call it once
+   more" needs a clock-like seam and belongs beside the act (`retrying.py`). Neither is in the adapter:
+   an `errlist` entry that is not ours is a perfectly good answer, and deciding so is two Spendle
+   connections' business rather than the protocol's.
+9. **The migration's revision id is 30 characters, and that is not a style choice.**
+   `alembic_version.version_num` is `varchar(32)`; the first draft was
+   `0009_an_attempt_outcome_is_one_of_seven`, and every test that builds a database failed with
+   `value too long for type character varying(32)`. The file says so, so the next slice does not learn
+   it the same way.
+
+**The slice gate reaches less far than the phase gate, and this slice found two of 3.4's leftovers
+because of it.** `check-slice.sh` lints, format-checks and type-checks `src` and `tests`;
+`check.sh` runs `ruff check .`, `ruff format --check .` and `mypy --strict src tests migrations`, so
+`migrations/` is checked only by the phase gate. Running the phase gate's three steps here found one
+line of `0008_connections_and_sync.py` at 101 characters and three trailing blank lines at its end —
+both from slice 3.4, both invisible to every slice gate since, and both of which would have failed
+3.9's full gate. They are put right here: the line is wrapped exactly as `ruff format` wraps its
+neighbours and the blank lines are gone, so **no statement, column, check or key in that migration
+changes** (the diff is three lines of whitespace and one `sa.Column` call split across three lines).
+`p3-3.7-lintall2` and `p3-3.7-gatecheck2` are the runs that prove it, and this is recorded rather
+than done quietly because a migration is history: this one is edited, and only in its whitespace.
+
+
+**Stated plainly, with the code.**
+
+- **A run whose transaction fails leaves its row unfinished, and the next sync of that connection is
+  refused by it.** The three failure paths the spec names all reach the second transaction and finish
+  the run with `FAILED` and a sentence; what would leak is a database error inside that transaction,
+  which is a `500` rather than a spec case. Nothing in `003` names a sweeper, so none is invented
+  here — slice 3.8's scheduler is the place a stale unfinished run would be noticed, and this is
+  recorded so it is not discovered there.
+- **`SYN-S26`'s scheduled half and `SYN-S35`'s screen half are not here.** The first is the daily job
+  reaching a connection that waits for its Owner (3.8, where there is a daily run to reach it); what
+  is held here is the refusal itself, whose message is `SYN-R30`'s own sentence for the state. The
+  second is a page; what a server can be held to is what the page prints — five states, five
+  sentences and the last successful sync time — which the response already carries.
+- **`SYN-R22`'s once-an-hour limit is still absent**, exactly as slice 3.6 recorded: a manual sync may
+  be started as often as an Owner clicks until 3.8 lands, and `SYN-S21` is where that is written.
+- **The run history still draws nothing about who started a run.** Slice 3.6 recorded that
+  `run-history.html` shows "Started by hand by Sam" and that `sync_runs` has no trigger and no member
+  column (`SYN-R47` names neither); this slice reads the table as it stands rather than inventing a
+  column, and the screen is 3.9's — if that sentence is wanted it is a spec amendment beside the
+  screen that draws it.
+
+**Next:** slice 3.8, the scheduler and the worker — `SYN-S20` (the daily job at the household's sync
+hour, once per active connection), `SYN-S21` (the once-an-hour limit on a manual sync, refused with
+the time of the next one allowed) and `SYN-S28` (a daily run in which one connection fails and
+another succeeds, and only the first is marked `NEEDS_ATTENTION`). It is the first slice with a
+schedule at all, and the three scenarios it holds are the last three of the 46 without a test.
+
+
+
 

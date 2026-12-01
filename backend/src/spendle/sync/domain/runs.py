@@ -1,10 +1,12 @@
-"""The record of one sync: `SYN-R47`, with `SYN-R44` and `SYN-R49`.
+"""The record of one sync: `SYN-R47`, with `SYN-R27`, `SYN-R44`, `SYN-R48` and `SYN-R49`.
 
 Each run leaves one row: its connection, the two times it ran between, its outcome — `SUCCEEDED` or
 `FAILED` — and the five counts a screen explains it with: transactions added, updated and skipped as
-duplicates, rows rejected, and balance snapshots written. `SYN-R49` is why there is no sixth column
-and no description here: a run record is not a second copy of the data, and the source's own
-sentence about a failure is what is kept instead.
+duplicates, rows rejected, and balance snapshots written. That row is written **twice**: begun when
+the run starts, with no end and no outcome, and finished when it ends (`SYN-R27`). The half-written
+row is what a second sync of the same connection meets — the schema makes a second one unstoreable,
+and the run's own act is where the refusal is read — so "a sync in progress" is a fact of the
+database rather than something only the first caller knows.
 
 `updated` is zero in this version, and deliberately so: a sync adds what is new and skips what it
 already has (`SYN-R38`), which is also how a member's own fields survive a sync (`SYN-R40`). It is
@@ -12,7 +14,9 @@ in the record because `SYN-R47` names it and because the approved run history dr
 (`docs/mocks/phase-03-simplefin/run-history.html`).
 
 A failure stores nothing (`SYN-R44`), so `failed` counts nothing: the five counts belong to a run
-that did something, and a failure's own fact is its sentence.
+that did something, and a failure's own fact is its sentence. `RECENT_RUNS` is `SYN-R48`'s bound —
+the history an Owner reads is the last thirty runs of one connection, which is a rule rather than a
+page size somebody chose (`000` section 7).
 """
 
 from __future__ import annotations
@@ -22,6 +26,9 @@ from datetime import datetime
 from enum import StrEnum
 
 from spendle.shared.domain.errors import Conflict
+
+#: `SYN-R48`: how many runs of one connection an Owner reads, which is the whole of the history.
+RECENT_RUNS = 30
 
 
 class RunOutcome(StrEnum):
@@ -40,6 +47,22 @@ class RunCounts:
     duplicate: int = 0
     rejected: int = 0
     snapshots: int = 0
+
+
+@dataclass(frozen=True)
+class RunInProgress:
+    """`SYN-R27`, `SYN-R47`: a run that has begun and has not ended — the row written first.
+
+    It is the run's identity and its start and nothing else, because nothing else is known yet: the
+    outcome and the counts belong to the run that ended. What this row is *for* is the rule — a
+    second sync of the same connection meets it, and the partial unique index makes a second one
+    unstoreable (`SYN-R27`) — so it is a record of its own rather than a half-filled `SyncRun` that
+    every reader would have to check for an end.
+    """
+
+    id: str
+    connection_id: str
+    started_at: datetime
 
 
 @dataclass(frozen=True)

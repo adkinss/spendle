@@ -12,7 +12,8 @@ narration provider's key in phase 10 (`SYN-R09`, `LLM-R08`). Slice 3.5 adds two 
 of two different kinds on purpose. `ReportedAccounts` is this area's own table and its adapter is
 this area's; `LinkedAccounts` is the accounts area's, reached through a port the composition root
 satisfies with that area's own writer — exactly as `AuditTrail` is, and for the same reason
-(`PLAN.md` §3, `tests/unit/test_layering.py`).
+(`PLAN.md` §3, `tests/unit/test_layering.py`). Slice 3.7 adds no port of its own: a run is begun and
+finished through the `SyncRuns` the sync already writes, and its history is the same port's read.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from spendle.shared.domain.viewer import Viewer
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.mapping import ReportedAccount
 from spendle.sync.domain.reported import ReportedSet
-from spendle.sync.domain.runs import SyncRun
+from spendle.sync.domain.runs import RunInProgress, SyncRun
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
 
 
@@ -274,13 +275,37 @@ class SyncedRows(Protocol):
 
 @runtime_checkable
 class SyncRuns(Protocol):
-    """`SYN-R47`: the record of each run."""
+    """`SYN-R47`, `SYN-R48`: the record of each run — written twice, and read as a history.
 
-    async def record(self, run: SyncRun) -> None:
-        """Write one finished run: its connection, its two times, its outcome, its counts and, when
-        it failed, the source's own sentence. One row per run, written once the run has ended — so
-        the row that has no outcome is only ever the run in progress, which is what `SYN-R27`'s
-        partial index is about.
+    Three writes and a read, and the two writes are the two halves of one row (`SYN-R27`): a run is
+    **begun** before the bank is called, so a sync that is happening is a row the next request can
+    meet, and **finished** when it ends, with what it did. The read is the Owner's history of one
+    connection (`SYN-R48`).
+    """
+
+    async def begin(self, run: RunInProgress) -> None:
+        """`SYN-R27`: write the run down as started.
+
+        Raises `SyncAlreadyRunning` when this connection already has one in progress, which is what
+        the schema's partial unique index refuses: one unfinished run per connection, so a second
+        sync is refused rather than queued.
+        """
+        ...
+
+    async def finish(self, run: SyncRun) -> None:
+        """`SYN-R47`: complete the run begun here — its end, its outcome, its counts, its sentence.
+
+        Written in the same transaction as the rows the run stored (`SPD-R26`), so what it did and
+        the word that it did it cannot become one without the other.
+        """
+        ...
+
+    async def recent_for(self, connection_id: str, *, limit: int) -> list[SyncRun]:
+        """`SYN-R48`: one connection's runs that have ended, newest first, at most `limit` of them.
+
+        Only runs that ended: a run in progress has no outcome and no end to show, and what an Owner
+        needs to read about *that* is the connection's own state. The order is the start time's, and
+        the bound is the caller's — `RECENT_RUNS` is the rule's.
         """
         ...
 

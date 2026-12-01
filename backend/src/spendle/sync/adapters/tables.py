@@ -102,7 +102,7 @@ connections = sa.Table(
     sa.CheckConstraint(f"state IN ({STATE_IN})", name="state_is_one_of_five"),
     sa.CheckConstraint(
         f"last_attempt_outcome IS NULL OR last_attempt_outcome IN ({OUTCOME_IN})",
-        name="an_attempt_outcome_is_one_of_six",
+        name="an_attempt_outcome_is_one_of_seven",
     ),
     sa.CheckConstraint(
         "(last_attempt_at IS NULL) = (last_attempt_outcome IS NULL)",
