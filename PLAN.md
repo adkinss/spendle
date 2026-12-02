@@ -668,8 +668,8 @@ preview, Review queue. **Stop for approval.**
 Spec: `005-bills.md`, all 37 scenarios.
 Mocks: `docs/mocks/phase-05-bills/` — Bills list, Candidate review, Bill detail with occurrences and
 price history. **Stop for approval.**
-- [ ] **5.1 Detection.** Grouping, cadences, thresholds, the price step, repeatability, and the
-  exclusions. `BIL-S01` to `S09`.
+- [x] **5.1 Detection.** Grouping, cadences, thresholds, the price step, repeatability, and the
+  exclusions. `BIL-S01` to `S09`. *(the computation; slice 5.2 stores and repeats it — see the note)*
 - [ ] **5.2 Migration and bills.** `bills`, `bill_occurrences`, `bill_candidates`,
   `bill_dismissals`, `bill_price_history`. `BIL-S10` to `S14`.
 - [ ] **5.3 Due dates.** `BIL-S15` to `S18`.
@@ -6416,3 +6416,142 @@ that answer carries. The row names `CAT-R33`'s `counted` instead, and the mock w
 
 **Next:** the phase is complete and the gate is green. **A commit and a push await the user's word**
 (section 12), and the working tree holds this slice's changes until then.
+
+
+### Phase 5, slice 5.1 — what repeats, and what does not
+
+**What was built.** A new bounded context, `spendle.bills`, with its domain layer only so far.
+`backend/src/spendle/bills/domain/detection.py` holds `Cadence` (`BIL-R02`'s five), `Spacing` with
+`SPACING` — each cadence's months or days, the room a date may drift, and the least occurrences that
+may make a candidate (`BIL-R02`, `BIL-R04`) — the `Candidate` record, `takes_part_in_detection`, and
+`detect_candidates` with the steps it is made of: the groups, the cadence each group matches, the day
+a monthly family keeps (`BIL-R03`), and the amounts (`BIL-R05`, `BIL-R06`).
+`backend/src/spendle/shared/domain/recurrence.py` holds `RecurringRow`, the record that crosses the
+area boundary — it is here rather than in either area for the reason
+`spendle.shared.domain.categorisation` is: the bills area groups by it and the accounts area's read
+builds it, and no area reaches into another's layers (`PLAN.md` section 3). Its tests are
+`backend/tests/unit/bills/test_detection.py`, fifteen of them: nine named after `BIL-S01` to `S09` and
+six requirement-named for the facts the scenarios lean on.
+
+**The failing run, and the exit that proves the reason.** Started through the watcher as the rules
+require, against the rows the accounts area's read will hand over and nothing else:
+
+```
+slice-5-1-red:  finished name=slice-5-1-red exit=2 seconds=10
+                tests/unit/bills/test_detection.py:22: in <module>
+                    from spendle.bills.domain.detection import Cadence, Candidate, detect_candidates
+                E   ModuleNotFoundError: No module named 'spendle.bills'
+```
+
+That is the right reason: the area did not exist. Detection is a computation and a proposal
+(`BIL-R09`), so the whole slice is a function of rows to candidates and the tests need no database:
+what they assert is the answer.
+
+**What the scenario-named tests hold at this level, and where the storage half lives.** `BIL-S01` to
+`S09` each end in a stored candidate, a bill or a due date, and this slice has none of those three
+tables, so every test names its own half in its docstring and asserts what the layer can: 5.2 is the
+five tables, the dismissal and the one row a repeated run must leave (`BIL-R07`); 5.3 is the
+occurrences a confirmed bill computes; 5.4 and 5.6 are the scope a read selects in. Three of them earn
+their names here rather than borrowing them. `test_BIL_S04…` holds `BIL-R05`'s price step from the
+outside — the fourth payment is half again as large as the three before it and the candidate keeps all
+four rows, with the most recent amount on it, which is what `BIL-R14` prefills. `test_BIL_S05…` holds
+the refusal and the cadence refusal together. And `test_BIL_S07…` holds its two exclusions *against
+their own controls*: the same pair unlinked **is** a quarterly candidate and the same pair without the
+flag **is** an annual one, so the test fails if the exclusion goes back to passing a group on — a test
+that only asserted "no candidate" would pass for the wrong reason, because a pair is refused by the
+occurrence count as well. The three requirement-named tests cover the two behaviours no scenario names:
+a group whose rows a member has categorised as income (`BIL-R06`) and the fifth's own boundary
+(`BIL-R05`).
+
+**The gates, run and passed.**
+
+```
+slice-5-1-green:   finished name=slice-5-1-green exit=1 seconds=10
+                   ruff check ... Found 52 errors, every one E501 Line too long (101 to 103 > 100)
+slice-5-1-green2:  finished name=slice-5-1-green2 exit=0 seconds=10
+                   ruff check (src tests) ... All checks passed!
+                   ruff format --check ... already formatted
+                   mypy --strict (src and tests) ... Success: no issues found in 346 source files
+                   pytest (named backend tests) ... 15 passed in 0.03s
+slice-5-1-cover:   finished name=slice-5-1-cover exit=1 seconds=10
+                   scenario coverage: BIL-S10 to BIL-S37 have no test named after them
+```
+
+The first run is kept because it is the honest one, and it is a bigger one than any earlier slice's:
+52 lines ran one to three characters past the hundred-column limit — 44 lines of prose inside
+docstrings, 3 `#:` comments, 3 single-line docstrings and 2 lines of code (two asserts in the tests,
+which were split over two lines each by hand; the other six lines the script could not rewrap were the
+three single-line docstrings and the same two asserts, and two of the docstrings lost a word or two to
+fit). The prose was rewrapped by a throwaway script written for the job (`/tmp/reflow.py`, **not**
+committed — it is a one-off, and `PLAN.md` section 3 names no prose-wrapping tool): it reflows the
+paragraphs of every docstring and comment block, and it **refuses to write a file whose words changed**,
+comparing every word before and after, so what moved is line breaks and nothing else.
+
+The coverage run is expected to fail and is quoted for what it proves: the 28 unnamed scenarios are
+exactly slices 5.2 to 5.7's, `BIL-S01` to `S09` are all named, no test names a scenario that does not
+exist, and the spec parses with no gap in its numbering.
+
+A new area is exactly what the real-tree case of `tests/unit/test_layering.py` exists to judge, so it
+was named beside the new tests rather than assumed:
+
+```
+slice-5-1-layers:  finished name=slice-5-1-layers exit=0 seconds=10
+                   ruff check ... All checks passed!
+                   ruff format --check ... already formatted
+                   mypy --strict (src and tests) ... Success: no issues found in 346 source files
+                   pytest (named backend tests) ... 23 passed in 0.13s
+```
+
+The 23 are the 15 detection tests and the 8 layering ones, the last of which walks `backend/src` with
+`ast`: everything in `spendle/bills/domain` imports the standard library, `shared/domain` and its own
+package and nothing else, and the new record in `shared/domain` is what keeps the accounts area's read
+from importing the bills area's domain to build one.
+
+**What this slice found in the spec, and what it did about it.** Reading `005` word by word against its
+own requirements before writing a test found two defects, neither of them a change of intent and
+neither of them touched in `specs/`: the proposal is `docs/amendments/005-bills-s08-and-s18.md`, and it
+waits for the user's decision.
+
+1. **`BIL-S08` cannot be reached as written.** Its `THEN` is *two candidates exist, one per account*,
+   and its `GIVEN` is two "NETFLIX" transactions on two different accounts — one row each. `BIL-R04`
+   requires three occurrences for a monthly candidate, so one row per account is no group at all and
+   the consequence cannot follow. The point the scenario makes is `BIL-R01`'s and it is right: grouping
+   is by merchant **and** account. The amendment proposes the three rows per account that make the same
+   point reachable. The test named after it holds the proposed wording — three rows on each of two
+   accounts — and its docstring says so, so the day the user decides otherwise the scenario's words and
+   the test are corrected together rather than the test being quietly reinterpreted.
+2. **`BIL-S18`'s last two words are stranded at the end of the file.** The scenario ends "WHEN it is
+   resumed, THEN it is", and `counted again.` sits after `BIL-S37`, below section 4.4 — its tail came
+   away when that section was inserted between them. Nothing about `BIL-R21` changes; the repair is to
+   move those two words back. Slice 5.3 is where the scenario is tested, so no test of this slice
+   depends on it either way.
+
+Reading it also settled one thing that looked like a defect and is not: `BIL-S07`'s "monthly pair" is
+exact rather than loose, because a transfer link joins exactly two rows (`ACC-R27`, `ACC-R28`), so the
+only cadences such a pair could ever satisfy are the two that need two occurrences — which is where
+the test's controls come from.
+
+**Decisions this slice took where the spec was silent**, each written into `detection.py`'s own
+docstring so a wrong one is visible rather than buried, and each reversible:
+
+- **A step is between two levels that each hold.** `BIL-R05` says "one steady jump from one amount to
+  another", so the rows are read in date order and a step is a split into a before and an after where
+  *each* side is within a fifth of its own median. Two levels is the most a group may hold: 100, 160,
+  260 is refused rather than read as one step of many. This is what makes `BIL-S04`'s jump a step and
+  `BIL-S05`'s four different amounts no candidate.
+- **The income exclusion is the group's, not the row's.** `BIL-R06` excludes "a group of transactions
+  that a member has explicitly categorized as one of the `INCOME` categories": a group whose rows are
+  income, not a group that holds one income row. Detection proposes and a member decides (`SPD-R21`),
+  so the smaller refusal is the right one — and the test holds both halves of that reading.
+- **A group matches at most one cadence**, tried from the tightest spacing outwards, so a group that
+  could be read two ways cannot answer two candidates for one merchant and account (`BIL-R07`).
+- **A monthly family keeps the largest day its rows show.** February the 28th after January the 31st is
+  a month clamping a day rather than a bill moving its date, which is why `BIL-S02`'s candidate is the
+  31st — and the same clamp `BIL-R17` will do for a due date in slice 5.3.
+- **Absolute amounts are what the fifth is measured on.** `BIL-R01` looks at expenses only, so the sign
+  is the same on every row of a group and carries nothing of its own; the room is compared as a ratio
+  of integers in minor units, so no cent is rounded twice (`SPD-R01`).
+
+**Next:** slice 5.2 — the five tables, the acts on a bill, and the repeatability that stores one
+candidate however often detection runs. **A commit waits for the user's word** (section 12); the working
+tree holds this slice's changes and the amendment proposal until then.

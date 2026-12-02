@@ -1,0 +1,48 @@
+"""One transaction as detection reads it: `BIL-R01`, `BIL-R06`, `BIL-R08`.
+
+Detection is the bills area's, and the rows it runs over are the accounts area's `transactions`
+table — so the record those rows come back as is one both areas can name, and neither reaches into
+the other's layers for it (`PLAN.md` section 3), exactly as `spendle.shared.domain.categorisation`
+is for the categories area's three readers.
+
+Four facts are the whole of what detection needs. The **merchant** is the first and it is
+`ACC-R24`'s normalized one — uppercased, punctuation stripped, whitespace collapsed — rather than
+the raw description, so two spellings of one payee are one group (`BIL-R01`); the **account** is
+the other half of that key, and the **date** and the **amount** are what a cadence and a threshold
+are read from. The amount is minor units rather than a `Money`, as it is for every row that
+crosses an area's boundary: what crosses is plain values, and a sign is one of them.
+
+The three flags are the three ways a row is not part of a candidate at all. `BIL-R01` looks for
+expenses, so a positive amount is not one; `BIL-R08` names the other two — an end of a transfer
+link (`ACC-R28`) and a row a member marked "leave out of reports" (`ACC-R23`) — and this module
+holds them rather than `spendle.bills.domain.detection`, because they are columns of the row and
+not decisions about it. The fourth is `BIL-R06`'s: whether the category the row carries is one of
+the `INCOME` ones, which is `CAT-R01`'s kind in another area's table, so it arrives as a yes or a
+no rather than as a category id — what `BIL-R06` excludes is a group of income, not a named
+category.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+
+@dataclass(frozen=True)
+class RecurringRow:
+    """`BIL-R01`, `BIL-R08`: one transaction as detection reads it."""
+
+    transaction_id: str
+    account_id: str
+    #: `ACC-R24`: the merchant as the duplicate check normalizes one, which is what grouping uses.
+    merchant: str
+    posted_date: date
+    amount_minor: int
+    #: `BIL-R08`, `ACC-R28`: this row is an end of a transfer link, so it repeats nothing.
+    part_of_a_transfer: bool = False
+    #: `BIL-R08`, `ACC-R23`: a member marked it "leave out of reports", which takes it out of the
+    #: figures for income and spending and out of detection alike.
+    left_out_of_reports: bool = False
+    #: `BIL-R06`: the category it carries is one of the `INCOME` kind's, so a group of these is
+    #: not a bill. A row carrying no category carries no income flag either.
+    categorised_as_income: bool = False
