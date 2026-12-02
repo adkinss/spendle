@@ -370,32 +370,16 @@
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 A rule applies to new transactions by itself. Applying it to ones already stored is a
-                second, explicit act (`CAT-R20`), and it is drawn on its own sheet.
+                second, explicit act (`CAT-R20`), and it is drawn on its own sheet
+                (`apply-to-existing.html`): the report that changes nothing, the second confirmation,
+                the result and the undo.
               </p>
-              <div class="report">
-                <span class="report__item">
-                  <span class="report__label">Would change</span>
-                  <span class="report__figure">35</span>
-                </span>
-                <span class="report__item">
-                  <span class="report__label">Skipped, a member set them</span>
-                  <span class="report__figure report__figure--muted">3</span>
-                </span>
-                <span class="report__item">
-                  <span class="report__label">Skipped, they carry a split</span>
-                  <span class="report__figure report__figure--muted">2</span>
-                </span>
-                <span class="report__item">
-                  <span class="report__label">In your scope</span>
-                  <span class="report__figure report__figure--muted">2 accounts</span>
-                </span>
-              </div>
-              <div class="form__actions" style="margin-top: var(--space-4)">
-                <button class="button" type="button">Preview and confirm&hellip;</button>
+              <div class="form__actions">
+                <button class="button" type="button">Apply to existing&hellip;</button>
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
-                The preview changes nothing. The second confirmation changes the 35, and the whole
-                application can be undone as one act (`CAT-R21`).
+                Each rule's own row offers the same act, so the report is made where the act is rather
+                than for a rule this list is only showing.
               </p>
             </section>
           </div>

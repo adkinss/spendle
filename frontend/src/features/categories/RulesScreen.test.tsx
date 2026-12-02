@@ -1,0 +1,211 @@
+/**
+ * Settings → Categories → Rules: the order the rules are tried in, what each one says, and the acts.
+ *
+ * `docs/mocks/phase-04-categories/rules.html` is the reference. Two of its decisions are held here:
+ * the priority leads each row because the order *is* `CAT-R15`, and a paused rule stays visible with
+ * a Resume control rather than being hidden, because what it matched before it was paused keeps its
+ * category (`CAT-S21`).
+ */
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+
+import { callsTo, stubApi } from "../../test/apiFake";
+import { mountScreen } from "../../test/mount";
+import { RulesScreen } from "./RulesScreen";
+
+const SAM = {
+  id: "m-1",
+  login_name: "sam",
+  display_name: "Sam Rivera",
+  role: "OWNER",
+  status: "ACTIVE",
+  created_at: "2026-11-29T12:00:00+00:00",
+};
+const VIV = { ...SAM, id: "m-3", login_name: "viv", display_name: "Viv Okafor", role: "VIEWER" };
+
+function viewer(member: typeof SAM) {
+  return {
+    household: {
+      id: "h-1",
+      name: "The Smiths",
+      currency: "USD",
+      time_zone: "UTC",
+      created_at: "2026-11-29T12:00:00+00:00",
+    },
+    member,
+    time_zone: "UTC",
+  };
+}
+
+function category(id: string, name: string): Record<string, unknown> {
+  return {
+    id,
+    name,
+    kind: name === "Salary" ? "INCOME" : "EXPENSE",
+    color: "chart-3",
+    created_at: "2026-10-01T12:00:00+00:00",
+  };
+}
+
+const SALARY = category("c-salary", "Salary");
+const GROCERIES = category("c-groceries", "Groceries");
+const DINING = category("c-dining", "Dining");
+const SHOPPING = category("c-shopping", "Shopping");
+
+function rule(over: Record<string, unknown>): Record<string, unknown> {
+  return {
+    id: "r-1",
+    category_id: "c-groceries",
+    priority: 10,
+    state: "ACTIVE",
+    created_at: "2026-11-29T12:00:00+00:00",
+    description_test: "STARTS_WITH",
+    description_value: "WHOLE FOODS",
+    payee_test: null,
+    payee_value: null,
+    amount_min_minor: null,
+    amount_max_minor: null,
+    account_id: null,
+    ...over,
+  };
+}
+
+const AT_10 = rule({});
+const AT_20 = rule({
+  id: "r-2",
+  priority: 20,
+  description_test: "CONTAINS",
+  description_value: "TRADER JOE",
+});
+const AT_60_PAUSED = rule({
+  id: "r-3",
+  category_id: "c-shopping",
+  priority: 60,
+  state: "PAUSED",
+  description_test: "CONTAINS",
+  description_value: "AMAZON",
+  amount_min_minor: -20000,
+  amount_max_minor: -1000,
+});
+
+/** The rules as the API answers them, with a test's own overrides on top. */
+function theRules(
+  routes: Parameters<typeof stubApi>[0] = {},
+  member: typeof SAM = SAM,
+): ReturnType<typeof stubApi> {
+  return stubApi({
+    "GET /me": { body: viewer(member) },
+    "GET /categories": { body: { categories: [SALARY, GROCERIES, DINING, SHOPPING] } },
+    "GET /category-rules": { body: { rules: [AT_10, AT_20, AT_60_PAUSED] } },
+    ...routes,
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** The row a rule sits in: the leading figure of the order, which is the priority (`CAT-R15`). */
+function rowOf(priority: string): HTMLElement {
+  const cell = within(screen.getByRole("table")).getByText(priority, { selector: ".money" });
+  return cell.closest("tr") as HTMLElement;
+}
+
+describe("the rules screen", () => {
+  it("CAT-R15 draws the rules in the order they are tried, the priority leading each row", async () => {
+    theRules();
+    mountScreen(<RulesScreen />);
+
+    await screen.findByText("Contains TRADER JOE");
+    // The order is read off the table itself, in the order the rows are drawn in: the priority is
+    // each row's leading figure (`CAT-R15`).
+    const priorities = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getByText(/^\d+$/).textContent);
+    expect(priorities).toEqual(["10", "20", "60"]);
+    expect(screen.getByText(/lowest first, and the first match wins/)).toBeDefined();
+  });
+
+  it("CAT-R13 says each rule's conditions in words, and the category it assigns", async () => {
+    theRules();
+    mountScreen(<RulesScreen />);
+    await screen.findByRole("table");
+
+    const atTen = rowOf("10");
+    expect(within(atTen).getByText("Starts with WHOLE FOODS")).toBeDefined();
+    expect(within(atTen).getByText("Groceries")).toBeDefined();
+    const atSixty = rowOf("60");
+    expect(within(atSixty).getByText("Contains AMAZON")).toBeDefined();
+    expect(within(atSixty).getByText("Amount between -$200.00 and -$10.00")).toBeDefined();
+    expect(within(atSixty).getByText("Shopping")).toBeDefined();
+  });
+
+  it("CAT-R19 CAT-S21 keeps a paused rule visible and offers to resume it", async () => {
+    theRules();
+    mountScreen(<RulesScreen />);
+
+    await screen.findByText("Contains AMAZON");
+    const paused = rowOf("60");
+    expect(within(paused).getByText("Paused")).toBeDefined();
+    expect(within(paused).getByRole("button", { name: "Resume" })).toBeDefined();
+    // `CAT-R15`, `CAT-S21`: a paused rule is skipped, and the screen says so where the order is.
+    expect(screen.getByText(/Paused, so it is skipped while it stays paused/)).toBeDefined();
+  });
+
+  it("CAT-R19 pauses a rule through the act the API answers with", async () => {
+    const api = theRules({
+      "POST /category-rules/r-1/state": { body: { rule: { ...AT_10, state: "PAUSED" } } },
+    });
+    mountScreen(<RulesScreen />);
+    await screen.findByText("Contains TRADER JOE");
+
+    fireEvent.click(within(rowOf("10")).getByRole("button", { name: "Pause" }));
+
+    await waitFor(() => {
+      const [changed] = callsTo(api.calls, "/category-rules/r-1/state");
+      expect(changed?.body).toEqual({ state: "PAUSED" });
+    });
+  });
+
+  it("CAT-R12 CAT-S15 a Viewer reads the list and is offered none of the acts", async () => {
+    theRules({}, VIV);
+    mountScreen(<RulesScreen />);
+
+    await screen.findByText("Contains TRADER JOE");
+    expect(screen.queryByRole("button", { name: "New rule" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    expect(screen.getByText("A Viewer reads this list and nothing else")).toBeDefined();
+  });
+
+  it("CAT-R13 says how many of the household's categories no rule names", async () => {
+    theRules();
+    mountScreen(<RulesScreen />);
+
+    expect(await screen.findByText("Categories no rule names")).toBeDefined();
+    expect(screen.getByText("2 of 4")).toBeDefined();
+  });
+
+  it("answers a refused act with the API's own words beside the list", async () => {
+    theRules({
+      "DELETE /category-rules/r-1": {
+        status: 403,
+        body: { error: { code: "forbidden", message: "Only an active member may delete a rule." } },
+      },
+    });
+    mountScreen(<RulesScreen />);
+    await screen.findByText("Contains TRADER JOE");
+
+    fireEvent.click(within(rowOf("10")).getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("Only an active member may delete a rule.")).toBeDefined();
+  });
+
+  it("says so when the household has no rule yet", async () => {
+    theRules({ "GET /category-rules": { body: { rules: [] } } });
+    mountScreen(<RulesScreen />);
+
+    expect(await screen.findByText("No rules yet")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Create a rule" })).toBeDefined();
+  });
+});

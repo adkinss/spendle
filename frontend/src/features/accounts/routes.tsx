@@ -11,6 +11,7 @@ import type { RouteObject } from "react-router";
 
 import { screenRoute } from "../../app/screenRoute";
 import { RouteError } from "../../app/states";
+import { reviewQueueRoute } from "../categories/routes";
 import { AccountScreen } from "./AccountScreen";
 import { AccountsScreen } from "./AccountsScreen";
 import { ImportReportScreen } from "./ImportReportScreen";
@@ -36,5 +37,8 @@ export const moneyRoutes: RouteObject = {
     screenRoute(":transactionId/split", <SplitScreen />),
     screenRoute("import", <ImportScreen />),
     screenRoute("import/report", <ImportReportScreen />),
+    // `CAT-R24`'s queue is the categories area's screen drawn where transactions are (decision 2 of
+    // the phase 4 mock sheet), so the route is nested here and the screen comes from there.
+    reviewQueueRoute,
   ],
 };

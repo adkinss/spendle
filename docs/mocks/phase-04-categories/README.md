@@ -188,6 +188,36 @@ corrected, and the render was repeated after them.
   priority and the rule's own row left out of the comparisons so a member can edit a rule without
   renaming it. It is not a page's invention but a gap the page found.
 
+## What the build found
+
+Building the five screens found three places where a page drew a figure that the screen which owns it
+would have to *ask for separately*, and the build moved each figure to the screen of the act that
+produces it rather than having a screen make a request on someone else's behalf. Two of the three are
+corrections to these pages, made and re-rendered as the section above was; the third is a figure
+swapped for one the same answer already holds.
+
+- **`rules.html` drew a preview of applying a rule, with its report.** The panel showed "Would change
+  35 / Skipped, a member set them 3 / Skipped, they carry a split 2 / In your scope 2 accounts",
+  which is `CAT-R20`'s report — a *request*, one per rule, and the panel did not say which rule it was
+  about. The claim that applying is a second, explicit act is what the page has to make (it does, in
+  its own words), and the figures belong where the act is: `apply-to-existing.html` draws exactly
+  them as its step 1. The panel is now the act's sentence and the way to it, and the re-render follows.
+- **`rule-editor.html` drew the same report inside the editor.** "Transactions it would change 35"
+  and "Accounts it would look at 2" are the report again, and an editor that made it would be posting
+  a report for a rule the member may only be *reading*. The panel keeps its title and its act —
+  "Applying this rule to what already exists" and the way to the sheet — and the two figures are gone.
+- **`categories.html` reported the queue inside the uncategorized row.** It read "5 transactions ·
+  12 to review", and the 12 is `CAT-R26`'s count, which is the *queue's* answer, read from the queue's
+  own route on a screen that reads the month's figures. The row now says "5 transactions this month ·
+  To review" — the count of uncategorized rows the month's answer itself covers (`CAT-R33`'s
+  `counted`) beside the link that opens the queue.
+
+One more thing the build settled, which is not a fault so much as a fact these pages left open: a
+rule's row names the account of an account condition by *reading the accounts the viewer may see*, and
+falls back to the id where it cannot (decision 9 of the phase 2 sheet, and `CAT-R13`). The sub-line
+under a rule's conditions says when the rule was made, from its own `created_at`, because the
+transaction a rule was made *from* is not a fact the rule holds (`CAT-R18`).
+
 ## What is deliberately not here
 
 - **No budget, planned amount or rollover anywhere.** `004` section 1 puts budgets out of scope for

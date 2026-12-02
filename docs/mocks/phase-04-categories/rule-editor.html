@@ -259,21 +259,11 @@
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">
                 Applying this rule to what already exists
               </h2>
-              <div class="report">
-                <span class="report__item">
-                  <span class="report__label">Transactions it would change</span>
-                  <span class="report__figure report__figure--muted">35</span>
-                </span>
-                <span class="report__item">
-                  <span class="report__label">Accounts it would look at</span>
-                  <span class="report__figure report__figure--muted">2</span>
-                </span>
-              </div>
-              <p class="field__hint" style="margin-top: var(--space-3)">
-                The figure is what applying this rule to transactions that already exist would change,
-                and it is reported before anything changes (`CAT-R20`). It counts only what you may
-                see (`CAT-R23`), and it leaves out the rows the rule matched that a member has already
-                categorized (`CAT-R17`, `CAT-R22`).
+              <p class="field__hint">
+                Applying this rule is a second act with its own sheet (`CAT-R20`), and the sheet is
+                where the count is made and drawn: it changes nothing, and it is what a member weighs
+                before confirming. It counts only what you may see (`CAT-R23`), and it leaves out the
+                rows the rule matched that a member has already categorized (`CAT-R17`, `CAT-R22`).
               </p>
               <div class="form__actions" style="margin-top: var(--space-4)">
                 <button class="button" type="button">Apply to existing&hellip;</button>

@@ -17,6 +17,9 @@ import { useViewer } from "./useViewer";
 export const SETTINGS_SECTIONS = [
   { path: "/settings/household", label: "Household" },
   { path: "/settings/connections", label: "Connections" },
+  // Decision 1 of `docs/mocks/phase-04-categories/README.md`: a category is household configuration
+  // every member reads (`CAT-R11`), and the rules that assign one hang under it as a second level.
+  { path: "/settings/categories", label: "Categories" },
   { path: "/settings/members", label: "Members" },
   { path: "/settings/profile", label: "Profile & sessions" },
   { path: "/settings/audit", label: "Audit trail" },

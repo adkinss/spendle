@@ -165,13 +165,27 @@ export function Section({
 
 /** An amount is drawn by the screens' own `money` (`spendle`'s `SPD-R08`); a panel is not. */
 
+/**
+ * One item of a sub-navigation.
+ *
+ * `count` is a figure drawn beside the label rather than a badge dot: `CAT-R26` asks the review
+ * queue to show how many transactions await review, and `SPD-R34` forbids carrying anything by colour
+ * alone, so the number is text a reader can see and a screener can read out.
+ */
+export type NavSection = {
+  path: string;
+  label: string;
+  exact?: boolean;
+  count?: number;
+};
+
 /** The sub-navigation an area with more than one screen carries (`SettingsLayout`, and the money area). */
 export function SectionNav({
   label,
   sections,
 }: {
   label: string;
-  sections: readonly { path: string; label: string; exact?: boolean }[];
+  sections: readonly NavSection[];
 }): JSX.Element {
   return (
     <nav aria-label={label} className="flex flex-wrap gap-1">
@@ -181,12 +195,17 @@ export function SectionNav({
           to={section.path}
           end={section.exact === true}
           className={({ isActive }) =>
-            `rounded-md px-3 py-2 text-sm ${
+            `flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
               isActive ? "bg-surface-high text-accent-text" : "text-text-muted hover:text-text"
             }`
           }
         >
           {section.label}
+          {section.count === undefined ? null : (
+            <span className="money rounded-full border border-line-strong px-2 py-0.5 text-xs">
+              {section.count}
+            </span>
+          )}
         </NavLink>
       ))}
     </nav>

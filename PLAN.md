@@ -649,18 +649,20 @@ preview, Review queue. **Stop for approval.**
   three answers identical — one computation — is asserted, and the identity itself is named by phases
   6 and 8 when the other two readers exist. The progress note below records the three RED runs, the
   four faults its own tests had, and the decisions.
-- [ ] **4.7 Categories UI.** **Then the full gate, a handoff and a stop.** Two halves: the API the
-  screens read (`[x]`, done and verified — see the progress note below) and the five screens
-  themselves (`[ ]`, next). The API half is `categories/api/` — `categories.py` (the set, the acts on
-  one category with `CAT-R08`'s counts beside it, and `CAT-R34`'s month), `rules.py` (the four acts on
-  a rule, the rule a transaction prefills and the three that are about applying one), `queue.py` (the
-  read and `CAT-R27`'s act) and `facts.py` — with `viewer.py` declaring this area's own
+- [x] **4.7 Categories UI.** **Gate passed (`scripts/check.sh --only CAT`), handoff made.** Two halves,
+  both done and verified — see the two progress notes below. The API half is `categories/api/` —
+  `categories.py` (the set, the acts on one category with `CAT-R08`'s counts beside it, and `CAT-R34`'s
+  month), `rules.py` (the four acts on a rule, the rule a transaction prefills and the three that are
+  about applying one), `queue.py` (the read and `CAT-R27`'s act) and `facts.py` — with `viewer.py`
+  declaring this area's own
   `RequestViewer`, wired in `entrypoints/api.py` on the categories area's own database. Two acts were
   found missing and added: **`EditRule`**, because `CAT-R19` names "change" and the approved
   `rule-editor.html` has drawn a Save since its first render, and **`ReadOneCategory`**, because the
-  approved `categories.html` shows what a delete would move beside the control that deletes. The
-  screens, their vitest tests, the `features/categories/` modules and the money area's third
-  sub-navigation item are what is left.
+  approved `categories.html` shows what a delete would move beside the control that deletes. The second
+  half is `features/categories/` — the set, the rules, one rule, the apply sheet and the queue — with
+  `lib/api/categories.ts`, seven vitest files (58 tests), the Settings item, the money area's third
+  sub-navigation item and the count beside it, and three figures the mocks drew moved to the screens of
+  the acts that produce them. **Zero mock or stub code; every refactor left the gates green.**
 
 ### Phase 5 — Bills `[ ]`
 Spec: `005-bills.md`, all 37 scenarios.
@@ -6315,3 +6317,102 @@ corrected. **No screen and no frontend test is written before that, and none has
 
 **Next:** slice 4.7's second half — the categories screens — and then `scripts/check.sh`, the full
 gate. **Then a handoff and a stop.**
+
+
+### Phase 4, slice 4.7, second half — the five screens, and three figures moved to where their act lives
+
+**What was built.** The five screens of the approved folder, over the routes the first half built.
+`features/categories/` holds `CategoriesLayout` (The set | Rules, with the count beside the second),
+`CategoriesScreen`, `RulesScreen`, `RuleEditorScreen`, `ApplyScreen` and `ReviewQueueScreen`, with
+`wording.ts` for this area's words — the kind, the state, the eight colours, the two skip reasons, and
+the two renderings that are rules rather than choices: `normalize`, which *draws* the comparison
+`CAT-R14` makes rather than asserting it, and `thisMonth`, because the screen is what reads the clock
+(`CAT-R34`). `lib/api/categories.ts` is every call of the area, one function per route, with the five
+shapes the first half decided each named where it stands. `features/categories/routes.tsx` gathers the
+addresses: four under `/settings/categories`, and the queue as an export the money area nests.
+
+**Five files outside the area changed**, and each says why it did. `SettingsLayout` gains the
+Categories item (decision 1). `identity/routes.tsx` nests `categoriesRoutes`. `MoneyLayout` gains the
+third item **and reads `CAT-R26`'s count to draw beside it**, because the item is the layout's and a
+screen cannot put a figure beside a navigation item it does not draw (decisions 2 and 3).
+`accounts/routes.tsx` nests the queue's route. `components/ui/primitives.tsx` gains `NavSection`, so a
+sub-navigation item may carry a count as text (`SPD-R34`). And `lib/api/accounts.ts` gains
+`setTransactionCategory`: `CAT-R25` says the action in a queue row *is* a transaction's own edit
+(`ACC-R22`), so the queue sets one field through that area's call rather than sending an edit that
+claimed to know a row's payee, note and report flag — which it was never shown.
+
+**The three mock corrections the build found, and the render.** `docs/mocks/phase-04-categories/`
+now records, under "What the build found", three figures a page drew that the screen owning them would
+have had to ask for separately: the rules list's inline preview of an application (a report, one
+request per rule, for a rule the list is only showing), the editor's copy of the same two figures, and
+the uncategorized row's "12 to review", which is the *queue's* count appearing on a screen that reads
+the month's. Two of the three are corrected in the HTML and the third's row reads what the month's own
+answer carries (`CAT-R33`'s `counted`); `p4-mocks-render5 exit=0` re-rendered all five pages. **Only
+two PNGs changed** — `categories.png` and `categories.frame.png` — because the other two corrections
+are below the fold of a 1440x900 capture, which is the limitation this folder's own note already
+names.
+
+**The runs, and this time the RED is the first one.** The tests were written before any screen, and
+the first run failed for exactly the reason it should:
+
+```
+slice-4-7-ui-red:    exit=1  7 files failed (7): five screens unresolvable, the api module absent,
+                             and the two navigation tests failing on routes that did not exist  ← RED
+slice-4-7-ui-green:  exit=1  4 failed, 54 passed — three faults of mine in the tests, each named below
+slice-4-7-ui-green2: exit=0  7 files, 58 passed                                     ← the GREEN
+slice-4-7-ui-types:  exit=1  13 type faults of mine, every one named by the compiler
+slice-4-7-ui-types2: exit=0  tsc --noEmit
+slice-4-7-ui-all:    exit=0  27 files, 195 tests (58 of them this slice's), no regression
+p4-mocks-render5:    exit=0  5 pages, 15 captures; only the two pages the corrections touched
+slice-4-7-gate:      exit=1  my invocation, not a failure: the gate with no option demanded every
+                             spec of phases 5 to 10; every earlier step had passed
+slice-4-7-gate2:     exit=0  GATE PASSED — ruff, format, mypy --strict, 997 passed in 52.69s, the
+                             ops tests, tsc, 195 vitest, the compose check, 177 scenario tests
+```
+
+**Four faults of mine, three in the tests and one class across the source**, each named rather than
+quietly fixed. `ApplyScreen.test.tsx` asserted one row named "Dining" where the report skips three rows
+carrying it; `CategoriesScreen.test.tsx` asserted one "November 2026" where the figure *and* the note
+under it say the month — the note being the whole point of `CAT-R32`; `RulesScreen.test.tsx` read
+priorities with a `.money` selector that also matched the totals panel's three figures, and the
+conditions test queried the DOM before the read resolved. The compiler then found thirteen faults of
+one kind in my source: under this TypeScript, `useQuery`'s `data` is `T | undefined` even after an
+`isPending` guard, so every list in this area is read with a fallback — `?? []` — which is how the
+accounts screen has read its own since phase 2.
+
+**Decisions this half takes, each written into the module it belongs to.**
+
+- **The report is read, not fired.** `ApplyScreen` reads `CAT-R20`'s report through `useQuery`, because
+  the same call without `confirm` changes nothing: it is a read with a body, the cache is what stops it
+  being asked twice, and a member who comes back to the sheet sees the same figures rather than a
+  second request. The confirmation is the mutation, and only it changes anything.
+- **The counts a delete would move are read when the delete panel opens**, from the one route that
+  answers a category and what names it together (`CAT-R08`), which is where the mock's decision 6 puts
+  them. The set's "Named by rules" column is counted from the rules themselves — one read — rather than
+  from a per-row usage read for every category on the page.
+- **A rule's fields are built from the rule once.** The editor derives its conditions from the answer
+  the first time it has one (`conditions === null`), so an answer arriving late or again cannot
+  overwrite what a member is typing, and a rule's own id and priority are what they start on.
+- **One refusal is the screen's own**, and it is the only one: amount text that is not an amount.
+  `RuleSubmission` carries minor units as integers (`SPD-R01`), so there is nothing to send and no
+  request for the API to refuse — every other refusal in this area is the API's own words.
+- **The cross-area reads, named.** `money`, `monthWords`, `moment` and `postedWords` come from the
+  accounts area's `wording.ts`, because `SPD-R08` is one rule and a third copy of it could drift;
+  `setTransactionCategory` comes from that area's calls, because `CAT-R25` makes the act that edit;
+  a rule's account condition is named by reading the accounts the viewer may see and falls back to the
+  id, which is what phase 2's decision 9 settled for an id a screen does not know (`CAT-R13`); and the
+  queue's count is read by the layout that draws the item it sits on (`CAT-R26`).
+- **The rows a report skipped are named by the ids it returns.** `CAT-R22` asks the report to say how
+  many it skipped for each reason, and the report holds a transaction id, a reason and the category the
+  row carries; a description and a date are facts that answer does not have, so the screen draws what
+  is there rather than asking for more.
+
+**One thing the note above says is superseded, and it is said here rather than left to be found.**
+Slice 4.6's note closes with "the screen reads both" — the month's cover count and the queue's own count
+(`CAT-R26`) — for `categories.html`'s uncategorized row. It does not, and it should not: the queue's
+count is the *queue's* answer, read from its own route, and a screen about a month's figures reports what
+that answer carries. The row names `CAT-R33`'s `counted` instead, and the mock was corrected with it
+("What the build found" in the folder's README).
+
+**Next:** the phase is complete and the gate is green. **A commit and a push await the user's word**
+(section 12), and the working tree holds this slice's changes until then.

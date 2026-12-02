@@ -300,6 +300,20 @@ export const editTransaction = (
 ): Promise<{ transaction: TransactionFacts }> =>
   apiRequest(`transactions/${transactionId}`, write("PATCH", changes));
 
+/**
+ * `ACC-R22` with `CAT-R25`: the one field the review queue's row sets.
+ *
+ * The queue has no act of its own — `CAT-R25` says the action in a row *is* a transaction's edit, and
+ * a transaction's edit sends only what the member changed (`ACC-R22`: what a request omits is what
+ * the row keeps). Sending the whole `TransactionEdit` from the queue would mean the queue claiming to
+ * know a row's payee, its note and its report flag, which it was never shown.
+ */
+export const setTransactionCategory = (
+  transactionId: string,
+  categoryId: string | null,
+): Promise<{ transaction: TransactionFacts }> =>
+  apiRequest(`transactions/${transactionId}`, write("PATCH", { category_id: categoryId }));
+
 export const deleteTransaction = (transactionId: string): Promise<void> =>
   apiRequest(`transactions/${transactionId}`, write("DELETE"));
 

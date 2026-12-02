@@ -14,6 +14,7 @@ import type { RouteObject } from "react-router";
 
 import { screenRoute } from "../../app/screenRoute";
 import { NotBuiltYet, RouteError } from "../../app/states";
+import { categoriesRoutes } from "../categories/routes";
 import { connectionsRoutes } from "../connections/routes";
 import { AuditScreen } from "./AuditScreen";
 import { JoinScreen, NewPasswordScreen } from "./LinkScreens";
@@ -51,5 +52,8 @@ export const settingsRoutes: RouteObject = {
     // is where the approved phase 3 mock puts them: they are drawn under this layout's own
     // sub-navigation, and `SettingsLayout` is what draws it.
     connectionsRoutes,
+    // The same arrangement for `004`'s two screens, whose sub-navigation is their own layout
+    // (decision 1 of the phase 4 mock sheet): Settings → Categories → The set | Rules.
+    categoriesRoutes,
   ],
 };
