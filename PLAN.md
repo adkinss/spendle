@@ -533,6 +533,15 @@ Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run histo
 Spec: `004-categories.md`, all 30 scenarios.
 Mocks: `docs/mocks/phase-04-categories/` — Categories, Rules list, Rule editor, Apply-to-existing
 preview, Review queue. **Stop for approval.**
+- **Drawn and rendered, awaiting approval** (2026-12-01). The five pages, their PNGs at 1440x900, in a
+  browser frame and at a phone width, `categories.css`, and a `README.md` with twelve decisions to
+  approve. Three things the review has to settle: the set becomes a **Settings** item with the rules
+  under it (decision 1); the queue becomes a **third item in the money area's sub-navigation**, which
+  changes a page phase 2 approved (decision 2); and `CAT-R05`'s chart palette needs **six colours
+  added to the approved token sheet** as `--chart-3` to `--chart-8` (decision on the palette panel).
+  The first render found two faults of mine — a `}` that nested a whole block of the sheet inside
+  `.navcount`, and a queue row that lost a control — both recorded in the folder's README rather than
+  quietly fixed. **No application code and no UI test is written until this folder is approved.**
 - [ ] **4.1 Category domain and the default set.** `CAT-S01` to `S04`, `S09`.
 - [ ] **4.2 Migration and categories.** `categories`, `category_rules`; the unique name and the
   unique priority. `CAT-S05` to `S08`.

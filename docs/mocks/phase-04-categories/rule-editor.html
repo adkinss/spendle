@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — rule editor</title>
+    <!--
+      One rule (`specs/004-categories.md`). Its conditions, the category it assigns, and where it sits
+      in the order.
+
+      Three things to approve here. First, **the conditions are a list of fields rather than a
+      sentence typed into a box**: `CAT-R13` names four tests, and each is drawn as the test it is.
+      Second, **the comparison is shown**, because `CAT-R14` compares a normalized form of the
+      description and payee while the stored description is never rewritten — a member who expects
+      "Whole Foods, Mkt" to be rewritten should see that it is not. Third, **applying a rule to
+      transactions that already exist is not part of saving one**: it is a second act with its own
+      report and its own confirmation (`CAT-R20`), drawn on `apply-to-existing.html` and only named
+      here.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="categories.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Rule for Groceries</h1>
+          <p class="page__subtitle">
+            Priority 10 of 7 rules. A transaction matching every condition below is stored with
+            Groceries, and the rules after this one are not tried for it (`CAT-R15`).
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item subnav__item--active">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <nav class="subnav subnav--child" aria-label="Categories">
+          <span class="subnav__where">Categories</span>
+          <span class="subnav__item">The set</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Rules <span class="navcount">7</span></span>
+        </nav>
+
+        <section class="panel">
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="rule-category">Category it assigns</label>
+              <select class="select" id="rule-category">
+                <option selected>Groceries</option>
+                <option>Dining</option>
+                <option>Housing</option>
+                <option>Shopping</option>
+              </select>
+              <span class="field__hint">
+                Only categories of one kind appear together: this list is the household's set
+                (`CAT-R11`).
+              </span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="rule-priority">Priority</label>
+              <input class="input" id="rule-priority" value="10" inputmode="numeric" />
+              <span class="field__hint">
+                Lowest is tried first, and one priority belongs to one rule (`CAT-R12`). Taken: 10,
+                20, 30, 40, 50, 60, 70.
+              </span>
+            </div>
+          </div>
+          <div class="field" style="margin-top: var(--space-4)">
+            <span class="field__label">State</span>
+            <div class="row">
+              <span class="pill pill--positive">Active</span>
+              <button class="button button--small" type="button">Pause this rule</button>
+            </div>
+            <span class="field__hint">
+              A paused rule is skipped for new transactions, and what it matched before stays as it is
+              (`CAT-S21`).
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">Conditions</h2>
+          <p class="field__hint" style="margin-bottom: var(--space-4)">
+            Every condition has to hold (`CAT-R13`). A description test, a payee test, an amount
+            range and an account are the four kinds, and one rule may hold several.
+          </p>
+          <div class="stack">
+            <div class="cond-row">
+              <span>
+                <span class="field__label">Test</span>
+                <select class="select" aria-label="Test of condition 1">
+                  <option selected>Description</option>
+                  <option>Payee</option>
+                  <option>Amount</option>
+                  <option>Account</option>
+                </select>
+              </span>
+              <span>
+                <span class="field__label">Operator</span>
+                <select class="select" aria-label="Operator of condition 1">
+                  <option>Contains</option>
+                  <option selected>Starts with</option>
+                  <option>Equals</option>
+                </select>
+              </span>
+              <span>
+                <span class="field__label">Value</span>
+                <input class="input" aria-label="Value of condition 1" value="WHOLE FOODS" />
+              </span>
+              <span class="cond-row__remove">
+                <button class="button button--small" type="button">Remove</button>
+              </span>
+            </div>
+            <div class="cond-row">
+              <span>
+                <span class="field__label">Test</span>
+                <select class="select" aria-label="Test of condition 2">
+                  <option selected>Account</option>
+                  <option>Description</option>
+                  <option>Payee</option>
+                  <option>Amount</option>
+                </select>
+              </span>
+              <span>
+                <span class="field__label">Operator</span>
+                <select class="select" aria-label="Operator of condition 2">
+                  <option selected>Is</option>
+                </select>
+              </span>
+              <span>
+                <span class="field__label">Value</span>
+                <input class="input" aria-label="Value of condition 2" value="Everyday Checking" />
+              </span>
+              <span class="cond-row__remove">
+                <button class="button button--small" type="button">Remove</button>
+              </span>
+            </div>
+          </div>
+          <div class="form__actions" style="margin-top: var(--space-4)">
+            <button class="button" type="button">Add a description test</button>
+            <button class="button" type="button">Add a payee test</button>
+            <button class="button" type="button">Add an amount range</button>
+            <button class="button" type="button">Add an account</button>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            An amount range has a minimum and a maximum, either of which may be left out
+            (`CAT-R13`).
+          </p>
+        </section>
+
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">What a match is compared against</h2>
+          <p class="field__hint" style="margin-bottom: var(--space-4)">
+            `CAT-R14`: the description and the payee are compared in a normalized form — lower case,
+            punctuation and repeated spaces set aside — and the stored description is never rewritten.
+          </p>
+          <div class="stack">
+            <div class="normalized">
+              <span>Stored description</span>
+              <b>Whole Foods, Mkt</b>
+              <span>&rarr; normalized</span>
+              <b>whole foods mkt</b>
+              <span>matches "starts with WHOLE FOODS"</span>
+            </div>
+            <div class="normalized">
+              <span>Stored description</span>
+              <b>WHOLE FOODS MKT 104</b>
+              <span>&rarr; normalized</span>
+              <b>whole foods mkt 104</b>
+              <span>matches too</span>
+            </div>
+            <div class="normalized">
+              <span>Stored description</span>
+              <b>SQ *COFFEE CO.</b>
+              <span>&rarr; normalized</span>
+              <b>sq coffee co</b>
+              <span>does not match this rule</span>
+            </div>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            The row in the transaction list keeps whatever the bank reported, character for character
+            (`ACC-R24`). Normalizing is how a comparison is made, not how a row is written.
+          </p>
+        </section>
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">What this rule matches now</h2>
+              <div class="report">
+                <span class="report__item">
+                  <span class="report__label">Matched in the last 30 days</span>
+                  <span class="report__figure">34</span>
+                </span>
+                <span class="report__item">
+                  <span class="report__label">Would match, existing</span>
+                  <span class="report__figure report__figure--muted">40</span>
+                </span>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                The second figure is what applying this rule to transactions that already exist would
+                change, and it is reported before anything changes (`CAT-R20`). It counts only what
+                you may see (`CAT-R23`).
+              </p>
+              <div class="form__actions" style="margin-top: var(--space-4)">
+                <button class="button" type="button">Apply to existing&hellip;</button>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Saving this rule</h2>
+              <div class="form__actions">
+                <button class="button button--primary" type="button">Save</button>
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--danger" type="button">Delete this rule</button>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                Saving changes what happens to transactions created from now on. It does not touch a
+                transaction already stored, and it does not overwrite a category a member has set
+                (`CAT-R17`).
+              </p>
+            </section>
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">When this rule is refused</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Each of these stores nothing (`CAT-R12`).
+              </p>
+              <div class="stack">
+                <div class="field">
+                  <label class="field__label" for="bad-priority">Priority</label>
+                  <input class="input input--invalid" id="bad-priority" value="20" />
+                  <span class="field__error">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 8v5M12 16.2v.1" />
+                    </svg>
+                    Priority 20 belongs to "Contains TRADER JOE". One priority, one rule
+                    (`CAT-R12`).
+                  </span>
+                </div>
+                <div class="banner banner--alert">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">No conditions</p>
+                    <p class="banner__body">
+                      A rule needs at least one (`CAT-R12`). With none it would match every
+                      transaction in the household, which is not a rule but a default.
+                    </p>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="bad-amount">Amount range</label>
+                  <input class="input input--invalid" id="bad-amount" value="1000 to 500" />
+                  <span class="field__error">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 8v5M12 16.2v.1" />
+                    </svg>
+                    The minimum is above the maximum, so nothing could ever match. Amounts are in
+                    minor units (`SPD-R01`).
+                  </span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption"><strong>Loading.</strong> The rule while it is read.</p>
+            <div class="stack">
+              <div class="skeleton skeleton--title"></div>
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption"><strong>Error.</strong> The rule could not be read; the list still works.</p>
+            <div class="banner banner--alert">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 4l9 16H3z" />
+                <path d="M12 10v4M12 17.2v.1" />
+              </svg>
+              <div>
+                <p class="banner__title">This rule could not be read</p>
+                <p class="banner__body">The API refused this request (404).</p>
+                <p style="margin: var(--space-2) 0 0">
+                  <button class="button button--small" type="button">Back to the rules</button>
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+    </div>
+  </body>
+</html>

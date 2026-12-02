@@ -1,0 +1,140 @@
+# Phase 4 mocks — categories and rules
+
+These are the screens of `specs/004-categories.md` (code `CAT`), drawn before any of them is built.
+Phase 4 implements all 30 of the spec's scenarios, and **approval of this folder is the gate before
+any UI test or UI code is written** (`.clinerules` section 7, `PLAN.md` section 5 step 2).
+
+## How they are rendered
+
+```
+scripts/render-mocks.sh docs/mocks/phase-04-categories
+```
+
+Every page becomes three PNGs: the page alone at 1440x900, the page inside a browser-window frame
+(`*.frame.png`), and the page at a narrow phone width (`*.phone.png`, 390x844). Headless Firefox does
+the rendering in a throwaway container, so nothing is installed on the host (`OPS-R01`).
+
+These pages load the approved phase 0 sheets — `../phase-00-foundation/tokens.css` and `sheet.css` —
+so the tokens, the font, the shell, the panels, the banners, the pills, the tiles and the money table
+are the ones already approved, and the logo is the same `../phase-00-foundation/logo.svg`.
+`categories.css` holds only what these screens add: the Settings sub-navigation and the second level
+under it, the category table with its colour chips, the palette and its picker, the rule table and its
+condition rows, the apply-to-existing report, and the review queue's rows. Five small groups in it are
+repeated from `identity.css`, `accounts.css` and `simplefin.css` rather than imported, because a mock
+folder is read and rendered on its own; in the application they are components declared once under
+`frontend/src/components/ui/`.
+
+**The palette is the one thing here that changes an approved file.** `CAT-R05` says a category's
+colour comes from the project's chart palette, and the approved token sheet has two chart colours
+(`--chart-1`, `--chart-2`). The six in the middle of `categories.html`'s palette panel are the
+addition this phase proposes, named `--chart-3` to `--chart-8`, each measured against the surface it
+is drawn on and each clearing the 3:1 a graphic needs (`SPD-R34`). Approving the palette means one
+block added to `docs/mocks/phase-00-foundation/tokens.css`; approving it differently means those six
+values change and nothing else does.
+
+## The pages
+
+| Page | What it shows | Requirements and scenarios it answers to |
+|---|---|---|
+| `categories.html` | Settings → Categories: the fifteen categories setup creates with the colour, kind, rules and month's figures of each, the uncategorized line reported on its own, the palette a colour comes from, creating one, renaming and recolouring, deleting with its required target and the two refusals, the 100 limit, what a Viewer sees instead, and the states a household meets — empty, loading, a failed read | `CAT-R01`–`R11`, `R29`–`R35`; `CAT-S01`, `S02`, `S03`, `S05`–`S09`, `S26`–`S30` |
+| `rules.html` | Settings → Categories → Rules: the seven rules in the order they are tried, each with its conditions said in words, its category, its state and what it matched; a rule made from a transaction; the preview of applying one to what already exists; the refusals a rule meets; and what pausing does and does not do | `CAT-R12`–`R15`, `R17`, `R19`; `CAT-S12`, `S13`, `S15`, `S21` |
+| `rule-editor.html` | One rule: its category, its priority, its state, its conditions as fields, the normalized form a description and payee are compared in, what it would match, and the three refusals — a taken priority, no conditions, an amount range the wrong way round | `CAT-R12`–`R14`, `R18`; `CAT-S10`, `S11`, `S14`, `S16` |
+| `apply-to-existing.html` | Applying a rule to transactions that already exist: the report that changes nothing and counts what would, the 5 it would skip and why, the second confirmation naming the count, the result, the undo as one act, the empty case, and a Viewer's refusal | `CAT-R20`–`R23`; `CAT-S17`–`S20` |
+| `review.html` | Transactions → To review: the queue newest first with the count on the item that opens it, the two acts in each row (set a category, make a rule from it), leaving one uncategorized on purpose, where the queue comes from, what a Viewer may do, and the empty, loading and failed states | `CAT-R24`–`R28`; `CAT-S22`–`S25` |
+
+**The rest of the spec is tested, not drawn**, and that is deliberate: `CAT-S30` (the categories
+endpoint, the dashboard's panel and the forecast returning the identical figure, and two members with
+the same access receiving it), `CAT-S26`'s split arithmetic landing as exactly −9500 and −1000,
+`CAT-S29`'s covered count and zone as fields of an answer, `CAT-S03`'s "no row stored" for a Viewer's
+attempt, `CAT-S04`'s refusal of the hundred-and-first category, `CAT-S10`'s and `S11`'s stored
+description surviving a match character for character, `CAT-S21`'s transaction that a paused rule had
+matched keeping its category, and `CAT-R23`'s count over transactions a member may not see. Each is a
+fact about an answer, a row or a database, and no pixel shows it. Each is named by a test, and the
+coverage check requires it once `CAT` is in the run.
+
+
+## Decisions to approve, all reversible
+
+1. **The set lives in Settings, as a new item, and the rules hang under it.** Settings becomes
+   Household, Connections, **Categories**, Members, Profile & sessions, Audit trail, and Categories
+   opens two screens: The set and Rules. A category is household configuration every member reads
+   (`CAT-R11`), and a rule exists only to give a transaction a category — the same arrangement phase
+   3 used for a connection's two screens. The alternative, a sixth destination in the rail, would
+   change the approved shell.
+2. **The review queue lives in the money area, and that adds a third item to an approved
+   sub-navigation.** Transactions | Accounts becomes Transactions | Accounts | To review, with the
+   count on the item (`CAT-R26`). The queue is about transactions, so it belongs where transactions
+   are; a queue of transactions under Settings would be the only working screen there. **This is a
+   change to a page phase 2 approved**, which is why it is drawn rather than described.
+3. **The count is a figure on the nav item, not a badge dot.** `CAT-R26` asks the queue to show how
+   many await review, and `SPD-R34` forbids carrying anything by colour alone.
+4. **A category is a colour and a name, everywhere.** Every chip is a swatch with the name beside it:
+   the category table, the rule table, the queue's skipped list, the picker. A colour alone would be
+   an identity carried by colour.
+5. **The kind is a fact, not a control.** `CAT-R07` fixes a category's kind at creation, so the new
+   category form draws it in a dashed box with a "Fixed at creation" pill rather than as a select. A
+   disabled select invites a click and explains nothing — phase 1's decision 4, kept.
+6. **Deleting is a panel with a required target, and the refusal is drawn beside what it refuses.**
+   `CAT-R09` refuses a delete with no target rather than guessing, and `CAT-R07` refuses a target of
+   the other kind naming both kinds; both refusals are drawn as banners beside the form that caused
+   them, and the delete says how much moves (12 transactions, 2 split parts, 1 rule condition) before
+   it is pressed.
+7. **The priority is the first column of the rule table, and a paused rule stays visible.** The order
+   is the whole of `CAT-R15`, so it is drawn as the leading figure rather than as a rank word; and a
+   paused rule is drawn with a Paused pill and a Resume control rather than hidden, because what it
+   matched before it was paused keeps its category (`CAT-S21`).
+8. **The rule editor shows what a comparison is made against.** `CAT-R14` compares a normalized
+   description and payee and never rewrites the stored one, so the editor draws the normalization
+   (`Whole Foods, Mkt` → `whole foods mkt`) instead of asserting it in a sentence. This is the one
+   place these mocks go past what a screen must show, and it earns its space: the rule is surprising
+   until it is seen.
+9. **Applying a rule to existing transactions is three steps on one panel, and the count is the
+   largest thing on it.** `CAT-R20` asks for a report, a second confirmation and an audit record, and
+   `CAT-R22` asks the report to say what it skipped; the member weighs a number, so the number is
+   drawn as a figure (`40`) and the second button names it ("Apply to 40 transactions").
+10. **The undo is a panel that says what it restores, including what it cannot.** `CAT-R21` restores
+    the previous category of every transaction the application changed; the panel says that the 5 the
+    report skipped were never part of it, so the undo cannot move them.
+11. **Two refusals are carried by their field's hint rather than drawn as banners**: a name that is
+    already taken (`CAT-R02`) and the hundred-and-first category (`CAT-R04`). Both refuse a value the
+    member is typing, and phase 2's decision settled where those belong — at the field, never in a
+    banner that names no field (`IDN-S05`). The other refusals on these screens name a thing rather
+    than a field, and are drawn as banners.
+12. **On a phone the queue's five columns become two lines**, and the tables scroll inside their
+    panels — the phase 1 and phase 2 decisions, unchanged. The category table, the rule table and the
+    skipped list are the ones that scroll.
+
+## What the first render changed
+
+Two faults, both mine, both caught by looking at the render rather than by reading the source:
+
+- **The month's figures lost their shape.** The totals panel drew "Categories 15 of 100 Income 2
+  Expense 12 …" as one run-on line: a `}` was missing from the rule above the layout block, so every
+  rule in that block nested inside `.navcount` and matched nothing. The render showed it as a styling
+  fault; the cause was a structural one.
+- **The queue's third row lost a control.** An edit landed inside that row's action cell, so the row
+  held four children where every other row held five, and the grid shifted by one cell for every row
+  below it. The row's "Leave uncategorized" button is back, and the check that would have caught it —
+  every `queue__row` must hold exactly five cells — now runs over the folder.
+
+That is why this folder is rendered before it is approved: neither fault is visible in the HTML, and
+both are obvious in the PNG.
+
+## What is deliberately not here
+
+- **No budget, planned amount or rollover anywhere.** `004` section 1 puts budgets out of scope for
+  version 1: spending is measured against the household's own history and its forecast.
+- **No sub-categories, no category tree, no tags.** Also out of scope by the same section.
+- **No merchant memory beyond the rules.** A rule is the memory; `004` says so in as many words.
+- **No panel for the month's category totals as the dashboard draws it**, and no use of the figure by
+  the forecast. `CAT-R34` says the dashboard and the forecast read the same computation, and those
+  two screens are phases 8 and 6; what is drawn here is the figure's own home, with its basis.
+- **No category column in the split editor or the import mapping**, which phase 2 already draws
+  (`ACC-R31`, `ACC-R39`). Those screens offer the set this phase owns; they are not redrawn.
+- **No control added to Settings → Household, Members, Profile & sessions or Audit trail.** The only
+  change to an approved screen is the money area's third sub-navigation item, decision 2.
+- **No screen for the audit trail's category records.** `CAT-R10` writes them into the trail phase 1
+  drew, and that screen already lists every act with its member.
+- **No bills, forecast, insights, dashboard, operations or narration** (phases 5 to 10). This folder
+  stops at the set, the rules that fill it and the queue that asks about it.
+

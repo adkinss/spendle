@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — categories</title>
+    <!--
+      Settings → Categories (`specs/004-categories.md`). The household's set: what each category is
+      called, what kind it is, the colour it carries, and what it spent this month.
+
+      Three things to approve here. First, the set lives in Settings, as a new item, because a
+      category is household configuration that every member reads (`CAT-R11`) — and the *rules* that
+      assign one hang under it as a second level, the way a connection's two screens hang under it in
+      phase 3. Second, a category is a colour **and** a name everywhere it appears: a swatch alone
+      would carry the identity by colour, which `SPD-R34` forbids. Third, the kind is fixed at
+      creation and is therefore drawn as a fact rather than as a control (`CAT-R07`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="categories.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Categories</h1>
+          <p class="page__subtitle">
+            The buckets every transaction belongs to. Every member of the household reads the same
+            set, with the same names and colours (`CAT-R11`).
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <nav class="subnav subnav--child" aria-label="Categories">
+          <span class="subnav__where">Categories</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">The set</span>
+          <span class="subnav__item">Rules <span class="navcount">7</span></span>
+        </nav>
+
+        <section class="panel">
+          <div class="totals">
+            <span class="totals__item">
+              <span class="totals__label">Categories</span>
+              <span class="totals__value">15 <span class="totals__value--muted">of 100</span></span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Income</span>
+              <span class="totals__value">2</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Expense</span>
+              <span class="totals__value">12</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">November, covered</span>
+              <span class="totals__value">214 transactions</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Uncategorized this month</span>
+              <span class="totals__value totals__value--muted">&minus;$318.44</span>
+            </span>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            November 2026, in the household's own zone America/New_York, over the 214 transactions of
+            the accounts you may read (`CAT-R29`, `CAT-R32`, `CAT-R35`). The same figure is what the
+            dashboard's panel and the forecast read, from one computation rather than three
+            (`CAT-R34`). Uncategorized spending is reported on its own line rather than folded into a
+            category, so an incomplete set is visible (`CAT-R33`).
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">The set</h2>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Category</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col" class="amount">Spent this month</th>
+                  <th scope="col" class="amount">Income this month</th>
+                  <th scope="col">Named by rules</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-1)"></span>Salary</span>
+                  </td>
+                  <td><span class="pill pill--positive">Income</span></td>
+                  <td class="amount money">&mdash;</td>
+                  <td class="amount money">+$4,820.00</td>
+                  <td>0</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-2)"></span>Other Income</span>
+                  </td>
+                  <td><span class="pill pill--positive">Income</span></td>
+                  <td class="amount money">&mdash;</td>
+                  <td class="amount money">+$212.40</td>
+                  <td>0</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Groceries</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$1,284.31</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>2</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-4)"></span>Dining</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$412.88</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>1</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-5)"></span>Housing</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$1,950.00</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>1</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-6)"></span>Utilities</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$268.12</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>1</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-7)"></span>Transportation</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$184.55</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>0</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-8)"></span>Insurance</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$212.00</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>0</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Health</span>
+                    <span class="cell__sub">shares its colour with Groceries</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$96.40</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>0</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-4)"></span>Entertainment</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$74.99</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>0</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-5)"></span>Shopping</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$546.20</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>1</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-6)"></span>Subscriptions</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$63.96</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>1</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-7)"></span>Fees</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$18.00</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>0</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-8)"></span>Other Spending</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$122.75</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>0</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolour</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr class="row--state">
+                  <td>
+                    <span class="chip"><span class="chip__dot chip__dot--empty"></span>Uncategorized</span>
+                    <span class="cell__sub">a state, not a category row</span>
+                  </td>
+                  <td>&mdash;</td>
+                  <td class="amount money">&minus;$318.44</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>&mdash;</td>
+                  <td><span class="cell__actions">5 transactions &middot; 12 to review</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            Fifteen categories is what setup creates (`CAT-R03`): "Salary" and "Other Income" as
+            income, the twelve expense names above. Each is renameable, recolorable and deletable
+            like any other, and the household may hold 100 in all (`CAT-R04`). A category's colour
+            comes from the chart palette, and two may share one (`CAT-R05`) — Health and Groceries
+            do. Spending excludes the parts of a transfer and every transaction marked "leave out of
+            reports", and a refund reduces spending rather than counting as income
+            (`CAT-R30`, `CAT-R31`).
+          </p>
+        </section>
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">New category</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                An active Member may create one; a Viewer may not (`CAT-R06`). The name is unique in
+                the household without regard to case, across both kinds (`CAT-R02`).
+              </p>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="new-name">Name</label>
+                  <input class="input" id="new-name" value="Garden" />
+                  <span class="field__hint">
+                    1 to 40 characters. "groceries" would be refused: the name is taken
+                    (`CAT-R02`).
+                  </span>
+                </div>
+                <div class="field">
+                  <span class="field__label">Kind</span>
+                  <div class="fixed-value">
+                    <span id="new-kind">Expense</span>
+                    <span class="pill">Fixed at creation</span>
+                  </div>
+                  <span class="field__hint">
+                    A category is income or expense and never changes kind (`CAT-R07`), so the kind is
+                    a fact and not a control.
+                  </span>
+                </div>
+                <div class="field">
+                  <span class="field__label">Colour</span>
+                  <div class="picker">
+                    <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-1)"></span>Violet</span>
+                    <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-2)"></span>Cyan</span>
+                    <span class="picker__choice picker__choice--on"><span class="chip__dot" style="background: var(--chart-3)"></span>Pink</span>
+                    <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-4)"></span>Blue</span>
+                    <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-5)"></span>Lime</span>
+                    <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-6)"></span>Amber</span>
+                    <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-7)"></span>Teal</span>
+                    <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-8)"></span>Slate</span>
+                  </div>
+                  <span class="field__hint">
+                    Eight colours, from the project's chart palette (`CAT-R05`). Two categories may
+                    share one, so no colour is reserved.
+                  </span>
+                </div>
+                <div class="form__actions">
+                  <button class="button button--primary" type="button">Create category</button>
+                  <button class="button" type="button">Cancel</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Rename or recolour</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Renaming "Groceries" to "Food" keeps everything it names: the transactions, the split
+                parts and the rule conditions move with it, because they name the category and not its
+                text (`CAT-R08`). One audit record is written for each act, naming the Member
+                (`CAT-R10`).
+              </p>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="edit-name">Name</label>
+                  <input class="input" id="edit-name" value="Groceries" />
+                </div>
+                <div class="field">
+                  <span class="field__label">Colour</span>
+                  <div class="picker">
+                    <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-1)"></span>Violet</span>
+                    <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-2)"></span>Cyan</span>
+                    <span class="picker__choice picker__choice--on"><span class="chip__dot" style="background: var(--chart-3)"></span>Pink</span>
+                    <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-4)"></span>Blue</span>
+                  </div>
+                </div>
+                <div class="form__actions">
+                  <button class="button button--primary" type="button">Save</button>
+                  <button class="button" type="button">Cancel</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Delete a category</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Deleting asks where its transactions should go, and the answer is required: a delete
+                with no target is refused rather than guessed (`CAT-R09`).
+              </p>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="del-what">Category</label>
+                  <div class="fixed-value">
+                    <span id="del-what">Dining</span><span class="pill">Expense</span>
+                  </div>
+                  <span class="field__hint">
+                    It names 12 transactions, 2 split parts and 1 rule condition today.
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="del-target">Move them to</label>
+                  <select class="select" id="del-target">
+                    <option>Choose a category&hellip;</option>
+                    <option selected>Groceries &middot; Expense</option>
+                    <option>Shopping &middot; Expense</option>
+                    <option>Leave uncategorized</option>
+                  </select>
+                  <span class="field__hint">
+                    Another category of the same kind, or uncategorized. All of it happens in one
+                    step, and the target is written into the audit record (`CAT-R08`, `CAT-R10`).
+                  </span>
+                </div>
+                <div class="form__actions">
+                  <button class="button button--danger" type="button">Delete Dining</button>
+                  <button class="button" type="button">Cancel</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">When a delete is refused</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Both of these change nothing (`CAT-R07`, `CAT-R09`).
+              </p>
+              <div class="stack">
+                <div class="banner banner--alert">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">Those are different kinds</p>
+                    <p class="banner__body">
+                      "Groceries" is an expense category and "Salary" is an income one, so its
+                      transactions cannot become Salary's. Both kinds are named in the refusal, and
+                      nothing moved (`CAT-R07`).
+                    </p>
+                  </div>
+                </div>
+                <div class="banner banner--alert">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  <div>
+                    <p class="banner__title">No target was given</p>
+                    <p class="banner__body">
+                      Deleting a category moves everything that names it, so Spendle asks where to
+                      first. "Leave uncategorized" is a target; saying nothing is not (`CAT-R09`).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">What a Viewer sees</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                A Viewer reads the same set, with the same names and colours, and every control above
+                is absent rather than disabled (`CAT-R06`, `CAT-R11`).
+              </p>
+              <div class="banner">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 8v5M12 16.2v.1" />
+                  <circle cx="12" cy="12" r="8.5" />
+                </svg>
+                <div>
+                  <p class="banner__title">Read only</p>
+                  <p class="banner__body">
+                    A Viewer cannot create, rename, recolour or delete a category, and cannot create,
+                    change, pause or delete a rule (`CAT-R06`, `CAT-R19`).
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+            The palette a colour comes from
+          </h2>
+          <p class="field__hint" style="margin-bottom: var(--space-4)">
+            `CAT-R05` says a category's colour comes from the project's chart palette. Two of these
+            already exist in the approved token sheet; the other six are the addition this phase
+            proposes, each measured against the surface it is drawn on and each clearing the 3:1 a
+            graphic needs (`SPD-R34`). Approving them is one block added to
+            `docs/mocks/phase-00-foundation/tokens.css`, named `--chart-3` to `--chart-8`.
+          </p>
+          <div class="palette">
+            <span class="swatch"><span class="swatch__chip" style="background: var(--chart-1)"></span>
+              <span class="swatch__name">Violet</span><span class="swatch__value">#a78bfa</span>
+              <span class="swatch__ratio">5.38 on surface</span></span>
+            <span class="swatch"><span class="swatch__chip" style="background: var(--chart-2)"></span>
+              <span class="swatch__name">Cyan</span><span class="swatch__value">#22d3ee</span>
+              <span class="swatch__ratio">8.09</span></span>
+            <span class="swatch"><span class="swatch__chip" style="background: var(--chart-3)"></span>
+              <span class="swatch__name">Pink</span><span class="swatch__value">#f472b6</span>
+              <span class="swatch__ratio">5.52</span></span>
+            <span class="swatch"><span class="swatch__chip" style="background: var(--chart-4)"></span>
+              <span class="swatch__name">Blue</span><span class="swatch__value">#60a5fa</span>
+              <span class="swatch__ratio">5.75</span></span>
+            <span class="swatch"><span class="swatch__chip" style="background: var(--chart-5)"></span>
+              <span class="swatch__name">Lime</span><span class="swatch__value">#a3e635</span>
+              <span class="swatch__ratio">9.70</span></span>
+            <span class="swatch"><span class="swatch__chip" style="background: var(--chart-6)"></span>
+              <span class="swatch__name">Amber</span><span class="swatch__value">#fbbf24</span>
+              <span class="swatch__ratio">8.76</span></span>
+            <span class="swatch"><span class="swatch__chip" style="background: var(--chart-7)"></span>
+              <span class="swatch__name">Teal</span><span class="swatch__value">#2dd4bf</span>
+              <span class="swatch__ratio">7.86</span></span>
+            <span class="swatch"><span class="swatch__chip" style="background: var(--chart-8)"></span>
+              <span class="swatch__name">Slate</span><span class="swatch__value">#94a3b8</span>
+              <span class="swatch__ratio">5.71</span></span>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            Every chip and every legend carries the name as well as the colour, so no identity is
+            carried by colour alone (`SPD-R34`).
+          </p>
+        </section>
+
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption"><strong>Empty.</strong> A household whose set has been emptied.</p>
+            <div class="placeholder">
+              <p class="placeholder__title">No categories yet</p>
+              <p style="margin: 0 0 var(--space-4)">
+                Setup creates fifteen, and a household may delete them all and start again. Until one
+                exists, every transaction is uncategorized.
+              </p>
+              <button class="button button--primary" type="button">Create a category</button>
+              <button class="button" type="button">Restore the default set</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption"><strong>Loading.</strong> The set while it is read.</p>
+            <div class="stack">
+              <div class="skeleton skeleton--title"></div>
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <p class="caption"><strong>Error.</strong> The read failed; the rest of the shell works.</p>
+          <div class="banner banner--alert">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 4l9 16H3z" />
+              <path d="M12 10v4M12 17.2v.1" />
+            </svg>
+            <div>
+              <p class="banner__title">The categories could not be read</p>
+              <p class="banner__body">The API refused this request (500).</p>
+              <p style="margin: var(--space-2) 0 0">
+                <button class="button button--small" type="button">Try again</button>
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

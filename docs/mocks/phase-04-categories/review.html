@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — to review</title>
+    <!--
+      Transactions → To review (`specs/004-categories.md`). The queue of transactions no rule
+      categorized, newest first.
+
+      Two things to approve here, and one is a change to an approved screen. First, **the money
+      area's sub-navigation gains a third item**, To review, with the count on it (`CAT-R26`): the
+      queue is about transactions, so it belongs where transactions are rather than in Settings,
+      where the set and the rules live. Phase 2 approved that sub-navigation with two items, so this
+      is a change to an approved page and it is drawn here for that reason. Second, **the queue's
+      one action is in the row** (`CAT-R25`): set a category, or make a rule from that transaction,
+      without leaving the queue.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="categories.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Priya &middot; Viewer</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">To review</h1>
+          <p class="page__subtitle">
+            Transactions no rule categorized, newest first, over the accounts you may read
+            (`CAT-R24`). This is Priya's screen: a Viewer reads the queue and changes nothing in it.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item">Transactions</span>
+          <span class="subnav__item">Accounts</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            To review <span class="navcount">12</span>
+          </span>
+        </nav>
+
+        <section class="panel">
+          <div class="totals">
+            <span class="totals__item">
+              <span class="totals__label">Waiting for a category</span>
+              <span class="totals__value">12</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Oldest</span>
+              <span class="totals__value totals__value--muted">21 Nov 2026</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Worth</span>
+              <span class="totals__value totals__value--muted">&minus;$918.44</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Rules that could answer them</span>
+              <span class="totals__value totals__value--muted">7</span>
+            </span>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            The count reaches zero only when every transaction in your scope carries a category
+            (`CAT-R26`). A transaction a member explicitly leaves uncategorized is not waiting for
+            one, so it leaves the queue too (`CAT-R27`).
+          </p>
+        </section>
+
+        <section class="panel">
+          <div class="queue__row queue__head">
+            <span>Date</span>
+            <span>What it is</span>
+            <span>Account</span>
+            <span class="queue__amount">Amount</span>
+            <span class="queue__acts">What you can do</span>
+          </div>
+          <div class="queue__row">
+            <span class="queue__date">30 Nov 2026</span>
+            <span class="queue__what">
+              <span class="cell__name">HOMEDEPOT #4471</span>
+              <span class="cell__sub">synced from Northfield Bank &middot; no rule matched</span>
+            </span>
+            <span>Visa &bull;&bull;4412</span>
+            <span class="queue__amount money">&minus;$86.12</span>
+            <span class="queue__acts">
+              <select class="select" aria-label="Category for HOMEDEPOT #4471">
+                <option>Choose a category&hellip;</option>
+                <option>Housing</option>
+                <option>Shopping</option>
+                <option>Other Spending</option>
+              </select>
+              <button class="button button--small" type="button">Save</button>
+              <button class="button button--small" type="button">Make a rule</button>
+              <button class="button button--small" type="button">Leave uncategorized</button>
+            </span>
+          </div>
+          <div class="queue__row">
+            <span class="queue__date">29 Nov 2026</span>
+            <span class="queue__what">
+              <span class="cell__name">SQ *COFFEE CO.</span>
+              <span class="cell__sub">synced &middot; the "Contains COFFEE" rule is paused</span>
+            </span>
+            <span>Everyday Checking</span>
+            <span class="queue__amount money">&minus;$4.75</span>
+            <span class="queue__acts">
+              <select class="select" aria-label="Category for SQ *COFFEE CO.">
+                <option selected>Dining</option>
+                <option>Groceries</option>
+                <option>Entertainment</option>
+              </select>
+              <button class="button button--small button--primary" type="button">Save</button>
+              <button class="button button--small" type="button">Make a rule</button>
+              <button class="button button--small" type="button">Leave uncategorized</button>
+            </span>
+          </div>
+          <div class="queue__row">
+            <span class="queue__date">29 Nov 2026</span>
+            <span class="queue__what">
+              <span class="cell__name">AMZN Mktp US*2H4L9</span>
+              <span class="cell__sub">synced &middot; the "Contains AMAZON" rule is paused</span>
+            </span>
+            <span>Visa &bull;&bull;4412</span>
+            <span class="queue__amount money">&minus;$32.99</span>
+            <span class="queue__acts">
+              <select class="select" aria-label="Category for AMZN Mktp US*2H4L9">
+                <option>Choose a category&hellip;</option>
+                <option>Shopping</option>
+                <option>Other Spending</option>
+              </select>
+              <button class="button button--small" type="button">Save</button>
+              <button class="button button--small" type="button">Make a rule</button>
+              <button class="button button--small" type="button">Leave uncategorized</button>
+            </span>
+          </div>
+          <div class="queue__row">
+            <span class="queue__date">28 Nov 2026</span>
+            <span class="queue__what">
+              <span class="cell__name">SHELL OIL 574421</span>
+              <span class="cell__sub">synced &middot; no rule matched</span>
+            </span>
+            <span>Everyday Checking</span>
+            <span class="queue__amount money">&minus;$48.20</span>
+            <span class="queue__acts">
+              <select class="select" aria-label="Category for SHELL OIL 574421">
+                <option>Choose a category&hellip;</option>
+                <option>Transportation</option>
+                <option>Other Spending</option>
+              </select>
+              <button class="button button--small" type="button">Save</button>
+              <button class="button button--small" type="button">Make a rule</button>
+              <button class="button button--small" type="button">Leave uncategorized</button>
+            </span>
+          </div>
+          <div class="queue__row">
+            <span class="queue__date">26 Nov 2026</span>
+            <span class="queue__what">
+              <span class="cell__name">ZELLE PAYMENT TO J. OKAFOR</span>
+              <span class="cell__sub">hand-entered &middot; no rule matched</span>
+            </span>
+            <span>Everyday Checking</span>
+            <span class="queue__amount money">&minus;$120.00</span>
+            <span class="queue__acts">
+              <select class="select" aria-label="Category for ZELLE PAYMENT TO J. OKAFOR">
+                <option>Choose a category&hellip;</option>
+                <option>Other Spending</option>
+                <option>Fees</option>
+              </select>
+              <button class="button button--small" type="button">Save</button>
+              <button class="button button--small" type="button">Make a rule</button>
+              <button class="button button--small" type="button">Leave uncategorized</button>
+            </span>
+          </div>
+          <div class="queue__row">
+            <span class="queue__date">21 Nov 2026</span>
+            <span class="queue__what">
+              <span class="cell__name">INTEREST CHARGE-PURCHASES</span>
+              <span class="cell__sub">synced &middot; no rule matched</span>
+            </span>
+            <span>Visa &bull;&bull;4412</span>
+            <span class="queue__amount money">&minus;$12.44</span>
+            <span class="queue__acts">
+              <select class="select" aria-label="Category for INTEREST CHARGE-PURCHASES">
+                <option>Choose a category&hellip;</option>
+                <option>Fees</option>
+                <option>Other Spending</option>
+              </select>
+              <button class="button button--small" type="button">Save</button>
+              <button class="button button--small" type="button">Make a rule</button>
+              <button class="button button--small" type="button">Leave uncategorized</button>
+            </span>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            Six of the twelve are drawn here; the rest are the same row. Newest first, and the dates
+            are the household's own calendar days in America/New_York (`CAT-R24`, `SPD-R06`).
+          </p>
+        </section>
+
+              <button class="button button--small" type="button">Leave uncategorized</button>
+            </span>
+          </div>
+
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">The two acts in the row</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                `CAT-R25`: setting a category answers this transaction, and making a rule from it
+                answers every one like it afterwards. Both are in the row, so neither means leaving
+                the queue.
+              </p>
+              <div class="stack">
+                <div class="state">
+                  <p class="state__text">
+                    <strong>Set a category.</strong> One choice and one Save. The transaction leaves
+                    the queue and the count falls by one (`CAT-S23`). A rule is not applied to it
+                    afterwards, because it now carries a category of its own (`CAT-R16`).
+                  </p>
+                </div>
+                <div class="state">
+                  <p class="state__text">
+                    <strong>Make a rule from it.</strong> The description, payee and account of this
+                    transaction fill the rule's conditions in, and the member confirms it before it is
+                    created (`CAT-R18`). The rule does not reach back into stored transactions unless
+                    it is applied explicitly (`CAT-R20`).
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+                Leaving one uncategorized, on purpose
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                `CAT-R27`: some transactions are nobody's spending to name — a reimbursement, a
+                transfer's other leg, a cash withdrawal. Saying so is an act, and the act is what
+                takes the row out of the queue.
+              </p>
+              <div class="left-alone">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                </svg>
+                Left uncategorized on purpose, 26 Nov 2026, by Sam. No rule fills it in, now or on the
+                next sync (`CAT-R17`, `CAT-R24`).
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                It is still uncategorized spending, and it is still reported as such in the month's
+                totals — the queue and the figures answer different questions (`CAT-R33`).
+              </p>
+            </section>
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Where the queue comes from</h2>
+              <div class="state">
+                <p class="state__text">
+                  A transaction arrives with no category when no rule matched it at the moment it was
+                  created (`CAT-R16`), whether it came by hand, by a file or from a bank. Nothing here
+                  is a mistake: an empty queue is the state to aim for, not the state to expect on the
+                  first day after a sync.
+                </p>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                A split transaction is never in this queue for its parts: its parts carry categories
+                of their own (`ACC-R31`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">What a Viewer can do here</h2>
+              <div class="banner">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 8v5M12 16.2v.1" />
+                  <circle cx="12" cy="12" r="8.5" />
+                </svg>
+                <div>
+                  <p class="banner__title">Read the queue, change nothing in it</p>
+                  <p class="banner__body">
+                    `CAT-R28`: a Viewer reads the queue, and setting a category from it is refused by
+                    role. The controls are absent rather than disabled, and the refusal is the
+                    server's when a request is made anyway.
+                  </p>
+                </div>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                The count a Viewer sees is the count over the accounts they may read, so two members
+                with different access read different queues (`CAT-R24`).
+              </p>
+            </section>
+          </div>
+        </div>
+
+
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption">
+              <strong>Empty.</strong> Every transaction in your scope carries a category.
+            </p>
+            <div class="placeholder">
+              <p class="placeholder__title">Nothing to review</p>
+              <p style="margin: 0 0 var(--space-4)">
+                Every transaction you may see carries a category, or has been left uncategorized on
+                purpose. The next sync may bring more; a rule can answer those before they arrive.
+              </p>
+              <button class="button" type="button">See the transactions</button>
+              <button class="button" type="button">Write a rule</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption"><strong>Loading.</strong> The queue while it is read.</p>
+            <div class="stack">
+              <div class="skeleton skeleton--title"></div>
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <p class="caption"><strong>Error.</strong> The read failed; the rest of the shell works.</p>
+          <div class="banner banner--alert">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 4l9 16H3z" />
+              <path d="M12 10v4M12 17.2v.1" />
+            </svg>
+            <div>
+              <p class="banner__title">The queue could not be read</p>
+              <p class="banner__body">The API refused this request (500).</p>
+              <p style="margin: var(--space-2) 0 0">
+                <button class="button button--small" type="button">Try again</button>
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — apply to existing</title>
+    <!--
+      Applying a rule to transactions that already exist (`specs/004-categories.md`).
+
+      Three things to approve here. First, **the first request changes nothing and says what would
+      change** (`CAT-R20`): the figure is the panel's largest element because the decision is the
+      member's and the number is what they weigh. Second, **the second confirmation names the count
+      in the button**, so the act and its size are read together. Third, **the report says what it
+      skipped and why** — a transaction whose category a member set is skipped and counted
+      (`CAT-R22`) — and the whole application is undoable as one act (`CAT-R21`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="categories.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Apply "Starts with WHOLE FOODS" to existing transactions</h1>
+          <p class="page__subtitle">
+            A rule applies to new transactions by itself. This is the second act: giving it to the
+            ones already stored, with the count in front of you first (`CAT-R20`).
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item subnav__item--active">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <nav class="subnav subnav--child" aria-label="Categories">
+          <span class="subnav__where">Categories</span>
+          <span class="subnav__item">The set</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Rules <span class="navcount">7</span></span>
+        </nav>
+
+        <section class="panel">
+          <div class="steps">
+            <div class="step step--done">
+              <span class="step__number">1</span>
+              <div class="step__body">
+                <h3 class="step__title">The report, which changes nothing</h3>
+                <p class="state__text">
+                  This is the answer to the first request. Nothing has been written yet, and asking
+                  again would return the same figures.
+                </p>
+                <div class="report">
+                  <span class="report__item">
+                    <span class="report__label">Transactions it would change</span>
+                    <span class="report__figure">40</span>
+                  </span>
+                  <span class="report__item">
+                    <span class="report__label">Skipped, a member set the category</span>
+                    <span class="report__figure report__figure--muted">5</span>
+                  </span>
+                  <span class="report__item">
+                    <span class="report__label">Already carrying Groceries</span>
+                    <span class="report__figure report__figure--muted">11</span>
+                  </span>
+                  <span class="report__item">
+                    <span class="report__label">Accounts it looked at</span>
+                    <span class="report__figure report__figure--muted">2</span>
+                  </span>
+                </div>
+                <p class="field__hint">
+                  The 5 are skipped because a member chose their category by hand, and a rule never
+                  overwrites that (`CAT-R17`, `CAT-R22`). The 2 accounts are the ones you may read:
+                  the application counts and changes nothing you may not see, and nothing it cannot
+                  read is described as missing (`CAT-R23`, `ACC-R11`).
+                </p>
+              </div>
+            </div>
+
+            <div class="step step--current">
+              <span class="step__number">2</span>
+              <div class="step__body">
+                <h3 class="step__title">The confirmation, which is the second request</h3>
+                <p class="state__text">
+                  Applying is one act over 40 transactions, recorded in the audit trail with the
+                  rule and the count (`CAT-R20`).
+                </p>
+                <div class="form__actions">
+                  <button class="button button--primary" type="button">
+                    Apply to 40 transactions
+                  </button>
+                  <button class="button" type="button">Cancel</button>
+                </div>
+                <p class="field__hint">
+                  The whole application can be undone as one act afterwards, restoring the category
+                  every one of the 40 had before (`CAT-R21`).
+                </p>
+              </div>
+            </div>
+
+            <div class="step">
+              <span class="step__number">3</span>
+              <div class="step__body">
+                <h3 class="step__title">The result, and the undo</h3>
+                <p class="state__text">
+                  After the second request: 35 transactions now carry Groceries, 5 were skipped, and
+                  the audit trail holds one record naming the rule, the count and you.
+                </p>
+                <div class="report">
+                  <span class="report__item">
+
+        <div class="grid-2">
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">The 5 it would skip</h2>
+            <p class="field__hint" style="margin-bottom: var(--space-4)">
+              Named, so the count is checkable rather than trusted (`CAT-R22`).
+            </p>
+            <div class="table-scroll">
+              <table class="money-table ledger">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Carries</th>
+                    <th scope="col">Because</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>29 Nov 2026</td>
+                    <td>WHOLE FOODS MKT 104</td>
+                    <td>
+                      <span class="chip"><span class="chip__dot" style="background: var(--chart-4)"></span>Dining</span>
+                    </td>
+                    <td><span class="reason">a member set this</span></td>
+                  </tr>
+                  <tr>
+                    <td>22 Nov 2026</td>
+                    <td>WHOLE FOODS MKT 220</td>
+                    <td>
+                      <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Groceries</span>
+                    </td>
+                    <td><span class="reason">already Groceries</span></td>
+                  </tr>
+                  <tr>
+                    <td>15 Nov 2026</td>
+                    <td>WHOLE FOODS MKT 104</td>
+                    <td>
+                      <span class="chip"><span class="chip__dot" style="background: var(--chart-4)"></span>Dining</span>
+                    </td>
+                    <td><span class="reason">a member set this</span></td>
+                  </tr>
+                  <tr>
+                    <td>8 Nov 2026</td>
+                    <td>WHOLE FOODS MKT 104</td>
+                    <td>
+                      <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Groceries</span>
+                    </td>
+                    <td><span class="reason">already Groceries</span></td>
+                  </tr>
+                  <tr>
+                    <td>1 Nov 2026</td>
+                    <td>WHOLE FOODS MKT 220</td>
+                    <td>
+                      <span class="chip"><span class="chip__dot" style="background: var(--chart-4)"></span>Dining</span>
+                    </td>
+                    <td><span class="reason">a member set this</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="field__hint" style="margin-top: var(--space-3)">
+              A skipped row is left exactly as it is: the category a member chose is not a value this
+              act may improve on (`CAT-R17`).
+            </p>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">Undoing one application</h2>
+            <p class="field__hint" style="margin-bottom: var(--space-4)">
+              `CAT-R21`: the undo restores the previous category of every transaction the application
+              changed, and touches nothing else.
+            </p>
+            <div class="stack">
+              <div class="banner">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <path d="M4 12h11l-3-3M20 12H9" />
+                </svg>
+                <div>
+                  <p class="banner__title">The 35 go back</p>
+                  <p class="banner__body">
+                    30 of them had no category before, so they return to uncategorized and to the To
+                    review queue. The 5 that already carried Groceries are unchanged by the undo
+                    because the application never touched them.
+                  </p>
+                </div>
+              </div>
+              <div class="banner">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 8v5M12 16.2v.1" />
+                  <circle cx="12" cy="12" r="8.5" />
+                </svg>
+                <div>
+                  <p class="banner__title">The 5 the report skipped stay skipped</p>
+                  <p class="banner__body">
+                    They were never part of the application, so the undo cannot move them. A member's
+                    own choice is not the application's to reverse (`CAT-R22`).
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div class="form__actions" style="margin-top: var(--space-4)">
+
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption">
+              <strong>Empty.</strong> A rule that would change nothing existing.
+            </p>
+            <div class="placeholder">
+              <p class="placeholder__title">Nothing to apply</p>
+              <p style="margin: 0 0 var(--space-4)">
+                Every transaction this rule matches either already carries its category or carries one
+                a member set. The rule still runs on transactions created from now on.
+              </p>
+              <button class="button" type="button">Back to the rules</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption">
+              <strong>Refused.</strong> A Viewer attempting the application.
+            </p>
+            <div class="banner banner--alert">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 4l9 16H3z" />
+                <path d="M12 10v4M12 17.2v.1" />
+              </svg>
+              <div>
+                <p class="banner__title">This is a Member's act</p>
+                <p class="banner__body">
+                  A Viewer cannot apply a rule to existing transactions, and the refusal happens
+                  before anything is counted or changed (`CAT-R19`).
+                </p>
+              </div>
+            </div>
+            <p class="field__hint" style="margin-top: var(--space-3)">
+              The refusal names the role rather than the rule, because the role is what is missing.
+            </p>
+          </section>
+        </div>
+      </main>
+
+              <button class="button button--danger" type="button">Undo and restore 35</button>
+              <button class="button" type="button">Keep them as they are</button>
+            </div>
+          </section>
+        </div>
+
+                    <span class="report__label">Changed</span>
+                    <span class="report__figure">35</span>
+                  </span>
+                  <span class="report__item">
+                    <span class="report__label">Skipped</span>
+                    <span class="report__figure report__figure--muted">5</span>
+                  </span>
+                </div>
+                <div class="form__actions">
+                  <button class="button" type="button">Undo this application</button>
+                  <button class="button" type="button">See the transactions</button>
+                </div>
+                <p class="field__hint">
+                  Five of the 40 were not changed because a member had set their category, which is
+                  the difference between the report's 40 and the result's 35 (`CAT-R22`,
+                  `CAT-S18`).
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+    </div>
+  </body>
+</html>

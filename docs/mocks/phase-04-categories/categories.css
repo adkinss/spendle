@@ -1,0 +1,703 @@
+/*
+ * The categories mocks' own sheet — docs/mocks/phase-04-categories/categories.css
+ *
+ * Every page here loads the approved phase 0 sheets first (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), so the tokens, the font, the shell, the panels, the banners, the pills, the tiles,
+ * the notes and the money table are the ones already approved and are not repeated. This file adds
+ * only what these screens need on top: the Settings sub-navigation and the second level under it, the
+ * category table with its colour chips, the colour palette and its picker, the rule table and its
+ * condition rows, the apply-to-existing report, and the review queue's rows.
+ *
+ * The sub-navigation, the form fields, the scrolling table and the code block are repeated from
+ * `../phase-01-identity/identity.css`, `../phase-02-accounts/accounts.css` and
+ * `../phase-03-simplefin/simplefin.css` rather than imported: a mock folder is read on its own and
+ * rendered on its own, so a page here depends on the phase 0 sheets and nothing else. In the
+ * application these are components, declared once under `frontend/src/components/ui/`, and the
+ * repetition does not survive into it.
+ */
+
+/*
+ * The palette a category's colour comes from (`CAT-R05`). Two entries already exist in the approved
+ * token sheet — `--chart-1` violet and `--chart-2` cyan — and the six below are the addition this
+ * phase proposes: the same "Charting & Secondary Accents" family of `docs/mocks/mock.jpg`, taken one
+ * step brighter for a dark ground, in the manner of the two that exist. They are declared here so
+ * this folder renders on its own; approving them is one block added to
+ * `../phase-00-foundation/tokens.css`, where they would be named `--chart-3` to `--chart-8`, with
+ * the ratio beside each value as that file's convention requires. The ratios below are measured
+ * against `--surface` — the ground a chip or a legend is drawn on — and all clear the 3:1 a graphic
+ * needs (`SPD-R34`).
+ *
+ * Two categories MAY share a colour (`CAT-R05`), and with fifteen default categories over eight
+ * colours they do; that is why a swatch is a choice of colour rather than a claim on it.
+ */
+:root {
+  --chart-3: #f472b6; /* 5.52 on --surface */
+  --chart-4: #60a5fa; /* 5.75 */
+  --chart-5: #a3e635; /* 9.70 */
+  --chart-6: #fbbf24; /* 8.76 */
+  --chart-7: #2dd4bf; /* 7.86 */
+  --chart-8: #94a3b8; /* 5.71 */
+}
+
+[data-theme="light"] {
+  --chart-3: #db2777; /* 4.60 on --surface, 4.12 on --surface-high */
+  --chart-4: #2563eb; /* 5.17, 4.63 */
+  --chart-5: #4d7c0f; /* 4.99, 4.47 */
+  --chart-6: #b45309; /* 5.02, 4.50 */
+  --chart-7: #0f766e; /* 5.47, 4.90 */
+  --chart-8: #475569; /* 7.58, 6.79 */
+}
+
+/* ── The Settings sub-navigation, and the second level under it ──────────────────────────────── */
+
+.subnav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.subnav__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  position: relative;
+  white-space: nowrap;
+}
+
+.subnav__item--active {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.subnav__item--active::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-3) -1px;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+/* The second level: the set of categories and the rules that assign them. It is drawn quieter than
+   the first level, because these are two panels of one subject rather than areas of the application. */
+.subnav--child {
+  border-bottom: 0;
+  margin-top: calc(-1 * var(--space-4));
+}
+
+.subnav--child .subnav__item {
+  padding-top: 0;
+  padding-bottom: var(--space-1);
+}
+
+.subnav--child .subnav__item--active::after {
+  inset: auto var(--space-3) 0;
+}
+
+.subnav__where {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  padding: 0 var(--space-3) 0 0;
+  white-space: nowrap;
+}
+
+/* The count a queue carries, on the item that opens it (`CAT-R26`). It is a figure with a word, never
+   a bare dot (`SPD-R34`). */
+.navcount {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+/* ── Layout ───────────────────────────────────────────────────────────────────────────────────── */
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-2 > *,
+.grid-split > * {
+  min-width: 0;
+}
+
+/* The long record on the left, the short panels on the right. */
+.grid-split {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-split__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* A caption over one state in a review column, in the manner of the phase 0 sheets. */
+.caption {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.caption strong {
+  color: var(--text);
+}
+
+/* What the set is and what the month's figures cover, read at a glance above the table
+   (`CAT-R04`, `CAT-R32`). */
+.totals {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.totals__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.totals__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.totals__value {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.totals__value--muted {
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+}
+
+/* ── Forms ────────────────────────────────────────────────────────────────────────────────────── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.form__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.field__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* An error is carried by a word and a glyph as well as by colour (`SPD-R34`). */
+.field__error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-xs);
+  color: var(--alert);
+}
+
+.field__error svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.input,
+.select,
+textarea.input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.input--invalid,
+.select--invalid {
+  border-color: var(--alert);
+}
+
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.checkbox input {
+  margin: 0.2rem 0 0;
+}
+
+/* A value the member does not type, shown as text in a dashed box rather than as a disabled control,
+   because a disabled control invites a click and explains nothing (`CAT-R07`). */
+.fixed-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* ── Tables ───────────────────────────────────────────────────────────────────────────────────── */
+
+/* A table wider than a phone: its panel scrolls sideways rather than the page, so no column of a
+   record is dropped and every row action stays reachable. */
+.table-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.table-scroll table {
+  white-space: nowrap;
+}
+
+table.ledger td {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+}
+
+table.ledger th:last-child,
+table.ledger td:last-child {
+  text-align: right;
+}
+
+table.ledger--unwrap td {
+  white-space: normal;
+}
+
+.cell__name {
+  font-weight: var(--weight-semibold);
+}
+
+.cell__sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.cell__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.button--small {
+  padding: 0.25rem var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* A destructive action is named in words and is not the primary action of the row. */
+.button--danger {
+  color: var(--alert);
+  border-color: var(--alert);
+}
+
+/* A row whose act is refused: the refusal is in the row, where the thing refused is
+   (`CAT-R07`, `CAT-R09`). */
+tr.row--refused td {
+  background: var(--alert-soft);
+}
+
+.reason {
+  color: var(--alert);
+  font-size: var(--text-xs);
+}
+
+/* A row that is a state rather than a record — the uncategorized line under the category table,
+   which `004` section 2 says is a state and not a category row (`CAT-R33`). */
+tr.row--state td {
+  color: var(--text-muted);
+  border-top: 1px solid var(--line-strong);
+}
+
+/* ── A category's colour, and the palette it comes from ──────────────────────────────────────── */
+
+/* The colour and the name together, everywhere a category is named: a swatch alone would carry the
+   identity by colour only (`SPD-R34`). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chip__dot {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+}
+
+.chip__dot--empty {
+  border-style: dashed;
+}
+
+/* The palette of `CAT-R05`: the chart colours, in the order the default set uses them. Two
+   categories may share one, so a swatch is a choice of colour and not a claim on it. */
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.swatch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 6.5rem;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+}
+
+.swatch__chip {
+  height: 1.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+}
+
+.swatch__name {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.swatch__value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.swatch__ratio {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* The picker: the same colours as choices, so a colour is a control and not a decoration. */
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.picker__choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+}
+
+.picker__choice--on {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+/* ── A rule ───────────────────────────────────────────────────────────────────────────────────── */
+
+/* The priority is the order the rules are tried in, lowest first (`CAT-R15`), so it is drawn as the
+   first thing in the row and as a figure rather than as a rank word. */
+.prio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+/* A rule's conditions, said in words: the sentence is what the member reads, and the fields are what
+   they edit (`CAT-R13`). */
+.conds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cond {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.cond__and {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* One condition in the editor: the test, the operator and the value, on one line. */
+.cond-row {
+  display: grid;
+  grid-template-columns: 11rem 9rem minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: end;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  min-width: 0;
+}
+
+.cond-row__remove {
+  padding-bottom: var(--space-2);
+}
+
+/* What a condition is compared against: the normalized form, said plainly, because the stored
+   description never changes (`CAT-R14`). */
+.normalized {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.normalized b {
+  font-weight: var(--weight-regular);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ── The apply-to-existing report ────────────────────────────────────────────────────────────── */
+
+/* The figure the first request returns, before anything changes (`CAT-R20`). It is the largest thing
+   on the panel, because the second confirmation is the member's and the number is what they weigh. */
+.report {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.report__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.report__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.report__figure {
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.report__figure--muted {
+  font-size: var(--text-xl);
+  color: var(--text-muted);
+}
+
+/* A step of a sequence whose steps stay visible: report, confirm, result. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.step__number {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.step__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.step__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.step--done .step__number {
+  border-color: var(--positive);
+  color: var(--positive);
+}
+
+.step--current .step__number {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+
+/* ── The review queue ────────────────────────────────────────────────────────────────────────── */
+
+/* One transaction waiting for a category, and the two acts it offers: set one, or make a rule from
+   it (`CAT-R25`). The act is in the row, so a member never has to leave the queue to answer it. */
+.queue__row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 9rem 7rem 15rem;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.queue__head {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  border-bottom: 1px solid var(--line);
+}
+
+.queue__date {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.queue__what {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.queue__amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.queue__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.queue__acts .select {
+  width: auto;
+  min-width: 8rem;
+}
+
+/* A transaction a member has explicitly left uncategorized leaves the queue, and the line that says
+   so is the record of the act rather than a control (`CAT-R27`). */
+.left-alone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* ── A narrow screen ─────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .grid-2,
+  .grid-split,
+  .field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The queue's five columns do not fit a phone, so the row becomes two lines: what it is, then the
+     act. Nothing is dropped and no control moves out of reach. */
+  .queue__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-2);
+  }
+
+  .queue__head {
+    display: none;
+  }
+
+  .queue__date,
+  .queue__what {
+    grid-column: 1 / -1;
+  }
+
+  .queue__acts {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .cond-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
