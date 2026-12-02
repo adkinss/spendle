@@ -17,9 +17,11 @@ expenses, so a positive amount is not one; `BIL-R08` names the other two — an 
 link (`ACC-R28`) and a row a member marked "leave out of reports" (`ACC-R23`) — and this module
 holds them rather than `spendle.bills.domain.detection`, because they are columns of the row and
 not decisions about it. The fourth is `BIL-R06`'s: whether the category the row carries is one of
-the `INCOME` ones, which is `CAT-R01`'s kind in another area's table, so it arrives as a yes or a
-no rather than as a category id — what `BIL-R06` excludes is a group of income, not a named
-category.
+the `INCOME` ones, which is `CAT-R01`'s kind in another area's table. The category is read as the
+id it is, and the *mark* is made in the bills area's own domain
+(`spendle.bills.domain.detection.with_the_income_mark`) from the ids the categories area answers
+with — what `BIL-R06` excludes is a group of income, not a named category, and which ids are the
+income kind's is that area's answer rather than this row's.
 """
 
 from __future__ import annotations
@@ -38,6 +40,10 @@ class RecurringRow:
     merchant: str
     posted_date: date
     amount_minor: int
+    #: `ACC-R18`, `CAT-R01`: the category it carries, or nothing. It is read as an id rather than
+    #: as a yes or a no because which ids are the income ones is the categories area's answer, and
+    #: the mark `BIL-R06` is about is made from it in this area's own domain.
+    category_id: str | None = None
     #: `BIL-R08`, `ACC-R28`: this row is an end of a transfer link, so it repeats nothing.
     part_of_a_transfer: bool = False
     #: `BIL-R08`, `ACC-R23`: a member marked it "leave out of reports", which takes it out of the

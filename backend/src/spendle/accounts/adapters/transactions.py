@@ -1,8 +1,8 @@
 """A transaction's rows: read as the domain's own record, and written by the acts that change one.
 
 The two reads of slice 2.3 are here — the amounts a balance is computed from (`ACC-R15`) and the
-rows one account's list holds (`ACC-R35`) — and slice 2.4 adds the three writes: the row an edit, a
-delete or an undo changes, and the row a file or a sync hands over. Slice 2.7 adds the list: the
+rows one account's list holds (`ACC-R35`) — and slice 2.4 adds the three writes: the row an edit,
+a delete or an undo changes, and the row a file or a sync hands over. Slice 2.7 adds the list: the
 count over every match (`ACC-R36`), one page of them (`ACC-R35`) and the month's rows for the
 figures (`ACC-R38`), and they share one `_matching` clause so a count and a page cannot disagree
 about what matches.
@@ -13,13 +13,14 @@ out of reports: `ACC-R20` and `ACC-R28` say a deleted row leaves the list and th
 which are a different reader's sum (`spendle.accounts.domain.reporting`).
 
 `store` is where `ACC-R25` bites. It asks first, so a second sighting of one source row is a quiet
-"no" rather than an error a caller has to interpret, and it wraps the insert in a savepoint so that
-a race which still reaches the unique index is answered the same way and leaves the surrounding
-transaction able to carry on — an import stores many rows in one transaction, and losing the rest of
-them to one duplicate would be the worst possible reading of `SPD-R17`.
+"no" rather than an error a caller has to interpret, and it wraps the insert in a savepoint so
+that a race which still reaches the unique index is answered the same way and leaves the
+surrounding transaction able to carry on — an import stores many rows in one transaction, and
+losing the rest of them to one duplicate would be the worst possible reading of `SPD-R17`.
 
 Slice 2.9 adds the second half of that read: `stored_by_source_id` is the same one query for the
-rows a source gave an id, which is what an OFX file's rows are identified by (`ACC-R49`, `ACC-R50`).
+rows a source gave an id, which is what an OFX file's rows are identified by (`ACC-R49`,
+`ACC-R50`).
 """
 
 from __future__ import annotations
@@ -39,7 +40,8 @@ from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth
 
-#: The character `ILIKE` reads as a wildcard, escaped so a search is for the text itself (`ACC-R36`)
+#: The character `ILIKE` reads as a wildcard, escaped so a search is for the text itself
+#: (`ACC-R36`)
 _LIKE_ESCAPE = "\\"
 
 
@@ -62,11 +64,12 @@ class SqlTransactions:
     async def all_for(self, account_id: str) -> list[Transaction]:
         """`ACC-R35`, `ACC-R20`, `ACC-R27`: the account's live rows, newest first, with their link.
 
-        The order is the posted date and then the creation time, both descending, with the id as the
-        last word. `ACC-R35` asks for the first two so that paging never repeats or skips a row; the
-        id settles two rows that share both, which is what a stable order means. Each row also
-        carries the link it is an end of, because a transfer (`ACC-R27`) is a fact about a row that
-        a reader — of the figures (`ACC-R28`) or of a link to remove (`ACC-R29`) — needs with it.
+        The order is the posted date and then the creation time, both descending, with the id as
+        the last word. `ACC-R35` asks for the first two so that paging never repeats or skips a
+        row; the id settles two rows that share both, which is what a stable order means. Each row
+        also carries the link it is an end of, because a transfer (`ACC-R27`) is a fact about a
+        row that a reader — of the figures (`ACC-R28`) or of a link to remove (`ACC-R29`) — needs
+        with it.
         """
         return await self._read(account_id=account_id)
 
@@ -76,7 +79,8 @@ class SqlTransactions:
         """`ACC-R12`, `ACC-R20`: one row of this household, deleted or not, as the caller asks.
 
         The two conditions are part of the lookup rather than checks afterwards, like every other
-        read of money data: a row that was read and then refused is a row a later rule could reach.
+        read of money data: a row that was read and then refused is a row a later rule could
+        reach.
         """
         marker = (
             tables.transactions.c.deleted_at.is_not(None)
@@ -111,8 +115,8 @@ class SqlTransactions:
     ) -> int:
         """`ACC-R36`, `ACC-R37`: how many rows match, which is the count over every page.
 
-        The count and the page are the same `_matching` clause, so what a client is told matches and
-        what it can page through are one answer rather than two that agree by hand.
+        The count and the page are the same `_matching` clause, so what a client is told matches
+        and what it can page through are one answer rather than two that agree by hand.
         """
         found = await self._connection.execute(
             sa.select(sa.func.count())
@@ -132,10 +136,11 @@ class SqlTransactions:
     ) -> list[Transaction]:
         """`ACC-R35`: one page of the matches, in the list's one order, with each row's link.
 
-        The order is the posted date and then the creation time, both descending, with the id as the
-        last word. `ACC-R35` asks for the first two so that paging never repeats or skips a row; the
-        id settles two rows that share both — a file's rows on one day, which is exactly the state
-        `ACC-S32` pages through — so the three pages are the same three every time they are read.
+        The order is the posted date and then the creation time, both descending, with the id as
+        the last word. `ACC-R35` asks for the first two so that paging never repeats or skips a
+        row; the id settles two rows that share both — a file's rows on one day, which is exactly
+        the state `ACC-S32` pages through — so the three pages are the same three every time they
+        are read.
         """
         found = await self._connection.execute(
             _the_rows_with_their_link(
@@ -160,8 +165,8 @@ class SqlTransactions:
 
         `_matching` is the same clause the count and the page are read with, so what a file holds
         and what the list counted are one answer rather than two that agree by hand. There is no
-        limit and no offset: an export is the whole match (`ACC-R54`), and the order is `ACC-R35`'s,
-        so a file is the list a member is reading, all of it.
+        limit and no offset: an export is the whole match (`ACC-R54`), and the order is
+        `ACC-R35`'s, so a file is the list a member is reading, all of it.
         """
         found = await self._connection.execute(
             _the_rows_with_their_link(
@@ -182,8 +187,8 @@ class SqlTransactions:
         """`ACC-R38`: the month's live rows, with their links, for the figures to be made of.
 
         No order is promised and none is needed: the reader is a sum (`ACC-R23`, `ACC-R28` decide
-        which rows are in it), and the link each row carries is what tells the sum that a row is one
-        half of a transfer.
+        which rows are in it), and the link each row carries is what tells the sum that a row is
+        one half of a transfer.
         """
         found = await self._connection.execute(
             _the_rows_with_their_link(
@@ -196,15 +201,40 @@ class SqlTransactions:
         )
         return [_transaction(row) for row in found.mappings()]
 
+    async def live_expenses_of_household(self, household_id: str) -> list[Transaction]:
+        """`BIL-R01`: the household's live expense rows, oldest first, each with its link.
+
+        The read the detection of a repeating payment is made of, and it is this area's own for
+        the same reason every other read here is: a row's link (`ACC-R27`), its "leave out of
+        reports" flag (`ACC-R23`) and the merchant `ACC-R24` normalizes are read by this
+        repository rather than by a query written in another area. The household is the scope, not
+        a member: detection is one computation over what is stored (`BIL-R07`), so two members'
+        runs cannot disagree about a group.
+
+        A row is an expense when its amount is negative — the sign `BIL-R01` looks at. Nought
+        never reaches a transaction at all (`ACC-R19`, `ACC-R26`), so there is no third case
+        between them.
+        """
+        found = await self._connection.execute(
+            _the_rows_with_their_link(
+                matching=[
+                    tables.transactions.c.household_id == household_id,
+                    tables.transactions.c.deleted_at.is_(None),
+                    tables.transactions.c.amount_minor < 0,
+                ]
+            ).order_by(tables.transactions.c.posted_date, tables.transactions.c.id)
+        )
+        return [_transaction(row) for row in found.mappings()]
+
     async def stored_by_fingerprint(
         self, *, account_id: str, fingerprints: Sequence[str]
     ) -> Mapping[str, Transaction]:
         """`ACC-R25`, `ACC-R46`: the account's own rows for these fingerprints, keyed by them.
 
-        One read rather than a query per row, because a file's rows are read as a set: an import of
-        twenty thousand rows asks this once, and the answer names which of them are already stored.
-        `_the_rows_with_their_link` is what the rows are read through, so a row handed to a report
-        is the same record every other read hands over.
+        One read rather than a query per row, because a file's rows are read as a set: an import
+        of twenty thousand rows asks this once, and the answer names which of them are already
+        stored. `_the_rows_with_their_link` is what the rows are read through, so a row handed to
+        a report is the same record every other read hands over.
         """
         asked = list(fingerprints)
         if not asked:
@@ -253,9 +283,9 @@ class SqlTransactions:
         """`ACC-R25`: store the row, or say that one of its identity is already there.
 
         The unique indexes of the schema are what make this true rather than a check: the lookup
-        below answers the ordinary case, and a duplicate that still reaches the insert — two writers
-        at once — is caught and answered `False` too, inside a savepoint so that the transaction
-        around it survives.
+        below answers the ordinary case, and a duplicate that still reaches the insert — two
+        writers at once — is caught and answered `False` too, inside a savepoint so that the
+        transaction around it survives.
         """
         if await self._already_stored(row):
             return False
@@ -282,8 +312,8 @@ class SqlTransactions:
                 payee=row.payee,
                 note=row.note,
                 category_id=row.category_id,
-                # `CAT-R36`: the source moves with the category it describes — an edit that sets one
-                # sets `MEMBER`, and `CAT-R20`'s application sets `RULE`.
+                # `CAT-R36`: the source moves with the category it describes — an edit that sets
+                # one sets `MEMBER`, and `CAT-R20`'s application sets `RULE`.
                 category_source=None if row.category_source is None else row.category_source.value,
                 excluded_from_reports=row.excluded_from_reports,
                 deleted_at=row.deleted_at,
@@ -293,8 +323,8 @@ class SqlTransactions:
     async def _already_stored(self, row: Transaction) -> bool:
         """`ACC-R25`: whether this row's identity is held already, by either pair.
 
-        A manual row carries no identity at all, so this is `False` for it without a query: there is
-        nothing about it that could be somebody else's row.
+        A manual row carries no identity at all, so this is `False` for it without a query: there
+        is nothing about it that could be somebody else's row.
         """
         identities = []
         if row.source_id is not None:
@@ -344,8 +374,8 @@ def _the_link_of(transaction_id: sa.ColumnElement[str]) -> sa.ColumnElement[bool
     """`ACC-R27`: the join condition that hands a row the link it is an end of, by either end.
 
     A link names two transactions and nothing says which of the two a reader is holding, so the
-    condition is an `or` over the two ends. The join is an outer one, because a transaction that is
-    in no transfer is an ordinary row rather than a row that is missing.
+    condition is an `or` over the two ends. The join is an outer one, because a transaction that
+    is in no transfer is an ordinary row rather than a row that is missing.
     """
     return sa.or_(
         tables.transfer_links.c.transaction_a_id == transaction_id,
@@ -416,9 +446,9 @@ def _mentions(text: str) -> sa.ColumnElement[bool]:
     """`ACC-R36`: a row whose description, payee or note holds this text, either case.
 
     The needle is escaped, so a member searching for `100%` or `_` searches for those characters
-    rather than for `ILIKE`'s wildcards: what a screen's search box does with what was typed is what
-    this is, and nothing else. A row's payee or note being nothing is not a match, which is the `or`
-    over the three saying what it should.
+    rather than for `ILIKE`'s wildcards: what a screen's search box does with what was typed is
+    what this is, and nothing else. A row's payee or note being nothing is not a match, which is
+    the `or` over the three saying what it should.
     """
     escaped = text.replace(_LIKE_ESCAPE, _LIKE_ESCAPE * 2)
     for wildcard in ("%", "_"):

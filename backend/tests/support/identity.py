@@ -1,11 +1,11 @@
 """The identity tables, and the rows a test of slices 1.5 and 1.6 arrange (`PLAN.md` section 4).
 
-Most of these tests are about one act, so the state they start from is written here rather than made
-by a route: a member who is neither the Founder nor anyone a route under test made, an invitation
-that has already expired, or fifty of them pending, which is what `IDN-R22`'s limit is about. Every
-row goes through the same table metadata and the same hasher the application uses, into the real
-PostgreSQL of `docker-compose.yml`: nothing of the application is doubled, and every test reads the
-result back out of the tables rather than trusting a status code.
+Most of these tests are about one act, so the state they start from is written here rather than
+made by a route: a member who is neither the Founder nor anyone a route under test made, an
+invitation that has already expired, or fifty of them pending, which is what `IDN-R22`'s limit is
+about. Every row goes through the same table metadata and the same hasher the application uses,
+into the real PostgreSQL of `docker-compose.yml`: nothing of the application is doubled, and every
+test reads the result back out of the tables rather than trusting a status code.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import httpx
 import sqlalchemy as sa
 
 from spendle.accounts.adapters import tables as accounts_tables
+from spendle.bills.adapters import tables as bills_tables
 from spendle.categories.adapters import tables as categories_tables
 from spendle.identity.adapters import tables
 from spendle.identity.adapters.passwords import Argon2idHasher
@@ -49,10 +50,10 @@ TABLES: dict[str, sa.Table] = {
     "reset_requests": tables.reset_requests,
     "audit_events": tables.audit_events,
     # Slice 2.2's revision: the accounts area's tables point at `households` and `members`, so a
-    # `TRUNCATE` without them is refused by PostgreSQL (`fk_accounts_household_id` and its siblings)
-    # for the same reason slice 1.7's note above records. Slice 2.5's `transfer_dismissals` is among
-    # them, because `transactions` is one of the tables cleared here and PostgreSQL refuses to
-    # truncate a table another one points at.
+    # `TRUNCATE` without them is refused by PostgreSQL (`fk_accounts_household_id` and its
+    # siblings) for the same reason slice 1.7's note above records. Slice 2.5's
+    # `transfer_dismissals` is among them, because `transactions` is one of the tables cleared
+    # here and PostgreSQL refuses to truncate a table another one points at.
     "accounts": accounts_tables.accounts,
     "balance_snapshots": accounts_tables.balance_snapshots,
     "transactions": accounts_tables.transactions,
@@ -60,9 +61,10 @@ TABLES: dict[str, sa.Table] = {
     "transfer_links": accounts_tables.transfer_links,
     "transfer_dismissals": accounts_tables.transfer_dismissals,
     "account_grants": accounts_tables.account_grants,
-    # Slice 3.4's revision: the sync area's tables point at `households`, `members` and `accounts`,
-    # so a `TRUNCATE` without them is refused by PostgreSQL (`fk_connections_household_id`,
-    # `fk_connection_accounts_spendle_account_id` and their siblings) for the reason above.
+    # Slice 3.4's revision: the sync area's tables point at `households`, `members` and
+    # `accounts`, so a `TRUNCATE` without them is refused by PostgreSQL
+    # (`fk_connections_household_id`, `fk_connection_accounts_spendle_account_id` and their
+    # siblings) for the reason above.
     "connections": sync_tables.connections,
     "connection_accounts": sync_tables.connection_accounts,
     "sync_runs": sync_tables.sync_runs,
@@ -74,6 +76,14 @@ TABLES: dict[str, sa.Table] = {
     # Slice 4.4's revision: `rule_application_changes` points at `households`, `transactions`,
     # `categories`, `category_rules` and `members`, so a `TRUNCATE` without it is refused too.
     "rule_application_changes": categories_tables.rule_application_changes,
+    # Slice 5.2's revision: the bills area's five tables point at `households`, `members`,
+    # `accounts`, `transactions` and `categories`, and `bills` points at `bill_candidates`, so a
+    # `TRUNCATE` without them is refused by PostgreSQL for the reason above.
+    "bill_candidates": bills_tables.bill_candidates,
+    "bills": bills_tables.bills,
+    "bill_occurrences": bills_tables.bill_occurrences,
+    "bill_dismissals": bills_tables.bill_dismissals,
+    "bill_price_history": bills_tables.bill_price_history,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 
@@ -140,9 +150,9 @@ async def add_member(
 ) -> str:
     """A member written straight to the schema, with a real Argon2id hash of `password`.
 
-    The id is returned because a route under test is addressed by it. `deactivated_at` has to agree
-    with `status` (`members.deactivation_and_its_time_agree`), so a caller asking for a deactivated
-    member also says when it happened.
+    The id is returned because a route under test is addressed by it. `deactivated_at` has to
+    agree with `status` (`members.deactivation_and_its_time_agree`), so a caller asking for a
+    deactivated member also says when it happened.
     """
     household = await the_household(database)
     member_id = str(uuid.uuid4())
@@ -190,10 +200,11 @@ async def add_invitation(
 ) -> str:
     """An invitation written straight to the schema, for the state a test needs to start from.
 
-    The route an Owner creates one with is `IDN-R19`'s and is the subject of other tests; what these
-    helpers arrange is a household that already holds one invitation, or fifty, or one that expired
-    last week. `IDN-R20` is kept honest here too: what goes into `token_hash` is the digest of a
-    token, never the token. The id is returned because a route under test is addressed by it.
+    The route an Owner creates one with is `IDN-R19`'s and is the subject of other tests; what
+    these helpers arrange is a household that already holds one invitation, or fifty, or one that
+    expired last week. `IDN-R20` is kept honest here too: what goes into `token_hash` is the
+    digest of a token, never the token. The id is returned because a route under test is addressed
+    by it.
     """
     household = await the_household(database)
     invitation_id = str(uuid.uuid4())
@@ -290,8 +301,8 @@ async def age_reset(database: TestDatabase, *, token: str, created_at: datetime)
     """Give a stored reset link the instants of one made earlier, which is how it expires.
 
     `IDN-R28` is one hour, and the schema keeps the expiry an hour after the creation
-    (`resets.a_reset_expires_in_an_hour`), so the two move together: this writes a link made before
-    the hour it lives.
+    (`resets.a_reset_expires_in_an_hour`), so the two move together: this writes a link made
+    before the hour it lives.
     """
     async with database.connect() as connection, connection.begin():
         await connection.execute(
@@ -304,8 +315,8 @@ async def age_reset(database: TestDatabase, *, token: str, created_at: datetime)
 async def reset_ask_rows(database: TestDatabase) -> list[dict[str, Any]]:
     """Every stored ask, oldest first, as the database holds it (`IDN-R31`).
 
-    The asks are the counter, and nothing else: they hold no member, so a household can see how many
-    were made from an address without learning which names they were about.
+    The asks are the counter, and nothing else: they hold no member, so a household can see how
+    many were made from an address without learning which names they were about.
     """
     held = await rows(database, tables.reset_asks)
     return sorted(held, key=lambda row: (row["requested_at"], str(row["id"])))
@@ -328,8 +339,8 @@ async def age_session(
     """Give a stored session instants of its own, which is how a test ages one without waiting.
 
     `IDN-R40` is about fourteen days of idleness and thirty days in total, and every use refreshes
-    the idle clock, so the only way to say "last seen ten days ago" or "made thirty-one days ago" is
-    to write those instants on the row.
+    the idle clock, so the only way to say "last seen ten days ago" or "made thirty-one days ago"
+    is to write those instants on the row.
     """
     async with database.connect() as connection, connection.begin():
         await connection.execute(
@@ -365,8 +376,8 @@ def session_cookie_header(response: httpx.Response) -> str:
 def csrf_cookie_header(response: httpx.Response) -> str:
     """The one `Set-Cookie` header that hands out the session's own token (`IDN-R41`).
 
-    It is found by name rather than by position, because a response can carry more than one cookie,
-    and the value it carries is the one a write must repeat in the header.
+    It is found by name rather than by position, because a response can carry more than one
+    cookie, and the value it carries is the one a write must repeat in the header.
     """
     held = [
         header

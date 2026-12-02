@@ -2,16 +2,16 @@
 
 `ACC-R18` lists every fact a transaction has, and `ACC-R19` says what a *manual* one needs: an
 account, a date, a non-zero amount, and a description of 1 to 200 characters. The account is a
-required keyword of `new_transaction`, so that half of the rule is the signature's; the other three
-are checked here, in an order a refusal can be read from.
+required keyword of `new_transaction`, so that half of the rule is the signature's; the other
+three are checked here, in an order a refusal can be read from.
 
 Which facts are whose is the rest of it. `ACC-R21` protects what a source gave — the date, the
-amount, the description and the source id, the last of which is not a field of `TransactionChanges`
-at all, so the rule holds because the shape cannot express the change — and `ACC-R22` keeps what a
-member set, on a row of any origin. `ACC-R24` and `ACC-R25` are the fingerprint: two spellings of
-one merchant on one day for one amount are one row to the duplicate check and two raw descriptions
-in the record. `ACC-R26` refuses an amount that comes to zero, and `ACC-R20`'s delete is a mark
-rather than a removal, so its undo is the mark gone and nothing else.
+amount, the description and the source id, the last of which is not a field of
+`TransactionChanges` at all, so the rule holds because the shape cannot express the change — and
+`ACC-R22` keeps what a member set, on a row of any origin. `ACC-R24` and `ACC-R25` are the
+fingerprint: two spellings of one merchant on one day for one amount are one row to the duplicate
+check and two raw descriptions in the record. `ACC-R26` refuses an amount that comes to zero, and
+`ACC-R20`'s delete is a mark rather than a removal, so its undo is the mark gone and nothing else.
 
 Nothing here reads a table or a clock: the caller passes the instant, the row, and what a request
 asked to change.
@@ -51,8 +51,8 @@ EDITABLE_FIELDS: frozenset[str] = SOURCE_FIELDS | MEMBER_FIELDS
 class Origin(StrEnum):
     """`ACC-R18`, `SPD-R16`: how a transaction came to exist, which is what its edits turn on.
 
-    `ACC-R21` protects a `SYNC` or `IMPORT` row's date, amount, description and source id, so
-    this is also the fact that decides which changes are refused.
+    `ACC-R21` protects a `SYNC` or `IMPORT` row's date, amount, description and source id, so this
+    is also the fact that decides which changes are refused.
     """
 
     MANUAL = "MANUAL"
@@ -66,8 +66,8 @@ class Transaction:
 
     The deleted marker is on the record rather than a separate list because `ACC-R20`'s delete is
     reversible: the row stays, the marker is what takes it out of the list and out of the balance,
-    and setting it back is the undo. It is not the same as `ACC-R23`'s flag, which leaves the row in
-    both the list and the balance and takes it out of the figures for income and spending.
+    and setting it back is the undo. It is not the same as `ACC-R23`'s flag, which leaves the row
+    in both the list and the balance and takes it out of the figures for income and spending.
     """
 
     id: str
@@ -104,11 +104,11 @@ class Transaction:
     def is_in_transfer(self) -> bool:
         """`ACC-R27`, `ACC-R28`: whether this row is an end of a transfer link.
 
-        The link itself is a row of its own (`transfer_links`), because it is about two transactions
-        rather than about one; what a read hands over with a transaction is the link it is an end
-        of, and that is what this is. A read that does not join the links — one that wants only the
-        amounts a balance is made of — leaves it as nothing, which is the honest answer for a row
-        nobody asked the question about.
+        The link itself is a row of its own (`transfer_links`), because it is about two
+        transactions rather than about one; what a read hands over with a transaction is the link
+        it is an end of, and that is what this is. A read that does not join the links — one that
+        wants only the amounts a balance is made of — leaves it as nothing, which is the honest
+        answer for a row nobody asked the question about.
         """
         return self.transfer_link_id is not None
 
@@ -118,9 +118,10 @@ class TransactionChanges:
     """`ACC-R21`, `ACC-R22`: what one request asks to change, and which fields it named.
 
     `sent` is the fields the request carried, so a field left out is a field the row keeps and a
-    member's field sent as nothing is the member clearing it. The three a source owns are read only
-    when they carry a value, because a null in one of them is a request saying nothing about it
-    rather than a request setting it to nothing — a date and an amount have no nothing to be set to.
+    member's field sent as nothing is the member clearing it. The three a source owns are read
+    only when they carry a value, because a null in one of them is a request saying nothing about
+    it rather than a request setting it to nothing — a date and an amount have no nothing to be
+    set to.
     """
 
     sent: frozenset[str] = frozenset()
@@ -143,11 +144,11 @@ def check_amount(amount: Money) -> Money:
 def check_description(description: str, *, manual: bool) -> str:
     """`ACC-R18`, `ACC-R19`, `ACC-R43`, `ACC-R24`: the description as the row keeps it.
 
-    Nothing but whitespace is no description at all, whatever the origin: the schema refuses one for
-    every row (`description_is_not_blank`, which `ACC-R43` also leans on), so the rule refuses it
-    before a write rather than letting PostgreSQL answer a request with a 500. The 1-to-200 cap is
-    `ACC-R19`'s and it is manual entry's alone: a source's description is stored exactly as it came
-    (`ACC-R24`) and is not re-measured here.
+    Nothing but whitespace is no description at all, whatever the origin: the schema refuses one
+    for every row (`description_is_not_blank`, which `ACC-R43` also leans on), so the rule refuses
+    it before a write rather than letting PostgreSQL answer a request with a 500. The 1-to-200 cap
+    is `ACC-R19`'s and it is manual entry's alone: a source's description is stored exactly as it
+    came (`ACC-R24`) and is not re-measured here.
     """
     if not description.strip():
         raise InvalidTransactionDescription("A transaction needs a description.")
@@ -170,13 +171,26 @@ def check_source_id(source_id: str | None) -> str | None:
     """`ACC-R25`: the id a source gave, or nothing when what it gave cannot be one.
 
     `ACC-R25` identifies a row by its connection and source id *when the source provides one*, and
-    the schema refuses a blank id (`source_id_is_not_blank`). A blank or space-only id is therefore
-    not an id: it is held as none, and the row falls back to the fingerprint identity, which is
-    exactly what `ACC-R25`'s "otherwise" is for.
+    the schema refuses a blank id (`source_id_is_not_blank`). A blank or space-only id is
+    therefore not an id: it is held as none, and the row falls back to the fingerprint identity,
+    which is exactly what `ACC-R25`'s "otherwise" is for.
     """
     if source_id is None or not source_id.strip():
         return None
     return source_id
+
+
+def merchant_of(description: str) -> str:
+    """`ACC-R24`: the merchant a description names, uppercased with punctuation stripped.
+
+    One reading of the rule, written once: the duplicate check hashes this form of a description
+    (`fingerprint_of`) and the detection of a repeating payment groups by it (`BIL-R01`), so `SQ
+    *COFFEE CO.` and `Sq Coffee Co` are one merchant to both rather than two answers that agree by
+    hand. Whitespace is collapsed as well, so a description that differs only in its spacing is
+    one merchant too.
+    """
+    letters = "".join(char if char.isalnum() else " " for char in description.upper())
+    return " ".join(letters.split())
 
 
 def fingerprint_of(*, account_id: str, posted_date: date, amount: Money, description: str) -> str:
@@ -187,13 +201,11 @@ def fingerprint_of(*, account_id: str, posted_date: date, amount: Money, descrip
     `SQ *COFFEE CO.` and `Sq Coffee Co` are one merchant to the duplicate check and two raw
     descriptions in the record.
 
-    All four facts are in it on purpose. The identity `ACC-R25` gives such a row is *its account and
-    its fingerprint*, so a fingerprint made of the merchant alone would make a day's second coffee
-    of the same price a duplicate of the first.
+    All four facts are in it on purpose. The identity `ACC-R25` gives such a row is *its account
+    and its fingerprint*, so a fingerprint made of the merchant alone would make a day's second
+    coffee of the same price a duplicate of the first.
     """
-    merchant = " ".join(
-        "".join(char if char.isalnum() else " " for char in description.upper()).split()
-    )
+    merchant = merchant_of(description)
     return hashlib.sha256(
         f"{account_id}\0{posted_date.isoformat()}\0{amount.minor_units}\0{merchant}".encode()
     ).hexdigest()
@@ -203,8 +215,8 @@ def require_entry_allowed(account: Account) -> Account:
     """`ACC-R06`, `ACC-R19`: whether a new transaction may be entered on this account at all.
 
     Two states are refused, and the order is the one a member can act on: an account a connection
-    feeds takes no manual entry at all (the slice's decision, in its note), and an archived account
-    is kept and hidden from new entries (`ACC-R06`) even though it still reads back.
+    feeds takes no manual entry at all (the slice's decision, in its note), and an archived
+    account is kept and hidden from new entries (`ACC-R06`) even though it still reads back.
     """
     if account.is_linked:
         raise LinkedAccountTakesNoManualEntry()
@@ -235,18 +247,18 @@ def new_transaction(
     """Make a transaction: `ACC-R18`'s record, with the checks a row must pass to exist.
 
     The amount and the description are checked first (`ACC-R19`, `ACC-R26`), then the identity the
-    row carries: a manual row has neither a source id nor a fingerprint (`ACC-R25` — no source gave
-    it one), and a row a source gave gets the fingerprint of `ACC-R24`, which is what a file whose
-    rows carry no ids is deduplicated by.
+    row carries: a manual row has neither a source id nor a fingerprint (`ACC-R25` — no source
+    gave it one), and a row a source gave gets the fingerprint of `ACC-R24`, which is what a file
+    whose rows carry no ids is deduplicated by.
 
     The file a row was imported from and the member who imported it (`ACC-R48`) are kept for an
-    imported row and for no other: they are what a report names and what a row's screen shows, and a
-    manual row and a synced one came from no file at all.
+    imported row and for no other: they are what a report names and what a row's screen shows, and
+    a manual row and a synced one came from no file at all.
 
     `CAT-R36` is written from what the caller says, and defaults to a member's own act: the member
     entering a row is who set its category (`ACC-R22`), and the one caller that is not a member —
-    the rule seam of `CAT-R16` — says so by handing in `RULE`. A row with no category has no source,
-    whatever the caller said, because the source describes the category.
+    the rule seam of `CAT-R16` — says so by handing in `RULE`. A row with no category has no
+    source, whatever the caller said, because the source describes the category.
     """
     checked_amount = check_amount(amount)
     manual = origin is Origin.MANUAL
@@ -284,10 +296,10 @@ def new_transaction(
 def edited(row: Transaction, *, changes: TransactionChanges) -> Transaction:
     """`ACC-R19`, `ACC-R21`, `ACC-R22`: this row with what the request asked to change.
 
-    A field the request did not name is a field the row keeps. The member's fields are applied first
-    and the source's second, and the source's change only on a manual row — which is `ACC-R21`: a
-    `SYNC` or `IMPORT` row's date, amount and description are refused a change, and repeating one of
-    them is not a change.
+    A field the request did not name is a field the row keeps. The member's fields are applied
+    first and the source's second, and the source's change only on a manual row — which is
+    `ACC-R21`: a `SYNC` or `IMPORT` row's date, amount and description are refused a change, and
+    repeating one of them is not a change.
     """
     unknown = sorted(changes.sent - EDITABLE_FIELDS)
     if unknown:
@@ -299,10 +311,10 @@ def _source_of(category_id: str | None, *, said: CategorySource | None) -> Categ
     """`CAT-R36`: how a category came to be set, from the category and what the caller said.
 
     No category means no source, whatever the caller said: the value describes a category, and the
-    schema refuses a `MEMBER` or a `RULE` without one (`0012`). A category the caller named without
-    saying where it came from is a member's own act, which is the act that reaches this most often —
-    a member entering or editing a transaction (`ACC-R22`) — and the one caller that is not a member
-    says `RULE` for itself (`CAT-R16`).
+    schema refuses a `MEMBER` or a `RULE` without one (`0012`). A category the caller named
+    without saying where it came from is a member's own act, which is the act that reaches this
+    most often — a member entering or editing a transaction (`ACC-R22`) — and the one caller that
+    is not a member says `RULE` for itself (`CAT-R16`).
     """
     if category_id is None:
         return None
@@ -322,10 +334,10 @@ def restored(row: Transaction) -> Transaction:
 def _with_member_fields(row: Transaction, changes: TransactionChanges) -> Transaction:
     """`ACC-R22`: the category, the payee, the note and the flag, on a row of any origin.
 
-    A named field is set to what the request sent, nothing included: `ACC-R22` lets a member take a
-    payee, a note or a category away again. A payee or a note of only whitespace is held as nothing,
-    because neither is a fact a row has to have — the difference from a description, which the
-    schema refuses to see blank.
+    A named field is set to what the request sent, nothing included: `ACC-R22` lets a member take
+    a payee, a note or a category away again. A payee or a note of only whitespace is held as
+    nothing, because neither is a fact a row has to have — the difference from a description,
+    which the schema refuses to see blank.
     """
     if "payee" in changes.sent:
         row = replace(row, payee=_or_nothing(changes.payee))

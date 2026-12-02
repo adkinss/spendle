@@ -1,25 +1,25 @@
 """Sign-in, sign-out and lockout, end to end: `IDN-S30` to `IDN-S35` and `IDN-S37` of slice 1.4.
 
-The real HTTP layer the entrypoint builds, over a database the migrations made, with the
-clock handed in (`FCT-R03`). Every test follows the requirement rather than the implementation: a
+The real HTTP layer the entrypoint builds, over a database the migrations made, with the clock
+handed in (`FCT-R03`). Every test follows the requirement rather than the implementation: a
 refusal is read as the body a client branches on, and what it did is read out of the tables rather
 than trusted from a status code.
 
 Four things in this file are decisions rather than quotations, and each is in the slice's note:
 
 - **A malformed login name is a field refusal; one that is merely unknown is the generic one.**
-  `IDN-R34` fixes one message for a name that is unknown, a password that is wrong and a member who
-  is deactivated. A name that is not a login name at all (`IDN-R14`) leaks nothing about anyone, so
-  it stays a form mistake with its field named.
+  `IDN-R34` fixes one message for a name that is unknown, a password that is wrong and a member
+  who is deactivated. A name that is not a login name at all (`IDN-R14`) leaks nothing about
+  anyone, so it stays a form mistake with its field named.
 - **A locked attempt is refused before it is counted.** Otherwise every attempt after the fifth
   would renew the window, and `IDN-R35`'s "the lock clears on its own" could never happen.
-- **An ended session is refused when it is used, and signing out is how this slice uses one.** `S37`
-  needs a route that uses a session, and `S34` needs signing out twice to succeed: a session that
-  was signed out is deleted, so the second call finds nothing and succeeds, while one that ran out
-  of time is still stored and is refused.
-- **`IDN-R41` is enforced on sign-out.** It is a request that changes data and it has a session, so
-  it must carry that session's own token. Sign-in itself has no session to take a token from, and
-  what this slice does about that is stated in the progress note.
+- **An ended session is refused when it is used, and signing out is how this slice uses one.**
+  `S37` needs a route that uses a session, and `S34` needs signing out twice to succeed: a session
+  that was signed out is deleted, so the second call finds nothing and succeeds, while one that
+  ran out of time is still stored and is refused.
+- **`IDN-R41` is enforced on sign-out.** It is a request that changes data and it has a session,
+  so it must carry that session's own token. Sign-in itself has no session to take a token from,
+  and what this slice does about that is stated in the progress note.
 """
 
 from __future__ import annotations
@@ -39,6 +39,7 @@ import sqlalchemy as sa
 from starlette.types import ASGIApp
 
 from spendle.accounts.adapters import tables as accounts_tables
+from spendle.bills.adapters import tables as bills_tables
 from spendle.categories.adapters import tables as categories_tables
 from spendle.identity.adapters import tables
 from spendle.identity.adapters.passwords import Argon2idHasher
@@ -84,8 +85,8 @@ TABLES: dict[str, sa.Table] = {
     "reset_requests": tables.reset_requests,
     "audit_events": tables.audit_events,
     # Slice 2.2's revision: the accounts area's tables point at `households` and `members`, so a
-    # `TRUNCATE` without them is refused by PostgreSQL, as slice 1.7's note above says. Slice 2.5's
-    # `transfer_dismissals` is among them for the same reason.
+    # `TRUNCATE` without them is refused by PostgreSQL, as slice 1.7's note above says. Slice
+    # 2.5's `transfer_dismissals` is among them for the same reason.
     "accounts": accounts_tables.accounts,
     "balance_snapshots": accounts_tables.balance_snapshots,
     "transactions": accounts_tables.transactions,
@@ -93,8 +94,8 @@ TABLES: dict[str, sa.Table] = {
     "transfer_links": accounts_tables.transfer_links,
     "transfer_dismissals": accounts_tables.transfer_dismissals,
     "account_grants": accounts_tables.account_grants,
-    # Slice 3.4's revision: the sync area's tables point at `households`, `members` and `accounts`,
-    # so a `TRUNCATE` without them is refused by PostgreSQL for the reason above.
+    # Slice 3.4's revision: the sync area's tables point at `households`, `members` and
+    # `accounts`, so a `TRUNCATE` without them is refused by PostgreSQL for the reason above.
     "connections": sync_tables.connections,
     "connection_accounts": sync_tables.connection_accounts,
     "sync_runs": sync_tables.sync_runs,
@@ -105,6 +106,14 @@ TABLES: dict[str, sa.Table] = {
     # Slice 4.4's revision: `rule_application_changes` points at `households`, `transactions`,
     # `categories`, `category_rules` and `members`, so a `TRUNCATE` without it is refused too.
     "rule_application_changes": categories_tables.rule_application_changes,
+    # Slice 5.2's revision: the bills area's five tables point at `households`, `members`,
+    # `accounts`, `transactions` and `categories`, and `bills` points at `bill_candidates`, so a
+    # `TRUNCATE` without them is refused by PostgreSQL for the reason above.
+    "bill_candidates": bills_tables.bill_candidates,
+    "bills": bills_tables.bills,
+    "bill_occurrences": bills_tables.bill_occurrences,
+    "bill_dismissals": bills_tables.bill_dismissals,
+    "bill_price_history": bills_tables.bill_price_history,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 
@@ -290,7 +299,8 @@ async def test_IDN_S32_five_failures_from_one_address_lock_that_address(
             refusal = await api.sign_in(locked_out, login_name=f"nobody{index}")
             assert refusal.status_code == 401
 
-        # The sixth attempt from that address is refused though the name and the password are right.
+        # The sixth attempt from that address is refused though the name and the password are
+        # right.
         assert (await api.sign_in(locked_out)).status_code == 401
         assert await count(database, "sessions") == 1
 
@@ -397,7 +407,8 @@ async def test_IDN_S37_a_session_that_ended_is_refused_when_it_is_used(
             "message": "This session has ended. Sign in again.",
         }
 
-    # A refused use changes nothing, which is what "ends when it is next used" means in the tables.
+    # A refused use changes nothing, which is what "ends when it is next used" means in the
+    # tables.
     held = {str(row["token_hash"]): row for row in await rows(database, tables.sessions)}
     assert held[digest_of(database, idle_token)]["last_seen_at"] == NOW - 14 * DAY
     assert held[digest_of(database, aged_token)]["last_seen_at"] == NOW - HOUR
@@ -410,9 +421,9 @@ async def test_IDN_R34_the_three_refusals_take_about_the_same_time(
     """`IDN-R34`: a refusal costs the same whether the name is unknown, the password wrong, or both.
 
     The tolerance this threshold fixes the requirement's "within a tolerance the tests fix". It is
-    loose enough for a loaded machine and tight enough to catch the refusal that short-circuits: the
-    unknown login name and the deactivated member are verified against nothing, which costs what a
-    verification costs, so the three are within a small factor of one another.
+    loose enough for a loaded machine and tight enough to catch the refusal that short-circuits:
+    the unknown login name and the deactivated member are verified against nothing, which costs
+    what a verification costs, so the three are within a small factor of one another.
     """
     async with ready(app) as client:
         await add_deactivated_member(database, login_name="alex")
@@ -455,8 +466,8 @@ async def test_IDN_R36_signing_out_without_a_session_cookie_succeeds(
     """`IDN-R36`: a browser holding no session is not told off for signing out.
 
     The instance is set up, so this is a real request to a real route rather than the gate's
-    refusal: what is absent is the cookie, which is the state a browser is in before it signs in and
-    after it has signed out.
+    refusal: what is absent is the cookie, which is the state a browser is in before it signs in
+    and after it has signed out.
     """
     async with ready(app) as client:
         assert (await api.sign_out(client, token=None)).status_code == 204

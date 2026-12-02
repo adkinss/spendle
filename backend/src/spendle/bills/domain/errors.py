@@ -1,0 +1,173 @@
+"""The refusals of the bills area, each with a code a client can branch on.
+
+Every one is a `SpendleError` from `shared/domain`, so the API layer translates them in one place
+and a rule never becomes an accidental 500 (`SPD-R27`). Slice 5.2 adds the nine the acts on a bill
+and on a proposal raise: three for a row that is not there — a bill, a candidate, a dismissal —
+and the refusals of the facts a bill holds: a description with nothing in it, an amount of nought,
+a tolerance outside the room a matching rule can use, a match text with nothing in it, a kind or a
+cadence the requirement does not name, a candidate a bill already came from, and a dismissal
+restored twice.
+
+Each refusal names the field a form marks where there is one, and the acts that are about a row
+rather than about a value carry none — the same split phase 4 settled for a category (`CAT-R09`).
+"""
+
+from __future__ import annotations
+
+from spendle.shared.domain.errors import Conflict, NotFound, ValidationFailed
+
+
+class BillNotFound(NotFound):
+    """A bill that is not there (`BIL-R10`, `BIL-R19`).
+
+    The lookup is by the viewer's own household (`IDN-R49`), so an id that names another
+    household's bill and an id that names nothing get the same sentence: a difference between them
+    would say that a bill the member may not read exists.
+    """
+
+    code = "bill_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such bill.")
+
+
+class CandidateNotFound(NotFound):
+    """A candidate that is not there (`BIL-R11`, `BIL-R12`).
+
+    A candidate is the household's own finding, and the read that serves a member is scoped by the
+    accounts they may read (slice 5.6), so the sentence is the same for another household's row
+    and for nobody's.
+    """
+
+    code = "candidate_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such candidate.")
+
+
+class DismissalNotFound(NotFound):
+    """A dismissal that is not there (`BIL-R12`)."""
+
+    code = "dismissal_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such dismissal.")
+
+
+class CandidateIsAlreadyABill(Conflict):
+    """`BIL-R11`: a candidate a bill already came from is no longer a proposal.
+
+    The two answers that requirement gives are alternatives: a candidate is confirmed, which makes
+    a bill of it, or dismissed, which records that the household does not want it. A candidate
+    that has already been confirmed is neither, and dismissing it would leave the bill `BIL-R10`
+    says names the candidate pointing at a row the act had just removed — which the schema's key
+    refuses as a failure rather than as a sentence (`SPD-R27`).
+    """
+
+    code = "candidate_is_already_a_bill"
+
+    def __init__(self) -> None:
+        super().__init__("That candidate is already a bill: change or delete the bill instead.")
+
+
+class DismissalAlreadyRestored(Conflict):
+    """`BIL-R12`: this dismissal has been ended by hand already.
+
+    Slice 5.2's own refusal rather than the spec's, and it has the shape phase 4 settled for an
+    application undone twice (`CAT-R21`): restoring is one act, and a second one would either
+    record an act that changed nothing or move the instant of a restore a member already made.
+    """
+
+    code = "dismissal_already_restored"
+
+    def __init__(self) -> None:
+        super().__init__("That dismissal has been restored already.")
+
+
+class InvalidBillDescription(ValidationFailed):
+    """`BIL-R10`: a bill's description is not a blank one (`ACC-R19`'s own rule for a typed one)."""
+
+    code = "invalid_bill_description"
+    field = "description"
+
+    def __init__(self) -> None:
+        super().__init__("A bill needs a description of 1 to 200 characters.")
+
+
+class InvalidBillMatchText(ValidationFailed):
+    """`BIL-R10`, `BIL-R22`: a match text with nothing in it would match every transaction."""
+
+    code = "invalid_bill_match_text"
+    field = "match_text"
+
+    def __init__(self) -> None:
+        super().__init__("A bill needs a match text of 1 to 200 characters.")
+
+
+class InvalidBillAmount(ValidationFailed):
+    """`BIL-R10`, `SPD-R01`: an expected amount is minor units, and nought is not an amount.
+
+    A bill expects money to leave an account, so the amount is signed and not nought — the same
+    shape `ACC-R19` gives a transaction's own amount, where a row of nought is refused as well.
+    """
+
+    code = "invalid_bill_amount"
+    field = "expected_amount_minor"
+
+    def __init__(self) -> None:
+        super().__init__("A bill expects a signed amount of minor units, and it is not nought.")
+
+
+class InvalidNextDueDate(ValidationFailed):
+    """`BIL-R10`, `BIL-R19`: a change that names the next due date has to have sent one.
+
+    A bill always has a date it falls due on next — it is what `BIL-R16` counts its twelve months
+    of occurrences from — so unlike a bill's account or category there is no nothing for it to be
+    set to.
+    """
+
+    code = "invalid_next_due_date"
+    field = "next_due_date"
+
+    def __init__(self) -> None:
+        super().__init__("A bill needs a next due date.")
+
+
+class InvalidAmountTolerance(ValidationFailed):
+    """`BIL-R23`: the room around an expected amount is nought to a hundred per cent.
+
+    Below nought is not a tolerance at all, and above a hundred would match every amount whatever
+    it was — the two ends are the values that mean something, and an exact match is the nought
+    one.
+    """
+
+    code = "invalid_amount_tolerance"
+    field = "amount_tolerance_percent"
+
+    def __init__(self, *, percent: int) -> None:
+        self.percent = percent
+        super().__init__(
+            f"An amount tolerance is 0 to 100 per cent, and {percent} is outside that."
+        )
+
+
+class UnknownBillKind(ValidationFailed):
+    """`BIL-R10`: a kind outside the two — `BILL` or `SUBSCRIPTION`."""
+
+    code = "unknown_bill_kind"
+    field = "kind"
+
+    def __init__(self, value: str) -> None:
+        super().__init__(f"there is no bill kind {value!r}: a bill is a BILL or a SUBSCRIPTION")
+
+
+class UnknownBillCadence(ValidationFailed):
+    """`BIL-R02`, `BIL-R10`: a cadence outside the five the requirement names."""
+
+    code = "unknown_bill_cadence"
+    field = "cadence"
+
+    def __init__(self, value: str) -> None:
+        super().__init__(
+            f"there is no cadence {value!r}: use WEEKLY, FORTNIGHTLY, MONTHLY, QUARTERLY or ANNUAL"
+        )

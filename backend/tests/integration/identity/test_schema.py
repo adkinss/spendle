@@ -1,17 +1,17 @@
 """The identity schema and the rules it makes impossible to break: slice 1.2 of `PLAN.md`.
 
-The database is the real one: the tests are handed a database made by the real migrations, and every
-row is written through `spendle.identity.adapters.tables`, which is the same metadata the
+The database is the real one: the tests are handed a database made by the real migrations, and
+every row is written through `spendle.identity.adapters.tables`, which is the same metadata the
 repositories will use. A migration that drifts from that metadata therefore fails this file.
 
 Two rules of the spec belong to the schema rather than to a rule in Python, and these tests hold
 them where no later code can write around them:
 
-- `IDN-R14`: a login name unique within the household without regard to case, and shaped as the rule
-  says, so two members cannot share a name that differs only in case.
+- `IDN-R14`: a login name unique within the household without regard to case, and shaped as the
+  rule says, so two members cannot share a name that differs only in case.
 - `IDN-R07`: a household with at least one `ACTIVE` `OWNER` at all times, which is a deferred
-  constraint trigger: it fires at commit, so ownership can move inside one transaction and a commit
-  that would leave nobody in charge is refused.
+  constraint trigger: it fires at commit, so ownership can move inside one transaction and a
+  commit that would leave nobody in charge is refused.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.accounts.adapters import tables as accounts_tables
+from spendle.bills.adapters import tables as bills_tables
 from spendle.categories.adapters import tables as categories_tables
 from spendle.identity.adapters import tables
 from spendle.sync.adapters import tables as sync_tables
@@ -77,6 +78,14 @@ TABLES: dict[str, sa.Table] = {
     # Slice 4.4's revision: `rule_application_changes` points at `households`, `transactions`,
     # `categories`, `category_rules` and `members`, so a `TRUNCATE` without it is refused too.
     "rule_application_changes": categories_tables.rule_application_changes,
+    # Slice 5.2's revision: the bills area's five tables point at `households`, `members`,
+    # `accounts`, `transactions` and `categories`, and `bills` points at `bill_candidates`, so a
+    # `TRUNCATE` without them is refused by PostgreSQL for the reason above.
+    "bill_candidates": bills_tables.bill_candidates,
+    "bills": bills_tables.bills,
+    "bill_occurrences": bills_tables.bill_occurrences,
+    "bill_dismissals": bills_tables.bill_dismissals,
+    "bill_price_history": bills_tables.bill_price_history,
 }
 # One hash, used wherever a test needs the *same* token twice: two links, one secret.
 TOKEN_HASH = "the-one-and-only-token-hash"
@@ -311,8 +320,8 @@ async def test_IDN_R04_two_setups_at_the_same_time_leave_exactly_one_household(
 ) -> None:
     """`IDN-R04`: two setups race, and the database settles it rather than the application.
 
-    The second insert waits on the same unique index the first holds, and is refused the moment the
-    first commits. Which of the two wins is not the point: exactly one row exists afterwards.
+    The second insert waits on the same unique index the first holds, and is refused the moment
+    the first commits. Which of the two wins is not the point: exactly one row exists afterwards.
     """
 
     async def second_setup() -> str:
@@ -701,8 +710,8 @@ async def test_IDN_R20_an_invitation_holds_the_facts_the_rule_names_and_no_token
 ) -> None:
     """`IDN-R20`: id, role, creating member, creation time, expiry time and state, and a hash.
 
-    The household is the one column beyond that list: every read is scoped by it (`IDN-R49`). There
-    is no column a plaintext token could be written to, which is what `IDN-R20` asks for.
+    The household is the one column beyond that list: every read is scoped by it (`IDN-R49`).
+    There is no column a plaintext token could be written to, which is what `IDN-R20` asks for.
     """
     columns = await columns_of(database, "invites")
     assert columns == {
@@ -925,8 +934,8 @@ async def test_IDN_R31_a_member_holds_one_pending_request_and_it_is_answered_aft
     async with committed(database) as connection:
         pending = await add_reset_request(connection, household_id, founder_id)
 
-    # A second *pending* request for the same member is not a state the schema can hold: the Owner's
-    # screen shows one ask per member, and a second row would be the same ask twice.
+    # A second *pending* request for the same member is not a state the schema can hold: the
+    # Owner's screen shows one ask per member, and a second row would be the same ask twice.
     with pytest.raises(IntegrityError):
         async with committed(database) as connection:
             await add_reset_request(connection, household_id, founder_id)
@@ -1007,11 +1016,12 @@ async def test_IDN_R41_a_session_cannot_be_stored_without_its_request_token(
 async def test_IDN_R40_no_session_can_outlive_its_limits(database: TestDatabase) -> None:
     """`IDN-R40`: 30 days in total is a cap the row itself carries, and no other row can be stored.
 
-    The idle half of the rule is deliberately not here: it is read from `last_seen_at` at every use
-    (`spendle.identity.domain.sessions.has_ended`, which slice 1.1 holds), so it is not a property
-    of a stored row. What is refused here is an expiry beyond the total lifetime, an expiry at
-    creation, and a use that predates the session; what is stored is the row signing in writes, a
-    session used today and capped ten days later, and a row that is idle but still a legal one.
+    The idle half of the rule is deliberately not here: it is read from `last_seen_at` at every
+    use (`spendle.identity.domain.sessions.has_ended`, which slice 1.1 holds), so it is not a
+    property of a stored row. What is refused here is an expiry beyond the total lifetime, an
+    expiry at creation, and a use that predates the session; what is stored is the row signing in
+    writes, a session used today and capped ten days later, and a row that is idle but still a
+    legal one.
     """
     household_id, founder_id = await household_with_an_owner(database)
     impossible = (

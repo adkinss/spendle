@@ -44,7 +44,7 @@ from __future__ import annotations
 import calendar
 import itertools
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
 
@@ -119,6 +119,22 @@ class Candidate:
     def count(self) -> int:
         """How many occurrences the group holds, which is `BIL-R04`'s least and no more."""
         return len(self.transactions)
+
+
+def with_the_income_mark(
+    rows: Iterable[RecurringRow], *, income_category_ids: frozenset[str]
+) -> list[RecurringRow]:
+    """`BIL-R06`: the rows, each marked when the category it carries is one of the income kind's.
+
+    What a member's own categorisation means for a group is the bills area's rule, and which
+    categories are the income ones is `CAT-R01`'s kind in the categories area's table — so the ids
+    are read through a port (`spendle.bills.application.ports.IncomeCategories`) and the mark is
+    made here, where the rest of the group's rules are. A row carrying no category, or one of
+    another kind, is marked no.
+    """
+    return [
+        replace(row, categorised_as_income=row.category_id in income_category_ids) for row in rows
+    ]
 
 
 def takes_part_in_detection(row: RecurringRow) -> bool:

@@ -670,8 +670,9 @@ Mocks: `docs/mocks/phase-05-bills/` — Bills list, Candidate review, Bill detai
 price history. **Stop for approval.**
 - [x] **5.1 Detection.** Grouping, cadences, thresholds, the price step, repeatability, and the
   exclusions. `BIL-S01` to `S09`. *(the computation; slice 5.2 stores and repeats it — see the note)*
-- [ ] **5.2 Migration and bills.** `bills`, `bill_occurrences`, `bill_candidates`,
-  `bill_dismissals`, `bill_price_history`. `BIL-S10` to `S14`.
+- [x] **5.2 Migration and bills.** `bills`, `bill_occurrences`, `bill_candidates`,
+  `bill_dismissals`, `bill_price_history`. `BIL-S10` to `S14`. *(the five tables, the acts, the
+  dismissal of `BIL-R12` and the one row a repeated run leaves — see the note)*
 - [ ] **5.3 Due dates.** `BIL-S15` to `S18`.
 - [ ] **5.4 Matching.** `BIL-S19` to `BIL-S26`.
 - [ ] **5.5 States.** `BIL-S27` to `S32`.
@@ -6555,3 +6556,133 @@ docstring so a wrong one is visible rather than buried, and each reversible:
 **Next:** slice 5.2 — the five tables, the acts on a bill, and the repeatability that stores one
 candidate however often detection runs. **A commit waits for the user's word** (section 12); the working
 tree holds this slice's changes and the amendment proposal until then.
+
+
+### Phase 5, slice 5.2 — the five tables, and the one row a repeated run leaves
+
+**What was built.** The bills area's other three layers, and half a table's worth of another area's.
+`migrations/versions/0013_bills.py` is the five tables of `005` with their checks, keys and two indexes,
+and `backend/src/spendle/bills/adapters/tables.py` is the same schema as the application sees it, with
+`FOREIGN_KEYS` as the list of keys a migration has to write because an area's metadata may not name
+another area's table. The domain gains `bills.py` (`BIL-R10`'s record, `BIL-R14`'s prefills, `BIL-R13`'s
+one-off, `BIL-R19`'s change, the next date a cadence expects, and the checks that shape a bill),
+`candidates.py` (`BIL-R07`'s row, the group detection found) and `dismissals.py` (a member's no, the six
+calendar months it holds for, and the two halves of a restore), and `detection.py` gains
+`with_the_income_mark`. The application layer is `ports.py` (three of this area's repositories, two
+adapters of other areas and the trail), `detection.py` (`RunDetection`) and `bills.py`
+(`ConfirmCandidate`, `AddBill`, `ChangeBill`, `DismissCandidate`, `RestoreCandidate`, `ReadBills`). The
+adapters are one module per port plus `database.py`, and two reads cross areas:
+`accounts/adapters/recurring.py` is the household's live expense rows as `RecurringRow`s, and
+`categories/adapters/income.py` is the ids of the income categories `BIL-R06` needs.
+
+**The failing run, and the three before it that did not count.** The tests came first, and the honest
+RED is the fourth attempt:
+
+```
+slice-5-2-red:      finished name=slice-5-2-red exit=1 seconds=10
+                    ruff check ... Found 53 errors: 48 E501 of my own prose, 2 F401, 3 PT018  ← not a RED
+slice-5-2-red2:     finished name=slice-5-2-red2 exit=1 seconds=10
+                    ruff format --check ... 3 files would be reformatted                          ← not a RED
+slice-5-2-red3:     finished name=slice-5-2-red3 exit=1 seconds=10
+                    mypy --strict ... 17 errors, 16 of them the missing modules and one test of mine
+slice-5-2-redtests: finished name=slice-5-2-redtests exit=2 seconds=10
+                    tests/unit/bills/test_bills.py:21: in <module>
+                        from spendle.bills.domain.bills import ...
+                    E   ModuleNotFoundError: No module named 'spendle.bills.domain.bills'
+                    ERROR tests/unit/bills/test_bills.py
+                    ERROR tests/integration/bills/test_bills.py
+                    ERROR tests/integration/bills/test_detection.py
+                    ERROR tests/integration/bills/test_schema.py
+                    !!! Interrupted: 4 errors during collection !!!
+```
+
+The first three are lint, format and type faults of mine — 53 over-long lines, three files ruff would
+have reformatted, and one test reading `StoredCandidate.count` where the field is `occurrences` — each
+fixed before the run after it, so the RED that stands names the missing code and nothing of mine. That is
+the discipline slice 2.5's note argues for, and it cost three extra runs this time because the prose was
+written in one pass; the reflow script of slice 5.1's note (`/tmp/reflow.py`, still not committed) did
+the prose, and `ruff format` the code.
+
+**The gates, run and passed.**
+
+```
+slice-5-2-green10: finished name=slice-5-2-green10 exit=0 seconds=20
+                   ruff check (src tests) ... All checks passed!
+                   ruff format --check ... 366 files already formatted
+                   mypy --strict (src and tests) ... Success: no issues found in 366 source files
+                   pytest (named backend tests) ... 36 passed in 5.24s
+slice-5-2-suite:   finished name=slice-5-2-suite exit=0 seconds=60
+                   pytest -q -n auto tests ... 1048 passed in 53.50s
+slice-5-2-cover:   finished name=slice-5-2-cover exit=1 seconds=10
+                   scenario coverage: 005-bills.md: BIL-S15 has no test named after it ...
+                   ... to BIL-S37, which is slices 5.3 to 5.6's work
+```
+
+The whole suite is here because this slice changed code outside its own area, and that is exactly what a
+slice gate cannot see: the identity test support's `truncate` — and the three identity test files that
+keep their own copy of its list — had to learn the five new tables, or twenty-odd existing test files
+would have failed with `cannot truncate a table referenced in a foreign key constraint`; and
+`accounts/domain/transactions.py` gained `merchant_of`, with `fingerprint_of` calling it, so that
+`ACC-R24`'s normalization is one reading rather than two now that detection groups by it.
+
+**Four faults of my own, three in the tests and one in a shared helper**, each found by a run rather
+than by reading:
+
+- `test_BIL_R38` dismissed the candidate it had just confirmed, which the slice's own refusal
+  (`CandidateIsAlreadyABill`) prevents — correctly, since `BIL-R11`'s two answers are alternatives. The
+  test now arranges a second group to dismiss, which is what a member would do.
+- `test_BIL_R06` put the income rows and the expense rows of one merchant on one account, and they were
+  therefore **one group** of six rows with two rows on each date — refused for its shape rather than for
+  the income mark, so the test would have passed for the wrong reason. It now uses two accounts, and the
+  only difference between the refused group and the proposed one is the category, which is what the
+  requirement is about.
+- `test_BIL_S13`'s two bills were made at the same instant of the fixed clock, so the list's order was
+  the id's rather than creation's and the assertion read a tie. The two acts are a day apart now, and the
+  test also reads the list twice and asserts the two answers are the same order.
+- `candidate_values` in the schema test was missing `last_posted_date`, which the migration refuses as
+  null — a helper of mine that had drifted from the table it writes, which is what that test exists to
+  catch.
+
+**Decisions this slice took where the spec is silent**, each written where it is decided rather than
+only here:
+
+- **A dismissal takes the proposal away, and the dismissal row is the record of it.** `BIL-R11` records a
+  dismissal "against that merchant, account and cadence", which is exactly a candidate's identity, and
+  `BIL-R12` says the group is not proposed again for six months. So the candidates table holds proposals
+  and nothing else, and "is this group away?" is one dismissal row's answer. Restoring by hand marks that
+  row restored rather than deleting it, because a member's restore and a window that ran out are
+  different facts about one record and the trail cannot tell them apart afterwards otherwise.
+- **Detection is the household's, not a member's.** `RunDetection` takes a household and a clock and no
+  viewer: `BIL-R07` asks for one candidate per merchant, account and cadence however often detection
+  runs, and two members' runs answering differently would break exactly that. The scope a *read* is
+  limited to is `BIL-R36`, and `ReadBills` says in its own docstring that slice 5.6 is where it applies.
+- **The income mark is made here, from the categories area's own answer.** `BIL-R06`'s "one of the
+  `INCOME` categories" needs a kind that lives in another area's table, so a port answers with the ids
+  and `with_the_income_mark` marks the rows — rather than a join written into the accounts area's read,
+  which would be a second reading of what income means.
+- **A candidate's next due date is the date its cadence expects after the group's last row**, which is
+  why `StoredCandidate` carries `last_posted_date` at all: a run's instant cannot stand in for it. The
+  clamp of `BIL-R17` is the same arithmetic, written once in `bills.py` and read by slice 5.3.
+- **A candidate a bill came from is neither confirmed again nor dismissed** (`CandidateIsAlreadyABill`),
+  and **a dismissal that has been restored is not restored again** (`DismissalAlreadyRestored`). Both are
+  this slice's own refusals, in the shape phase 4 settled for its two (`CAT-R08`, `CAT-R21`), and both
+  keep the schema's keys from arriving as a `500`.
+- **A bill's two texts and its amount are checked as `ACC-R19` checks them**: 1 to 200 characters, an
+  amount that is not nought, and a tolerance of 0 to 100 per cent where 0 is `BIL-R23`'s exact match.
+
+**The spec question this slice found, and what it did about it.** `CAT-R08` moves the transactions, the
+split parts and the rules that name a category — the three kinds of row that existed when `004` was
+written. `BIL-R10` adds a fourth: a bill may name a category. Nothing in either spec says what a
+category's delete does with one, and the categories area counts what names a category through a port the
+accounts area satisfies, which knows nothing of this area's tables. So `bills.category_id` is
+`ON DELETE SET NULL`: a category that goes leaves the bill in place, uncategorized, which `BIL-R10`
+allows and which cannot fail the delete. The question is put to the user as
+`docs/amendments/005-bills-and-a-category-delete.md`, with the two readings and what each would change;
+`RESTRICT`, which is every other key in this area, would have turned the category screen's own delete
+into a key violation, and moving the bills instead needs an amendment to a phase that is already built
+and approved screen by screen.
+
+**Next:** slice 5.3 — the occurrences a confirmed bill computes, `BIL-R16` to `BIL-R21` and `BIL-S15` to
+`S18`, including `BIL-R17`'s clamp counting forward from the next due date this slice stores.
+**A commit waits for the user's word** (section 12); the working tree holds this slice's changes and the
+two amendment proposals until then.

@@ -9,12 +9,12 @@ Three things in this file are decisions rather than quotations:
 - **The gate names itself.** While no household exists every application route is refused with
   `setup_required`, including a route that does not exist yet. After setup the same path is an
   honest 404, which is how the tests tell the gate's refusal from a missing route.
-- **A refused setup leaves no trace.** `IDN-R05` says "without creating anything", and every refusal
-  here reads the tables to prove it, rather than trusting the status code.
-- **The setup submission carries `IDN-R41`'s token.** That rule is written for a session, and setup
-  is the one write that happens before any session exists: the page it serves hands the browser a
-  token and the submission must bring it back. It is what stops a page on another origin from
-  performing the first run of an instance that is still open.
+- **A refused setup leaves no trace.** `IDN-R05` says "without creating anything", and every
+  refusal here reads the tables to prove it, rather than trusting the status code.
+- **The setup submission carries `IDN-R41`'s token.** That rule is written for a session, and
+  setup is the one write that happens before any session exists: the page it serves hands the
+  browser a token and the submission must bring it back. It is what stops a page on another origin
+  from performing the first run of an instance that is still open.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ import sqlalchemy as sa
 from starlette.types import ASGIApp
 
 from spendle.accounts.adapters import tables as accounts_tables
+from spendle.bills.adapters import tables as bills_tables
 from spendle.categories.adapters import tables as categories_tables
 from spendle.identity.adapters import tables
 from spendle.identity.domain.tokens import token_hash
@@ -55,8 +56,8 @@ TABLES: dict[str, sa.Table] = {
     "reset_requests": tables.reset_requests,
     "audit_events": tables.audit_events,
     # Slice 2.2's revision: the accounts area's tables point at `households` and `members`, so a
-    # `TRUNCATE` without them is refused by PostgreSQL, as slice 1.7's note above says. Slice 2.5's
-    # `transfer_dismissals` is among them for the same reason.
+    # `TRUNCATE` without them is refused by PostgreSQL, as slice 1.7's note above says. Slice
+    # 2.5's `transfer_dismissals` is among them for the same reason.
     "accounts": accounts_tables.accounts,
     "balance_snapshots": accounts_tables.balance_snapshots,
     "transactions": accounts_tables.transactions,
@@ -64,8 +65,8 @@ TABLES: dict[str, sa.Table] = {
     "transfer_links": accounts_tables.transfer_links,
     "transfer_dismissals": accounts_tables.transfer_dismissals,
     "account_grants": accounts_tables.account_grants,
-    # Slice 3.4's revision: the sync area's tables point at `households`, `members` and `accounts`,
-    # so a `TRUNCATE` without them is refused by PostgreSQL for the reason above.
+    # Slice 3.4's revision: the sync area's tables point at `households`, `members` and
+    # `accounts`, so a `TRUNCATE` without them is refused by PostgreSQL for the reason above.
     "connections": sync_tables.connections,
     "connection_accounts": sync_tables.connection_accounts,
     "sync_runs": sync_tables.sync_runs,
@@ -76,6 +77,14 @@ TABLES: dict[str, sa.Table] = {
     # Slice 4.4's revision: `rule_application_changes` points at `households`, `transactions`,
     # `categories`, `category_rules` and `members`, so a `TRUNCATE` without it is refused too.
     "rule_application_changes": categories_tables.rule_application_changes,
+    # Slice 5.2's revision: the bills area's five tables point at `households`, `members`,
+    # `accounts`, `transactions` and `categories`, and `bills` points at `bill_candidates`, so a
+    # `TRUNCATE` without them is refused by PostgreSQL for the reason above.
+    "bill_candidates": bills_tables.bill_candidates,
+    "bills": bills_tables.bills,
+    "bill_occurrences": bills_tables.bill_occurrences,
+    "bill_dismissals": bills_tables.bill_dismissals,
+    "bill_price_history": bills_tables.bill_price_history,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 
@@ -138,7 +147,8 @@ async def test_IDN_S01_only_setup_answers_while_no_household_exists(
         for path in ("/api/household", "/api/members", "/api/sessions"):
             response = await client.get(path)
             assert response.status_code == 409
-            # The refusal carries a code a client can branch on and nothing else: no household data.
+            # The refusal carries a code a client can branch on and nothing else: no household
+            # data.
             assert response.json() == {
                 "error": {
                     "code": "setup_required",
@@ -153,11 +163,11 @@ async def test_IDN_S01_only_setup_answers_while_no_household_exists(
         # or the instance could never be reached to set it up.
         assert (await client.get("/healthz")).status_code == 200
 
-        # What the gate refused above is not the route's own answer: with a household in place these
-        # paths answer for themselves. `/api/members` is the member list slice 1.5 added, and this
-        # client is signed in as the Founder by the setup it just made, so it is answered (200);
-        # `/api/household` answers writes only, its screen being phase 9's, so reading it is a 405;
-        # and a path that names no route at all is a 404.
+        # What the gate refused above is not the route's own answer: with a household in place
+        # these paths answer for themselves. `/api/members` is the member list slice 1.5 added,
+        # and this client is signed in as the Founder by the setup it just made, so it is answered
+        # (200); `/api/household` answers writes only, its screen being phase 9's, so reading it
+        # is a 405; and a path that names no route at all is a 404.
         assert (await api.set_up(client)).status_code == 201
         listed = await client.get("/api/members")
         assert listed.status_code == 200
@@ -302,9 +312,9 @@ async def test_IDN_R02_a_setup_whose_second_write_fails_leaves_nothing_behind(
     """`IDN-R02`, `SPD-R26`: the household, the Founder and the session are one transaction.
 
     The display name here passes every rule of the credentials module and is refused by PostgreSQL
-    itself: a NUL character cannot be held in a text column. The household is written first, so this
-    is the real case the rule is about — a write that fails part way, with a row already in the
-    transaction — rather than a refusal that happens before anything is written.
+    itself: a NUL character cannot be held in a text column. The household is written first, so
+    this is the real case the rule is about — a write that fails part way, with a row already in
+    the transaction — rather than a refusal that happens before anything is written.
     """
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url=api.BASE_URL) as client:
