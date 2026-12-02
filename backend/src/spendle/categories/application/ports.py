@@ -14,6 +14,9 @@ area's:
   answer is a yes or a no about an id, which is all the rule's own check needs.
 - the **transactions waiting for a category** (`CAT-R24`), those rows again: the queue is a read of
   them, and what crosses the port is the record `spendle.categories.domain.queue` names.
+- the **transactions a month's figures are made of** (`CAT-R29`), which are those rows once more:
+  the month's totals are this area's, and what crosses the port is the record
+  `spendle.categories.domain.totals` is written over.
 """
 
 from __future__ import annotations
@@ -29,8 +32,10 @@ from spendle.categories.domain.rules import Rule, RuleState
 from spendle.shared.domain.categorisation import (
     CategorisableRow,
     CategorySource,
+    CountedTransaction,
     WaitingTransaction,
 )
+from spendle.shared.domain.timezone import YearMonth
 
 
 @runtime_checkable
@@ -208,6 +213,44 @@ class WaitingTransactions(Protocol):
 
 
 @runtime_checkable
+class CountedTransactions(Protocol):
+    """`CAT-R29`, `CAT-R30`, `CAT-R32`: the month's rows a figure is made of, in a member's scope.
+
+    The accounts area's rows once more, and that area's own adapter is what the composition root
+    hands in, over this transaction's own connection. Two rules live on the other side of the port,
+    because both are that area's: *which rows count at all* — a row whose delete is in force, a row
+    marked "leave out of reports" and either half of a transfer are in no figure (`ACC-R20`,
+    `ACC-R23`, `ACC-R28`), decided by the same
+    `spendle.accounts.domain.reporting.counted_in_figures` the accounts area's own month figures are
+    made of — and which accounts a member may read (`ACC-R09`, `ACC-R11`, through
+    `spendle.accounts.adapters.scope`, which every read of a transaction is scoped by). What crosses
+    it is the record neither area owns (`CountedTransaction`), and the one part of a member's scope
+    a figure cannot be made of.
+    """
+
+    async def counted_in_the_month(
+        self, *, household_id: str, member_id: str, month: YearMonth
+    ) -> list[CountedTransaction]:
+        """`CAT-R29`, `CAT-R30`: the month's rows a figure counts, each with its parts.
+
+        Read in the household's own month (`SPD-R06`) and over exactly the accounts this member may
+        read, so `CAT-R35`'s two members with the same access are read the same rows.
+        """
+        ...
+
+    async def accounts_without_rows(self, *, household_id: str, member_id: str) -> list[str]:
+        """`CAT-R32`: the part of this member's scope the figure could not be made of, by name.
+
+        A linked account this member may read that holds no live transaction: nothing of it has been
+        read, so its month is unknown rather than empty, and it is named rather than shown as nought
+        (`SPD-R25`). A hand-made account holds exactly what a member entered, so it is not one of
+        these, and an account the member may not read is not here either — not even as a part that
+        is missing, because that would say a private account exists (`CAT-R35`, `ACC-R11`).
+        """
+        ...
+
+
+@runtime_checkable
 class Applications(Protocol):
     """`CAT-R20`, `CAT-R21`: what an application of a rule changed, stored so it can be undone.
 
@@ -264,6 +307,9 @@ class Repositories(Protocol):
     #: `CAT-R24`: the queue's own read, handed in the same way and for the same reason — the
     #: transactions are the accounts area's table, and the queue is a reading of them.
     waiting_transactions: WaitingTransactions
+    #: `CAT-R29`: the rows a month's figures are made of, and the accounts it cannot be made of. The
+    #: same table again, read once, so a figure and the rows behind it are one reading.
+    counted_transactions: CountedTransactions
     audit: AuditTrail
 
 

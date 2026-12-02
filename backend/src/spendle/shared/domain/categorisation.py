@@ -1,6 +1,7 @@
-"""Three values two areas both speak: how a category came to be set, and a transaction as read.
+"""The values two areas both speak: how a category came to be set, and a transaction as each
+reader sees one.
 
-`CAT-R36`, `CAT-R20`.
+`CAT-R36`, `CAT-R20`, `CAT-R24`, `CAT-R29`.
 
 **How a category came to be set** is a fact about a transaction, and `CAT-R17` and `CAT-R22` turn on
 telling a category a member set from one a rule set. The fact is a column of `transactions`, which
@@ -17,6 +18,12 @@ needs eight of them, and both areas can name a type that is neither's.
 `CAT-R24`'s queue is the categories area's, and the query that selects its rows is the accounts
 area's adapter's — so the record those rows come back as is one both areas can name, and neither
 reaches into the other's layers to get it (`tests/unit/test_layering.py`).
+
+**A transaction a month's figure is made of** is the fourth, and it is the first two of those
+reasons again: `CAT-R29`'s totals are the categories area's, the rows are the accounts area's, the
+rule that says which rows a figure counts is that area's own (`ACC-R23`, `ACC-R28`), and what
+crosses the port is the three facts the arithmetic needs. A row that is out of every figure never
+crosses it, which is why nothing here carries a flag about it.
 """
 
 from __future__ import annotations
@@ -90,3 +97,31 @@ class WaitingTransaction:
     account_name: str
     amount_minor: int
     origin: str
+
+
+@dataclass(frozen=True)
+class CountedPart:
+    """`ACC-R31`, `CAT-R29`: one part of a split, as a month's figure counts it."""
+
+    category_id: str
+    amount_minor: int
+
+
+@dataclass(frozen=True)
+class CountedTransaction:
+    """`CAT-R29`: one transaction a month's figures are made of, as this area reads it.
+
+    The three facts the arithmetic needs: the category it carries — nothing when it carries none,
+    which is `CAT-R33`'s uncategorized money — its amount in minor units (`SPD-R01`), and the parts
+    it is split into, which is what `CAT-R29`'s "a split counted by its parts" turns on. A row with
+    parts carries no category of its own (`ACC-R33`), so the two never both say something.
+
+    Which rows arrive at all is `ACC-R23`'s and `ACC-R28`'s decision, taken by the accounts area
+    that owns the rule before a row crosses the port: a row whose delete is in force, a row marked
+    "leave out of reports" and either half of a transfer never cross it. Nothing here carries a flag
+    saying so, because a reader of this record has nothing left to decide about it.
+    """
+
+    category_id: str | None
+    amount_minor: int
+    parts: tuple[CountedPart, ...] = ()

@@ -7,7 +7,7 @@ the row and the record in the trail are one act (`CAT-R08`, `CAT-R10`) — and w
 a rule needs, where the categories it sets on other areas' rows, the record of them, and the trail
 are one act too (`CAT-R20`, `CAT-R21`).
 
-**Four readers and writers come in from outside.** Every area appends its acts to one trail
+**Five readers and writers come in from outside.** Every area appends its acts to one trail
 (`IDN-R51`), and the trail is neither this area's table nor its adapter, so this area declares an
 `AuditTrail` port and the composition root hands in a writer built on this transaction's own
 connection — so the record of a delete commits with the delete. The transactions and split parts a
@@ -19,6 +19,9 @@ reads the rows an application runs over and writes their categories (`CAT-R23`),
 reader a rule's account condition needs (`CAT-R13`). Slice 4.5 adds the queue's own read
 (`CAT-R24`): the rows waiting for a category are that area's rows as well, so `WaitingTransactions`
 is one more port this area declares and the composition root satisfies with that area's adapter.
+Slice 4.6 adds the last of them: the rows a month's figures are made of, and the accounts those
+figures cannot be made of (`CAT-R29`, `CAT-R32`), which are that area's rows and its own rule about
+which of them count (`ACC-R23`, `ACC-R28`).
 
 The engine is poolless, for the reason `spendle.identity.adapters.database` records: an asyncpg
 connection belongs to the event loop that made it, and the tests build an application per test, each
@@ -42,6 +45,7 @@ from spendle.categories.application.ports import (
     AuditTrail,
     Categories,
     CategorisedRows,
+    CountedTransactions,
     Repositories,
     Rules,
     RuleTransactions,
@@ -61,6 +65,9 @@ type AccountReader = Callable[[AsyncConnection], Accounts]
 type RuleRows = Callable[[AsyncConnection], RuleTransactions]
 #: `CAT-R24`: how a connection becomes the queue's own read, which is that area's adapter as well.
 type WaitingReader = Callable[[AsyncConnection], WaitingTransactions]
+#: `CAT-R29`: how a connection becomes the rows a month's figures are made of, and the accounts they
+#: cannot be made of. That area's adapter once more, for the same reason.
+type CountedReader = Callable[[AsyncConnection], CountedTransactions]
 
 
 class SqlRepositories:
@@ -75,6 +82,7 @@ class SqlRepositories:
         accounts: Accounts,
         rule_transactions: RuleTransactions,
         waiting_transactions: WaitingTransactions,
+        counted_transactions: CountedTransactions,
     ) -> None:
         self.categories: Categories = SqlCategories(connection)
         self.rules: Rules = SqlRules(connection)
@@ -82,6 +90,7 @@ class SqlRepositories:
         self.accounts: Accounts = accounts
         self.rule_transactions: RuleTransactions = rule_transactions
         self.waiting_transactions: WaitingTransactions = waiting_transactions
+        self.counted_transactions: CountedTransactions = counted_transactions
         # `CAT-R20`, `CAT-R21`: this area's own table, so its store is built here and not handed in.
         self.applications: Applications = SqlApplications(connection)
         self.audit: AuditTrail = audit
@@ -99,6 +108,7 @@ class SqlDatabase:
         accounts: AccountReader,
         rule_transactions: RuleRows,
         waiting_transactions: WaitingReader,
+        counted_transactions: CountedReader,
     ) -> None:
         self._engine = engine
         self._trail = trail
@@ -106,6 +116,7 @@ class SqlDatabase:
         self._accounts = accounts
         self._rule_transactions = rule_transactions
         self._waiting_transactions = waiting_transactions
+        self._counted_transactions = counted_transactions
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
@@ -118,6 +129,7 @@ class SqlDatabase:
                 accounts=self._accounts(connection),
                 rule_transactions=self._rule_transactions(connection),
                 waiting_transactions=self._waiting_transactions(connection),
+                counted_transactions=self._counted_transactions(connection),
             )
 
     async def dispose(self) -> None:
@@ -133,14 +145,16 @@ def create_database(
     accounts: AccountReader,
     rule_transactions: RuleRows,
     waiting_transactions: WaitingReader,
+    counted_transactions: CountedReader,
 ) -> SqlDatabase:
     """A database on `url`: the trail, the rows a delete moves, and the rows this area's reads want.
 
-    All five are handed in for the reason this module's docstring gives: the trail is the identity
-    area's table, the rows a delete moves are the accounts area's, whether the household holds the
-    account a rule names (`CAT-R13`), the transactions an application runs over and writes
-    (`CAT-R23`) and the transactions the review queue holds (`CAT-R24`) are that area's reads and
-    writes as well — and the composition root is the only layer allowed to know both areas.
+    All six are handed in for the reason this module's docstring gives: the trail is the identity
+    area's table, the rows a delete moves are the accounts area's, and whether the household holds
+    the account a rule names (`CAT-R13`), the transactions an application runs over and writes
+    (`CAT-R23`), the transactions the review queue holds (`CAT-R24`) and the rows a month's figures
+    are made of (`CAT-R29`) are that area's reads and writes as well — and the composition root is
+    the only layer allowed to know both areas.
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
@@ -149,4 +163,5 @@ def create_database(
         accounts=accounts,
         rule_transactions=rule_transactions,
         waiting_transactions=waiting_transactions,
+        counted_transactions=counted_transactions,
     )

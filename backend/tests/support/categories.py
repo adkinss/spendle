@@ -22,6 +22,7 @@ import sqlalchemy as sa
 from spendle.accounts.adapters.candidates import SqlRuleCandidates
 from spendle.accounts.adapters.categorised import SqlCategorisedRows
 from spendle.accounts.adapters.known import SqlKnownAccounts
+from spendle.accounts.adapters.totals import SqlCountedTransactions
 from spendle.accounts.adapters.waiting import SqlWaitingTransactions
 from spendle.categories.adapters import tables
 from spendle.categories.adapters.database import create_database
@@ -44,6 +45,7 @@ from spendle.categories.application.rules import (
     ReadRules,
     SetRuleState,
 )
+from spendle.categories.application.totals import ReadMonthlyTotals
 from spendle.categories.domain.categories import NAME_MAX_LENGTH as CATEGORY_NAME_MAX
 from spendle.categories.domain.categories import CategoryColor, CategoryKind
 from spendle.identity.adapters import tables as identity_tables
@@ -228,6 +230,7 @@ class Acts:
     create_rule_from_a_transaction: CreateRuleFromATransaction
     read_queue: ReadReviewQueue
     leave_uncategorized: LeaveUncategorized
+    read_totals: ReadMonthlyTotals
 
 
 def _viewer(household_id: str, member_id: str, role: Role) -> Viewer:
@@ -285,10 +288,11 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
 
     A test drives the acts rather than a route, because the routes that carry them arrive with the
     screens (slice 4.7) and what slices 4.2 to 4.6 prove is a fact about the acts. Everything behind
-    them is real: the store, the rules and the trail. The four the accounts area owns — the rows a
-    delete moves, the rows a rule's act reads and writes, the rows the review queue holds, and the
-    account a rule's condition may name — and the identity area's trail are handed in exactly as the
-    composition root hands them, so a record commits with the act it records.
+    them is real: the store, the rules and the trail. The five the accounts area owns — the rows a
+    delete moves, the rows a rule's act reads and writes, the rows the review queue holds, the rows
+    a month's figures are made of, and the account a rule's condition may name — and the identity
+    area's trail are handed in exactly as the composition root hands them, so a record commits with
+    the act it records.
     """
     made = create_database(
         database.url,
@@ -297,6 +301,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
         accounts=SqlKnownAccounts,
         rule_transactions=SqlRuleCandidates,
         waiting_transactions=SqlWaitingTransactions,
+        counted_transactions=SqlCountedTransactions,
     )
     clock = FixedClock(now)
     try:
@@ -315,6 +320,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             create_rule_from_a_transaction=CreateRuleFromATransaction(database=made, clock=clock),
             read_queue=ReadReviewQueue(database=made),
             leave_uncategorized=LeaveUncategorized(database=made),
+            read_totals=ReadMonthlyTotals(database=made),
         )
     finally:
         await made.dispose()

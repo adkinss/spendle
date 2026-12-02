@@ -620,7 +620,23 @@ preview, Review queue. **Stop for approval.**
   area's. Setting a category from a queue row stays the transactions screen's own edit (`ACC-R22`),
   which `CAT-S23` and the second half of `CAT-S25` drive through the real route. The progress note
   below records the two RED runs, the sync limit its own test walked into, and the decisions.
-- [ ] **4.6 Monthly totals.** `CAT-S26` to `S30`. This is the figure `006` and `008` both read.
+- [x] **4.6 Monthly totals.** `CAT-S26` to `S30`. This is the figure `006` and `008` both read.
+  `categories/domain/totals.py` is the arithmetic and the four records it answers with — a split
+  counted by its parts (`CAT-R29`), the two sides of the month decided by the categories' own kinds
+  so a refund lowers what its category spent and nothing is netted (`CAT-R31`), every category
+  answered for with a zero rather than left to the reader to supply (`CAT-R32`), and the
+  uncategorized money carried beside the categories rather than folded into one (`CAT-R33`) —
+  `categories/application/totals.py` is `ReadMonthlyTotals`, the one use case the categories
+  endpoint, the dashboard's panel and the forecast all read (`CAT-R34`, `SPD-R36`), and
+  `accounts/adapters/totals.py` is the query: the month's rows through that area's own repository,
+  with the ones that count chosen by that area's own `counted_in_figures` (`ACC-R20`, `ACC-R23`,
+  `ACC-R28`) rather than by a second rule written in SQL, and the one part of the scope a figure
+  cannot be made of — a linked account holding no live transaction (`CAT-R32`, `SPD-R25`).
+  `CountedTransaction` joins the shared records for the same reason the others are there.
+  `CAT-S30`'s first clause names three readers and one of them exists in this phase: what makes the
+  three answers identical — one computation — is asserted, and the identity itself is named by phases
+  6 and 8 when the other two readers exist. The progress note below records the three RED runs, the
+  four faults its own tests had, and the decisions.
 - [ ] **4.7 Categories UI.** **Then the full gate, a handoff and a stop.**
 
 ### Phase 5 — Bills `[ ]`
@@ -6022,3 +6038,142 @@ the scope named in the answer (`CAT-R32`), uncategorized spending reported on it
 one computation the endpoint, the dashboard's panel and the forecast all read (`CAT-R34`, `CAT-R35`).
 
 
+### Phase 4, slice 4.6 — the month's category totals: one arithmetic, and what it cannot read
+
+**What was built.** One arithmetic, one use case, and a query that borrows the accounts area's own
+rule about which rows count.
+
+`backend/src/spendle/categories/domain/totals.py` is the arithmetic and the four records it answers
+with: `CategoryTotal` (one category's month, its kind, and the figure), `UncategorizedTotal` (the
+money no category holds, with how many transactions that is), `MonthlyTotals` (the month, the
+household's zone, the count, the categories and the uncategorized figure, and the accounts the figure
+could not be made of), and `monthly_totals`, which walks the rows once and adds minor units as
+integers. A row with parts contributes each part to its own category and nothing to a whole of its
+own; a row without parts contributes its amount; a row with no category contributes to the
+uncategorized figure. Either way a row is **one** transaction in `counted`, so `CAT-R32`'s count is a
+count of transactions rather than of the sums that make it up.
+
+`.../application/totals.py` is `ReadMonthlyTotals`: one transaction's reads of the set, the rows and
+the accounts the figure cannot be made of, composed by `monthly_totals` into the answer. This is the
+one computation `CAT-R34` and `SPD-R36` have in mind — `DSH-R20`'s panel reads it "from `CAT-R29`"
+and `FCT-R06` reads the month's actual from the same place — so there is nothing for a second reader
+to disagree with.
+
+`backend/src/spendle/accounts/adapters/totals.py` is `SqlCountedTransactions`, and it is the accounts
+area's for the reason the queue's reader is: these are that area's rows and that area's rules. It
+holds to two of them rather than writing new ones. **Which rows count** is `ACC-R20`, `ACC-R23` and
+`ACC-R28`, and it is not re-stated in SQL: the month's rows are read through `SqlTransactions` — the
+same repository the accounts list's own month figures come from — and filtered by the existing
+`counted_in_figures`, so a deleted row, a row marked "leave out of reports" and either half of a
+transfer are out of this figure by the same reading that keeps them out of the list's. **Which
+accounts a member may read** is `spendle.accounts.adapters.scope`, which every read of a transaction
+already uses. What is new in SQL is one thing: the parts of the month's rows (one query, not one per
+row), and the accounts a figure cannot be made of.
+
+`shared/domain/categorisation.py` gains `CountedTransaction` and `CountedPart` beside the three
+records already there, and `categories/application/ports.py` declares `CountedTransactions` with the
+two reads, wired in `categories/adapters/database.py` as the sixth handed-in port. The tests are
+`tests/unit/categories/test_totals.py` (the arithmetic, and a guard that the records are built in one
+module) and `tests/integration/categories/test_monthly_totals.py` (`CAT-S26` to `S30` over the real
+schema, the real set and the real scope).
+
+**The failing runs.** Five, and the three that are not the toolchain's are three faults of my own.
+
+```
+slice-4-6-red-pytest: exit=2  ModuleNotFoundError: No module named
+                              'spendle.categories.domain.totals' — both files, 2 collection errors
+slice-4-6-red:        exit=1  15 ruff E501: my own docstrings, 101 to 104 characters
+slice-4-6-red2:       exit=1  2 files would be reformatted: blank lines I left at both ends
+slice-4-6-red3:       exit=1  14 mypy errors: no 'spendle.categories.domain.totals', no 'CountedPart'
+                              or 'CountedTransaction' in shared, 'Acts' has no attribute 'read_totals'
+slice-4-6-green:      exit=1  35 ruff E501, again mine
+slice-4-6-green2:     exit=1  format: a Protocol signature ruff wanted on one line
+slice-4-6-green4:     exit=1  3 failed, 9 passed
+slice-4-6-green6:     exit=0  12 passed
+slice-4-6-cov:        exit=0  scenario coverage: 177 scenario tests, every spec covered
+slice-4-6-areas:      exit=0  973 passed in 192.90s
+```
+
+**The three faults are mine, and two of them are in tests rather than in the code.** The first two
+runs were stopped by my own line lengths and my own trailing blank lines — not the RED, which is why
+`red3` was taken: it is the run that fails for the right reason, naming the module and the two records
+that did not exist yet. Then the first green attempt failed three ways, and each was a test's mistake
+rather than the code's:
+
+1. `test_CAT_R32_every_category_is_named_with_its_kind_and_a_zero` asserted that a month whose only
+   row was -1200 of Groceries had a spending figure of zero. It does not: -1200 is spending, and the
+   assertion was mine to correct. (The zero the test is about is Dining's, which is the entry a
+   category with no rows gets, and that assertion was right.)
+2. `test_CAT_S30_the_same_access_reads_the_same_figures` compared Alex's figures with Jordan's —
+   which the scenario does not say and the answer cannot do, because Alex's own private card is in
+   Alex's figures and not in Jordan's. The scenario's two members are members who may read **the same
+   accounts**, so the test now pairs Sam with Jordan (the one shared account) and Alex with a fourth
+   member, Pat, who was *granted* Alex's private card: same accounts by two different routes, the
+   same figures, and the card in neither Sam's nor Jordan's. That is a stronger reading of `ACC-R11`
+   than the one I first wrote, and the first version would have passed only if the scope were wrong.
+3. The integration file's account helper wrote a linked account with a connection and no source
+   account id, which `accounts.a_linked_account_carries_both` refuses — the helper's mistake, and the
+   schema caught it, which is what that check is for.
+
+**Decisions this slice took, each written into the module it belongs to.**
+
+- **The arithmetic is this area's and the selection is the accounts area's.** *Which rows a figure is
+  made of* is `ACC-R20`, `ACC-R23` and `ACC-R28`, a rule about rows that already exists in
+  `spendle.accounts.domain.reporting`, so the query reads the month through that area's own repository
+  and filters with that same function. The alternative — the exclusion written as conditions in this
+  slice's SQL — was rejected for the reason slice 4.5's shared scope module exists: two readings of
+  "which rows count" are two chances for the categories figure and the accounts list's month figure to
+  disagree, and `SPD-R36` exists to forbid exactly that.
+- **The kind decides which side of the month a figure is on, and the sign is the rows'.**
+  `CAT-S28`'s refund lowers what Shopping spent instead of appearing as income, which is `004`'s own
+  definition of spending and is *not* how the accounts area's own month figures read the same rows
+  (`MonthFigures` splits by the sign of the amount, `ACC-R38`). The two are different figures about
+  different things — money in and out, against a category's month — and `FCT-R06` and `DSH-R13` read
+  the category one by name from here, so the difference is visible rather than a contradiction.
+- **Income and spending are never netted** (`CAT-R31`): two properties over the figures, no field that
+  adds them, and `test_CAT_R31_a_refund_reduces_spending_and_the_two_sides_are_never_netted` asserts
+  both numbers against one month so the arithmetic cannot start quietly netting.
+- **The uncategorized money is not part of `spending`** (`CAT-R33`). The month's spending is the
+  expense categories' own; `DSH-R20` draws the uncategorized figure as its own row "rather than folding
+  it into a category", and a reader that wants the month's whole spend adds it deliberately. This is
+  named here because a forecast reading "spending" might want everything: phases 6 and 8 read both
+  figures from this one answer, so the choice is a line in this note rather than a number hidden in a
+  sum.
+- **Every category is answered for, a zero included, in the household's own order** (`CAT-R32` with
+  `CAT-R11`). An entry left out of the answer is a zero the reader supplied for itself (`SPD-R25`), and
+  the mock's own table draws a figure — an em dash — against each of the fourteen. The order is the
+  store's (the name key, then the id), so a figure read twice names the same categories in the same
+  order; a screen that wants the largest first sorts them (`DSH-R20`).
+- **`CAT-R32`'s "any part of the viewer's scope it could not read" is a linked account holding no live
+  transaction.** The nearest precedent is `ACC-R17`'s: a linked account no sync has reported on "is
+  counted while adding nothing to the total", and a figure that is short by it says so rather than
+  being a smaller number presented as complete (`SPD-R25`). Two things were deliberately *not* this
+  answer's: the source having stopped reporting an account or a sync being stale (`SYN-R45`,
+  `DSH-R22`), which is the sync area's own fact and the dashboard's own sentence, and a *manual* account
+  with nothing in it, whose month genuinely is a zero because what a member entered is all of it.
+- **No role is asked, and the month is named by the caller.** Reading a figure is a Viewer's as much as
+  a Member's (`CAT-R11`, `DSH-R11`), and "this month" is a question only a screen can ask, because the
+  clock that decides it is `DSH-R01`'s and `SPD-R06`'s. The zone in the answer is the viewer's own,
+  which is the household's (`SPD-R07`).
+- **The count is a count of transactions.** A split is one transaction and two sums, so
+  `MonthlyTotals.counted` counts it once — which is the figure the mock's "214 transactions" draws,
+  and what `CAT-R32` means by "the count of transactions it covers".
+- **The records are built in one module, and a test says so.** `CAT-R34`'s three readers cannot be
+  compared yet — two of them do not exist — so `test_CAT_R34_a_month_is_built_in_one_place` walks the
+  package and asserts that `MonthlyTotals`, `CategoryTotal` and `UncategorizedTotal` are constructed
+  only in `categories/domain/totals.py`. Its docstring says what it does not prove: a later module
+  could re-implement the arithmetic in values of its own, and that is what phases 6 and 8's own tests
+  of `CAT-S30` are for.
+
+**For the mocks, one thing to know when 4.7 builds the screen.** `categories.html`'s uncategorized row
+draws "5 transactions · 12 to review". The five is this answer's `uncategorized.counted`, which is the
+month's; the twelve is the queue's own count (`CAT-R26`), which is every waiting transaction whatever
+its date. The screen reads both — this answer does not carry the second, and should not: a month's
+figure is a month's. Everything else the panel draws is what the answer now returns: the cover count,
+the month and the zone in the hint, and each category's figure with its kind deciding which column it
+sits in (an expense category's in "Spent this month", an income category's in "Income this month").
+
+**Next:** slice 4.7 — the categories UI: the five screens of the approved
+`docs/mocks/phase-04-categories/` over these routes and acts, the categories endpoint the totals are
+read from (`CAT-R34`) among them, the rules and the queue screens, the sub-navigation the mocks decide,
+and the palette the token sheet still owes. **Then the full gate, a handoff and a stop.**
