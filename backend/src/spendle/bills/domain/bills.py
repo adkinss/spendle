@@ -17,6 +17,12 @@ which is `BIL-R17`'s arithmetic: a bill dated the 31st falls due on 30 April and
 Slice 5.3 counts the twelve months of occurrences forward from this date, so the clamp is written
 once, here, and read there.
 
+**Pausing is a state a member moves, not a change to a bill's facts** (`BIL-R21`). `paused` and
+`resumed` move the one fact, and `counts_as_committed` is what the forecast reads to leave a paused
+bill out of its committed figure (`FCT-R08`, `FCT-R09`) while every date it holds stays where it is.
+Slice 5.3 holds those two acts; the occurrences `BIL-R16` works out are
+`spendle.bills.domain.occurrences`.
+
 **Three readings this slice takes, each reversible.** A description and a match text are 1 to 200
 characters, which is `ACC-R19`'s cap on a description a member types: what a file wrote is kept
 whole (`ACC-R24`), and this is the field a member is shown and edits. An expected amount is signed
@@ -28,13 +34,15 @@ hundred per cent, because those are the two ends that mean something: nought is 
 from __future__ import annotations
 
 import calendar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 
 from spendle.bills.domain.candidates import StoredCandidate
 from spendle.bills.domain.detection import SPACING, Cadence
 from spendle.bills.domain.errors import (
+    BillAlreadyPaused,
+    BillNotPaused,
     InvalidAmountTolerance,
     InvalidBillAmount,
     InvalidBillDescription,
@@ -117,6 +125,15 @@ class Bill:
     def is_one_off(self) -> bool:
         """`BIL-R13`: a one-off carries no cadence, and that is what tells it from a bill."""
         return self.cadence is None
+
+    @property
+    def counts_as_committed(self) -> bool:
+        """`BIL-R21`, `FCT-R08`: whether the forecast counts this bill's dates as committed money.
+
+        A paused bill contributes nothing and keeps every date it holds (`FCT-R09`), which is what
+        makes pausing different from deleting: it is the state the figure is read through.
+        """
+        return self.state is BillState.CONFIRMED
 
 
 @dataclass(frozen=True)
@@ -375,6 +392,30 @@ def checked_next_due_date(next_due_date: date | None) -> date:
     if next_due_date is None:
         raise InvalidNextDueDate()
     return next_due_date
+
+
+def paused(bill: Bill) -> Bill:
+    """`BIL-R21`: the same bill, stopped being counted as committed, with its history kept.
+
+    Nothing else moves: the dates it holds, the dates it falls due on next, the amount it expects
+    and the moment it was made are the bill's own, and pausing is a state a member can leave
+    (`resumed`). A second pause is refused rather than recorded, so the trail says what happened
+    once for each act (`BIL-R38`).
+    """
+    if bill.state is BillState.PAUSED:
+        raise BillAlreadyPaused()
+    return replace(bill, state=BillState.PAUSED)
+
+
+def resumed(bill: Bill) -> Bill:
+    """`BIL-R21`: the same bill, counted as committed again, which moves no date either.
+
+    Resuming is not a change to a bill's facts, so `BIL-R19`'s recomputation has nothing to do
+    here: the dates the bill holds while it is paused are the dates it holds when it comes back.
+    """
+    if bill.state is not BillState.PAUSED:
+        raise BillNotPaused()
+    return replace(bill, state=BillState.CONFIRMED)
 
 
 def _checked_bill(

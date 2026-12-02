@@ -1,28 +1,34 @@
-"""The acts on a bill and on a proposal: `BIL-S10` to `S14`, and `BIL-R10` to `R19` behind them.
+"""The acts on a bill and on a proposal: `BIL-S10` to `S18`, and `BIL-R10` to `R21` behind them.
 
 Every rule these apply lives in `domain/`; what is here is the order and the transaction — who is
-asked first (`IDN-R50`), what is read, and what is written together, which for every act of this
-slice is the row and its record in the trail (`BIL-R38`, `SPD-R26`).
+asked first (`IDN-R50`), what is read, and what is written together, which is the row, the schedule
+and the record in the trail (`BIL-R38`, `SPD-R26`).
 
 **The role is refused before anything is read.** `BIL-R15` says a Viewer reads bills and confirms,
-dismisses, adds and changes none of them, so `viewer.require_can_write()` is the first statement
-of every act that writes — which is what makes `BIL-S13`'s "each attempt is refused by role" a
-fact about the refusal rather than about a rollback.
+dismisses, adds, changes, pauses and resumes none of them, so `viewer.require_can_write()` is the
+first statement of every act that writes — which is what makes `BIL-S13`'s "each attempt is refused
+by role" a fact about the refusal rather than about a rollback.
 
 **The three lookups are one shape.** A bill, a candidate and a dismissal are each read by the
 viewer's own household (`IDN-R49`), so an id of another household and an id that names nothing get
 the same refusal; `readable_*` below is that shape, once.
 
+**A bill and its dates are written together.** `BIL-R16` makes the occurrences part of what
+confirming and adding a bill means, so `give_the_bill_its_dates` is called inside the act that made
+the bill, and `BIL-R19`'s recomputation inside the act that changed it: one transaction, so a bill
+is never stored without the dates it falls due in.
+
 **Two refusals this slice adds that no requirement names**, each written where it is decided: a
 candidate a bill already came from is neither confirmed nor dismissed (`CandidateIsAlreadyABill`),
 and a dismissal already restored is not restored again (`DismissalAlreadyRestored`). Both are the
 shape phase 4 settled for its own two (`CAT-R08`, `CAT-R21`): the act that cannot mean anything is
-refused with a code rather than reaching the schema as a failure.
+refused with a code rather than reaching the schema as a failure. Slice 5.3's pair are the same
+shape and live in the domain, where the state move is decided (`paused`, `resumed`).
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from spendle.bills.application.ports import Database, Repositories
 from spendle.bills.domain.bills import (
@@ -34,6 +40,8 @@ from spendle.bills.domain.bills import (
     bill_added_by_hand,
     bill_confirmed_from,
     changed,
+    paused,
+    resumed,
 )
 from spendle.bills.domain.candidates import StoredCandidate
 from spendle.bills.domain.detection import Cadence
@@ -44,6 +52,13 @@ from spendle.bills.domain.errors import (
     CandidateNotFound,
     DismissalNotFound,
 )
+from spendle.bills.domain.occurrences import (
+    Occurrence,
+    an_occurrence_of,
+    the_dates_of,
+    the_day_to_count_from,
+    the_settled_ones,
+)
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
@@ -52,6 +67,8 @@ from spendle.shared.domain.viewer import Viewer
 BILL_CONFIRMED_KIND = "bill_confirmed"
 BILL_ADDED_KIND = "bill_added"
 BILL_CHANGED_KIND = "bill_changed"
+BILL_PAUSED_KIND = "bill_paused"
+BILL_RESUMED_KIND = "bill_resumed"
 CANDIDATE_DISMISSED_KIND = "candidate_dismissed"
 CANDIDATE_RESTORED_KIND = "candidate_restored"
 
@@ -127,6 +144,72 @@ async def the_bill_it_became(
     )
 
 
+def the_fresh_occurrences(bill: Bill, *, day: int, on: datetime, clock: Clock) -> list[Occurrence]:
+    """`BIL-R16`: the dates this bill falls due in, each as a row waiting to be written.
+
+    The arithmetic is `spendle.bills.domain.occurrences`'s; what is here is the ids, which are the
+    application's to mint from the clock (`SPD-R05`), and the instant the schedule was worked out.
+    """
+    return [
+        an_occurrence_of(bill, id=new_id(clock), due_date=due, on=on)
+        for due in the_dates_of(bill, day=day)
+    ]
+
+
+async def the_day_a_bill_keeps(
+    repositories: Repositories, bill: Bill, *, a_change_named_the_date: bool
+) -> int:
+    """`BIL-R03`, `BIL-R17`: the day this bill's later months keep, which February cannot take away.
+
+    A bill confirmed from a candidate keeps the day the group's rows matched — `BIL-R03`'s largest
+    day its rows show, which the candidate holds because the transactions' own dates cannot say it
+    once a February has clamped them. A bill a member made by hand keeps the day of the date they
+    stated, and a change that named the next due date is the day of the date the member gave, which
+    is what makes `BIL-R19`'s recomputation follow the date they chose rather than the old one.
+    """
+    if a_change_named_the_date or bill.candidate_id is None:
+        return the_day_to_count_from(bill, from_the_candidate=None)
+    candidate = await repositories.candidates.find_by_id(
+        bill.candidate_id, household_id=bill.household_id
+    )
+    return the_day_to_count_from(
+        bill, from_the_candidate=None if candidate is None else candidate.day
+    )
+
+
+async def give_the_bill_its_dates(
+    repositories: Repositories, *, bill: Bill, day: int, now: datetime, clock: Clock
+) -> None:
+    """`BIL-R16`: the twelve months a bill falls due in, written with the bill itself.
+
+    Called by the two acts that make a bill — a confirmation and a member's own — so a bill exists
+    with its dates or not at all (`SPD-R26`).
+    """
+    await repositories.occurrences.write(the_fresh_occurrences(bill, day=day, on=now, clock=clock))
+
+
+async def recompute_the_occurrences(
+    repositories: Repositories, *, bill: Bill, day: int, now: datetime, clock: Clock
+) -> list[Occurrence]:
+    """`BIL-R19`, `BIL-R20`: the dates again, with everything a member has settled left alone.
+
+    The fresh schedule is worked out from the bill as it now stands, and the dates a settled row
+    already holds are taken out of it: a date a member has paid or skipped is theirs (`BIL-R20`),
+    one date is one row (`BIL-R16`), and `replace_the_open` is what moves the rest. The answer is
+    every row the bill now holds, which is what an act's own caller may want to report.
+    """
+    held = await repositories.occurrences.all_of_bill(bill.id)
+    settled = the_settled_ones(held)
+    dealt_with = {one.due_date for one in settled}
+    fresh = [
+        one
+        for one in the_fresh_occurrences(bill, day=day, on=now, clock=clock)
+        if one.due_date not in dealt_with
+    ]
+    await repositories.occurrences.replace_the_open(bill.id, fresh)
+    return [*settled, *fresh]
+
+
 class ReadBills:
     """`BIL-S13`, `BIL-R15`: the household's bills, which a Viewer reads like anybody else.
 
@@ -147,12 +230,32 @@ class ReadBills:
             return await repositories.bills.all_of_household(viewer.household_id)
 
 
+class ReadOccurrences:
+    """`BIL-S15`, `BIL-R16`: the dates one bill falls due on, which a Viewer reads like anyone else.
+
+    Which bills a member may read is `BIL-R36`, and that scoping is slice 5.6's; what is here is the
+    bill's own schedule, looked up by the viewer's own household so another household's bill and an
+    id that names nothing are one refusal (`IDN-R49`). Every date comes back, including the ones
+    already past — `BIL-R16` marks those, and nothing trims them away.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer, bill_id: str) -> list[Occurrence]:
+        """This bill's occurrences, by date, each as the row the table holds."""
+        async with self._database.repositories() as repositories:
+            bill = await readable_bill(repositories, viewer=viewer, bill_id=bill_id)
+            return await repositories.occurrences.all_of_bill(bill.id)
+
+
 class ConfirmCandidate:
     """`BIL-S10`, `BIL-R11`, `BIL-R14`: a member confirms a candidate, which makes a bill of it.
 
-    The bill and its record are one transaction (`SPD-R26`), and the candidate stays where it is:
-    the bill names it (`BIL-R10`), so what a run found is still readable afterwards. The
-    occurrences `BIL-R16` computes from the bill are slice 5.3's.
+    The bill, its dates and its record are one transaction (`SPD-R26`), and the candidate stays
+    where it is: the bill names it (`BIL-R10`), so what a run found is still readable afterwards —
+    and the day it keeps is the group's own, which is what makes `BIL-R17`'s clamp a month's and
+    not a drift.
     """
 
     def __init__(self, *, database: Database, clock: Clock) -> None:
@@ -184,6 +287,14 @@ class ConfirmCandidate:
                 changes=changes,
             )
             await repositories.bills.add(bill)
+            day = await the_day_a_bill_keeps(
+                repositories,
+                bill,
+                a_change_named_the_date="next_due_date" in changes.sent,
+            )
+            await give_the_bill_its_dates(
+                repositories, bill=bill, day=day, now=now, clock=self._clock
+            )
             await repositories.audit.record(
                 id=new_id(self._clock),
                 household_id=viewer.household_id,
@@ -200,8 +311,9 @@ class AddBill:
 
     Every fact `BIL-R10` names is a member's to state, so nothing is prefilled from anywhere: the
     one thing a request may leave out is the match text, which falls back to the description
-    because `BIL-R10` requires one. A one-off is a bill whose cadence is nothing, and the single
-    due date `BIL-R13` says it has is the occurrence slice 5.3 computes from the date given here.
+    because `BIL-R10` requires one. A one-off is a bill whose cadence is nothing, and the single due
+    date `BIL-R13` says it has is the one occurrence `BIL-R16` writes for it. The day the bill keeps
+    is the day of the date the member stated, because there is no group's rows to read it from.
     """
 
     def __init__(self, *, database: Database, clock: Clock) -> None:
@@ -243,6 +355,13 @@ class AddBill:
                 amount_tolerance_percent=amount_tolerance_percent,
             )
             await repositories.bills.add(bill)
+            await give_the_bill_its_dates(
+                repositories,
+                bill=bill,
+                day=the_day_to_count_from(bill, from_the_candidate=None),
+                now=now,
+                clock=self._clock,
+            )
             await repositories.audit.record(
                 id=new_id(self._clock),
                 household_id=viewer.household_id,
@@ -255,11 +374,13 @@ class AddBill:
 
 
 class ChangeBill:
-    """`BIL-S14`, `BIL-R19`: a member changes a bill's own facts.
+    """`BIL-S14`, `BIL-R19`: a member changes a bill's own facts, and its dates follow.
 
     The change carries the fields a request named (`BillChanges`), so a field left out is a field
     the bill keeps. `BIL-R19`'s second half — "its occurrences SHALL be recomputed from that
-    change" — is slice 5.3's arithmetic; what is here is the row and its record.
+    change" — is `recompute_the_occurrences`: the bill, the dates a member has settled and the
+    record of the act are one transaction (`SPD-R26`), so a change that failed halfway would not
+    leave a bill whose dates belong to an earlier version of itself.
     """
 
     def __init__(self, *, database: Database, clock: Clock) -> None:
@@ -274,8 +395,20 @@ class ChangeBill:
         async with self._database.repositories() as repositories:
             bill = await readable_bill(repositories, viewer=viewer, bill_id=bill_id)
             as_it_now_stands = changed(bill, changes)
+            day = await the_day_a_bill_keeps(
+                repositories,
+                as_it_now_stands,
+                a_change_named_the_date="next_due_date" in changes.sent,
+            )
             moved_from, moved_to = the_facts_that_moved(bill, as_it_now_stands)
             await repositories.bills.save(as_it_now_stands)
+            await recompute_the_occurrences(
+                repositories,
+                bill=as_it_now_stands,
+                day=day,
+                now=now,
+                clock=self._clock,
+            )
             await repositories.audit.record(
                 id=new_id(self._clock),
                 household_id=viewer.household_id,
@@ -405,3 +538,68 @@ class RestoreCandidate:
                 },
             )
         return ended
+
+
+class PauseBill:
+    """`BIL-S18`, `BIL-R21`: a member stops a bill being counted as committed.
+
+    One fact moves — the state — and everything else the bill holds stays: the dates it has fallen
+    due on, the dates it will fall due on, the amount it expects and the moment it was made. That is
+    what makes pausing different from deleting (`BIL-R32` shows the pause, `FCT-R09` leaves the bill
+    out of the committed figure, and `BIL-R36`'s scoping is unchanged), and it is why the
+    occurrences are not recomputed here: there is nothing about them for a pause to change.
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer, bill_id: str) -> Bill:
+        """The bill as it now stands, paused, or the refusal that stopped it."""
+        viewer.require_can_write()
+        now = self._clock.now()
+
+        async with self._database.repositories() as repositories:
+            bill = await readable_bill(repositories, viewer=viewer, bill_id=bill_id)
+            stopped = paused(bill)
+            await repositories.bills.save(stopped)
+            await repositories.audit.record(
+                id=new_id(self._clock),
+                household_id=viewer.household_id,
+                acting_member_id=viewer.member_id,
+                kind=BILL_PAUSED_KIND,
+                at=now,
+                details=bill_details(stopped),
+            )
+        return stopped
+
+
+class ResumeBill:
+    """`BIL-S18`, `BIL-R21`: a member counts a paused bill as committed again.
+
+    The same act the other way, and it moves no date either: `BIL-R19` recomputes a bill's
+    occurrences when a bill's own facts change, and coming back from a pause changes none of them.
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer, bill_id: str) -> Bill:
+        """The bill as it now stands, counted again, or the refusal that stopped it."""
+        viewer.require_can_write()
+        now = self._clock.now()
+
+        async with self._database.repositories() as repositories:
+            bill = await readable_bill(repositories, viewer=viewer, bill_id=bill_id)
+            back = resumed(bill)
+            await repositories.bills.save(back)
+            await repositories.audit.record(
+                id=new_id(self._clock),
+                household_id=viewer.household_id,
+                acting_member_id=viewer.member_id,
+                kind=BILL_RESUMED_KIND,
+                at=now,
+                details=bill_details(back),
+            )
+        return back

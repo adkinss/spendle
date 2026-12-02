@@ -673,7 +673,8 @@ price history. **Stop for approval.**
 - [x] **5.2 Migration and bills.** `bills`, `bill_occurrences`, `bill_candidates`,
   `bill_dismissals`, `bill_price_history`. `BIL-S10` to `S14`. *(the five tables, the acts, the
   dismissal of `BIL-R12` and the one row a repeated run leaves — see the note)*
-- [ ] **5.3 Due dates.** `BIL-S15` to `S18`.
+- [x] **5.3 Due dates.** `BIL-S15` to `S18`. *(the twelve months, the clamp, the window, a moved
+  date and a paused bill — see the note)*
 - [ ] **5.4 Matching.** `BIL-S19` to `BIL-S26`.
 - [ ] **5.5 States.** `BIL-S27` to `S32`.
 - [ ] **5.6 Price history and visibility.** `BIL-S33` to `S37`.
@@ -6686,3 +6687,107 @@ and approved screen by screen.
 `S18`, including `BIL-R17`'s clamp counting forward from the next due date this slice stores.
 **A commit waits for the user's word** (section 12); the working tree holds this slice's changes and the
 two amendment proposals until then.
+
+
+### Phase 5, slice 5.3 — the twelve months, and the day February cannot take away
+
+**What was built.** The dates a confirmed bill falls due on, and the two acts that move them.
+`bills/domain/occurrences.py` is new: `Occurrence` (the row `bill_occurrences` holds, with
+`is_paid`/`is_skipped`/`is_settled`), `Window`, `the_dates_of`, `an_occurrence_of`, `the_window_of`,
+`is_in_the_past`, `the_day_to_count_from`, `the_open_ones` and `the_settled_ones`. `bills/domain/bills.py`
+gains `counts_as_committed` (`BIL-R21`, `FCT-R08`) and the two state moves `paused` and `resumed`;
+`errors.py` gains their pair of refusals. The application gains `ReadOccurrences`, `PauseBill` and
+`ResumeBill`, the helpers `the_fresh_occurrences`, `the_day_a_bill_keeps`, `give_the_bill_its_dates` and
+`recompute_the_occurrences`, and the three acts that already existed now write the schedule inside
+themselves: `ConfirmCandidate` and `AddBill` give a new bill its dates, `ChangeBill` recomputes them
+(`BIL-R19`, `BIL-R20`). The adapter is `bills/adapters/occurrences.py` (`write`, `all_of_bill`,
+`replace_the_open`), built in `SqlRepositories` like the other three. Tests are
+`tests/unit/bills/test_occurrences.py` (12 rules) and `tests/integration/bills/test_due_dates.py` (10
+scenarios, `BIL-S15` to `S18` named), with the three deferred clauses of `S10`, `S12` and `S14` now
+asserted where they said they would be.
+
+**The failing run, and the one before it that did not count.**
+
+```
+slice-5-3-red:      exit=1  mypy --strict: 91 errors — "await" outside coroutine (70-odd), then the
+                            missing module. My own fault: the ten new integration tests were written
+                            `def` where they needed `@pytest.mark.anyio async def`.        ← not a RED
+slice-5-3-red2:     exit=1  ruff and format clean; mypy --strict: 13 errors, every one of them the
+                            code this slice was about to write — `spendle.bills.domain.occurrences`
+                            (2×), `paused`, `resumed`, `BillAlreadyPaused`, `BillNotPaused`,
+                            `counts_as_committed`, `PauseBill`, `ReadOccurrences`, `ResumeBill`, and
+                            the one `no-untyped-call` that followed from `ReadOccurrences` not being
+                            there.
+```
+
+**The gates, run and passed.**
+
+```
+slice-5-3-green3:   exit=0  ruff All checks passed!; format 370 files already formatted;
+                            mypy --strict Success: no issues found in 370 source files;
+                            pytest (five bills test files) 44 passed in 6.91s
+slice-5-3-suite:    exit=0  pytest -q -n auto tests: 1068 passed in 52.81s   (the whole suite)
+slice-5-3-cover:    exit=1  expected: BIL-S19 … BIL-S37, 19 scenarios, are 5.4's, 5.5's and 5.6's
+```
+
+The whole suite was run because a fifth repository joined `Repositories` and a third table joined the
+acts' transactions. Every one of the five bills test files is in the slice gate because `S15`'s
+arithmetic touches what `S10`, `S12` and `S14` defer, and because the detection and schema tests hold
+the same rows from the other side.
+
+**Three faults of my own, all in the tests, each found by the run after it rather than by reading.**
+The ten new integration tests were written `def` with `await` inside them, so the gate's first RED did
+not report the missing code at all: 91 mypy errors, seventy-odd of them `"await" outside coroutine`,
+which named the marker I had forgotten instead of the module I had not written. That is the run that
+does not count, and the RED that stands is the one after it. Then the refusals of `BIL-R21`: the test
+resumed the bill it had *just paused* and expected `BillNotPaused` — a bill it had paused is exactly
+the one that resumes, so the assertion called a working act broken. And its last assertion read the
+trail's order between two acts of one fixed instant, which is the id's order and not the acts': two
+kinds, one of each, compared sorted now, with a comment saying why.
+
+**The readings this slice took where the spec is silent**, each written where it is decided rather
+than only here:
+
+- **Twelve months is a window, and the date twelve months on is the first not written.** A monthly
+  bill therefore holds twelve dates rather than thirteen, a quarterly four and an annual one; a count
+  of dates or an inclusive end would both read "forward for 12 months" as something it does not say.
+  `BIL-R13`'s one-off is the exception whose whole schedule is the single date it falls due on.
+- **Nothing trims the dates already past.** "SHALL mark the ones already past" is the date itself
+  (`is_in_the_past`): `FCT-R11` counts an overdue occurrence until it is paid or skipped and `BIL-R29`
+  derives `OVERDUE` from the same date, so the schedule holds the months behind as well as the twelve
+  ahead, and a member entering a bill they have had for a year sees that year.
+- **The day a bill keeps rides on the candidate, not on a date.** `BIL-R17`'s clamp makes a 31st
+  bill's February date the 28th, and a schedule that read the day back off a date would keep the 28th
+  for ever after — the drift `BIL-R03` exists to prevent. So the day is carried at confirmation from
+  the group (which is what 5.2 stored `day` on a candidate for), and a bill a member made by hand, or
+  one whose next due date a change named, keeps the day of the date it states — which is what makes
+  `BIL-R19`'s recomputation follow the date the member chose.
+- **A skipped occurrence is settled, like a paid one.** `BIL-R20` names only the paid half of what a
+  recomputation leaves alone; a skip is `BIL-R29`'s other state a member has dealt with, and a fact
+  they gave that the row holds (`BIL-R30`). `the_settled_ones` is both, so moving a date does not
+  quietly undo a member's skip.
+- **A one-off's window is the wider seven days.** `BIL-R18` sets the window by cadence and a one-off
+  has none; seven days is the room a single payment gets, where no window at all would leave it
+  unmatchable.
+- **Pause and resume are each one act, and pausing recomputes nothing.** A second pause and a resume
+  of a bill that is not paused are refused with a code in the shape `DismissalAlreadyRestored` has, so
+  the trail holds one record of each act and not two of one (`BIL-R38`); and no date moves when a bill
+  stops being counted, because `FCT-R09` reads the state rather than the rows.
+
+**The question this slice leaves open, and why.** Nothing in `005` moves a bill's next due date as
+time passes: the schedule is the twelve months from the first due date, and only a member's own change
+(`BIL-R19`, `BIL-R20`) recomputes it. A bill confirmed thirteen months ago therefore holds twelve
+dates that are all past, and its committed contribution to the months ahead — which `FCT-R08` sums
+from the stored occurrences — would be nothing. `FCT-R04` says the forecast recomputes its whole
+horizon rather than keeping stored rows, which suggests phase 6 may work those dates out again itself;
+`BIL-R33`'s upcoming list in slice 5.6 cannot, because it reads the rows. The reading taken here is
+the literal one — `BIL-R16`'s twelve months from the first due date, with nothing rolling them
+forward — and `recompute_the_occurrences` is the single function any later slice would call to roll
+them, so taking the decision when the slice that needs it arrives is a small change and not a rewrite.
+It is recorded here rather than invented quietly in 5.6, and it is put to the user with this handoff.
+
+**Next:** slice 5.4 — matching a payment to a due date, `BIL-S19` to `S26` and `BIL-R22` to `R28`,
+which reads `the_window_of` and `amount_tolerance_percent` as this slice and 5.2 left them. **The
+mocks of phase 5 do not exist yet** (`docs/mocks/phase-05-bills/`, the four screens `PLAN.md` lists):
+they are a prerequisite of slice 5.7 under `.clinerules` section 7, not of the slices before it, so
+they are due before the screens and not now. **A commit waits for the user's word** (section 12).

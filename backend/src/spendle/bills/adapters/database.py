@@ -27,12 +27,14 @@ from sqlalchemy.pool import NullPool
 from spendle.bills.adapters.bills import SqlBills
 from spendle.bills.adapters.candidates import SqlCandidates
 from spendle.bills.adapters.dismissals import SqlDismissals
+from spendle.bills.adapters.occurrences import SqlOccurrences
 from spendle.bills.application.ports import (
     AuditTrail,
     Bills,
     Candidates,
     Dismissals,
     IncomeCategories,
+    Occurrences,
     RecurringTransactions,
     Repositories,
 )
@@ -58,11 +60,12 @@ class SqlRepositories:
         recurring: RecurringTransactions,
         income_categories: IncomeCategories,
     ) -> None:
-        # `BIL-R10`, `BIL-R07`, `BIL-R11`: this area's own three tables, so their stores are built
-        # here.
+        # `BIL-R10`, `BIL-R07`, `BIL-R11`, `BIL-R16`: this area's own four tables, so their stores
+        # are built here.
         self.bills: Bills = SqlBills(connection)
         self.candidates: Candidates = SqlCandidates(connection)
         self.dismissals: Dismissals = SqlDismissals(connection)
+        self.occurrences: Occurrences = SqlOccurrences(connection)
         self.recurring: RecurringTransactions = recurring
         self.income_categories: IncomeCategories = income_categories
         self.audit: AuditTrail = trail

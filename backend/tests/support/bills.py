@@ -33,8 +33,11 @@ from spendle.bills.application.bills import (
     ChangeBill,
     ConfirmCandidate,
     DismissCandidate,
+    PauseBill,
     ReadBills,
+    ReadOccurrences,
     RestoreCandidate,
+    ResumeBill,
 )
 from spendle.bills.application.detection import RunDetection
 from spendle.categories.adapters.income import SqlIncomeCategories
@@ -120,6 +123,54 @@ async def occurrence_rows(database: TestDatabase, *, bill_id: str) -> list[dict[
     )
 
 
+async def due_dates(database: TestDatabase, *, bill_id: str) -> list[date]:
+    """One bill's due dates in order, which is what most of slice 5.3's assertions read."""
+    return [row["due_date"] for row in await occurrence_rows(database, bill_id=bill_id)]
+
+
+async def keep_only_the_occurrences(
+    database: TestDatabase, *, bill_id: str, due_dates: list[date]
+) -> None:
+    """Arrange the state a scenario names: the bill holds these dates and no others.
+
+    `BIL-S17` speaks of a bill with one paid occurrence and three open ones, which a schedule of
+    twelve does not hold on its own, so a test that starts there arranges it by dropping the rest.
+    """
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.delete(tables.bill_occurrences).where(
+                tables.bill_occurrences.c.bill_id == bill_id,
+                tables.bill_occurrences.c.due_date.not_in(due_dates),
+            )
+        )
+
+
+async def mark_paid(database: TestDatabase, *, occurrence_id: str, transaction_id: str) -> None:
+    """`BIL-R22`: the transaction that pays an occurrence, written as slice 5.4's match will.
+
+    Matching arrives in 5.4, so a test that needs a paid occurrence writes the one column the
+    matching act writes, through this area's own metadata.
+    """
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.update(tables.bill_occurrences)
+            .where(tables.bill_occurrences.c.id == occurrence_id)
+            .values(paid_transaction_id=transaction_id)
+        )
+
+
+async def mark_skipped(
+    database: TestDatabase, *, occurrence_id: str, member_id: str, at: datetime
+) -> None:
+    """`BIL-R30`: a member's own skip, which this table holds as a fact rather than deriving."""
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.update(tables.bill_occurrences)
+            .where(tables.bill_occurrences.c.id == occurrence_id)
+            .values(skipped_at=at, skipped_by_member_id=member_id)
+        )
+
+
 async def price_history_rows(database: TestDatabase, *, bill_id: str) -> list[dict[str, Any]]:
     """One bill's price history, by the day the price changed — slice 5.6's (`BIL-R34`)."""
     held = await rows(database, tables.bill_price_history)
@@ -186,11 +237,14 @@ class Acts:
 
     run_detection: RunDetection
     read_bills: ReadBills
+    read_occurrences: ReadOccurrences
     confirm: ConfirmCandidate
     dismiss: DismissCandidate
     restore: RestoreCandidate
     add: AddBill
     change: ChangeBill
+    pause: PauseBill
+    resume: ResumeBill
 
 
 @asynccontextmanager
@@ -214,11 +268,14 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
         yield Acts(
             run_detection=RunDetection(database=made, clock=clock),
             read_bills=ReadBills(database=made),
+            read_occurrences=ReadOccurrences(database=made),
             confirm=ConfirmCandidate(database=made, clock=clock),
             dismiss=DismissCandidate(database=made, clock=clock),
             restore=RestoreCandidate(database=made, clock=clock),
             add=AddBill(database=made, clock=clock),
             change=ChangeBill(database=made, clock=clock),
+            pause=PauseBill(database=made, clock=clock),
+            resume=ResumeBill(database=made, clock=clock),
         )
     finally:
         await made.dispose()

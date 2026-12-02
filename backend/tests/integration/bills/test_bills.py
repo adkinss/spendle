@@ -75,11 +75,11 @@ async def a_monthly_netflix_candidate(
 async def test_BIL_S10_a_member_confirms_the_candidate_and_the_bill_holds_its_four_facts(
     database: TestDatabase,
 ) -> None:
-    """`BIL-S10`, `BIL-R11`, `BIL-R14`: the merchant, the amount, the cadence and the account.
+    """`BIL-S10`, `BIL-R11`, `BIL-R14`: the four facts, the bill, the twelve months and the record.
 
-    The scenario's last clause — "its occurrences are computed 12 months ahead" — is `BIL-R16`,
-    which slice 5.3 computes into the table this slice creates; what is held here is the bill that
-    confirmation writes, its prefills, and the next date it falls due on.
+    The scenario's last clause — "its occurrences are computed 12 months ahead" — is `BIL-R16`'s,
+    and slice 5.3 is where the rows arrive: they are read back from the table, the first of them
+    being the next date the bill falls due on and the last eleven months after it.
     """
     household = await categories_api.a_household_of_three(database)
     account_id, candidate_id = await a_monthly_netflix_candidate(database, household)
@@ -104,6 +104,8 @@ async def test_BIL_S10_a_member_confirms_the_candidate_and_the_bill_holds_its_fo
     # The next date the monthly cadence expects after the group's last row, which is what
     # `BIL-R16` counts its twelve months from.
     assert held["next_due_date"] == date(2027, 1, 5)
+    dates = await bills_api.due_dates(database, bill_id=confirmed.id)
+    assert (len(dates), dates[0], dates[-1]) == (12, date(2027, 1, 5), date(2027, 12, 5))
 
     trail = [row for row in await identity.audit_rows(database) if row["kind"] == "bill_confirmed"]
     assert len(trail) == 1
@@ -116,10 +118,11 @@ async def test_BIL_S10_a_member_confirms_the_candidate_and_the_bill_holds_its_fo
 async def test_BIL_S12_a_member_adds_a_one_off_bill_and_it_carries_no_cadence(
     database: TestDatabase,
 ) -> None:
-    """`BIL-S12`, `BIL-R13`: a one-off is a bill with no cadence, and one due date.
+    """`BIL-S12`, `BIL-R13`: a one-off is a bill with no cadence, and exactly one due date.
 
-    The one due date is the occurrence row of `BIL-R16`, which slice 5.3 computes; this slice
-    stores the date the bill falls due on next, which is the whole schedule a one-off has.
+    The one due date is the single occurrence `BIL-R16` writes for it: a bill with a cadence holds
+    twelve months of them (slice 5.3's arithmetic), and a one-off holds the date it falls due on and
+    no other.
     """
     household = await categories_api.a_household_of_three(database)
     async with bills_api.acts_on(database) as acts:
@@ -142,7 +145,9 @@ async def test_BIL_S12_a_member_adds_a_one_off_bill_and_it_carries_no_cadence(
         "BILL",
         "CONFIRMED",
     )
-    assert await bills_api.count_of(database, "bill_occurrences") == 0, "5.3 computes the due dates"
+    assert await bills_api.due_dates(database, bill_id=made.id) == [date(2027, 2, 1)], (
+        "one due date and no cadence is the whole schedule a one-off has"
+    )
 
 
 @pytest.mark.anyio
@@ -213,8 +218,9 @@ async def test_BIL_S14_a_member_changes_the_cadence_and_the_expected_amount(
 ) -> None:
     """`BIL-S14`, `BIL-R19`: both change, and nothing else does.
 
-    The scenario's last clause — "its occurrences are recomputed" — is `BIL-R19`'s second half,
-    which slice 5.3 computes; what is held here is the row and the record of the act.
+    The scenario's last clause — "its occurrences are recomputed" — is `BIL-R19`'s second half: the
+    twelve monthly dates of the bill become the four quarterly ones, all of them written from the
+    first due date the bill already had, each expecting the new amount.
     """
     household = await categories_api.a_household_of_three(database)
     _, candidate_id = await a_monthly_netflix_candidate(database, household)
@@ -237,6 +243,14 @@ async def test_BIL_S14_a_member_changes_the_cadence_and_the_expected_amount(
     assert held is not None
     assert (held["cadence"], held["expected_amount_minor"]) == ("QUARTERLY", -1750)
     assert held["next_due_date"] == date(2027, 1, 5), "a change of cadence moves no date on its own"
+    recomputed = await bills_api.occurrence_rows(database, bill_id=bill.id)
+    assert [row["due_date"] for row in recomputed] == [
+        date(2027, 1, 5),
+        date(2027, 4, 5),
+        date(2027, 7, 5),
+        date(2027, 10, 5),
+    ]
+    assert {row["expected_amount_minor"] for row in recomputed} == {-1750}
 
     trail = [row for row in await identity.audit_rows(database) if row["kind"] == "bill_changed"]
     assert len(trail) == 1
@@ -331,8 +345,9 @@ async def test_BIL_R38_every_act_of_this_slice_is_recorded_with_the_member_named
 ) -> None:
     """`BIL-R38`: confirm, dismiss, restore, add and change are each one record, with who made it.
 
-    The rest of that requirement's list — pause, resume, link, unlink and accepting a price — is
-    `BIL-S37`, which slice 5.6 holds; what is here is the five acts this slice adds.
+    Two more of that requirement's list — pause and resume — arrive in slice 5.3 and are asserted
+    there; the rest of it — link, unlink and accepting a price — is `BIL-S37`, which slice 5.6
+    holds.
     """
     household = await categories_api.a_household_of_three(database)
     account_id, candidate_id = await a_monthly_netflix_candidate(database, household)

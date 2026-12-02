@@ -6,7 +6,8 @@ and on a proposal raise: three for a row that is not there — a bill, a candida
 and the refusals of the facts a bill holds: a description with nothing in it, an amount of nought,
 a tolerance outside the room a matching rule can use, a match text with nothing in it, a kind or a
 cadence the requirement does not name, a candidate a bill already came from, and a dismissal
-restored twice.
+restored twice. Slice 5.3 adds the pair `BIL-R21`'s state moves take: a bill paused twice, and one
+resumed that was never paused.
 
 Each refusal names the field a form marks where there is one, and the acts that are about a row
 rather than about a value carry none — the same split phase 4 settled for a category (`CAT-R09`).
@@ -82,6 +83,33 @@ class DismissalAlreadyRestored(Conflict):
 
     def __init__(self) -> None:
         super().__init__("That dismissal has been restored already.")
+
+
+class BillAlreadyPaused(Conflict):
+    """`BIL-R21`: this bill is paused, and pausing it again says nothing new.
+
+    Slice 5.3's own refusal, in the shape `DismissalAlreadyRestored` has: pausing stops a bill
+    being counted as committed (`FCT-R09`), and a second pause would either report an act that
+    changed nothing or record the same act twice in the trail (`BIL-R38`).
+    """
+
+    code = "bill_already_paused"
+
+    def __init__(self) -> None:
+        super().__init__("That bill is paused already.")
+
+
+class BillNotPaused(Conflict):
+    """`BIL-R21`: this bill is not paused, so there is nothing to resume.
+
+    The other half of the pair above, and it covers the bill that is `CONFIRMED` and the one the
+    requirement's third state holds (`BIL-R10`): only a paused bill is resumed.
+    """
+
+    code = "bill_not_paused"
+
+    def __init__(self) -> None:
+        super().__init__("That bill is not paused, so there is nothing to resume.")
 
 
 class InvalidBillDescription(ValidationFailed):

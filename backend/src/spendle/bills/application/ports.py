@@ -15,12 +15,12 @@ area's own adapter, handed in by the composition root, because the rows they rea
   which asks the accounts area a yes or a no about an id for the same reason;
 - the **trail** every area appends its acts to (`IDN-R51`), which is the identity area's table.
 
-The three repositories that are this area's own tables are built here rather than handed in.
+The four repositories that are this area's own tables are built here rather than handed in.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
@@ -28,6 +28,7 @@ from typing import Protocol, runtime_checkable
 from spendle.bills.domain.bills import Bill
 from spendle.bills.domain.candidates import StoredCandidate
 from spendle.bills.domain.dismissals import Dismissal
+from spendle.bills.domain.occurrences import Occurrence
 from spendle.shared.domain.recurrence import RecurringRow
 
 
@@ -85,6 +86,32 @@ class Candidates(Protocol):
 
     async def remove(self, candidate_id: str) -> None:
         """`BIL-R11`: the row a member answered, which is a proposal dismissed rather than kept."""
+        ...
+
+
+@runtime_checkable
+class Occurrences(Protocol):
+    """The dates a bill falls due on (`BIL-R16` to `BIL-R20`)."""
+
+    async def write(self, occurrences: Sequence[Occurrence]) -> None:
+        """`BIL-R16`: the whole schedule of a bill new to the household, as one act.
+
+        Called where a bill is first written — a confirmation and a bill a member made — so the
+        rows of a schedule arrive with the bill they belong to and not a moment later (`SPD-R26`).
+        """
+        ...
+
+    async def all_of_bill(self, bill_id: str) -> list[Occurrence]:
+        """One bill's occurrences, by date, which is what a read and a recomputation both need."""
+        ...
+
+    async def replace_the_open(self, bill_id: str, occurrences: Sequence[Occurrence]) -> None:
+        """`BIL-R19`, `BIL-R20`: the bill's open rows go, and these take their place.
+
+        The settled ones — paid and skipped — are left exactly as they are, which is the whole of
+        `BIL-R20`, and the two halves are one statement pair so that a recomputation that failed
+        would not have removed the rows it was about to write again.
+        """
         ...
 
 
@@ -174,6 +201,8 @@ class Repositories(Protocol):
     bills: Bills
     candidates: Candidates
     dismissals: Dismissals
+    #: `BIL-R16`: this area's other table, the dates a bill falls due on.
+    occurrences: Occurrences
     #: `BIL-R01`: the rows detection groups, handed in by the composition root because they are
     #: the accounts area's table, and read once per run.
     recurring: RecurringTransactions
