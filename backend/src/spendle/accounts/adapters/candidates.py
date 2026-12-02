@@ -22,7 +22,7 @@ from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.accounts.adapters import tables
-from spendle.accounts.domain.accounts import Visibility
+from spendle.accounts.adapters.scope import the_accounts_a_member_may_read
 from spendle.shared.domain.categorisation import CategorisableRow, CategorySource
 
 
@@ -56,7 +56,7 @@ class SqlRuleCandidates:
         found = await self._connection.execute(
             sa.select(sa.func.count())
             .select_from(tables.accounts)
-            .where(*self._may_read(household_id=household_id, member_id=member_id))
+            .where(*the_accounts_a_member_may_read(household_id=household_id, member_id=member_id))
         )
         return int(found.scalar_one())
 
@@ -123,35 +123,18 @@ class SqlRuleCandidates:
         ).where(tables.transactions.c.deleted_at.is_(None))
 
     def _mine(self, *, household_id: str, member_id: str) -> tuple[sa.ColumnElement[bool], ...]:
-        """The two conditions every read here shares: the household, and the member's scope."""
+        """The two conditions every read here shares: the household, and the member's scope.
+
+        The scope itself is `spendle.accounts.adapters.scope`, because the review queue's read
+        (`CAT-R24`) selects by the same rule and two copies of `ACC-R11` would be two chances to
+        disagree about who may see what.
+        """
         return (
             tables.transactions.c.household_id == household_id,
             tables.transactions.c.account_id.in_(
                 sa.select(tables.accounts.c.id).where(
-                    *self._may_read(household_id=household_id, member_id=member_id)
+                    *the_accounts_a_member_may_read(household_id=household_id, member_id=member_id)
                 )
-            ),
-        )
-
-    def _may_read(self, *, household_id: str, member_id: str) -> tuple[sa.ColumnElement[bool], ...]:
-        """`ACC-R09`, `ACC-R11`: the accounts of this household this member may read.
-
-        An Owner is not an exception (`ACC-R11`): a private account that is not theirs and that they
-        were not granted is not here, so an application of a rule counts and changes nothing of it
-        (`CAT-R23`), and the report says nothing about it either (`SPD-R12`).
-        """
-        grants = tables.account_grants
-        return (
-            tables.accounts.c.household_id == household_id,
-            sa.or_(
-                tables.accounts.c.visibility == Visibility.SHARED.value,
-                tables.accounts.c.owner_member_id == member_id,
-                sa.exists(
-                    sa.select(grants.c.account_id).where(
-                        grants.c.account_id == tables.accounts.c.id,
-                        grants.c.member_id == member_id,
-                    )
-                ),
             ),
         )
 

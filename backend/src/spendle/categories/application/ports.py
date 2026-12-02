@@ -12,6 +12,8 @@ area's:
   uncategorized. Neither area names the other's types, and neither reaches for the other's metadata.
 - the **account a rule's condition may name** (`CAT-R13`), which is that area's table too: the
   answer is a yes or a no about an id, which is all the rule's own check needs.
+- the **transactions waiting for a category** (`CAT-R24`), those rows again: the queue is a read of
+  them, and what crosses the port is the record `spendle.categories.domain.queue` names.
 """
 
 from __future__ import annotations
@@ -24,7 +26,11 @@ from typing import Protocol, runtime_checkable
 from spendle.categories.domain.applications import AppliedChange
 from spendle.categories.domain.categories import Category, CategoryColor
 from spendle.categories.domain.rules import Rule, RuleState
-from spendle.shared.domain.categorisation import CategorisableRow, CategorySource
+from spendle.shared.domain.categorisation import (
+    CategorisableRow,
+    CategorySource,
+    WaitingTransaction,
+)
 
 
 @runtime_checkable
@@ -154,6 +160,10 @@ class RuleTransactions(Protocol):
     `CAT-R23` lives on the other side of this port on purpose: which accounts a member may read is
     `ACC-R09` and `ACC-R11`, that area's own rule, so the selection is made there rather than by a
     caller passing ids in.
+
+    Slice 4.5's queue act reads and writes the same two things through this port — one row by its id
+    in the member's own scope, and its two category columns — rather than declaring a second port
+    for the same read and the same write under another name.
     """
 
     async def rows_of_the_accounts_the_member_may_read(
@@ -176,6 +186,24 @@ class RuleTransactions(Protocol):
         self, transaction_id: str, *, category_id: str | None, source: CategorySource | None
     ) -> None:
         """`CAT-R20`, `CAT-R21`: the category, and how it came to be set (`CAT-R36`)."""
+        ...
+
+
+@runtime_checkable
+class WaitingTransactions(Protocol):
+    """`CAT-R24`, `CAT-R26`: the transactions waiting for a category, as the queue reads them.
+
+    The accounts area's rows again, and that area's own adapter is what the composition root hands
+    in, over this transaction's own connection. `CAT-R24`'s two halves live on the other side of the
+    port: which accounts a member may read is `ACC-R09` and `ACC-R11`, that area's rule, and so is
+    what "waiting" means for a row that carries a split (`ACC-R31`, `ACC-R33`) — the query selects
+    the rows, and `spendle.categories.domain.queue` says what a row of the answer is.
+    """
+
+    async def waiting_in_the_scope_of(
+        self, *, household_id: str, member_id: str
+    ) -> list[WaitingTransaction]:
+        """`CAT-R24`: the rows waiting for a category, newest first, and only the ones in scope."""
         ...
 
 
@@ -233,6 +261,9 @@ class Repositories(Protocol):
     #: changed. Both are handed in by the composition root; the store is this area's own.
     rule_transactions: RuleTransactions
     applications: Applications
+    #: `CAT-R24`: the queue's own read, handed in the same way and for the same reason — the
+    #: transactions are the accounts area's table, and the queue is a reading of them.
+    waiting_transactions: WaitingTransactions
     audit: AuditTrail
 
 

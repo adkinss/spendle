@@ -11,7 +11,10 @@ slices that follow add theirs where they are written. Slice 4.3 adds the nine a 
 that is not there, a rule with no condition at all (`CAT-R12`), a priority the household already
 holds (`CAT-R12`, `CAT-S21`), a test that is not one of the three (`CAT-R13`), a test with half of
 its pair, a text with nothing in it, a range the wrong way round (`CAT-R13`), a state that is
-neither of the two (`CAT-R12`), and an account the household does not hold (`CAT-R13`).
+neither of the two (`CAT-R12`), and an account the household does not hold (`CAT-R13`). Slice 4.4
+adds the three a rule's application raises: one for an application that is not there, one for an
+application undone already, and one for the transaction a rule is to be made from. Slice 4.5 adds
+the one the review queue's act raises: a transaction that already carries a category.
 
 `CategoryLimitReached` carries no field, deliberately: what is refused is the household's state
 rather than the value a member typed, so a form marks the act rather than an input, and the sentence
@@ -301,11 +304,12 @@ class UnknownRuleAccount(ValidationFailed):
 
 
 class UnknownRuleTransaction(NotFound):
-    """`CAT-R18`: the transaction a rule is to be made from is not one the member may read.
+    """`CAT-R18`, `CAT-R27`: a transaction this member may read is not there.
 
-    One refusal for absence and for another member's private account, on purpose: the two are one
-    answer wherever a row is read by its id (`ACC-R12`), and a difference here would tell a member
-    that a row they may not see exists (`ACC-R11`).
+    Slice 4.4's refusal, and the queue's act of slice 4.5 answers with it too: both read one row by
+    its id in the member's own scope. One refusal for absence and for another member's private
+    account, on purpose — the two are one answer wherever a row is read that way (`ACC-R12`), and a
+    difference here would tell a member that a row they may not see exists (`ACC-R11`).
     """
 
     code = "unknown_rule_transaction"
@@ -340,3 +344,18 @@ class RuleApplicationAlreadyUndone(Conflict):
 
     def __init__(self) -> None:
         super().__init__("That application has been undone already.")
+
+
+class RowCarriesACategory(Conflict):
+    """`CAT-R27` with `CAT-R17`: the act is about a row that carries no category, and this one does.
+
+    "Leave this uncategorized" is not a way to clear a category. The category the row carries was
+    set by a member (`ACC-R22`) or given by a rule (`CAT-R16`, `CAT-R20`), and this act names
+    neither, so a row that carries one is refused rather than emptied — the same protection a rule
+    owes a category a member set (`CAT-R17`), owed here by an act of the queue's own.
+    """
+
+    code = "row_carries_a_category"
+
+    def __init__(self) -> None:
+        super().__init__("That transaction already carries a category: change or clear it there.")

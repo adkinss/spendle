@@ -1,4 +1,6 @@
-"""Two values a rule's act and the transaction it is about both speak: `CAT-R36`, `CAT-R20`.
+"""Three values two areas both speak: how a category came to be set, and a transaction as read.
+
+`CAT-R36`, `CAT-R20`.
 
 **How a category came to be set** is a fact about a transaction, and `CAT-R17` and `CAT-R22` turn on
 telling a category a member set from one a rule set. The fact is a column of `transactions`, which
@@ -10,11 +12,17 @@ exactly as `Viewer` does for the identity area's role (`PLAN.md` section 3).
 handed to the categories area by an adapter of the accounts area, because that is whose table they
 are. It crosses a port as a record rather than as a handful of values because a rule's decision
 needs eight of them, and both areas can name a type that is neither's.
+
+**A transaction as the review queue reads one** is the third, and it is here for the same reason:
+`CAT-R24`'s queue is the categories area's, and the query that selects its rows is the accounts
+area's adapter's — so the record those rows come back as is one both areas can name, and neither
+reaches into the other's layers to get it (`tests/unit/test_layering.py`).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
 
 
@@ -63,3 +71,22 @@ class CategorisableRow:
     def carries_a_split(self) -> bool:
         """`ACC-R31`, `ACC-R33`: the row's value is in its parts, so it takes no category."""
         return self.split_part_count > 0
+
+
+@dataclass(frozen=True)
+class WaitingTransaction:
+    """`CAT-R24`: one transaction waiting for a category, as the review queue reads it.
+
+    The facts a row of the queue is drawn from: the household's own calendar day (`SPD-R06`), what
+    the transaction says it was, the account it sits in as a member reads its name, the amount in
+    minor units (`SPD-R01`), and where the row came from — the last of them the accounts area's own
+    enum (`ACC-R18`), so what crosses the port is the text the row stores.
+    """
+
+    transaction_id: str
+    posted_date: date
+    description: str
+    account_id: str
+    account_name: str
+    amount_minor: int
+    origin: str

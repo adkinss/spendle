@@ -608,7 +608,18 @@ preview, Review queue. **Stop for approval.**
   progress note below records the eight failing runs between the first RED and the green, the three
   rounds of damage my own prose-reflowing script did to eight files, the revision id that was too long
   for Alembic's own column, and the decisions.
-- [ ] **4.5 The review queue.** `CAT-S22` to `S25`.
+- [x] **4.5 The review queue.** `CAT-S22` to `S25`. The queue is one read and one act, and neither
+  invents a way to set a category: `categories/domain/queue.py` is what the queue is (`ReviewQueue`
+  and the count `CAT-R26` asks for, and `leaving_it_uncategorized` — the decision that writes
+  `REVIEWED`, refusing a row that already carries a category), `categories/application/queue.py` is
+  `ReadReviewQueue` and `LeaveUncategorized`, `accounts/adapters/waiting.py` is the query — waiting
+  is no category and no `REVIEWED`, a row whose value is in its parts is not waiting, newest first —
+  and `accounts/adapters/scope.py` is `ACC-R11`'s visibility in one place, now shared with slice
+  4.4's own reader. `WaitingTransaction` joins `CategorySource` and `CategorisableRow` in
+  `shared/domain/categorisation.py`, because the queue is this area's and the query is the accounts
+  area's. Setting a category from a queue row stays the transactions screen's own edit (`ACC-R22`),
+  which `CAT-S23` and the second half of `CAT-S25` drive through the real route. The progress note
+  below records the two RED runs, the sync limit its own test walked into, and the decisions.
 - [ ] **4.6 Monthly totals.** `CAT-S26` to `S30`. This is the figure `006` and `008` both read.
 - [ ] **4.7 Categories UI.** **Then the full gate, a handoff and a stop.**
 
@@ -5893,4 +5904,121 @@ test, and the fix is one line each plus the sentence that says why.
 **Next:** slice 4.5 — the review queue (`CAT-S22` to `S25`): the transactions no rule categorized, the
 count, the one act that sets a category, the act that leaves one uncategorized on purpose (`CAT-R27`,
 which is what writes `REVIEWED` into the column this slice added), and the Viewer's read.
+
+
+### Phase 4, slice 4.5 — the review queue, and the act that takes a row out of it
+
+**What was built.** One read and one act, and a scope that moved to where it belongs.
+
+`backend/src/spendle/categories/domain/queue.py` is what the queue *is*: `ReviewQueue`, whose `count`
+is the rows it holds rather than a number of its own (`CAT-R26`, so a figure and the list beneath it
+cannot drift apart), and `leaving_it_uncategorized`, the one decision the act makes — a row that
+carries no category becomes one left alone on purpose (`CAT-R36`), and a row that carries one is
+refused, because "leave this uncategorized" is not a way to empty a category this act never named
+(`CAT-R17`). `.../application/queue.py` is `ReadReviewQueue`, which asks no role (`CAT-R28`), and
+`LeaveUncategorized`, which does (`CAT-R28` with `ACC-R13`) and writes the source and no category on
+the caller's own connection (`SPD-R26`).
+
+`backend/src/spendle/accounts/adapters/waiting.py` is the query, and it is the accounts area's for
+the reason slice 4.4's reader is: these are that area's rows. Waiting is one absence with one fact —
+no category (`CAT-R24`) and no mark saying a member left it uncategorized (`CAT-R27`, `CAT-R36`) —
+and a row that carries parts is not waiting, because `ACC-R31` and `ACC-R33` mean its whole can never
+carry a category and counting it would keep the count from ever reaching zero. The order is
+`posted_date` descending, then when the row was made, then its id, so a queue read twice is the same
+list even though one sync stores several rows at one instant.
+
+`backend/src/spendle/accounts/adapters/scope.py` is new, and it is a fault repaired rather than a
+feature added: `ACC-R11`'s conditions were written inside slice 4.4's reader, and the queue needs the
+same ones. Two copies of a visibility rule are two chances to disagree about who may see what, so the
+conditions moved into one module both adapters use, and slice 4.4's own tests pass through it
+unchanged.
+
+`shared/domain/categorisation.py` gains `WaitingTransaction` — the queue's row as a record — and it is
+there rather than in the categories domain for the reason `CategorisableRow` is: the query is the
+accounts area's adapter's, the queue is the categories area's, and neither area may import into the
+other's layers (`tests/unit/test_layering.py` says so, and it caught this the first time round).
+`WaitingTransactions` is the port, `categories/adapters/database.py` hands `SqlWaitingTransactions` in
+the way it hands in the other four, and `categories/domain/errors.py` gains `RowCarriesACategory`.
+
+**What this slice deliberately does not add: an act that sets a category.** `CAT-R25`'s first half is
+satisfied by an act that already exists — a member's edit of a transaction (`ACC-R22`) — and `CAT-S23`
+is held by proving that act's effect on this queue: after the Save, the row is gone and the count is
+one lower. A second writer of `transactions.category_id` in the categories area would be two acts
+writing one column with two sets of rules about splits (`ACC-R33`), which is the drift the two copies
+of `ACC-R11` above had already warned about. `CAT-R25`'s second half, making a rule from a row, is
+slice 4.4's `CreateRuleFromATransaction` and is not rewritten here.
+
+**The failing runs.** Four, and only one of them is the code's.
+
+```
+slice-4-5-red:     exit=1  12 errors: no 'RowCarriesACategory', no module domain.queue,
+                           'Acts' has no attribute 'read_queue'/'leave_uncategorized'
+slice-4-5-red:     (pytest)  ImportError: cannot import name 'RowCarriesACategory'
+                            1 error in 0.06s — the collection error, taken inside the toolchain
+slice-4-5-green:   exit=1  1 failed, 8 passed: 409 sync_too_soon
+slice-4-5-green2:  exit=0  9 passed
+slice-4-5-areas:   exit=0  961 passed in 191.79s
+slice-4-5-cov:     exit=1  CAT-S26 to S30, which are 4.6's
+```
+
+**The one fault is mine, and it is in the test rather than in the code.** `CAT-S24` asks for a second
+sync, and `SYN-R22` lets one connection be synced at most once an hour — the test called the route
+twice at one fixed instant, so the second answered `409 sync_too_soon` and the run failed. The
+schedule's own tests already had the helper for this (`tests/support/sync.sync_an_hour_later`), and
+the test now uses it: the hour an Owner waits, and the same window (`SYN-R23`) asked again. Nothing in
+the queue's own code was changed to make it pass.
+
+**Decisions this slice took, each written into the module it belongs to.**
+
+- **The queue is the categories area's and the query is the accounts area's.** The plan's area table
+  gives the categories area the review queue, and the transactions are the other area's table, so the
+  read crosses a port exactly as slice 4.4's reads do — and the record it answers with lives in
+  `shared/domain`, because both areas name it.
+- **Setting a category from a queue row is not a new act** (`CAT-R25`): it is the transactions
+  screen's own edit (`ACC-R22`), and a second writer of `transactions.category_id` in this area would
+  be two acts with two sets of rules about splits (`ACC-R33`) — the same fault the shared scope module
+  repaired.
+- **"Waiting" is read as the requirement states it, not as the schema happens to hold it**: no
+  category (`CAT-R24`) and no mark that a member left it uncategorized (`CAT-R27`). Written as
+  "the source is not `REVIEWED`" rather than "the source is nothing", a source added later cannot
+  quietly join the queue.
+- **A row whose value is in its parts is not waiting**, and the argument is `CAT-R26`'s own: its count
+  must be able to reach zero, and a split row's whole can never carry a category (`ACC-R33`).
+- **A row that carries a category is refused the act** (`RowCarriesACategory`, 409): "leave this
+  uncategorized" is not a way to clear a category, which is the same protection `CAT-R17` gives a
+  member's own against every rule.
+- **A row whose value is in its parts is not refused the act** — but the act is not offered there
+  either, because such a row is not in the queue. Refusing it would be a rule nobody asked for; what a
+  stale request can do is write the one fact the queue's own read would act on anyway.
+- **The act records nothing in the trail.** `CAT-R10` names the category's own acts and `CAT-R20` the
+  application of a rule; `SPD-R28` is about what an act replaced, and this act replaces nothing — and
+  a member reverses it with the ordinary act that sets a category, exactly as an edit that sets one is
+  recorded nowhere either (`ACC-R22`).
+- **The count is the rows and not a second query** (`CAT-R26`), which is why the read carries every
+  waiting row rather than a page of them: the count is over the whole scope, so a screen that shows
+  part of the queue still reports the whole figure.
+- **The order is total** — the day, then when the row was made, then its id — because one sync stores
+  several rows at one instant, and a queue read twice has to be the same list.
+- **The act's read and its write go through slice 4.4's port** rather than a second port declaring the
+  same two operations under another name.
+- **A row the member may not read is answered as absent** (`UnknownRuleTransaction`, 404), one answer
+  for that and for a row that is not there, as everywhere a row is read by its id (`ACC-R11`,
+  `ACC-R12`).
+- **`LeaveUncategorized` takes no clock**: the act mints no id and writes no record. `CAT-R36` is a
+  fact about a row, not an entity.
+
+**Two things for the mocks, both for slice 4.7, where the screen is built.** `review.html`'s
+`left-alone` line says "Left uncategorized on purpose, 26 Nov 2026, by Sam": the column records *that*
+the row was left alone, not by whom or when, and the trail that could say so is an active Owner's to
+read (`IDN-R53`) — which the Viewer this screen is drawn for is not. No requirement asks for the
+attribution, so the line drops it in 4.7 rather than two columns being invented for it. And the
+totals panel's "Oldest", "Worth" and "Rules that could answer them" are the screen's own arithmetic
+over the rows it already has; `CAT-R26`'s count is the one figure the server returns.
+
+**Next:** slice 4.6 — monthly totals (`CAT-S26` to `S30`): the month's spending per category with a
+split counted by its parts (`CAT-R29`), transfers and "leave out of reports" excluded (`CAT-R30`),
+income kept apart from spending (`CAT-R31`), the month, the zone, the count and the unreadable part of
+the scope named in the answer (`CAT-R32`), uncategorized spending reported on its own (`CAT-R33`), and
+one computation the endpoint, the dashboard's panel and the forecast all read (`CAT-R34`, `CAT-R35`).
+
 

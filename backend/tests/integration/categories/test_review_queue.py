@@ -1,0 +1,423 @@
+"""The review queue: the transactions waiting for a category, and the act that leaves one out.
+
+`CAT-S22` to `S25`. The queue has no route until the screens arrive (slice 4.7), so the read and the
+act are driven through `tests/support/categories.acts_on` over the household the *real* setup made —
+its fourteen categories (`CAT-R03`), its real tables, and the accounts area's own reader for the
+rows the queue is about. The set a queue row offers is not an act of this slice's: a category is set
+by the transactions screen's own edit (`ACC-R22`), so `CAT-S23` and the second half of `CAT-S25` are
+driven through the real route a queue row's Save button posts to. Where a scenario says "a synced
+transaction" the row is made by a real sync against the fake bank, because that is what makes it a
+synced row rather than a row a helper wrote.
+
+The four scenarios are held here as the acts behave:
+
+- `CAT-S22` — three synced rows, one of them matched by a rule at the moment it arrived (`CAT-R16`):
+  the queue holds the other two, newest first, and reports two.
+- `CAT-S23` — a member sets a category from the queue, and the row leaves it with the count a row
+  lower.
+- `CAT-S24` — a member leaves a row uncategorized on purpose: it leaves the queue, and a rule that
+  matches it afterwards does not fill it in on the next sync.
+- `CAT-S25` — a Viewer reads the queue and changes nothing in it.
+
+One test here is not a scenario's: `CAT-R24`'s second half is that the queue is scoped, so a row of
+another member's private account is not a row this member's queue holds.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import UTC, date, datetime, timedelta
+
+import httpx
+import pytest
+from starlette.types import ASGIApp
+
+from spendle.accounts.domain.accounts import Visibility
+from spendle.accounts.domain.transactions import Origin
+from spendle.shared.domain.categorisation import CategorySource
+from spendle.shared.domain.errors import Forbidden
+from spendle.shared.domain.viewer import Role, Viewer
+from tests.support import accounts as accounts_support
+from tests.support import api, categories, identity, sync
+from tests.support.database import TestDatabase
+from tests.support.fixed_clock import FixedClock
+from tests.support.simplefin_fake import FakeBank
+
+NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+GROCERIES = "Groceries"
+DINING = "Dining"
+CHECKING = "Everyday Checking"
+WHOLE_FOODS = "WHOLE FOODS MKT 104"
+COFFEE = "SQ *COFFEE CO."
+SHELL = "SHELL OIL 574421"
+
+
+@pytest.fixture(autouse=True)
+def empty_tables(database: TestDatabase) -> None:
+    """Every test starts on an empty schema, because a household is a singleton (`PLAN.md` §4)."""
+    asyncio.run(identity.truncate(database))
+
+
+@pytest.fixture
+def clock() -> FixedClock:
+    """The instant these tests call now, and the one a test may move."""
+    return FixedClock(NOW)
+
+
+@pytest.fixture
+def app(database: TestDatabase, clock: FixedClock) -> ASGIApp:
+    """The application with `SYN-R03`'s test-only setting on, which is how the fake is reached."""
+    return api.app_on(database, clock=clock, SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1")
+
+
+@pytest.fixture(autouse=True)
+def the_household_is_set_up(database: TestDatabase, app: ASGIApp) -> None:
+    """The real setup's household, so the fourteen categories of `CAT-R03` are the spec's own."""
+    asyncio.run(_set_the_instance_up(app))
+
+
+async def _set_the_instance_up(app: ASGIApp) -> None:
+    """One browser sets the instance up, and signs out again (`IDN-R01`, `IDN-R38`)."""
+    async with api.signed_in(app):
+        return
+
+
+async def the_category(database: TestDatabase, name: str) -> str:
+    """The id of one of the fourteen categories setup made (`CAT-R03`)."""
+    for row in await categories.category_rows(database):
+        if row["name"] == name:
+            return str(row["id"])
+    raise AssertionError(f"the household holds no category named {name}")
+
+
+async def the_viewer(
+    database: TestDatabase, *, login_name: str = "sam", role: Role = Role.OWNER
+) -> Viewer:
+    """A member of the setup household, as a request carries them (`SPD-R10`, `IDN-R48`)."""
+    household = await identity.the_household(database)
+    member = await identity.member_row(database, login_name)
+    return Viewer(
+        household_id=str(household["id"]),
+        member_id=str(member["id"]),
+        role=role,
+        time_zone=str(household["time_zone"]),
+    )
+
+
+async def an_account(
+    database: TestDatabase,
+    household: Viewer,
+    *,
+    name: str = CHECKING,
+    owner_member_id: str | None = None,
+    visibility: Visibility | str = Visibility.SHARED,
+) -> str:
+    """A manual account of the household, written straight to the schema (`ACC-R05`)."""
+    return await accounts_support.add_account(
+        database,
+        household_id=household.household_id,
+        owner_member_id=owner_member_id or household.member_id,
+        name=name,
+        visibility=visibility,
+    )
+
+
+async def a_rule_matching_whole_foods(
+    database: TestDatabase, *, category_id: str, priority: int = 10
+) -> str:
+    """A description that starts with WHOLE FOODS, assigning `category_id` (`CAT-S10`'s rule)."""
+    household = await identity.the_household(database)
+    return await categories.add_rule(
+        database,
+        household_id=str(household["id"]),
+        category_id=category_id,
+        priority=priority,
+        description_test="STARTS_WITH",
+        description_value="WHOLE FOODS",
+    )
+
+
+def the_banks_answer(*rows: dict[str, object]) -> str:
+    """An Account Set reporting the checking account with these transactions (`SYN-R24`)."""
+    return sync.an_account_set_of(
+        sync.a_reported_account("1291-8823", CHECKING, "USD", transactions=rows, balance="4215.60")
+    )
+
+
+def a_reported_row(
+    description: str, *, source_id: str, days_ago: int = 1, amount: str = "-42.15"
+) -> dict[str, object]:
+    """`SYN-R24`, `SYN-R34`: one reported transaction, in the protocol's own fields.
+
+    The date is days back from the instant these tests call now, so a queue of several rows has an
+    order of its own to prove (`CAT-R24`) and the second sync of `CAT-S24` still answers inside
+    `SYN-R23`'s window.
+    """
+    return sync.a_reported_transaction(
+        source_id,
+        posted=sync.epoch_of(NOW - timedelta(days=days_ago)),
+        amount=amount,
+        description=description,
+    )
+
+
+async def a_mapped_connection(
+    client: httpx.AsyncClient, *, token: str, bank: FakeBank
+) -> tuple[str, str]:
+    """A connection whose bank answered, and its checking account mapped to a linked one."""
+    connection_id = await sync.a_claimed_connection(client, token=token, bank=bank, name=CHECKING)
+    answered = await sync.validate_connection(client, connection_id, token=token)
+    assert answered.status_code == 200, answered.text
+    listed = await sync.read_reported_accounts(client, connection_id, token=token)
+    assert listed.status_code == 200, listed.text
+    row_id = sync.reported_account_id_for(listed, "1291-8823")
+    mapped = await sync.map_reported_account(
+        client, connection_id, row_id, token=token, name=CHECKING
+    )
+    assert mapped.status_code == 200, mapped.text
+    return connection_id, str(mapped.json()["reported_account"]["spendle_account_id"])
+
+
+async def a_sync_that_answered(
+    client: httpx.AsyncClient, connection_id: str, *, token: str
+) -> None:
+    """`SYN-R22`: one sync, asserted to have run, so a scenario's rows are really stored."""
+    synced = await sync.sync_connection(client, connection_id, token=token)
+    assert synced.status_code == 200, synced.text
+
+
+async def rows_of(database: TestDatabase, account_id: str) -> dict[str, dict[str, object]]:
+    """Every row of one account, by its description, as the table holds it (`ACC-R18`)."""
+    return {
+        str(row["description"]): row
+        for row in await accounts_support.transaction_rows(database, account_id=account_id)
+    }
+
+
+@pytest.mark.anyio
+async def test_CAT_S22_the_queue_holds_the_uncategorized_rows_newest_first(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`CAT-S22`, `CAT-R24` with `CAT-R26`: two of three rows wait, newest first, and it says two.
+
+    The rule exists before the bank is asked, so the row it matches is given its category at the
+    moment it arrives (`CAT-R16`) and is never a row the queue holds. The two that wait are the rows
+    the scenario counts, and the queue carries the facts a screen draws — the household's own
+    calendar day, the account's name, the amount in minor units and where the row came from.
+    """
+    with FakeBank(
+        account_set=the_banks_answer(
+            a_reported_row(WHOLE_FOODS, source_id="1291-8823-1", days_ago=3),
+            a_reported_row(COFFEE, source_id="1291-8823-2", days_ago=1, amount="-4.75"),
+            a_reported_row(SHELL, source_id="1291-8823-3", days_ago=2, amount="-48.20"),
+        )
+    ) as bank:
+        async with api.joined(app) as (sam, sam_token):
+            groceries = await the_category(database, GROCERIES)
+            await a_rule_matching_whole_foods(database, category_id=groceries)
+            connection_id, account_id = await a_mapped_connection(sam, token=sam_token, bank=bank)
+            await a_sync_that_answered(sam, connection_id, token=sam_token)
+
+    sam_viewer = await the_viewer(database)
+    async with categories.acts_on(database) as acts:
+        queue = await acts.read_queue(viewer=sam_viewer)
+
+    held = await rows_of(database, account_id)
+    assert len(held) == 3
+    assert queue.count == 2
+    assert [one.description for one in queue.rows] == [COFFEE, SHELL]
+    assert [one.transaction_id for one in queue.rows] == [
+        str(held[COFFEE]["id"]),
+        str(held[SHELL]["id"]),
+    ]
+    assert [one.posted_date for one in queue.rows] == [date(2026, 11, 30), date(2026, 11, 29)]
+    assert {one.account_name for one in queue.rows} == {CHECKING}
+    assert {one.amount_minor for one in queue.rows} == {-475, -4820}
+    assert {one.origin for one in queue.rows} == {Origin.SYNC.value}
+    # `CAT-R16`: the third row is not waiting, because a rule gave it a category as it was stored.
+    assert str(held[WHOLE_FOODS]["category_id"]) == groceries
+    assert held[WHOLE_FOODS]["category_source"] == CategorySource.RULE.value
+
+
+@pytest.mark.anyio
+async def test_CAT_S23_setting_a_category_from_the_queue_takes_the_row_out(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`CAT-S23`, `CAT-R25`: one choice and one Save, and the row is answered for good.
+
+    The Save is the transactions screen's own edit (`ACC-R22`), which is the act `CAT-R25` gives the
+    queue's row: what the queue's read answers afterwards is the half this slice owns — the row is
+    gone and the count is one lower, because a category a member set is a category the row carries
+    (`CAT-R36`) and `CAT-R24` holds only the rows that carry none.
+    """
+    with FakeBank(
+        account_set=the_banks_answer(
+            a_reported_row(COFFEE, source_id="1291-8823-1", days_ago=1, amount="-4.75"),
+            a_reported_row(SHELL, source_id="1291-8823-2", days_ago=2, amount="-48.20"),
+        )
+    ) as bank:
+        async with api.joined(app) as (sam, sam_token):
+            dining = await the_category(database, DINING)
+            connection_id, _ = await a_mapped_connection(sam, token=sam_token, bank=bank)
+            await a_sync_that_answered(sam, connection_id, token=sam_token)
+            sam_viewer = await the_viewer(database)
+            async with categories.acts_on(database) as acts:
+                before = await acts.read_queue(viewer=sam_viewer)
+            assert before.count == 2
+            coffee = next(one for one in before.rows if one.description == COFFEE)
+
+            saved = await accounts_support.edit_transaction(
+                sam, coffee.transaction_id, token=sam_token, category_id=dining
+            )
+            assert saved.status_code == 200, saved.text
+
+            async with categories.acts_on(database) as acts:
+                after = await acts.read_queue(viewer=sam_viewer)
+
+    assert after.count == before.count - 1
+    assert [one.transaction_id for one in after.rows] == [
+        one.transaction_id for one in before.rows if one.transaction_id != coffee.transaction_id
+    ]
+    held = await accounts_support.transaction_row(database, coffee.transaction_id)
+    assert held is not None
+    assert str(held["category_id"]) == dining
+    assert held["category_source"] == CategorySource.MEMBER.value
+
+
+@pytest.mark.anyio
+async def test_CAT_S24_a_row_left_uncategorized_leaves_the_queue_and_stays_that_way(
+    database: TestDatabase, app: ASGIApp, clock: FixedClock
+) -> None:
+    """`CAT-S24`, `CAT-R27` with `CAT-R17`: the act, and a rule afterwards does not undo it.
+
+    The rule is made *after* the act, so it is one that would have matched the row the member left
+    alone — and the sync that follows proves the rule is live by categorizing a new row of its own
+    (`CAT-R16`) while the row the member decided about keeps no category, now or then: `SPD-R18`
+    stores an existing row no second time, and no rule reaches a row that is already stored.
+    """
+    with FakeBank(
+        account_set=the_banks_answer(
+            a_reported_row(WHOLE_FOODS, source_id="1291-8823-1", days_ago=3)
+        )
+    ) as bank:
+        async with api.joined(app) as (sam, sam_token):
+            groceries = await the_category(database, GROCERIES)
+            connection_id, account_id = await a_mapped_connection(sam, token=sam_token, bank=bank)
+            await a_sync_that_answered(sam, connection_id, token=sam_token)
+            held = await rows_of(database, account_id)
+            assert len(held) == 1
+            left_alone = str(held[WHOLE_FOODS]["id"])
+
+            sam_viewer = await the_viewer(database)
+            async with categories.acts_on(database) as acts:
+                before = await acts.read_queue(viewer=sam_viewer)
+                assert before.count == 1
+                await acts.leave_uncategorized(viewer=sam_viewer, transaction_id=left_alone)
+                after = await acts.read_queue(viewer=sam_viewer)
+            assert after.count == 0
+
+            decided = await accounts_support.transaction_row(database, left_alone)
+            assert decided is not None
+            assert decided["category_id"] is None
+            assert decided["category_source"] == CategorySource.REVIEWED.value
+
+            # The rule the member's own act answered `CAT-R18`'s question about, and a sync whose
+            # bank answers with the same row again along with a new one the rule does match.
+            await a_rule_matching_whole_foods(database, category_id=groceries)
+            bank.account_set = the_banks_answer(
+                a_reported_row(WHOLE_FOODS, source_id="1291-8823-1", days_ago=3),
+                a_reported_row("WHOLE FOODS MKT 105", source_id="1291-8823-2", days_ago=2),
+            )
+            # `SYN-R22`: one connection is synced at most once an hour, so the second sync of the
+            # same day waits the hour an Owner waits — the same window, `SYN-R23`, asked again.
+            again = await sync.sync_an_hour_later(sam, connection_id, clock=clock, token=sam_token)
+            assert again.status_code == 200, again.text
+
+            async with categories.acts_on(database) as acts:
+                still_empty = await acts.read_queue(viewer=sam_viewer)
+
+    assert still_empty.count == 0
+    after_the_sync = await rows_of(database, account_id)
+    assert set(after_the_sync) == {WHOLE_FOODS, "WHOLE FOODS MKT 105"}
+    assert after_the_sync[WHOLE_FOODS]["category_id"] is None
+    assert after_the_sync[WHOLE_FOODS]["category_source"] == CategorySource.REVIEWED.value
+    # `CAT-R16`: the rule is live, which is what makes the row above a rule's own business if
+    # nothing kept it away from it.
+    assert str(after_the_sync["WHOLE FOODS MKT 105"]["category_id"]) == groceries
+    assert after_the_sync["WHOLE FOODS MKT 105"]["category_source"] == CategorySource.RULE.value
+
+
+@pytest.mark.anyio
+async def test_CAT_S25_a_viewer_reads_the_queue_and_changes_nothing_in_it(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`CAT-S25`, `CAT-R28`: the read is theirs, and every act in a row is refused by role.
+
+    Both refusals are here: this slice's own act, and the edit the row's Save makes — the second of
+    them through the real route, because `ACC-R13` is what refuses a Viewer there (`CAT-R19`'s
+    spirit for every act on money data). Nothing is written by either attempt.
+    """
+    with FakeBank(
+        account_set=the_banks_answer(
+            a_reported_row(COFFEE, source_id="1291-8823-1", days_ago=1, amount="-4.75"),
+            a_reported_row(SHELL, source_id="1291-8823-2", days_ago=2, amount="-48.20"),
+        )
+    ) as bank:
+        async with api.joined(app) as (sam, sam_token):
+            await identity.add_member(
+                database, login_name="jordan", created_at=NOW, role=Role.VIEWER
+            )
+            connection_id, _ = await a_mapped_connection(sam, token=sam_token, bank=bank)
+            await a_sync_that_answered(sam, connection_id, token=sam_token)
+
+            jordan = await the_viewer(database, login_name="jordan", role=Role.VIEWER)
+            async with categories.acts_on(database) as acts:
+                queue = await acts.read_queue(viewer=jordan)
+                assert queue.count == 2
+                with pytest.raises(Forbidden):
+                    await acts.leave_uncategorized(
+                        viewer=jordan, transaction_id=queue.rows[0].transaction_id
+                    )
+
+            async with api.joined(app, login_name="jordan") as (viewer, viewer_token):
+                dining = await the_category(database, DINING)
+                refused = await accounts_support.edit_transaction(
+                    viewer, queue.rows[0].transaction_id, token=viewer_token, category_id=dining
+                )
+
+    assert refused.status_code == 403
+    assert refused.json()["error"]["code"] == "forbidden"
+    held = await accounts_support.transaction_row(database, queue.rows[0].transaction_id)
+    assert held is not None
+    assert held["category_id"] is None
+    assert held["category_source"] is None
+
+
+@pytest.mark.anyio
+async def test_CAT_R24_the_queue_is_the_accounts_the_viewer_may_read(
+    database: TestDatabase,
+) -> None:
+    """`CAT-R24`'s scope with `ACC-R11`: a private account of another member's is not in the queue.
+
+    The row is in the household and waiting for a category, and the viewer here is the household's
+    Owner — `ACC-R11` makes no exception for one, so the row is not counted, not read and not named.
+    """
+    sam = await the_viewer(database)
+    alex = await identity.add_member(database, login_name="alex", created_at=NOW, role=Role.MEMBER)
+    mine = await an_account(database, sam, name=CHECKING)
+    theirs = await an_account(
+        database, sam, name="Alex's Own", owner_member_id=alex, visibility=Visibility.PRIVATE
+    )
+    waiting_here = await accounts_support.add_transaction(
+        database, account_id=mine, amount_minor=-475, description=COFFEE
+    )
+    await accounts_support.add_transaction(
+        database, account_id=theirs, amount_minor=-4820, description=SHELL
+    )
+
+    async with categories.acts_on(database) as acts:
+        queue = await acts.read_queue(viewer=sam)
+
+    assert queue.count == 1
+    assert [one.transaction_id for one in queue.rows] == [waiting_here]
+    assert [one.account_id for one in queue.rows] == [mine]
