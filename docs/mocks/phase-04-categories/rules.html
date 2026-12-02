@@ -124,10 +124,6 @@
               <span class="totals__value">1</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">Matched this month</span>
-              <span class="totals__value">80</span>
-            </span>
-            <span class="totals__item">
               <span class="totals__label">Categories no rule names</span>
               <span class="totals__value totals__value--muted">8 of 14</span>
             </span>
@@ -149,7 +145,6 @@
                   <th scope="col">Rule</th>
                   <th scope="col">Category</th>
                   <th scope="col">State</th>
-                  <th scope="col" class="amount">Matched, 30 days</th>
                   <th scope="col">Actions</th>
                 </tr>
               </thead>
@@ -167,7 +162,6 @@
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Groceries</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td class="amount money">34</td>
                   <td>
                     <span class="cell__actions">
                       <button class="button button--small" type="button">Edit</button>
@@ -188,7 +182,6 @@
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Groceries</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td class="amount money">12</td>
                   <td>
                     <span class="cell__actions">
                       <button class="button button--small" type="button">Edit</button>
@@ -209,7 +202,6 @@
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-4)"></span>Dining</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td class="amount money">9</td>
                   <td>
                     <span class="cell__actions">
                       <button class="button button--small" type="button">Edit</button>
@@ -230,7 +222,6 @@
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-5)"></span>Housing</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td class="amount money">1</td>
                   <td>
                     <span class="cell__actions">
                       <button class="button button--small" type="button">Edit</button>
@@ -251,7 +242,6 @@
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-6)"></span>Utilities</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td class="amount money">1</td>
                   <td>
                     <span class="cell__actions">
                       <button class="button button--small" type="button">Edit</button>
@@ -273,7 +263,6 @@
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-5)"></span>Shopping</span>
                   </td>
                   <td><span class="pill">Paused</span></td>
-                  <td class="amount money">0</td>
                   <td>
                     <span class="cell__actions">
                       <button class="button button--small" type="button">Edit</button>
@@ -294,7 +283,6 @@
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-6)"></span>Subscriptions</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td class="amount money">1</td>
                   <td>
                     <span class="cell__actions">
                       <button class="button button--small" type="button">Edit</button>
@@ -387,11 +375,15 @@
               <div class="report">
                 <span class="report__item">
                   <span class="report__label">Would change</span>
-                  <span class="report__figure">40</span>
+                  <span class="report__figure">35</span>
                 </span>
                 <span class="report__item">
                   <span class="report__label">Skipped, a member set them</span>
-                  <span class="report__figure report__figure--muted">5</span>
+                  <span class="report__figure report__figure--muted">3</span>
+                </span>
+                <span class="report__item">
+                  <span class="report__label">Skipped, they carry a split</span>
+                  <span class="report__figure report__figure--muted">2</span>
                 </span>
                 <span class="report__item">
                   <span class="report__label">In your scope</span>
@@ -402,7 +394,7 @@
                 <button class="button" type="button">Preview and confirm&hellip;</button>
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
-                The preview changes nothing. The second confirmation changes the 40, and the whole
+                The preview changes nothing. The second confirmation changes the 35, and the whole
                 application can be undone as one act (`CAT-R21`).
               </p>
             </section>

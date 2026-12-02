@@ -138,6 +138,39 @@ class ReadCategories:
             return await repositories.categories.all_of_household(viewer.household_id)
 
 
+@dataclass(frozen=True)
+class CategoryWithUsage:
+    """`CAT-R08`: one category and everything that names it, read in one transaction.
+
+    The two are one answer because they are one question — the approved `categories.html` says "It
+    names 12 transactions, 2 split parts and 1 rule condition today" beside the control that deletes
+    the category, and a screen that read the category and then the counts could show a count for a
+    category that had already changed.
+    """
+
+    category: Category
+    usage: CategoryUsage
+
+
+class ReadOneCategory:
+    """`CAT-R11` with `CAT-R08`: one category of the household, and what a delete would move.
+
+    Slice 4.7 adds it, because the counts belong to the same panel as the category they are about:
+    `usage_of` is what a delete checks before it moves anything, and this is the same read made
+    before the act rather than during it.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer, category_id: str) -> CategoryWithUsage:
+        """The category and its counts, or the refusal absence gets (`CAT-R11`)."""
+        async with self._database.repositories() as repositories:
+            category = await readable_category(repositories, viewer=viewer, category_id=category_id)
+            usage = await usage_of(repositories, category_id)
+        return CategoryWithUsage(category=category, usage=usage)
+
+
 class CreateCategory:
     """`CAT-S01` to `CAT-S04`, `CAT-R01` to `R06`: an active member makes a category."""
 

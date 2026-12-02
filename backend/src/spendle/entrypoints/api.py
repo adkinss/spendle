@@ -15,13 +15,18 @@ from fastapi import FastAPI, Request
 from starlette.middleware import Middleware
 from starlette.types import Lifespan
 
+from spendle.accounts.adapters.candidates import SqlRuleCandidates
+from spendle.accounts.adapters.categorised import SqlCategorisedRows
 from spendle.accounts.adapters.csv_file import CsvFiles as TheCsvFiles
 from spendle.accounts.adapters.csv_writer import CsvWriter as TheCsvWriter
 from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.known import SqlKnownAccounts
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
 from spendle.accounts.adapters.ofx_file import OfxFiles as TheOfxFiles
 from spendle.accounts.adapters.synced import SqlSyncedRows
+from spendle.accounts.adapters.totals import SqlCountedTransactions
+from spendle.accounts.adapters.waiting import SqlWaitingTransactions
 from spendle.accounts.api.accounts import accounts_router
 from spendle.accounts.api.imports import imports_router
 from spendle.accounts.api.listings import listings_router
@@ -68,7 +73,35 @@ from spendle.accounts.application.transfers import (
     RemoveTransferLink,
 )
 from spendle.categories.adapters.choosing import SqlRuleCategories
+from spendle.categories.adapters.database import SqlDatabase as CategoriesDatabase
+from spendle.categories.adapters.database import create_database as create_categories_database
 from spendle.categories.adapters.starting import SqlStartingCategories
+from spendle.categories.api.categories import categories_router
+from spendle.categories.api.queue import review_queue_router
+from spendle.categories.api.rules import rules_router
+from spendle.categories.application.applications import (
+    ApplyRule,
+    CreateRuleFromATransaction,
+    UndoRuleApplication,
+)
+from spendle.categories.application.categories import (
+    CreateCategory,
+    DeleteCategory,
+    ReadCategories,
+    ReadOneCategory,
+    RecolorCategory,
+    RenameCategory,
+)
+from spendle.categories.application.queue import LeaveUncategorized, ReadReviewQueue
+from spendle.categories.application.rules import (
+    CreateRule,
+    DeleteRule,
+    EditRule,
+    ReadOneRule,
+    ReadRules,
+    SetRuleState,
+)
+from spendle.categories.application.totals import ReadMonthlyTotals
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import SqlDatabase, create_database
 from spendle.identity.adapters.households import SqlHouseholds
@@ -211,6 +244,21 @@ def build(
         synced=SqlSyncedRows,
         households=SqlHouseholds,
         rules=SqlRuleCategories,
+    )
+    # The categories area's own transaction, with the five readers and writers that are not this
+    # area's tables: the trail every act appends to (`CAT-R10`), the rows a delete moves and the
+    # rows a rule's acts read and write (`CAT-R08`, `CAT-R23`), the rows the review queue holds
+    # (`CAT-R24`), the account a rule's condition may name (`CAT-R13`) and the rows a month's
+    # figures are made of (`CAT-R29`). Each is the other area's own adapter, handed in over this
+    # transaction's connection so that an act and its record commit together (`SPD-R26`).
+    categories_database = create_categories_database(
+        settings.database_url,
+        trail=SqlAuditTrail,
+        categorised=SqlCategorisedRows,
+        accounts=SqlKnownAccounts,
+        rule_transactions=SqlRuleCandidates,
+        waiting_transactions=SqlWaitingTransactions,
+        counted_transactions=SqlCountedTransactions,
     )
     # One bank for every act that talks to it (`SYN-R03`'s test-only setting, off in every
     # deployment), so a claim and a validation reach the same client.
@@ -379,9 +427,46 @@ def build(
                 ignore_reported_account=IgnoreReportedAccount(database=sync_database, clock=clock),
                 unmap_reported_account=UnmapReportedAccount(database=sync_database, clock=clock),
             ),
+            # The categories area's routes (`004`), which are the screens' own: the set and its acts
+            # (`CAT-R01` to `CAT-R11`), the rules and what applying one does (`CAT-R12` to
+            # `CAT-R23`), the review queue (`CAT-R24` to `CAT-R28`) and the month's figures
+            # (`CAT-R29` to `CAT-R35`). The figures route is `CAT-R34`'s: the one computation the
+            # dashboard's panel and the forecast read too, which is why it is one route and one use
+            # case rather than three.
+            categories_router(
+                viewer_for=viewer_for,
+                read_categories=ReadCategories(database=categories_database),
+                read_one_category=ReadOneCategory(database=categories_database),
+                create_category=CreateCategory(database=categories_database, clock=clock),
+                rename_category=RenameCategory(database=categories_database, clock=clock),
+                recolor_category=RecolorCategory(database=categories_database, clock=clock),
+                delete_category=DeleteCategory(database=categories_database, clock=clock),
+                read_monthly_totals=ReadMonthlyTotals(database=categories_database),
+            ),
+            rules_router(
+                viewer_for=viewer_for,
+                read_rules=ReadRules(database=categories_database),
+                read_one_rule=ReadOneRule(database=categories_database),
+                create_rule=CreateRule(database=categories_database, clock=clock),
+                edit_rule=EditRule(database=categories_database),
+                set_rule_state=SetRuleState(database=categories_database),
+                delete_rule=DeleteRule(database=categories_database),
+                create_rule_from_a_transaction=CreateRuleFromATransaction(
+                    database=categories_database, clock=clock
+                ),
+                apply_rule=ApplyRule(database=categories_database, clock=clock),
+                undo_application=UndoRuleApplication(database=categories_database, clock=clock),
+            ),
+            review_queue_router(
+                viewer_for=viewer_for,
+                read_review_queue=ReadReviewQueue(database=categories_database),
+                leave_uncategorized=LeaveUncategorized(database=categories_database),
+            ),
         ],
         middleware=[Middleware(SetupGate, state=state)],
-        lifespan=_dispose_when_stopped(probe, database, accounts_database, sync_database),
+        lifespan=_dispose_when_stopped(
+            probe, database, accounts_database, sync_database, categories_database
+        ),
     )
 
 
@@ -403,6 +488,7 @@ def _dispose_when_stopped(
     database: SqlDatabase,
     accounts_database: AccountsDatabase,
     sync_database: SyncDatabase,
+    categories_database: CategoriesDatabase,
 ) -> Lifespan[FastAPI]:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -411,6 +497,7 @@ def _dispose_when_stopped(
         await database.dispose()
         await accounts_database.dispose()
         await sync_database.dispose()
+        await categories_database.dispose()
 
     return lifespan
 

@@ -29,6 +29,7 @@ from spendle.categories.domain.rules import (
     Rule,
     RuleConditions,
     RuleState,
+    edited,
     new_rule,
     parse_state,
     paused,
@@ -82,6 +83,24 @@ class ReadRules:
         """Every rule of the household, lowest priority first (`CAT-R15`)."""
         async with self._database.repositories() as repositories:
             return await repositories.rules.all_of_household(viewer.household_id)
+
+
+class ReadOneRule:
+    """`CAT-R12`: one rule of the household, which is what the rule editor is shown.
+
+    Slice 4.7 adds it with the editor: the list answers what every rule is, and a screen opened on
+    one rule — from a link, or after a reload — asks for that one rather than reading them all and
+    picking. The lookup is `readable_rule`'s, so another household's rule is not found rather than
+    found and refused, which is the answer an id that names nothing gets as well.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer, rule_id: str) -> Rule:
+        """The rule, or the refusal absence gets (`CAT-R12`, `IDN-R49`)."""
+        async with self._database.repositories() as repositories:
+            return await readable_rule(repositories, viewer=viewer, rule_id=rule_id)
 
 
 class CreateRule:
@@ -150,6 +169,54 @@ class SetRuleState:
             moving = resumed(held) if asked is RuleState.ACTIVE else paused(held)
             await repositories.rules.save_state(rule_id, moving.state)
         return moving
+
+
+class EditRule:
+    """`CAT-R19`'s "change", with `CAT-R12` and `CAT-R13`: a member saves a rule as it now stands.
+
+    The act slice 4.7 adds, and the one the approved `rule-editor.html` had drawn a Save for since
+    its first render. `CAT-R19` lists "create, **change**, pause or delete a rule" as what a Viewer
+    may not do, and until this slice "change" had nothing behind it — slice 4.3 read the four words
+    as covering pausing alone, and its port said so. This act is the other reading, and the smaller
+    one: the facts a member may change are the three a rule is made of, and its state stays the
+    pausing act's own.
+
+    Everything is checked the way a create checks it — the role, the category (`CAT-R12`), the
+    account a condition names (`CAT-R13`) and the priority (`CAT-R12`, with the rule's own row left
+    out) — so a rule a member saves is a rule the household could have written from nothing.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(
+        self,
+        *,
+        viewer: Viewer,
+        rule_id: str,
+        category_id: str,
+        priority: int,
+        conditions: RuleConditions,
+    ) -> Rule:
+        """The rule as it was stored under the facts that were saved."""
+        require_a_writer(Actor.of(viewer))
+
+        async with self._database.repositories() as repositories:
+            held = await readable_rule(repositories, viewer=viewer, rule_id=rule_id)
+            await readable_category(repositories, viewer=viewer, category_id=category_id)
+            await require_a_known_account(
+                repositories, viewer=viewer, account_id=conditions.account_id
+            )
+            all_of_the_household = await repositories.rules.all_of_household(viewer.household_id)
+            saved = edited(
+                held,
+                category_id=category_id,
+                priority=priority,
+                conditions=conditions,
+                held=all_of_the_household,
+            )
+            await repositories.rules.save(saved)
+        return saved
 
 
 class DeleteRule:

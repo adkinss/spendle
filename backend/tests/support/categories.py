@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
 import sqlalchemy as sa
 
 from spendle.accounts.adapters.candidates import SqlRuleCandidates
@@ -52,6 +53,7 @@ from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.shared.domain.viewer import Role, Viewer
 from tests.support import identity
+from tests.support.api import headers
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -282,6 +284,55 @@ async def a_household_of_three(database: TestDatabase) -> Household:
     )
 
 
+# The routes slice 4.7 adds, in one place, so a test names an act rather than a path. They are the
+# acts of `Acts` above, over HTTP: the same use cases, reached the way a screen reaches them.
+CATEGORIES_PATH = "/api/categories"
+CATEGORY_TOTALS_PATH = f"{CATEGORIES_PATH}/totals"
+CATEGORY_RULES_PATH = "/api/category-rules"
+RULE_FROM_TRANSACTION_PATH = f"{CATEGORY_RULES_PATH}/from-transaction"
+REVIEW_QUEUE_PATH = "/api/review-queue"
+
+
+def category_path(category_id: str) -> str:
+    """`CAT-R08`, `CAT-R09`: one category, which is also where its delete is asked for."""
+    return f"{CATEGORIES_PATH}/{category_id}"
+
+
+def category_rename_path(category_id: str) -> str:
+    """`CAT-R02`, `CAT-R06`: the act that changes a category's name."""
+    return f"{CATEGORIES_PATH}/{category_id}/rename"
+
+
+def category_recolor_path(category_id: str) -> str:
+    """`CAT-R05`, `CAT-R06`: the act that changes a category's colour."""
+    return f"{CATEGORIES_PATH}/{category_id}/recolor"
+
+
+def rule_path(rule_id: str) -> str:
+    """`CAT-R12`: one rule, which is also where its edit and its delete are asked for."""
+    return f"{CATEGORY_RULES_PATH}/{rule_id}"
+
+
+def rule_state_path(rule_id: str) -> str:
+    """`CAT-R19`, `CAT-S21`: the act that pauses a rule or resumes it."""
+    return f"{CATEGORY_RULES_PATH}/{rule_id}/state"
+
+
+def rule_applications_path(rule_id: str) -> str:
+    """`CAT-R20`: applying a rule to what already exists — the report, then the application."""
+    return f"{CATEGORY_RULES_PATH}/{rule_id}/applications"
+
+
+def rule_application_path(rule_id: str, application_id: str) -> str:
+    """`CAT-R21`: one application, which is what the undo is asked about."""
+    return f"{CATEGORY_RULES_PATH}/{rule_id}/applications/{application_id}"
+
+
+def leave_uncategorized_path(transaction_id: str) -> str:
+    """`CAT-R27`: the act that takes one transaction out of the queue on purpose."""
+    return f"{REVIEW_QUEUE_PATH}/{transaction_id}/leave-uncategorized"
+
+
 @asynccontextmanager
 async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterator[Acts]:
     """The acts of this area, over a real application on this file's database (`PLAN.md` §3).
@@ -324,3 +375,165 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
         )
     finally:
         await made.dispose()
+
+
+def of_name(held: list[dict[str, Any]], *, name: str) -> dict[str, Any]:
+    """One category of an answer's set by name, which is how a test says which one it means."""
+    found = [one for one in held if one["name"] == name]
+    assert len(found) == 1, f"the set holds {len(found)} categories named {name!r}"
+    return found[0]
+
+
+# The requests a screen makes, so a test names an act rather than a path and a body.
+async def read_categories(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/categories`: the set, which every member reads the same (`CAT-R11`)."""
+    return await client.get(CATEGORIES_PATH)
+
+
+async def read_category(client: httpx.AsyncClient, category_id: str) -> httpx.Response:
+    """`GET /api/categories/{id}`: one category, with what names it (`CAT-R08`)."""
+    return await client.get(category_path(category_id))
+
+
+async def create_category(
+    client: httpx.AsyncClient,
+    *,
+    name: str,
+    kind: str = "EXPENSE",
+    color: str = "chart-5",
+    token: str | None,
+) -> httpx.Response:
+    """`POST /api/categories`: an active member's new category (`CAT-R06`)."""
+    body = {"name": name, "kind": kind, "color": color}
+    return await client.post(CATEGORIES_PATH, json=body, headers=headers(token))
+
+
+async def rename_category(
+    client: httpx.AsyncClient, category_id: str, *, name: str, token: str | None
+) -> httpx.Response:
+    """`POST /api/categories/{id}/rename` (`CAT-R02`)."""
+    return await client.post(
+        category_rename_path(category_id), json={"name": name}, headers=headers(token)
+    )
+
+
+async def recolor_category(
+    client: httpx.AsyncClient, category_id: str, *, color: str, token: str | None
+) -> httpx.Response:
+    """`POST /api/categories/{id}/recolor` (`CAT-R05`)."""
+    return await client.post(
+        category_recolor_path(category_id), json={"color": color}, headers=headers(token)
+    )
+
+
+async def delete_category(
+    client: httpx.AsyncClient, category_id: str, *, target: str | None, token: str | None
+) -> httpx.Response:
+    """`DELETE /api/categories/{id}`: where its rows go is a query word, and it is required.
+
+    `target` is another category's id or `uncategorized` (`CAT-R08`); `None` asks with no target at
+    all, which is the request `CAT-R09` refuses rather than guesses.
+    """
+    params = {} if target is None else {"target": target}
+    return await client.delete(category_path(category_id), params=params, headers=headers(token))
+
+
+async def read_totals(client: httpx.AsyncClient, *, month: str) -> httpx.Response:
+    """`GET /api/categories/totals?month=`: the month's figures (`CAT-R34`)."""
+    return await client.get(CATEGORY_TOTALS_PATH, params={"month": month})
+
+
+async def read_rules(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/category-rules`: the rules in the order they are tried (`CAT-R15`)."""
+    return await client.get(CATEGORY_RULES_PATH)
+
+
+async def read_rule(client: httpx.AsyncClient, rule_id: str) -> httpx.Response:
+    """`GET /api/category-rules/{id}`: one rule, which is what the editor is shown."""
+    return await client.get(rule_path(rule_id))
+
+
+async def create_rule(
+    client: httpx.AsyncClient,
+    *,
+    category_id: str,
+    priority: int,
+    token: str | None,
+    **conditions: object,
+) -> httpx.Response:
+    """`POST /api/category-rules`: a rule written as its conditions (`CAT-R12`, `CAT-R13`)."""
+    body = {"category_id": category_id, "priority": priority, **conditions}
+    return await client.post(CATEGORY_RULES_PATH, json=body, headers=headers(token))
+
+
+async def edit_rule(
+    client: httpx.AsyncClient,
+    rule_id: str,
+    *,
+    category_id: str,
+    priority: int,
+    token: str | None,
+    **conditions: object,
+) -> httpx.Response:
+    """`PATCH /api/category-rules/{id}`: the rule as it is to stand (`CAT-R19`'s "change")."""
+    body = {"category_id": category_id, "priority": priority, **conditions}
+    return await client.patch(rule_path(rule_id), json=body, headers=headers(token))
+
+
+async def set_rule_state(
+    client: httpx.AsyncClient, rule_id: str, *, state: str, token: str | None
+) -> httpx.Response:
+    """`POST /api/category-rules/{id}/state` (`CAT-R19`, `CAT-S21`)."""
+    return await client.post(
+        rule_state_path(rule_id), json={"state": state}, headers=headers(token)
+    )
+
+
+async def delete_rule(
+    client: httpx.AsyncClient, rule_id: str, *, token: str | None
+) -> httpx.Response:
+    """`DELETE /api/category-rules/{id}` (`CAT-R19`)."""
+    return await client.delete(rule_path(rule_id), headers=headers(token))
+
+
+async def create_rule_from_transaction(
+    client: httpx.AsyncClient,
+    *,
+    transaction_id: str,
+    category_id: str,
+    priority: int,
+    token: str | None,
+) -> httpx.Response:
+    """`POST /api/category-rules/from-transaction`: the three facts prefilled (`CAT-R18`)."""
+    body = {"transaction_id": transaction_id, "category_id": category_id, "priority": priority}
+    return await client.post(RULE_FROM_TRANSACTION_PATH, json=body, headers=headers(token))
+
+
+async def apply_rule(
+    client: httpx.AsyncClient, rule_id: str, *, token: str | None, confirm: bool = False
+) -> httpx.Response:
+    """`POST /api/category-rules/{id}/applications`: the report, or the application (`CAT-R20`)."""
+    return await client.post(
+        rule_applications_path(rule_id), json={"confirm": confirm}, headers=headers(token)
+    )
+
+
+async def undo_application(
+    client: httpx.AsyncClient, rule_id: str, application_id: str, *, token: str | None
+) -> httpx.Response:
+    """`DELETE .../{id}/applications/{application_id}`: one application undone (`CAT-R21`)."""
+    return await client.delete(
+        rule_application_path(rule_id, application_id), headers=headers(token)
+    )
+
+
+async def read_review_queue(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/review-queue`: the transactions waiting for a category (`CAT-R24`, `CAT-R26`)."""
+    return await client.get(REVIEW_QUEUE_PATH)
+
+
+async def leave_uncategorized(
+    client: httpx.AsyncClient, transaction_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/review-queue/{id}/leave-uncategorized` (`CAT-R27`)."""
+    return await client.post(leave_uncategorized_path(transaction_id), headers=headers(token))

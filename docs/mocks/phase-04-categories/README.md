@@ -4,6 +4,9 @@ These are the screens of `specs/004-categories.md` (code `CAT`), drawn before an
 Phase 4 implements all 30 of the spec's scenarios, and **approval of this folder is the gate before
 any UI test or UI code is written** (`.clinerules` section 7, `PLAN.md` section 5 step 2).
 
+**Approved on 2026-12-02**, with the corrections below — the spec won every disagreement, and each
+correction is recorded rather than quietly made.
+
 ## How they are rendered
 
 ```
@@ -24,13 +27,16 @@ repeated from `identity.css`, `accounts.css` and `simplefin.css` rather than imp
 folder is read and rendered on its own; in the application they are components declared once under
 `frontend/src/components/ui/`.
 
-**The palette is the one thing here that changes an approved file.** `CAT-R05` says a category's
-colour comes from the project's chart palette, and the approved token sheet has two chart colours
-(`--chart-1`, `--chart-2`). The six in the middle of `categories.html`'s palette panel are the
-addition this phase proposes, named `--chart-3` to `--chart-8`, each measured against the surface it
-is drawn on and each clearing the 3:1 a graphic needs (`SPD-R34`). Approving the palette means one
-block added to `docs/mocks/phase-00-foundation/tokens.css`; approving it differently means those six
-values change and nothing else does.
+**The palette was the one thing here that changed an approved file, and it has.** `CAT-R05` says a
+category's colour comes from the project's chart palette, and the approved token sheet had two chart
+colours (`--chart-1`, `--chart-2`). The six in the middle of `categories.html`'s palette panel are
+the addition this phase proposed, named `--chart-3` to `--chart-8`, each measured against the surface
+it is drawn on and each clearing the 3:1 a graphic needs (`SPD-R34`). **The user approved them on
+2026-12-02, so they are now declared in `docs/mocks/phase-00-foundation/tokens.css`** — values,
+ratios and comments together, in that file's own manner — and `frontend/src/app/tokens.css` carries
+the same eight (as `--color-chart-1` to `--color-chart-8`, held equal by
+`backend/tests/unit/test_tokens.py`). `categories.css` no longer declares them: these pages and the
+application draw every swatch from the one sheet.
 
 ## The pages
 
@@ -138,6 +144,49 @@ Both are in the mocks rather than in the code, and the spec won both times:
   first categories, and the only acts `CAT-R06` to `CAT-R09` give a member are create, rename,
   recolour and delete. A control with no requirement is a screen inventing a rule, so it is removed
   rather than left for the build to notice.
+
+## What slice 4.7's review changed
+
+Building the screens found four more disagreements between these pages and the spec, and one thing
+the build discovered. The spec and the domain won all five; they are listed here rather than quietly
+corrected, and the render was repeated after them.
+
+- **`review.html`'s "left alone" line named a member and a time.** It read "Left uncategorized on
+  purpose, 26 Nov 2026, by Sam". `CAT-R27` and `CAT-R36` record *that* a row was left alone, not by
+  whom or when — the column the act writes is one value — and the trail that could say the rest is an
+  active Owner's to read (`IDN-R53`), which the Viewer this screen is drawn for is not. No requirement
+  asks for the attribution, so the line drops it rather than two columns being invented for it.
+- **The apply report's "Skipped" figure and its list disagreed, and `CAT-R22` asked for more than
+  either showed.** The report said "Skipped, a member set the category 5" beside five rows of which
+  three read "a member set this" and two "already Groceries". `CAT-R22` names exactly two reasons and
+  says the report is to say "how many it skipped **for each reason**", so the report now shows both
+  figures — 3 a member set, 2 carrying a split — and the list's two rows say the split, with their
+  "Carries" cell reading what such a row actually carries (`ACC-R31`, `ACC-R33`: its parts, not a
+  whole). The rows that already carry the rule's own category are a third fact, `Already carrying
+  Groceries`, and were already drawn as one.
+- **The apply report's largest figure was 40, which no reader would agree with.** `CAT-R20`'s figure
+  is the transactions the act *would change*, and in this household's own example that is 35: 5 of the
+  rows the rule matched are skipped (`CAT-S18`'s "of 40 matching, the 35 eligible change and the 5 a
+  member set do not"). The page already said so in its result ("35 transactions now carry Groceries"),
+  its report ("Changed 35"), and its undo ("Undo and restore 35") — so the figures in the first two
+  steps and on the confirmation button now say 35, and the hint under the result names the two skip
+  reasons instead of explaining a difference that is no longer there.
+- **A "Matched, 30 days" column and two "matched" figures had no requirement behind them.**
+  `rules.html` drew a per-rule column and a "Matched this month 80" total, and `rule-editor.html` a
+  "Matched in the last 30 days 34". Nothing in `004` asks for how many transactions a rule matched in
+  a window — `CAT-R20`'s report is about applying a rule to what exists, and a per-rule count over a
+  window is a fact no requirement and no computation in this phase produces. A figure with no
+  requirement is a screen inventing one, exactly as the "Restore the default set" control was, so the
+  column and both items are gone. The editor's panel keeps the fact the API does answer — what
+  applying the rule to what already exists would change, and how many accounts it would look at —
+  and is titled after that act.
+- **The rule editor's Save had nothing behind it, and nothing in the backend changed a rule.** The
+  folder has drawn an "Edit" control on every rule row and a "Save" in the editor since the first
+  render, and `CAT-R19` names "create, **change**, pause or delete a rule" as the acts a Viewer may
+  not make — so "change" is a rule's edit, and this phase had to write it. Slice 4.7 adds it: the
+  same conditions, category and priority rules `CAT-R12` and `CAT-R13` fix, with the rule's own
+  priority and the rule's own row left out of the comparisons so a member can edit a rule without
+  renaming it. It is not a page's invention but a gap the page found.
 
 ## What is deliberately not here
 

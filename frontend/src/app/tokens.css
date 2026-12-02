@@ -41,9 +41,17 @@
   --color-alert: #fb923c;
   --color-alert-soft: #3a2410;
 
-  /* Chart series. Graphics need 3:1; both clear it. */
+  /* Chart series. Graphics need 3:1; every one clears it. `--chart-3` to `--chart-8` arrived with
+     phase 4 (`CAT-R05`), because a category's colour comes from this palette and the default set is
+     fourteen categories. `backend/tests/unit/test_tokens.py` holds this sheet and the mock's equal. */
   --color-chart-1: #a78bfa;
   --color-chart-2: #22d3ee;
+  --color-chart-3: #f472b6;
+  --color-chart-4: #60a5fa;
+  --color-chart-5: #a3e635;
+  --color-chart-6: #fbbf24;
+  --color-chart-7: #2dd4bf;
+  --color-chart-8: #94a3b8;
 
   /* The logo's gradient, and nothing else. */
   --color-logo-from: #34d399;
@@ -131,6 +139,13 @@
   --color-alert-soft: #fef0e4;
   --color-chart-1: #7c3aed;
   --color-chart-2: #0e7490;
+  /* Phase 4's six (`CAT-R05`), the mock's own colours on a light ground. */
+  --color-chart-3: #db2777;
+  --color-chart-4: #2563eb;
+  --color-chart-5: #4d7c0f;
+  --color-chart-6: #b45309;
+  --color-chart-7: #0f766e;
+  --color-chart-8: #475569;
   --color-logo-from: #059669;
   --color-logo-to: #0891b2;
   --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.08);

@@ -17,36 +17,15 @@
  */
 
 /*
- * The palette a category's colour comes from (`CAT-R05`). Two entries already exist in the approved
- * token sheet — `--chart-1` violet and `--chart-2` cyan — and the six below are the addition this
- * phase proposes: the same "Charting & Secondary Accents" family of `docs/mocks/mock.jpg`, taken one
- * step brighter for a dark ground, in the manner of the two that exist. They are declared here so
- * this folder renders on its own; approving them is one block added to
- * `../phase-00-foundation/tokens.css`, where they would be named `--chart-3` to `--chart-8`, with
- * the ratio beside each value as that file's convention requires. The ratios below are measured
- * against `--surface` — the ground a chip or a legend is drawn on — and all clear the 3:1 a graphic
- * needs (`SPD-R34`).
+ * The palette a category's colour comes from (`CAT-R05`). Eight colours, and they live in the token
+ * sheet: `--chart-1` and `--chart-2` were there when this folder was first drawn, and `--chart-3` to
+ * `--chart-8` were added to `../phase-00-foundation/tokens.css` when the user approved them with this
+ * phase — values, ratios and comments together, in the manner of the two that existed. Nothing is
+ * declared here, so these pages and the application draw every swatch from one place.
  *
- * Two categories MAY share a colour (`CAT-R05`), and with fifteen default categories over eight
+ * Two categories MAY share a colour (`CAT-R05`), and with fourteen default categories over eight
  * colours they do; that is why a swatch is a choice of colour rather than a claim on it.
  */
-:root {
-  --chart-3: #f472b6; /* 5.52 on --surface */
-  --chart-4: #60a5fa; /* 5.75 */
-  --chart-5: #a3e635; /* 9.70 */
-  --chart-6: #fbbf24; /* 8.76 */
-  --chart-7: #2dd4bf; /* 7.86 */
-  --chart-8: #94a3b8; /* 5.71 */
-}
-
-[data-theme="light"] {
-  --chart-3: #db2777; /* 4.60 on --surface, 4.12 on --surface-high */
-  --chart-4: #2563eb; /* 5.17, 4.63 */
-  --chart-5: #4d7c0f; /* 4.99, 4.47 */
-  --chart-6: #b45309; /* 5.02, 4.50 */
-  --chart-7: #0f766e; /* 5.47, 4.90 */
-  --chart-8: #475569; /* 7.58, 6.79 */
-}
 
 /* ── The Settings sub-navigation, and the second level under it ──────────────────────────────── */
 

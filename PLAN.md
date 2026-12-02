@@ -533,15 +533,27 @@ Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run histo
 Spec: `004-categories.md`, all 30 scenarios.
 Mocks: `docs/mocks/phase-04-categories/` — Categories, Rules list, Rule editor, Apply-to-existing
 preview, Review queue. **Stop for approval.**
-- **Drawn and rendered, awaiting approval** (2026-12-01). The five pages, their PNGs at 1440x900, in a
-  browser frame and at a phone width, `categories.css`, and a `README.md` with twelve decisions to
-  approve. Three things the review has to settle: the set becomes a **Settings** item with the rules
-  under it (decision 1); the queue becomes a **third item in the money area's sub-navigation**, which
-  changes a page phase 2 approved (decision 2); and `CAT-R05`'s chart palette needs **six colours
-  added to the approved token sheet** as `--chart-3` to `--chart-8` (decision on the palette panel).
-  The first render found two faults of mine — a `}` that nested a whole block of the sheet inside
-  `.navcount`, and a queue row that lost a control — both recorded in the folder's README rather than
-  quietly fixed. **No application code and no UI test is written until this folder is approved.**
+- **Approved** (2026-12-02), and the three things it had to settle were settled as drawn: the set is
+  a **Settings** item with the rules under it (decision 1); the queue is a **third item in the money
+  area's sub-navigation**, which changes a page phase 2 approved (decision 2); and `CAT-R05`'s chart
+  palette takes **six colours added to the approved token sheet** as `--chart-3` to `--chart-8`,
+  which are now declared there with their ratios beside them and in `frontend/src/app/tokens.css` as
+  `--color-chart-3` to `--color-chart-8` (`backend/tests/unit/test_tokens.py` holds the two sheets
+  equal, and the phase 0 renders are unchanged by the addition — no approved page drew those six).
+  The five pages, their PNGs at 1440x900, in a browser frame and at a phone width, `categories.css`
+  and the `README.md` with its twelve decisions are what was approved.
+- **Four corrections before slice 4.7 began** (2026-12-02), all the spec's and all recorded in the
+  folder's README under "What slice 4.7's review changed": `review.html`'s "left alone" line named a
+  member and a time `CAT-R27` and `CAT-R36` do not record; `apply-to-existing.html`'s skip report
+  named one reason where `CAT-R22` asks for **each** reason, and its two rows of "already Groceries"
+  are the split reason's rows; the apply report's largest figure was 40 where the rows it would
+  change number 35 (`CAT-R20`, `CAT-S18`); and `rules.html` and `rule-editor.html` drew a per-rule
+  "Matched, 30 days" figure and a "Matched this month" total that **no requirement asks for and
+  nothing in this phase computes**. The render was repeated as `p4-mocks-render4` (`exit=0`, 11 pages
+  = 33 captures over both folders; the phase 0 PNGs are untouched, which is what adding a token
+  nothing draws looks like). One limitation is recorded rather than papered over: the two corrections
+  that land below the fold — the review queue's line and the editor's panel — are **not visible in
+  the PNGs**, because the renderer captures a 1440x900 viewport and the pages are longer than one.
 - **Read against the spec word by word, before slice 4.1** (2026-12-01), and it found two more faults,
   both the mocks': `CAT-R03`'s default set is **fourteen** (two income plus the twelve expense names
   `CAT-S01` counts) and the pages said fifteen in five places, and the empty state offered a
@@ -637,7 +649,18 @@ preview, Review queue. **Stop for approval.**
   three answers identical — one computation — is asserted, and the identity itself is named by phases
   6 and 8 when the other two readers exist. The progress note below records the three RED runs, the
   four faults its own tests had, and the decisions.
-- [ ] **4.7 Categories UI.** **Then the full gate, a handoff and a stop.**
+- [ ] **4.7 Categories UI.** **Then the full gate, a handoff and a stop.** Two halves: the API the
+  screens read (`[x]`, done and verified — see the progress note below) and the five screens
+  themselves (`[ ]`, next). The API half is `categories/api/` — `categories.py` (the set, the acts on
+  one category with `CAT-R08`'s counts beside it, and `CAT-R34`'s month), `rules.py` (the four acts on
+  a rule, the rule a transaction prefills and the three that are about applying one), `queue.py` (the
+  read and `CAT-R27`'s act) and `facts.py` — with `viewer.py` declaring this area's own
+  `RequestViewer`, wired in `entrypoints/api.py` on the categories area's own database. Two acts were
+  found missing and added: **`EditRule`**, because `CAT-R19` names "change" and the approved
+  `rule-editor.html` has drawn a Save since its first render, and **`ReadOneCategory`**, because the
+  approved `categories.html` shows what a delete would move beside the control that deletes. The
+  screens, their vitest tests, the `features/categories/` modules and the money area's third
+  sub-navigation item are what is left.
 
 ### Phase 5 — Bills `[ ]`
 Spec: `005-bills.md`, all 37 scenarios.
@@ -6177,3 +6200,118 @@ sits in (an expense category's in "Spent this month", an income category's in "I
 `docs/mocks/phase-04-categories/` over these routes and acts, the categories endpoint the totals are
 read from (`CAT-R34`) among them, the rules and the queue screens, the sub-navigation the mocks decide,
 and the palette the token sheet still owes. **Then the full gate, a handoff and a stop.**
+
+
+### Phase 4, slice 4.7, first half — the categories API, and the four things the screens changed
+
+**The approval first, because it was the gate.** The phase 4 mocks were approved on 2026-12-02 as
+drawn — the twelve decisions, Categories as a Settings item, the money area's third sub-navigation
+item, and the six chart colours — and the corrections the spec forced were made before any code, each
+recorded in `docs/mocks/phase-04-categories/README.md` under "What slice 4.7's review changed". The
+palette landed in both token sheets (`--chart-3` to `--chart-8`; `--color-chart-3` to
+`--color-chart-8`), with the ratios beside each value as those files' convention requires, and the
+phase 0 renders are unchanged: 11 pages, 33 captures over both folders, `p4-mocks-render4 exit=0`, and
+`git status` lists no phase 0 PNG.
+
+**What was built.** The categories area's HTTP layer, which is what every screen of this phase reads:
+`categories/api/categories.py` (the set, a create, a rename, a recolour, a delete with its required
+target, and `CAT-R34`'s month), `categories/api/rules.py` (the four acts on a rule, the rule a
+transaction prefills, and `CAT-R20`'s three: the report, the application and the undo),
+`categories/api/queue.py` (the read and `CAT-R27`'s explicit act) and `categories/api/facts.py` (the
+shapes, in the parents' conventions: minor units, UTC instants, plain dates, and a colour crossing as
+the token's own name rather than a hex value). `categories/api/viewer.py` declares this area's own
+`RequestViewer`, the third of those in the codebase, because an area does not import another's api
+layer. `entrypoints/api.py` builds the categories area's own database — the trail, the rows a delete
+moves, the rows a rule's acts read and write, the queue's rows, the account a rule may name and the
+rows a month's figures are made of, each handed in from the area that owns it — and disposes it with
+the other two engines.
+
+**Four things the screens changed, and each is recorded rather than quietly patched.**
+
+1. **`CAT-R19`'s "change" had nothing behind it.** This area's own role check and its port said
+   pausing was the only way a stored rule changed; the approved `rule-editor.html` has drawn an Edit
+   control and a Save since its first render. `EditRule` and `rules.edited` are now the act, with the
+   same checks a create makes and the rule's own row left out of the priority comparison — so a member
+   can save a rule without changing its priority, exactly as a category can be renamed to fix its own
+   case.
+2. **`CAT-R08`'s counts are read before the delete, from the same route as the category.**
+   `GET /api/categories/{id}` answers a category *and* what names it, because the approved
+   `categories.html` says "It names 12 transactions, 2 split parts and 1 rule condition today" beside
+   the control that deletes it. `ReadOneCategory` is the use case; the alternative — the screen
+   reading the category and then three counts — could show a count for a category that had moved.
+3. **A per-rule "Matched, 30 days" figure had no requirement and no computation.** Removed from
+   `rules.html` and `rule-editor.html`, with the editor's panel re-titled around the fact the API
+   does answer (`CAT-R20`'s would-change figure and how many accounts it would read).
+4. **The apply report's figures were one row's worth of arithmetic from being right.** The report now
+   says how many it skipped *for each* reason (`CAT-R22`), the two split rows say so, and the largest
+   figure is 35 — the rows the act would change (`CAT-R20`, `CAT-S18`) — which is what the page's own
+   result and undo had said all along.
+
+**The runs, in the order they happened, and the RED is the last one.** That is said plainly rather
+than tidied. The tests were written first, but the first *honest* observation of them failing had to
+wait until my own lint, format and typing faults had been cleared out of the way and until they were
+run against a tree from which the routes had been parked (`entrypoints/api.py` at `HEAD`,
+`categories/api/` moved aside) — the eleventh run of the slice. Two of the earlier runs failed on my
+own line lengths and one on a test helper's annotation, and `red5` failed with twenty-four errors that
+had nothing to do with the routes at all: the tests were async and pytest had no plugin for them,
+because the marker this repository's tests carry (`@pytest.mark.anyio`) was missing. **A run that
+fails is not a RED unless it fails for the reason the slice is about**, so all of them are here:
+
+```
+p4-mocks-render4:   exit=0  11 pages, 33 captures; the phase 0 sheets' PNGs unchanged
+slice-4-7-red:      exit=1  ruff: 10 E501 in my new tests — not the RED
+slice-4-7-red2:     exit=1  mypy: a test helper typed dict[str, object] and iterated it
+slice-4-7-red3:     exit=1  the same class of fault again — still not the RED
+slice-4-7-green:    exit=1  ruff: 14 E501 in my new source docstrings
+slice-4-7-red4:     exit=1  format: one call the formatter wanted on one line
+slice-4-7-red5:     exit=1  24 failed in 0.69s — the wrong reason: no async plugin
+slice-4-7-green2:   exit=1  ruff F401: two facts classes imported and unused
+slice-4-7-green3:   exit=1  format: a trailing blank line at the end of facts.py
+slice-4-7-green4:   exit=1  mypy: Money() with no minor_units — a currency taken wrongly
+slice-4-7-green5:   exit=1  ruff F401: Money, now unused
+slice-4-7-green6:   exit=1  24 failed in 0.77s — the same missing marker, still not the RED
+slice-4-7-green7:   exit=1  20 failed: KeyError 'csrf_token' — a second setup per file is refused
+slice-4-7-green8:   exit=0  24 passed in 7.60s               ← the GREEN
+slice-4-7-red6:     exit=1  24 failed in 5.33s, every one `assert 404 == 200/409/403`  ← the RED
+slice-4-7-areas:    exit=0  997 passed in 202.34s            ← the whole backend, no regression
+```
+
+**Three test-harness faults of mine, each worth naming because each hid the truth for a run or two.**
+The missing `@pytest.mark.anyio` (six runs) made every test fail for a reason that had nothing to do
+with the code. The missing per-test truncation — the `empty_tables` fixture every other integration
+file in this repository has — made the *second* test in a file fail with `KeyError: 'csrf_token'`,
+because a household is a singleton and setup is closed once one exists (`IDN-R01`). And `Money()` with
+no amount was a report naming its currency by building a second amount. All three are the same kind of
+mistake: a fact about the harness that I assumed instead of reading.
+
+**Decisions this half takes, each written into the module it belongs to.**
+
+- **The report and the application are one route with two answers** (`POST .../applications` with
+  `confirm`), because `CAT-R20` makes the second request a *second confirmation* of the first: what a
+  member confirmed is what the act does, and two routes would need a report held between them.
+- **The undo answers with what came back** — the application id, the count and the rows — rather than
+  a bare `204`, because `CAT-R21` restores a set of categories and a screen that had only a `204`
+  could not say which.
+- **The delete's target is a query word, and saying nothing is the domain's own refusal.** `target` is
+  a category id or `uncategorized`; a request that states none arrives as `None`, and
+  `NoDeleteTargetGiven` answers it, so a missing target and an empty one are one refusal rather than a
+  framework-shaped `422`.
+- **The month is a query word a request must state**, parsed by this area's own `parse_month` in
+  `categories/domain/totals.py` — the same rule as the accounts area's, written again rather than
+  imported, because an area does not reach into another's layers. It is the third such duplication in
+  this codebase and the cheapest of the three.
+- **Money's shape here is `spending_minor` and `income_minor` with the currency named once**, never
+  netted (`CAT-R31`), and the uncategorized figure is *not* inside `spending_minor` (`CAT-R33`): a
+  reader that wants the month's whole spend adds it deliberately, which is what the screen will do.
+- **A refusal is the code a form branches on** (`SPD-R27`): kinds, colours and the state cross as
+  text and are parsed by the domain, so an unknown kind, an unknown colour, a taken name and a
+  malformed month are the same shape as everything else in this application.
+
+**What is left, and it is the larger half.** The five screens of the approved mocks over these routes:
+`features/categories/` with its screens and their vitest tests, the Settings sub-navigation item, the
+money area's third item (which changes a page phase 2 approved), a `lib/api/categories.ts`, and the
+mock's own debts — the queue's `left-alone` line without the attribution, and the editor's panel as
+corrected. **No screen and no frontend test is written before that, and none has been.**
+
+**Next:** slice 4.7's second half — the categories screens — and then `scripts/check.sh`, the full
+gate. **Then a handoff and a stop.**

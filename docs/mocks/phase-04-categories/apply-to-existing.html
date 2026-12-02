@@ -11,8 +11,9 @@
       change** (`CAT-R20`): the figure is the panel's largest element because the decision is the
       member's and the number is what they weigh. Second, **the second confirmation names the count
       in the button**, so the act and its size are read together. Third, **the report says what it
-      skipped and why** — a transaction whose category a member set is skipped and counted
-      (`CAT-R22`) — and the whole application is undoable as one act (`CAT-R21`).
+      skipped and why, reason by reason** (`CAT-R22`): a transaction whose category a member set is
+      skipped and counted, and so is one that carries a split, because a split row's value is in its
+      parts — and the whole application is undoable as one act (`CAT-R21`).
     -->
     <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
     <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
@@ -120,11 +121,15 @@
                 <div class="report">
                   <span class="report__item">
                     <span class="report__label">Transactions it would change</span>
-                    <span class="report__figure">40</span>
+                    <span class="report__figure">35</span>
                   </span>
                   <span class="report__item">
                     <span class="report__label">Skipped, a member set the category</span>
-                    <span class="report__figure report__figure--muted">5</span>
+                    <span class="report__figure report__figure--muted">3</span>
+                  </span>
+                  <span class="report__item">
+                    <span class="report__label">Skipped, it carries a split</span>
+                    <span class="report__figure report__figure--muted">2</span>
                   </span>
                   <span class="report__item">
                     <span class="report__label">Already carrying Groceries</span>
@@ -136,10 +141,12 @@
                   </span>
                 </div>
                 <p class="field__hint">
-                  The 5 are skipped because a member chose their category by hand, and a rule never
-                  overwrites that (`CAT-R17`, `CAT-R22`). The 2 accounts are the ones you may read:
-                  the application counts and changes nothing you may not see, and nothing it cannot
-                  read is described as missing (`CAT-R23`, `ACC-R11`).
+                  The 5 are skipped for two reasons, and the report says how many for each (`CAT-R22`):
+                  3 carry a category a member chose by hand, which a rule never overwrites
+                  (`CAT-R17`), and 2 carry a split, whose value is in its parts and which takes no
+                  whole category (`ACC-R31`, `ACC-R33`). The 2 accounts are the ones you may read: the
+                  application counts and changes nothing you may not see, and nothing it cannot read is
+                  described as missing (`CAT-R23`, `ACC-R11`).
                 </p>
               </div>
             </div>
@@ -149,18 +156,18 @@
               <div class="step__body">
                 <h3 class="step__title">The confirmation, which is the second request</h3>
                 <p class="state__text">
-                  Applying is one act over 40 transactions, recorded in the audit trail with the
+                  Applying is one act over 35 transactions, recorded in the audit trail with the
                   rule and the count (`CAT-R20`).
                 </p>
                 <div class="form__actions">
                   <button class="button button--primary" type="button">
-                    Apply to 40 transactions
+                    Apply to 35 transactions
                   </button>
                   <button class="button" type="button">Cancel</button>
                 </div>
                 <p class="field__hint">
                   The whole application can be undone as one act afterwards, restoring the category
-                  every one of the 40 had before (`CAT-R21`).
+                  every one of the 35 had before (`CAT-R21`).
                 </p>
               </div>
             </div>
@@ -204,10 +211,8 @@
                   <tr>
                     <td>22 Nov 2026</td>
                     <td>WHOLE FOODS MKT 220</td>
-                    <td>
-                      <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Groceries</span>
-                    </td>
-                    <td><span class="reason">already Groceries</span></td>
+                    <td><span class="field__hint">a split: Groceries and Dining</span></td>
+                    <td><span class="reason">it carries a split</span></td>
                   </tr>
                   <tr>
                     <td>15 Nov 2026</td>
@@ -220,10 +225,8 @@
                   <tr>
                     <td>8 Nov 2026</td>
                     <td>WHOLE FOODS MKT 104</td>
-                    <td>
-                      <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Groceries</span>
-                    </td>
-                    <td><span class="reason">already Groceries</span></td>
+                    <td><span class="field__hint">a split: Groceries and Dining</span></td>
+                    <td><span class="reason">it carries a split</span></td>
                   </tr>
                   <tr>
                     <td>1 Nov 2026</td>
@@ -237,8 +240,9 @@
               </table>
             </div>
             <p class="field__hint" style="margin-top: var(--space-3)">
-              A skipped row is left exactly as it is: the category a member chose is not a value this
-              act may improve on (`CAT-R17`).
+              A skipped row is left exactly as it is, for one of two reasons (`CAT-R22`): the category
+              a member chose is not a value this act may improve on (`CAT-R17`), and a split row's
+              value is in its parts, so it takes no whole category (`ACC-R31`, `ACC-R33`).
             </p>
           </section>
 
@@ -339,9 +343,8 @@
                   <button class="button" type="button">See the transactions</button>
                 </div>
                 <p class="field__hint">
-                  Five of the 40 were not changed because a member had set their category, which is
-                  the difference between the report's 40 and the result's 35 (`CAT-R22`,
-                  `CAT-S18`).
+                  The 5 the rule matched are unchanged, for the two reasons the report named: 3 carry
+                  a category a member set, and 2 carry a split (`CAT-R22`, `CAT-S18`).
                 </p>
               </div>
             </div>

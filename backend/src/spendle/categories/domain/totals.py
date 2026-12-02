@@ -32,8 +32,13 @@ from dataclasses import dataclass
 
 from spendle.categories.domain.categories import Category, CategoryKind
 from spendle.shared.domain.categorisation import CountedTransaction
+from spendle.shared.domain.errors import InvalidDate
 from spendle.shared.domain.money import Money, sum_money
 from spendle.shared.domain.timezone import YearMonth
+
+#: `CAT-R32`: a month is written as two parts, and the second is two digits — `2026-12`.
+_MONTH_PARTS = 2
+_MONTH_DIGITS = 2
 
 
 @dataclass(frozen=True)
@@ -95,6 +100,26 @@ class MonthlyTotals:
     def of_kind(self, kind: CategoryKind) -> tuple[CategoryTotal, ...]:
         """The figures of one side of the month, in the order the set was read (`CAT-R31`)."""
         return tuple(one for one in self.categories if one.kind is kind)
+
+
+def parse_month(value: str) -> YearMonth:
+    """`CAT-R29`, `CAT-R32`: a month as a request writes one — `2026-12` — or the refusal.
+
+    Slice 4.7 adds it with the endpoint, because a month is the one thing a request for a figure has
+    to say and `CAT-R32` makes the answer name it. The rule is the accounts area's own
+    (`spendle.accounts.domain.listing.parse_month`), written again rather than imported: an area
+    does not reach into another area's layers (`PLAN.md` section 3), and the few lines it costs are
+    the same price the three areas already pay for their own viewer protocol.
+    """
+    parts = value.split("-")
+    if len(parts) != _MONTH_PARTS or not all(part.isdigit() for part in parts):
+        raise InvalidDate(f"not a month: {value!r}")
+    if len(parts[1]) != _MONTH_DIGITS:
+        raise InvalidDate(f"not a month: {value!r}")
+    try:
+        return YearMonth(int(parts[0]), int(parts[1]))
+    except InvalidDate as exc:
+        raise InvalidDate(f"not a month: {value!r}") from exc
 
 
 def monthly_totals(

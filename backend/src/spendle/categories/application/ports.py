@@ -124,11 +124,19 @@ class Rules(Protocol):
         ...
 
     async def save_state(self, rule_id: str, state: RuleState) -> None:
-        """`CAT-R12`: the state, and nothing else about the rule.
+        """`CAT-R12`, `CAT-R19`: the state, and nothing else about the rule.
 
-        One column, because pausing a rule is the only way a stored rule changes: `CAT-R13`'s
-        conditions and `CAT-R12`'s priority are the rule, and a member who wants a different rule
-        writes one.
+        One column, and its own act, because pausing and resuming are one permission of `CAT-R19`'s
+        rather than part of a rule's facts: a save never changes whether a rule is tried at all.
+        """
+        ...
+
+    async def save(self, rule: Rule) -> None:
+        """`CAT-R19`'s "change": the rule as it now stands, under the id it always had.
+
+        The facts a save may change are `CAT-R12`'s category and priority and `CAT-R13`'s
+        conditions, and nothing else: the id, the household, the state and the moment it was made
+        are the row's own, and `edited` has already decided the rest.
         """
         ...
 

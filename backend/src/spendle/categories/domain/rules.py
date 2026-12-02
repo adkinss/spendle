@@ -324,6 +324,43 @@ def prefilled_from(row: CategorisableRow) -> RuleConditions:
     )
 
 
+def edited(
+    rule: Rule,
+    *,
+    category_id: str,
+    priority: int,
+    conditions: RuleConditions,
+    held: Sequence[Rule],
+) -> Rule:
+    """`CAT-R19`'s "change": the same rule under the facts a member saved, or the refusal.
+
+    The same rules as `new_rule`, read in the same order and against the same set, with one thing
+    left out: the rule's own row. `CAT-R12` makes a priority unique in the household, and a rule
+    already holds the priority it is being saved at — so the comparison is over the household's
+    *other* rules, exactly as `CAT-R02`'s name comparison is over a category's other names. Without
+    that, saving a rule without touching its priority would be impossible.
+
+    Its id, its household, its state and the moment it was made are the rule's own and are not among
+    the facts a save may change: `CAT-R12` gives a rule a state and `CAT-R19` gives pausing its own
+    act, and an edit is about what the rule does rather than about whether it is tried at all.
+    """
+    others = [one for one in held if one.id != rule.id]
+    check_priority_is_free(priority, held=others)
+    checked = conditions_of(conditions)
+    return replace(
+        rule,
+        category_id=category_id,
+        priority=priority,
+        description_test=parse_test(checked.description_test, field="description_test"),
+        description_value=checked.description_value,
+        payee_test=parse_test(checked.payee_test, field="payee_test"),
+        payee_value=checked.payee_value,
+        amount_min_minor=checked.amount_min_minor,
+        amount_max_minor=checked.amount_max_minor,
+        account_id=checked.account_id,
+    )
+
+
 def new_rule(
     *,
     id: str,

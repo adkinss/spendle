@@ -84,6 +84,35 @@ class SqlRules:
             .values(state=RuleState(state).value)
         )
 
+    async def save(self, rule: Rule) -> None:
+        """`CAT-R19`'s "change": the facts a member saved, over the row that was already there.
+
+        The statement names the columns a save may change rather than writing the whole record: the
+        id and the household are what the row is looked up by, and the state and `created_at` are
+        facts of the rule's own that `edited` did not touch. Writing them back unchanged would be a
+        statement that could change them by accident.
+        """
+        await self._connection.execute(
+            sa.update(tables.category_rules)
+            .where(
+                tables.category_rules.c.id == rule.id,
+                tables.category_rules.c.household_id == rule.household_id,
+            )
+            .values(
+                category_id=rule.category_id,
+                priority=rule.priority,
+                description_test=None
+                if rule.description_test is None
+                else rule.description_test.value,
+                description_value=rule.description_value,
+                payee_test=None if rule.payee_test is None else rule.payee_test.value,
+                payee_value=rule.payee_value,
+                amount_min_minor=rule.amount_min_minor,
+                amount_max_minor=rule.amount_max_minor,
+                account_id=rule.account_id,
+            )
+        )
+
     async def remove(self, rule_id: str) -> None:
         """`CAT-R19`: the row itself."""
         await self._connection.execute(

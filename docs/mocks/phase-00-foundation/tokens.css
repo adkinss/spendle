@@ -42,9 +42,18 @@
   --alert: #fb923c; /* 6.46 on --surface, 6.44 on --alert-soft */
   --alert-soft: #3a2410;
 
-  /* Chart series (mock: Charting & Secondary Accents). Graphics need 3:1; both clear it. */
+  /* Chart series (mock: Charting & Secondary Accents). Graphics need 3:1; every one clears it.
+     `--chart-1` and `--chart-2` are the two the sheet was approved with; `--chart-3` to `--chart-8`
+     were added with phase 4, because `CAT-R05` draws a category's colour from this palette and the
+     default set of `CAT-R03` is fourteen categories. Ratios are measured against `--surface`. */
   --chart-1: #a78bfa; /* mock: violet #8B5CF6, lifted for a dark ground: 5.38 */
   --chart-2: #22d3ee; /* mock: cyan #06B6D4, lifted for a dark ground: 8.09 */
+  --chart-3: #f472b6; /* mock: pink #EC4899, lifted for a dark ground: 5.52 */
+  --chart-4: #60a5fa; /* mock: blue #3B82F6, lifted for a dark ground: 5.75 */
+  --chart-5: #a3e635; /* mock: lime #84CC16, lifted for a dark ground: 9.70 */
+  --chart-6: #fbbf24; /* mock: amber #F59E0B, lifted for a dark ground: 8.76 */
+  --chart-7: #2dd4bf; /* mock: teal #14B8A6, lifted for a dark ground: 7.86 */
+  --chart-8: #94a3b8; /* mock: slate #64748B, lifted for a dark ground: 5.71 */
 
   /* The logo's gradient. Used by the logo and by nothing else. */
   --logo-from: #34d399;
@@ -124,6 +133,14 @@
   --alert-soft: #fef0e4;
   --chart-1: #7c3aed;
   --chart-2: #0e7490;
+  /* Phase 4's six (`CAT-R05`), the mock's own colours on a light ground: ratios against `--surface`
+     and then `--surface-high`, as the sheet's other light values are measured. */
+  --chart-3: #db2777; /* 4.60, 4.12 */
+  --chart-4: #2563eb; /* 5.17, 4.63 */
+  --chart-5: #4d7c0f; /* 4.99, 4.47 */
+  --chart-6: #b45309; /* 5.02, 4.50 */
+  --chart-7: #0f766e; /* 5.47, 4.90 */
+  --chart-8: #475569; /* 7.58, 6.79 */
   --logo-from: #059669;
   --logo-to: #0891b2;
   --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.08);
