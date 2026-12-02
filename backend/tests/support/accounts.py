@@ -749,6 +749,53 @@ async def add_split(
     return split_id
 
 
+async def add_split_transaction(
+    database: TestDatabase,
+    *,
+    household_id: str,
+    account_id: str,
+    amount_minor: int,
+    parts: list[tuple[str, int]],
+) -> str:
+    """A transaction and the parts it is split into, written in one commit (`ACC-R31`, `ACC-R32`).
+
+    One commit is what the split rules are about: the count and the sum are checked together, at the
+    commit, so a helper that wrote the parts one at a time would be refused on the first of them and
+    would never reach the state a test is arranging.
+    """
+    transaction_id = new_id()
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.transactions).values(
+                id=transaction_id,
+                household_id=household_id,
+                account_id=account_id,
+                posted_date=date(2026, 11, 20),
+                amount_minor=amount_minor,
+                description="A split of its own",
+                payee=None,
+                note=None,
+                category_id=None,
+                origin=Origin.MANUAL.value,
+                source_id=None,
+                fingerprint=None,
+                excluded_from_reports=False,
+                created_at=NOW,
+                deleted_at=None,
+            )
+        )
+        for category_id, part in parts:
+            await connection.execute(
+                sa.insert(tables.transaction_splits).values(
+                    id=new_id(),
+                    transaction_id=transaction_id,
+                    category_id=category_id,
+                    amount_minor=part,
+                )
+            )
+    return transaction_id
+
+
 async def transfer_link_count(database: TestDatabase, account_id: str) -> int:
     """How many transfer links this account holds, by either end (`ACC-R08`).
 

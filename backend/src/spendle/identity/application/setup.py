@@ -95,6 +95,9 @@ class SetUpHousehold:
         async with self._database.repositories() as repositories:
             await repositories.households.add(household)
             await repositories.members.add(member)
+            # `CAT-R03`: the household's first categories, written in this very transaction — so a
+            # household cannot exist without a set, and a set cannot exist without a household.
+            await repositories.starting.add_the_default_set(household_id=household.id, at=now)
             signed_in = await start_session(
                 repositories,
                 clock=self._clock,

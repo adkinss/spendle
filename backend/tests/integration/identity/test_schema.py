@@ -29,6 +29,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.accounts.adapters import tables as accounts_tables
+from spendle.categories.adapters import tables as categories_tables
 from spendle.identity.adapters import tables
 from spendle.sync.adapters import tables as sync_tables
 from tests.support.database import TestDatabase
@@ -69,6 +70,10 @@ TABLES: dict[str, sa.Table] = {
     "connections": sync_tables.connections,
     "connection_accounts": sync_tables.connection_accounts,
     "sync_runs": sync_tables.sync_runs,
+    # Slice 4.2's revision: the categories area's two tables point at `households`, `accounts`
+    # and `transactions`, so a `TRUNCATE` without them is refused for the reason above.
+    "categories": categories_tables.categories,
+    "category_rules": categories_tables.category_rules,
 }
 # One hash, used wherever a test needs the *same* token twice: two links, one secret.
 TOKEN_HASH = "the-one-and-only-token-hash"

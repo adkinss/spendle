@@ -29,9 +29,10 @@ partial
 area, which the layering rule of `PLAN.md` section 3 forbids (`tests/unit/test_layering.py`).
 Those columns are therefore declared here without a key, and `FOREIGN_KEYS` below is the list
 the migration creates; the schema test reads the same keys back from PostgreSQL, so a missing or
-a stray one fails the suite rather than a route that trusted it. `transactions.category_id`
-names a category, which `004` owns and does not exist yet: that key arrives with that area's
-table.
+a stray one fails the suite rather than a route that trusted it. `transactions.category_id` and
+`transaction_splits.category_id` name a category, which `004` owns: slice 4.2's revision (`0011`)
+created that table and gave both columns their keys, and the two entries in `FOREIGN_KEYS` are those
+keys, checked by `tests/integration/accounts/test_schema.py` like every other here.
 
 Slice 2.8 adds two columns to `transactions` — `import_file_name` and `imported_by_member_id` — and
 `0007` is the revision that writes them (`ACC-R48`). They are what a report and a row's screen read
@@ -102,7 +103,11 @@ FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
     ("transactions", "household_id", "households.id", "RESTRICT"),
     ("transactions", "account_id", "accounts.id", "RESTRICT"),
     ("transactions", "imported_by_member_id", "members.id", "RESTRICT"),
+    # `CAT-R08` with `ACC-R18`: a row that names a category holds that category's delete, so the act
+    # is to move the row and then delete. `0011` is the revision that writes both of these.
+    ("transactions", "category_id", "categories.id", "RESTRICT"),
     ("transaction_splits", "transaction_id", "transactions.id", "RESTRICT"),
+    ("transaction_splits", "category_id", "categories.id", "RESTRICT"),
     ("transfer_links", "transaction_a_id", "transactions.id", "RESTRICT"),
     ("transfer_links", "transaction_b_id", "transactions.id", "RESTRICT"),
     ("transfer_dismissals", "transaction_a_id", "transactions.id", "RESTRICT"),
@@ -205,8 +210,8 @@ transactions = sa.Table(
     sa.Column("description", sa.Text, nullable=False),
     sa.Column("payee", sa.Text, nullable=True),
     sa.Column("note", sa.Text, nullable=True),
-    # `ACC-R18`: an optional category. `004` owns the categories and this migration does not create
-    # them, so the key arrives with that area's table.
+    # `ACC-R18`: an optional category. `004` owns the categories, and `0011` — that area's own
+    # revision — is what gives this column its key, listed in `FOREIGN_KEYS` below.
     sa.Column("category_id", sa.Uuid(as_uuid=False), nullable=True),
     sa.Column("origin", sa.Text, nullable=False),
     sa.Column("source_id", sa.Text, nullable=True),

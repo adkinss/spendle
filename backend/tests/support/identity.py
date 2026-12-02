@@ -18,6 +18,7 @@ import httpx
 import sqlalchemy as sa
 
 from spendle.accounts.adapters import tables as accounts_tables
+from spendle.categories.adapters import tables as categories_tables
 from spendle.identity.adapters import tables
 from spendle.identity.adapters.passwords import Argon2idHasher
 from spendle.identity.domain.links import INVITATION_LIFETIME, RESET_LIFETIME, InvitationState
@@ -65,6 +66,11 @@ TABLES: dict[str, sa.Table] = {
     "connections": sync_tables.connections,
     "connection_accounts": sync_tables.connection_accounts,
     "sync_runs": sync_tables.sync_runs,
+    # Slice 4.2's revision: the categories area's two tables point at `households`, `accounts` and
+    # `transactions`, and `transactions` and `transaction_splits` now point at `categories`, so a
+    # `TRUNCATE` without them is refused by PostgreSQL for the reason above.
+    "categories": categories_tables.categories,
+    "category_rules": categories_tables.category_rules,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

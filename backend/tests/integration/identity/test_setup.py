@@ -30,6 +30,7 @@ import sqlalchemy as sa
 from starlette.types import ASGIApp
 
 from spendle.accounts.adapters import tables as accounts_tables
+from spendle.categories.adapters import tables as categories_tables
 from spendle.identity.adapters import tables
 from spendle.identity.domain.tokens import token_hash
 from spendle.operations.adapters.environment import read_settings
@@ -68,6 +69,10 @@ TABLES: dict[str, sa.Table] = {
     "connections": sync_tables.connections,
     "connection_accounts": sync_tables.connection_accounts,
     "sync_runs": sync_tables.sync_runs,
+    # Slice 4.2's revision: the categories area's two tables point at `households`, `accounts`
+    # and `transactions`, so a `TRUNCATE` without them is refused for the reason above.
+    "categories": categories_tables.categories,
+    "category_rules": categories_tables.category_rules,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

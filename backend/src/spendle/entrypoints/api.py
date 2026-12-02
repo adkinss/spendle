@@ -67,6 +67,7 @@ from spendle.accounts.application.transfers import (
     ReadTransferSuggestions,
     RemoveTransferLink,
 )
+from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import SqlDatabase, create_database
 from spendle.identity.adapters.households import SqlHouseholds
@@ -173,8 +174,14 @@ def build(
     """
     configure_logging(level=settings.log_level, secrets=settings.secrets())
     probe = DatabaseProbe(settings.database_url)
-    database = create_database(settings.database_url)
     clock = clock or SystemClock()
+    # `CAT-R03`: setup writes the household's first categories, and the set is the categories
+    # area's table, so this area's own writer is handed to the identity area's setup over its own
+    # connection — the same arrangement the sync area's writers arrive by (`SYN-R34`).
+    database = create_database(
+        settings.database_url,
+        starting=lambda connection: SqlStartingCategories(connection, clock=clock),
+    )
     sleeper = sleeper or wait_for
     secret = settings.session_secret.encode("utf-8")
     hasher = Argon2idHasher()

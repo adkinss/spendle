@@ -18,6 +18,7 @@ import sys
 from collections.abc import Sequence
 from typing import NoReturn
 
+from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.identity.adapters.database import create_database
 from spendle.identity.application.recovery import RecoveredOwner, RecoverOwner
 from spendle.identity.domain.links import RESET_LIFETIME
@@ -100,7 +101,12 @@ def _recover(settings: Settings, login_name: str, *, clock: Clock) -> int:
 
 async def _print_link(settings: Settings, login_name: str, *, clock: Clock) -> int:
     """Recover the Owner, print what an operator copies, and dispose of the engine."""
-    database = create_database(settings.database_url)
+    # The writer of `CAT-R03`'s set is handed in because the identity database asks for one;
+    # recovery never starts a household, so nothing here calls it (slice 4.2's note, `api.py`).
+    database = create_database(
+        settings.database_url,
+        starting=lambda connection: SqlStartingCategories(connection, clock=clock),
+    )
     recover = RecoverOwner(
         database=database, clock=clock, secret=settings.session_secret.encode("utf-8")
     )

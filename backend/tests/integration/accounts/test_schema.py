@@ -51,6 +51,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from spendle.accounts.adapters import tables
 from spendle.accounts.domain.balances import current_balance
 from spendle.accounts.domain.snapshots import BalanceSnapshot, current_linked_balance
+from spendle.categories.adapters import tables as categories_tables
 from spendle.identity.adapters import tables as identity_tables
 from spendle.shared.domain.money import Money
 from tests.support.database import TestDatabase
@@ -209,12 +210,36 @@ async def add_snapshot(connection: AsyncConnection, account_id: str, **overrides
     return str(values["id"])
 
 
-async def add_split(connection: AsyncConnection, transaction_id: str, **overrides: Any) -> str:
-    """One part of a split (`ACC-R31`)."""
+async def add_category(connection: AsyncConnection, household_id: str, **overrides: Any) -> str:
+    """A category of the household, which a part of a split has to name (`ACC-R31`).
+
+    Slice 4.2's revision is what gives `transactions.category_id` and
+    `transaction_splits.category_id` their keys, so this file writes a real category where an
+    id nothing held used to do — the same arrangement the `households` and `members` rows
+    above have, and for the same reason: one database, one schema, several areas (`PLAN.md`
+    §3).
+    """
+    values: dict[str, Any] = {
+        "id": new_id(),
+        "household_id": household_id,
+        "name": f"Category {uuid.uuid4().hex[:8]}",
+        "kind": "EXPENSE",
+        "color": "chart-3",
+        "created_at": NOW,
+    }
+    values.update(overrides)
+    await connection.execute(sa.insert(categories_tables.categories).values(**values))
+    return str(values["id"])
+
+
+async def add_split(
+    connection: AsyncConnection, transaction_id: str, category_id: str | None, **overrides: Any
+) -> str:
+    """One part of a split (`ACC-R31`), in a category the household really holds."""
     values: dict[str, Any] = {
         "id": new_id(),
         "transaction_id": transaction_id,
-        "category_id": new_id(),
+        "category_id": category_id,
         "amount_minor": -1000,
     }
     values.update(overrides)
@@ -223,7 +248,12 @@ async def add_split(connection: AsyncConnection, transaction_id: str, **override
 
 
 async def add_split_transaction(
-    database: TestDatabase, household_id: str, account_id: str, amount: int, parts: list[int]
+    database: TestDatabase,
+    household_id: str,
+    account_id: str,
+    category_id: str,
+    amount: int,
+    parts: list[int],
 ) -> None:
     """A transaction and the parts a member split it into, written in one commit.
     One commit is what `ACC-R32` is about: the parts and the whole are only ever checked
@@ -234,7 +264,7 @@ async def add_split_transaction(
             connection, household_id, account_id, amount_minor=amount
         )
         for part in parts:
-            await add_split(connection, transaction_id, amount_minor=part)
+            await add_split(connection, transaction_id, category_id, amount_minor=part)
 
 
 async def add_a_split_of_a_categorised_transaction(
@@ -255,7 +285,7 @@ async def add_a_split_of_a_categorised_transaction(
             connection, household_id, account_id, amount_minor=amount, category_id=category_id
         )
         for part in parts:
-            await add_split(connection, transaction_id, amount_minor=part)
+            await add_split(connection, transaction_id, category_id, amount_minor=part)
 
 
 async def household_with_two_members(database: TestDatabase) -> tuple[str, str, str]:
@@ -939,19 +969,20 @@ async def test_ACC_R31_a_split_part_has_a_category_and_an_amount_that_is_not_zer
     household_id, sam, _alex = await household_with_two_members(database)
     async with committed(database) as connection:
         account_id = await add_account(connection, household_id, sam)
+        groceries = await add_category(connection, household_id)
         transaction_id = await add_transaction(
             connection, household_id, account_id, amount_minor=-10_000
         )
-        await add_split(connection, transaction_id, amount_minor=-6000)
-        await add_split(connection, transaction_id, amount_minor=-4000)
+        await add_split(connection, transaction_id, groceries, amount_minor=-6000)
+        await add_split(connection, transaction_id, groceries, amount_minor=-4000)
     assert await count_of(database, "transaction_splits") == 2
 
     with pytest.raises(IntegrityError):
         async with committed(database) as connection:
-            await add_split(connection, transaction_id, amount_minor=0)
+            await add_split(connection, transaction_id, groceries, amount_minor=0)
     with pytest.raises(IntegrityError):
         async with committed(database) as connection:
-            await add_split(connection, transaction_id, category_id=None, amount_minor=-1000)
+            await add_split(connection, transaction_id, None, amount_minor=-1000)
     assert await count_of(database, "transaction_splits") == 2
 
 
@@ -964,18 +995,23 @@ async def test_ACC_R31_a_split_holds_between_two_and_twenty_parts(database: Test
     household_id, sam, _alex = await household_with_two_members(database)
     async with committed(database) as connection:
         account_id = await add_account(connection, household_id, sam)
+        groceries = await add_category(connection, household_id)
         two = await add_transaction(connection, household_id, account_id, amount_minor=-10_000)
         twenty = await add_transaction(connection, household_id, account_id, amount_minor=-21_000)
         for amount in (-6000, -4000):
-            await add_split(connection, two, amount_minor=amount)
+            await add_split(connection, two, groceries, amount_minor=amount)
         for _ in range(20):
-            await add_split(connection, twenty, amount_minor=-1050)
+            await add_split(connection, twenty, groceries, amount_minor=-1050)
     assert await count_of(database, "transaction_splits") == 22
 
     with pytest.raises(IntegrityError):
-        await add_split_transaction(database, household_id, account_id, -10_000, [-10_000])
+        await add_split_transaction(
+            database, household_id, account_id, groceries, -10_000, [-10_000]
+        )
     with pytest.raises(IntegrityError):
-        await add_split_transaction(database, household_id, account_id, -21_000, [-1000] * 21)
+        await add_split_transaction(
+            database, household_id, account_id, groceries, -21_000, [-1000] * 21
+        )
     with pytest.raises(IntegrityError):
         async with committed(database) as connection:
             await connection.execute(
@@ -998,14 +1034,17 @@ async def test_ACC_R32_the_parts_of_a_split_sum_to_the_transaction(database: Tes
     household_id, sam, _alex = await household_with_two_members(database)
     async with committed(database) as connection:
         account_id = await add_account(connection, household_id, sam)
+        groceries = await add_category(connection, household_id)
         transaction_id = await add_transaction(
             connection, household_id, account_id, amount_minor=-10_000
         )
-        await add_split(connection, transaction_id, amount_minor=-6000)
-        await add_split(connection, transaction_id, amount_minor=-4000)
+        await add_split(connection, transaction_id, groceries, amount_minor=-6000)
+        await add_split(connection, transaction_id, groceries, amount_minor=-4000)
 
     with pytest.raises(IntegrityError):
-        await add_split_transaction(database, household_id, account_id, -10_000, [-6000, -3999])
+        await add_split_transaction(
+            database, household_id, account_id, groceries, -10_000, [-6000, -3999]
+        )
 
     async with committed(database) as connection:
         await connection.execute(
@@ -1041,9 +1080,10 @@ async def test_ACC_R33_a_transaction_is_never_both_categorised_and_split(
     household_id, sam, _alex = await household_with_two_members(database)
     async with committed(database) as connection:
         account_id = await add_account(connection, household_id, sam)
+        groceries = await add_category(connection, household_id)
         split_id = await add_transaction(connection, household_id, account_id, amount_minor=-10_000)
-        await add_split(connection, split_id, amount_minor=-6000)
-        await add_split(connection, split_id, amount_minor=-4000)
+        await add_split(connection, split_id, groceries, amount_minor=-6000)
+        await add_split(connection, split_id, groceries, amount_minor=-4000)
 
     # A category set on a split transaction, on its own, is refused at the commit.
     with pytest.raises(IntegrityError):
@@ -1051,7 +1091,7 @@ async def test_ACC_R33_a_transaction_is_never_both_categorised_and_split(
             await connection.execute(
                 sa.update(tables.transactions)
                 .where(tables.transactions.c.id == split_id)
-                .values(category_id=new_id())
+                .values(category_id=groceries)
             )
     async with database.connect() as connection:
         held = await connection.execute(
@@ -1069,14 +1109,14 @@ async def test_ACC_R33_a_transaction_is_never_both_categorised_and_split(
         await connection.execute(
             sa.update(tables.transactions)
             .where(tables.transactions.c.id == split_id)
-            .values(category_id=new_id())
+            .values(category_id=groceries)
         )
     assert await count_of(database, "transaction_splits") == 0
 
     # Parts written for a categorised transaction, in one commit, are refused whole.
     with pytest.raises(IntegrityError):
         await add_a_split_of_a_categorised_transaction(
-            database, household_id, account_id, new_id(), -10_000, [-6000, -4000]
+            database, household_id, account_id, groceries, -10_000, [-6000, -4000]
         )
 
     assert await count_of(database, "transactions") == 1, "the refused commit stored a row"
@@ -1085,7 +1125,7 @@ async def test_ACC_R33_a_transaction_is_never_both_categorised_and_split(
     # And the clearing the other way: the category goes as the parts arrive, in one commit.
     async with committed(database) as connection:
         categorised = await add_transaction(
-            connection, household_id, account_id, amount_minor=-10_000, category_id=new_id()
+            connection, household_id, account_id, amount_minor=-10_000, category_id=groceries
         )
     async with committed(database) as connection:
         await connection.execute(
@@ -1093,8 +1133,8 @@ async def test_ACC_R33_a_transaction_is_never_both_categorised_and_split(
             .where(tables.transactions.c.id == categorised)
             .values(category_id=None)
         )
-        await add_split(connection, categorised, amount_minor=-6000)
-        await add_split(connection, categorised, amount_minor=-4000)
+        await add_split(connection, categorised, groceries, amount_minor=-6000)
+        await add_split(connection, categorised, groceries, amount_minor=-4000)
     assert await count_of(database, "transaction_splits") == 2
 
 

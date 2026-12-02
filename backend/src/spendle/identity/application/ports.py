@@ -281,6 +281,22 @@ class PasswordHasher(Protocol):
 
 
 @runtime_checkable
+class StartingCategories(Protocol):
+    """`CAT-R03`: the categories a household starts with, written with the household itself.
+
+    Setup creates the set, and the set is the categories area's (`004`), so this is a port for the
+    reason `Households` is: what crosses it is a household id and an instant, `spendle.categories`'
+    own adapter is what the composition root hands in over setup's connection, and nothing in this
+    area names a category. It is written inside the transaction that makes the household, so the two
+    cannot become one without the other (`SPD-R26`).
+    """
+
+    async def add_the_default_set(self, *, household_id: str, at: datetime) -> None:
+        """Write the household's first categories, as ordinary rows (`CAT-R03`)."""
+        ...
+
+
+@runtime_checkable
 class Repositories(Protocol):
     """Every repository one transaction hands over."""
 
@@ -290,6 +306,7 @@ class Repositories(Protocol):
     invitations: Invitations
     resets: Resets
     sign_in_attempts: SignInAttempts
+    starting: StartingCategories
     audit: AuditTrail
 
 
