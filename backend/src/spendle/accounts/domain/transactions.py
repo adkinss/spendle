@@ -33,6 +33,7 @@ from spendle.accounts.domain.errors import (
     UnknownTransactionField,
     ZeroTransactionAmount,
 )
+from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.errors import InvalidDate
 from spendle.shared.domain.money import Money
 
@@ -80,6 +81,10 @@ class Transaction:
     payee: str | None = None
     note: str | None = None
     category_id: str | None = None
+    #: `CAT-R36`: how the category above came to be set, or nothing while nothing has set one. The
+    #: accounts area owns the column (`ACC-R22` is the act that sets a member's own) and the
+    #: categories area reads it to decide what a rule may change (`CAT-R17`, `CAT-R22`).
+    category_source: CategorySource | None = None
     source_id: str | None = None
     fingerprint: str | None = None
     excluded_from_reports: bool = False
@@ -221,6 +226,7 @@ def new_transaction(
     payee: str | None = None,
     note: str | None = None,
     category_id: str | None = None,
+    category_source: CategorySource | None = None,
     source_id: str | None = None,
     excluded_from_reports: bool = False,
     import_file_name: str | None = None,
@@ -236,6 +242,11 @@ def new_transaction(
     The file a row was imported from and the member who imported it (`ACC-R48`) are kept for an
     imported row and for no other: they are what a report names and what a row's screen shows, and a
     manual row and a synced one came from no file at all.
+
+    `CAT-R36` is written from what the caller says, and defaults to a member's own act: the member
+    entering a row is who set its category (`ACC-R22`), and the one caller that is not a member —
+    the rule seam of `CAT-R16` — says so by handing in `RULE`. A row with no category has no source,
+    whatever the caller said, because the source describes the category.
     """
     checked_amount = check_amount(amount)
     manual = origin is Origin.MANUAL
@@ -252,6 +263,7 @@ def new_transaction(
         payee=_or_nothing(payee),
         note=_or_nothing(note),
         category_id=category_id,
+        category_source=_source_of(category_id, said=category_source),
         source_id=None if manual else check_source_id(source_id),
         fingerprint=(
             None
@@ -283,6 +295,20 @@ def edited(row: Transaction, *, changes: TransactionChanges) -> Transaction:
     return _with_source_fields(_with_member_fields(row, changes), changes)
 
 
+def _source_of(category_id: str | None, *, said: CategorySource | None) -> CategorySource | None:
+    """`CAT-R36`: how a category came to be set, from the category and what the caller said.
+
+    No category means no source, whatever the caller said: the value describes a category, and the
+    schema refuses a `MEMBER` or a `RULE` without one (`0012`). A category the caller named without
+    saying where it came from is a member's own act, which is the act that reaches this most often —
+    a member entering or editing a transaction (`ACC-R22`) — and the one caller that is not a member
+    says `RULE` for itself (`CAT-R16`).
+    """
+    if category_id is None:
+        return None
+    return CategorySource.MEMBER if said is None else said
+
+
 def deleted(row: Transaction, *, now: datetime) -> Transaction:
     """`ACC-R20` with `SPD-R28`: the row's delete, which is a mark rather than a removal."""
     return replace(row, deleted_at=now)
@@ -306,7 +332,14 @@ def _with_member_fields(row: Transaction, changes: TransactionChanges) -> Transa
     if "note" in changes.sent:
         row = replace(row, note=_or_nothing(changes.note))
     if "category_id" in changes.sent:
-        row = replace(row, category_id=changes.category_id)
+        # `ACC-R22` with `CAT-R36`: what the member set is theirs, and a member who clears a
+        # category clears the source with it — the value describes the category, not the act that
+        # once ran.
+        row = replace(
+            row,
+            category_id=changes.category_id,
+            category_source=_source_of(changes.category_id, said=None),
+        )
     if "excluded_from_reports" in changes.sent and changes.excluded_from_reports is not None:
         row = replace(row, excluded_from_reports=changes.excluded_from_reports)
     return row

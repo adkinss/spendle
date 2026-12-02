@@ -800,6 +800,11 @@ TRANSACTION_FACTS = {
     "payee",
     "note",
     "category_id",
+    # `CAT-R36`, added by slice 4.4's `0012`: how the category above came to be set. It is a fact
+    # about the row rather than about the categories area's set, and it is here because
+    # `transactions` is — a rule's application reads it to know which categories are a member's own
+    # (`CAT-R17`).
+    "category_source",
     "origin",
     "source_id",
     "fingerprint",
@@ -845,6 +850,8 @@ async def test_ACC_R18_a_transaction_holds_every_fact_the_rule_names(
     assert held["payee"] is None
     assert held["note"] is None
     assert held["category_id"] is None
+    # `CAT-R36`: a row with no category has no source either, and `0012`'s check refuses the pair.
+    assert held["category_source"] is None
     assert held["origin"] == "MANUAL"
     assert held["source_id"] is None
     assert held["fingerprint"] is None

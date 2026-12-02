@@ -78,9 +78,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **CAT-R15** Rules SHALL be applied in priority order, lowest first, and the first match SHALL win;
   the remaining rules SHALL NOT be evaluated for that transaction.
 - **CAT-R16** A rule SHALL be applied when a transaction is created — by hand, by import or by sync —
-  and SHALL be applied only when the transaction has no category at that moment (`ACC-R22`).
-- **CAT-R17** A rule SHALL NEVER overwrite a category a member has set, and no import or sync SHALL
-  apply one to a transaction that already carries a category (`SPD-R18`).
+  and SHALL be applied only when the transaction has no category at that moment and has not been left
+  uncategorized on purpose (`ACC-R22`, `CAT-R36`, `CAT-R27`).
+- **CAT-R17** A rule SHALL NEVER overwrite a category a member has set (`CAT-R36`), and no import or
+  sync SHALL apply one to a transaction that already carries a category (`SPD-R18`).
 - **CAT-R18** A member SHALL be able to create a rule from an existing transaction, prefilling its
   conditions from that transaction's description, payee and account.
 - **CAT-R19** A `VIEWER` SHALL NOT create, change, pause or delete a rule (`IDN-R12`).
@@ -89,10 +90,19 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   and SHALL record the count and the rule in the audit trail.
 - **CAT-R21** An application of `CAT-R20` SHALL be undoable as one act, restoring the previous
   category of every transaction it changed (`SPD-R28`).
-- **CAT-R22** An application of `CAT-R20` SHALL skip any transaction whose category a member has set,
-  and the report SHALL say how many it skipped for that reason.
+- **CAT-R22** An application of `CAT-R20` SHALL skip any transaction whose category a member has set
+  (`CAT-R36`), and any transaction that carries a split (`ACC-R31`), and the report SHALL say how many
+  it skipped for each reason.
 - **CAT-R23** An application of `CAT-R20` SHALL run over the transactions the acting member may see
   and SHALL NOT count or change a transaction they may not see (`ACC-R12`).
+- **CAT-R36** A transaction SHALL record how its category came to be set: `MEMBER` when a member set or
+  changed it (`ACC-R22`), `RULE` when a rule did (`CAT-R16`, `CAT-R20`), `REVIEWED` when a member
+  explicitly left it uncategorized (`CAT-R27`), and nothing at all while nothing has set one. The value
+  SHALL travel with the category it describes — `MEMBER` and `RULE` only ever with a category,
+  `REVIEWED` only ever without one — and no rule, and no application of one, SHALL change a transaction
+  whose value is `MEMBER`. *(Added on 2026-12-02 by the user's approval of
+  `docs/amendments/004-categories-a-member-set-it.md`, which slice 4.4 needed: `CAT-R17` and `CAT-R22`
+  turn on telling a category a member set from one a rule set, and the schema held no such fact.)*
 
 ### 3.3 The review queue
 

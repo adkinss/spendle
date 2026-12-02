@@ -56,6 +56,7 @@ from spendle.accounts.domain.transactions import (
     fingerprint_of,
     new_transaction,
 )
+from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
@@ -462,7 +463,9 @@ async def _the_transaction(
     transaction has none), so every one of them is a row `CAT-R16` applies a rule to — and the
     category a rule gives it is asked for before the row is made, so what the store writes is the
     row the engine decided on. The fingerprint is the same whether a rule matched or not, because
-    `ACC-R24` names a row by four facts and a category is not one of them.
+    `ACC-R24` names a row by four facts and a category is not one of them. A category that came from
+    a rule says so (`CAT-R36`): no member chose it, so a later application of another rule may
+    change it (`CAT-R22`).
     """
     decided = await repositories.rules.category_for(
         household_id=viewer.household_id,
@@ -483,6 +486,7 @@ async def _the_transaction(
         payee=row.payee,
         note=row.note,
         category_id=decided,
+        category_source=None if decided is None else CategorySource.RULE,
         source_id=row.source_id,
         import_file_name=file_name,
         imported_by_member_id=viewer.member_id,

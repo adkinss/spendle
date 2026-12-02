@@ -41,6 +41,7 @@ from spendle.accounts.domain.transactions import Origin, Transaction
 from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
+from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Role
 from tests.support import api
@@ -911,6 +912,7 @@ async def add_transaction(
     payee: str | None = None,
     note: str | None = None,
     category_id: str | None = None,
+    category_source: CategorySource | str | None = CategorySource.MEMBER,
     source_id: str | None = None,
     fingerprint: str | None = None,
     excluded_from_reports: bool = False,
@@ -918,12 +920,17 @@ async def add_transaction(
     household_id: str | None = None,
     created_at: datetime = NOW,
 ) -> str:
-    """A transaction written straight to the schema (`ACC-R18`, `ACC-R20`).
+    """A transaction written straight to the schema (`ACC-R18`, `ACC-R20`, `CAT-R36`).
 
     The household is read from the account unless a caller names one, because an account knows the
     household it belongs to and a row that disagreed with its own account would be a state the
     application never writes. The identity columns are a caller's to set, so a test can arrange a
     row a connection fed without going through the route that makes one.
+
+    `category_source` is `CAT-R36`'s fact, and it defaults to a member's own act: a row a test
+    labels with a category is the state a member's request leaves (`ACC-R22`), and a test that is
+    about what a rule may change says `RULE` for the rows a rule gave a category to. A row with no
+    category carries no source, whatever the caller said, because the schema refuses one (`0012`).
     """
     transaction_id = new_id()
     if household_id is None:
@@ -942,6 +949,11 @@ async def add_transaction(
                 payee=payee,
                 note=note,
                 category_id=category_id,
+                category_source=(
+                    None
+                    if category_id is None or category_source is None
+                    else CategorySource(category_source).value
+                ),
                 origin=Origin(origin).value,
                 source_id=source_id,
                 fingerprint=fingerprint,

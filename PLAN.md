@@ -587,7 +587,27 @@ preview, Review queue. **Stop for approval.**
   that stopped at the type check, the twelve phase-2 tests slice 4.2's key had broken without its
   gate seeing it, the file that had to be rebuilt after three inserts landed inside functions, and
   the decisions.
-- [ ] **4.4 Apply to existing, and undo.** `CAT-S16` to `S20`.
+- [x] **4.4 Apply to existing, and undo.** `CAT-S16` to `S20`. Before any code: an amendment, approved.
+  `CAT-R17` and `CAT-R22` turn on telling a category a member set from one a rule set, `CAT-R21`'s undo
+  needs what each row had before, and the schema held neither fact — so
+  `docs/amendments/004-categories-a-member-set-it.md` was written and the user approved it, adding
+  `CAT-R36` to `004` and clarifying `CAT-R16`, `CAT-R17` and `CAT-R22`. Then revision
+  `0012_category_source_and_changes` adds one column and one table —
+  `transactions.category_source` (`MEMBER` | `RULE` | `REVIEWED`, with the value held to the category it
+  describes) and `rule_application_changes`, one row per transaction an application changed, which is
+  what the undo restores from. `categories/domain/applications.py` is the decision (`plan_application`:
+  the rows this rule is the winner for, the member-set skips, the split skips, the ones already
+  carrying its category, and the previous category of every change), `categories/domain/rules.py` gains
+  `prefilled_from` (`CAT-R18`), and `categories/application/applications.py` is the three acts —
+  `ApplyRule` (the report and the confirmation as one act with two answers), `UndoRuleApplication`, and
+  `CreateRuleFromATransaction`. `shared/domain/categorisation.py` holds the two values two areas both
+  speak, `accounts/adapters/candidates.py` is the accounts area's reader and writer for the rows an
+  application runs over (`CAT-R23`'s scope is that area's rule), and `categories/adapters/applications.py`
+  is the record. The column is written by every act that sets a category: a member's entry and edit
+  (`MEMBER`), the `CAT-R16` seam of the import and the sync, and this slice's application (`RULE`). The
+  progress note below records the eight failing runs between the first RED and the green, the three
+  rounds of damage my own prose-reflowing script did to eight files, the revision id that was too long
+  for Alembic's own column, and the decisions.
 - [ ] **4.5 The review queue.** `CAT-S22` to `S25`.
 - [ ] **4.6 Monthly totals.** `CAT-S26` to `S30`. This is the figure `006` and `008` both read.
 - [ ] **4.7 Categories UI.** **Then the full gate, a handoff and a stop.**
@@ -5721,4 +5741,156 @@ second confirmation, the skip of a category a member set, the viewer's scope, an
 restores every previous category (`CAT-S16` to `S20`). The engine, the acts and the row-reads are
 here; what 4.4 adds is the read over existing rows, the two-step confirmation, and the audit record
 `CAT-R20` asks for.
+
+
+### Phase 4, slice 4.4 — applying a rule to what already exists, and undoing it
+
+**What was built.** An amendment, applied first: `docs/amendments/004-categories-a-member-set-it.md`,
+approved by the user, added `CAT-R36` to `004` and clarified `CAT-R16`, `CAT-R17` and `CAT-R22` (and
+that one gained the split-row skip its own schema forces). Then revision
+`0012_category_source_and_changes`: `transactions.category_source` (`MEMBER` | `RULE` | `REVIEWED`,
+nullable, two checks — the three words, and the value travelling with the category it describes) and
+`rule_application_changes` (one row per transaction an application changed, with the category it was
+given, the category it had, the member, the instant and the undo's). The two tables' metadata, the two
+schema tests, and the five `TRUNCATE` lists across the identity and sync support followed.
+
+The engine's half: `shared/domain/categorisation.py` (`CategorySource`, `CategorisableRow` — the two
+values two areas both speak, because a domain may not import another area and an adapter may not
+either), `categories/domain/applications.py` (`SkipReason`, `PlannedChange`, `Skipped`,
+`ApplicationPlan`, `AppliedChange`, `plan_application`), and `prefilled_from` in
+`categories/domain/rules.py`. The acts: `ApplyRule` (`confirm=False` reports and changes nothing;
+`confirm=True` is the act the report described), `UndoRuleApplication`, and
+`CreateRuleFromATransaction`. The ports: `RuleTransactions` (the rows of the accounts the acting member
+may read, their count, one row, and the write) and `Applications` (the record of what an application
+changed); the adapters: `accounts/adapters/candidates.py` — the accounts area's own reader and writer,
+with `ACC-R09`/`ACC-R11`'s scope in it — and `categories/adapters/applications.py`. Three refusals
+joined `categories/domain/errors.py`: `UnknownRuleTransaction`, `ApplicationNotFound` and
+`RuleApplicationAlreadyUndone`. Two trail kinds: `rule_applied` (`CAT-R20`'s rule and counts) and
+`rule_application_undone` (`SPD-R28`).
+
+The column is written wherever a category is: `CreateTransaction` and `EditTransaction` write `MEMBER`
+(a member's own act — `_source_of` in the accounts domain), the `CAT-R16` seam writes `RULE` in both
+the import and the sync writer, and this slice's application writes `RULE`. Two writers that *clear* a
+category clear the source with it, which the new check forced and the whole-suite run found: the row a
+member splits (`cleared_of_its_category`, `ACC-R33`) and the move a category's delete makes to
+uncategorized (`SqlCategorisedRows.move_transactions`, `CAT-R08`).
+
+**The failing runs, in the order they happened.**
+
+```
+slice-4-4-red:        exit=1  16 E501s in my own new test file (lint, not a RED)
+slice-4-4-red2:       exit=1  mypy: no module 'categorisation', no module 'applications', no
+                              attribute 'prefilled_from'                                     ← RED
+slice-4-4-red3:       exit=2  ImportError: cannot import name 'prefilled_from'               ← RED
+slice-4-4-green:      exit=1  19 ruff errors (13 E501 in my own prose, 6 real: two import
+                              blocks, two orphans of a script, a missing Sequence import)
+slice-4-4-green2:     exit=1  mypy: 2 errors (a narrowed assignment; a dict | None indexed)
+slice-4-4-green3:     exit=1  the migration would not import: IndentationError from my own
+                              prose script
+slice-4-4-green4:     exit=1  the migration imported but ran the wrong thing: NameError
+                              'categorized'
+slice-4-4-green5:     exit=1  19 errors, one cause: value too long for type varchar(32)
+slice-4-4-green6:     exit=1  1 failed, 36 passed: KeyError 'csrf_token'
+slice-4-4-green7:     exit=0  37 passed
+slice-4-4-green8:     exit=1  2 E501s of mine
+slice-4-4-green9:     exit=1  1 E501 of mine
+slice-4-4-green10:    exit=0  34 passed
+slice-4-4-areas:      exit=1  2 failed, 950 passed
+```
+
+
+**What each of those was.** `red2` and `red3` are the two honest REDs: the modules and the function did
+not exist yet, and the first is the type check refusing a name the test imports while the second is
+pytest's own collection error — the gate runs mypy before pytest, so both were taken by running the
+same test file inside the toolchain, as slice 4.3's note explains.
+
+`green` is the one that matters most, and it is mine: **the prose-reflowing script.** Slice 4.4 wrote a
+lot of prose and a lot of it came out a few columns over, so a script was written to re-wrap docstring
+and comment lines rather than eighty lines being fixed by hand (slice 2.8 recorded the same shortcut).
+The script was wrong three times, and each round broke files rather than tidying them:
+
+| round | what it did | how it was found | files |
+|---|---|---|---|
+| v1 | joined a comment group keeping the `#` markers inside the text, so a marker landed mid-sentence | `ruff`'s `F821`/`B018` on one line, and reading | 5 |
+| v2 | wrapped a comment group with plain spaces as the continuation indent, so **every line after the first lost its marker** | `ruff` (`F821`, `invalid-syntax`), then `ast.parse` on every changed file | 8 |
+| v2 again | in the migration the same fault left a prose fragment as a *statement* inside an open `sa.Table(` call — which parses, and fails at run time | `slice-4-4-green3`'s `IndentationError` and `green4`'s `NameError` | 1 |
+
+All three rounds were repaired by hand or by a second script, and the repair was verified three ways:
+`ast.parse` over every file the slice touched, `ruff check .` over the whole backend (which is what the
+full gate runs, migrations included), and reading the diff of every file the script had rewritten. The
+lesson, written down here because it has now happened twice in this project: **a script that re-writes
+prose is a code change to every line it touches, and it has to be reviewed like one.** The next slice
+that finds itself with eighty over-long comments should fix them by hand.
+
+`green2` is two type errors of mine: `chosen, source = category_id, ...` narrowed `chosen` to `str` and
+the else-branch then assigned `str | None`; and a test indexed a `dict | None`. `green5` is one cause
+behind nineteen failures: **Alembic's own `alembic_version.version_num` is `varchar(32)`**, and the
+revision was first named `0012_a_category_remembers_who_set_it` — 35 characters — so *every* test file
+failed at its migration step. The revision is now `0012_category_source_and_changes`, 32 characters, and
+that is the name the file carries. `green6` is my fixture's second `api.signed_in(app)`: setup happens
+once (`IDN-R01`), so a test that needs a signed-in browser on an instance the fixture already set up
+uses `api.joined` instead.
+
+
+**The two regressions the whole-suite run found, and both are the new check doing its job.** 950 tests
+passed and 2 failed, each with
+`violates check constraint ck_transactions_a_category_source_carries_its_category`: a row left saying
+`MEMBER` with no category is not a state `CAT-R36` allows, and two writers clear a category without
+having been told to clear the source.
+
+| file | the act | the fix |
+|---|---|---|
+| `accounts/domain/splits.py` | `ACC-R33`: a member splits a row, so its category goes | `cleared_of_its_category` drops the source with the value it described |
+| `accounts/adapters/categorised.py` | `CAT-R08`: a category's delete moves its rows to uncategorized | `move_transactions` drops the source when the target is uncategorized, and carries it when the target is another category |
+
+Neither of those two tests was in the slice's own gate, and neither could have been: they are phase 2's
+tests about phase 2's acts, and what found them was the whole backend suite — the same way slice 4.3's
+note records the twelve tests slice 4.2's key had broken. Both are fixed in the code rather than in the
+test, and the fix is one line each plus the sentence that says why.
+
+
+**Decisions this slice took where the spec was silent.** Each is written into the module it belongs to:
+
+- **Only the rows this rule is the winner for are planned** (`CAT-R15`): a row a higher-priority rule
+  matches is what *that* rule already decided (`CAT-S12`), so applying a later rule to it would leave
+  the stored answer disagreeing with the engine's. A row no rule matches is not this rule's business.
+- **Applying a paused rule plans nothing and refuses nothing.** `CAT-R15` passes a paused rule over, so
+  the honest answer is a report of zero changes — the spec gives a paused rule no refusal, and inventing
+  one would be a rule nobody asked for.
+- **A row already carrying the rule's category is counted apart from the skips.** `CAT-R22`'s reasons to
+  skip are a member's own category and a split; "it already says what you asked for" is neither, and
+  `CAT-S18`'s 35 + 5 needs the reasons told apart.
+- **A split row is skipped for its own reason** (`ACC-R31`, `ACC-R33`, and the amendment's addition to
+  `CAT-R22`), and the report counts it separately — a row whose value is in its parts cannot be given a
+  category at all.
+- **A transfer row is *not* skipped.** `ACC-R28` takes a transfer out of the figures for income and
+  spending, not out of the rows: it is still a row a category may be set on, and nothing in `004` says
+  an application should pass one over.
+- **The prefill is `CONTAINS` of the whole description, `EQUALS` of the payee when the row has one, and
+  the account** (`CAT-R18`). The mock's `rules.html` draws the prefilled rule as `Starts with WHOLE
+  FOODS`; that is the mock's own illustrative value, and cutting a description down to its first words
+  would be inventing a merchant nobody stated (`ACC-R24`). The mock is corrected in slice 4.7, where the
+  screen is built.
+- **A rule made from a transaction is an act of its own** (`CreateRuleFromATransaction`), rather than
+  `CreateRule` with prefilled conditions handed in: what `CAT-R18` gives a member is the *starting
+  point*, and the member who edits it is making an ordinary rule (`CAT-R12`).
+- **The undo refuses a second undo** (`RuleApplicationAlreadyUndone`, 409) — slice 4.4's own refusal, in
+  the spirit of slice 4.2's `TargetIsTheDeletedCategory`: "one act" is not true of an application a
+  member could undo twice, and the rows it would put back have moved on by then.
+- **What the undo restores is a category or an absence, and the source follows**: a member's own
+  category is never one an application changed (`CAT-R17`, `CAT-R22`), so a row's previous value was
+  either nothing at all or a rule's — `AppliedChange.the_source_it_had` is that reading written down
+  rather than a second column.
+- **The rows a migration meets are treated as a member's.** A category a row already carried was written
+  by a member or by slice 4.3's rule, and which one is not recoverable; `MEMBER` is the reading that
+  cannot destroy something a member chose (`0012`'s `BACKFILL`).
+- **The two acts are recorded in the trail** (`CAT-R20`'s rule and counts, `SPD-R28`'s restore count) and
+  the trail is *not* the undo's source: `IDN-R53` lets only an `ACTIVE` Owner read it, and undoing is not
+  an Owner's act alone (`CAT-R19`).
+- **A Viewer is refused by the role check** (`CAT-R19` with `ACC-R13`): applying a rule writes a category
+  on a transaction, which is a member's act on money data — the refusal `apply-to-existing.html` draws.
+
+**Next:** slice 4.5 — the review queue (`CAT-S22` to `S25`): the transactions no rule categorized, the
+count, the one act that sets a category, the act that leaves one uncategorized on purpose (`CAT-R27`,
+which is what writes `REVIEWED` into the column this slice added), and the Viewer's read.
 

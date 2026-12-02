@@ -298,3 +298,45 @@ class UnknownRuleAccount(ValidationFailed):
 
     def __init__(self) -> None:
         super().__init__("There is no such account in this household.")
+
+
+class UnknownRuleTransaction(NotFound):
+    """`CAT-R18`: the transaction a rule is to be made from is not one the member may read.
+
+    One refusal for absence and for another member's private account, on purpose: the two are one
+    answer wherever a row is read by its id (`ACC-R12`), and a difference here would tell a member
+    that a row they may not see exists (`ACC-R11`).
+    """
+
+    code = "unknown_rule_transaction"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such transaction.")
+
+
+class ApplicationNotFound(NotFound):
+    """`CAT-R21`: there is no such application of a rule to undo.
+
+    The lookup is by the viewer's own household, like every read of money data (`IDN-R49`), so an
+    application of another household is not found rather than found and refused.
+    """
+
+    code = "application_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such application of a rule.")
+
+
+class RuleApplicationAlreadyUndone(Conflict):
+    """`CAT-R21`: this application has been undone already, and its rows are as they were before it.
+
+    Slice 4.4's own refusal rather than the spec's: an application is undoable *as one act*, and a
+    second undo of it would put back categories that other acts may have moved since — or, worse,
+    put back one and report a second act that changed nothing. Refusing it is what makes "one act"
+    true, in the same way slice 4.2 refused a delete whose target was itself.
+    """
+
+    code = "rule_application_already_undone"
+
+    def __init__(self) -> None:
+        super().__init__("That application has been undone already.")

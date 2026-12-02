@@ -71,6 +71,9 @@ TABLES: dict[str, sa.Table] = {
     # `TRUNCATE` without them is refused by PostgreSQL for the reason above.
     "categories": categories_tables.categories,
     "category_rules": categories_tables.category_rules,
+    # Slice 4.4's revision: `rule_application_changes` points at `households`, `transactions`,
+    # `categories`, `category_rules` and `members`, so a `TRUNCATE` without it is refused too.
+    "rule_application_changes": categories_tables.rule_application_changes,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

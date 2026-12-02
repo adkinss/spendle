@@ -19,10 +19,16 @@ from typing import Any
 
 import sqlalchemy as sa
 
+from spendle.accounts.adapters.candidates import SqlRuleCandidates
 from spendle.accounts.adapters.categorised import SqlCategorisedRows
 from spendle.accounts.adapters.known import SqlKnownAccounts
 from spendle.categories.adapters import tables
 from spendle.categories.adapters.database import create_database
+from spendle.categories.application.applications import (
+    ApplyRule,
+    CreateRuleFromATransaction,
+    UndoRuleApplication,
+)
 from spendle.categories.application.categories import (
     CreateCategory,
     DeleteCategory,
@@ -81,6 +87,16 @@ async def rule_rows(database: TestDatabase) -> list[dict[str, Any]]:
     """Every stored rule, by priority (`CAT-R15`)."""
     held = await rows(database, tables.category_rules)
     return sorted(held, key=lambda row: (row["priority"], str(row["id"])))
+
+
+async def rule_application_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every row an application of a rule changed, by transaction (`CAT-R20`, `CAT-R21`).
+
+    Read straight from the table, because what an application did is what the undo restores from: a
+    test that asserts only the act's answer would not see a record the act failed to write.
+    """
+    held = await rows(database, tables.rule_application_changes)
+    return sorted(held, key=lambda row: (str(row["application_id"]), str(row["transaction_id"])))
 
 
 async def count_of(database: TestDatabase, table: str) -> int:
@@ -205,6 +221,9 @@ class Acts:
     read_rules: ReadRules
     set_rule_state: SetRuleState
     delete_rule: DeleteRule
+    apply_rule: ApplyRule
+    undo_application: UndoRuleApplication
+    create_rule_from_a_transaction: CreateRuleFromATransaction
 
 
 def _viewer(household_id: str, member_id: str, role: Role) -> Viewer:
@@ -271,6 +290,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
         trail=SqlAuditTrail,
         categorised=SqlCategorisedRows,
         accounts=SqlKnownAccounts,
+        rule_transactions=SqlRuleCandidates,
     )
     clock = FixedClock(now)
     try:
@@ -284,6 +304,9 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             read_rules=ReadRules(database=made),
             set_rule_state=SetRuleState(database=made),
             delete_rule=DeleteRule(database=made),
+            apply_rule=ApplyRule(database=made, clock=clock),
+            undo_application=UndoRuleApplication(database=made, clock=clock),
+            create_rule_from_a_transaction=CreateRuleFromATransaction(database=made, clock=clock),
         )
     finally:
         await made.dispose()

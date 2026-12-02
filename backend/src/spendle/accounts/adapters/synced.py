@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from spendle.accounts.adapters.snapshots import SqlBalanceSnapshots
 from spendle.accounts.adapters.transactions import SqlTransactions
 from spendle.accounts.domain.transactions import Origin, new_transaction
+from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.money import Money
 
 
@@ -57,7 +58,8 @@ class SqlSyncedRows:
         `category_id` is the category the sync asked the household's rules for (`CAT-R16`), which
         the sync's own use case decided before calling this: a source's answer carries no category,
         so every row arriving here is one `CAT-R16` applies a rule to, and `None` is the answer no
-        rule gave one.
+        rule gave one. `CAT-R36` follows from that: the category here is a rule's and never a
+        member's, because no other act reaches this writer, and it says so on the row.
         """
         row = new_transaction(
             id=id,
@@ -71,6 +73,7 @@ class SqlSyncedRows:
             payee=payee,
             source_id=source_id,
             category_id=category_id,
+            category_source=None if category_id is None else CategorySource.RULE,
         )
         return await self._transactions.store(row)
 

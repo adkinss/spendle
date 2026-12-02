@@ -16,13 +16,15 @@ area's:
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
+from spendle.categories.domain.applications import AppliedChange
 from spendle.categories.domain.categories import Category, CategoryColor
 from spendle.categories.domain.rules import Rule, RuleState
+from spendle.shared.domain.categorisation import CategorisableRow, CategorySource
 
 
 @runtime_checkable
@@ -140,6 +142,68 @@ class Accounts(Protocol):
 
 
 @runtime_checkable
+class RuleTransactions(Protocol):
+    """`CAT-R20`, `CAT-R23`: the transactions an application runs over, and the writes it makes.
+
+    A port like `CategorisedRows`, and for the same reason: these are the accounts area's rows, so
+    that area's own adapter is handed in by the composition root, over this transaction's own
+    connection. What crosses it is a record neither area owns along with plain values — a category
+    id, the member whose scope decides what is read, and how the category came to be set
+    (`CAT-R36`).
+
+    `CAT-R23` lives on the other side of this port on purpose: which accounts a member may read is
+    `ACC-R09` and `ACC-R11`, that area's own rule, so the selection is made there rather than by a
+    caller passing ids in.
+    """
+
+    async def rows_of_the_accounts_the_member_may_read(
+        self, *, household_id: str, member_id: str
+    ) -> list[CategorisableRow]:
+        """Every transaction of every account this member may read (`CAT-R23`, `ACC-R12`)."""
+        ...
+
+    async def accounts_the_member_may_read(self, *, household_id: str, member_id: str) -> int:
+        """How many accounts that is, which is what a report names (`CAT-R23`)."""
+        ...
+
+    async def read_one(
+        self, transaction_id: str, *, household_id: str, member_id: str
+    ) -> CategorisableRow | None:
+        """One transaction this member may read, or nothing (`CAT-R18`, `ACC-R12`)."""
+        ...
+
+    async def set_category(
+        self, transaction_id: str, *, category_id: str | None, source: CategorySource | None
+    ) -> None:
+        """`CAT-R20`, `CAT-R21`: the category, and how it came to be set (`CAT-R36`)."""
+        ...
+
+
+@runtime_checkable
+class Applications(Protocol):
+    """`CAT-R20`, `CAT-R21`: what an application of a rule changed, stored so it can be undone.
+
+    One row per transaction an application changed, all sharing the application's id: the undo reads
+    them, puts each row back to the category it had, and marks them undone. The act itself is in the
+    trail as well (`CAT-R20` records the rule and the count), but the trail is not this port's
+    source: `IDN-R53` lets only an `ACTIVE` Owner read it, and undoing is not an Owner's act alone
+    (`CAT-R19`).
+    """
+
+    async def add(self, changes: Sequence[AppliedChange]) -> None:
+        """`CAT-R20`: the rows one application changed, as one write."""
+        ...
+
+    async def find_by_id(self, application_id: str, *, household_id: str) -> list[AppliedChange]:
+        """One application's rows, or nothing when the id names no application of this household."""
+        ...
+
+    async def mark_undone(self, application_id: str, *, at: datetime) -> int:
+        """`CAT-R21`: the instant, on every row of the application, and how many they were."""
+        ...
+
+
+@runtime_checkable
 class AuditTrail(Protocol):
     """The one trail every act is appended to (`IDN-R51`, `CAT-R10`)."""
 
@@ -165,6 +229,10 @@ class Repositories(Protocol):
     rules: Rules
     categorised: CategorisedRows
     accounts: Accounts
+    #: `CAT-R20`, `CAT-R23`: the rows an application runs over and writes, and the record of what it
+    #: changed. Both are handed in by the composition root; the store is this area's own.
+    rule_transactions: RuleTransactions
+    applications: Applications
     audit: AuditTrail
 
 

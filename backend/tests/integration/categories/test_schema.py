@@ -57,6 +57,8 @@ NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 TABLES: dict[str, sa.Table] = {
     "categories": tables.categories,
     "category_rules": tables.category_rules,
+    # Slice 4.4's revision: what an application of a rule changed (`CAT-R20`, `CAT-R21`).
+    "rule_application_changes": tables.rule_application_changes,
 }
 # `TRUNCATE` and not `DELETE`: it fires no row trigger, so clearing the tables does not run the
 # uniqueness of `CAT-R02` or the count of `CAT-R04`. The identity rows every category points at are
@@ -244,6 +246,47 @@ async def category_row(database: TestDatabase, category_id: str) -> dict[str, An
         )
         row = found.mappings().first()
         return None if row is None else dict(row)
+
+
+async def transaction_row(database: TestDatabase, transaction_id: str) -> dict[str, Any] | None:
+    """One transaction as the database holds it (`ACC-R18`)."""
+    async with database.connect() as connection:
+        found = await connection.execute(
+            sa.select(account_tables.transactions).where(
+                account_tables.transactions.c.id == transaction_id
+            )
+        )
+        row = found.mappings().first()
+        return None if row is None else dict(row)
+
+
+async def add_change(
+    connection: AsyncConnection,
+    *,
+    household_id: str,
+    rule_id: str,
+    category_id: str,
+    transaction_id: str,
+    member_id: str,
+    previous_category_id: str | None = None,
+    **overrides: Any,
+) -> str:
+    """One row of an application of a rule (`CAT-R20`, `CAT-R21`)."""
+    values: dict[str, Any] = {
+        "id": new_id(),
+        "application_id": new_id(),
+        "household_id": household_id,
+        "rule_id": rule_id,
+        "category_id": category_id,
+        "previous_category_id": previous_category_id,
+        "transaction_id": transaction_id,
+        "applied_by_member_id": member_id,
+        "applied_at": NOW,
+        "undone_at": None,
+    }
+    values.update(overrides)
+    await connection.execute(sa.insert(tables.rule_application_changes).values(**values))
+    return str(values["id"])
 
 
 async def columns_of(database: TestDatabase, table: str) -> set[str]:
@@ -595,3 +638,118 @@ async def test_each_table_holds_the_columns_the_area_declares(database: TestData
     """The application's view of the two tables against PostgreSQL's own, so neither drifts."""
     for table in sorted(TABLES):
         assert await columns_of(database, table) == set(TABLES[table].columns.keys()), table
+
+
+@pytest.mark.anyio
+async def test_CAT_R36_a_category_source_is_one_of_three_and_carries_its_category(
+    database: TestDatabase,
+) -> None:
+    """`CAT-R36`, held by `0012`'s two checks rather than by the code that writes the column.
+
+    The first check is the three words, so a fourth cannot be stored whatever writes it. The second
+    is the pair: `MEMBER` and `RULE` describe a category and only ever come with one, `REVIEWED`
+    describes a decision to have none and only ever comes without, and no source at all is the row
+    nothing has decided about yet — with or without a category, which is what a migration's own
+    backfill met.
+    """
+    household_id, account_id = await a_household_with_an_account(database)
+    async with committed(database) as connection:
+        groceries = await add_category(connection, household_id)
+
+    for source in ("MEMBER", "RULE"):
+        with pytest.raises(IntegrityError):
+            async with committed(database) as connection:
+                await add_transaction(connection, household_id, account_id, category_source=source)
+
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_transaction(
+                connection,
+                household_id,
+                account_id,
+                category_id=groceries,
+                category_source="REVIEWED",
+            )
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_transaction(
+                connection,
+                household_id,
+                account_id,
+                category_id=groceries,
+                category_source="A_MEMBER_SET_IT",
+            )
+
+    async with committed(database) as connection:
+        by_a_member = await add_transaction(
+            connection, household_id, account_id, category_id=groceries, category_source="MEMBER"
+        )
+        by_a_rule = await add_transaction(
+            connection, household_id, account_id, category_id=groceries, category_source="RULE"
+        )
+        reviewed = await add_transaction(
+            connection, household_id, account_id, category_source="REVIEWED"
+        )
+        nothing_yet = await add_transaction(
+            connection, household_id, account_id, category_id=groceries
+        )
+
+    read_back = []
+    for one in (by_a_member, by_a_rule, reviewed, nothing_yet):
+        held = await transaction_row(database, one)
+        assert held is not None
+        read_back.append(held["category_source"])
+    assert read_back == ["MEMBER", "RULE", "REVIEWED", None]
+
+
+@pytest.mark.anyio
+async def test_CAT_R21_one_application_records_one_row_per_transaction(
+    database: TestDatabase,
+) -> None:
+    """`CAT-R20` with `SPD-R19`: an application's rows are one per transaction, however often asked.
+
+    The key is over the application and the transaction together, so a second write of the same act
+    is refused rather than recorded twice — which is what makes the undo restore each row once.
+    """
+    household_id, account_id = await a_household_with_an_account(database)
+    sam = str((await identity.member_row(database, "sam"))["id"])
+    async with committed(database) as connection:
+        groceries = await add_category(connection, household_id)
+        rule_id = await add_rule(connection, household_id, groceries)
+        transaction_id = await add_transaction(connection, household_id, account_id)
+        application_id = new_id()
+        await add_change(
+            connection,
+            household_id=household_id,
+            rule_id=rule_id,
+            category_id=groceries,
+            transaction_id=transaction_id,
+            member_id=sam,
+            application_id=application_id,
+        )
+
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_change(
+                connection,
+                household_id=household_id,
+                rule_id=rule_id,
+                category_id=groceries,
+                transaction_id=transaction_id,
+                member_id=sam,
+                application_id=application_id,
+            )
+    assert await count_of(database, "rule_application_changes") == 1
+
+    # The undo's own instant cannot precede the act it undoes (`CAT-R21`).
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_change(
+                connection,
+                household_id=household_id,
+                rule_id=rule_id,
+                category_id=groceries,
+                transaction_id=transaction_id,
+                member_id=sam,
+                undone_at=datetime(2026, 11, 30, 12, 0, tzinfo=UTC),
+            )

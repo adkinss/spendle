@@ -213,6 +213,12 @@ transactions = sa.Table(
     # `ACC-R18`: an optional category. `004` owns the categories, and `0011` — that area's own
     # revision — is what gives this column its key, listed in `FOREIGN_KEYS` below.
     sa.Column("category_id", sa.Uuid(as_uuid=False), nullable=True),
+    # `CAT-R36`, added by `0012`: how the category above came to be set — `MEMBER` when a member's
+    # own act did it (`ACC-R22`), `RULE` when a rule did (`CAT-R16`, `CAT-R20`), `REVIEWED` when a
+    # member left the row uncategorized on purpose (`CAT-R27`). The column is this area's, because
+    # the act that sets it is; the categories area reads it through a port to decide what a rule may
+    # change.
+    sa.Column("category_source", sa.Text, nullable=True),
     sa.Column("origin", sa.Text, nullable=False),
     sa.Column("source_id", sa.Text, nullable=True),
     sa.Column("fingerprint", sa.Text, nullable=True),
@@ -239,6 +245,18 @@ transactions = sa.Table(
         f"fingerprint IS NULL OR {not_blank('fingerprint')}", name="fingerprint_is_not_blank"
     ),
     sa.CheckConstraint(f"origin IN ({ORIGIN_IN})", name="origin_is_one_of_three"),
+    # `CAT-R36`: three ways a category comes to be set, and a value that describes the category: the
+    # two checks are the schema's half of the requirement, and the domain's is `_source_of`.
+    sa.CheckConstraint(
+        "category_source IS NULL OR category_source IN ('MEMBER', 'RULE', 'REVIEWED')",
+        name="category_source_is_one_of_three",
+    ),
+    sa.CheckConstraint(
+        "(category_source IS NULL)"
+        " OR (category_source IN ('MEMBER', 'RULE') AND category_id IS NOT NULL)"
+        " OR (category_source = 'REVIEWED' AND category_id IS NULL)",
+        name="a_category_source_carries_its_category",
+    ),
     sa.CheckConstraint(
         "import_file_name IS NULL OR origin = 'IMPORT'",
         name="a_file_name_comes_from_an_import",

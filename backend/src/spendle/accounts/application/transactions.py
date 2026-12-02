@@ -51,6 +51,7 @@ from spendle.accounts.domain.transactions import (
     restored,
 )
 from spendle.accounts.domain.transfers import require_not_in_transfer
+from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.money import Money
@@ -96,9 +97,14 @@ class CreateTransaction:
             require_entry_allowed(account)
             # `CAT-R16`, `CAT-R17`: a rule is asked only about a row that carries no category at
             # this moment, and what it answers is what the row is stored with — one transaction, so
-            # the category and the row commit together (`SPD-R26`).
-            chosen = category_id
-            if chosen is None:
+            # the category and the row commit together (`SPD-R26`). `CAT-R36` says whose the
+            # category is: the member's own when the request named one, a rule's when the engine
+            # did.
+            chosen: str | None
+            source: CategorySource | None
+            if category_id is not None:
+                chosen, source = category_id, CategorySource.MEMBER
+            else:
                 chosen = await repositories.rules.category_for(
                     household_id=viewer.household_id,
                     account_id=account.id,
@@ -106,6 +112,7 @@ class CreateTransaction:
                     payee=payee,
                     amount=amount,
                 )
+                source = None if chosen is None else CategorySource.RULE
             made = new_transaction(
                 id=new_id(self._clock),
                 household_id=viewer.household_id,
@@ -118,6 +125,7 @@ class CreateTransaction:
                 payee=payee,
                 note=note,
                 category_id=chosen,
+                category_source=source,
                 excluded_from_reports=excluded_from_reports,
             )
             # A manual row carries no identity, so `ACC-R25` cannot see it as a duplicate.

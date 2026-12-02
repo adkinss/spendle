@@ -7,7 +7,9 @@ themselves — no case, no punctuation, one space between words — and it is a 
 so nothing a source or a member wrote is rewritten (`ACC-R24`). `CAT-R15` is `matching_rule`: the
 lowest priority that matches, with nothing after the first match consulted. `CAT-R12` and `CAT-R19`
 are `new_rule`: a Viewer creates nothing, a rule has at least one condition, and its priority is one
-the household does not already hold.
+the household does not already hold. `CAT-R18`'s prefill is `prefilled_from`: the three facts a
+transaction has that a rule's conditions can be about, as the conditions a rule made from it starts
+with.
 
 Two readings are this module's rather than the spec's, and both are in slice 4.3's note. An amount
 range **includes** its two bounds, because a minimum and a maximum are bounds rather than values to
@@ -33,6 +35,7 @@ from spendle.categories.domain.errors import (
     UnknownRuleState,
     UnknownRuleTest,
 )
+from spendle.shared.domain.categorisation import CategorisableRow
 
 
 class RuleTest(StrEnum):
@@ -298,6 +301,26 @@ def conditions_of(said: RuleConditions) -> RuleConditions:
         amount_min_minor=said.amount_min_minor,
         amount_max_minor=said.amount_max_minor,
         account_id=said.account_id,
+    )
+
+
+def prefilled_from(row: CategorisableRow) -> RuleConditions:
+    """`CAT-R18`, `CAT-S16`: the conditions a transaction hands a rule made from it.
+
+    The three facts `CAT-R18` names are the three that become conditions: the description, compared
+    with `CONTAINS` against the whole of it, the payee, compared with `EQUALS` when the row has one,
+    and the account the row sits in. `CONTAINS` of the whole description is deliberate — the text
+    the source wrote is the only text this act has, and a rule built from a trimmed first word or
+    two would be inventing a merchant nobody stated (`ACC-R24`). A row with no payee prefills no
+    payee condition, because a condition that could never hold is not one a member asked for. What
+    comes back is a starting point: the member edits it before the rule is created.
+    """
+    return RuleConditions(
+        description_test=RuleTest.CONTAINS,
+        description_value=row.description,
+        payee_test=None if row.payee is None else RuleTest.EQUALS,
+        payee_value=row.payee,
+        account_id=row.account_id,
     )
 
 

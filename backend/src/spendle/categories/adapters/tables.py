@@ -1,8 +1,11 @@
 """The categories area's tables, and the constraints that make its rules impossible to break.
 
-`PLAN.md` section 3 puts the SQLAlchemy tables in the area's adapters layer, and slice 4.2 asks for
-the two tables of `specs/004-categories.md`: the set of `CAT-R01` and the rules of `CAT-R12`. Four
-of that spec's rules belong to the schema rather than to a rule in Python, and they are held here:
+`PLAN.md` section 3 puts the SQLAlchemy tables in the area's adapters layer. Slice 4.2 asks for the
+two tables of `specs/004-categories.md` — the set of `CAT-R01` and the rules of `CAT-R12` — and
+slice 4.4 adds the third, `rule_application_changes`, which is what `CAT-R20` and `CAT-R21` are made
+of: the rows an application of a rule changed with the category each had before, so the undo is one
+act over one id rather than a guess at what was there. Four of that spec's rules belong to the
+schema rather than to a rule in Python, and they are held here:
 
 - **`CAT-R02`**, a name unique in the household without regard to case and across both kinds:
   `name_key` is a generated column, `lower(btrim(name))`, and the key over it is what makes two
@@ -26,8 +29,8 @@ deferred until this area's table existed. Those two are the accounts area's colu
 listed in `spendle.accounts.adapters.tables.FOREIGN_KEYS` and read back by that area's schema test,
 exactly as the keys here are read back by this one.
 
-The migration is the schema's history and this module is the application's view of it, so the two
-tables are written twice. `tests/integration/categories/test_schema.py` writes its rows through this
+The migration is the schema's history and this module is the application's view of it, so the tables
+are written twice. `tests/integration/categories/test_schema.py` writes its rows through this
 metadata against a database the migration built, and fails loudly the moment the two disagree.
 """
 
@@ -84,6 +87,16 @@ FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
     ("category_rules", "household_id", "households.id", "RESTRICT"),
     ("category_rules", "category_id", "categories.id", "RESTRICT"),
     ("category_rules", "account_id", "accounts.id", "RESTRICT"),
+    # `CAT-R20`, `CAT-R21`: what an application of a rule changed. Five of these are the facts of
+    # one act — the household, the rule, the category it gave and the two members and instants of
+    # the act and its undo — and the sixth is the row it changed, which is the accounts area's
+    # (`ACC-R18`).
+    ("rule_application_changes", "household_id", "households.id", "RESTRICT"),
+    ("rule_application_changes", "rule_id", "category_rules.id", "RESTRICT"),
+    ("rule_application_changes", "category_id", "categories.id", "RESTRICT"),
+    ("rule_application_changes", "previous_category_id", "categories.id", "RESTRICT"),
+    ("rule_application_changes", "transaction_id", "transactions.id", "RESTRICT"),
+    ("rule_application_changes", "applied_by_member_id", "members.id", "RESTRICT"),
 )
 
 categories = sa.Table(
@@ -172,3 +185,35 @@ category_rules = sa.Table(
     # `CAT-R12`, `CAT-R15`: the priority is the household's, which is what makes the order total.
     sa.UniqueConstraint("household_id", "priority", name="the_priority_of_a_household"),
 )
+
+
+# `CAT-R20`, `CAT-R21`: what an application of a rule changed, so the undo can put it back. The act
+# is one id rather than one instant, because an instant is not an identity: two applications in one
+# millisecond are two acts, and this table is what tells them apart.
+rule_application_changes = sa.Table(
+    "rule_application_changes",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column("application_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("household_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("rule_id", sa.Uuid(as_uuid=False), nullable=False),
+    # `CAT-R12`: the category the application gave, which the undo does not need and a reader does.
+    sa.Column("category_id", sa.Uuid(as_uuid=False), nullable=False),
+    # `CAT-R21`: what the row had before, which is nothing for a row no rule had categorized.
+    sa.Column("previous_category_id", sa.Uuid(as_uuid=False), nullable=True),
+    # `ACC-R18`: the transaction this change is about; the key to it is in `FOREIGN_KEYS` above.
+    sa.Column("transaction_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("applied_by_member_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("applied_at", sa.DateTime(timezone=True), nullable=False),
+    # `CAT-R21`: the instant the undo happened, or nothing while the application still stands.
+    sa.Column("undone_at", sa.DateTime(timezone=True), nullable=True),
+    sa.CheckConstraint(
+        "undone_at IS NULL OR undone_at >= applied_at",
+        name="an_undo_follows_its_application",
+    ),
+    # `SPD-R19`: one act over one row is one row here, however often the same application is
+    # written.
+    sa.UniqueConstraint("application_id", "transaction_id", name="one_row_per_transaction"),
+)
+
+sa.Index("ix_rule_application_changes_application_id", rule_application_changes.c.application_id)

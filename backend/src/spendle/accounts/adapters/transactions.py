@@ -35,6 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from spendle.accounts.adapters import tables
 from spendle.accounts.domain.listing import TransactionFilters, the_days_it_covers
 from spendle.accounts.domain.transactions import Origin, Transaction
+from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth
 
@@ -281,6 +282,9 @@ class SqlTransactions:
                 payee=row.payee,
                 note=row.note,
                 category_id=row.category_id,
+                # `CAT-R36`: the source moves with the category it describes — an edit that sets one
+                # sets `MEMBER`, and `CAT-R20`'s application sets `RULE`.
+                category_source=None if row.category_source is None else row.category_source.value,
                 excluded_from_reports=row.excluded_from_reports,
                 deleted_at=row.deleted_at,
             )
@@ -323,6 +327,7 @@ class SqlTransactions:
                 payee=row.payee,
                 note=row.note,
                 category_id=row.category_id,
+                category_source=None if row.category_source is None else row.category_source.value,
                 origin=row.origin.value,
                 source_id=row.source_id,
                 fingerprint=row.fingerprint,
@@ -440,6 +445,9 @@ def _transaction(row: RowMapping) -> Transaction:
         payee=None if row["payee"] is None else str(row["payee"]),
         note=None if row["note"] is None else str(row["note"]),
         category_id=None if row["category_id"] is None else str(row["category_id"]),
+        category_source=(
+            None if row["category_source"] is None else CategorySource(str(row["category_source"]))
+        ),
         source_id=None if row["source_id"] is None else str(row["source_id"]),
         fingerprint=None if row["fingerprint"] is None else str(row["fingerprint"]),
         excluded_from_reports=bool(row["excluded_from_reports"]),

@@ -48,12 +48,18 @@ class SqlCategorisedRows:
         """`CAT-R08`: every transaction that names the category, moved, and how many there were.
 
         `to` is `None` when the member chose uncategorized, which is a value this column may hold
-        (`ACC-R18`): the transaction stays, carrying no category.
+        (`ACC-R18`): the transaction stays, carrying no category. `CAT-R36`'s source goes with the
+        category it describes — moved to another category it stays what it was, and moved to
+        uncategorized it is dropped, because nothing has set the row's state any more and `0012`'s
+        check refuses a `MEMBER` or `RULE` without a category to be about.
         """
         moved = await self._connection.execute(
             sa.update(tables.transactions)
             .where(tables.transactions.c.category_id == category_id)
-            .values(category_id=to)
+            .values(
+                category_id=to,
+                **({} if to is not None else {"category_source": None}),
+            )
         )
         return int(moved.rowcount or 0)
 

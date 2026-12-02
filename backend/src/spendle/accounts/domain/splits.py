@@ -144,8 +144,12 @@ def cleared_of_its_category(row: Transaction) -> Transaction:
     The other half of the rule — a category set on a split row clearing its parts — cannot be done
     here, because it is a write rather than a value, and it lives with the act that sets a category
     (`spendle.accounts.application.transactions`).
+
+    `CAT-R36` goes with the category it describes: a row that keeps no category has no source
+    either, and `0012`'s check refuses the pair — so the fact that once said a member set this row
+    is dropped with the value it was about.
     """
-    return replace(row, category_id=None)
+    return replace(row, category_id=None, category_source=None)
 
 
 def _part(*, id: str, whole: Transaction, asked: RequestedPart, position: int) -> SplitPart:

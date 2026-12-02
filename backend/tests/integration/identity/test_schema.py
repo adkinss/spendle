@@ -74,6 +74,9 @@ TABLES: dict[str, sa.Table] = {
     # and `transactions`, so a `TRUNCATE` without them is refused for the reason above.
     "categories": categories_tables.categories,
     "category_rules": categories_tables.category_rules,
+    # Slice 4.4's revision: `rule_application_changes` points at `households`, `transactions`,
+    # `categories`, `category_rules` and `members`, so a `TRUNCATE` without it is refused too.
+    "rule_application_changes": categories_tables.rule_application_changes,
 }
 # One hash, used wherever a test needs the *same* token twice: two links, one secret.
 TOKEN_HASH = "the-one-and-only-token-hash"
