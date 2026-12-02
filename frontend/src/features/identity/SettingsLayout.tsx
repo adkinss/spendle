@@ -1,40 +1,48 @@
 /**
- * Settings, and the four screens inside it.
+ * Settings, and the screens inside it.
  *
  * The rail's settings entry opens more than one screen, so Settings carries a sub-navigation with
- * Members, Profile & sessions, Audit trail, and Household — which phase 9 draws, and which is named
- * here so the sub-navigation is complete from the first screen (decision 1 of the approved mock
- * sheet). The section you are on is marked by a bar as well as a colour (`SPD-R34`).
+ * Household, Connections, Members, Profile & sessions and Audit trail — the order and the items the
+ * approved phase 3 mock sheet draws (its decision 1), with Household first because it is the
+ * household's own screen rather than one about the people in it. Connections is the one item an
+ * Owner alone has (`SYN-R01`, `SYN-R48`), and the section you are on is marked by a bar as well as
+ * a colour (`SPD-R34`).
  */
 import type { JSX } from "react";
-import { NavLink, Outlet } from "react-router";
+import { Outlet } from "react-router";
+
+import { SectionNav } from "../../components/ui/primitives";
+import { useViewer } from "./useViewer";
 
 export const SETTINGS_SECTIONS = [
+  { path: "/settings/household", label: "Household" },
+  { path: "/settings/connections", label: "Connections" },
   { path: "/settings/members", label: "Members" },
   { path: "/settings/profile", label: "Profile & sessions" },
   { path: "/settings/audit", label: "Audit trail" },
-  { path: "/settings/household", label: "Household" },
 ] as const;
 
+/**
+ * What a Member and a Viewer see: the same four items the phase 1 mock drew, and no Connections.
+ *
+ * `SYN-R01` makes every act on a connection an Owner's, and `SYN-R48` says the runs of one are an
+ * Owner's to read — so the item is not drawn for a role that would be refused the moment they
+ * opened it (decision 11 of the phase 3 mock sheet). What a Member still reads is the accounts and
+ * transactions a connection brings in, which is the accounts area's own screen.
+ */
+export const MEMBER_SETTINGS_SECTIONS = SETTINGS_SECTIONS.filter(
+  (section) => section.label !== "Connections",
+);
+
 export function SettingsLayout(): JSX.Element {
+  const viewer = useViewer();
+  // The role is unknown until `/api/me` answers, and the four items every role has are what is
+  // drawn until then: an item is never shown to a member who may not have it.
+  const sections = viewer.data?.member.role === "OWNER" ? SETTINGS_SECTIONS : MEMBER_SETTINGS_SECTIONS;
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <h1 className="m-0 text-2xl font-semibold">Settings</h1>
-      <nav aria-label="Settings sections" className="flex flex-wrap gap-1">
-        {SETTINGS_SECTIONS.map((section) => (
-          <NavLink
-            key={section.path}
-            to={section.path}
-            className={({ isActive }) =>
-              `relative rounded-md px-3 py-2 text-sm ${
-                isActive ? "bg-surface-high text-accent-text" : "text-text-muted hover:text-text"
-              }`
-            }
-          >
-            {section.label}
-          </NavLink>
-        ))}
-      </nav>
+      <SectionNav label="Settings sections" sections={sections} />
       <div className="min-w-0">
         <Outlet />
       </div>

@@ -1,12 +1,15 @@
-"""The connection resource and the acts on it: the claim, the list, the three acts on one, and its
+"""The connection resource and the acts on it: the claim, the list, the four acts on one, and its
 run history.
 
-Six routes, and the one slice 3.2 added is now the one that stores: `POST /api/connections/claim`
-reads a pasted setup token, claims it with one request to the address it names, and writes the
-connection it becomes down (`SYN-S06`, `SYN-S09`). Beside it are the list (`SYN-R07`), the
-validation call of `SYN-R08` (`SYN-S29`, `SYN-S30`), the abandonment of a staged connection
-(`SYN-S08`), the disconnect (`SYN-S13`) and the two the sync brought (`SYN-R22`'s manual sync, and
-the run history of `SYN-R48`).
+Seven routes, and the ones this area's slices added in turn. `POST /api/connections/claim` reads a
+pasted setup token, claims it with one request to the address it names, and writes the connection it
+becomes down (`SYN-S06`, `SYN-S09`). Beside it are the list (`SYN-R07`), the validation call of
+`SYN-R08` (`SYN-S29`, `SYN-S30`), the abandonment of a staged connection (`SYN-S08`), the disconnect
+(`SYN-S13`), the manual sync (`SYN-R22`) and the run history (`SYN-R48`). **Slice 3.9 adds the
+seventh**, `PATCH /api/connections/{id}`: `SYN-R01` grants an Owner "create, edit or delete", the
+approved Connections screen draws a Rename control, and until this route existed the middle word of
+that list had nothing behind it. It is the only act here that reaches no bank and changes no state —
+one column of `SYN-R07`'s record, judged by the same name rule a claim's name meets.
 
 Every route resolves the viewer before it does anything, and every write asks for the right one
 (`writes=True`, `IDN-R41`): a request with no identity and a request with no session token are both
@@ -43,6 +46,7 @@ from spendle.sync.application.connections import (
     AbandonConnection,
     DisconnectConnection,
     ReadConnections,
+    RenameConnection,
     ValidateConnection,
 )
 from spendle.sync.application.history import ReadRuns
@@ -81,6 +85,19 @@ class ClaimSubmission(BaseModel):
     name: str | None = None
 
 
+class RenameSubmission(BaseModel):
+    """`SYN-R01`, `SYN-R07`: the one fact of a connection a form may change.
+
+    `extra="forbid"`, like the claim's submission, so a client that sends something this act does
+    not change is told so rather than quietly ignored: a rename writes one column, and a body that
+    carried a state or a credential would be a body asking for an act that does not exist.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+
+
 def connections_router(
     *,
     viewer_for: RequestViewer,
@@ -89,6 +106,7 @@ def connections_router(
     validate_connection: ValidateConnection,
     abandon_connection: AbandonConnection,
     disconnect_connection: DisconnectConnection,
+    rename_connection: RenameConnection,
     synchronise_connection: SynchroniseConnection,
     read_runs: ReadRuns,
 ) -> APIRouter:
@@ -135,6 +153,22 @@ def connections_router(
         """`SYN-S13`, `SYN-R12`, `SYN-R13`: the credential goes and the history stays."""
         viewer = await viewer_for(request, writes=True)
         held = await disconnect_connection(viewer=viewer, connection_id=connection_id)
+        return JSONResponse(MadeConnectionFacts(connection=connection_facts(held)).model_dump())
+
+    @router.patch(f"{CONNECTIONS_PATH}/{{connection_id}}", response_model=None)
+    async def rename_a_connection(
+        request: Request, connection_id: str, submission: RenameSubmission
+    ) -> Response:
+        """`SYN-R01`, `SYN-R07`: the edit an Owner has, and the name's own shape.
+
+        The one act on a connection that reaches no bank and moves no state, which is why it is a
+        `PATCH` of the resource rather than a `POST` of its own: what it changes is the record the
+        resource already is.
+        """
+        viewer = await viewer_for(request, writes=True)
+        held = await rename_connection(
+            viewer=viewer, connection_id=connection_id, name=submission.name
+        )
         return JSONResponse(MadeConnectionFacts(connection=connection_facts(held)).model_dump())
 
     @router.post(f"{CONNECTIONS_PATH}/{{connection_id}}/sync", response_model=None)

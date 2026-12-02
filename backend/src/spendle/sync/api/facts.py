@@ -21,6 +21,7 @@ from spendle.sync.application.claim import Claim
 from spendle.sync.application.mapping import ReportedAccountsView, ReportedAccountView
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.runs import SyncRun
+from spendle.sync.domain.schedule import next_sync_allowed_at
 from spendle.sync.domain.states import MEANING
 
 
@@ -30,12 +31,18 @@ class ConnectionFacts(BaseModel):
     `SYN-R31`'s "text and not colour alone" is satisfied by its being here at all. Every instant is
     text, as `accounts/api/facts.py` renders one (`SPD-R05`), so a response is JSON without a
     serialiser being told about `datetime`.
+
+    `created_by_member_id` is `SYN-R07`'s "the member who created it", which the approved
+    Connections screen prints as the card's own line ("Created 3 Nov 2026 by Sam"). Slice 3.9 adds
+    it: the column has been stored since 3.4 and the audit record has carried it all along, but no
+    response did, so the fact the rule names had nowhere to be read.
     """
 
     id: str
     name: str
     state: str
     state_text: str
+    created_by_member_id: str
     created_at: str
     last_successful_sync_at: str | None
     last_attempt_at: str | None
@@ -74,6 +81,7 @@ def connection_facts(connection: Connection) -> ConnectionFacts:
         name=connection.name,
         state=connection.state.value,
         state_text=MEANING[connection.state],
+        created_by_member_id=connection.created_by_member_id,
         created_at=connection.created_at.isoformat(),
         last_successful_sync_at=_instant(connection.last_successful_sync_at),
         last_attempt_at=_instant(connection.last_attempt_at),
@@ -181,15 +189,35 @@ class RunsFacts(BaseModel):
     heading is the connection's, and a response that held only a list would make the screen look one
     up to draw its own title. Every run in it is `RunFacts`, which is the same shape a sync answers
     with — so the row a run makes and the row the history shows are one record rather than two.
+
+    `next_manual_sync_allowed_at` is `SYN-R22`'s limit, and it is the server's for the reason
+    `SYN-R46` gives: a screen may draw the hour and may not enforce it, and a screen that worked the
+    moment out from the newest run would be a second copy of the rule. It is nothing at all for a
+    connection that has never synced, because no hour is running yet.
     """
 
     connection_id: str
+    next_manual_sync_allowed_at: str | None
     runs: list[RunFacts]
 
 
 def runs_facts(connection_id: str, runs: Sequence[SyncRun]) -> RunsFacts:
-    """One connection's runs, as a response carries them."""
-    return RunsFacts(connection_id=connection_id, runs=[run_facts(run) for run in runs])
+    """One connection's runs, as a response carries them, with `SYN-R22`'s limit named.
+
+    The limit is the newest run's own start plus the hour the rule holds between two of them
+    (`schedule.next_sync_allowed_at`). The newest is `runs[0]`, the read having answered newest
+    first, and a list with nothing in it names no limit: a connection that has never synced is not
+    inside any hour. A run still in progress is not in this list either (`recent_for` reads the runs
+    that ended), and deliberately — a second sync of a connection being synced is `SYN-R27`'s own
+    refusal rather than the hour's.
+    """
+    return RunsFacts(
+        connection_id=connection_id,
+        next_manual_sync_allowed_at=(
+            None if not runs else next_sync_allowed_at(runs[0].started_at).isoformat()
+        ),
+        runs=[run_facts(run) for run in runs],
+    )
 
 
 def run_facts(run: SyncRun) -> RunFacts:

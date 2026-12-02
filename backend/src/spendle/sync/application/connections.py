@@ -27,7 +27,7 @@ from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.ports import BankProvider, Database, Repositories
 from spendle.sync.domain import mapping
-from spendle.sync.domain.connections import Connection, require_an_owner
+from spendle.sync.domain.connections import Connection, check_name, require_an_owner
 from spendle.sync.domain.errors import (
     ConnectionIsGone,
     ConnectionNotFound,
@@ -281,6 +281,34 @@ class DisconnectConnection:
                 details=connection_details(connection),
             )
         return replace(connection, state=ConnectionState.DISCONNECTED)
+
+
+class RenameConnection:
+    """`SYN-R01`, `SYN-R07`: the edit an Owner has, which is the name and nothing else.
+
+    The approved Connections screen draws a Rename control
+    (`docs/mocks/phase-03-simplefin/connections.html`), and `SYN-R01` grants an Owner "create, edit
+    or delete" rather than only the two ends of that list; this is the edit. The name is judged by
+    `SYN-R07`'s own rule and stored trimmed, and nothing else about the connection moves: no request
+    is made, no state changes, and the two times the record carries are still the ones the calls
+    behind them left. No audit record is written either — `IDN-R51` lists the acts the trail keeps
+    and renaming is not among them, which is the rule `sync.application.mapping` states: an area
+    adds a record where its own spec asks for one, not wherever an act seems important.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer, connection_id: str, name: str) -> Connection:
+        """The connection as it now stands, or the refusal of a viewer, a connection or a name."""
+        require_an_owner(viewer)
+        checked = check_name(name)
+        async with self._database.repositories() as repositories:
+            connection = await readable_connection(
+                repositories, viewer=viewer, connection_id=connection_id
+            )
+            await repositories.connections.rename(connection.id, name=checked)
+        return replace(connection, name=checked)
 
 
 class ReadConnections:

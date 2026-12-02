@@ -229,6 +229,47 @@ async def test_SYN_S45_an_owner_reads_the_last_thirty_runs_and_a_member_or_viewe
 
 
 @pytest.mark.anyio
+async def test_SYN_R22_the_history_names_when_the_next_manual_sync_is_allowed(
+    database: TestDatabase, app: ASGIApp, clock: FixedClock
+) -> None:
+    """`SYN-R22`, `SYN-R46`: the hour is the server's, and the server is what names the moment.
+
+    The approved run history draws the limit rather than hiding the control or failing after the
+    click (decision 7 of `docs/mocks/phase-03-simplefin/README.md`), and a screen that worked the
+    moment out for itself would be a second copy of `SYN-R22` that drifts from this one. So the
+    answer the screen reads carries it, computed by `schedule.next_sync_allowed_at` — the same rule
+    the refusal names in its sentence (`SYN-S21`).
+
+    Two clauses of the rule are held here, and both were real faults in slice 3.8's own tests: the
+    hour is measured from a *run* rather than from the connection's last attempt, so a connection
+    that has only been validated (which is what `a_mapped_connection` does) has no limit at all; and
+    the moment the field names moves with the run rather than with the clock, which is what makes it
+    the limit rather than the passage of time.
+    """
+    with FakeBank() as bank:
+        bank.account_set = an_answer_with((a_reported_row("t-1", DESCRIPTION, "100.23"),))
+        async with api.signed_in(app) as (sam, sam_token):
+            connection_id, _ = await a_mapped_connection(sam, token=sam_token, bank=bank)
+            # A claim and a validation are two calls to the bank and no run: nothing has been
+            # synced, so no hour is running.
+            before = await sync.read_runs(sam, connection_id, token=sam_token)
+            assert before.json()["next_manual_sync_allowed_at"] is None
+
+            synced = await sync.sync_connection(sam, connection_id, token=sam_token)
+            assert synced.status_code == 200, synced.text
+            history = await sync.read_runs(sam, connection_id, token=sam_token)
+            # Half an hour later the limit is where it was: it belongs to the run, not to the read.
+            clock.advance(timedelta(minutes=30))
+            later = await sync.read_runs(sam, connection_id, token=sam_token)
+
+    first_run = NOW.isoformat()
+    assert history.json()["runs"][0]["started_at"] == first_run
+    allowed = (NOW + MANUAL_LIMIT).isoformat()
+    assert history.json()["next_manual_sync_allowed_at"] == allowed
+    assert later.json()["next_manual_sync_allowed_at"] == allowed
+
+
+@pytest.mark.anyio
 async def test_SYN_S46_a_run_record_holds_no_transaction_description_and_no_credential(
     database: TestDatabase, app: ASGIApp
 ) -> None:

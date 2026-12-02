@@ -516,9 +516,18 @@ Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run histo
   `IDN-R11`'s route), and `SyncTooSoon` — the refusal that names when the next sync is allowed. The
   progress note below records the RED runs, the gates, the one real regression this slice's own rule
   caused (a validation call is not a sync), the thirteen faults it then found, and the decisions.
-- [ ] **3.9 Connections UI**, with the state text and the last-sync time. **Then the full gate, a
-  handoff and a stop.** This phase also ends with a manual check against the real SimpleFIN Bridge,
-  written into `docs/operations.md`, because a fake cannot prove the real configuration.
+- [x] **3.9 The connection screens.** The three screens of the approved
+  `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run history — over the routes slices
+  3.1 to 3.8 built, with the state block that `failure-states.html` draws five times as one
+  component (`SYN-S35`), the sub-navigation Connections becomes under Settings, and the three
+  backend things the mocks need and nothing answered: `PATCH /api/connections/{id}` (`SYN-R01`'s
+  edit, with the mock's Rename control behind it), `RunsFacts.next_manual_sync_allowed_at`
+  (`SYN-R22`'s limit, named by the server rather than worked out by the screen) and
+  `ConnectionFacts.created_by_member_id` (`SYN-R07`'s creator, which the card prints and no response
+  had carried). **Then the full gate, a handoff and a stop.** This phase also ends with the manual
+  check against the real SimpleFIN Bridge, written into `docs/operations.md`, because a fake cannot
+  prove the real configuration. The progress note below records the files, the RED runs, the gates,
+  the faults the screens found in the API and in my own tests, and the decisions.
 
 ### Phase 4 — Categories and rules `[ ]`
 Spec: `004-categories.md`, all 30 scenarios.
@@ -5064,4 +5073,213 @@ new ones.**
 sync time, the sync hour and the manual limit drawn from responses this phase already answers — and
 then the phase's full gate, a handoff, a stop, and the manual check against the real SimpleFIN Bridge
 written into `docs/operations.md`.
+
+
+### Phase 3, slice 3.9 — the connection screens, and phase 3 closed
+
+**What was built.** The three screens of the approved `docs/mocks/phase-03-simplefin/`, over the
+routes slices 3.1 to 3.8 built, and nothing invented: the area's own `routes.tsx`, the list
+(`ConnectionsScreen`), the second level under one connection (`ConnectionLayout`), the reported
+accounts (`ReportedAccountsScreen`), the runs (`RunHistoryScreen`), the state block every card
+carries (`ConnectionStateBlock`, which is `failure-states.html`'s five cards as one component), the
+area's `wording.ts`, its calls in `lib/api/connections.ts`, and the pieces Settings gained — the
+sub-navigation reordered as the mock draws it, with Connections as its second item for an Owner and
+absent for a Member (`SYN-R01`, `SYN-R48`).
+
+**Three things the mocks need and nothing answered.** The slice is not frontend-only, because the
+approved screens draw three things this phase's routes did not have:
+
+1. **`PATCH /api/connections/{id}`** — `SYN-R01`. The mock draws a Rename control, and `SYN-R01`
+   grants an Owner "create, edit or delete": the first and the last had routes and the middle word
+   had nothing. One column, judged by `SYN-R07`'s own name rule (`check_name`), reaching no bank and
+   changing no state — the only act on a connection of which that is true.
+2. **`RunsFacts.next_manual_sync_allowed_at`** — `SYN-R22`. The run history draws the limit, and
+   decision 7 of the mock sheet asks the screen to name it *before* the click. The moment is computed
+   by slice 3.8's own `next_sync_allowed_at` and carried in the answer, rather than worked out by the
+   screen: `SYN-R46` makes the limit the server's, and a second copy of the rule in TypeScript is a
+   copy that drifts.
+3. **`ConnectionFacts.created_by_member_id`** — `SYN-R07`, and this one was found by building the
+   screen rather than by reading the spec. `SYN-R07` lists "the member who created it" among a
+   connection's facts, the column has been stored since 3.4 and the audit record has carried it all
+   along, but no response did — so the card's own line ("Created 3 Nov 2026 by Sam") had nothing to
+   read. The screen met it as `TypeError: Cannot read properties of undefined (reading 'slice')`, and
+   it is held now by an assertion in `test_connections.py` that the answer names the creator.
+
+**The RED runs.** Started through the watcher, as the rules require:
+
+```
+p3-3.9-red2    exit=1 — "3 failed, 11 passed in 19.06s": the two routes that did not
+                         exist yet ("Method Not Allowed", 405 twice) and the field the
+                         run history did not carry (KeyError:
+                         'next_manual_sync_allowed_at')
+p3-3.9-fe1     exit=1 — the first frontend run, and how `created_by_member_id` was
+                         found: "TypeError: Cannot read properties of undefined
+                         (reading 'slice')" on every card, because the response carried
+                         no creator for the card to name
+```
+
+**The order the two halves were written in, said plainly.** The backend was test-first: the two
+tests were written and `p3-3.9-red2` is what they answered with before any route existed, each
+failing for the reason it names. The frontend was not — the screens and their tests were written in
+one pass, and the RED for a frontend file is therefore its *first* run rather than a run against a
+missing module: `fe1` for the Connections screen (which failed on a real fault, the missing creator,
+rather than on an import), and `fe5` to `fe8` for the two screens under a connection. Each of those
+runs failed for a reason worth having, and each is recorded above; none of them was a run I could
+have got for free by writing the test first, but the honest description is that the tests came after
+the code in the frontend half of this slice.
+
+**The GREEN runs, and what each fault was.** The backend took four runs, and every one was mine:
+
+```
+p3-3.9-green    exit=1 — ruff: 2 lines of my own prose over 100 columns
+p3-3.9-green2   exit=1 — ruff: 1 left
+p3-3.9-green3   exit=1 — ruff: 1 left, a docstring line the em dash made 101 characters
+p3-3.9-green4   exit=0 — "All checks passed!", "284 files already formatted", mypy
+                         "Success: no issues found in 284 source files",
+                         "14 passed in 19.18s"
+```
+
+The frontend took nine, and each was a different kind of mistake, so each is recorded:
+
+```
+p3-3.9-fe2     exit=1 — "4 tests | 1 failed", and the reason was the file's shape
+                         rather than the screen's: an insertion landed inside the last
+                         test, so vitest reported "Calling the test function inside
+                         another test function is not allowed"
+p3-3.9-fe3     exit=1 — "1 failed | 9 passed": "Found multiple elements with the text:
+                         this token decodes to an address Spendle will not call" — the
+                         refusal was drawn twice, under the field and as a banner. 2.11
+                         recorded the same fault; the fix is the same one
+p3-3.9-fe4     exit=0 — "Test Files 1 passed (1), Tests 10 passed (10)"
+p3-3.9-fe5     exit=1 — two parse errors, again the file's shape: an insertion point
+                         between a block and its closing brace
+p3-3.9-fe6     exit=1 — one more parse error, and one real disagreement: my test asked
+                         the screen to hide the Map control for a currency the household
+                         does not keep, and the screen does not do that — `SYN-R17`
+                         refuses a mapping *at mapping time*, so the control is offered
+                         and the refusal is the server's. The test asserts that now
+p3-3.9-fe7     exit=1 — "3 failed | 19 passed", all three "Found multiple elements":
+                         the same refusal drawn twice, and a fixture whose newest run
+                         shared its instant with the totals above it
+p3-3.9-fe8     exit=1 — "1 failed | 21 passed": my fixture's "quiet day" wording, which
+                         belongs to a run that stored nothing rather than to the newest
+                         one. A third run was added to the fixture rather than the
+                         expectation being loosened
+p3-3.9-fe9     exit=0 — "Test Files 3 passed (3), Tests 22 passed (22)"
+p3-3.9-fe-all  exit=1 — tsc: 7 errors, all narrow and all mine: a tuple list read as
+                         `string | undefined`, a `string | null | undefined` into a
+                         `string | null`, two imports the file no longer used, and an
+                         indexed access the compiler was right to doubt
+p3-3.9-fe-all2 exit=0 — tsc clean, vitest "20 passed (20), 137 passed (137)"
+```
+
+No test was weakened to make a run green. Two were **tightened**: the currency test now holds the
+API's own sentence where it asserted an absence, and the run-history test holds three rows rather
+than two.
+
+**The gates.**
+
+```
+p3-3.9-gate    exit=1 — `scripts/check.sh` with no `--only`, and every step passed: ruff
+                         "All checks passed!", "295 files already formatted", mypy
+                         "Success: no issues found in 295 source files", "876 passed in
+                         50.79s", the operations tests, tsc, vitest "20 passed (20) /
+                         137 passed (137)", and `docker compose config`. It fails on the
+                         last step alone, which is the run saying what it should: the
+                         specs of phases 4 to 10 have no tests, because those phases are
+                         not written yet
+p3-3.9-syn     exit=0 — `scripts/check.sh --only SYN`, this phase's own gate: ruff "All
+                         checks passed!", "295 files already formatted", mypy "Success:
+                         no issues found in 295 source files", "876 passed in 49.40s",
+                         the operations tests, tsc, vitest "20 passed (20) / 137 passed
+                         (137)", `docker compose config`, and "scenario coverage: 147
+                         scenario tests, every spec covered" → GATE PASSED
+```
+
+**Decisions this slice makes where the spec is silent, all reversible.**
+
+1. **Everything is under `/settings/connections`,** with the sub-navigation the mock's decisions 1
+   and 11 approve: the list at `/settings/connections`, and `/settings/connections/{id}/map-accounts`
+   and `/settings/connections/{id}/runs` under it. The subtrees hang off one connection because
+   choosing what to track and reading what happened are two jobs (decision 3), and each is mounted by
+   `features/identity/routes.tsx`, because `SettingsLayout` is what draws the sub-navigation they sit
+   under — the one place the two areas' routes meet.
+
+
+2. **A connection's own address is its first screen.** `/settings/connections/{id}` redirects to
+   `map-accounts` rather than drawing a third page that would say nothing the two beside it do not.
+   A connection nobody holds — abandoned rather than removed, which deletes it (`SYN-R08`) — says so
+   where the heading would be, in the layout's own words.
+3. **The refusal of a mapping is drawn in the row of the account it refuses.** The mock sheet's
+   decision 5, kept exactly: what a refused act is remembered with is the reported account's own id,
+   and the sentence is the API's rather than one this screen wrote. A refusal that named a field
+   (`ACC-R03`'s name) is marked on the form's field instead, and never both (`IDN-S05`).
+4. **The screen offers a control and the server refuses it, rather than the screen hiding controls.**
+   `SYN-R26` says a sync does not run for a connection waiting for its Owner "and an attempted manual
+   sync SHALL say why it is refused", which only means something if the attempt is possible — so
+   *Check again now* is drawn on a `PAYMENT_DUE` connection and its refusal is the server's own
+   sentence. The same reading is why an account in another currency offers *Map*: `SYN-R17` refuses
+   it *at mapping time*. The one place the screen decides is which of the five states gets which
+   controls, and that is the mock's design rather than a rule.
+5. **A Disconnect is a panel rather than a click that already happened.** `SYN-R12` deletes a
+   credential in one step and `SYN-R13` leaves accounts behind, so the control opens a panel that
+   says both, with the act and a way back out. Nothing is sent until the panel's own button is
+   pressed, which the test holds.
+6. **The five states are one component, drawn five times by the mock sheet.** `failure-states.html`
+   exists "so they can be compared side by side" (its decision 12), and what an application can hold
+   is the block: `SYN-R29`'s name, `SYN-R30`'s sentence — which is the **server's** string, printed
+   where it arrived — and `SYN-R31`'s last successful sync. `SYN-S35`'s screen half is a frontend
+   test named after it, and the reader can tell the five apart without seeing a colour.
+7. **The sync hour is a figure, not a control.** Decision 8 of the mock sheet draws it on the
+   Connections screen and says phase 3 changes no phase 1 screen; the value is `GET /api/me`'s
+   `household.sync_hour`, set by an Owner through `PATCH /api/household` (slice 3.8), which no screen
+   calls yet. `lib/api/identity.ts` gained the field, so the figure reads the fact rather than
+   guessing it.
+8. **The connections area has its own `moment`,** and borrows the accounts area's words for what an
+   account is. The first is phase 2's decision 10 applied again ("an area that borrowed another's
+   format would move when that one did"); the second is the opposite call, because a type and a
+   visibility are that area's vocabulary and a second copy of six names is a second place to change
+   them. `useViewer` is already shared the same way (`features/accounts` imports it).
+9. **`SettingsLayout` draws the four items that every role has until the role is known,** then adds
+   Connections for an Owner. The alternative — drawing five and removing one — would show a member an
+   item they may not have for as long as `/api/me` takes to answer.
+10. **A rename is allowed on a removed connection**, and the screen simply draws no control for one.
+    The name is a fact of a record that still exists (`SYN-R13` keeps the connection and its
+    history), and `SYN-R01`'s "edit" is not restricted to live ones; a refusal for it would be a rule
+    `003` does not state.
+
+
+**What the mocks draw that this slice does not, said plainly.**
+
+- **The "Balance reported" column of `map-accounts.html`.** No reported balance is stored: `SYN-R14`
+  names four facts (the source id, the name, the currency and the `conn_id`) and a balance is not
+  among them, and nothing at all is stored for an account that has not been mapped. The column is not
+  drawn rather than filled from the linked account's balance, which is a different fact about a
+  different row (`ACC-R15`).
+- **The "Next run" timestamp of `run-history.html`.** The screen shows the household's own sync hour
+  ("Syncs every day at 06:00") instead of a time it worked out, because a client-side "tomorrow at
+  06:00" is `SYN-R21` written a second time in the browser. The manual limit *is* drawn, because the
+  server answers with it (`SYN-R22`, `SYN-R46`).
+- **"A run is in progress", and "why a run did not happen" as banners naming other connections.** A
+  run in progress is said by `SYN-R27`'s refusal and by nothing else — no response reports one, and
+  adding a read for a state that lasts one request is an addition `003` does not name. The run
+  history draws the connection's own state in the server's sentence instead, which is what "why a run
+  did not happen" means for the connection the screen is about.
+- **The pager under the runs.** `SYN-R48` is a bound (the last thirty) rather than a page, and the
+  read pages nothing, so every run it answers with is drawn and the caption names the limit. A
+  client-side pager over thirty rows would be an invention about a page size nobody chose.
+- **The review sheet's standing panels** — the three tries, an answer that cannot be read, what a
+  failure never touches, what is never written down, the schedule, and the refusals a token meets.
+  These are the spec's prose about behaviour the server holds and its tests already name; the screens
+  carry the short rule notes the mocks put under their tables, as phase 2's screens do.
+
+**Phase 3 is done** when `p3-3.9-syn` prints `GATE PASSED`: it is the phase's last slice, and
+`specs/003-simplefin.md`'s 46 scenarios are named by tests — `SYN-S35` twice, once for the server's
+half and once for the screen's. The phase's manual check against the real SimpleFIN Bridge is written
+into `docs/operations.md`, which is where phase 9 grows the runbook from, and it is a check this
+repository cannot run: it needs a real bridge account, and no test may reach one (`003` section 4).
+
+**Next:** phase 4, categories and rules — `specs/004-categories.md` and the mocks of
+`docs/mocks/phase-04-categories/`, beginning with the mocks-first stop `PLAN.md` section 5 requires.
+
 

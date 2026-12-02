@@ -20,6 +20,8 @@ export type HouseholdFacts = {
   name: string;
   currency: string;
   time_zone: string;
+  /** `SYN-R21`: the hour of the household's own day the daily sync runs at. */
+  sync_hour: number;
   created_at: string;
 };
 

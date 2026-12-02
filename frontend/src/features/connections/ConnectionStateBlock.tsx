@@ -1,0 +1,58 @@
+/**
+ * The five states, as the one block every connection card carries: `SYN-R29` to `SYN-R31`.
+ *
+ * `docs/mocks/phase-03-simplefin/failure-states.html` draws this block five times over so a review
+ * can compare the states side by side, and `connections.html` draws it once per card — so it is one
+ * component, and the two drawings cannot drift apart. Three things are in it, and each is a rule:
+ * the state's own name (`SYN-R29`) and a phrase beside it, `SYN-R31`'s last successful sync time,
+ * and `SYN-R30`'s plain-language sentence — which is the **server's**, printed from `state_text`
+ * rather than written here, so a state means one thing in this application.
+ *
+ * The state is carried by its words (`SYN-R31`), and never by colour alone (`SPD-R34`): the pill's
+ * tone is a second signal beside the sentence, and a reader who cannot see the colour still reads
+ * exactly which of the five states this is.
+ */
+import type { JSX, ReactNode } from "react";
+
+import type { ConnectionFacts, ConnectionState } from "../../lib/api/connections";
+import { momentOrNever, stateShort, stateWords } from "./wording";
+
+/** The pill's tone, which is a second signal rather than the only one (`SPD-R34`). */
+function tone(state: ConnectionState): string {
+  if (state === "ACTIVE") {
+    return "border-positive text-positive";
+  }
+  if (state === "DISCONNECTED") {
+    return "border-line-strong text-text-muted";
+  }
+  return "border-alert text-alert";
+}
+
+export function ConnectionStateBlock({
+  connection,
+  timeZone,
+  children,
+}: {
+  connection: ConnectionFacts;
+  timeZone: string;
+  children?: ReactNode;
+}): JSX.Element {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <p className="m-0 flex flex-wrap items-center gap-3">
+        <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${tone(connection.state)}`}>
+          {stateWords(connection.state)}
+        </span>
+        <span className="text-sm text-text-muted">{stateShort(connection.state)}</span>
+      </p>
+      <p className="m-0 text-sm">{connection.state_text}</p>
+      <p className="m-0 text-xs text-text-muted">
+        {`Last successful sync ${momentOrNever(connection.last_successful_sync_at, timeZone)}`}
+        {connection.last_attempt_at === null
+          ? ""
+          : ` · last attempt ${momentOrNever(connection.last_attempt_at, timeZone)}`}
+      </p>
+      {children}
+    </div>
+  );
+}

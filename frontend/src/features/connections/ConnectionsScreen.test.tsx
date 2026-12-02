@@ -1,0 +1,352 @@
+/**
+ * The Connections screen: the state of every bank link, the facts an Owner acts on, and the acts.
+ *
+ * Named after the requirements and scenarios it exercises, like the members and accounts screens,
+ * because `003`'s scenarios are named by the backend's own tests — except `SYN-S35`, whose second
+ * clause is a screen's: a connection in each of the five states, each named in words, with the last
+ * successful sync time shown and no state distinguishable only by its colour.
+ *
+ * `docs/mocks/phase-03-simplefin/connections.html` is the reference for the markup, and what is
+ * proved here is what only a screen can be held to: that the state's sentence is the API's rather
+ * than one this screen wrote (`SYN-R30`), that a claim sends one field and shows the refusal under
+ * it (`SYN-R02`), that a rename sends one field (`SYN-R01`), and that a disconnection is a step to
+ * be confirmed rather than a click that already happened (`SYN-R12`).
+ */
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+
+import { callsTo, stubApi } from "../../test/apiFake";
+import { mountScreen } from "../../test/mount";
+import { ConnectionsScreen } from "./ConnectionsScreen";
+
+const SAM = {
+  id: "m-1",
+  login_name: "sam",
+  display_name: "Sam Rivera",
+  role: "OWNER",
+  status: "ACTIVE",
+  created_at: "2026-11-03T12:00:00+00:00",
+};
+const VIEWER = {
+  household: {
+    id: "h-1",
+    name: "The Smiths",
+    currency: "USD",
+    time_zone: "UTC",
+    sync_hour: 6,
+    created_at: "2026-11-03T12:00:00+00:00",
+  },
+  member: SAM,
+  time_zone: "UTC",
+};
+
+/** One connection, as the list answers with it (`SYN-R07`, `SYN-R30`). */
+function connection(
+  id: string,
+  name: string,
+  state: string,
+  stateText: string,
+  lastSuccessful: string | null,
+  lastAttempt: string | null,
+  outcome: string | null,
+) {
+  return {
+    id,
+    name,
+    state,
+    state_text: stateText,
+    created_by_member_id: "m-1",
+    created_at: "2026-11-03T12:00:00+00:00",
+    last_successful_sync_at: lastSuccessful,
+    last_attempt_at: lastAttempt,
+    last_attempt_outcome: outcome,
+  };
+}
+
+/** The five states, one connection each, as `failure-states.html` draws them (`SYN-R29`). */
+const NORTHFIELD = connection(
+  "c-1",
+  "Northfield Bank",
+  "ACTIVE",
+  "Syncing normally: the last run finished on time and nothing needs doing.",
+  "2026-11-29T06:14:00+00:00",
+  "2026-11-29T06:14:00+00:00",
+  "SUCCEEDED",
+);
+const COASTAL = connection(
+  "c-2",
+  "Coastal Credit Union",
+  "NEEDS_ATTENTION",
+  "The last attempt failed. Nothing was lost and nothing was changed.",
+  "2026-11-27T06:14:00+00:00",
+  "2026-11-29T06:14:00+00:00",
+  "UNAVAILABLE",
+);
+const LAPSED = connection(
+  "c-3",
+  "Old Savings",
+  "PAYMENT_DUE",
+  "The SimpleFIN Bridge subscription has lapsed.",
+  "2026-11-24T06:14:00+00:00",
+  "2026-11-29T06:14:00+00:00",
+  "PAYMENT_REQUIRED",
+);
+const REFUSED = connection(
+  "c-4",
+  "Holiday Account",
+  "NEEDS_REATTACH",
+  "The credential was refused or revoked, so a new setup token is needed.",
+  "2026-11-20T06:14:00+00:00",
+  "2026-11-28T06:14:00+00:00",
+  "CREDENTIAL_REFUSED",
+);
+const REMOVED = connection(
+  "c-5",
+  "Credit Union",
+  "DISCONNECTED",
+  "The member removed this connection.",
+  "2026-11-18T06:14:00+00:00",
+  "2026-11-18T06:14:00+00:00",
+  "SUCCEEDED",
+);
+const ALL_FIVE = [NORTHFIELD, COASTAL, LAPSED, REFUSED, REMOVED];
+
+const COUNTS = { reported: 6, mapped: 3, ignored: 1, not_tracked: 2, duplicates: 0 };
+
+function reportedFor(connectionId: string) {
+  return {
+    connection_id: connectionId,
+    reported_by: "Northfield Bank",
+    last_reported_at: "2026-11-29T06:14:00+00:00",
+    counts: COUNTS,
+    accounts: [
+      {
+        id: "r-1",
+        source_account_id: "1291-8823",
+        conn_id: "CON-1",
+        name: "Everyday Checking",
+        currency: "USD",
+        state: "MAPPED",
+        spendle_account_id: "a-1",
+        reported_at: "2026-11-29T06:14:00+00:00",
+        no_longer_reported: false,
+        duplicate_of_connection_id: null,
+      },
+      {
+        id: "r-2",
+        source_account_id: "1291-8877",
+        conn_id: "CON-1",
+        name: "Visa ••4412",
+        currency: "USD",
+        state: "MAPPED",
+        spendle_account_id: "a-2",
+        reported_at: "2026-11-21T06:14:00+00:00",
+        no_longer_reported: true,
+        duplicate_of_connection_id: null,
+      },
+    ],
+  };
+}
+
+function theScreen(
+  routes: Parameters<typeof stubApi>[0] = {},
+  member: typeof SAM = SAM,
+): ReturnType<typeof stubApi> {
+  return stubApi({
+    "GET /me": { body: { ...VIEWER, member } },
+    "GET /members": { body: { members: [SAM] } },
+    "GET /connections": { body: { connections: ALL_FIVE } },
+    "* /connections/c-1/reported-accounts": { body: reportedFor("c-1") },
+    ...routes,
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+
+describe("the connections screen", () => {
+  it("SYN-S35 names each of the five states in words, with the last successful sync time", async () => {
+    theScreen();
+    mountScreen(<ConnectionsScreen />);
+
+    // `SYN-R29`, `SYN-R31`: five states, each its own word — never a colour alone (`SPD-R34`).
+    const fiveStates: [string, string][] = [
+      ["Active", "Syncing normally: the last run finished on time and nothing needs doing."],
+      ["Needs attention", "The last attempt failed. Nothing was lost and nothing was changed."],
+      ["Payment due", "The SimpleFIN Bridge subscription has lapsed."],
+      ["Needs re-attach", "The credential was refused or revoked, so a new setup token is needed."],
+      ["Disconnected", "The member removed this connection."],
+    ];
+    for (const [words, sentence] of fiveStates) {
+      expect(await screen.findByText(words)).toBeDefined();
+      // `SYN-R30`: the sentence is the server's, printed where it arrived rather than written here.
+      expect(screen.getByText(sentence)).toBeDefined();
+    }
+    expect(screen.getAllByText(/Last successful sync 29 Nov 2026, 06:14/).length).toBeGreaterThan(0);
+  });
+
+  it("SYN-R07 SYN-R14 shows what each bank reported and the accounts it feeds", async () => {
+    theScreen();
+    mountScreen(<ConnectionsScreen />);
+
+    await screen.findByText("Northfield Bank");
+    expect(await screen.findByText("6 accounts · 3 mapped · 1 ignored · 2 not tracked")).toBeDefined();
+    // The mapped names are the reported accounts' own, with `SYN-R45`'s mark beside one of them.
+    expect(screen.getByText("Everyday Checking, Visa ••4412 (no longer reported)")).toBeDefined();
+    expect(screen.getByText("Accounts fed by them")).toBeDefined();
+    // `SYN-R07`: the card names the member who made the connection and when.
+    expect(screen.getAllByText("Created 3 Nov 2026, 12:00 by Sam Rivera").length).toBe(5);
+  });
+
+  it("SYN-R21 SYN-R22 SYN-R46 shows the sync hour and says the limit is the server's", async () => {
+    theScreen();
+    mountScreen(<ConnectionsScreen />);
+
+    expect(await screen.findByText("Syncs every day at")).toBeDefined();
+    expect(screen.getByText("06:00")).toBeDefined();
+    expect(
+      screen.getByText(/the rate limit are the server's rather than this screen's/),
+    ).toBeDefined();
+  });
+
+  it("SYN-R01 SYN-R07 renames a connection, and sends the name and nothing else", async () => {
+    const api = theScreen({
+      "PATCH /connections/c-1": { body: { connection: { ...NORTHFIELD, name: "Holiday" } } },
+    });
+    mountScreen(<ConnectionsScreen />);
+    await screen.findByText("Northfield Bank");
+
+    const card = screen.getByText("Northfield Bank").closest("section") as HTMLElement;
+    fireEvent.click(within(card).getByRole("button", { name: "Rename" }));
+    fireEvent.change(within(card).getByLabelText("Name"), { target: { value: "Holiday" } });
+    fireEvent.click(within(card).getByRole("button", { name: "Save the name" }));
+
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/connections/c-1").some((call) => call.method === "PATCH")).toBe(
+        true,
+      );
+    });
+    const sent = callsTo(api.calls, "/connections/c-1").find((call) => call.method === "PATCH");
+    expect(sent?.body).toEqual({ name: "Holiday" });
+  });
+
+  it("SYN-R22 SYN-R26 starts a sync and shows the API's refusal when the state may not run", async () => {
+    const api = theScreen({
+      "POST /connections/c-3/sync": {
+        status: 409,
+        body: {
+          error: {
+            code: "connection_waits_for_the_owner",
+            message: "this connection is in PAYMENT_DUE until its subscription is settled",
+          },
+        },
+      },
+    });
+    mountScreen(<ConnectionsScreen />);
+    await screen.findByText("Old Savings");
+
+    const card = screen.getByText("Old Savings").closest("section") as HTMLElement;
+    fireEvent.click(within(card).getByRole("button", { name: "Check again now" }));
+
+    // `SYN-R26`: the attempt is allowed and the refusal says why — in the server's own sentence.
+    expect(
+      await screen.findByText("this connection is in PAYMENT_DUE until its subscription is settled"),
+    ).toBeDefined();
+    expect(callsTo(api.calls, "/connections/c-3/sync").length).toBe(1);
+  });
+
+  it("SYN-R02 SYN-R04 claims a pasted token and shows the refusal under the field", async () => {
+    const api = theScreen({
+      "POST /connections/claim": {
+        status: 422,
+        body: {
+          error: {
+            code: "invalid_claim_address",
+            message: "this token decodes to an address Spendle will not call",
+            field: "setup_token",
+          },
+        },
+      },
+    });
+    mountScreen(<ConnectionsScreen />);
+    await screen.findByText("Northfield Bank");
+
+    fireEvent.change(screen.getByLabelText("Setup token"), { target: { value: "not-a-token" } });
+    fireEvent.click(screen.getByRole("button", { name: "Claim this token" }));
+
+    expect(
+      await screen.findByText("this token decodes to an address Spendle will not call"),
+    ).toBeDefined();
+    expect(callsTo(api.calls, "/connections/claim")[0]?.body).toEqual({
+      setup_token: "not-a-token",
+    });
+  });
+
+  it("SYN-R08 SYN-R33 SYN-R11 shows a claimed connection waiting to be validated", async () => {
+    const staged = connection("c-9", "Fresh Claim", "ACTIVE", "Syncing normally.", null, null, null);
+    const api = theScreen({
+      "GET /connections": { body: { connections: [staged] } },
+      "POST /connections/c-9/validate": { body: { connection: staged } },
+    });
+    mountScreen(<ConnectionsScreen />);
+
+    await screen.findByText("Fresh Claim");
+    fireEvent.click(screen.getByRole("button", { name: "Validate" }));
+
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/connections/c-9/validate").length).toBe(1);
+    });
+    // `SYN-R11`: the credential is drawn in no form at all — not even masked.
+    expect(screen.queryByText(/https:\/\//)).toBeNull();
+    expect(screen.getByRole("button", { name: "Abandon" })).toBeDefined();
+  });
+
+  it("SYN-R12 SYN-R13 disconnects only after saying what is left alone", async () => {
+    const api = theScreen({
+      "DELETE /connections/c-1": { body: { connection: { ...NORTHFIELD, state: "DISCONNECTED" } } },
+    });
+    mountScreen(<ConnectionsScreen />);
+    await screen.findByText("Northfield Bank");
+
+    const card = screen.getByText("Northfield Bank").closest("section") as HTMLElement;
+    fireEvent.click(within(card).getByRole("button", { name: "Disconnect" }));
+
+    // `SYN-R12`, `SYN-R13`: the panel says what happens before anything happens.
+    expect(await screen.findByText(/their whole history is kept/)).toBeDefined();
+    expect(callsTo(api.calls, "/connections/c-1").some((call) => call.method === "DELETE")).toBe(
+      false,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect Northfield Bank" }));
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/connections/c-1").some((call) => call.method === "DELETE")).toBe(
+        true,
+      );
+    });
+  });
+
+  it("SYN-R01 SYN-S01 shows a Member the API's refusal rather than the connections", async () => {
+    theScreen(
+      {
+        "GET /connections": {
+          status: 403,
+          body: { error: { code: "forbidden", message: "a MEMBER may not manage a connection" } },
+        },
+      },
+      { ...SAM, role: "MEMBER" },
+    );
+    mountScreen(<ConnectionsScreen />);
+
+    expect(await screen.findByText("a MEMBER may not manage a connection")).toBeDefined();
+    expect(screen.queryByText("Northfield Bank")).toBeNull();
+  });
+
+  it("says so when the household has linked no bank yet", async () => {
+    theScreen({ "GET /connections": { body: { connections: [] } } });
+    mountScreen(<ConnectionsScreen />);
+
+    expect(await screen.findByText("No connections yet")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Claim this token" })).toBeDefined();
+  });
+});

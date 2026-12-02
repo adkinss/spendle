@@ -137,6 +137,7 @@ from spendle.sync.application.connections import (
     AbandonConnection,
     DisconnectConnection,
     ReadConnections,
+    RenameConnection,
     ValidateConnection,
 )
 from spendle.sync.application.history import ReadRuns
@@ -349,6 +350,7 @@ def build(
                 ),
                 abandon_connection=AbandonConnection(database=sync_database, clock=clock),
                 disconnect_connection=DisconnectConnection(database=sync_database, clock=clock),
+                rename_connection=RenameConnection(database=sync_database),
                 synchronise_connection=SynchroniseConnection(
                     database=sync_database, provider=bank, clock=clock, sleeper=sleeper
                 ),

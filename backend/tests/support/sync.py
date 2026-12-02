@@ -128,6 +128,20 @@ async def disconnect_connection(
     return await client.delete(connection_path(connection_id), headers=api.headers(token))
 
 
+async def rename_connection(
+    client: httpx.AsyncClient, connection_id: str, *, name: str, token: str | None
+) -> httpx.Response:
+    """`PATCH /api/connections/{id}`: `SYN-R01`'s edit, which is the name and nothing else.
+
+    Slice 3.9 adds it because the approved Connections screen draws a Rename control
+    (`docs/mocks/phase-03-simplefin/connections.html`) and no route changed a connection's own
+    facts: `SYN-R01` grants an Owner "create, edit or delete", and this is the edit.
+    """
+    return await client.patch(
+        connection_path(connection_id), json={"name": name}, headers=api.headers(token)
+    )
+
+
 async def rows(database: TestDatabase, table: sa.Table) -> list[dict[str, Any]]:
     """Every row of `table` as the database holds it, read straight from where the request wrote."""
     async with database.connect() as connection:

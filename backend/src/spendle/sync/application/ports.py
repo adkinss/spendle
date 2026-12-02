@@ -124,6 +124,16 @@ class Connections(Protocol):
         """
         ...
 
+    async def rename(self, connection_id: str, *, name: str) -> None:
+        """`SYN-R01`, `SYN-R07`: change a connection's name, and nothing else about it.
+
+        One column, because the name is the only fact of `SYN-R07` a form may change: the credential
+        is replaced by a claim (`SYN-R33`), the state is the bank's answer, and the two times are
+        records of calls that happened. The name's shape is decided before this is called
+        (`check_name`), so what is stored is what the rule allowed and not what was typed.
+        """
+        ...
+
     async def reattach(self, connection_id: str, *, access_url: str, at: datetime) -> None:
         """`SYN-R33`: a fresh credential, and the connection back to `ACTIVE`. The other half of
         `SYN-R32`'s "a later success returns it to `ACTIVE`": the way out of `NEEDS_REATTACH` is a

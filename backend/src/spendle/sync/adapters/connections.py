@@ -159,6 +159,20 @@ class SqlConnections:
             .values(state=ConnectionState.DISCONNECTED.value, encrypted_access_url=None)
         )
 
+    async def rename(self, connection_id: str, *, name: str) -> None:
+        """`SYN-R01`, `SYN-R07`: one column, and no call to the bank.
+
+        Nothing else is written, which is what makes this the edit rather than a second act: the
+        ciphertext, the state and both times belong to calls that happened, and the name is a
+        fact a member chose. It arrives already trimmed by the rule, so the row's own check — not
+        blank, and not longer than `NAME_MAX_LENGTH` — cannot refuse a rename a member made.
+        """
+        await self._connection.execute(
+            sa.update(tables.connections)
+            .where(tables.connections.c.id == connection_id)
+            .values(name=name)
+        )
+
     async def reattach(self, connection_id: str, *, access_url: str, at: datetime) -> None:
         """`SYN-R33`: a fresh credential, and the connection back to `ACTIVE`, in one write.
 

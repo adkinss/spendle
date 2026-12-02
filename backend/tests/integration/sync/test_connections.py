@@ -349,6 +349,9 @@ async def test_SYN_R01_a_member_and_a_viewer_may_not_read_or_change_a_connection
                     await sync.validate_connection(client, connection_id, token=their_token),
                     await sync.abandon_connection(client, connection_id, token=their_token),
                     await sync.disconnect_connection(client, connection_id, token=their_token),
+                    await sync.rename_connection(
+                        client, connection_id, name="Not Yours", token=their_token
+                    ),
                 ]
             for answer in refused:
                 assert answer.status_code == 403, answer.text
@@ -357,3 +360,53 @@ async def test_SYN_R01_a_member_and_a_viewer_may_not_read_or_change_a_connection
 
         assert len(bank.requests) == reached, "a refused act reached the bank"
         assert len(await sync.connection_rows(database)) == 1
+
+
+@pytest.mark.anyio
+async def test_SYN_R01_an_owner_renames_a_connection_and_only_its_name_changes(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`SYN-R01`, `SYN-R07`: the edit an Owner has, and the four names it refuses.
+
+    Slice 3.9 adds the route because the approved Connections screen draws a Rename control, and
+    `SYN-R01` grants an Owner "create, edit or delete" rather than only the two ends of that list. A
+    rename is one column: the credential, the state, both times and the reported accounts are not
+    touched, and no request reaches the bank — which is what makes "editing a connection" different
+    from the acts that call one. The name's own shape is `SYN-R07`'s, and it is the same rule a
+    claim's name meets (`check_name`), so a sixth expectation here would be a second copy of it.
+    """
+    with FakeBank() as bank:
+        async with api.signed_in(app) as (sam, sam_token):
+            connection_id = await a_claimed_connection(sam, token=sam_token, bank=bank)
+            before = await sync.connection_row(database, connection_id)
+            assert before is not None
+            reached = len(bank.requests)
+
+            renamed = await sync.rename_connection(
+                sam, connection_id, name="  Holiday Account  ", token=sam_token
+            )
+            assert renamed.status_code == 200, renamed.text
+            assert renamed.json()["connection"]["name"] == "Holiday Account"
+            # `SYN-R07`: the member who made the connection is one of the facts a response carries,
+            # because the approved card names them ("Created 3 Nov 2026 by Sam").
+            assert renamed.json()["connection"]["created_by_member_id"] == str(
+                (await identity.member_row(database, "sam"))["id"]
+            )
+            # `SYN-R07`: the rest of the record is what it was, and the name is trimmed rather than
+            # stored as it was typed.
+            assert renamed.json()["connection"]["state"] == before["state"]
+            assert renamed.json()["connection"]["last_attempt_at"] == before["last_attempt_at"]
+
+            for refused_name in ("", "   ", "x" * 65):
+                refused = await sync.rename_connection(
+                    sam, connection_id, name=refused_name, token=sam_token
+                )
+                assert refused.status_code == 422, refused.text
+                assert refused.json()["error"]["code"] == "validation_failed"
+
+        assert len(bank.requests) == reached, "renaming a connection reached the bank"
+        row = await sync.connection_row(database, connection_id)
+        assert row is not None
+        assert row["name"] == "Holiday Account"
+        assert row["encrypted_access_url"] == before["encrypted_access_url"]
+        assert row["last_attempt_at"] == before["last_attempt_at"]
