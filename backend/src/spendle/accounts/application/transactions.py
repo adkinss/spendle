@@ -94,6 +94,18 @@ class CreateTransaction:
         async with self._database.repositories() as repositories:
             account = await readable_account(repositories, viewer=viewer, account_id=account_id)
             require_entry_allowed(account)
+            # `CAT-R16`, `CAT-R17`: a rule is asked only about a row that carries no category at
+            # this moment, and what it answers is what the row is stored with — one transaction, so
+            # the category and the row commit together (`SPD-R26`).
+            chosen = category_id
+            if chosen is None:
+                chosen = await repositories.rules.category_for(
+                    household_id=viewer.household_id,
+                    account_id=account.id,
+                    description=description,
+                    payee=payee,
+                    amount=amount,
+                )
             made = new_transaction(
                 id=new_id(self._clock),
                 household_id=viewer.household_id,
@@ -105,7 +117,7 @@ class CreateTransaction:
                 now=now,
                 payee=payee,
                 note=note,
-                category_id=category_id,
+                category_id=chosen,
                 excluded_from_reports=excluded_from_reports,
             )
             # A manual row carries no identity, so `ACC-R25` cannot see it as a duplicate.

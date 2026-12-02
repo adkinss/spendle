@@ -31,7 +31,7 @@ from starlette.types import ASGIApp
 
 from spendle.shared.domain.viewer import Role
 from tests.support import accounts as accounts_api
-from tests.support import api, identity
+from tests.support import api, categories, identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -247,6 +247,8 @@ async def test_ACC_R20_one_row_is_read_back_the_way_the_list_gives_it(
     async with api.signed_in(app) as (sam, sam_token):
         created = await accounts_api.create_account(sam, token=sam_token, name="Everyday Checking")
         account_id = await made_id(created)
+        # `0011`: the row below carries a category, and a category id is a real row of the set.
+        await categories.label_categories(database, (GROCERIES, "Food Shop"))
         made = await accounts_api.create_transaction(
             sam,
             token=sam_token,

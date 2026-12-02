@@ -34,7 +34,7 @@ from spendle.accounts.domain.transactions import Origin
 from spendle.shared.domain.timezone import to_local
 from spendle.shared.domain.viewer import Role
 from tests.support import accounts as accounts_api
-from tests.support import api, identity
+from tests.support import api, categories, identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -148,6 +148,7 @@ async def a_list_to_filter(
     """
     checking = await an_account(client, token=token, name=CHECKING)
     card = await an_account(client, token=token, name=CARD)
+    await categories.label_categories(database, (FOOD, "Food"), (TRAVEL, "Travel"), (HOME, "Home"))
     for number in range(25):
         await accounts_api.add_transaction(
             database,

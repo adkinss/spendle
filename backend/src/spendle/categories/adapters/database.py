@@ -28,11 +28,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_en
 from sqlalchemy.pool import NullPool
 
 from spendle.categories.adapters.categories import SqlCategories
+from spendle.categories.adapters.rules import SqlRules
 from spendle.categories.application.ports import (
+    Accounts,
     AuditTrail,
     Categories,
     CategorisedRows,
     Repositories,
+    Rules,
 )
 
 #: How a transaction's connection becomes the trail's writer: handed in by the composition root.
@@ -40,6 +43,9 @@ type TrailWriter = Callable[[AsyncConnection], AuditTrail]
 #: How a transaction's connection becomes the accounts writer a delete moves rows through
 #: (`CAT-R08`), handed in the same way, and for the same reason.
 type CategorisedWriter = Callable[[AsyncConnection], CategorisedRows]
+#: How a transaction's connection becomes the reader of the accounts a rule may name (`CAT-R13`):
+#: the accounts area's own reader, handed in here because an account is that area's row.
+type AccountReader = Callable[[AsyncConnection], Accounts]
 
 
 class SqlRepositories:
@@ -51,9 +57,12 @@ class SqlRepositories:
         *,
         audit: AuditTrail,
         categorised: CategorisedRows,
+        accounts: Accounts,
     ) -> None:
         self.categories: Categories = SqlCategories(connection)
+        self.rules: Rules = SqlRules(connection)
         self.categorised: CategorisedRows = categorised
+        self.accounts: Accounts = accounts
         self.audit: AuditTrail = audit
 
 
@@ -66,10 +75,12 @@ class SqlDatabase:
         *,
         trail: TrailWriter,
         categorised: CategorisedWriter,
+        accounts: AccountReader,
     ) -> None:
         self._engine = engine
         self._trail = trail
         self._categorised = categorised
+        self._accounts = accounts
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
@@ -79,6 +90,7 @@ class SqlDatabase:
                 connection,
                 audit=self._trail(connection),
                 categorised=self._categorised(connection),
+                accounts=self._accounts(connection),
             )
 
     async def dispose(self) -> None:
@@ -86,13 +98,23 @@ class SqlDatabase:
         await self._engine.dispose()
 
 
-def create_database(url: str, *, trail: TrailWriter, categorised: CategorisedWriter) -> SqlDatabase:
-    """A database on `url`, writing the trail through `trail` and moving rows through `categorised`.
+def create_database(
+    url: str,
+    *,
+    trail: TrailWriter,
+    categorised: CategorisedWriter,
+    accounts: AccountReader,
+) -> SqlDatabase:
+    """A database on `url`: the trail, the rows a delete moves, and the accounts a rule reads.
 
-    Both are handed in for the reason this module's docstring gives: the trail is the identity
-    area's table and the rows a delete moves are the accounts area's, and the composition root is
+    All three are handed in for the reason this module's docstring gives: the trail is the identity
+    area's table, the rows a delete moves are the accounts area's, and whether the household holds
+    the account a rule names (`CAT-R13`) is that area's read as well — and the composition root is
     the only layer allowed to know both areas.
     """
     return SqlDatabase(
-        create_async_engine(url, poolclass=NullPool), trail=trail, categorised=categorised
+        create_async_engine(url, poolclass=NullPool),
+        trail=trail,
+        categorised=categorised,
+        accounts=accounts,
     )

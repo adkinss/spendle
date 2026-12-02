@@ -15,6 +15,13 @@ of one that did.
 The engine is poolless, for the reason `spendle.identity.adapters.database` records: an asyncpg
 connection belongs to the event loop that made it, and the tests build an application per test, each
 in a loop of its own.
+
+**The category a rule gives a row comes in from outside too** (`CAT-R16`): a rule is the categories
+area's record, so this area declares a `RuleCategories` port and the composition root hands in that
+area's own adapter on this transaction's connection — which is what makes the category a new or
+imported row is stored with commit with the row. A manual row and an imported one are this area's
+use cases, and the sync reaches the same writer through its own port (`SyncedRows`); all three pass
+the same five facts and get a category id or nothing back.
 """
 
 from __future__ import annotations
@@ -37,6 +44,7 @@ from spendle.accounts.application.ports import (
     BalanceSnapshots,
     Grants,
     Repositories,
+    RuleCategories,
     Splits,
     Transactions,
     Transfers,
@@ -44,39 +52,53 @@ from spendle.accounts.application.ports import (
 
 #: How a transaction's connection becomes the trail's writer: handed in by the composition root.
 type TrailWriter = Callable[[AsyncConnection], AuditTrail]
+#: How a transaction's connection becomes the engine a row's category is chosen by (`CAT-R16`):
+#: the categories area's own adapter, handed in here because a rule is that area's record.
+type RuleChooser = Callable[[AsyncConnection], RuleCategories]
 
 
 class SqlRepositories:
     """Every repository of one transaction, all sharing its connection."""
 
-    def __init__(self, connection: AsyncConnection, *, audit: AuditTrail) -> None:
+    def __init__(
+        self, connection: AsyncConnection, *, audit: AuditTrail, rules: RuleCategories
+    ) -> None:
         self.accounts: Accounts = SqlAccounts(connection)
         self.grants: Grants = SqlGrants(connection)
         self.transactions: Transactions = SqlTransactions(connection)
         self.transfers: Transfers = SqlTransfers(connection)
         self.splits: Splits = SqlSplits(connection)
         self.snapshots: BalanceSnapshots = SqlBalanceSnapshots(connection)
+        self.rules: RuleCategories = rules
         self.audit: AuditTrail = audit
 
 
 class SqlDatabase:
     """The accounts area's database: an engine, and a transaction per use case."""
 
-    def __init__(self, engine: AsyncEngine, *, trail: TrailWriter) -> None:
+    def __init__(self, engine: AsyncEngine, *, trail: TrailWriter, rules: RuleChooser) -> None:
         self._engine = engine
         self._trail = trail
+        self._rules = rules
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
         """The repositories of one transaction, committed when the block ends well."""
         async with self._engine.connect() as connection, connection.begin():
-            yield SqlRepositories(connection, audit=self._trail(connection))
+            yield SqlRepositories(
+                connection, audit=self._trail(connection), rules=self._rules(connection)
+            )
 
     async def dispose(self) -> None:
         """Close the engine when the application stops."""
         await self._engine.dispose()
 
 
-def create_database(url: str, *, trail: TrailWriter) -> SqlDatabase:
-    """A database on `url`, writing the trail through `trail` (see this module's docstring)."""
-    return SqlDatabase(create_async_engine(url, poolclass=NullPool), trail=trail)
+def create_database(url: str, *, trail: TrailWriter, rules: RuleChooser) -> SqlDatabase:
+    """A database on `url`, writing the trail through `trail` and choosing categories with `rules`.
+
+    Both are handed in for the reason this module's docstring gives: the trail is the identity
+    area's table and the rules are the categories area's, and the composition root is the only layer
+    allowed to know both areas.
+    """
+    return SqlDatabase(create_async_engine(url, poolclass=NullPool), trail=trail, rules=rules)

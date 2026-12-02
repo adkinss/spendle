@@ -20,6 +20,7 @@ from typing import Any
 import sqlalchemy as sa
 
 from spendle.accounts.adapters.categorised import SqlCategorisedRows
+from spendle.accounts.adapters.known import SqlKnownAccounts
 from spendle.categories.adapters import tables
 from spendle.categories.adapters.database import create_database
 from spendle.categories.application.categories import (
@@ -28,6 +29,12 @@ from spendle.categories.application.categories import (
     ReadCategories,
     RecolorCategory,
     RenameCategory,
+)
+from spendle.categories.application.rules import (
+    CreateRule,
+    DeleteRule,
+    ReadRules,
+    SetRuleState,
 )
 from spendle.categories.domain.categories import NAME_MAX_LENGTH as CATEGORY_NAME_MAX
 from spendle.categories.domain.categories import CategoryColor, CategoryKind
@@ -92,18 +99,23 @@ async def add_category(
     kind: CategoryKind | str = CategoryKind.EXPENSE,
     color: CategoryColor | str = CategoryColor.CHART_3,
     created_at: datetime = NOW,
+    category_id: str | None = None,
 ) -> str:
     """A category written straight to the schema, for the state a test needs to start from.
 
     The row is written the way a migration's own column list allows, one statement and one commit,
     so a caller can ask what the schema does with a row no rule would have made — a name of 41
     characters, a colour outside the palette — rather than only the ones the application writes.
+
+    `category_id` is settable because a test that was written before this table existed names its
+    categories with ids of its own (`tests/support/accounts`' `new_id`): what it labels a row with
+    is a category, and now that the column has a key (`0011`) the row has to exist.
     """
-    category_id = new_id()
+    made_id = new_id() if category_id is None else category_id
     async with database.connect() as connection, connection.begin():
         await connection.execute(
             sa.insert(tables.categories).values(
-                id=category_id,
+                id=made_id,
                 household_id=household_id,
                 name=name,
                 kind=CategoryKind(kind).value,
@@ -111,7 +123,20 @@ async def add_category(
                 created_at=created_at,
             )
         )
-    return category_id
+    return made_id
+
+
+async def label_categories(database: TestDatabase, *rows: tuple[str, str]) -> None:
+    """Write the categories a test labels its transactions with, by id and name (`CAT-R01`).
+
+    A test written before the categories table existed used ids nothing holds, which was enough
+    while `transactions.category_id` was a column and nothing more. Slice 4.2's key holds it to a
+    real row (`0011`), so those ids have to be rows: this writes each of them into the one household
+    the instance holds (`IDN-R01`), through this area's own metadata.
+    """
+    household_id = str((await identity.the_household(database))["id"])
+    for category_id, name in rows:
+        await add_category(database, category_id=category_id, household_id=household_id, name=name)
 
 
 async def add_rule(
@@ -176,6 +201,10 @@ class Acts:
     rename: RenameCategory
     recolor: RecolorCategory
     delete: DeleteCategory
+    create_rule: CreateRule
+    read_rules: ReadRules
+    set_rule_state: SetRuleState
+    delete_rule: DeleteRule
 
 
 def _viewer(household_id: str, member_id: str, role: Role) -> Viewer:
@@ -237,7 +266,12 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
     identity area's trail and the accounts area's columns a delete moves — are handed in exactly as
     the composition root hands them, so a record commits with the act it records.
     """
-    made = create_database(database.url, trail=SqlAuditTrail, categorised=SqlCategorisedRows)
+    made = create_database(
+        database.url,
+        trail=SqlAuditTrail,
+        categorised=SqlCategorisedRows,
+        accounts=SqlKnownAccounts,
+    )
     clock = FixedClock(now)
     try:
         yield Acts(
@@ -246,6 +280,10 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             rename=RenameCategory(database=made, clock=clock),
             recolor=RecolorCategory(database=made, clock=clock),
             delete=DeleteCategory(database=made, clock=clock),
+            create_rule=CreateRule(database=made, clock=clock),
+            read_rules=ReadRules(database=made),
+            set_rule_state=SetRuleState(database=made),
+            delete_rule=DeleteRule(database=made),
         )
     finally:
         await made.dispose()

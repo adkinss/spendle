@@ -265,12 +265,17 @@ class SyncedRows(Protocol):
         source_id: str,
         at: datetime,
         payee: str | None = None,
+        category_id: str | None = None,
     ) -> bool:
         """`SYN-R34`, `SYN-R38`: store one transaction, or say the account already holds its row.
 
         The answer is what a run counts: `True` is a row added and `False` is a duplicate — the
         identity of `ACC-R25`, by the account and the source id — and neither is a failure. Nothing
         here updates a stored row, which is how a sync never rewrites one (`SYN-R38`, `SYN-R40`).
+
+        `category_id` is what the household's rules gave this row (`CAT-R16`), decided by the sync
+        itself and not by the writer: a source's answer states no category, so what a synced row is
+        categorized as is a rule's answer or nothing.
         """
         ...
 
@@ -291,6 +296,32 @@ class SyncedRows(Protocol):
         than duplicated — the schema's key is the account and the balance date — so an id that names
         a row already there is not the id the row keeps.
         """
+        ...
+
+
+@runtime_checkable
+class RuleCategories(Protocol):
+    """`CAT-R16`: the category a household's rules give a transaction that carries none.
+
+    A port of this area's, satisfied by the categories area's own adapter
+    (`spendle.categories.adapters.choosing.SqlRuleCategories`) over this transaction's own
+    connection, so the category a rule gives a synced row commits with the row and the run's counts.
+    What crosses it are plain values: the five facts a rule reads in, a category id or nothing out.
+
+    The sync asks for every row it is about to store, because a synced row never carries a category
+    when it arrives (`SYN-R34`) — which is exactly the state `CAT-R16` applies a rule in.
+    """
+
+    async def category_for(
+        self,
+        *,
+        household_id: str,
+        account_id: str,
+        description: str,
+        amount: Money,
+        payee: str | None = None,
+    ) -> str | None:
+        """`CAT-R15`: the first matching rule's category, or nothing at all."""
         ...
 
 
@@ -401,6 +432,7 @@ class Repositories(Protocol):
     synced: SyncedRows
     runs: SyncRuns
     households: Households
+    rules: RuleCategories
     audit: AuditTrail
 
 

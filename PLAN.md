@@ -571,8 +571,22 @@ preview, Review queue. **Stop for approval.**
   progress note below records the three genuine RED runs, the run that failed on my own lint and was
   retaken honestly, the four of accounts' schema tests the new keys broke, the three identity files
   whose `TRUNCATE` lists gained the two tables, and the decisions.
-- [ ] **4.3 The rules engine.** Conditions, normalization, priority and the first match.
-  `CAT-S10` to `S15`, `S21`.
+- [x] **4.3 The rules engine.** Conditions, normalization, priority and the first match.
+  `CAT-S10` to `S15`, `S21`. `categories/domain/rules.py` is the engine: the four conditions of
+  `CAT-R13` with all of them having to hold, `CAT-R14`'s normalized comparison (no case, no
+  punctuation, nothing rewritten), `CAT-R15`'s first match in priority order with a paused rule
+  passed over, and `CAT-R12`'s checks — at least one condition, a priority the household does not
+  hold, a state that is one of the two. Nine new refusals, `categories/application/rules.py` (the
+  create, the pause and the resume as one act, the delete, the read), `categories/adapters/rules.py`
+  (the store) and `categories/adapters/choosing.py` — the one implementation the accounts area and
+  the sync area are each handed through a port of their own. The three moments `CAT-R16` names are
+  wired: a manual entry and an imported row ask in the accounts area's own use cases, and a synced
+  row asks in `sync/application/syncing.py` before it is stored, every one of them on the caller's
+  own connection so the category commits with the row. `accounts/adapters/known.py` is the read
+  behind `CAT-R13`'s account condition. The progress note below records the three RED runs, the run
+  that stopped at the type check, the twelve phase-2 tests slice 4.2's key had broken without its
+  gate seeing it, the file that had to be rebuilt after three inserts landed inside functions, and
+  the decisions.
 - [ ] **4.4 Apply to existing, and undo.** `CAT-S16` to `S20`.
 - [ ] **4.5 The review queue.** `CAT-S22` to `S25`.
 - [ ] **4.6 Monthly totals.** `CAT-S26` to `S30`. This is the figure `006` and `008` both read.
@@ -5561,4 +5575,150 @@ belongs to, and each is reversible:
 the priority order and first match of `CAT-R15`, and the paused rule that changes what a later rule
 matches. `CAT-S10` to `S15` and `S21`, RED first through the watcher. The `category_rules` table is
 already there; what 4.3 adds is the domain that reads it and the act that writes one.
+
+
+### Phase 4, slice 4.3 — the rules engine, and the three moments a rule is applied
+
+**What was built.** The engine (`categories/domain/rules.py`: `RuleTest`, `RuleState`, `normalize`,
+`text_matches`, `matches`, `matching_rule`, `paused`, `resumed`, `RuleConditions`, `Rule`,
+`Candidate`, `new_rule` and its checks), nine refusals (`RuleNotFound`, `RuleNeedsACondition`,
+`UnknownRuleTest`, `RuleTestIsIncomplete`, `RuleTextIsEmpty`, `RuleRangeIsBackwards`,
+`RulePriorityTaken`, `UnknownRuleState`, `UnknownRuleAccount`), the acts
+(`categories/application/rules.py`: `ReadRules`, `CreateRule`, `SetRuleState`, `DeleteRule` and
+`readable_rule`), the store (`categories/adapters/rules.py`), the one chooser both callers are
+handed (`categories/adapters/choosing.py`), the read behind a rule's account condition
+(`accounts/adapters/known.py`), and the three seams of `CAT-R16`: `CreateTransaction` and the
+import's `_the_transaction` in the accounts area, and the row loop of `_record_the_run` in the sync
+area. `tests/unit/categories/test_rules.py` is the engine's own file and
+`tests/integration/categories/test_rules.py` is the rules in force, over the real routes, a real
+import and a real sync against the fake bank.
+
+**The failing runs, in the order they happened.**
+
+```
+slice-4-3-red:        finished name=slice-4-3-red exit=1 seconds=10        mypy: no attribute
+                                                                          'RuleNeedsACondition'
+slice-4-3-red-tests:  finished name=slice-4-3-red-tests exit=2 seconds=10  ImportError: cannot
+                                                                          import name
+                                                                          'RuleNeedsACondition'
+slice-4-3b-red:       finished name=slice-4-3b-red exit=2 seconds=10       ModuleNotFoundError: No
+                                                                          module named
+                                                                          'spendle.accounts.adapters
+                                                                          .known'
+```
+
+The first is not a RED of the test but of the type check: the slice gate runs `mypy --strict` before
+`pytest`, so it stopped before the test ran. That is the same fault slice 4.2 recorded, so the run was
+retaken the way the last one was — the file was run on its own, inside the toolchain, through the
+watcher — and `slice-4-3-red-tests` is what failing for the right reason looks like: the module the
+test imports does not exist. The third is the second half of the slice, and the same shape.
+
+**The gates, run and passed.**
+
+```
+slice-4-3-green3:   finished name=slice-4-3-green3 exit=0 seconds=80   96 passed
+slice-4-3-areas2:   finished name=slice-4-3-areas2 exit=0 seconds=190  934 passed
+slice-4-3-cov:      finished name=slice-4-3-cov exit=1 seconds=10      14 unnamed: S16–S20,
+                                                                       S22–S30
+```
+
+`slice-4-3-green3` is the slice gate: lint, format check and `mypy --strict`, then the two rules
+files and the seven that a change in these three areas could break — 4.2's three categories files,
+the accounts area's entry, CSV-import and OFX-import files, and the sync's own. `slice-4-3-areas2` is
+the whole backend suite apart from the frontend — `tests/unit`, and the accounts, sync, categories and
+identity integration suites — run one more time once the regression below was dealt with. The
+coverage run says what the slice's own set is: `CAT-S10` to `S15` and `S21` are named, and the
+fourteen that are not are exactly 4.4's, 4.5's and 4.6's.
+
+
+**The regression this slice found, and it is slice 4.2's.** Adding the key on `transactions.category_id`
+in `0011` made a real category row the only thing that column may hold, and twelve phase-2 tests
+across five files carried a category id nothing names — a placeholder from the days when the column
+was a `uuid` and no `categories` table existed. 4.2's own gate ran the three categories files,
+`accounts/test_schema.py`, identity's setup test and the layering test, so none of the twelve was in
+front of it: it was this slice's wider run — `slice-4-3-areas2`, the whole backend suite — that met
+them, and the failure was an `IntegrityError` on `fk_transactions_category_id` rather than a failure
+anyone could read as a sentence. They were fixed by writing the rows the labels name, through the
+categories area's own metadata: `tests/support/categories.add_category` now takes the id a caller
+chooses, and `label_categories` writes a set of them for the household the instance holds
+(`IDN-R01`). Nothing in the schema changed and no test's assertion was weakened — what changed is
+that a test which used to label a row with an id now labels it with a category.
+
+The accounts test files this touched, and what each of them needed:
+
+| file | what was wrong | the fix |
+|---|---|---|
+| `test_transaction_entry.py` | three tests entered or edited a row with `new_id()` as its category | each writes a real category first |
+| `test_csv_import.py` | one test set a hard-coded uuid on an imported row | it writes the category it names |
+| `test_split_transactions.py` | seven tests split or categorised a row with `FOOD`/`TRAVEL`, two ids of the file's own | the file's `a_row` helper writes both rows, and the one test that builds its row without it writes them itself |
+| `test_transaction_list.py` | the thirty-two-row builder labelled rows `FOOD`/`TRAVEL`/`HOME` | the builder writes the three |
+| `test_account_access.py` | one test read a row back carrying a category | it writes that category |
+
+**Faults of mine, and how each was found.**
+
+- **Three inserts landed inside functions** in `tests/integration/categories/test_rules.py` — the same
+  fault slice 4.2 recorded, and this time it happened three times in one file. The file stopped
+  parsing, so it was rebuilt from its verified head and the rest appended, and the integration RED
+  below was taken after that rebuild rather than before it. The lesson is not new and is worth
+  writing down again: an insert by line number into a file that is still growing is not safe, and the
+  honest repair is to rebuild rather than to patch the seams.
+- **A payee test of mine asserted the wrong operator.** The test held that a payee test of `EQUALS`
+  matched `"NETFLIX, INC"` against `"Netflix"`, and the run said no. The test was wrong, not the
+  engine: `EQUALS` is the whole of the text, which is what `CAT-R13` says, and the case that was
+  meant is `CONTAINS`. It was corrected, and it is said out loud here because `.clinerules` section 4
+  asks for exactly that.
+- **A CSV description with a comma was not quoted**, so the row arrived as four columns and the import
+  stored nothing; `CAT-S11`'s own row — "Whole Foods, Mkt" — is the one that needs the quotes.
+- **A second household cannot exist** (`IDN-R01`), so the scoping test could not build one. What is
+  varied instead is the viewer's own household id: the lookup is what `IDN-R49` is about, and a viewer
+  from elsewhere is a value a request carries.
+- **`RuleCategories` was inserted into the middle of `SyncedRows`**, which took `record_balance` with
+  it and made the chooser look as though it had one. The type check found it in three places at once;
+  the protocol was moved to where it belongs.
+- **The engine's operator type was called `TestOperator`**, which pytest tried to collect as a test
+  class. It is `RuleTest` — which is also what `CAT-R13` calls it.
+
+
+**Decisions this slice took where the spec was silent.** Each is written into the module it belongs
+to, and each is reversible:
+
+- **A rule's own acts are not appended to the audit trail.** `IDN-R51` lists the acts the trail
+  records and `CAT-R10` names a category's; neither names a rule's, and `SPD-R28` asks for a record of
+  every *monetary* mutation — a rule moves no money, it decides what a later transaction is
+  categorized as. `CAT-R20`'s application of a rule to existing rows **is** recorded, and that is
+  4.4's. If a household is later found to want who made a rule, this is where the record would go.
+- **An amount range includes both of its bounds.** `CAT-R13` asks for "a minimum and a maximum", and a
+  figure a member typed is a bound rather than a value to step over: `-5000` and `-1000` are inside
+  the range and `-5001` and `-999` are not.
+- **A test and its text move together.** A test with no text, or a text with no test, is refused
+  (`RuleTestIsIncomplete`, `RuleTextIsEmpty`) rather than read as a condition that matches
+  everything or as one that is silently ignored — which is what the schema's own check says as well
+  (`(description_test IS NULL) = (description_value IS NULL)`).
+- **A text with no operator counts as something said**, so the refusal a member meets is the specific
+  one about the pair rather than `CAT-R12`'s "a rule needs a condition".
+- **The category and the account a request names are checked before the priority.** The three come
+  after the role (`CAT-R19`, `IDN-R50`) and before the refusal that belongs to the whole request:
+  what the member typed is read before the household's state, and the priority's own check is
+  `new_rule`'s, where the household's set is already in hand.
+- **The account a rule names is one the household holds**, checked by the act through a new port
+  (`Accounts`, satisfied by `accounts/adapters/known.py`) so the key cannot answer a mistyped id with
+  a `500` (`SPD-R27`). An archived account counts: its rows are still there and a transaction of it
+  may still be imported or reported.
+- **Pausing and resuming are one act with two values** (`SetRuleState`), because `CAT-R19` lists them
+  as one permission and the approved `rules.html` draws them as one control.
+- **A delete answers with the rule it removed**, the record `SPD-R28` does not ask for, so a screen
+  that has just deleted one still holds what it showed.
+- **The chooser is one implementation the callers' own ports are handed.** The accounts area and the
+  sync area each declare a `RuleCategories` port of their own (`PLAN.md` section 3, and the same
+  arrangement `AuditTrail` and `SyncedRows` already use), and the composition root hands both the one
+  `SqlRuleCategories` built on the caller's own connection — so a rule's answer commits with the row
+  it is about (`SPD-R26`). The two use cases in the accounts area ask **only when a row has no
+  category** (`CAT-R16`'s "at that moment"), and the sync asks for **every** row, because a source's
+  answer never carries one.
+
+**Next:** slice 4.4 — applying a rule to transactions that already exist, the report before it, the
+second confirmation, the skip of a category a member set, the viewer's scope, and the undo that
+restores every previous category (`CAT-S16` to `S20`). The engine, the acts and the row-reads are
+here; what 4.4 adds is the read over existing rows, the two-step confirmation, and the audit record
+`CAT-R20` asks for.
 

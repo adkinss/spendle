@@ -7,7 +7,11 @@ characters, a name another category of the household already holds, and the hund
 category. Slice 4.2 adds the five the acts on a category raise: one for a row that is not there, and
 four for the delete's target — none given (`CAT-R09`), the category being deleted, one of the other
 kind (`CAT-R07`), and uncategorized while a split part or a rule still names the category. The
-slices that follow add theirs where they are written — the rules' conditions are 4.3's.
+slices that follow add theirs where they are written. Slice 4.3 adds the nine a rule raises: a rule
+that is not there, a rule with no condition at all (`CAT-R12`), a priority the household already
+holds (`CAT-R12`, `CAT-S21`), a test that is not one of the three (`CAT-R13`), a test with half of
+its pair, a text with nothing in it, a range the wrong way round (`CAT-R13`), a state that is
+neither of the two (`CAT-R12`), and an account the household does not hold (`CAT-R13`).
 
 `CategoryLimitReached` carries no field, deliberately: what is refused is the household's state
 rather than the value a member typed, so a form marks the act rather than an input, and the sentence
@@ -167,3 +171,130 @@ class UncategorizedTargetNotAllowed(Conflict):
             "A split part and a rule have to name a category, so this one cannot be deleted to"
             " uncategorized: choose another category of the same kind, or clear them first."
         )
+
+
+class RuleNotFound(NotFound):
+    """A rule that is not there (`CAT-R19`).
+
+    A rule is household configuration every member reads (`CAT-R19` names the role that may change
+    one), so the sentence is the same whether the id belongs to another household or to nobody.
+    """
+
+    code = "rule_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such rule.")
+
+
+class RuleNeedsACondition(ValidationFailed):
+    """`CAT-R12`: a rule with no condition at all is not a rule.
+
+    The four conditions of `CAT-R13` are alternatives and at least one of them is required, so the
+    sentence names all four rather than the one that is missing — a member who has written none of
+    them has to choose one.
+    """
+
+    code = "rule_needs_a_condition"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "A rule needs at least one condition: a description, a payee, an amount range, or an"
+            " account."
+        )
+
+
+class UnknownRuleTest(ValidationFailed):
+    """`CAT-R13`: a test that is not one of the three — `CONTAINS`, `EQUALS`, `STARTS_WITH`."""
+
+    code = "unknown_rule_test"
+
+    def __init__(self, field: str, value: str) -> None:
+        self.field = field
+        super().__init__(f"there is no rule test {value!r}: use CONTAINS, EQUALS or STARTS_WITH")
+
+
+class RuleTestIsIncomplete(ValidationFailed):
+    """`CAT-R13`: a test and the text it compares against move together, and one of them is missing.
+
+    The schema holds the same rule (`(description_test IS NULL) = (description_value IS NULL)` in
+    `spendle.categories.adapters.tables`), so a rule that reached the table in this state would be
+    refused there as a failure rather than as a sentence (`SPD-R27`).
+    """
+
+    code = "rule_test_is_incomplete"
+
+    def __init__(self, field: str) -> None:
+        self.field = field
+        super().__init__(f"A {field.replace('_', ' ')} needs both a test and the text it compares.")
+
+
+class RuleTextIsEmpty(ValidationFailed):
+    """`CAT-R13`: a description or a payee test with no text to compare against."""
+
+    code = "rule_text_is_empty"
+
+    def __init__(self, field: str) -> None:
+        self.field = field
+        super().__init__(f"A {field.replace('_', ' ')} cannot be empty.")
+
+
+class RuleRangeIsBackwards(ValidationFailed):
+    """`CAT-R13`: an amount range whose minimum is above its maximum.
+
+    Either bound may be left out, and the one that is not has no partner to be compared with, so
+    only a range that states both can be the wrong way round.
+    """
+
+    code = "rule_range_is_backwards"
+
+    def __init__(self, *, minimum: int, maximum: int) -> None:
+        self.minimum = minimum
+        self.maximum = maximum
+        self.field = "amount_min_minor"
+        super().__init__(
+            f"The amount range runs the wrong way: {minimum} is above {maximum}. Swap them."
+        )
+
+
+class RulePriorityTaken(Conflict):
+    """`CAT-R12`, `CAT-S21`: one priority, one rule, and this one belongs to a rule already.
+
+    The priority is the order rules are tried in (`CAT-R15`), so a household holding two rules at
+    one priority would have no order at all. The refusal quotes the number, because the member's
+    next act is to choose another one.
+    """
+
+    code = "rule_priority_taken"
+    field = "priority"
+
+    def __init__(self, priority: int) -> None:
+        self.priority = priority
+        super().__init__(
+            f"Priority {priority} belongs to another rule. One priority, one rule: choose another."
+        )
+
+
+class UnknownRuleState(ValidationFailed):
+    """`CAT-R12`: a state that is neither `ACTIVE` nor `PAUSED`."""
+
+    code = "unknown_rule_state"
+    field = "state"
+
+    def __init__(self, value: str) -> None:
+        super().__init__(f"there is no rule state {value!r}: a rule is ACTIVE or PAUSED")
+
+
+class UnknownRuleAccount(ValidationFailed):
+    """`CAT-R13`: the account a rule's condition names is not one this household holds.
+
+    A rule's account condition is read against the account a transaction sits in (`CAT-R13`), so an
+    id that names no account of the household could never match anything — and the key that holds
+    the column to a real account (`0011`) would refuse the row as a failure rather than as a
+    sentence (`SPD-R27`).
+    """
+
+    code = "unknown_rule_account"
+    field = "account_id"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such account in this household.")

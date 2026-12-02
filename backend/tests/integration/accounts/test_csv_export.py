@@ -27,7 +27,7 @@ from starlette.types import ASGIApp
 from spendle.accounts.domain.exporting import EXPORT_COLUMNS
 from spendle.accounts.domain.transactions import Origin
 from tests.support import accounts as accounts_api
-from tests.support import api, identity
+from tests.support import api, categories, identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -108,6 +108,7 @@ async def a_household_to_export(
     """
     checking = await an_account(client, token=token, name=CHECKING)
     card = await an_account(client, token=token, name=CARD)
+    await categories.label_categories(database, (FOOD, "Food"), (HOME, "Home"))
     for number in range(3):
         await accounts_api.add_transaction(
             database,

@@ -372,6 +372,16 @@ class SynchroniseConnection:
         duplicates = 0
         for account in accounts:
             for row in account.transactions:
+                # `CAT-R16`: a source's answer carries no category, so every row arriving here is
+                # one a rule applies to — and the rule's answer is stored with the row it is about,
+                # in this run's own transaction (`SPD-R26`).
+                category_id = await repositories.rules.category_for(
+                    household_id=row.household_id,
+                    account_id=row.account_id,
+                    description=row.description,
+                    payee=row.payee,
+                    amount=row.amount,
+                )
                 if await repositories.synced.add_transaction(
                     id=row.id,
                     household_id=row.household_id,
@@ -382,6 +392,7 @@ class SynchroniseConnection:
                     source_id=row.source_id,
                     at=row.at,
                     payee=row.payee,
+                    category_id=category_id,
                 ):
                     added += 1
                 else:

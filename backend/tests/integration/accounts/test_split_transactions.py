@@ -34,7 +34,7 @@ from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.viewer import Role
 from tests.support import accounts as accounts_api
-from tests.support import api, identity
+from tests.support import api, categories, identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -77,9 +77,20 @@ async def an_account(
 
 
 async def a_row(
-    client: httpx.AsyncClient, *, token: str | None, account_id: str, amount: str = WHOLE
+    database: TestDatabase,
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    account_id: str,
+    amount: str = WHOLE,
 ) -> str:
-    """`ACC-S29`'s hand-written row, by its id (`ACC-R19`)."""
+    """`ACC-S29`'s hand-written row, by its id (`ACC-R19`).
+
+    The two categories this file's parts and edits name are written first, because slice 4.2's key
+    holds a category id to a real row (`0011`): `FOOD` and `TRAVEL` are ids this file chose before
+    the table existed, so what they label is a row that has to be there.
+    """
+    await categories.label_categories(database, (FOOD, "Food"), (TRAVEL, "Travel"))
     made = await accounts_api.create_transaction(
         client, token=token, account_id=account_id, amount=amount, description="Weekly shop"
     )
@@ -114,7 +125,7 @@ async def test_ACC_S29_a_split_of_two_parts_is_stored_and_one_that_does_not_sum_
     """
     async with api.signed_in(app) as (sam, sam_token):
         account_id = await an_account(sam, token=sam_token)
-        whole = await a_row(sam, token=sam_token, account_id=account_id)
+        whole = await a_row(database, sam, token=sam_token, account_id=account_id)
 
         made = await accounts_api.set_splits(sam, whole, token=sam_token, parts=the_parts(*PARTS))
 
@@ -160,7 +171,7 @@ async def test_ACC_S30_a_category_set_directly_clears_the_splits_and_the_row_cou
     async with api.signed_in(app) as (sam, sam_token):
         sam_id = str((await identity.member_row(database, "sam"))["id"])
         account_id = await an_account(sam, token=sam_token)
-        whole = await a_row(sam, token=sam_token, account_id=account_id)
+        whole = await a_row(database, sam, token=sam_token, account_id=account_id)
         assert (
             await accounts_api.set_splits(sam, whole, token=sam_token, parts=the_parts(*PARTS))
         ).status_code == 201
@@ -213,7 +224,7 @@ async def test_ACC_S31_a_split_of_twenty_one_parts_names_the_twenty_part_limit(
     """`ACC-S31`, `ACC-R31`: twenty-one parts are refused, and the refusal names the limit."""
     async with api.signed_in(app) as (sam, sam_token):
         account_id = await an_account(sam, token=sam_token)
-        whole = await a_row(sam, token=sam_token, account_id=account_id)
+        whole = await a_row(database, sam, token=sam_token, account_id=account_id)
 
         refused = await accounts_api.set_splits(
             sam, whole, token=sam_token, parts=the_parts(*[("-5.00", FOOD) for _ in range(21)])
@@ -253,6 +264,8 @@ async def test_ACC_R34_a_row_of_any_origin_takes_a_split_and_gives_it_up(
     """
     async with api.signed_in(app) as (sam, sam_token):
         account_id = await an_account(sam, token=sam_token)
+        # `0011`: the parts below name two categories, and a category id is a real row now.
+        await categories.label_categories(database, (FOOD, "Food"), (TRAVEL, "Travel"))
         imported = await accounts_api.add_transaction(
             database,
             account_id=account_id,
@@ -329,7 +342,7 @@ async def test_ACC_R32_a_change_to_the_amount_a_split_would_break_is_refused(
     """
     async with api.signed_in(app) as (sam, sam_token):
         account_id = await an_account(sam, token=sam_token)
-        whole = await a_row(sam, token=sam_token, account_id=account_id)
+        whole = await a_row(database, sam, token=sam_token, account_id=account_id)
         assert (
             await accounts_api.set_splits(sam, whole, token=sam_token, parts=the_parts(*PARTS))
         ).status_code == 201
@@ -369,7 +382,7 @@ async def test_ACC_R33_the_write_refuses_a_categorised_whole_at_the_database_bou
     """
     async with api.signed_in(app) as (sam, sam_token):
         account_id = await an_account(sam, token=sam_token)
-        whole = await a_row(sam, token=sam_token, account_id=account_id)
+        whole = await a_row(database, sam, token=sam_token, account_id=account_id)
         assert (
             await accounts_api.edit_transaction(sam, whole, token=sam_token, category_id=FOOD)
         ).status_code == 200
@@ -403,7 +416,7 @@ async def test_ACC_R13_a_viewer_reads_the_splits_and_sets_none(
     """`ACC-R13`: a Viewer reads the parts of a row and is refused every act that changes them."""
     async with api.signed_in(app) as (sam, sam_token):
         account_id = await an_account(sam, token=sam_token)
-        whole = await a_row(sam, token=sam_token, account_id=account_id)
+        whole = await a_row(database, sam, token=sam_token, account_id=account_id)
         assert (
             await accounts_api.set_splits(sam, whole, token=sam_token, parts=the_parts(*PARTS))
         ).status_code == 201
@@ -444,7 +457,7 @@ async def test_ACC_R12_a_row_nobody_holds_or_one_deleted_has_no_split(
     """
     async with api.signed_in(app) as (sam, sam_token):
         account_id = await an_account(sam, token=sam_token)
-        whole = await a_row(sam, token=sam_token, account_id=account_id)
+        whole = await a_row(database, sam, token=sam_token, account_id=account_id)
         nobody_holds = accounts_api.new_id()
 
         absent = (

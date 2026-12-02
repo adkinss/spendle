@@ -316,6 +316,39 @@ class Grants(Protocol):
 
 
 @runtime_checkable
+class RuleCategories(Protocol):
+    """`CAT-R16`: the category a household's rules give a transaction that carries none.
+
+    A port of this area's, satisfied by the categories area's own adapter
+    (`spendle.categories.adapters.choosing.SqlRuleCategories`), handed in by the composition root
+    over this transaction's own connection — so the category a rule gives a row commits with the
+    row, and this area names no rule, no condition and none of that area's tables. What crosses the
+    port are plain values: the transaction's own five facts in, a category id or nothing out.
+
+    Asking is this area's rule rather than the port's (`CAT-R16`): a row that already carries a
+    category is not put to the engine at all, because a rule never overwrites what a member set
+    (`CAT-R17`). A caller that has a category passes it and this is never consulted.
+    """
+
+    async def category_for(
+        self,
+        *,
+        household_id: str,
+        account_id: str,
+        description: str,
+        amount: Money,
+        payee: str | None = None,
+    ) -> str | None:
+        """`CAT-R15`: the first matching rule's category, or nothing at all.
+
+        Nothing is the answer for a household with no rules, for a transaction no rule matches, and
+        for one every matching rule has been paused away from: the three states `CAT-R24`'s queue
+        shows rather than a category.
+        """
+        ...
+
+
+@runtime_checkable
 class AuditTrail(Protocol):
     """The one trail every act is appended to (`IDN-R51`, `ACC-R07`)."""
 
@@ -343,6 +376,7 @@ class Repositories(Protocol):
     transfers: Transfers
     splits: Splits
     snapshots: BalanceSnapshots
+    rules: RuleCategories
     audit: AuditTrail
 
 

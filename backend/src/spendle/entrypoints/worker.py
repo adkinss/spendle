@@ -27,6 +27,7 @@ import sys
 
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
 from spendle.accounts.adapters.synced import SqlSyncedRows
+from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.households import SqlHouseholds
 from spendle.operations.adapters.environment import Settings, read_settings
@@ -65,6 +66,7 @@ def build_daily_syncs(
         linked=SqlLinkedAccounts,
         synced=SqlSyncedRows,
         households=SqlHouseholds,
+        rules=SqlRuleCategories,
     )
     bank = SimpleFinProvider(allow_local_addresses=settings.simplefin_allow_local_addresses)
     return RunDailySyncs(

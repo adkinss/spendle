@@ -38,6 +38,7 @@ from spendle.accounts.domain.accounts import (
     new_account,
 )
 from spendle.accounts.domain.transactions import Origin, Transaction
+from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.shared.domain.money import Money
@@ -648,7 +649,7 @@ async def database_on(database: TestDatabase) -> AsyncIterator[Repositories]:
     repository's own. The trail handed in is the identity area's writer, exactly as the composition
     root hands it (slice 2.3's note), so the port is satisfied the way the application satisfies it.
     """
-    made = create_accounts_database(database.url, trail=SqlAuditTrail)
+    made = create_accounts_database(database.url, trail=SqlAuditTrail, rules=SqlRuleCategories)
     try:
         async with made.repositories() as repositories:
             yield repositories

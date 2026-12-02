@@ -29,7 +29,7 @@ from spendle.accounts.domain.transactions import Origin, new_transaction
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Role
 from tests.support import accounts as accounts_api
-from tests.support import api, identity
+from tests.support import api, categories, identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -190,6 +190,12 @@ async def test_ACC_S19_a_delete_leaves_the_list_and_the_balance_and_the_undo_bri
         household = await identity.the_household(database)
         sam_id = str((await identity.member_row(database, "sam"))["id"])
         account_id = await an_account(sam, token=sam_token)
+        # `ACC-R18` names a category's id, and slice 4.2's key holds it to a real one (`0011`), so
+        # the category this row carries is a row of the household's set rather than an id nothing
+        # holds.
+        category_id = await categories.add_category(
+            database, household_id=str(household["id"]), name="Coffee"
+        )
         made = await accounts_api.create_transaction(
             sam,
             token=sam_token,
@@ -198,7 +204,7 @@ async def test_ACC_S19_a_delete_leaves_the_list_and_the_balance_and_the_undo_bri
             description="Coffee",
             payee="Cafe",
             note="with Sam",
-            category_id=accounts_api.new_id(),
+            category_id=category_id,
         )
         assert made.status_code == 201, made.text
         before = made.json()["transaction"]
@@ -266,8 +272,11 @@ async def test_ACC_S20_a_synced_rows_member_fields_change_and_its_source_fields_
 ) -> None:
     """`ACC-S20`, `ACC-R21`, `ACC-R22`: the member's three change, the source's three do not."""
     async with api.signed_in(app) as (sam, sam_token):
+        household_id = str((await identity.the_household(database))["id"])
         account_id = await an_account(sam, token=sam_token)
-        category_id = accounts_api.new_id()
+        category_id = await categories.add_category(
+            database, household_id=household_id, name="Bike Repairs"
+        )
         transaction_id = await accounts_api.add_transaction(
             database,
             account_id=account_id,
@@ -355,7 +364,9 @@ async def test_ACC_R22_the_member_fields_of_a_synced_row_survive_the_next_sync(
             sam, transaction_id, token=sam_token, payee="Northfield", note="the card"
         )
         assert changed.status_code == 200, changed.text
-        category_id = accounts_api.new_id()
+        category_id = await categories.add_category(
+            database, household_id=household_id, name="Train Fares"
+        )
         await accounts_api.edit_transaction(
             sam, transaction_id, token=sam_token, category_id=category_id
         )

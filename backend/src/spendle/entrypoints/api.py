@@ -67,6 +67,7 @@ from spendle.accounts.application.transfers import (
     ReadTransferSuggestions,
     RemoveTransferLink,
 )
+from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import SqlDatabase, create_database
@@ -187,10 +188,14 @@ def build(
     hasher = Argon2idHasher()
     state = InstanceState(database)
     who = WhoIsAsking(database=database, clock=clock, secret=secret)
-    # The accounts area's own transaction, and the trail it writes through: the identity area's
-    # writer over the accounts connection, so a deletion and its record commit together (`SPD-R26`,
-    # `ACC-R07`). One trail, one writer, two areas that append to it (`IDN-R51`).
-    accounts_database = create_accounts_database(settings.database_url, trail=SqlAuditTrail)
+    # The accounts area's own transaction, the trail it writes through and the engine a new row's
+    # category is chosen by: the identity area's writer and the categories area's engine over the
+    # accounts connection, so a deletion and its record commit together (`SPD-R26`, `ACC-R07`) and
+    # a transaction is stored with the category a rule gives it (`CAT-R16`). One trail, one writer,
+    # two areas that append to it (`IDN-R51`).
+    accounts_database = create_accounts_database(
+        settings.database_url, trail=SqlAuditTrail, rules=SqlRuleCategories
+    )
     # The sync area's own transaction, its cipher, and the same trail (`SYN-R09`, `SYN-R12`): the
     # credential is encrypted with the instance's key and read back only to call the bank, and a
     # disconnect writes its record on the very connection its delete commits on. The cipher is built
@@ -205,6 +210,7 @@ def build(
         linked=SqlLinkedAccounts,
         synced=SqlSyncedRows,
         households=SqlHouseholds,
+        rules=SqlRuleCategories,
     )
     # One bank for every act that talks to it (`SYN-R03`'s test-only setting, off in every
     # deployment), so a claim and a validation reach the same client.

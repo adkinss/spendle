@@ -10,6 +10,8 @@ area's:
   `category_id` and a split part's (`ACC-R18`, `ACC-R31`) — and which `CAT-R08` makes a delete move.
   What crosses that port is plain values: a category id, and the id it becomes or `None` for
   uncategorized. Neither area names the other's types, and neither reaches for the other's metadata.
+- the **account a rule's condition may name** (`CAT-R13`), which is that area's table too: the
+  answer is a yes or a no about an id, which is all the rule's own check needs.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 from spendle.categories.domain.categories import Category, CategoryColor
+from spendle.categories.domain.rules import Rule, RuleState
 
 
 @runtime_checkable
@@ -86,6 +89,57 @@ class CategorisedRows(Protocol):
 
 
 @runtime_checkable
+class Rules(Protocol):
+    """The household's rules, as the schema holds them (`CAT-R12`, `CAT-R13`).
+
+    One repository for the whole record, because a rule is read as a whole: the engine tests every
+    condition it holds (`CAT-R13`), and the read that serves a screen orders them by priority
+    (`CAT-R15`). Nothing here evaluates one — that is `spendle.categories.domain.rules`, which takes
+    records the store has already read.
+    """
+
+    async def add(self, rule: Rule) -> None:
+        """Write one rule, with the conditions it was made with."""
+        ...
+
+    async def find_by_id(self, rule_id: str, *, household_id: str) -> Rule | None:
+        """One rule of this household, or nothing (`IDN-R49`)."""
+        ...
+
+    async def all_of_household(self, household_id: str) -> list[Rule]:
+        """Every rule of the household, lowest priority first (`CAT-R15`)."""
+        ...
+
+    async def save_state(self, rule_id: str, state: RuleState) -> None:
+        """`CAT-R12`: the state, and nothing else about the rule.
+
+        One column, because pausing a rule is the only way a stored rule changes: `CAT-R13`'s
+        conditions and `CAT-R12`'s priority are the rule, and a member who wants a different rule
+        writes one.
+        """
+        ...
+
+    async def remove(self, rule_id: str) -> None:
+        """`CAT-R19`: the row itself."""
+        ...
+
+
+@runtime_checkable
+class Accounts(Protocol):
+    """The accounts area's rows this area reads: the account a rule's condition can name.
+
+    A port like `CategorisedRows`, built on the caller's own connection by the composition root.
+    What crosses it is a yes or no about an id, because that is all `CAT-R13` needs: whether the
+    account a condition names is one of this household's, which is what keeps an id that names no
+    account from reaching the table's key (`SPD-R27`).
+    """
+
+    async def holds(self, account_id: str, *, household_id: str) -> bool:
+        """Whether this household holds an account with this id (`ACC-R12`)."""
+        ...
+
+
+@runtime_checkable
 class AuditTrail(Protocol):
     """The one trail every act is appended to (`IDN-R51`, `CAT-R10`)."""
 
@@ -108,7 +162,9 @@ class Repositories(Protocol):
     """Every repository one transaction hands over."""
 
     categories: Categories
+    rules: Rules
     categorised: CategorisedRows
+    accounts: Accounts
     audit: AuditTrail
 
 

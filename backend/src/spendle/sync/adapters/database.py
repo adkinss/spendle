@@ -38,6 +38,7 @@ from spendle.sync.application.ports import (
     LinkedAccounts,
     ReportedAccounts,
     Repositories,
+    RuleCategories,
     SyncedRows,
     SyncRuns,
 )
@@ -50,6 +51,9 @@ type LinkedWriter = Callable[[AsyncConnection], LinkedAccounts]
 #: How a transaction's connection becomes the writer a sync stores its rows through (`SYN-R34` to
 #: `SYN-R40`): handed in the same way, and for the same reason.
 type SyncedWriter = Callable[[AsyncConnection], SyncedRows]
+#: How a transaction's connection becomes the engine a synced row's category is chosen by
+#: (`CAT-R16`): the categories area's own adapter, handed in because a rule is that area's record.
+type RuleChooser = Callable[[AsyncConnection], RuleCategories]
 #: How a transaction's connection becomes the reader of the household's own zone (`SYN-R23`): the
 #: identity area's, handed in here because the household is that area's row.
 type HouseholdReader = Callable[[AsyncConnection], Households]
@@ -67,6 +71,7 @@ class SqlRepositories:
         linked: LinkedAccounts,
         synced: SyncedRows,
         households: Households,
+        rules: RuleCategories,
     ) -> None:
         self.connections: Connections = SqlConnections(connection, cipher=cipher)
         self.reported: ReportedAccounts = SqlReportedAccounts(connection)
@@ -74,6 +79,7 @@ class SqlRepositories:
         self.linked: LinkedAccounts = linked
         self.synced: SyncedRows = synced
         self.households: Households = households
+        self.rules: RuleCategories = rules
         self.audit: AuditTrail = audit
 
 
@@ -89,6 +95,7 @@ class SqlDatabase:
         linked: LinkedWriter,
         synced: SyncedWriter,
         households: HouseholdReader,
+        rules: RuleChooser,
     ) -> None:
         self._engine = engine
         self._trail = trail
@@ -96,6 +103,7 @@ class SqlDatabase:
         self._linked = linked
         self._synced = synced
         self._households = households
+        self._rules = rules
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
@@ -108,6 +116,7 @@ class SqlDatabase:
                 linked=self._linked(connection),
                 synced=self._synced(connection),
                 households=self._households(connection),
+                rules=self._rules(connection),
             )
 
     async def dispose(self) -> None:
@@ -123,11 +132,13 @@ def create_database(
     linked: LinkedWriter,
     synced: SyncedWriter,
     households: HouseholdReader,
+    rules: RuleChooser,
 ) -> SqlDatabase:
     """A database on `url`, writing the trail through `trail` and encrypting with `cipher`. `linked`
-    and `synced` are the accounts area's writers and `households` the identity area's reader, all
-    handed in for the reason `trail` is: a mapping makes an account, a sync stores rows in that
-    area's tables, and the household's own zone is that area's row.
+    and `synced` are the accounts area's writers, `households` the identity area's reader and
+    `rules` the categories area's engine, all handed in for the reason `trail` is: a mapping makes
+    an account, a sync stores rows in that area's tables, the household's own zone is that area's
+    row, and what a rule gives a synced row is that area's answer (`CAT-R16`).
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
@@ -136,4 +147,5 @@ def create_database(
         linked=linked,
         synced=synced,
         households=households,
+        rules=rules,
     )

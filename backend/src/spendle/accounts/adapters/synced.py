@@ -44,6 +44,7 @@ class SqlSyncedRows:
         source_id: str,
         at: datetime,
         payee: str | None = None,
+        category_id: str | None = None,
     ) -> bool:
         """`SYN-R34`, `SYN-R38`: the row, or the answer that this account already holds its row.
 
@@ -52,6 +53,11 @@ class SqlSyncedRows:
         its identity (`ACC-R25`) and its date is the calendar date the sync already reduced the
         instant to (`SYN-R35`). Nothing is updated: a row the account already has is left exactly as
         it is, which is how a member's own fields survive a sync (`SYN-R37`, `SYN-R40`).
+
+        `category_id` is the category the sync asked the household's rules for (`CAT-R16`), which
+        the sync's own use case decided before calling this: a source's answer carries no category,
+        so every row arriving here is one `CAT-R16` applies a rule to, and `None` is the answer no
+        rule gave one.
         """
         row = new_transaction(
             id=id,
@@ -64,6 +70,7 @@ class SqlSyncedRows:
             now=at,
             payee=payee,
             source_id=source_id,
+            category_id=category_id,
         )
         return await self._transactions.store(row)
 

@@ -30,7 +30,7 @@ import pytest
 from starlette.types import ASGIApp
 
 from tests.support import accounts as accounts_api
-from tests.support import api, identity
+from tests.support import api, categories, identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -376,7 +376,11 @@ async def test_ACC_S46_an_imported_row_carries_its_file_its_importer_and_a_setta
         assert row["imported_by_member_id"] == sam_id
         assert row["source_id"] is None
 
-        category = "3b1f0c6a-6f3a-4c9a-9d5e-2b1f4a7c8e10"
+        category = await categories.add_category(
+            database,
+            household_id=str((await identity.the_household(database))["id"]),
+            name="Harbour Cycle",
+        )
         changed = await accounts_api.edit_transaction(
             sam, str(row["id"]), token=token, category_id=category
         )

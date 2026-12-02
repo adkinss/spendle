@@ -298,8 +298,14 @@ async def _store_the_rows(
     stored: list[Transaction] = []
     refused: list[MappedRow] = []
     for row in mapped.accepted:
-        made = _the_transaction(
-            row, account=account, viewer=viewer, file_name=file_name, now=now, clock=clock
+        made = await _the_transaction(
+            row,
+            repositories=repositories,
+            account=account,
+            viewer=viewer,
+            file_name=file_name,
+            now=now,
+            clock=clock,
         )
         if await repositories.transactions.store(made):
             stored.append(made)
@@ -435,22 +441,36 @@ async def _import_the_rows(
     )
 
 
-def _the_transaction(
+async def _the_transaction(
     row: MappedRow,
     *,
+    repositories: Repositories,
     account: Account,
     viewer: Viewer,
     file_name: str,
     now: datetime,
     clock: Clock,
 ) -> Transaction:
-    """`ACC-R18` with `ACC-R48`: the row a file's row becomes, with its origin, file and importer.
+    """`ACC-R18` with `ACC-R48`, and `CAT-R16`: the row a file's row becomes, category and all.
 
     The row is made by the same rule a manual one is (`new_transaction`), so its identity — the
     source id `ACC-R49` read out of a `FITID` where there was one, and otherwise the fingerprint of
     `ACC-R24` — is the one rule's, and its origin is `IMPORT` from the first moment: what a source
     gave this row is exactly what `ACC-R21` then keeps a member from changing.
+
+    A file's rows carry no category at all (`ACC-R39` maps no category column for a CSV, and an OFX
+    transaction has none), so every one of them is a row `CAT-R16` applies a rule to — and the
+    category a rule gives it is asked for before the row is made, so what the store writes is the
+    row the engine decided on. The fingerprint is the same whether a rule matched or not, because
+    `ACC-R24` names a row by four facts and a category is not one of them.
     """
+    decided = await repositories.rules.category_for(
+        household_id=viewer.household_id,
+        account_id=account.id,
+        description=row.description,
+        payee=row.payee,
+        amount=row.amount,
+    )
     return new_transaction(
         id=new_id(clock),
         household_id=viewer.household_id,
@@ -462,6 +482,7 @@ def _the_transaction(
         now=now,
         payee=row.payee,
         note=row.note,
+        category_id=decided,
         source_id=row.source_id,
         import_file_name=file_name,
         imported_by_member_id=viewer.member_id,
