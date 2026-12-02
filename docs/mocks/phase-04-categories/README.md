@@ -36,7 +36,7 @@ values change and nothing else does.
 
 | Page | What it shows | Requirements and scenarios it answers to |
 |---|---|---|
-| `categories.html` | Settings → Categories: the fifteen categories setup creates with the colour, kind, rules and month's figures of each, the uncategorized line reported on its own, the palette a colour comes from, creating one, renaming and recolouring, deleting with its required target and the two refusals, the 100 limit, what a Viewer sees instead, and the states a household meets — empty, loading, a failed read | `CAT-R01`–`R11`, `R29`–`R35`; `CAT-S01`, `S02`, `S03`, `S05`–`S09`, `S26`–`S30` |
+| `categories.html` | Settings → Categories: the fourteen categories setup creates with the colour, kind, rules and month's figures of each, the uncategorized line reported on its own, the palette a colour comes from, creating one, renaming and recolouring, deleting with its required target and the two refusals, the 100 limit, what a Viewer sees instead, and the states a household meets — empty, loading, a failed read | `CAT-R01`–`R11`, `R29`–`R35`; `CAT-S01`, `S02`, `S03`, `S05`–`S09`, `S26`–`S30` |
 | `rules.html` | Settings → Categories → Rules: the seven rules in the order they are tried, each with its conditions said in words, its category, its state and what it matched; a rule made from a transaction; the preview of applying one to what already exists; the refusals a rule meets; and what pausing does and does not do | `CAT-R12`–`R15`, `R17`, `R19`; `CAT-S12`, `S13`, `S15`, `S21` |
 | `rule-editor.html` | One rule: its category, its priority, its state, its conditions as fields, the normalized form a description and payee are compared in, what it would match, and the three refusals — a taken priority, no conditions, an amount range the wrong way round | `CAT-R12`–`R14`, `R18`; `CAT-S10`, `S11`, `S14`, `S16` |
 | `apply-to-existing.html` | Applying a rule to transactions that already exist: the report that changes nothing and counts what would, the 5 it would skip and why, the second confirmation naming the count, the result, the undo as one act, the empty case, and a Viewer's refusal | `CAT-R20`–`R23`; `CAT-S17`–`S20` |
@@ -95,11 +95,13 @@ coverage check requires it once `CAT` is in the run.
 10. **The undo is a panel that says what it restores, including what it cannot.** `CAT-R21` restores
     the previous category of every transaction the application changed; the panel says that the 5 the
     report skipped were never part of it, so the undo cannot move them.
-11. **Two refusals are carried by their field's hint rather than drawn as banners**: a name that is
-    already taken (`CAT-R02`) and the hundred-and-first category (`CAT-R04`). Both refuse a value the
-    member is typing, and phase 2's decision settled where those belong — at the field, never in a
-    banner that names no field (`IDN-S05`). The other refusals on these screens name a thing rather
-    than a field, and are drawn as banners.
+11. **A refusal marks what it is about.** A name that is already taken (`CAT-R02`) is shown at the
+    name field, as phase 2 settled for a value a member is typing (`IDN-S05`), and the field's own
+    hint says so ("a name already in use is refused"). The hundred-and-first category (`CAT-R04`) is
+    a refusal of the household's state rather than of what was typed, so it marks the form and not an
+    input — the panel's hint carries the limit ("a household may hold 100 in all") — which is why
+    slice 4.1's `CategoryLimitReached` has no `field` and `DuplicateCategoryName` has `name`. The
+    refusals the delete meets name the act and are drawn as banners; the failed read is a banner too.
 12. **On a phone the queue's five columns become two lines**, and the tables scroll inside their
     panels — the phase 1 and phase 2 decisions, unchanged. The category table, the rule table and the
     skipped list are the ones that scroll.
@@ -108,10 +110,10 @@ coverage check requires it once `CAT` is in the run.
 
 Two faults, both mine, both caught by looking at the render rather than by reading the source:
 
-- **The month's figures lost their shape.** The totals panel drew "Categories 15 of 100 Income 2
-  Expense 12 …" as one run-on line: a `}` was missing from the rule above the layout block, so every
-  rule in that block nested inside `.navcount` and matched nothing. The render showed it as a styling
-  fault; the cause was a structural one.
+- **The month's figures lost their shape.** The totals panel drew the month's figures as one run-on
+  line: a `}` was missing from the rule above the layout block, so every rule in that block nested
+  inside `.navcount` and matched nothing. The render showed it as a styling fault; the cause was a
+  structural one.
 - **The queue's third row lost a control.** An edit landed inside that row's action cell, so the row
   held four children where every other row held five, and the grid shifted by one cell for every row
   below it. The row's "Leave uncategorized" button is back, and the check that would have caught it —
@@ -119,6 +121,23 @@ Two faults, both mine, both caught by looking at the render rather than by readi
 
 That is why this folder is rendered before it is approved: neither fault is visible in the HTML, and
 both are obvious in the PNG.
+
+## What the review against the spec changed
+
+Drawing the screens against `004` word by word, before any of them was built, found two more faults.
+Both are in the mocks rather than in the code, and the spec won both times:
+
+- **The default set is fourteen, and these pages said fifteen.** `CAT-R03` names "Salary" and "Other
+  Income" and then the twelve expense names, and `CAT-S01` counts them: "the twelve expense names of
+  `CAT-R03`". The set is therefore two plus twelve. The pages drew fourteen chips — which is why the
+  figure was easy to miss — and stated the total as fifteen in the totals panel, under the table and
+  in the empty state; `rules.html` said "8 of 15". All five are corrected to fourteen, and the
+  progress note for slice 4.1 records the count the domain asserts.
+- **A "Restore the default set" control had no requirement.** The empty state offered it beside
+  "Create a category". Nothing in `004` gives a member that act: `CAT-R03` says *setup* creates the
+  first categories, and the only acts `CAT-R06` to `CAT-R09` give a member are create, rename,
+  recolour and delete. A control with no requirement is a screen inventing a rule, so it is removed
+  rather than left for the build to notice.
 
 ## What is deliberately not here
 

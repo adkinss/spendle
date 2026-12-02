@@ -542,7 +542,20 @@ preview, Review queue. **Stop for approval.**
   The first render found two faults of mine — a `}` that nested a whole block of the sheet inside
   `.navcount`, and a queue row that lost a control — both recorded in the folder's README rather than
   quietly fixed. **No application code and no UI test is written until this folder is approved.**
-- [ ] **4.1 Category domain and the default set.** `CAT-S01` to `S04`, `S09`.
+- **Read against the spec word by word, before slice 4.1** (2026-12-01), and it found two more faults,
+  both the mocks': `CAT-R03`'s default set is **fourteen** (two income plus the twelve expense names
+  `CAT-S01` counts) and the pages said fifteen in five places, and the empty state offered a
+  "Restore the default set" control that **no requirement gives a member**. The spec won both; the
+  corrections and why they were easy to miss are in the folder's README under "What the review against
+  the spec changed", and the render was repeated as `p4-mocks-render3` (`exit=0`, 15 captures).
+- [x] **4.1 Category domain and the default set.** `CAT-S01` to `S04`, `S09`. The `Category` record
+  of `CAT-R01`, the name rule of `CAT-R02` (1 to 40 characters, unique in the household without regard
+  to case and across both kinds), the two kinds of `CAT-R01` and `CAT-R07` (settled at creation),
+  the eight-slot chart palette of `CAT-R05`, the hundred-category limit of `CAT-R04`, the role rules of
+  `CAT-R06` (an active Member creates; a Viewer creates, renames, recolours and deletes nothing), and
+  the fourteen categories of `CAT-R03` that setup makes. The progress note below records the RED run
+  that failed on my own syntax error before it failed for the right reason, and the count the mocks had
+  wrong.
 - [ ] **4.2 Migration and categories.** `categories`, `category_rules`; the unique name and the
   unique priority. `CAT-S05` to `S08`.
 - [ ] **4.3 The rules engine.** Conditions, normalization, priority and the first match.
@@ -5292,3 +5305,122 @@ repository cannot run: it needs a real bridge account, and no test may reach one
 `docs/mocks/phase-04-categories/`, beginning with the mocks-first stop `PLAN.md` section 5 requires.
 
 
+
+### Phase 4, slice 4.1 — the category record, the rules that make one, and the fourteen setup creates
+
+**What was built.** A new bounded context, `spendle.categories`, with its domain layer only so far.
+`backend/src/spendle/categories/domain/categories.py` holds the `Category` record of `CAT-R01` — its
+six facts and, deliberately, no member among them — `CategoryKind` (`CAT-R01`, `CAT-R07`: settled when
+a category is made), the eight-slot `CategoryColor` of `CAT-R05`, the `DefaultCategory` table and
+`default_categories` that make `CAT-R03`'s set, and the rules of `CAT-R02` to `CAT-R06` as functions:
+`require_a_writer`, `require_a_creator`, `parse_category_kind`, `parse_category_color`,
+`check_category_name`, `check_room_for_another` and `new_category`. `.../domain/errors.py` holds the
+five refusals this slice's rules raise, and the two package docstrings say what the area owns and the
+layer it owns it in. Its tests are `backend/tests/unit/categories/test_categories.py`, ten of them.
+
+**The failing run, and the one before it that failed for the wrong reason.** The first attempt:
+
+```
+slice-4-1-red:  finished name=slice-4-1-red exit=2 seconds=10
+                tests/unit/categories/test_categories.py, line 108
+                def test_CAT_S01_setup_creates_two_income_categories_and_the_twelve_expense_ones()
+                SyntaxError: invalid syntax
+```
+
+That is my fault and not the code's: the test file was written in three appended pieces, and the
+second and third were inserted at a line number that landed **inside** the `create_category` helper
+rather than after it, so a signature was cut in two. `.clinerules` section 4 says a RED run must fail
+for the right reason — a missing module or a wrong answer, never a typo in the test — so the file was
+repaired (the helper's tail moved back up, two orphaned fragments removed), checked with `ast.parse`,
+and run again:
+
+```
+slice-4-1-red2: finished name=slice-4-1-red2 exit=2 seconds=10
+                tests/unit/categories/test_categories.py:22: in <module>
+                    from spendle.categories.domain.categories import (
+                E   ModuleNotFoundError: No module named 'spendle.categories'
+```
+
+That is the right reason: the module did not exist yet.
+
+**What the scenario-named tests of this slice hold.** `CAT-S01` to `S04` and `S09` each end in "a row
+was stored", "the count is unchanged" or "three members read three responses", and this slice has no
+database; what it has is the record and the order of the refusals, so that is what the five tests
+assert, and each docstring names the slice that proves its storage half (4.2 for the tables, 4.7 for
+the screens). Three of them earn their names at this level rather than borrowing them: `test_CAT_S01…`
+pins the fourteen names, kinds and colours `CAT-R03` lists, so a set that drifts from the spec fails
+here first; `test_CAT_S03…` sends the Viewer a taken name **and** an unknown kind and gets the role's
+refusal, which is what makes "no row stored" an order rather than a coincidence (`IDN-R50`); and
+`test_CAT_S09…` states why the rule is true — a category has nothing a member owns, so there is
+nothing for a read to filter on — and holds it two ways, as the record's exact field set and as the
+read's own signature, which takes the household and no member. The other five tests are
+requirement-named and cover the facts the scenarios lean on: the six fields (`CAT-R01`), name length
+and case-folding (`CAT-R02`), the palette and sharing a colour (`CAT-R05`), the role refusal
+(`CAT-R06`), and that a kind is one of the two and a made record cannot be edited in place
+(`CAT-R07`).
+
+
+
+**The gates, run and passed.**
+
+```
+slice-4-1c:         finished name=slice-4-1c exit=1 seconds=10
+                    ruff check ... 15 × E501 Line too long (101 and 102 > 100)
+slice-4-1c2:        finished name=slice-4-1c2 exit=0 seconds=10
+                    ruff check (src tests) ... All checks passed!
+                    ruff format --check (src tests) ... 290 files already formatted
+                    mypy --strict (src and tests) ... Success: no issues found in 290 source files
+                    pytest (named backend tests) ... 18 passed in 0.13s
+slice-4-1-cover:    finished name=slice-4-1-cover exit=1 seconds=10
+                    scenario coverage: 25 of `004-categories.md`'s 30 scenarios have no test named
+                    after them yet
+```
+
+The first run is kept in the record because it is the honest one: fifteen lines ran one or two
+characters over the 100-column limit, all of them in the new files, and every one was a wrapped line
+of prose rather than code — so the fix was to rewrap them, and the second run is clean. The coverage
+run is expected to fail at this point and is quoted for what it proves: the 25 unnamed scenarios are
+exactly slices 4.2 to 4.7's, `CAT-S01`, `S02`, `S03`, `S04` and `S09` are all named, and the spec
+parses with no gap in its numbering. The slice gate also ran `tests/unit/test_layering.py` beside the
+new tests, because a new area is exactly what that test's real-tree case exists to judge: everything
+in `spendle/categories/domain` imports the standard library, `shared/domain` and its own package, and
+nothing else.
+
+**What this slice found — the mocks were one category out.** Reading `004` word by word against the
+folder before writing a line showed the default set is **fourteen**, not the fifteen the pages said:
+`CAT-R03` names "Salary" and "Other Income" and then twelve expense names, and `CAT-S01` counts them
+("the twelve expense names of `CAT-R03`"). The pages drew fourteen chips, which is why the total was
+easy to miss, and stated fifteen in five places — the totals panel, the note under the table, the
+empty state and `rules.html`'s "8 of 15". All five are corrected and the folder re-rendered
+(`p4-mocks-render3`, `exit=0`, 15 captures), and the test of `CAT-S01` now pins the list so the two
+cannot drift again. The same reading pass removed an empty state's "Restore the default set" control,
+which no requirement gives a member: `CAT-R03` says *setup* creates the set, and `CAT-R06` to `CAT-R09`
+give a member create, rename, recolour and delete and nothing else.
+
+**Decisions this slice took where the spec was silent.** Each is written into the module it belongs to,
+and each is reversible:
+
+- **The palette is eight slots**, `chart-1` to `chart-8`, named after the tokens they are drawn with.
+  `CAT-R05` says a colour comes from the project's chart palette, and the approved token sheet holds
+  two of them (`--color-chart-1`, `--color-chart-2`); the other six are the addition the phase 4 mocks
+  propose. Two categories sharing a colour is allowed (`CAT-R05`), so a palette smaller than the set is
+  not a problem — but a set of fourteen drawn from two colours is, and this is the decision the mock
+  approval covers.
+- **The limit is refused before the name is read** (`CAT-R04` before `CAT-R02`). The role comes first
+  (`IDN-R50`), and after that the household's own state comes before the request's fields: at a hundred
+  categories a complaint about a name is not what a member has to act on first.
+- **`CategoryLimitReached` carries no field**, and `DuplicateCategoryName` carries `name`. The second
+  marks a value a member typed; the first is about the household, so a form marks the act. The mock's
+  decision 11 was reworded to say exactly this rather than claiming both belong at a field.
+- **Setup's categories are made from `CAT-R03`'s own table rather than through `new_category`.** At
+  setup there is no acting member for `CAT-R06` to read a role from, and the names, kinds and colours
+  are the spec's rather than a request's. They are ordinary rows, which is what `CAT-R03`'s
+  "renameable, recolorable and deletable like any other" requires.
+- **`require_a_writer` does not read whether the member is active**, and `require_a_creator` does.
+  `CAT-R06` names an active member, and `IDN-R44` ends a deactivated member's sessions, so no request
+  carries one; the creator check is there for the act that makes a row, exactly as `ACC-R05`'s does.
+
+**Next:** slice 4.2 — the migration and the acts on a category: the `categories` table with the unique
+name and its key, the foreign keys `transactions.category_id` and `transaction_splits.category_id`
+have been waiting for since `0004`, `category_rules` with the unique priority, and rename, recolour
+and delete with its required target. `CAT-S05` to `S08`, RED first through the watcher.
