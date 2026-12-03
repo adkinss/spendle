@@ -692,7 +692,8 @@ Mocks: `docs/mocks/phase-06-forecast/` — the Forecast page with the chart, the
 basis statement. **Approved 2026-12-03.**
 - [x] **6.1 The horizon and the clock.** `FCT-S01` to `S04`. *(the four months, the month in progress
   with its days, and the two rules that nothing is stored and no past month appears — see the note)*
-- [ ] **6.2 Actual.** `FCT-S05`, `S06`.
+- [x] **6.2 Actual.** `FCT-S05`, `S06`. *(no arithmetic at all: the figures are the categories
+  area's one computation, read across a port — see the note)*
 - [ ] **6.3 Committed.** `FCT-S07` to `S15`, including the overdue rule and the paused rule.
 - [ ] **6.4 Projected.** `FCT-S16` to `S21`, including the subtraction of committed amounts and the
   days-remaining scaling with exact rounding.
@@ -7469,4 +7470,138 @@ other 24 scenarios by design. Nothing is in `application/`, `adapters/` or `api/
 serves a forecast.
 
 **Next in phase 6:** slice 6.2, the actual figures of a month (`FCT-S05`, `S06`).
+
+### Phase 6, slice 6.2 — the actual figures, which the forecast reads rather than computes
+
+**What was built.** The forecast's first read, and the boundary it crosses. `FCT-R06` makes a
+forecast's actual spending and income *the category totals* of `CAT-R29` and `CAT-R31` for the month,
+and `CAT-R34` and `SPD-R36` make those the same figures the categories endpoint and the dashboard's
+panel return — so **this slice writes no arithmetic**, and that is the interesting thing about it. It
+joins one area's answer to the other's question:
+
+- `backend/src/spendle/shared/domain/totals.py` is `MonthTotals`, the record that crosses: a month,
+  its spending and its income, in minor units. It is a shared record for the reason
+  `spendle.shared.domain.recurrence` and `spendle.shared.domain.categorisation` are — no area may
+  reach into another's layers, so a record two areas both speak lives where both can name it.
+- `backend/src/spendle/categories/domain/totals.py` gains `MonthlyTotals.as_month_totals()`, the one
+  place that record is built, read off the one answer a month's screen is drawn from (`CAT-R34`).
+- `backend/src/spendle/categories/adapters/forecast.py` is `MonthTotalsForTheForecast`, the port's
+  implementation: this area owns the arithmetic, so this area hands it over, exactly as
+  `spendle.accounts.adapters.totals` hands the accounts area's rows over for the categories area's own
+  port.
+- `backend/src/spendle/forecast/application/` is new: `ports.py` declares `MonthTotalsReader`, and
+  `actual.py` is `ReadActualFigures`, which decides the one thing left over — *which month an actual is
+  about*. It is the horizon's current period from slice 6.1 (`the_horizon_for(clock, viewer.time_zone)
+  .reference_month`), not a month of its own, so the month a forecast calls current and the month its
+  period table marks in progress agree by construction.
+
+Its tests are `backend/tests/integration/forecast/test_actual.py` — `FCT-S05`, `FCT-S06` and
+`FCT-R06`'s own month rule over the real schema, the real set and the real scope — and
+`backend/tests/support/forecast.py`, the acts harness, which assembles the forecast's read the way the
+composition root will (`PLAN.md` section 4: the real database, nothing of ours doubled).
+
+**The failing runs, and the exit that proves the reason.** Four, and the first three are mine.
+
+```
+slice-6-2-red:   finished name=slice-6-2-red exit=1 seconds=10
+                 ruff check ... Found 6 errors, every one E501 Line too long (101 to 102 > 100)
+slice-6-2-red2:  finished name=slice-6-2-red2 exit=1 seconds=10
+                 ruff check ... Found 1 error, E501 Line too long (102 > 100)
+slice-6-2-red3:  finished name=slice-6-2-red3 exit=1 seconds=10
+                 All checks passed! / 412 files already formatted
+                 mypy --strict ... tests/support/forecast.py:18: error: Skipping analyzing
+                 "spendle.categories.adapters.forecast": module is installed, but missing library
+                 stubs or py.typed marker  [import-untyped]
+                 tests/support/forecast.py:19: error: Skipping analyzing
+                 "spendle.forecast.application.actual": module is installed, but missing library
+                 stubs or py.typed marker  [import-untyped]
+                 Found 2 errors in 1 file (checked 412 source files)
+```
+
+`red3` is the RED, and it fails for exactly the right reason: the two modules the test imports did not
+exist. The two before it were my own prose running one character past the hundred-column limit, which
+is the same class of fault slices 5.1 and 5.2 spent three runs on. As in slice 6.1 the gate stops at
+mypy, so the pytest half of the RED is not reached — said here rather than papered over. The green run
+took two attempts for the same reason: `green` found 7 more E501s of mine (all at 101 characters,
+which is what writing prose to the limit produces), and `green2` is the one that counts.
+
+**The gate, run and passed.**
+
+```
+slice-6-2-green2: finished name=slice-6-2-green2 exit=0 seconds=10
+                  ruff check (src tests) ... All checks passed!
+                  ruff format --check (src tests) ... 417 files already formatted
+                  mypy --strict (src and tests) ... Success: no issues found in 417 source files
+                  pytest (named backend tests) ... 3 passed in 1.13s
+slice-6-2-areas:  finished name=slice-6-2-areas exit=0 seconds=10 ... 34 passed in 2.67s
+slice-6-2-cover:  finished name=slice-6-2-cover exit=1 seconds=10
+                  scenario coverage: 006-forecast.md: FCT-S07 has no test named after it
+                  ... through FCT-S28, 22 in all
+```
+
+The collateral run is the layering walk, the clock test and both categories totals files, because this
+slice is the first to add an import that crosses an area boundary: `categories/adapters/forecast.py`
+imports `categories/application/totals` (its own area's application layer, which the rule allows) and
+nothing of the forecast's, and the forecast imports `shared/domain` and its own package and nothing of
+the categories'. `test_layering.py` passes unchanged. The coverage run is expected to fail and is
+quoted for what it proves: the 22 unnamed scenarios are exactly slices 6.3 to 6.6's, `FCT-S01` to
+`S06` are all named, no test names a scenario that does not exist, and the spec parses with no gap.
+
+**Decided here, and why.**
+- **The port is a Protocol and the record is a shared dataclass — two things, for two reasons.** The
+  Protocol is how this area asks for a month's figures without naming the categories area's types
+  (`PLAN.md` section 3), as every area here does. The dataclass is what actually crosses, and it is
+  shared because a record two areas both speak cannot live in either's layers. The alternative —
+  declaring the record as a `Protocol` too, so that the categories area's own `MonthlyTotals` satisfied
+  it structurally and no adapter were needed — was rejected: this codebase's crossing records are plain
+  frozen dataclasses with the reason written beside them (`recurrence.py`, `matching.py`,
+  `categorisation.py`), and a structural record would make "these are the same figures" an accident of
+  attribute names rather than a thing built in one place.
+- **`MonthTotals` is narrow on purpose, and the narrowness is said where it is made.** It carries the
+  three facts `FCT-R06` names — the month, its spending, its income — and not the per-category figures,
+  the uncategorized money (`CAT-R33`) or the accounts a figure could not be made of (`CAT-R32`), which
+  the categories area's own `MonthlyTotals` holds for the screen that needs them. A record carrying
+  everything would be a second copy of one answer; this is a view of it, and `as_month_totals` is the
+  only place the view is taken.
+- **The port's implementation is the categories area's, not the forecast's.** The area that owns the
+  arithmetic is where the two are joined — the same arrangement as `accounts/adapters/totals.py`, the
+  accounts area's file serving the *categories* area's port. The forecast cannot reach the categories
+  area's use case and the categories area cannot name this area's port, so the join has to sit in one of
+  the two, and the data owner is the right one. It is built once, around a database, rather than handed
+  in per connection: there is no statement inside it to run.
+- **The month is not an argument of the read.** `FCT-R06` is about *the current month's* figures and
+  `FCT-R02` is what says which month that is, so `ReadActualFigures` reads the clock and takes the
+  horizon's current period rather than accepting a month — which makes `FCT-R05`'s rule (a forecast is
+  about now and the three months after it) true by construction rather than by a caller's restraint. One
+  test moves the clock to hold it, the instant that is 30 November in New York and 1 December in UTC
+  included (`SPD-R06`).
+- **`FCT-R06`'s "the same figures" is asserted as an identity, not as an equality that happens to
+  hold.** `FCT-S05` reads the forecast and then reads the categories endpoint and compares the two
+  figures, so a later slice that quietly gave the forecast an arithmetic of its own would fail that test
+  rather than agree with it by luck.
+- **No `forecast/domain/actual.py`, and the two docstrings that promised one are corrected.** Slice 6.1's
+  `forecast/__init__.py` and `forecast/domain/__init__.py` both said 6.2 would add `actual.py` to the
+  domain layer. It does not, and it should not: `FCT-R06` and `FCT-R07` hold no arithmetic — they say
+  whose arithmetic the figures are — so a domain module would hold either nothing or a second sum. Both
+  docstrings say so now, in the place a reader meets the question.
+- **Nothing is wired into `entrypoints/api.py` yet.** No forecast route exists until slice 6.6, so the
+  composition root has nothing to build; the arrangement is written once, in
+  `tests/support/forecast.py`, and 6.6 adds the production wiring of the same shape rather than
+  inventing a second one.
+
+**One thing in the checklist is wrong, and it is noted rather than acted on.** Phase 6's slice list
+gives 6.3 the range `FCT-S07` to `S15` — but `FCT-S15` is `FCT-R15`'s, the first *projected* scenario —
+and 6.5's range ends at `FCT-S29`, a scenario `006` does not have: the spec's last is `FCT-S28`. The
+spec is not touched for it, because `006` is the authority and its numbering is sound; the ranges in the
+checklist are off by a scenario at the seams. Slice 6.4 takes `S15`, and the coverage run will show it
+plainly when 6.3 is written. Nothing here is blocked by it.
+
+**Not done yet, and expected.** Only the actual figures are read: nothing adds a committed or a
+projected one yet, no record holds the three kinds side by side for a period, and no route serves a
+forecast. The 22 scenarios of slices 6.3 to 6.6 are unnamed by design, and `check-scenarios.sh FCT` is
+red on them alone.
+
+**Next in phase 6:** slice 6.3, the committed part — the bills falling due in a period, with the
+overdue rule of `FCT-R11` and the paused rule of `FCT-R09` among them (`FCT-S07` to `S14`).
+
 

@@ -7,9 +7,11 @@ rule in this package testable at its edges (`PLAN.md` sections 3 and 4).
 
 Slice 6.1 is `horizon.py`: the current month and the three after it, the month in progress with its
 days elapsed and remaining, and the two rules that nothing is stored and no past month appears
-(`FCT-R01` to `R05`). Slice 6.2 adds `actual.py`, the figures a month has really had (`FCT-R06`,
-`R07`); slice 6.3 adds `committed.py`, the bills falling due in a period (`FCT-R08` to `R15`);
-slice 6.4 adds `projected.py`, the part modelled from the household's own history (`FCT-R16` to
-`R21`); and slice 6.5 adds `basis.py`, the statement a forecast carries about itself (`FCT-R28`,
-`R29`).
+(`FCT-R01` to `R05`). Slice 6.2 adds **no module here**, and that is the slice's own point:
+`FCT-R06` makes a month's actual figures the category totals the categories area computes, so there
+is no arithmetic for this package to hold — the read is `application/actual.py` over a record both
+areas can name (`spendle.shared.domain.totals`). Slice 6.3 adds `committed.py`, the bills falling
+due in a period (`FCT-R08` to `R15`); slice 6.4 adds `projected.py`, the part modelled from the
+household's own history (`FCT-R16` to `R21`); and slice 6.5 adds `basis.py`, the statement a
+forecast carries about itself (`FCT-R28`, `R29`).
 """

@@ -35,6 +35,7 @@ from spendle.shared.domain.categorisation import CountedTransaction
 from spendle.shared.domain.errors import InvalidDate
 from spendle.shared.domain.money import Money, sum_money
 from spendle.shared.domain.timezone import YearMonth
+from spendle.shared.domain.totals import MonthTotals
 
 #: `CAT-R32`: a month is written as two parts, and the second is two digits — `2026-12`.
 _MONTH_PARTS = 2
@@ -100,6 +101,18 @@ class MonthlyTotals:
     def of_kind(self, kind: CategoryKind) -> tuple[CategoryTotal, ...]:
         """The figures of one side of the month, in the order the set was read (`CAT-R31`)."""
         return tuple(one for one in self.categories if one.kind is kind)
+
+    def as_month_totals(self) -> MonthTotals:
+        """`FCT-R06`: this month's two sides, as a reader outside this area names them.
+
+        The record that crosses the boundary is `spendle.shared.domain.totals`, and this is the one
+        place it is built — so the forecast's actual figures are read off this answer rather than
+        summed a second time, which is what `CAT-R34` and `SPD-R36` exist to prevent. What is
+        narrowed away is the part a forecast's actual figures have no use for: every category's own
+        entry, the uncategorized money (`CAT-R33`) and the accounts the figure could not be made of
+        (`CAT-R32`). What stays is the month and its two sides (`CAT-R29`, `CAT-R31`).
+        """
+        return MonthTotals(month=self.month, spending=self.spending, income=self.income)
 
 
 def parse_month(value: str) -> YearMonth:
