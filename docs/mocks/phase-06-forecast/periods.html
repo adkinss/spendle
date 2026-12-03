@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — forecast, the four periods</title>
+    <!--
+      Forecast → the four periods (`specs/006-forecast.md`). The horizon is the current month and the
+      next three, and every period carries income, spending, actual, committed and projected figures
+      (`FCT-R01`, `FCT-R26`). The current month is marked in progress and carries its days elapsed and
+      days remaining, worked out in the household's own zone (`FCT-R02`).
+
+      Two things to approve here. First, the current period is a row of its own kind — outlined,
+      pill-marked "In progress", and carrying "14 elapsed, 16 left" — because a partly-done month is
+      a weaker claim than a whole one and should read as one. Second, there is no "total" column: the
+      spec returns the three kinds, and the chart's bar is where their sum is drawn.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="forecast.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item nav__item--active">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">The four periods</h1>
+          <p class="page__subtitle">
+            The horizon, one period at a time. Each carries its income and its spending, and each of
+            those is split into what has happened, what a confirmed bill commits, and what the
+            household's history projects. Read on 15 November 2026, zone America/New_York.
+          </p>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">The horizon at a glance</h2>
+          <div class="periods">
+            <article class="period period--now">
+              <div class="period__head">
+                <span class="period__name">November 2026</span>
+                <span class="pill pill--now">In progress</span>
+              </div>
+              <dl class="period__figures">
+                <div><dt>Actual spend</dt><dd class="money">&minus;$812.47</dd></div>
+                <div><dt>Committed</dt><dd class="money">&minus;$1,968.49</dd></div>
+                <div><dt>Projected</dt><dd class="money">&minus;$1,152.00</dd></div>
+              </dl>
+              <p class="caption" style="margin: var(--space-2) 0 0">14 days elapsed, 16 remaining</p>
+            </article>
+            <article class="period">
+              <div class="period__head">
+                <span class="period__name">December 2026</span>
+                <span class="pill">Whole month</span>
+              </div>
+              <dl class="period__figures">
+                <div><dt>Actual spend</dt><dd>&mdash;</dd></div>
+                <div><dt>Committed</dt><dd class="money">&minus;$1,930.49</dd></div>
+                <div><dt>Projected</dt><dd class="money">&minus;$2,160.00</dd></div>
+              </dl>
+            </article>
+            <article class="period">
+              <div class="period__head">
+                <span class="period__name">January 2027</span>
+                <span class="pill">Whole month</span>
+              </div>
+              <dl class="period__figures">
+                <div><dt>Actual spend</dt><dd>&mdash;</dd></div>
+                <div><dt>Committed</dt><dd class="money">&minus;$2,064.49</dd></div>
+                <div><dt>Projected</dt><dd class="money">&minus;$2,160.00</dd></div>
+              </dl>
+            </article>
+            <article class="period">
+              <div class="period__head">
+                <span class="period__name">February 2027</span>
+                <span class="pill">Whole month</span>
+              </div>
+              <dl class="period__figures">
+                <div><dt>Actual spend</dt><dd>&mdash;</dd></div>
+                <div><dt>Committed</dt><dd class="money">&minus;$1,990.49</dd></div>
+                <div><dt>Projected</dt><dd class="money">&minus;$2,160.00</dd></div>
+              </dl>
+            </article>
+          </div>
+          <p class="note-line">
+            A period that has not started has no actual figure at all: an em dash, not a zero, because
+            nothing has happened there yet (`SPD-R25`). A whole month carries the full projected
+            amount; the month still running carries 16 days' worth of it (`FCT-R16`).
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">Every figure, by period</h2>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Period</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="amount">Income &mdash; actual</th>
+                  <th scope="col" class="amount">Income &mdash; projected</th>
+                  <th scope="col" class="amount">Spend &mdash; actual</th>
+                  <th scope="col" class="amount">Spend &mdash; committed</th>
+                  <th scope="col" class="amount">Spend &mdash; projected</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row--now">
+                  <td>
+                    <span class="cell__name">November 2026</span>
+                    <span class="cell__sub">14 elapsed, 16 left</span>
+                  </td>
+                  <td><span class="pill pill--now">In progress</span></td>
+                  <td class="amount money">
+                    $0.00<span class="cell__sub">salary falls on the 25th</span>
+                  </td>
+                  <td class="amount money money--positive">+$2,800.00</td>
+                  <td class="amount money">&minus;$812.47</td>
+                  <td class="amount money">&minus;$1,968.49</td>
+                  <td class="amount money">&minus;$1,152.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">December 2026</span></td>
+                  <td><span class="pill">Whole month</span></td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money money--positive">+$5,250.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$1,930.49</td>
+                  <td class="amount money">&minus;$2,160.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">January 2027</span></td>
+                  <td><span class="pill">Whole month</span></td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money money--positive">+$5,250.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$2,064.49</td>
+                  <td class="amount money">&minus;$2,160.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">February 2027</span></td>
+                  <td><span class="pill">Whole month</span></td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money money--positive">+$5,250.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$1,990.49</td>
+                  <td class="amount money">&minus;$2,160.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note-line">
+            There is no committed income, because nothing commits money into an account &mdash;
+            `FCT-R08`'s committed part is a confirmed bill falling due. Every figure is returned again
+            to the dashboard's panels from this same computation, so the Forecast page and the
+            dashboard can never disagree (`FCT-R31`, `SPD-R36`). The projected income is the whole
+            month for a month ahead and 16 days of it for the month running (`FCT-R16`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

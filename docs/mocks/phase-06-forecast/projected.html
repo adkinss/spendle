@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — forecast, what December projects</title>
+    <!--
+      Forecast → the projected amount, explained (`specs/006-forecast.md`). `FCT-R15` models a
+      category as its own three complete months, less the committed part of those same months, so a
+      bill already counted as committed is never counted twice; `FCT-R21` requires the per-category
+      figures to come back with the total so it can be taken apart.
+
+      Two things to approve here. First, the table shows the eleven categories that project
+      something; a category whose whole average is a committed bill projects zero and is named in the
+      note rather than drawn as a row of noughts (`FCT-R17`). Second, income is projected by exactly
+      the same arithmetic (`FCT-R19`), which is why it has a table of the same shape below.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="forecast.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item nav__item--active">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">What December projects</h1>
+          <p class="page__subtitle">
+            The projected figure taken apart. For each category it is the average of the three
+            complete months behind the horizon, less the average committed amount of those same
+            months &mdash; so a bill already counted as committed is never counted a second time
+            (`FCT-R15`). The eleven figures below sum to December&rsquo;s &minus;$2,160.00
+            (`FCT-R21`).
+          </p>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">December&rsquo;s projected spending, category by category</h2>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="amount">3-month average</th>
+                  <th scope="col" class="amount">Less committed</th>
+                  <th scope="col" class="amount">Projected for December</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="cell__name">Groceries</span></td>
+                  <td class="amount money">&minus;$620.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$620.00</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Subscriptions</span>
+                    <span class="cell__sub">NETFLIX is committed</span>
+                  </td>
+                  <td class="amount money">&minus;$95.99</td>
+                  <td class="amount money">&minus;$15.99</td>
+                  <td class="amount money">&minus;$80.00</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Utilities</span>
+                    <span class="cell__sub">BROADBAND is committed</span>
+                  </td>
+                  <td class="amount money">&minus;$209.50</td>
+                  <td class="amount money">&minus;$64.50</td>
+                  <td class="amount money">&minus;$145.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Transport</span></td>
+                  <td class="amount money">&minus;$210.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$210.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Health</span></td>
+                  <td class="amount money">&minus;$95.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$95.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Entertainment</span></td>
+                  <td class="amount money">&minus;$130.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$130.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Shopping</span></td>
+                  <td class="amount money">&minus;$240.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$240.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Home</span></td>
+                  <td class="amount money">&minus;$160.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$160.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Personal care</span></td>
+                  <td class="amount money">&minus;$75.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$75.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Travel</span></td>
+                  <td class="amount money">&minus;$305.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$305.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Fees &amp; charges</span></td>
+                  <td class="amount money">&minus;$100.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money">&minus;$100.00</td>
+                </tr>
+                <tr class="row--total">
+                  <td>Eleven categories</td>
+                  <td></td>
+                  <td></td>
+                  <td class="amount money">&minus;$2,160.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note-line">
+            Housing is not in the eleven: its whole three-month average is the committed rent, so it
+            projects zero and is left out rather than drawn as a row of noughts (`FCT-R17`). A
+            projection is never negative (`FCT-R17`), and the figure for a month still running is
+            scaled to the days that remain &mdash; November&rsquo;s &minus;$1,152.00 is 16 days of
+            &minus;$2,160.00 (`FCT-R16`). When fewer than three complete months exist the forecast
+            uses the months it has and says how many; with none at all it projects zero and says so
+            (`FCT-R18`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

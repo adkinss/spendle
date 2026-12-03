@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — forecast</title>
+    <!--
+      Forecast (`specs/006-forecast.md`). Where the money is going: the current month and the next
+      three, each split into what has actually happened, what a confirmed bill has committed, and
+      what the household's own history projects — the three never added together silently, and every
+      figure labelled with its kind (`FCT` section 2, `SPD-R22`).
+
+      Three things to approve here. First, the chart draws spending only: the mock's "Spends &
+      Forecast" panel is a spend chart, and income is a figure of the period table rather than a
+      second set of bars. Second, the projected part is hatched, the committed part solid and the
+      actual part its own solid colour, so the three kinds are told apart with colour thrown away
+      (`SPD-R34`). Third, the period in progress is outlined and says "16 days left", because a
+      partly-done month is not the same claim as a whole one (`FCT-R02`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="forecast.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item nav__item--active">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Forecast</h1>
+          <p class="page__subtitle">
+            Where the money is going. This covers the current month and the next three &mdash;
+            November 2026 to February 2027 &mdash; read on Sunday 15 November 2026, in the
+            household's own zone America/New_York. Nothing here is stored: every figure is worked
+            out again from the transactions, the bills and the categories each time it is read
+            (`FCT-R04`).
+          </p>
+        </div>
+
+        <section class="panel">
+          <div class="row" style="justify-content: space-between; align-items: baseline; margin-bottom: var(--space-2)">
+            <h2 class="panel__title" style="margin: 0">Spending across the horizon</h2>
+            <span class="pill pill--now">November is in progress &middot; 16 days left</span>
+          </div>
+          <p class="caption">
+            Each bar is one period. <strong>Actual</strong> is spend already made,
+            <strong>committed</strong> is what a confirmed bill falls due for, and
+            <strong>projected</strong> is modelled from the three complete months behind the horizon.
+            The figure above a bar is its three parts summed, and says so rather than being left to
+            be inferred.
+          </p>
+          <div class="chart">
+            <svg viewBox="0 0 1040 300" role="img"
+                 aria-label="Spending for November 2026 to February 2027, each period split into actual, committed and projected amounts.">
+              <defs>
+                <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="8" height="8" fill="var(--surface-high)" />
+                  <line x1="0" y1="0" x2="0" y2="8" stroke="var(--chart-1)" stroke-width="3" />
+                </pattern>
+              </defs>
+
+              <line class="chart__grid" x1="70" y1="16" x2="1020" y2="16" />
+              <line class="chart__grid" x1="70" y1="77" x2="1020" y2="77" />
+              <line class="chart__grid" x1="70" y1="138" x2="1020" y2="138" />
+              <line class="chart__grid" x1="70" y1="199" x2="1020" y2="199" />
+              <line class="chart__axis" x1="70" y1="260" x2="1020" y2="260" />
+              <text x="60" y="20" text-anchor="end">$4,800</text>
+              <text x="60" y="81" text-anchor="end">$3,600</text>
+              <text x="60" y="142" text-anchor="end">$2,400</text>
+              <text x="60" y="203" text-anchor="end">$1,200</text>
+              <text x="60" y="264" text-anchor="end">$0</text>
+
+              <!-- November 2026: actual + committed + projected, and the period in progress -->
+              <rect class="chart__bar--actual" x="124" y="219" width="130" height="41" />
+              <rect class="chart__bar--committed" x="124" y="119" width="130" height="100" />
+              <rect class="chart__bar--projected" x="124" y="60" width="130" height="59" />
+              <rect class="chart__now" x="118" y="54" width="142" height="206" rx="4" />
+              <text class="chart__value" x="189" y="46" text-anchor="middle">$3,932.96</text>
+
+              <!-- December 2026 -->
+              <rect class="chart__bar--committed" x="361" y="162" width="130" height="98" />
+              <rect class="chart__bar--projected" x="361" y="52" width="130" height="110" />
+              <text class="chart__value" x="426" y="44" text-anchor="middle">$4,090.49</text>
+
+              <!-- January 2027 -->
+              <rect class="chart__bar--committed" x="599" y="155" width="130" height="105" />
+              <rect class="chart__bar--projected" x="599" y="45" width="130" height="110" />
+              <text class="chart__value" x="664" y="37" text-anchor="middle">$4,224.49</text>
+
+              <!-- February 2027 -->
+              <rect class="chart__bar--committed" x="836" y="159" width="130" height="101" />
+              <rect class="chart__bar--projected" x="836" y="49" width="130" height="110" />
+              <text class="chart__value" x="901" y="41" text-anchor="middle">$4,150.49</text>
+
+              <text class="chart__period" x="189" y="280" text-anchor="middle">Nov 2026</text>
+              <text class="chart__period" x="426" y="280" text-anchor="middle">Dec 2026</text>
+              <text class="chart__period" x="664" y="280" text-anchor="middle">Jan 2027</text>
+              <text class="chart__period" x="901" y="280" text-anchor="middle">Feb 2027</text>
+              <text x="189" y="295" text-anchor="middle">in progress</text>
+            </svg>
+          </div>
+          <div class="legend">
+            <span class="legend__item"><span class="legend__swatch legend__swatch--actual"></span> Actual &mdash; already spent</span>
+            <span class="legend__item"><span class="legend__swatch legend__swatch--committed"></span> Committed &mdash; a confirmed bill falls due</span>
+            <span class="legend__item"><span class="legend__swatch legend__swatch--projected"></span> Projected &mdash; from your own history</span>
+            <span class="legend__note">Read 15 Nov 2026 &middot; last successful sync 14 Nov, 19:00 (20 hours ago)</span>
+          </div>
+          <p class="note-line">
+            Spending is drawn as magnitude; the signed figures &mdash; income among them &mdash; are
+            in the period table. The three kinds are never added together silently: each is labelled
+            where it is shown (`FCT-R26`, `SPD-R22`). A past month is not in a forecast at all &mdash;
+            once a month is over it is history, and history is the dashboard's own chart
+            (`FCT-R05`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

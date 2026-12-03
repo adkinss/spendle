@@ -1,0 +1,522 @@
+/*
+ * The forecast mocks' own sheet — docs/mocks/phase-06-forecast/forecast.css
+ *
+ * Every page here loads the approved phase 0 sheets first (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), so the tokens, the font, the shell, the panels, the tiles, the banners, the pills,
+ * the notes, the money table, the skeletons and the placeholder are the ones already approved and
+ * are not repeated. This file adds only what these screens need on top: the Spends & Forecast chart
+ * and its legend, the strip of the four periods, the table of a period's figures and the panel a
+ * forecast's basis statement is read in.
+ *
+ * The sub-navigation, the scrolling table, the state pills and the two-members panel are repeated
+ * from `../phase-05-bills/bills.css` rather than imported: a mock folder is read on its own and
+ * rendered on its own, so a page here depends on the phase 0 sheets and nothing else. In the
+ * application these are components, declared once under `frontend/src/components/ui/`, and the
+ * repetition does not survive into it.
+ */
+
+/* ── Layout ─────────────────────────────────────────────────────────────────────────────────── */
+
+.grid-2,
+.grid-3 {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* The chart on the left, what the figures are made of on the right. */
+.grid-split {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-split__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.grid-2 > *,
+.grid-3 > *,
+.grid-split > *,
+.twoviews > * {
+  min-width: 0;
+}
+
+.caption {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.caption strong {
+  color: var(--text);
+}
+
+/* ── The sub-navigation, as the Bills destination carries it ────────────────────────────────── */
+
+.subnav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.subnav__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  position: relative;
+  white-space: nowrap;
+}
+
+.subnav__item--active {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.subnav__item--active::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-3) -1px;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+.subnav__where {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  padding: 0 var(--space-3) 0 0;
+  white-space: nowrap;
+}
+
+/* ── The Spends & Forecast chart ────────────────────────────────────────────────────────────── */
+
+/* `FCT-R26`'s figures, drawn. One bar per period of the horizon, each split by kind: the actual
+   spend that has happened, the committed amounts of confirmed bills falling due, and the projected
+   part modelled from the household's own history. The three are drawn differently — solid, solid,
+   hatched — and named in the legend, because `FCT` section 2 forbids the three being added together
+   silently (`SPD-R22`). */
+.chart {
+  min-width: 0;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart text {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  fill: var(--text-muted);
+}
+
+.chart .chart__value {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart .chart__period {
+  fill: var(--text);
+  font-size: 13px;
+}
+
+.chart .chart__grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart .chart__axis {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.chart .chart__bar--actual {
+  fill: var(--chart-2);
+}
+
+.chart .chart__bar--committed {
+  fill: var(--chart-1);
+}
+
+.chart .chart__bar--projected {
+  fill: url(#hatch);
+}
+
+/* The period in progress is marked by its own outline and its words, never by colour alone
+   (`FCT-R02`, `SPD-R34`). */
+.chart .chart__now {
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.legend__swatch {
+  width: 1rem;
+  height: 0.75rem;
+  border-radius: 2px;
+  border: 1px solid var(--line-strong);
+}
+
+.legend__swatch--actual {
+  background: var(--chart-2);
+  border-color: var(--chart-2);
+}
+
+.legend__swatch--committed {
+  background: var(--chart-1);
+  border-color: var(--chart-1);
+}
+
+/* Hatched, the same way the bar is, so the legend and the chart cannot disagree. */
+.legend__swatch--projected {
+  background: repeating-linear-gradient(45deg, var(--chart-1) 0 2px, var(--surface-high) 2px 5px);
+  border-color: var(--chart-1);
+}
+
+.legend__note {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* ── The strip of the four periods ──────────────────────────────────────────────────────────── */
+
+.periods {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.period {
+  background: var(--surface-high);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  min-width: 0;
+}
+
+.period--now {
+  border-color: var(--accent-text);
+}
+
+.period__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.period__name {
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+}
+
+.period__figures {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.period__figures div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.period__figures dt {
+  color: var(--text-muted);
+}
+
+.period__figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── The kinds of figure, and the states a period is in ─────────────────────────────────────── */
+
+/* A kind is a word carried beside a figure, so a reader never has to infer it from a position or a
+   colour (`FCT` section 2, `SPD-R22`). */
+.kind {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  border: 1px solid currentColor;
+  font-size: 0.6875rem;
+  font-weight: var(--weight-semibold);
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+
+.kind--actual {
+  color: var(--chart-2);
+}
+
+.kind--committed {
+  color: var(--chart-1);
+}
+
+.kind--projected {
+  color: var(--text-muted);
+}
+
+.pill--now {
+  color: var(--accent-text);
+  border-style: dashed;
+}
+
+/* The state of a date, repeated from `../phase-05-bills/bills.css`: each state carries its own word
+   and its own shape, so the rows are readable with colour thrown away (`SPD-R34`, `BIL-R31`). */
+.pill--paid {
+  color: var(--positive);
+}
+
+.pill--due {
+  color: var(--alert);
+  border-style: dashed;
+}
+
+.pill--overdue {
+  color: var(--alert);
+  background: var(--alert-soft);
+  border-color: var(--alert);
+}
+
+.pill--skipped {
+  color: var(--text-muted);
+  border-style: dashed;
+}
+
+.pill--paused {
+  color: var(--text-muted);
+  border-style: dotted;
+}
+
+.pill--upcoming {
+  color: var(--text-muted);
+}
+
+/* A total row: the line a figure is read off, told apart from the rows it is a sum of. */
+table.ledger tr.row--total td {
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 0;
+  font-weight: var(--weight-semibold);
+}
+
+/* ── Tables ─────────────────────────────────────────────────────────────────────────────────── */
+
+.table-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.table-scroll table {
+  white-space: nowrap;
+}
+
+table.ledger td {
+  padding: var(--space-1) var(--space-3);
+  vertical-align: middle;
+}
+
+table.ledger th:last-child,
+table.ledger td:last-child {
+  text-align: right;
+}
+
+table.ledger tr.row--now td {
+  background: var(--surface-high);
+}
+
+.cell__name {
+  font-weight: var(--weight-semibold);
+}
+
+.cell__sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.cell__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.button--small {
+  padding: 0.25rem var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.money--positive {
+  color: var(--positive);
+}
+
+/* ── The basis statement ────────────────────────────────────────────────────────────────────── */
+
+/* `FCT-R28`: every forecast carries a statement in plain words of what it counted and what it
+   averaged. It is drawn as a quotation of the forecast's own answer rather than as a paragraph
+   about it, because `FCT-R29` generates it from the figures and it can therefore never disagree
+   with them. */
+.basis {
+  border-left: 3px solid var(--primary);
+  background: var(--surface-high);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  margin: 0;
+}
+
+.basis__statement {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.75rem;
+}
+
+.basis__figures {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.basis__parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.basis__part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.basis__part dt {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.basis__part dd {
+  margin: 0;
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Two members, one forecast ──────────────────────────────────────────────────────────────── */
+
+.twoviews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.viewpanel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  background: var(--surface-high);
+  min-width: 0;
+}
+
+.viewpanel__who {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.viewpanel__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.viewpanel__lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0.125rem 0;
+}
+
+.viewpanel__lines li.is-absent {
+  color: var(--text-muted);
+}
+
+.note-line {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* ── A narrow screen ────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .grid-2,
+  .grid-3,
+  .grid-split,
+  .twoviews {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Four periods do not fit a phone side by side; they become two rows of two, so every period and
+     every figure stays in the capture rather than being cut off. */
+  .periods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chart text {
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — forecast, its basis</title>
+    <!--
+      Forecast → what the forecast says about itself (`specs/006-forecast.md`). `FCT-R28` requires a
+      basis statement in plain words naming the bills counted and the months averaged; `FCT-R29`
+      requires it to be generated from the figures it describes, so it can never disagree with them;
+      `FCT-R30` requires the age of the last successful sync; and `FCT-R25` draws the line between an
+      absence a viewer can see for themselves and an account they may not read.
+
+      Two things to approve here. First, the statement is drawn as a quotation of the forecast's own
+      answer, with each of its parts carried beneath it, because a sentence and a total that are
+      generated separately are a sentence and a total that can drift apart. Second, the "what is
+      missing" panel names three absences and one silence: a private account is never named
+      (`FCT-R14`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="forecast.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item nav__item--active">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">What the forecast says about itself</h1>
+          <p class="page__subtitle">
+            Every forecast carries a statement in plain words of what it counted and what it
+            averaged, and how fresh the input behind it is (`FCT-R28`, `FCT-R30`). Read on 15 November
+            2026, zone America/New_York.
+          </p>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">The basis statement</h2>
+          <blockquote class="basis">
+            <p class="basis__statement">
+              4 bills (<span class="basis__figures">$1,968.49</span>) plus the 3-month average of your
+              variable spending across 11 categories (<span class="basis__figures">$2,160.00</span>),
+              from the 3 months August to October 2026. Income is projected from the same 3 months.
+            </p>
+            <dl class="basis__parts">
+              <div class="basis__part">
+                <dt>Bills counted</dt>
+                <dd>4</dd>
+              </div>
+              <div class="basis__part">
+                <dt>Their committed total</dt>
+                <dd>$1,968.49</dd>
+              </div>
+              <div class="basis__part">
+                <dt>Months averaged</dt>
+                <dd>3 &mdash; Aug, Sep, Oct 2026</dd>
+              </div>
+              <div class="basis__part">
+                <dt>Variable categories</dt>
+                <dd>11</dd>
+              </div>
+              <div class="basis__part">
+                <dt>Their projected total</dt>
+                <dd>$2,160.00</dd>
+              </div>
+            </dl>
+          </blockquote>
+          <p class="note-line">
+            The statement is generated from the figures it describes, so the sentence and the totals
+            can never disagree (`FCT-R29`). Every amount in it is the same figure the chart and the
+            period table show, taken from one computation (`FCT-R31`).
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">How fresh the input is, and what may be named as missing</h2>
+          <p class="caption" style="margin-bottom: var(--space-4)">
+            <strong>Last successful sync:</strong> 14 Nov 2026, 19:00 &mdash; <strong>20 hours</strong>
+            before this reading (`FCT-R30`).
+          </p>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">An absence the answer may name</th>
+                  <th scope="col">Why a viewer can tell it is genuinely absent</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Too little history</td>
+                  <td>the projected figures say how many months they used, and zero when there are none (`FCT-R18`)</td>
+                </tr>
+                <tr>
+                  <td>A sync that has never succeeded, or is stale</td>
+                  <td>the answer states the last successful sync and its age (`FCT-R30`)</td>
+                </tr>
+                <tr>
+                  <td>A connection that stopped reporting</td>
+                  <td>the connection's own state is visible to the member who owns it (`SYN-R45`)</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">An account you may not read</span>
+                    <span class="cell__sub">which is on this list as a silence, not an absence</span>
+                  </td>
+                  <td>never named, and never counted as missing &mdash; naming it would reveal it exists (`FCT-R14`, `SPD-R12`)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -7343,3 +7343,48 @@ the trigger is a rule this phase must decide, and it is put to the user with thi
 **Next:** Phase 6 — Forecast — which begins with its mocks and a stop for approval (`.clinerules`
 section 7). **A commit waits for the user's word** (section 12).
 
+
+### Phase 6, the mocks — drawn, rendered and approved
+
+**Nine pages and twenty-seven images, and the phase's build has not started.**
+`docs/mocks/phase-06-forecast/` holds `forecast.html` (the Spends & Forecast chart), `periods.html`
+(the four periods and every figure), `committed.html` (November's committed figure taken apart),
+`excluded.html` (the four ways an occurrence is not counted), `projected.html` (December's projected
+spending, category by category), `income.html` (income projected the same way), `basis.html` (the
+basis statement and what the forecast says about itself), `states.html` (loading, no history, a stale
+sync) and `viewer.html` (two members' scopes and the guarantees), with `forecast.css` and a
+`README.md` that lists each page against the requirements and scenarios it answers to and the
+thirteen decisions to approve. The folder was built with the spec-driven-dev skill, from `006` and
+`PLAN.md` alone.
+
+**The render ran twice, both through the watcher with `exit=0`** (`p6-mocks` at
+`10:00:10`, `p6-mocks2` at `10:02:31`). The first run showed four faults that only the PNG
+could show: `committed.html` and `projected.html` each had a second panel below the fold, so "the
+four ways an occurrence is not counted" and "income, projected the same way" moved to pages of their
+own (`excluded.html`, `income.html`); and `states.html` and `viewer.html` overflowed by about a line,
+so a skeleton is shorter and two captions were tightened. This is exactly the fault phase 4's review
+found, and it is the reason this folder is rendered before it is approved.
+
+**Every figure is internally consistent and the basis statement is generated from them**
+(`FCT-R29`): a fixed clock of 15 November 2026 and zone America/New_York; four periods, November 2026
+to February 2027; three complete months behind them, August to October 2026; 6 confirmed bills and one
+paused; 11 categories with variable spending; committed &minus;$1,968.49 in November, projected
+&minus;$2,160.00 for a whole month and &minus;$1,152.00 (16 days of 30) for the month still running;
+and 3,932.96 / 4,090.49 / 4,224.49 / 4,150.49 as the four bar totals.
+
+**Three open questions are put with the folder**: whether the Forecast page should draw past months
+as the supplied mock's chart does (`FCT-R05` says no, and the dashboard owns history); whether the
+running month's projected income is meant to be scaled the way `FCT-R16` and `R19` describe, which
+makes it read oddly beside a whole month's actual income; and whether the basis statement belongs on
+every screen or only its own. **The four questions still open from phase 5** are repeated with them.
+
+**The user approved the whole folder on 2026-12-03**, the date this note carries, and no UI test
+names a screen before it: approval of the pages is the gate for both the screens and their tests
+(`.clinerules` section 7). The three questions above were put with the folder and are answered in
+section 6's manner as they are settled; the build does not need them settled to start.
+**A commit waits for the user's word** (section 12).
+
+**Next in phase 6:** the horizon and the clock (`FCT-S01` to `S04`), then actual, committed and
+projected with the guarantees, then the Forecast UI over the approved pages, then the full battery, a
+handoff and a stop.
+

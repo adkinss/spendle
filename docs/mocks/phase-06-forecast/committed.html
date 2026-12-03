@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — forecast, what November commits</title>
+    <!--
+      Forecast → the committed amount, explained (`specs/006-forecast.md`). `FCT-R13` requires the
+      answer to carry the bills and occurrences behind a committed figure so the figure can be
+      explained, and this is that answer drawn: every occurrence the November figure is the sum of,
+      and the two ways an occurrence does not count — a paused bill (`FCT-R09`) and the overdue rule
+      (`FCT-R11`), which is the opposite of not counting it.
+
+      One thing to approve here. The total is a row of the same table rather than a tile above it,
+      because a committed figure with its bills out of sight is exactly the figure `FCT-R13` exists
+      to prevent.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="forecast.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item nav__item--active">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">What November commits</h1>
+          <p class="page__subtitle">
+            The committed figure taken apart. November&rsquo;s &minus;$1,968.49 is the sum of the
+            unpaid, un-skipped occurrences of confirmed bills falling in the month, and every one of
+            them is named here so the total can be checked (`FCT-R08`, `FCT-R13`).
+          </p>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">November&rsquo;s committed money, bill by bill</h2>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Bill</th>
+                  <th scope="col">Occurrence</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Why it counts</th>
+                  <th scope="col" class="amount">Counted</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="cell__name">RENT &mdash; Northfield Property</span>
+                    <span class="cell__sub">Everyday Checking &middot; Housing</span>
+                  </td>
+                  <td>1 Nov 2026</td>
+                  <td><span class="pill pill--overdue">Overdue</span></td>
+                  <td>
+                    past, unpaid, its window closed
+                    <span class="cell__sub">counted in the current month so it does not vanish (`FCT-R11`)</span>
+                  </td>
+                  <td class="amount money">&minus;$1,850.00</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">NETFLIX</span>
+                    <span class="cell__sub">Rewards Card &middot; Subscriptions</span>
+                  </td>
+                  <td>18 Nov 2026</td>
+                  <td><span class="pill pill--due">Due in 3 days</span></td>
+                  <td>
+                    unpaid and not skipped
+                    <span class="cell__sub">the bill&rsquo;s current expected amount (`FCT-R12`)</span>
+                  </td>
+                  <td class="amount money">&minus;$15.99</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">BROADBAND &mdash; Fibre Net</span>
+                    <span class="cell__sub">Rewards Card &middot; Utilities</span>
+                  </td>
+                  <td>20 Nov 2026</td>
+                  <td><span class="pill pill--due">Due in 5 days</span></td>
+                  <td>unpaid and not skipped</td>
+                  <td class="amount money">&minus;$64.50</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">PHONE &mdash; Cellu</span>
+                    <span class="cell__sub">Everyday Checking &middot; Utilities</span>
+                  </td>
+                  <td>22 Nov 2026</td>
+                  <td><span class="pill pill--due">Due in 7 days</span></td>
+                  <td>unpaid and not skipped</td>
+                  <td class="amount money">&minus;$38.00</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">INSURANCE &mdash; Northfield Mutual</span>
+                    <span class="cell__sub">Everyday Checking &middot; Insurance</span>
+                  </td>
+                  <td>25 Nov 2026</td>
+                  <td><span class="pill pill--paused">Paused</span></td>
+                  <td>
+                    the bill is paused
+                    <span class="cell__sub">a paused bill contributes nothing (`FCT-R09`)</span>
+                  </td>
+                  <td class="amount">&mdash; nothing added</td>
+                </tr>
+                <tr class="row--total">
+                  <td>Four bills counted</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td class="amount money">&minus;$1,968.49</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note-line">
+            The figure covers exactly the accounts this member may read, so a bill on an account they
+            may not read is absent and nothing in the answer hints that it exists (`FCT-R14`,
+            `SPD-R12`). An occurrence already paid, or one a member has skipped, is not counted again
+            (`FCT-R10`) &mdash; which is why December&rsquo;s figure is smaller: PHONE&rsquo;s
+            December occurrence was skipped.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

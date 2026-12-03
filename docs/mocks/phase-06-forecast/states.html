@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — forecast, the states it can be in</title>
+    <!--
+      Forecast → the states a reading can be in (`specs/006-forecast.md`). Three of them matter and
+      are drawn here: it is still loading, there is no history to project from (`FCT-R18`), and the
+      sync behind it is stale (`FCT-R30`). An external failure is contained and named rather than
+      taking the screen down (`SPD-R27`).
+
+      One thing to approve here. "No history" is drawn as a state of the figures and not as an error:
+      every projection is zero and the answer says it has no history to work from, which is exactly
+      what `FCT-R18` requires and what `SPD-R25` means by naming an absence instead of implying it.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="forecast.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item nav__item--active">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">The states a forecast can be in</h1>
+          <p class="page__subtitle">
+            A forecast is either being read, has nothing to work from, or is built on an input that is
+            older than it should be. Each of the three says which it is in words (`SPD-R25`,
+            `SPD-R27`).
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel">
+            <h2 class="panel__title">While it is being read</h2>
+            <p class="caption">The shape of what is coming, so nothing jumps when the figures arrive.</p>
+            <div class="stack">
+              <div class="skeleton skeleton--chart" style="height: 12rem"></div>
+              <div class="skeleton skeleton--line" style="width: 62%"></div>
+              <div class="skeleton skeleton--line" style="width: 84%"></div>
+              <div class="skeleton skeleton--line" style="width: 47%"></div>
+            </div>
+            <p class="note-line">
+              The chart, the period table and the basis statement load together, because all three
+              come from one computation (`FCT-R31`).
+            </p>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title">No history to project from</h2>
+            <p class="caption">
+              A household on its first day: transactions exist, but no complete month of them does.
+            </p>
+            <div class="table-scroll">
+              <table class="money-table ledger">
+                <thead>
+                  <tr>
+                    <th scope="col">Period</th>
+                    <th scope="col" class="amount">Committed</th>
+                    <th scope="col" class="amount">Projected</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="cell__name">November 2026</span></td>
+                    <td class="amount money">$0.00</td>
+                    <td class="amount money">$0.00</td>
+                  </tr>
+                  <tr>
+                    <td><span class="cell__name">December 2026</span></td>
+                    <td class="amount money">$0.00</td>
+                    <td class="amount money">$0.00</td>
+                  </tr>
+                  <tr>
+                    <td><span class="cell__name">January 2027</span></td>
+                    <td class="amount money">$0.00</td>
+                    <td class="amount money">$0.00</td>
+                  </tr>
+                  <tr>
+                    <td><span class="cell__name">February 2027</span></td>
+                    <td class="amount money">$0.00</td>
+                    <td class="amount money">$0.00</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note-line">
+              Every projection is zero and the answer says it has no history to work from, rather than
+              drawing a nought with no explanation (`FCT-R18`). With one or two complete months it uses
+              those and says how many.
+            </p>
+          </section>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">The sync behind it is stale</h2>
+          <div class="banner banner--alert">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--alert)"
+                 stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4l9 16H3z" />
+              <path d="M12 10v4M12 17h.01" />
+            </svg>
+            <div>
+              <p class="banner__title">This forecast is built on a 3-day-old sync</p>
+              <p class="banner__body">
+                The last successful sync was 12 November 2026 at 19:00 &mdash; 68 hours before this
+                reading. The figures are still shown, and the basis statement says how old the input
+                is (`FCT-R30`). A sync that has never succeeded says so instead of showing an age.
+              </p>
+            </div>
+          </div>
+          <p class="note-line">
+            A failure at the provider is contained and named here; the rest of the page keeps working
+            (`SPD-R27`). What no state ever does is name an account the member may not read
+            (`FCT-R14`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

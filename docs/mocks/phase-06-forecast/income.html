@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — forecast, projected income</title>
+    <!--
+      Forecast → projected income (`specs/006-forecast.md`). `FCT-R19` computes income from the
+      `INCOME` categories by the same arithmetic as spending, `FCT-R20` labels it projected and names
+      the months it was averaged from, and `FCT-R21` returns the per-category figures so the total
+      can be taken apart.
+
+      One thing to approve here. Income is a table of its own rather than rows inside the spending
+      table, because the two are never added together and a shared total would invite exactly that
+      (`FCT` section 2).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="forecast.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item nav__item--active">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Income, projected the same way</h1>
+          <p class="page__subtitle">
+            Projected income is computed from the `INCOME` categories exactly as spending is &mdash;
+            the same three complete months, the same subtraction, the same scaling for the month still
+            running (`FCT-R19`).
+          </p>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">December&rsquo;s projected income, category by category</h2>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="amount">3-month average</th>
+                  <th scope="col" class="amount">Less committed</th>
+                  <th scope="col" class="amount">Projected for December</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="cell__name">Salary</span></td>
+                  <td class="amount money money--positive">+$5,200.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money money--positive">+$5,200.00</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Interest</span></td>
+                  <td class="amount money money--positive">+$50.00</td>
+                  <td class="amount">&mdash;</td>
+                  <td class="amount money money--positive">+$50.00</td>
+                </tr>
+                <tr class="row--total">
+                  <td>Two income categories</td>
+                  <td></td>
+                  <td></td>
+                  <td class="amount money money--positive">+$5,250.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note-line">
+            The projected part is labelled projected and the answer names the months it was averaged
+            from &mdash; August to October 2026 here (`FCT-R20`) &mdash; and it carries the
+            per-category figures it was built from, so the total can be taken apart (`FCT-R21`). For
+            the month still running the figure is scaled to the days that remain: November&rsquo;s
+            +$2,800.00 is 16 days of +$5,250.00 (`FCT-R16`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
