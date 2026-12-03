@@ -16,6 +16,8 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+import httpx
+
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
 from spendle.accounts.adapters.matchable import SqlMatchableTransactions
 from spendle.accounts.adapters.recurring import SqlRecurringTransactions
@@ -134,3 +136,12 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
         finally:
             await sync_database.dispose()
             await bills.dispose()
+
+
+#: `FCT-R31`: the route the screens call, named once so a test says the address and nothing else.
+FORECAST_PATH = "/api/forecast"
+
+
+async def read_forecast(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/forecast`: the whole answer, which every caller is handed from one computation."""
+    return await client.get(FORECAST_PATH)

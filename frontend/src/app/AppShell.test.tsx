@@ -34,14 +34,14 @@ describe("the app shell", () => {
   });
 
   it("names the brand and the screen, and says the screen is not built yet", () => {
-    // Slice 5.7 built the Bills screen, so this test's placeholder is a destination still to come:
-    // a phase 0 fact that a later phase's landing makes false is corrected here, not hidden.
-    show(["/forecast"]);
+    // Slice 6.6 built the Forecast screen, so this test's placeholder is a destination still to
+    // come: a phase 0 fact that a later phase's landing makes false is corrected here, not hidden.
+    show(["/insights"]);
     expect(screen.getByText("Spendle")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Forecast");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Insights");
     expect(screen.getByText("This screen is not built yet")).toBeTruthy();
     // The destination is shown twice — in the header and in the rail — and both are marked current.
-    const shown = screen.getAllByRole("link", { name: "Forecast" });
+    const shown = screen.getAllByRole("link", { name: "Insights" });
     expect(shown.length).toBeGreaterThan(1);
     for (const link of shown) {
       expect(link.getAttribute("aria-current")).toBe("page");

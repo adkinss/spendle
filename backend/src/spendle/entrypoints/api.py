@@ -77,6 +77,10 @@ from spendle.accounts.application.transfers import (
 )
 from spendle.bills.adapters.database import SqlDatabase as BillsDatabase
 from spendle.bills.adapters.database import create_database as create_bills_database
+from spendle.bills.adapters.forecast import (
+    CommittedOccurrencesForTheForecast,
+    ExpectedOccurrencesForTheForecast,
+)
 from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.bills.api.bills import bills_router
 from spendle.bills.api.candidates import candidates_router
@@ -95,6 +99,7 @@ from spendle.bills.application.bills import (
     ResumeBill,
 )
 from spendle.bills.application.candidates import ReadCandidates
+from spendle.bills.application.forecast import ReadCommittedOccurrences, ReadExpectedOccurrences
 from spendle.bills.application.matching import ReadLinkCandidates, UnlinkTransaction
 from spendle.bills.application.prices import (
     AcceptPriceChange,
@@ -110,6 +115,10 @@ from spendle.bills.application.states import (
 from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.categories.adapters.database import SqlDatabase as CategoriesDatabase
 from spendle.categories.adapters.database import create_database as create_categories_database
+from spendle.categories.adapters.forecast import (
+    CategoryMonthTotalsForTheForecast,
+    MonthTotalsForTheForecast,
+)
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.categories.api.categories import categories_router
@@ -138,6 +147,11 @@ from spendle.categories.application.rules import (
     SetRuleState,
 )
 from spendle.categories.application.totals import ReadMonthlyTotals
+from spendle.forecast.api.forecast import forecast_router
+from spendle.forecast.application.actual import ReadActualFigures
+from spendle.forecast.application.committed import ReadCommittedAmounts
+from spendle.forecast.application.forecast import ReadForecast
+from spendle.forecast.application.projected import ReadProjectedAmounts
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import SqlDatabase, create_database
 from spendle.identity.adapters.households import SqlHouseholds
@@ -200,6 +214,7 @@ from spendle.shared.domain.errors import InvalidSetting
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.adapters.database import SqlDatabase as SyncDatabase
 from spendle.sync.adapters.database import create_database as create_sync_database
+from spendle.sync.adapters.forecast import LastSyncForTheForecast
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.api.connections import connections_router
 from spendle.sync.api.reported import reported_accounts_router
@@ -211,6 +226,7 @@ from spendle.sync.application.connections import (
     RenameConnection,
     ValidateConnection,
 )
+from spendle.sync.application.forecast import ReadTheLastSuccessfulSync
 from spendle.sync.application.history import ReadRuns
 from spendle.sync.application.mapping import (
     IgnoreReportedAccount,
@@ -301,6 +317,11 @@ def build(
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
     )
+    # `CAT-R34`'s one computation, built once and handed to every reader of it (`SPD-R36`): the
+    # categories endpoint, and the forecast's actual figures and projections (`FCT-R06`, `FCT-R15`).
+    # One object rather than three, so "one computation" is a fact about this root and not only
+    # about the arithmetic: a month's figures cannot be answered two ways inside one answer.
+    monthly_totals = ReadMonthlyTotals(database=categories_database)
     # The bills area's own transaction (`005`). Five answers come in from other areas, and each is
     # that area's own adapter over this transaction's connection, so a bill and the rows it was
     # found among are one reading (`BIL-R01`), a payment and the transaction it was found for are
@@ -497,7 +518,7 @@ def build(
                 rename_category=RenameCategory(database=categories_database, clock=clock),
                 recolor_category=RecolorCategory(database=categories_database, clock=clock),
                 delete_category=DeleteCategory(database=categories_database, clock=clock),
-                read_monthly_totals=ReadMonthlyTotals(database=categories_database),
+                read_monthly_totals=monthly_totals,
             ),
             rules_router(
                 viewer_for=viewer_for,
@@ -561,6 +582,40 @@ def build(
             prices_router(
                 viewer_for=viewer_for,
                 accept_price_change=AcceptPriceChange(database=bills_database, clock=clock),
+            ),
+            # The forecast area's one route (`006`), which is the Forecast page's and the
+            # dashboard's: the whole answer of `FCT-R26`, from the one act every caller is handed
+            # (`FCT-R31`). Its three inputs are other areas' own adapters over those areas' own
+            # databases — the categories area's month, taken whole and taken apart (`CAT-R34`), the
+            # bills area's dates and what its bills expected (`BIL-R20`, `BIL-R30`), and the sync
+            # area's read of the last successful sync (`SYN-R07`, `FCT-R30`). This area owns no
+            # table of its own, which is what makes "a forecast is never stored" (`FCT-R04`) a fact
+            # about the schema rather than about this file.
+            forecast_router(
+                viewer_for=viewer_for,
+                read_forecast=ReadForecast(
+                    clock=clock,
+                    actual=ReadActualFigures(
+                        clock=clock,
+                        month_totals=MonthTotalsForTheForecast(totals=monthly_totals),
+                    ),
+                    committed=ReadCommittedAmounts(
+                        clock=clock,
+                        committed_occurrences=CommittedOccurrencesForTheForecast(
+                            committed=ReadCommittedOccurrences(database=bills_database)
+                        ),
+                    ),
+                    projected=ReadProjectedAmounts(
+                        clock=clock,
+                        category_totals=CategoryMonthTotalsForTheForecast(totals=monthly_totals),
+                        expected_occurrences=ExpectedOccurrencesForTheForecast(
+                            expected=ReadExpectedOccurrences(database=bills_database)
+                        ),
+                    ),
+                    synced_data=LastSyncForTheForecast(
+                        last_sync=ReadTheLastSuccessfulSync(database=sync_database)
+                    ),
+                ),
             ),
         ],
         middleware=[Middleware(SetupGate, state=state)],

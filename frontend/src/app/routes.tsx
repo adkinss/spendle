@@ -12,6 +12,7 @@ import type { RouteObject } from "react-router";
 
 import { moneyRoutes } from "../features/accounts/routes";
 import { billsRoutes } from "../features/bills/routes";
+import { forecastRoutes } from "../features/forecast/routes";
 import { settingsRoutes } from "../features/identity/routes";
 import { AppShell } from "./AppShell";
 import { screenRoute } from "./screenRoute";
@@ -66,7 +67,7 @@ export const shellRoutes: RouteObject[] = [
       screen(DESTINATIONS.dashboard, true),
       moneyRoutes,
       billsRoutes,
-      screen(DESTINATIONS.forecast),
+      forecastRoutes,
       screen(DESTINATIONS.insights),
       settingsRoutes,
       screenRoute("*", <NotFound />),

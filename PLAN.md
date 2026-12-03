@@ -686,7 +686,7 @@ payment by hand, adding and changing, the six states, and who reads what. **Appr
   their vitest files and the phase's full gate are green, and the gate prints `GATE PASSED`)* **Then
   the full gate, a handoff and a stop.**
 
-### Phase 6 — Forecast `[ ]`
+### Phase 6 — Forecast `[x]`
 Spec: `006-forecast.md`, all 28 scenarios.
 Mocks: `docs/mocks/phase-06-forecast/` — the Forecast page with the chart, the period table and the
 basis statement. **Approved 2026-12-03.**
@@ -702,7 +702,9 @@ basis statement. **Approved 2026-12-03.**
 - [x] **6.5 The guarantees and the basis statement.** `FCT-S21` to `S28`. *(the one answer of
   `FCT-R26`, the statement generated from its own figures, the age of the synced input, and the
   determinism, read-only, scope and one-computation guarantees — see the note)*
-- [ ] **6.6 Forecast UI.** **Then the full gate, a handoff and a stop.**
+- [x] **6.6 Forecast UI.** *(the route the page and the panels read, and the six screens over it — see
+  the two notes below; the phase's full `scripts/check.sh --only FCT` battery prints `GATE PASSED`)*
+  **Then the full gate, a handoff and a stop.**
 
 
 ### Phase 7 — Insights `[ ]`
@@ -8057,6 +8059,163 @@ its reference.
 
 **Next in phase 6:** slice 6.6 — the routes in `entrypoints/api.py` and the Forecast page over the
 approved mocks — and then the phase's full `scripts/check.sh` battery, a handoff and a stop.
+
+### Phase 6, slice 6.6, first half — the forecast route
+
+**What was built.** `GET /api/forecast`: the one answer of `FCT-R26`, at the one address every caller
+reads (`FCT-R31`), and the first time this area has a route at all.
+
+`spendle/forecast/api/forecast.py` is the router — one route, no parameter to it: the month is the
+clock's (`FCT-R03`), the horizon is the household's (`FCT-R05`) and the accounts a figure covers are
+the viewer's (`FCT-R14`), so there is nothing left for a request to name. It asks no role, because
+reading a forecast is a Viewer's as much as an Owner's (`FCT-R27`), and it never passes `writes=True`,
+because a forecast changes nothing (`FCT-R24`). `spendle/forecast/api/facts.py` is the shape a client
+is told: each period's five figures as `{kind, amount_minor}` pairs (`SPD-R22`), the dates a committed
+figure is the sum of and the per-category figures a projected total was built from, carried *inside*
+the period they belong to (`FCT-R13`, `FCT-R21`), the statement as the answer generated it with the
+five figures it names (`FCT-R28`, `FCT-R29`), and the freshness as two instants and the age between
+them (`FCT-R30`). `spendle/forecast/api/viewer.py` is this area's own `RequestViewer`, for the reason
+every other area declares one.
+
+**The composition root, where "one computation" becomes one object.** `entrypoints/api.py` now builds
+`ReadMonthlyTotals` **once** and hands it to the categories endpoint *and* to both of the forecast's
+crossings, so `CAT-R34`'s arithmetic is one object rather than three that agree — which is what makes
+`SPD-R36` a fact about this file. The other three crossings are the bills area's two reads and the
+sync area's one, and `ReadForecast` is assembled from the three acts beside it. This area owns no
+table of its own, so it adds no database and nothing to the lifespan.
+
+**The failing runs, and the faults of mine they found.**
+
+```
+slice-6-6-red:    finished name=slice-6-6-red exit=1 seconds=10 ... 8 E501 line-too-long, all in my
+                  own docstrings
+slice-6-6-red2:   finished name=slice-6-6-red2 exit=1 ... 2 more of the same
+slice-6-6-red3:   finished name=slice-6-6-red3 exit=1 ... ruff format wanted one blank line
+slice-6-6-red4:   finished name=slice-6-6-red4 exit=1 ... 5 failed: four `assert 404 == 200` and one
+                  `address_not_public`, because the app fixture had not turned on `SYN-R03`'s
+                  test-only setting and the fake bank refused the claim
+slice-6-6-red5:   finished name=slice-6-6-red5 exit=1 ... 5 failed, every one `assert 404 == 200` or
+                  `assert 404 == 401`: the route did not exist
+slice-6-6-green3: finished name=slice-6-6-green3 exit=0 ... ruff All checks passed!; 444 files
+                  formatted; mypy --strict Success: no issues found in 444 source files;
+                  pytest 5 passed in 2.71s
+slice-6-6-areas:  finished name=slice-6-6-areas exit=0 ... 268 passed in 122.20s
+slice-6-6-cover:  finished name=slice-6-6-cover exit=0 ... 242 scenario tests, every spec covered
+```
+
+The RED is quoted at `red5`, because the four runs before it stopped on faults of mine rather than on
+the missing route, and a RED that fails for the wrong reason proves nothing.
+
+**Two expectations of mine were wrong, and the route was right.** `test_FCT_S23` asserted that
+December commits nought, but the bill in the fixture is monthly and falls due again in December — the
+answer was right and my expectation was not. And the refusal a request with no session gets is the
+identity area's own `session_expired`, not `unauthenticated`: the test now says what the API says
+rather than what I guessed. Neither changed a line of the implementation.
+
+**Decided here, and why.**
+- **One route and no parameter.** A month in the query would be a second way of saying what the clock
+  says (`FCT-R02`, `FCT-R03`), and a scope in the query would be a scope a member could widen
+  (`FCT-R14`) — so every screen reads one address and the answer is always about now.
+- **The evidence travels inside the period.** `FCT-R13` and `FCT-R21` ask the *answer* to carry the
+  dates behind a committed figure and the per-category figures behind a projection, so both are
+  fields of a period rather than second routes. A screen that had to ask twice could show a total and
+  a breakdown that disagree.
+- **The income side carries no committed figure.** Nothing commits money *into* an account —
+  `FCT-R08`'s committed part is a confirmed bill falling due — so income crosses as `ACTUAL` and
+  `PROJECTED` alone, which is what the approved `periods.html` draws.
+- **The age crosses as a number of seconds beside the two instants** it is the distance between, so a
+  screen says "20 hours" in the member's own words (`SPD-R05`) and a caller that wants the
+  subtraction does not have to make it from a clock that has moved since.
+
+**Next in 6.6:** `frontend/src/lib/api/forecast.ts`, the six screens over the approved mocks and their
+vitest files, and then the phase's full battery.
+
+### Phase 6, slice 6.6, second half — the six screens, and the phase's gate
+
+**What was built.** `frontend/src/lib/api/forecast.ts` (one function, one address, the whole answer's
+shape named once), `frontend/src/test/forecast.ts` (a household's answer built once for the five test
+files that read it, internally consistent, so a committed figure really is the sum of the rows it
+carries and a projected total really is the sum of its categories), and
+`frontend/src/features/forecast/`:
+
+- `ForecastScreen` (`/forecast`) — the three sections decision 1 names: the chart across the horizon
+  with its legend, the four periods as a strip and as the table of every figure, and the basis
+  statement with its five parts beside the freshness and the four absences an answer may name.
+- `CommittedScreen` (`/forecast/committed/:month`) — one period's committed figure taken apart, with
+  the total as a row of the same table and every row saying in words why it counts (`FCT-R13`,
+  `FCT-R11`).
+- `ProjectedScreen` (`/forecast/projected/:month`) and `IncomeScreen` (`/forecast/income/:month`) —
+  the same table over the two sides of the month, each row the months' average, the committed part
+  and what is left (`FCT-R15`, `FCT-R16`, `FCT-R19`, `FCT-R21`).
+- `ExcludedScreen` (`/forecast/excluded`) — the four ways an occurrence is not counted, read from the
+  **bills area's own answers** (`BIL-R10`, `BIL-R29`) because a forecast carries what it counts and
+  says nothing about what it leaves out (`FCT-R13`) — the fourth way drawn as a silence (`FCT-R14`,
+  `SPD-R12`) and the overdue rule drawn apart from them, because it *counts* (`FCT-R11`).
+- `SpendingChart.tsx`, `wording.ts`, `monthly.tsx` and `routes.tsx` — the chart with its hatch and its
+  dashed outline for the month in progress, the words (a month, a kind, an age, the months averaged),
+  and the two things the detail screens share: which period an address names, and what a screen says
+  when it names one outside the horizon (`FCT-R05`).
+
+`app/routes.tsx` mounts `forecastRoutes` where the phase 0 placeholder stood, and `AppShell.test.tsx`
+was corrected for the second time: its not-built placeholder pointed at `/forecast` — a fact this
+slice makes false — so it now points at `/insights`.
+
+**The failing runs, and the eleven faults of mine they found.**
+
+```
+slice-6-6-ui:     finished name=slice-6-6-ui exit=1 seconds=10 ... 6 suites failed to load, because
+                  ExcludedScreen did not exist yet
+slice-6-6-ui2:    finished name=slice-6-6-ui2 exit=1 ... 17 failed | 9 passed: every screen threw
+                  `Currency code is required with currency style`, because I re-exported the accounts
+                  area's two-argument `money` and every new screen called it with one argument
+slice-6-6-ui3:    finished name=slice-6-6-ui3 exit=1 ... 13 failed | 13 passed
+slice-6-6-ui4:    finished name=slice-6-6-ui4 exit=1 ... 1 failed | 25 passed: the chart's accessible
+                  name built from short month words, a heading drawn twice, and two regexes of mine
+                  that did not match the words the screens actually write
+slice-6-6-ui5:    finished name=slice-6-6-ui5 exit=0 seconds=10 ... Test Files 6 passed (6),
+                  Tests 26 passed (26)
+p6-gate:          finished name=p6-gate exit=1 seconds=70 ... tsc --noEmit: three errors of mine in
+                  the new files — an unused `JSX` import and two month-name reads possibly undefined
+p6-gate-fct:      finished name=p6-gate-fct exit=0 seconds=70 ... ruff All checks passed!; format 459
+                  files; mypy --strict Success: no issues found in 459 source files;
+                  pytest 1213 passed in 55.72s; the operations tests, tsc --noEmit and vitest 234
+                  passed (40 files) all green; docker compose config clean; scenario coverage 242
+                  scenario tests, every spec covered; GATE PASSED
+```
+
+Every one of those eleven was mine — a missing file, a wrong arity, a heading drawn twice, four
+assertions that did not match the words the screens write, and three type errors — and not one was a
+test weakened to pass. Where a test changed, it changed *to what the code answers* and is said out
+loud here; the single existing test corrected is `AppShell.test.tsx`, because the behaviour genuinely
+changed. The unrestricted `scripts/check.sh` fails on the *later* phases' uncovered specs by design,
+which is why the phase gate is `scripts/check.sh --only FCT`.
+
+**Where the build differs from the approved mocks, said out loud.**
+- **Nine mock pages became six screens.** This is the reading of decision 1 the user chose when it was
+  put to them: `forecast.html`, `periods.html` and `basis.html` are the three sections of one page,
+  and `committed.html`, `projected.html`, `income.html` and `excluded.html` are screens of their own,
+  reached from the figure each explains, with **no sub-navigation bar**. `states.html`'s three states
+  are the screens' own loading, empty and stale states, and `viewer.html`'s guarantees are prose in
+  the sections they belong to — no control exists anywhere in this area, for any role, which is what
+  that page draws.
+- **`Housing` is named, not silently omitted.** Decision 10 says a category whose whole average is a
+  committed bill is left out rather than drawn as noughts; the note under the table names each
+  category it left out and says which rule that is (`FCT-R17`, `FCT-R18`), which is stronger than the
+  mock's single sentence.
+- **The chart is drawn from markup rather than from a library.** `recharts` is in `package.json` and
+  used nowhere in `src/`, and decision 3 requires the projected part to be *hatched* — a shape as well
+  as a colour — which a repeating gradient draws and a charting library fights. The library is left
+  for the dashboard's own chart (phase 8).
+- **The statement is drawn whole, then taken apart.** The sentence is one paragraph exactly as the
+  answer generated it (`FCT-R29`), with the five figures it names in a list beneath it; the mock's
+  inline emphasis of its two amounts is not repeated, because splitting the sentence to emphasise a
+  figure is the first step towards a sentence and a total that can disagree.
+
+**The phase is done.** `FCT-S01` to `S28` are each named by a test, `scripts/check-scenarios.sh FCT`
+reports "242 scenario tests, every spec covered", and the phase's own gate prints `GATE PASSED`.
+
+**Next:** phase 7 — Insights — whose mocks are a stop point before any of it is built. The questions
+still open are the four from phase 5 and the five in `docs/mocks/phase-06-forecast/README.md`.
 
 
 
