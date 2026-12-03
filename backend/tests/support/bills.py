@@ -43,6 +43,7 @@ from spendle.bills.application.bills import (
 )
 from spendle.bills.application.detection import RunDetection
 from spendle.bills.application.matching import UnlinkTransaction
+from spendle.bills.application.states import ReadOccurrenceStates, ReadUpcoming, SkipOccurrence
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.identity.adapters.audit import SqlAuditTrail
 from tests.support import accounts as accounts_api
@@ -151,10 +152,12 @@ async def keep_only_the_occurrences(
 
 
 async def mark_paid(database: TestDatabase, *, occurrence_id: str, transaction_id: str) -> None:
-    """`BIL-R22`: the transaction that pays an occurrence, written as slice 5.4's match will.
+    """`BIL-R22`: the transaction that pays a date, written through this area's own metadata.
 
-    Matching arrives in 5.4, so a test that needs a paid occurrence writes the one column the
-    matching act writes, through this area's own metadata.
+    A test that needs a paid date to *start* from — slice 5.3's `BIL-S17`, and slice 5.5's
+    `BIL-S32`, which is about the text a state is read as — writes the one column a match writes,
+    because the act that finds a payment is the wiring's (`BIL-R25`) and is driven over HTTP where
+    the payment is what a test is about.
     """
     async with database.connect() as connection, connection.begin():
         await connection.execute(
@@ -167,7 +170,11 @@ async def mark_paid(database: TestDatabase, *, occurrence_id: str, transaction_i
 async def mark_skipped(
     database: TestDatabase, *, occurrence_id: str, member_id: str, at: datetime
 ) -> None:
-    """`BIL-R30`: a member's own skip, which this table holds as a fact rather than deriving."""
+    """`BIL-R30`: a member's own skip, written through this area's own metadata.
+
+    The act itself is `SkipOccurrence`, and a test that is about the skip drives that; this writes
+    the two columns the act writes, for a test that starts from a date nobody has answered.
+    """
     async with database.connect() as connection, connection.begin():
         await connection.execute(
             sa.update(tables.bill_occurrences)
@@ -249,6 +256,8 @@ class Acts:
     run_detection: RunDetection
     read_bills: ReadBills
     read_occurrences: ReadOccurrences
+    read_states: ReadOccurrenceStates
+    read_upcoming: ReadUpcoming
     confirm: ConfirmCandidate
     dismiss: DismissCandidate
     restore: RestoreCandidate
@@ -257,6 +266,7 @@ class Acts:
     pause: PauseBill
     resume: ResumeBill
     unlink: UnlinkTransaction
+    skip: SkipOccurrence
 
 
 @asynccontextmanager
@@ -283,6 +293,8 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             run_detection=RunDetection(database=made, clock=clock),
             read_bills=ReadBills(database=made),
             read_occurrences=ReadOccurrences(database=made),
+            read_states=ReadOccurrenceStates(database=made, clock=clock),
+            read_upcoming=ReadUpcoming(database=made, clock=clock),
             confirm=ConfirmCandidate(database=made, clock=clock),
             dismiss=DismissCandidate(database=made, clock=clock),
             restore=RestoreCandidate(database=made, clock=clock),
@@ -291,6 +303,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             pause=PauseBill(database=made, clock=clock),
             resume=ResumeBill(database=made, clock=clock),
             unlink=UnlinkTransaction(database=made, clock=clock),
+            skip=SkipOccurrence(database=made, clock=clock),
         )
     finally:
         await made.dispose()

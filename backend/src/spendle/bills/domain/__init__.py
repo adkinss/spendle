@@ -15,5 +15,7 @@ which of them are already past (`BIL-R16` to `R20`) — and `bills.py` gains the
 `BIL-R21`, `paused` and `resumed`. Slice 5.4 adds `matching.py` — the six conditions of a match,
 the room around an amount and which of two dates or two transactions wins (`BIL-R22` to `R24`) —
 and `unmatches.py`, which is the pair a member's own unlink keeps the rule away from (`BIL-R26`,
-`R27`). The states of `BIL-R29` to `R33` arrive in 5.5.
+`R27`). Slice 5.5 adds `states.py` — the state a date is shown as, the text every state is read as
+and the thirty days a member reads next (`BIL-R29` to `R33`). Slice 5.6 adds the price history and
+the scope a bill is read under (`BIL-R34` to `R37`).
 """

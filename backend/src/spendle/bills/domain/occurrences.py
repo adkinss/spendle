@@ -37,10 +37,12 @@ for, and no window at all would leave it unmatchable. That reading is what makes
 matchable at all, and slice 5.4's matching rule reads it through this function rather than
 deciding a window of its own.
 
-**The two writes a member's acts make are here** — `paid_by` (`BIL-R22`) and `opened_again`
-(`BIL-R26`) — because each is one fact about one row, and the row is this module's record. Slice
-5.3 wrote the schedule and the two moves of a bill's state; slice 5.4 adds these two, and
-`BIL-R28` is what says the paying transaction is the only fact either of them may touch.
+**The three writes a member's acts make are here** — `paid_by` (`BIL-R22`), `opened_again`
+(`BIL-R26`) and `skipped_by` (`BIL-R30`) — because each is one fact about one row, and the row is
+this module's record. Slice 5.3 wrote the schedule and the two moves of a bill's state; slice 5.4
+adds the first two, and `BIL-R28` is what says the paying transaction is the only fact either of
+them may touch; slice 5.5 adds the skip, which is the fact `the_settled_ones` has been reading
+since 5.3.
 """
 
 from __future__ import annotations
@@ -209,6 +211,17 @@ def opened_again(occurrence: Occurrence) -> Occurrence:
     all the facts they were; the transaction itself is not touched at all (`BIL-S24`).
     """
     return replace(occurrence, paid_transaction_id=None)
+
+
+def skipped_by(occurrence: Occurrence, *, member_id: str, now: datetime) -> Occurrence:
+    """`BIL-R30`: this date, marked by a member as one not to expect or count.
+
+    A skip is the other answer a member gives about a date, and where it is kept is on the row
+    itself — the instant and who made it — because that is the fact a read derives the state from
+    (`BIL-R29`) and the fact `BIL-R20` leaves out of a recomputation. Nothing else about the row
+    moves: the date, the amount it expects and any payment on it are what they were.
+    """
+    return replace(occurrence, skipped_at=now, skipped_by_member_id=member_id)
 
 
 def the_open_ones(held: Iterable[Occurrence]) -> list[Occurrence]:

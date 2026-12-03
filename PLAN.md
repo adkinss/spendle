@@ -677,7 +677,8 @@ price history. **Stop for approval.**
   date and a paused bill — see the note)*
 - [x] **5.4 Matching.** `BIL-S19` to `BIL-S26`. *(the six conditions, both ways in, the member's own
   unlink and the sixth table — see the note)*
-- [ ] **5.5 States.** `BIL-S27` to `S32`.
+- [x] **5.5 States.** `BIL-S27` to `S32`. *(the state, the text it is read as, the skip a member
+  makes and the thirty days they read next — see the note)*
 - [ ] **5.6 Price history and visibility.** `BIL-S33` to `S37`.
 - [ ] **5.7 Bills UI.** **Then the full gate, a handoff and a stop.**
 
@@ -6854,3 +6855,139 @@ The whole suite is run rather than the slice gate alone because this slice reach
 areas: a member's own entry and an import now match inside the accounts area's acts, and a sync
 matches inside the sync area's — so every test that creates a transaction or syncs one goes through
 the new code, and the sixth table is in every `TRUNCATE` list.
+
+**Six faults of my own, each found by a run rather than by reading.** The first three are the
+checks catching a mistake as it was made: the sync hook landed inside the account loop, which ruff
+refused as a syntax error, six prose lines ran past 100 columns, and a `date` import was missing.
+Then ten tests passed and nineteen errored because the sixth table was in seven `TRUNCATE`
+lists — `identity.truncate` and four test files' own copies — that did not name it. Then two failed
+for reasons about the tests themselves: `BIL-S19`'s bill expected -4999 where the scenario says
+-1599, so the tolerance being tested was not the one the scenario names, and `BIL-S24` handed the
+database a made-up id where the column is a UUID. The commit that carries this slice says the same
+things rather than leaving them to a later reader.
+
+**Decisions this slice took where the spec is silent**, each written where it is decided:
+
+- **A date a member skipped is not paid.** `BIL-R22` names the date that is "not yet paid" and says
+  nothing about a skipped one; `BIL-R20` calls the skipped row settled exactly as it calls the paid
+  one, and `the_open_ones` has excluded both since slice 5.3, so the rule reads the same list.
+- **A paused bill's dates are still paid.** `BIL-R22` names six conditions and no state of the
+  bill, and `BIL-R21`'s pause is about the committed figure (`FCT-R09`) rather than about matching.
+- **The tolerance's room is whole minor units.** `BIL-R23`'s ten per cent of an amount in minor
+  units is a whole number of them, rounded half away from zero, and `BIL-R22`'s "within ... of the
+  occurrence's expected amount" is that room either side of it.
+- **The payee is not consulted.** `BIL-R22` names "the transaction's merchant or description", and
+  `ACC-R24` defines a transaction's merchant as the form the description gives it — so the rule
+  compares the one text the bill stores against the row's own description, and no area reads
+  another area's normalisation.
+- **A bill with no account pays nothing.** The first condition is the same account, and a bill
+  `BIL-R10` allows to have none has no account for a row to be on.
+- **The refusal is per pair.** `BIL-R27` says "that bill", so an unlink stops that bill and that
+  transaction and leaves the same transaction free to pay another bill.
+
+**Next:** slice 5.5 — the state of a date, the skip a member makes and the thirty days they read
+next, `BIL-R29` to `R33` and `BIL-S27` to `S32`.
+**A commit waits for the user's word** (section 12).
+
+
+### Phase 5, slice 5.5 — the state a date is shown as, and the skip a member makes
+
+**What was built.** The state, the words it is read as, the one act a member takes on a date, and
+the list they read next. `bills/domain/states.py` is new: `State` (the five of `BIL-R29` and
+`BIL-R32`'s paused), `ShownOccurrence` (a date with its state and its text), `UpcomingEntry` (the
+five facts `BIL-R33` asks an entry to name), `the_state_of`, `the_state_text`, `the_days_until_due`,
+`as_shown`, `counted_as_committed` and `the_upcoming_list`, with the two numbers `R29`'s seven days
+and `R33`'s thirty. `bills/application/states.py` is new: `ReadOccurrenceStates` (one bill's dates,
+each as it is shown today), `ReadUpcoming` (the household's next thirty days) and `SkipOccurrence`
+(`R30`), with `the_day_it_is` reading the instant the member is in and `the_date_and_its_bill` the
+lookup both the read and the act make. `bills/domain/occurrences.py` gains `skipped_by`, the write
+`the_settled_ones` has been reading since 5.3, and `errors.py` the pair that write refuses:
+`OccurrenceAlreadyPaid` and `OccurrenceAlreadySkipped`.
+
+**Nothing else moved.** No table is added and no column is: every state is derived, so both reads
+write nothing at all, and a skip is one row's two columns. No port is added either — the day is the
+member's own (`IDN-R13`), which the viewer already carries, exactly as
+`accounts/application/listing.py` reads "this month" — and the routes that carry these acts arrive
+with the screens in slice 5.7, as the routes of 5.2 to 5.6 do.
+
+**The failing run.** The first RED never reached a test: ruff format refused two lines I had
+wrapped by hand that fit on one, which cost one run and no information — my fault, and the second
+of the two cheap mistakes this slice made. The RED that counts is the run after it:
+
+```
+slice-5-5-red2:  exit=1  ruff and format clean; mypy --strict: 6 errors, every one naming code
+                         this slice was about to write — `spendle.bills.domain.states` (2×),
+                         `spendle.bills.application.states`, `OccurrenceAlreadyPaid`,
+                         `OccurrenceAlreadySkipped`, and the `Returning Any` that follows from a
+                         read whose record did not exist yet.
+```
+
+**The gates, run and passed.**
+
+```
+slice-5-5-green6:  exit=0  ruff All checks passed!; format 383 files already formatted;
+                           mypy --strict Success: no issues found in 383 source files;
+                           pytest (the two states test files) 21 passed in 2.41s
+slice-5-5-suite:   exit=0  pytest -n auto -q: 1109 passed in 53.25s   (the whole suite)
+slice-5-5-cover:   exit=1  expected: BIL-S33 … BIL-S37, the five scenarios 5.6 owns
+```
+
+The whole suite is run although this slice adds no port and changes no other area's code: it
+touches `tests/support/bills.py`, which every other bills test builds its acts from, and the suite
+is the only check that would notice a helper broken for a file this slice did not open.
+
+**Four faults of my own, found by runs, and the checks caught each one as it was made.** Two of the
+five runs between the RED and green were the same habit twice — lines wrapped by hand that fit on
+one, first in the tests and then again in the domain — and two new files arrived without a trailing
+newline, then with one blank line too many at the end. The last run failed for a real reason: the
+two tests that arrange a paid date handed `mark_paid` an id this file made up, and the
+`paid_transaction_id` column of `bill_occurrences` is a key, so the database refused it with a
+foreign-key violation. Both now
+write the transaction row through the accounts area's own support first and then the column that
+names it, which is the shape slice 5.3's own test uses; the docstring of `mark_paid` says so.
+
+**Decisions this slice took where the spec is silent**, each written where it is decided:
+
+- **A date just behind is due soon until its window closes.** `BIL-R29` calls a date overdue only
+  once "it is past, its window has closed", and due soon when it is "within 7 days ahead", so a
+  date two days behind a monthly bill — whose window a payment may still fall in (`BIL-R18`) —
+  is neither by the letter of the rule. Calling it upcoming would say the opposite of the truth
+  about a bill that has gone by, and calling it overdue would nag about one that can still be paid,
+  so it is due soon until the window shuts. A weekly bill's date three days behind *is* overdue on
+  the same day, which is what makes the reading the cadence's room rather than a number chosen
+  here — and `test_BIL_R29_a_date_a_payment_may_still_pay_is_due_soon_and_not_upcoming` holds both
+  halves.
+- **The pause is a sixth state, not a mark beside one.** `R29` names five states and `R32` says a
+  paused bill's date "SHALL be shown as paused and SHALL NOT be `OVERDUE`" — a different state
+  rather than the same one with a note, so `State` holds six and an API carries one value.
+- **A pause overrides what is read off a date and not what a member gave.** A paid or skipped date
+  of a paused bill keeps `PAID` or `SKIPPED`: `R32` is about how a bill that contributes nothing to
+  the forecast displays, and drawing a payment as a pause would hide a fact the member made.
+- **The list holds what nobody has dealt with.** `R33` covers "the next 30 days ordered by date",
+  and a date a member has paid or skipped is not next: it needs nothing from them, and naming it as
+  coming would be the one thing that list is not for. A paused bill's dates stay in it (`R32`).
+- **A date that has gone by is not "next".** The list starts at the day it is read on, which is
+  what makes it the same set for two members reading it on the same day.
+- **The day is the member's own.** `SPD-R06` reads "this month" where the household is, and `IDN-R13`
+  lets a member set a display zone of their own; `accounts/application/listing.py` reads its month
+  that way, so the states do too. The sync area's use of the *household's* zone is about the dates
+  it stores (`SYN-R35`) — a state is read for the member asking for it.
+- **Two bills due on one day are ordered by description and then by id.** `R33` says "ordered by
+  date" and a tie is not its business; an order with a tie-break is one the same data gives twice.
+- **The skip is recorded in the trail, though `BIL-R38`'s list does not name it.** `R38` enumerates
+  the acts on a *bill*; a skip is an act on one of its dates, and the trail is where this area keeps
+  its acts (`IDN-R51`), with the date, the bill and the day in the record. It is the first act of
+  this area whose record comes from that reading rather than from `R38`'s list, and the test for it
+  says so.
+- **Nothing takes a skip back.** `R30` names one act — "mark an occurrence `SKIPPED`" — and no
+  un-skip, so this slice adds none: a skip settles a date the way a payment does (`BIL-R20`), and a
+  member who mis-clicks has no way back through the application. The row keeps who skipped it and
+  when, so an amendment could add one, and the question is put to the user with this handoff
+  alongside the two proposals already open.
+
+**Next:** slice 5.6 — the price history and the scope a read selects in, `BIL-R34` to `R37` and
+`BIL-S33` to `S37`, including `BIL-R26`'s hand-link, which the link act of 5.4 deliberately left
+here because what it records is `BIL-R34`'s entry. It is also the slice that runs into 5.3's open
+question about nothing rolling a bill's dates forward, and the two amendment proposals the user has
+not answered.
+**A commit waits for the user's word** (section 12).

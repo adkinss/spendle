@@ -8,7 +8,8 @@ a tolerance outside the room a matching rule can use, a match text with nothing 
 cadence the requirement does not name, a candidate a bill already came from, and a dismissal
 restored twice. Slice 5.3 adds the pair `BIL-R21`'s state moves take: a bill paused twice, and one
 resumed that was never paused. Slice 5.4 adds the pair `BIL-R26`'s unlink makes: a date that is
-not there, and a date no transaction has paid.
+not there, and a date no transaction has paid. Slice 5.5 adds the pair `BIL-R30`'s skip takes: a
+date a transaction has paid, and one a member has skipped already.
 
 Each refusal names the field a form marks where there is one, and the acts that are about a row
 rather than about a value carry none — the same split phase 4 settled for a category (`CAT-R09`).
@@ -139,6 +140,34 @@ class OccurrenceIsNotPaid(Conflict):
 
     def __init__(self) -> None:
         super().__init__("That due date is not paid, so there is nothing to unlink.")
+
+
+class OccurrenceAlreadyPaid(Conflict):
+    """`BIL-R30`: this date is paid, so skipping it would say two things at once.
+
+    A payment is a fact a member gave by linking it (`BIL-R22`), and `BIL-R26`'s unlink is the way
+    back from it; a skip added on top would leave a date that is both paid and skipped, which
+    `BIL-R29` has no state for.
+    """
+
+    code = "bill_occurrence_already_paid"
+
+    def __init__(self) -> None:
+        super().__init__("That due date is paid already: unlink the transaction to reopen it.")
+
+
+class OccurrenceAlreadySkipped(Conflict):
+    """`BIL-R30`: this date is skipped already, so a second skip says nothing new.
+
+    Slice 5.5's own refusal, in the shape `BillAlreadyPaused` has: skipping is one act, and a
+    second would either report an act that changed nothing or move the instant of a skip a member
+    already made.
+    """
+
+    code = "bill_occurrence_already_skipped"
+
+    def __init__(self) -> None:
+        super().__init__("That due date is skipped already.")
 
 
 class InvalidBillDescription(ValidationFailed):
