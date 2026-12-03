@@ -717,6 +717,9 @@ came (`.clinerules` section 7).
 - [x] **7.1 The engine.** Deduplication, determinism, one rule failing alone, update and withdrawal.
   `INS-S01` to `S06`, `S07` to `S14`.
 - [x] **7.2 Migration.** `insights`, `insight_evidence`, `insight_states`.
+- [x] **7.2 continued, the store.** `SqlInsights.known_of_household` and `SqlInsights.save`.
+  `INS-S01`, `S07`, `S11`, `S12` and `S14` are facts about the database (the last one had been
+  waiting since 7.1). See the note below.
 - [ ] **7.3 The six rules.** `PRICE_INCREASED` `INS-S15`; `DUPLICATE_SUBSCRIPTION` `S16`, `S17`;
   `CATEGORY_ABOVE_USUAL` `S18`, `S19`; `BILL_EARLIER_OR_EXTRA` `S20`; `NEW_REPEATING_CHARGE` `S21`,
   `S22`; `BANK_FEES` `S23`, `S24`. Each rule gets its own slice if it needs one.
@@ -8501,4 +8504,89 @@ database, and it is the half of this slice that `PLAN.md`'s own 7.2 line — "Mi
 name. So it is written next, as 7.2's continuation, before the rules of 7.3 that will use it. The two
 open questions of the mock folder (the four rules' severities, and `INS-R16`'s base) are still open
 and still want an answer before 7.3, as 7.1's note says.
+
+### Phase 7, slice 7.2 continued — the store
+
+**What was built.** `backend/src/spendle/insights/adapters/store.py` — `SqlInsights`, the repository
+the three tables of `0015_insights.py` had been left without — and
+`backend/tests/integration/insights/test_store.py`, its tests. `known_of_household` is the read
+`INS-R11`'s `known` list is made of: every insight the household holds, the withdrawn ones carrying
+the instant they were withdrawn, each with the rows it rests on, in one read for the insights and one
+for all of their evidence. `save` writes one run's answer: a `raised` insight is an insert with its
+evidence, an `updated` one an update by id that leaves the id, the key and the instant it was raised
+alone and replaces what it rests on (`INS-R11`), and a `withdrawn` one the instant written on the row
+that stays where it is (`INS-R12`). Nothing is written for `unchanged`, and every statement runs on
+the connection the caller handed over, so a run's writes commit together or not at all (`SPD-R26`).
+
+**Three decisions, each named where it is made.** *An update clears `withdrawn_at`*: a row that was
+withdrawn and whose finding is back is open again rather than withdrawn with fresh figures in it
+(`INS-R23`). *The read settles the evidence's order, by kind and then by reference*, because the
+schema gives an evidence row no position of its own: the sentence the rule wrote carries the order a
+member reads, and `INS-R08`'s one-order-for-one-set-of-rows is about a read. *The ids a write mints
+come from the clock the adapter is built with*, exactly as `spendle.categories.adapters.starting`
+mints setup's category ids (`SPD-R05`).
+
+**Five scenarios become facts about the database.** `INS-S07`: three runs leave two rows and never a
+third. `INS-S11`: a pair still matching at a moved amount is one row with its identity kept and its
+evidence replaced. `INS-S12`: a pair that stops matching is withdrawn, with the row still there, its
+evidence kept, and the instant not restamped by a third run. `INS-S01`: the round trip, field for
+field. And `INS-S14` — the one that had been waiting since 7.1 — a household holding an account, a
+balance, two transactions, three categories and five subscriptions, read before the run and after it
+and compared row for row, with the run's two raised insights asserted first so the comparison cannot
+pass over a run that did nothing. The rule the file drives is `INS-R16`'s pair rule with `007`'s own
+threshold, over the bills the household really holds; its amounts are duplicates under *either*
+reading of the 25 per cent, so neither of the two open questions above is decided here.
+
+**RED first, then GREEN, then the fault the guards caught.**
+
+```
+slice-7-2b-red2:        finished name=slice-7-2b-red2 exit=1 seconds=10
+                        ruff … All checks passed!  format … 454 files already formatted
+                        mypy --strict … tests/integration/insights/test_store.py:50: error: Skipping
+                          analyzing "spendle.insights.adapters.store": module is installed, but
+                          missing library stubs or py.typed marker
+slice-7-2b-red2-pytest: finished name=slice-7-2b-red2-pytest exit=2 seconds=10
+                        E   ModuleNotFoundError: No module named 'spendle.insights.adapters.store'
+slice-7-2b-green5:      finished name=slice-7-2b-green5 exit=0 seconds=10
+                        ruff check … All checks passed!  format … clean
+                        mypy --strict … Success: no issues found in 455 source files
+                        pytest … 5 passed in 1.48s
+slice-7-2b-guards3:     finished name=slice-7-2b-guards3 exit=1 seconds=10
+                        the slice gate again over the store's tests, the schema's and the engine's,
+                        tests/unit/test_layering.py and tests/unit/test_time.py — 59 passed in 3.52s,
+                        with ruff, format and mypy clean
+                        exit=1 is the coverage run below and nothing else
+```
+
+**One fault in the tests, and one in how they were run.** The slice gate's own first passes found
+long lines and a compound assertion, and the guard run then failed one test with
+`assert [-1599, -1699] == [-1699, -1599]`. That was a wrong expectation in the test rather than a
+wrong store: `INS-S01`'s test says in as many words that the read settles evidence by kind and then by
+reference, not in the order the rule handed it over, and the assertion was corrected to compare the
+amounts as a set. It is recorded here rather than folded away. The second fault was mine and not the
+code's: two watcher runs **of the same test file** — the slice gate and the guards — were started at
+once, and a test file's database is named after the file *and its `pytest-xdist` worker*
+(`tests/support/database.py`), so both jobs built and dropped `spendle_test_03fa92a4…` and one read a
+table the other had just taken away (`relation "insights" does not exist`; one log reporting 1 failed
+with 1 error, the other 5 errors). Both were rerun one at a time and both passed, and the runs quoted
+above are those reruns.
+
+**The coverage run, quoted for what it proves.**
+
+```
+scenario coverage: 007-insights.md: INS-S09 has no test named after it
+scenario coverage: 007-insights.md: INS-S13 has no test named after it
+scenario coverage: 007-insights.md: INS-S15 to INS-S34 have no test named after them
+```
+
+`INS-S14` is no longer in that list: it is proved, against the household's own rows. `INS-S09` (the
+sync, the import and the new day) and `INS-S13` (a viewer's scope) are 7.4's, and the six rules of
+section 3.3 are 7.3's.
+
+**What is not here yet.** The store has no port and no use case: the adapter is what
+`spendle.insights.application.ports.Insights` will name and what a run of the engine will be called
+from, and that arrives with the rules of 7.3 rather than being invented before something reads it.
+Nothing else is missing from 7.2. **7.3 is the next slice, and it is blocked only on the two answers
+the mock folder recorded** — the four rules' severities, and `INS-R16`'s base for the 25 per cent —
+and the tests written here are such that neither answer changes a line of them.
 
