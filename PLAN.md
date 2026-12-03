@@ -710,7 +710,9 @@ basis statement. **Approved 2026-12-03.**
 ### Phase 7 — Insights `[ ]`
 Spec: `007-insights.md`, all 34 scenarios.
 Mocks: `docs/mocks/phase-07-insights/` — the Insights page, one card per rule, and the dismissed and
-snoozed states. **Stop for approval.**
+snoozed states. **Stop for approval.** Drawn on 2026-12-03: seven pages, twenty-one images, fifteen
+decisions and seven questions, all in the note at the end of section 7. **Awaiting approval — no UI
+test and no UI code until it comes.**
 - [ ] **7.1 The engine.** Deduplication, determinism, one rule failing alone, update and withdrawal.
   `INS-S01` to `S06`, `S07` to `S14`.
 - [ ] **7.2 Migration.** `insights`, `insight_evidence`, `insight_states`.
@@ -8218,6 +8220,63 @@ reports "242 scenario tests, every spec covered", and the phase's own gate print
 still open are the four from phase 5 and the five in `docs/mocks/phase-06-forecast/README.md`.
 
 
+
+
+### Phase 7 — the mocks, before any of it is built
+
+**What was drawn.** `docs/mocks/phase-07-insights/`: seven pages, twenty-one images, `insights.css` and
+the folder's `README.md`, all rendered by `scripts/render-mocks.sh docs/mocks/phase-07-insights` — each
+page alone at 1440x900, inside a browser-window frame, and at 390x844.
+
+| Page | What it is |
+|---|---|
+| `insights.html` | the list: the four-way state filter with the totals, the six cards in severity order, the paging order, each rule's counts |
+| `rules.html` | one card per rule in rule order: its threshold, what it found, its confidence measure, its estimate, its counts |
+| `insight.html` | one finding taken apart: its fields, its identity, its estimate as the subtraction it is, and the two acts |
+| `evidence.html` | the rows behind that finding: three transactions with their ids and their sum, and the three months read the 1st to the 16th with their average |
+| `dismissed.html` | the two hidden from Sam, with act, member, time and reason, and one state each side by side |
+| `states.html` | loading, nothing to say, a rule that failed and is recorded, and a withdrawal recorded |
+| `viewer.html` | two members' lists, the private-account finding in one and not the other, what a Viewer may do, and the guarantees |
+
+**The scene is phases 5 and 6's household at a later clock**, so every figure traces back to a page
+already approved: **Wednesday 16 December 2026, 08:00**, `America/New_York`, last successful sync
+**06:00** two hours before. Six rules fired once each, and each card's estimate is the arithmetic of the
+rows its own page lists: Shopping $400.00 against a $300.00 baseline ($100.00 a month); BROADBAND paid
+twice, $64.50 + $64.50 ($64.50 once); NETFLIX $18.00 against DISNEY PLUS $13.99 ($13.99 a month, the
+smaller); CLEANPRO four rows of $95.00 ($95.00 a month); NETFLIX $15.99 &rarr; $18.00 ($2.01 a month);
+fees $90.00 over 90 days ($30.00 a month). Sam's four open findings are **$146.00** a month with two
+hidden and the count said; all six are $241.00 a month plus the one-off $64.50; Robin's six open ones
+plus his own private THERAPY finding are **$301.51** a month.
+
+**Four faults, all found by looking at the PNG and not by reading the source** — which is why the folder
+is rendered before it is put to you:
+
+```
+insights.png   first render: the fourth card cut in half, the fifth and sixth below the fold
+insight.png    first render: a clipped fields table drawing a horizontal scrollbar, and two panels that
+               could not both fit
+dismissed.png  first render: the note under the two cards past the fold
+states.png     first render: the last row of each table and the withdrawal's note past the fold
+viewer.png     first render: the last guarantee row past the fold
+viewer.phone   first render: a long rule name pushing the state pill out of the panel's right edge
+```
+
+Each was fixed by tightening rather than by dropping: the cards are as tall as one sentence and one line
+of facts with the acts at the end of it, the fields table wraps and sits full width, the evidence became
+a page of its own, the skeletons are shorter, two three-row tables became two rows, and the member lines
+shrink so their pills stay inside the panel. No figure, requirement reference or sentence was removed to
+make a page fit, and the plain capture of every page now reads whole.
+
+**The stop.** This folder is the phase's gate: nothing in `frontend/` is written from it and no UI test
+names a screen until you approve it (`.clinerules` section 7). Seven questions are put to you in
+`docs/mocks/phase-07-insights/README.md`, and two of them decide pixels: **four of the six rules are
+given no severity by `007`** (only `INS-R16` and `INS-R20` name one) and this folder proposes the other
+four; and **`INS-R16`'s "within 25 per cent of each other" does not say of which base**, which is what
+decides whether the NETFLIX and DISNEY PLUS pair is a duplicate at all. Those two want an answer before
+slice 7.3 is written, whether it comes as a spec amendment or as "the folder's reading stands".
+
+**Nothing else in phase 7 has started**: slices 7.1 to 7.5 are untouched, and `docs/mocks/phase-05-bills`
+and `-06-forecast`'s open questions are unchanged by this folder.
 
 
 

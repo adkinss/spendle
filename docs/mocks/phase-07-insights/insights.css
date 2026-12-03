@@ -1,0 +1,562 @@
+/*
+ * The insights mocks' own sheet — docs/mocks/phase-07-insights/insights.css
+ *
+ * Every page here loads the approved phase 0 sheets first (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), so the tokens, the font, the shell, the panels, the tiles, the banners, the pills,
+ * the notes, the money table, the skeletons and the placeholder are the ones already approved and
+ * are not repeated. This file adds only what these screens need on top: a card per insight with its
+ * severity mark, the strip of totals above the list, the four-way state filter, the table of what
+ * each rule raised and withheld, the panel a silent rule is drawn in, and the states a read can be
+ * in.
+ *
+ * The state pills, the scrolling table and the two-members panel are repeated from
+ * `../phase-05-bills/bills.css` and `../phase-06-forecast/forecast.css` rather than imported: a mock
+ * folder is read on its own and rendered on its own, so a page here depends on the phase 0 sheets
+ * and nothing else. In the application these are components, declared once under
+ * `frontend/src/components/ui/`, and the repetition does not survive into it.
+ */
+
+/* ── Layout ─────────────────────────────────────────────────────────────────────────────────── */
+
+.grid-2,
+.grid-3 {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid-2 > *,
+.grid-3 > *,
+.twoviews > * {
+  min-width: 0;
+}
+
+.caption {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.caption strong {
+  color: var(--text);
+}
+
+.note-line {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* ── The four-way state filter ──────────────────────────────────────────────────────────────── */
+
+/* The state a member is looking at is a control on one list rather than a destination of its own:
+   `INS-R28` makes the list filterable by state and by rule, and the four states are one list seen
+   four ways. Every choice is drawn at once, and the totals beside it belong to the choice. */
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.filter__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.filter__choices {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.filter__choice {
+  padding: 0.25rem var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* The chosen filter is marked by its weight and by a filled shape, never by colour alone
+   (`SPD-R34`). */
+.filter__choice--active {
+  background: var(--primary-strong);
+  border-color: var(--primary-strong);
+  color: var(--on-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.filter__count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* ── An insight, as a card ──────────────────────────────────────────────────────────────────── */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Three columns: the severity mark and the rule, the sentence with the facts and the acts under
+   it, and the estimate. A card carries its own severity word, glyph and border style, so the three
+   sorts of card are told apart with colour thrown away (`INS-R31`, `SPD-R34`). */
+.insight {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr) 13rem;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.insight--alert {
+  border-left-color: var(--alert);
+  border-left-style: solid;
+}
+
+.insight--warning {
+  border-left-color: var(--alert);
+  border-left-style: dashed;
+}
+
+.insight--info {
+  border-left-color: var(--line-strong);
+  border-left-style: dotted;
+}
+
+.insight--hidden {
+  background: var(--surface-high);
+}
+
+.insight__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.insight__rule {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.insight__say {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.insight__say .money {
+  font-weight: var(--weight-semibold);
+}
+
+.insight__facts {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+/* The facts are separated by a middot rather than by a list marker, so the row reads as one line of
+   small print (`INS-R01`: everything an insight carries, on the card that carries it). */
+.insight__fact + .insight__fact::before {
+  content: "· ";
+}
+
+.insight__est {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.125rem;
+  text-align: right;
+  min-width: 0;
+}
+
+.insight__estfig {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.insight__estwhat {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* The two acts sit at the end of the facts line, so a card is as tall as its sentence and one row
+   of small print and no taller — six of them then read in one capture. */
+.insight__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.link {
+  color: var(--accent-text);
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── Severity, and the other states a row carries ───────────────────────────────────────────── */
+
+/* The severity word is the mark; the glyph and the fill are the shapes that let the three sorts be
+   told apart without it (`INS-R31`, `SPD-R34`). Alert and warning share the sheet's one alert
+   colour and differ by fill, as the six bill-date states do in `../phase-05-bills/bills.css`. */
+.pill--sev-alert {
+  color: var(--alert);
+  background: var(--alert-soft);
+  border-color: var(--alert);
+}
+
+.pill--sev-warning {
+  color: var(--alert);
+  border-style: dashed;
+}
+
+.pill--sev-info {
+  color: var(--text-muted);
+  border-style: dotted;
+}
+
+.pill--open {
+  color: var(--positive);
+}
+
+.pill--dismissed {
+  color: var(--text-muted);
+}
+
+.pill--snoozed {
+  color: var(--accent-text);
+  border-style: dashed;
+}
+
+.pill--withdrawn {
+  color: var(--text-muted);
+  border-style: dotted;
+}
+
+.pill--failed {
+  color: var(--alert);
+  background: var(--alert-soft);
+  border-color: var(--alert);
+}
+
+.pill--private {
+  color: var(--text-muted);
+  border-style: dotted;
+}
+
+/* ── What each rule raised, and what it withheld ────────────────────────────────────────────── */
+
+/* `INS-R28`: the list reports how many insights each rule has raised or withheld, so a rule that
+   found nothing is visible as a rule that looked. A rule that failed is a third word, never a
+   silent zero (`INS-R10`). */
+table.ledger tr.row--quiet td {
+  color: var(--text-muted);
+}
+
+table.ledger td.amount,
+table.ledger th.amount {
+  text-align: right;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.table-scroll table {
+  white-space: nowrap;
+}
+
+/* A table whose cells hold prose rather than figures wraps: `.table-scroll`'s nowrap is for a table
+   of amounts read across, and applying it to a sentence clips the sentence (`SPD-R34`). Declared
+   after `.table-scroll table` so it wins at equal specificity. */
+table.wraps {
+  white-space: normal;
+}
+
+table.wraps td:nth-child(1) {
+  width: 9rem;
+}
+
+table.wraps td:nth-child(2) {
+  width: 30%;
+}
+
+table.ledger td {
+  padding: var(--space-1) var(--space-3);
+  vertical-align: middle;
+}
+
+table.ledger tr.row--total td {
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.cell__name {
+  font-weight: var(--weight-semibold);
+}
+
+.cell__sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.cell__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.button--small {
+  padding: 0.25rem var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.money--positive {
+  color: var(--positive);
+}
+
+.money--alert {
+  color: var(--alert);
+}
+
+/* ── A rule with nothing to say, and a read with nothing in it ──────────────────────────────── */
+
+/* Silence is drawn as a statement rather than as an absence, and a rule that failed is drawn in its
+   own shape, because `INS-R10` exists so that the two are never mistaken for each other. */
+.quiet {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.quiet strong {
+  color: var(--text);
+}
+
+.empty {
+  text-align: center;
+  padding: var(--space-8) var(--space-4);
+}
+
+.empty__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.empty__body {
+  margin: 0 auto;
+  max-width: 44rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ── The fields of one insight ──────────────────────────────────────────────────────────────── */
+
+/* `INS-R01`'s list, drawn as two fields to a row. The label columns are narrow and the value
+   columns are prose, so the values wrap rather than scrolling: this table is read, not skimmed
+   across, and a clipped line of an insight's own explanation would be the worst kind of clipping. */
+table.fields {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+table.fields td {
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+table.fields td:nth-child(odd) {
+  width: 7.5rem;
+}
+
+table.fields tr:last-child td {
+  border-bottom: 0;
+}
+
+table.fields .cell__name {
+  white-space: nowrap;
+}
+
+/* ── The evidence behind an insight ─────────────────────────────────────────────────────────── */
+
+/* `INS-R02`: every row an insight rests on is resolvable to the transaction, bill or month it
+   names, so the evidence is drawn as those rows and not as a count of them. */
+.sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.sums__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.sums__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.sums__value {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* How the estimate was worked out, drawn as the subtraction it is, so `INS-R04`'s "derived from the
+   evidence" can be checked rather than trusted. */
+.working {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-lg);
+}
+
+.working__op {
+  color: var(--text-muted);
+}
+
+.working__result {
+  font-weight: var(--weight-semibold);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--line-strong);
+}
+
+/* ── Two members, one list ──────────────────────────────────────────────────────────────────── */
+
+.twoviews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.viewpanel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  background: var(--surface-high);
+  min-width: 0;
+}
+
+.viewpanel__who {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.viewpanel__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.viewpanel__lines li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+}
+
+/* The name shrinks and wraps, and the state pill keeps its size: without this the pill is pushed out
+   of the panel by a long rule name on a narrow screen (`SPD-R34`). */
+.viewpanel__lines li > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.viewpanel__lines li > span:last-child {
+  flex: 0 0 auto;
+}
+
+.viewpanel__lines li.is-absent {
+  color: var(--text-muted);
+}
+
+/* ── A narrow screen ────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .grid-2,
+  .grid-3,
+  .twoviews {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* A card's three columns become the three lines of a card: the severity mark, the sentence, and
+     the estimate with its acts. Nothing is dropped. */
+  .insight {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .insight__est {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .insight__acts {
+    justify-content: flex-start;
+  }
+
+  .filters {
+    gap: var(--space-2) var(--space-3);
+  }
+}

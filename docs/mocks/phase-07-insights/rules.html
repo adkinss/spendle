@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — insights, what each rule looked at</title>
+    <!--
+      Insights → what each rule looked at (`specs/007-insights.md`). `INS-R06` makes every rule a
+      named, separately tested function that is silent when its evidence does not meet its threshold,
+      and `INS-R28` requires the list to report what each rule raised and what it withheld — so a
+      rule that found nothing is visible as a rule that looked rather than as nothing at all.
+
+      One thing to approve here. A card carries its rule's own threshold, because a finding without
+      the bar it had to clear is a finding a member cannot weigh. The counts on the right are that
+      rule's report; the eleven categories and two candidates that came to nothing are named where
+      they belong rather than summed into a number.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="insights.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item nav__item--active">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">What each rule looked at</h1>
+          <p class="page__subtitle">
+            The six rules of version 1, one card each: the bar a rule has to clear, what it found in
+            this household, and what it withheld (`INS-R06`, `INS-R28`). A rule with no card on
+            <a class="link" href="insights.html">Insights</a> is a rule that looked and found nothing.
+          </p>
+        </div>
+
+        <section class="panel" style="padding-bottom: var(--space-4)">
+          <ul class="list">
+            <li class="insight insight--warning">
+              <div class="insight__head">
+                <span class="pill pill--sev-warning">&#9670; Warning</span>
+                <span class="insight__rule">PRICE_INCREASED</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  <strong>NETFLIX</strong> rose from <span class="money">$15.99</span> to
+                  <span class="money">$18.00</span> a month, and the household accepted it on 30 November.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">looks for an accepted or recorded price change on a confirmed bill &middot; confidence High &mdash; 11 occurrences at the old amount, moved 12.6 per cent</span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$2.01</span>
+                <span class="insight__estwhat">1 raised &middot; 0 withheld</span>
+              </div>
+            </li>
+
+            <li class="insight insight--warning">
+              <div class="insight__head">
+                <span class="pill pill--sev-warning">&#9670; Warning</span>
+                <span class="insight__rule">DUPLICATE_SUBSCRIPTION</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  Two subscriptions in <strong>Subscriptions</strong>, 22.3 per cent apart:
+                  <strong>NETFLIX</strong> at <span class="money">$18.00</span> a month and
+                  <strong>DISNEY PLUS</strong> at <span class="money">$13.99</span>.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">looks for two confirmed Subscription bills sharing a category and within 25 per cent of each other &middot; confidence Medium &mdash; 22.3 per cent apart</span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$13.99</span>
+                <span class="insight__estwhat">1 raised &middot; 0 withheld</span>
+              </div>
+            </li>
+
+            <li class="insight insight--alert">
+              <div class="insight__head">
+                <span class="pill pill--sev-alert">&#9650; Alert</span>
+                <span class="insight__rule">CATEGORY_ABOVE_USUAL</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  <strong>Shopping</strong> is <span class="money">$400.00</span> in the first 16 days of
+                  December, <span class="money">$100.00</span> above its three-month baseline.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">looks for this month so far at least 25 per cent and at least $50.00 above the same point in the last three months &middot; confidence High &mdash; three months averaged</span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$100.00</span>
+                <span class="insight__estwhat">1 raised &middot; 11 withheld</span>
+              </div>
+            </li>
+
+            <li class="insight insight--alert">
+              <div class="insight__head">
+                <span class="pill pill--sev-alert">&#9650; Alert</span>
+                <span class="insight__rule">BILL_EARLIER_OR_EXTRA</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  <strong>BROADBAND</strong> was paid twice for one bill &mdash;
+                  <span class="money">$64.50</span> on 19 November, <span class="money">$64.50</span>
+                  again on 23 November.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">looks for two transactions paying one bill inside a single window &middot; confidence High &mdash; one bill, one window, one amount; today&rsquo;s run failed and is recorded</span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$64.50</span>
+                <span class="insight__estwhat">1 raised &middot; 0 withheld</span>
+              </div>
+            </li>
+
+            <li class="insight insight--warning">
+              <div class="insight__head">
+                <span class="pill pill--sev-warning">&#9670; Warning</span>
+                <span class="insight__rule">NEW_REPEATING_CHARGE</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  <strong>CLEANPRO</strong> has charged <span class="money">$95.00</span> a month four
+                  times since July, and no member has answered it.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">looks for a candidate found in the last 60 days that no member has answered &middot; confidence Medium &mdash; four occurrences, all one amount</span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$95.00</span>
+                <span class="insight__estwhat">1 raised &middot; 2 withheld</span>
+              </div>
+            </li>
+
+            <li class="insight insight--info">
+              <div class="insight__head">
+                <span class="pill pill--sev-info">&#9679; Info</span>
+                <span class="insight__rule">BANK_FEES</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  <strong>Fees &amp; charges</strong> has cost <span class="money">$90.00</span> over 90
+                  days &mdash; <span class="money">$30.00</span> a month in maintenance fees.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">looks for spending in the fees category setup created, over the last 90 days &middot; confidence High &mdash; three months of one fee, under $50.00 a month</span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$30.00</span>
+                <span class="insight__estwhat">1 raised &middot; 0 withheld</span>
+              </div>
+            </li>
+          </ul>
+
+          <p class="note-line">
+            Six rules ran, six findings were raised, and thirteen things were looked at and withheld:
+            ten categories under their own baseline and Travel 20 per cent above but only $20.00 more,
+            so both thresholds were not met (`INS-S19`), and the two candidates a member had answered
+            (`INS-S22`). A rule is silent when its evidence does not meet its threshold, and its
+            silence is never drawn as a nought; a rule that failed is recorded apart from that, so the
+            two are never read alike (`INS-R02`, `INS-R06`, `INS-R10`). Every rule here is a named,
+            separately tested function, and the estimate on each card is derived from the rows the
+            card's own page lists, never guessed (`INS-R04`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

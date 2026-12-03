@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — insights, one finding taken apart</title>
+    <!--
+      Insights → one finding taken apart (`specs/007-insights.md`). `INS-R02` requires every row an
+      insight rests on to resolve to the transaction, bill or month it names, `INS-R03` requires the
+      figures in its sentence to be the figures of its evidence, and `INS-R04` requires its estimate
+      to be derived from that evidence rather than guessed — so this page lists the rows, sums them
+      and does the subtraction in front of the reader.
+
+      Two things to approve here. First, the evidence is the rows themselves and not a count of them.
+      Second, the estimate is drawn as the working it is, so a member can check the $100.00 rather
+      than trust it.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="insights.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item nav__item--active">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Why Shopping is above its usual</h1>
+          <p class="page__subtitle">
+            One finding taken apart: everything an insight carries, and the subtraction its estimate
+            is (`INS-R01` to `INS-R05`). Its rows are on
+            <a class="link" href="evidence.html">the evidence behind it</a>.
+          </p>
+        </div>
+
+        <section class="panel">
+          <div class="grid-2">
+            <div>
+              <div class="row" style="gap: var(--space-3); align-items: baseline">
+                <span class="pill pill--sev-alert">&#9650; Alert</span>
+                <span class="insight__rule">CATEGORY_ABOVE_USUAL</span>
+              </div>
+              <p class="insight__say" style="font-size: var(--text-lg); margin: var(--space-3) 0 0">
+                <strong>Shopping</strong> is <span class="money">$400.00</span> in the first 16 days of
+                December, <span class="money">$100.00</span> above its three-month baseline.
+              </p>
+              <p class="note-line">
+                The sentence the engine wrote, carrying the figures of its own evidence &mdash; never a
+                figure without the rows behind it (`INS-R03`).
+              </p>
+            </div>
+
+            <div class="viewpanel" style="background: var(--surface); border-color: var(--line-strong)">
+              <p class="caption" style="margin: 0 0 var(--space-2)">
+                <strong>The estimate.</strong> Worked out from the rows it rests on, not guessed
+                (`INS-R04`).
+              </p>
+              <div class="working">
+                <span class="money">$400.00</span>
+                <span class="working__op">&minus;</span>
+                <span class="money">$300.00</span>
+                <span class="working__op">=</span>
+                <span class="working__result money">$100.00</span>
+              </div>
+              <p class="note-line">
+                What has gone out in Shopping this month, less the same point in the last three
+                complete months. It is a monthly estimate in whole cents, and it is not money already
+                saved (`INS-R04`, `INS-R29`).
+              </p>
+              <p class="note-line">
+                A savings estimate is optional (`INS-R01`); this rule always gives one, because the
+                excess above the baseline is the whole of its finding.
+              </p>
+            </div>
+          </div>
+
+          <table class="fields" style="margin-top: var(--space-4)">
+            <tbody>
+              <tr>
+                <td><span class="cell__name">Rule</span></td>
+                <td>CATEGORY_ABOVE_USUAL &mdash; a named, separately tested function, silent when both of its thresholds are not met (`INS-R06`)</td>
+                <td><span class="cell__name">Severity</span></td>
+                <td><span class="pill pill--sev-alert">&#9650; Alert</span> &mdash; named in words, with its own glyph and border, never carried by colour alone (`INS-R31`)</td>
+              </tr>
+              <tr>
+                <td><span class="cell__name">Confidence</span></td>
+                <td>High &mdash; three complete months averaged, and the excess is 33.3 per cent of the baseline (`INS-R05`)</td>
+                <td><span class="cell__name">Raised</span></td>
+                <td>16 December 2026, 06:05, the run after the 06:00 sync; the data behind it is that sync, two hours before this read (`INS-R09`, `INS-R30`)</td>
+              </tr>
+              <tr>
+                <td><span class="cell__name">Identity</span></td>
+                <td colspan="3">
+                  id <span class="insight__rule">b41d0e2a-6f5c-4a1e-9d7b-2c8f0a5e13a4</span>, kept when its evidence changes and its figures are updated (`INS-R11`);
+                  deduplication key <span class="insight__rule">CATEGORY_ABOVE_USUAL:category=shopping:month=2026-12</span>, so any number of runs reach one insight (`INS-R07`)
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="panel" style="padding-bottom: var(--space-4)">
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">The two ways you could hide it</h2>
+          <div class="table-scroll">
+            <table class="money-table ledger wraps">
+              <thead>
+                <tr>
+                  <th scope="col">Act</th>
+                  <th scope="col">What it does, for you</th>
+                  <th scope="col">What brings it back</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="cell__name">Dismiss</span></td>
+                  <td>hides it from you while its evidence is unchanged (`INS-R23`)</td>
+                  <td>its evidence changing, because the finding is then a new one (`INS-R11`)</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Snooze, up to 90 days</span></td>
+                  <td>hides it from you until the window ends &mdash; 30 days from today would be 15 January 2027 (`INS-R24`)</td>
+                  <td>the window ending, even with nothing about it changed (`INS-R24`)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note-line">
+            Both acts are yours alone and change no money, and any member may use them (`INS-R25`,
+            `INS-R26`); the rows this finding rests on are on
+            <a class="link" href="evidence.html">the evidence behind it</a> (`INS-R02` to `INS-R04`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

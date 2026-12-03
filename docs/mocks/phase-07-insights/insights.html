@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — insights</title>
+    <!--
+      Insights (`specs/007-insights.md`). What the household's own data made worth telling them: one
+      card per finding, each naming the rule that raised it, its severity, its confidence, the
+      sentence it says and the rows it rests on, its monthly estimate, when it was raised, and the
+      sync behind its data — never a figure without the transactions, bills or months that produced
+      it (`INS-R01` to `INS-R06`, `INS-R30`).
+
+      Three things to approve here. First, the state a member is looking at (Open, Dismissed,
+      Snoozed, All) is a filter on one list rather than a destination of its own, and the totals
+      beside it belong to the state chosen (`INS-R26`, `INS-R28`, `INS-R29`). Second, a card carries
+      its severity as a word, a glyph and a border shape, so the three sorts are told apart with
+      colour thrown away (`INS-R31`, `SPD-R34`). Third, the savings figure is labelled a monthly
+      estimate and never money already saved (`INS-R29`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="insights.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item nav__item--active">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Insights</h1>
+          <p class="page__subtitle">
+            What the household&rsquo;s own data made worth telling you. Six rules ran after the 06:00
+            sync: two of these findings were raised then, one rule failed and is recorded, and the rest
+            stand from earlier runs (`INS-R09`, `INS-R11`).
+          </p>
+        </div>
+
+        <section class="panel" style="padding-bottom: var(--space-4)">
+          <div class="filters" style="margin-bottom: var(--space-2)">
+            <div class="filter">
+              <span class="filter__label">State</span>
+              <span class="filter__choices">
+                <span class="filter__choice filter__choice--active">Open <span class="filter__count">4</span></span>
+                <span class="filter__choice">Dismissed <span class="filter__count">1</span></span>
+                <span class="filter__choice">Snoozed <span class="filter__count">1</span></span>
+                <span class="filter__choice">All <span class="filter__count">6</span></span>
+              </span>
+            </div>
+            <div class="filter">
+              <span class="filter__label">Rule</span>
+              <span class="filter__choices">
+                <span class="filter__choice">All six rules &#9662;</span>
+              </span>
+            </div>
+            <ul class="sums" style="margin-left: auto; border-top: 0; padding-top: 0">
+              <li class="sums__item">
+                <span class="sums__label">Open, for you</span>
+                <span class="sums__value">4</span>
+              </li>
+              <li class="sums__item">
+                <span class="sums__label">Hidden from you &middot; 1 dismissed, 1 snoozed</span>
+                <span class="sums__value">2</span>
+              </li>
+              <li class="sums__item">
+                <span class="sums__label">Estimated savings, open &middot; a month, not saved yet</span>
+                <span class="sums__value money">$146.00</span>
+              </li>
+            </ul>
+          </div>
+
+          <ul class="list">
+            <li class="insight insight--alert">
+              <div class="insight__head">
+                <span class="pill pill--sev-alert">&#9650; Alert</span>
+                <span class="insight__rule">CATEGORY_ABOVE_USUAL</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  <strong>Shopping</strong> is <span class="money">$400.00</span> in the first 16 days of
+                  December, <span class="money">$100.00</span> above its three-month baseline.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">3 transactions</span>
+                  <span class="insight__fact">confidence High</span>
+                  <span class="insight__fact">raised 16 Dec 06:05</span>
+                  <span class="insight__fact">synced 16 Dec 06:00</span>
+                  <span class="insight__acts">
+                    <button class="button button--small" type="button">Dismiss</button>
+                    <button class="button button--small" type="button">Snooze</button>
+                    <a class="link" href="insight.html">Why?</a>
+                  </span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$100.00</span>
+                <span class="insight__estwhat">estimated, a month</span>
+              </div>
+            </li>
+
+            <li class="insight insight--alert">
+              <div class="insight__head">
+                <span class="pill pill--sev-alert">&#9650; Alert</span>
+                <span class="insight__rule">BILL_EARLIER_OR_EXTRA</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  <strong>BROADBAND</strong> was paid twice for one bill &mdash;
+                  <span class="money">$64.50</span> on 19 November, <span class="money">$64.50</span>
+                  again on 23 November.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">2 transactions</span>
+                  <span class="insight__fact">confidence High</span>
+                  <span class="insight__fact">raised 24 Nov 06:05</span>
+                  <span class="insight__fact">synced 16 Dec 06:00</span>
+                  <span class="insight__acts">
+                    <button class="button button--small" type="button">Dismiss</button>
+                    <button class="button button--small" type="button">Snooze</button>
+                    <a class="link" href="insight.html">Why?</a>
+                  </span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$64.50</span>
+                <span class="insight__estwhat">estimated, one payment</span>
+              </div>
+            </li>
+
+            <li class="insight insight--warning">
+              <div class="insight__head">
+                <span class="pill pill--sev-warning">&#9670; Warning</span>
+                <span class="insight__rule">DUPLICATE_SUBSCRIPTION</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  Two subscriptions in <strong>Subscriptions</strong>, 22.3 per cent apart:
+                  <strong>NETFLIX</strong> at <span class="money">$18.00</span> a month and
+                  <strong>DISNEY PLUS</strong> at <span class="money">$13.99</span>.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">2 bills</span>
+                  <span class="insight__fact">confidence Medium</span>
+                  <span class="insight__fact">raised 29 Nov 18:00</span>
+                  <span class="insight__fact">synced 16 Dec 06:00</span>
+                  <span class="insight__acts">
+                    <button class="button button--small" type="button">Dismiss</button>
+                    <button class="button button--small" type="button">Snooze</button>
+                    <a class="link" href="insight.html">Why?</a>
+                  </span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$13.99</span>
+                <span class="insight__estwhat">estimated, a month &mdash; the smaller</span>
+              </div>
+            </li>
+
+            <li class="insight insight--warning">
+              <div class="insight__head">
+                <span class="pill pill--sev-warning">&#9670; Warning</span>
+                <span class="insight__rule">NEW_REPEATING_CHARGE</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  <strong>CLEANPRO</strong> has charged <span class="money">$95.00</span> a month four
+                  times since July, and no member has answered it.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">4 transactions</span>
+                  <span class="insight__fact">confidence Medium</span>
+                  <span class="insight__fact">raised 29 Nov 12:00</span>
+                  <span class="insight__fact">synced 16 Dec 06:00</span>
+                  <span class="insight__acts">
+                    <button class="button button--small" type="button">Dismiss</button>
+                    <button class="button button--small" type="button">Snooze</button>
+                    <a class="link" href="insight.html">Why?</a>
+                  </span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$95.00</span>
+                <span class="insight__estwhat">estimated, a month</span>
+              </div>
+            </li>
+
+            <li class="insight insight--warning">
+              <div class="insight__head">
+                <span class="pill pill--sev-warning">&#9670; Warning</span>
+                <span class="insight__rule">PRICE_INCREASED</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  <strong>NETFLIX</strong> rose from <span class="money">$15.99</span> to
+                  <span class="money">$18.00</span> a month, and the household accepted it on 30 November.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">1 price entry</span>
+                  <span class="insight__fact">11 occurrences at the old amount</span>
+                  <span class="insight__fact">raised 5 Nov, updated 30 Nov</span>
+                  <span class="insight__fact">synced 16 Dec 06:00</span>
+                  <span class="insight__acts">
+                    <button class="button button--small" type="button">Dismiss</button>
+                    <button class="button button--small" type="button">Snooze</button>
+                    <a class="link" href="insight.html">Why?</a>
+                  </span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$2.01</span>
+                <span class="insight__estwhat">estimated, a month</span>
+              </div>
+            </li>
+
+            <li class="insight insight--info">
+              <div class="insight__head">
+                <span class="pill pill--sev-info">&#9679; Info</span>
+                <span class="insight__rule">BANK_FEES</span>
+              </div>
+              <div>
+                <p class="insight__say">
+                  <strong>Fees &amp; charges</strong> has cost <span class="money">$90.00</span> over 90
+                  days &mdash; <span class="money">$30.00</span> a month in maintenance fees.
+                </p>
+                <p class="insight__facts">
+                  <span class="insight__fact">3 transactions</span>
+                  <span class="insight__fact">confidence High</span>
+                  <span class="insight__fact">raised 16 Dec 06:05</span>
+                  <span class="insight__fact">synced 16 Dec 06:00</span>
+                  <span class="insight__acts">
+                    <button class="button button--small" type="button">Dismiss</button>
+                    <button class="button button--small" type="button">Snooze</button>
+                    <a class="link" href="insight.html">Why?</a>
+                  </span>
+                </p>
+              </div>
+              <div class="insight__est">
+                <span class="insight__estfig money">$30.00</span>
+                <span class="insight__estwhat">estimated, a month</span>
+              </div>
+            </li>
+          </ul>
+
+          <p class="note-line">
+            Showing 1&ndash;6 of 6 &middot; 25 to a page &middot; ordered by severity, then newest first
+            within each &mdash; paging keeps that order, so nothing is met twice (`INS-R27`).
+          </p>
+          <p class="note-line">
+            Each rule reports what it raised and what it withheld: PRICE_INCREASED 1/0 &middot;
+            DUPLICATE_SUBSCRIPTION 1/0 &middot; CATEGORY_ABOVE_USUAL 1/11 &middot;
+            BILL_EARLIER_OR_EXTRA 1/0, its last run failed and is recorded (`INS-R10`) &middot;
+            NEW_REPEATING_CHARGE 1/2 &middot; BANK_FEES 1/0. What each rule looked at, and why it was
+            silent, is on <a class="link" href="rules.html">what each rule looked at</a> (`INS-R28`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

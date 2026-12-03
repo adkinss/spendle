@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — insights, the states a read can be in</title>
+    <!--
+      Insights → the states a read can be in (`specs/007-insights.md`). Loading and "nothing to say"
+      are the two a list always has; `INS-R10` adds a third — a rule that failed, recorded so that
+      its silence is never mistaken for having nothing to say — and `INS-R12` a fourth: an insight
+      whose evidence has gone is withdrawn, and the withdrawal is recorded rather than the row
+      deleted.
+
+      The point of this page is the difference between the four. An empty list and a broken rule look
+      alike on a screen that draws neither, which is exactly what `INS-R10` exists to prevent.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="insights.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item nav__item--active">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">The states a read can be in</h1>
+          <p class="page__subtitle">
+            Four of them, and the two that look alike are the reason three of these exist: an empty
+            list is not a broken rule, and neither is a finding that was taken away
+            (`INS-R06`, `INS-R10`, `INS-R12`).
+          </p>
+        </div>
+
+        <section class="panel" style="padding-bottom: var(--space-4)">
+          <div class="grid-2">
+            <div>
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Loading</h2>
+              <div class="stack">
+                <div class="skeleton skeleton--title"></div>
+                <div class="skeleton skeleton--line" style="width: 45%"></div>
+                <div class="skeleton" style="height: 3.25rem"></div>
+                <div class="skeleton" style="height: 3.25rem"></div>
+                <div class="skeleton" style="height: 3.25rem"></div>
+              </div>
+              <p class="note-line">
+                The shape of what is coming, so nothing jumps when it arrives: a sentence, a line of
+                facts and an estimate, per finding (`SPD-R25`).
+              </p>
+            </div>
+
+            <div>
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Nothing to say</h2>
+              <div class="empty">
+                <p class="empty__title">No insights</p>
+                <p class="empty__body">
+                  Every rule ran and none of them found anything worth telling you: no category is
+                  above its usual by both thresholds, no price has moved, no bill was paid twice in
+                  one window, no repeating charge waits for an answer, and no fee is worth a word.
+                  Last checked 16 December 2026, 06:05 (`INS-R06`).
+                </p>
+              </div>
+              <p class="note-line">
+                <strong>This is not the same as a rule that failed</strong> &mdash; and no screen lets
+                the two read alike (`INS-R10`).
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" style="padding-bottom: var(--space-4)">
+          <div class="grid-2">
+            <div>
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">A rule that failed</h2>
+              <div class="banner banner--alert">
+                <div>
+                  <p class="banner__title">BILL_EARLIER_OR_EXTRA failed at 06:05 today</p>
+                  <p class="banner__body">
+                    It raised an error while reading stored data. Nothing was written, and the other
+                    five rules ran to the end (`INS-R10`, `INS-R14`).
+                  </p>
+                </div>
+              </div>
+              <table class="fields" style="margin-top: var(--space-3)">
+                <tbody>
+                  <tr>
+                    <td><span class="cell__name">Recorded</span></td>
+                    <td colspan="3">written against the rule with the time it happened, so this morning&rsquo;s silence cannot be read as nothing to say; the list reports it in that rule&rsquo;s counts (`INS-R10`, `INS-R28`)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="cell__name">Its finding</span></td>
+                    <td colspan="3">still open, raised by the run of 24 November 2026: a failed run withdraws nothing (`INS-R12`)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div>
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">An insight that was withdrawn</h2>
+              <table class="fields">
+                <tbody>
+                  <tr>
+                    <td><span class="cell__name">Raised</span></td>
+                    <td colspan="3">TRAVEL &mdash; CATEGORY_ABOVE_USUAL, an alert on 3 December 2026 at 06:05 (<code>INS-R17</code>)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="cell__name">Withdrawn</span></td>
+                    <td colspan="3">9 December 2026 at 12:00: the three December rows it rested on were recategorised out of Travel, so its evidence had gone (`INS-R12`)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="cell__name">Kept, not deleted</span></td>
+                    <td colspan="3">the row stays with the time of its withdrawal, so the history says what was raised and why it went (`INS-R12`, `SPD-R28`)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="cell__name">Owner of the change</span></td>
+                    <td colspan="3">the transaction&rsquo;s category is the transactions area&rsquo;s; the engine only read it (`INS-R14`)</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="note-line">
+                It is in no list and in no total, and it is not a dismissal: nobody answered it.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
