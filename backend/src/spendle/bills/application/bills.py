@@ -1,22 +1,29 @@
 """The acts on a bill and on a proposal: `BIL-S10` to `S18`, and `BIL-R10` to `R21` behind them.
 
 Every rule these apply lives in `domain/`; what is here is the order and the transaction — who is
-asked first (`IDN-R50`), what is read, and what is written together, which is the row, the schedule
-and the record in the trail (`BIL-R38`, `SPD-R26`).
+asked first (`IDN-R50`), what is read, and what is written together, which is the row, the
+schedule and the record in the trail (`BIL-R38`, `SPD-R26`).
 
 **The role is refused before anything is read.** `BIL-R15` says a Viewer reads bills and confirms,
 dismisses, adds, changes, pauses and resumes none of them, so `viewer.require_can_write()` is the
-first statement of every act that writes — which is what makes `BIL-S13`'s "each attempt is refused
-by role" a fact about the refusal rather than about a rollback.
+first statement of every act that writes — which is what makes `BIL-S13`'s "each attempt is
+refused by role" a fact about the refusal rather than about a rollback.
 
 **The three lookups are one shape.** A bill, a candidate and a dismissal are each read by the
 viewer's own household (`IDN-R49`), so an id of another household and an id that names nothing get
 the same refusal; `readable_*` below is that shape, once.
 
 **A bill and its dates are written together.** `BIL-R16` makes the occurrences part of what
-confirming and adding a bill means, so `give_the_bill_its_dates` is called inside the act that made
-the bill, and `BIL-R19`'s recomputation inside the act that changed it: one transaction, so a bill
-is never stored without the dates it falls due in.
+confirming and adding a bill means, so `give_the_bill_its_dates` is called inside the act that
+made the bill, and `BIL-R19`'s recomputation inside the act that changed it: one transaction, so a
+bill is never stored without the dates it falls due in.
+
+**And the dates are matched as soon as they exist.** `BIL-R25` says matching runs when a bill's
+due dates are recomputed, which is the same three acts: a bill confirmed from the rows that formed
+a group pays those rows' dates where they fall in a window, and a bill whose date a member moved
+picks up whatever the household already holds. `match_the_dates_written` is that call, it writes
+no record of its own (`BIL-R38` lists the acts on a bill, and a match the rule finds is nobody's
+act), and a pause or a resume runs it not at all: neither moves a date.
 
 **Two refusals this slice adds that no requirement names**, each written where it is decided: a
 candidate a bill already came from is neither confirmed nor dismissed (`CandidateIsAlreadyABill`),
@@ -30,6 +37,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
+from spendle.bills.application.matching import match_the_dates_written
 from spendle.bills.application.ports import Database, Repositories
 from spendle.bills.domain.bills import (
     DEFAULT_AMOUNT_TOLERANCE_PERCENT,
@@ -164,8 +172,9 @@ async def the_day_a_bill_keeps(
     A bill confirmed from a candidate keeps the day the group's rows matched — `BIL-R03`'s largest
     day its rows show, which the candidate holds because the transactions' own dates cannot say it
     once a February has clamped them. A bill a member made by hand keeps the day of the date they
-    stated, and a change that named the next due date is the day of the date the member gave, which
-    is what makes `BIL-R19`'s recomputation follow the date they chose rather than the old one.
+    stated, and a change that named the next due date is the day of the date the member gave,
+    which is what makes `BIL-R19`'s recomputation follow the date they chose rather than the old
+    one.
     """
     if a_change_named_the_date or bill.candidate_id is None:
         return the_day_to_count_from(bill, from_the_candidate=None)
@@ -233,10 +242,10 @@ class ReadBills:
 class ReadOccurrences:
     """`BIL-S15`, `BIL-R16`: the dates one bill falls due on, which a Viewer reads like anyone else.
 
-    Which bills a member may read is `BIL-R36`, and that scoping is slice 5.6's; what is here is the
-    bill's own schedule, looked up by the viewer's own household so another household's bill and an
-    id that names nothing are one refusal (`IDN-R49`). Every date comes back, including the ones
-    already past — `BIL-R16` marks those, and nothing trims them away.
+    Which bills a member may read is `BIL-R36`, and that scoping is slice 5.6's; what is here is
+    the bill's own schedule, looked up by the viewer's own household so another household's bill
+    and an id that names nothing are one refusal (`IDN-R49`). Every date comes back, including the
+    ones already past — `BIL-R16` marks those, and nothing trims them away.
     """
 
     def __init__(self, *, database: Database) -> None:
@@ -295,6 +304,9 @@ class ConfirmCandidate:
             await give_the_bill_its_dates(
                 repositories, bill=bill, day=day, now=now, clock=self._clock
             )
+            # `BIL-R25`: the dates exist, so whatever the household already holds may pay them —
+            # a confirmation's own group is the first thing that does (`BIL-R22`).
+            await match_the_dates_written(repositories, household_id=viewer.household_id)
             await repositories.audit.record(
                 id=new_id(self._clock),
                 household_id=viewer.household_id,
@@ -311,9 +323,10 @@ class AddBill:
 
     Every fact `BIL-R10` names is a member's to state, so nothing is prefilled from anywhere: the
     one thing a request may leave out is the match text, which falls back to the description
-    because `BIL-R10` requires one. A one-off is a bill whose cadence is nothing, and the single due
-    date `BIL-R13` says it has is the one occurrence `BIL-R16` writes for it. The day the bill keeps
-    is the day of the date the member stated, because there is no group's rows to read it from.
+    because `BIL-R10` requires one. A one-off is a bill whose cadence is nothing, and the single
+    due date `BIL-R13` says it has is the one occurrence `BIL-R16` writes for it. The day the bill
+    keeps is the day of the date the member stated, because there is no group's rows to read it
+    from.
     """
 
     def __init__(self, *, database: Database, clock: Clock) -> None:
@@ -362,6 +375,7 @@ class AddBill:
                 now=now,
                 clock=self._clock,
             )
+            await match_the_dates_written(repositories, household_id=viewer.household_id)
             await repositories.audit.record(
                 id=new_id(self._clock),
                 household_id=viewer.household_id,
@@ -409,6 +423,9 @@ class ChangeBill:
                 now=now,
                 clock=self._clock,
             )
+            # `BIL-R25`: a bill whose facts moved has new dates, and a row the household already
+            # holds may pay them — which is the half of the rule the arrival paths cannot cover.
+            await match_the_dates_written(repositories, household_id=viewer.household_id)
             await repositories.audit.record(
                 id=new_id(self._clock),
                 household_id=viewer.household_id,
@@ -544,9 +561,9 @@ class PauseBill:
     """`BIL-S18`, `BIL-R21`: a member stops a bill being counted as committed.
 
     One fact moves — the state — and everything else the bill holds stays: the dates it has fallen
-    due on, the dates it will fall due on, the amount it expects and the moment it was made. That is
-    what makes pausing different from deleting (`BIL-R32` shows the pause, `FCT-R09` leaves the bill
-    out of the committed figure, and `BIL-R36`'s scoping is unchanged), and it is why the
+    due on, the dates it will fall due on, the amount it expects and the moment it was made. That
+    is what makes pausing different from deleting (`BIL-R32` shows the pause, `FCT-R09` leaves the
+    bill out of the committed figure, and `BIL-R36`'s scoping is unchanged), and it is why the
     occurrences are not recomputed here: there is nothing about them for a pause to change.
     """
 

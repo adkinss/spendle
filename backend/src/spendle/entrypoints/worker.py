@@ -2,17 +2,17 @@
 
 The process that runs what nobody clicks for. It reads the settings and refuses to start on one it
 cannot use, exactly as the API process does (`OPS-R02`), points the log at the container's own
-output (`OPS-R37`), and then runs the day's syncs (`SYN-R21`) — and goes on running them, because a
-job that ran once and stopped would never reach tomorrow's hour.
+output (`OPS-R37`), and then runs the day's syncs (`SYN-R21`) — and goes on running them, because
+a job that ran once and stopped would never reach tomorrow's hour.
 
-**What is here is slice 3.8's, and what is not is slice 9.3's.** `OPS-R12` names four jobs a worker
-runs: the daily sync, the insights run, the backup and the retention pass. Three of the four have no
-spec of their own yet, so a four-job loop built now would be inventing them; what this module has is
-the sync's job, run by the process the other three will join. The job lock of `OPS-R13`, the
-missed-run catch-up of `OPS-R14` and the failure record of `OPS-R15` are 9.3's as well — and the
-sync does not need them to be correct: a pass starts nothing for a connection already synced since
-its household's hour (`SYN-R21`), and the row a run is (`SYN-R27`) is what refuses a second sync of
-one connection while the first is still going.
+**What is here is slice 3.8's, and what is not is slice 9.3's.** `OPS-R12` names four jobs a
+worker runs: the daily sync, the insights run, the backup and the retention pass. Three of the
+four have no spec of their own yet, so a four-job loop built now would be inventing them; what
+this module has is the sync's job, run by the process the other three will join. The job lock of
+`OPS-R13`, the missed-run catch-up of `OPS-R14` and the failure record of `OPS-R15` are 9.3's as
+well — and the sync does not need them to be correct: a pass starts nothing for a connection
+already synced since its household's hour (`SYN-R21`), and the row a run is (`SYN-R27`) is what
+refuses a second sync of one connection while the first is still going.
 
 The API process's two seams are here for the same reason they are there. `clock` pins "now", so a
 test drives a pass at an instant of its own choosing (`FCT-R03`), and `sleeper` records the retry
@@ -27,6 +27,7 @@ import sys
 
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
 from spendle.accounts.adapters.synced import SqlSyncedRows
+from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.households import SqlHouseholds
@@ -53,9 +54,9 @@ def build_daily_syncs(
 ) -> RunDailySyncs:
     """The day's syncs, built from `settings` — the worker's own composition root (`PLAN.md` §3).
 
-    Nothing here is built for a viewer, because a scheduled run is nobody's act (`SYN-R21`): the act
-    is assembled with the same bank, the same cipher and the same trail the API process hands it,
-    and the household is what scopes every read it makes.
+    Nothing here is built for a viewer, because a scheduled run is nobody's act (`SYN-R21`): the
+    act is assembled with the same bank, the same cipher and the same trail the API process hands
+    it, and the household is what scopes every read it makes.
     """
     clock = clock or SystemClock()
     sleeper = sleeper or wait_for
@@ -67,6 +68,7 @@ def build_daily_syncs(
         synced=SqlSyncedRows,
         households=SqlHouseholds,
         rules=SqlRuleCategories,
+        matching=SqlBillMatching,
     )
     bank = SimpleFinProvider(allow_local_addresses=settings.simplefin_allow_local_addresses)
     return RunDailySyncs(

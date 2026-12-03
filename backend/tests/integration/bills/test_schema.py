@@ -49,13 +49,15 @@ from tests.support import identity
 from tests.support.database import TestDatabase
 
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
-# The five tables by name, so a helper can count or read one without building SQL from a string.
+# The six tables by name, so a helper can count or read one without building SQL from a string.
 TABLES: dict[str, sa.Table] = {
     "bills": tables.bills,
     "bill_occurrences": tables.bill_occurrences,
     "bill_candidates": tables.bill_candidates,
     "bill_dismissals": tables.bill_dismissals,
     "bill_price_history": tables.bill_price_history,
+    # Slice 5.4's revision: the pairs a member has unmatched (`BIL-R26`, `BIL-R27`).
+    "bill_unmatches": tables.bill_unmatches,
 }
 # `TRUNCATE` and not `DELETE`, because it fires no row trigger — and the identity and accounts
 # rows every bill points at are cleared with it, because each test makes its own household
@@ -238,7 +240,7 @@ async def add_candidate(database: TestDatabase, held: Arranged, **overrides: Any
 
 @pytest.mark.anyio
 async def test_each_table_holds_the_columns_the_area_declares(database: TestDatabase) -> None:
-    """The application's view of the five tables against PostgreSQL's own, so neither drifts."""
+    """The application's view of the six tables against PostgreSQL's own, so neither drifts."""
     for table in sorted(TABLES):
         assert await columns_of(database, table) == set(TABLES[table].columns.keys()), table
 
@@ -356,6 +358,43 @@ async def test_BIL_R12_one_dismissal_per_merchant_and_account(
                 )
             )
     assert await count_of(database, "bill_dismissals") == 1
+
+
+@pytest.mark.anyio
+async def test_BIL_R27_one_refusal_per_bill_and_transaction(database: TestDatabase) -> None:
+    """`BIL-R27`: one refusal per pair, so unlinking the same pair again moves that row.
+
+    A member who unlinks a pair, links it again by hand (`BIL-R26`) and unlinks it once more has
+    refused it twice, and what the pair's own row holds is the later act. The same transaction
+    refused by another bill is a second pair rather than a second refusal of the same one, which is
+    what makes `BIL-R27` a fact about one bill and one transaction.
+    """
+    held = await arranged(database)
+    bill_id = await add_bill(database, held)
+    another_bill_id = await add_bill(database, held, description="SPOTIFY", match_text="SPOTIFY")
+    values: dict[str, Any] = {
+        "id": new_id(),
+        "household_id": held.household_id,
+        "bill_id": bill_id,
+        "transaction_id": held.transaction_id,
+        "unmatched_by_member_id": held.member_id,
+        "unmatched_at": NOW,
+    }
+    async with committed(database) as connection:
+        await connection.execute(sa.insert(tables.bill_unmatches).values(**values))
+
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await connection.execute(
+                sa.insert(tables.bill_unmatches).values({**values, "id": new_id()})
+            )
+    async with committed(database) as connection:
+        await connection.execute(
+            sa.insert(tables.bill_unmatches).values(
+                {**values, "id": new_id(), "bill_id": another_bill_id}
+            )
+        )
+    assert await count_of(database, "bill_unmatches") == 2
 
 
 @pytest.mark.anyio

@@ -5,42 +5,49 @@ dates it falls due on, each with the amount it expects, the room a payment has e
 and which of them a member has already settled.
 
 **Twelve months, half-open.** `BIL-R16` works the occurrences out "from its first due date forward
-for 12 months". The window is taken here as the twelve months *beginning* on the first due date, so
-the date twelve months on is the first one not written: a monthly bill holds twelve dates rather
-than thirteen, a quarterly four and an annual one — which is the reading that makes "12 months" mean
-twelve of a monthly bill's own dates. A one-off is the exception `BIL-R13` names: it carries no
-cadence, so its whole schedule is the single date it falls due on.
+for 12 months". The window is taken here as the twelve months *beginning* on the first due date,
+so the date twelve months on is the first one not written: a monthly bill holds twelve dates
+rather than thirteen, a quarterly four and an annual one — which is the reading that makes "12
+months" mean twelve of a monthly bill's own dates. A one-off is the exception `BIL-R13` names: it
+carries no cadence, so its whole schedule is the single date it falls due on.
 
 **Nothing trims the dates behind.** `BIL-R16`'s "mark the ones already past" is the date itself
-(`is_in_the_past`), not a column and not a deletion: `FCT-R11` counts an overdue occurrence until it
-is paid or skipped, `BIL-R29` derives `OVERDUE` from the same date, and a member entering a bill
-they have had for months must see those months.
+(`is_in_the_past`), not a column and not a deletion: `FCT-R11` counts an overdue occurrence until
+it is paid or skipped, `BIL-R29` derives `OVERDUE` from the same date, and a member entering a
+bill they have had for months must see those months.
 
 **The day a bill keeps is carried separately from the date it keeps it on.** A month that cannot
 hold the day takes its last one (`BIL-R17`), so a 31st bill's April date is the 30th — and if the
 schedule read the day back off that date, every later month would be the 30th.
-`the_day_to_count_from` takes the day from the group a bill came from (`BIL-R03`'s "largest day its
-rows show", which confirmation already counts the next due date by) or, for a bill a member made by
-hand, from the date they stated.
+`the_day_to_count_from` takes the day from the group a bill came from (`BIL-R03`'s "largest day
+its rows show", which confirmation already counts the next due date by) or, for a bill a member
+made by hand, from the date they stated.
 
 **A skip is settled, like a payment.** `BIL-R20` keeps "the occurrences that are already paid" and
-recomputes the rest. A skipped occurrence is the other state of `BIL-R29` a member has dealt with —
-it is a fact they gave, stored on the row (`BIL-R30`) — so `the_settled_ones` is both of them and
-`the_open_ones` is what a recomputation writes again. That is this module's reading of a rule that
-names only the paid half, and it is written here because it is decided here.
+recomputes the rest. A skipped occurrence is the other state of `BIL-R29` a member has dealt with
+— it is a fact they gave, stored on the row (`BIL-R30`) — so `the_settled_ones` is both of them
+and `the_open_ones` is what a recomputation writes again. That is this module's reading of a rule
+that names only the paid half, and it is written here because it is decided here.
 
-**The window is read per cadence and kept nowhere.** `BIL-R18` sets it by cadence, a bill's cadence
-is the bill's own fact, and the table has no column for it — so `the_window_of` answers with the
-dates rather than the schema storing them twice. A one-off has no cadence, and the room taken for it
-is the wider of the two: a single payment is not the fast rhythm the narrow window is for, and no
-window at all would leave it unmatchable.
+**The window is read per cadence and kept nowhere.** `BIL-R18` sets it by cadence, a bill's
+cadence is the bill's own fact, and the table has no column for it — so `the_window_of` answers
+with the dates rather than the schema storing them twice. A one-off has no cadence, and the room
+taken for it is the wider of the two: a single payment is not the fast rhythm the narrow window is
+for, and no window at all would leave it unmatchable. That reading is what makes a one-off
+matchable at all, and slice 5.4's matching rule reads it through this function rather than
+deciding a window of its own.
+
+**The two writes a member's acts make are here** — `paid_by` (`BIL-R22`) and `opened_again`
+(`BIL-R26`) — because each is one fact about one row, and the row is this module's record. Slice
+5.3 wrote the schedule and the two moves of a bill's state; slice 5.4 adds these two, and
+`BIL-R28` is what says the paying transaction is the only fact either of them may touch.
 """
 
 from __future__ import annotations
 
 import calendar
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 
 from spendle.bills.domain.bills import Bill, the_next_expected_date
@@ -68,8 +75,8 @@ class Occurrence:
     """`BIL-R16`: one date a bill falls due on, as `bill_occurrences` holds one.
 
     The amount is the one the row was written with rather than a reading of the bill's current
-    expected amount, which is what makes `BIL-R35`'s accepted price a change to the open rows while
-    the settled ones keep what was actually expected of them. The paying transaction and the
+    expected amount, which is what makes `BIL-R35`'s accepted price a change to the open rows
+    while the settled ones keep what was actually expected of them. The paying transaction and the
     member's skip are the two facts a member's own acts write (`BIL-R22`, `BIL-R30`); every state
     `BIL-R29` names is derived from these and the date.
     """
@@ -182,6 +189,26 @@ def is_in_the_past(occurrence: Occurrence, *, on: date) -> bool:
     (`BIL-R22`) and one `BIL-R29` calls due-soon rather than overdue.
     """
     return occurrence.due_date < on
+
+
+def paid_by(occurrence: Occurrence, *, transaction_id: str) -> Occurrence:
+    """`BIL-R22`: this date, with the transaction that pays it on it.
+
+    One fact moves and nothing else does — the date, the amount it was written with and a member's
+    skip all stay where they are (`BIL-R28` is about what a match may not touch) — and this is the
+    write `BIL-R22` makes when a payment is found.
+    """
+    return replace(occurrence, paid_transaction_id=transaction_id)
+
+
+def opened_again(occurrence: Occurrence) -> Occurrence:
+    """`BIL-R26`: this date with its paying transaction taken off it, and nothing else changed.
+
+    `BIL-R26` says an unlink leaves both the transaction and the occurrence unchanged in every
+    other way, so the amount the row expects, the instant it was written and a member's skip are
+    all the facts they were; the transaction itself is not touched at all (`BIL-S24`).
+    """
+    return replace(occurrence, paid_transaction_id=None)
 
 
 def the_open_ones(held: Iterable[Occurrence]) -> list[Occurrence]:

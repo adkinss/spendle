@@ -1,14 +1,14 @@
 """The ports the accounts area needs, so its use cases name no repository and no driver.
 
-Every one of these is what a use case needs and no more. A shape that is only ever read as a whole —
-a balance snapshot, a transaction — is passed as the domain's own record, because that is what the
-rule that reads it takes; everything a query asks for is a method here, so the SQL lives in the
-adapters layer (`PLAN.md` section 3).
+Every one of these is what a use case needs and no more. A shape that is only ever read as a whole
+— a balance snapshot, a transaction — is passed as the domain's own record, because that is what
+the rule that reads it takes; everything a query asks for is a method here, so the SQL lives in
+the adapters layer (`PLAN.md` section 3).
 
 `AuditTrail` is a port like the rest, and the trail itself is not this area's table: the acts of
 every area are appended to one trail (`IDN-R51`, and the note in `PLAN.md` about its free-text
-kind), so an area writes through a port and never through another area's adapter. Which writer that
-is, is decided where everything else is: the composition root.
+kind), so an area writes through a port and never through another area's adapter. Which writer
+that is, is decided where everything else is: the composition root.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from spendle.accounts.domain.snapshots import BalanceSnapshot
 from spendle.accounts.domain.splits import SplitPart
 from spendle.accounts.domain.transactions import Transaction
 from spendle.accounts.domain.transfers import TransferDismissal, TransferLink
+from spendle.shared.domain.matching import MatchableRow
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth
 
@@ -63,8 +64,9 @@ class Accounts(Protocol):
     async def save_visibility(self, account_id: str, visibility: Visibility) -> None:
         """`ACC-R04`: the visibility, and nothing else about the account.
 
-        One column, like the archive, because the rule `ACC-R04` is about is who may see an account
-        rather than what it holds: its name, its type, its owner and its balance are untouched.
+        One column, like the archive, because the rule `ACC-R04` is about is who may see an
+        account rather than what it holds: its name, its type, its owner and its balance are
+        untouched.
         """
         ...
 
@@ -103,8 +105,8 @@ class Transactions(Protocol):
     """The rows behind a balance, the rows a reader or a writer reaches, and the list (`ACC-R15`).
 
     Slice 2.7 adds the list's three reads — the count, one page of the matches, and the month's
-    rows — and they are here rather than in a port of their own because they are the same rows: the
-    same household scope, the same account scoping and the same leaving-out of a deleted row
+    rows — and they are here rather than in a port of their own because they are the same rows:
+    the same household scope, the same account scoping and the same leaving-out of a deleted row
     (`ACC-R20`).
     """
 
@@ -127,18 +129,18 @@ class Transactions(Protocol):
         """One row of this household, live unless the undo asks for a deleted one (`ACC-R12`).
 
         Scoped by the household like every other read (`ACC-R12`), and scoped by the delete too: a
-        deleted row is out of the list and out of the balance, so the one act that reaches it is the
-        undo, and it is the one caller that passes `deleted=True` (`ACC-R20`).
+        deleted row is out of the list and out of the balance, so the one act that reaches it is
+        the undo, and it is the one caller that passes `deleted=True` (`ACC-R20`).
         """
         ...
 
     async def store(self, row: Transaction) -> bool:
         """Write a row, unless one of its identity is already stored; say whether it was written.
 
-        `ACC-R25`: a row is identified by its account and its source id when a source gave one, and
-        otherwise by its account and its fingerprint, so a second sighting of either is the same row
-        and this answers `False` rather than writing a second. A manual row carries neither, so
-        there is nothing it can be a duplicate of and it is always written.
+        `ACC-R25`: a row is identified by its account and its source id when a source gave one,
+        and otherwise by its account and its fingerprint, so a second sighting of either is the
+        same row and this answers `False` rather than writing a second. A manual row carries
+        neither, so there is nothing it can be a duplicate of and it is always written.
         """
         ...
 
@@ -189,9 +191,9 @@ class Transactions(Protocol):
         """`ACC-R38`: the month's live rows, which the figures are made of (`ACC-R23`, `ACC-R28`).
 
         The rows rather than a sum, because the figures leave a flagged row and both halves of a
-        transfer out and that is a rule about a row (`spendle.accounts.domain.reporting`), not about
-        arithmetic a query could do. Each row carries the link it is an end of, which is how the
-        figure knows it is a transfer.
+        transfer out and that is a rule about a row (`spendle.accounts.domain.reporting`), not
+        about arithmetic a query could do. Each row carries the link it is an end of, which is how
+        the figure knows it is a transfer.
         """
         ...
 
@@ -201,9 +203,9 @@ class Transactions(Protocol):
         """`ACC-R25`, `ACC-R46`: the rows the account already holds, by the fingerprint naming them.
 
         One read of the rows an import's own rows could collide with, so a preview can count the
-        duplicates it would skip and a report can name the row each one already is, without a query
-        for every row of a file. `store` remains the writer's own answer: this is what the *report*
-        says, and the schema's unique index is what decides (`SPD-R17`).
+        duplicates it would skip and a report can name the row each one already is, without a
+        query for every row of a file. `store` remains the writer's own answer: this is what the
+        *report* says, and the schema's unique index is what decides (`SPD-R17`).
         """
         ...
 
@@ -212,10 +214,11 @@ class Transactions(Protocol):
     ) -> Mapping[str, Transaction]:
         """`ACC-R25`, `ACC-R50`: the account's own rows for these source ids, keyed by them.
 
-        The other half of the same read, for the rows a source did give an id (`ACC-R49`'s `FITID`):
-        an OFX file's rows are identified by their account and their source id, so a preview counts
-        the duplicates of a second import and a report names the row each one already is — and a row
-        whose source id is held is a duplicate whether or not its fingerprint is (`ACC-R46`).
+        The other half of the same read, for the rows a source did give an id (`ACC-R49`'s
+        `FITID`): an OFX file's rows are identified by their account and their source id, so a
+        preview counts the duplicates of a second import and a report names the row each one
+        already is — and a row whose source id is held is a duplicate whether or not its
+        fingerprint is (`ACC-R46`).
         """
         ...
 
@@ -228,9 +231,9 @@ class Transfers(Protocol):
         """`ACC-R27`: write one link, or refuse a pair one of whose rows is already an end.
 
         The refusal is the schema's own — the one-to-one trigger and the pair's unique index, both
-        of the migration — because the rule's own check is a read, and a second writer can overtake
-        a read. It raises `TransactionAlreadyLinked`, so `ACC-S26` is answered the same way whether
-        the read saw the existing link or the write did.
+        of the migration — because the rule's own check is a read, and a second writer can
+        overtake a read. It raises `TransactionAlreadyLinked`, so `ACC-S26` is answered the same
+        way whether the read saw the existing link or the write did.
         """
         ...
 
@@ -271,25 +274,26 @@ class Splits(Protocol):
         """`ACC-R31`: one transaction's parts, in the one order two reads of them agree on.
 
         A part carries neither a creation time nor a position in the schema, so the order is the
-        read's own — the amount and then the id — and it is stable rather than meaningful: the spec
-        asks for the parts of a split and says nothing about their order.
+        read's own — the amount and then the id — and it is stable rather than meaningful: the
+        spec asks for the parts of a split and says nothing about their order.
         """
         ...
 
     async def replace(self, *, whole: Transaction, parts: Sequence[SplitPart]) -> None:
         """`ACC-R31`, `ACC-R32`: these parts stand and no others, or nothing changes at all.
 
-        The schema's own check is deferred to the commit, so this is the write that has to bring it
-        forward and translate its refusal: a set of parts that breaks `ACC-R31`, `ACC-R32` or `R33`
-        arrives as the rule's own refusal rather than as a failure at the end of the transaction.
+        The schema's own check is deferred to the commit, so this is the write that has to bring
+        it forward and translate its refusal: a set of parts that breaks `ACC-R31`, `ACC-R32` or
+        `R33` arrives as the rule's own refusal rather than as a failure at the end of the
+        transaction.
         """
         ...
 
     async def remove_all(self, transaction_id: str) -> int:
         """`ACC-R33` with `SPD-R28`: every part of one row, and how many there were.
 
-        The count is what the caller needs: giving up a split a row does not have is not an act, and
-        the trail of `SPD-R28` records acts.
+        The count is what the caller needs: giving up a split a row does not have is not an act,
+        and the trail of `SPD-R28` records acts.
         """
         ...
 
@@ -322,8 +326,8 @@ class RuleCategories(Protocol):
     A port of this area's, satisfied by the categories area's own adapter
     (`spendle.categories.adapters.choosing.SqlRuleCategories`), handed in by the composition root
     over this transaction's own connection — so the category a rule gives a row commits with the
-    row, and this area names no rule, no condition and none of that area's tables. What crosses the
-    port are plain values: the transaction's own five facts in, a category id or nothing out.
+    row, and this area names no rule, no condition and none of that area's tables. What crosses
+    the port are plain values: the transaction's own five facts in, a category id or nothing out.
 
     Asking is this area's rule rather than the port's (`CAT-R16`): a row that already carries a
     category is not put to the engine at all, because a rule never overwrites what a member set
@@ -341,10 +345,30 @@ class RuleCategories(Protocol):
     ) -> str | None:
         """`CAT-R15`: the first matching rule's category, or nothing at all.
 
-        Nothing is the answer for a household with no rules, for a transaction no rule matches, and
-        for one every matching rule has been paused away from: the three states `CAT-R24`'s queue
-        shows rather than a category.
+        Nothing is the answer for a household with no rules, for a transaction no rule matches,
+        and for one every matching rule has been paused away from: the three states `CAT-R24`'s
+        queue shows rather than a category.
         """
+        ...
+
+
+@runtime_checkable
+class BillMatching(Protocol):
+    """`BIL-R22`, `BIL-R25`: the dates of the household's bills a stored row may have paid.
+
+    A port of this area's, satisfied by the bills area's own adapter
+    (`spendle.bills.adapters.matching.SqlBillMatching`) over this transaction's own connection, so
+    the payment a row makes commits with the row (`SPD-R26`) — exactly as `RuleCategories` is
+    satisfied by the categories area for the category a rule gives a row. What crosses it is the
+    record `spendle.shared.domain.matching` names: the account, the day, the amount, the merchant
+    `ACC-R24` makes and `ACC-R23`'s flag, which are the facts a match is read from.
+
+    Nothing here decides a match — the bills area's own domain does — and nothing comes back: what
+    a payment changes is a bill's date, which is that area's row rather than this one's.
+    """
+
+    async def match(self, rows: Sequence[MatchableRow], *, household_id: str) -> None:
+        """`BIL-R22`: pay whatever these rows pay, and change nothing about them (`BIL-R28`)."""
         ...
 
 
@@ -377,6 +401,10 @@ class Repositories(Protocol):
     splits: Splits
     snapshots: BalanceSnapshots
     rules: RuleCategories
+    #: `BIL-R25`: the dates a row just stored may have paid. Handed in by the composition root
+    #: because the bills are that area's rows, and run inside this transaction so that a row and
+    #: the date it paid commit together (`SPD-R26`).
+    bill_matching: BillMatching
     audit: AuditTrail
 
 
@@ -404,16 +432,16 @@ class OfxFiles(Protocol):
     """The OFX and QFX files a member imports, read whole (`ACC-R49`, `ACC-R52`).
 
     A port like `CsvFiles`, and for the same reason: `PLAN.md` section 3 puts a file reader in the
-    adapters layer. What crosses it is the file's own elements — the domain's `OfxElement` — so the
-    reader decides nothing about which tag is an account, a currency or a transaction.
+    adapters layer. What crosses it is the file's own elements — the domain's `OfxElement` — so
+    the reader decides nothing about which tag is an account, a currency or a transaction.
     """
 
     def read(self, content: bytes) -> tuple[OfxElement, ...]:
         """`ACC-R49`, `ACC-R52`: the file's own elements, or the refusal of a file that is not one.
 
         A file that is malformed, or that does not announce itself as an OFX file, is refused here
-        rather than half-answered, which is what makes `ACC-R52`'s "nothing was stored" true rather
-        than lucky.
+        rather than half-answered, which is what makes `ACC-R52`'s "nothing was stored" true
+        rather than lucky.
         """
         ...
 
@@ -422,10 +450,10 @@ class OfxFiles(Protocol):
 class CsvWriter(Protocol):
     """A file written down: the rows of `ACC-R54`, as the bytes a browser saves.
 
-    A port like the two readers, and for the same reason: `PLAN.md` section 3 puts the `csv` module
-    in the adapters layer. What crosses it is text — the domain decided which columns there are and
-    what each field says (`spendle.accounts.domain.exporting`) — so the writer decides nothing about
-    a transaction, and nothing here can disagree with what the domain wrote down.
+    A port like the two readers, and for the same reason: `PLAN.md` section 3 puts the `csv`
+    module in the adapters layer. What crosses it is text — the domain decided which columns there
+    are and what each field says (`spendle.accounts.domain.exporting`) — so the writer decides
+    nothing about a transaction, and nothing here can disagree with what the domain wrote down.
     """
 
     def write(self, rows: Sequence[Sequence[str]]) -> bytes:

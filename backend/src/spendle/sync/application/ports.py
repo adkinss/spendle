@@ -3,17 +3,18 @@ One provider port, and the client in `adapters/` is its only implementation: Sim
 provider this version has, and the port is what a second one would implement (`003` section 1). What
 crosses it is the protocol's own shapes — the Access URL as text, and the answer as the records of
 `sync.domain.reported` — so a use case names no status code, no header and no JSON key, and the
-translations of everything that can go wrong on the wire are the adapter's. The other ports here are
-the storage the connection lifecycle needs, and they follow the shape
-`spendle.accounts.application.ports` uses: one protocol per thing a use case does, and a `Database`
-that hands over every repository of one transaction. The cipher is deliberately **not** declared
-here: `shared/application/ports.py` owns `CredentialCipher`, because the same cipher guards the
-narration provider's key in phase 10 (`SYN-R09`, `LLM-R08`). Slice 3.5 adds two more, and they are
-of two different kinds on purpose. `ReportedAccounts` is this area's own table and its adapter is
-this area's; `LinkedAccounts` is the accounts area's, reached through a port the composition root
-satisfies with that area's own writer — exactly as `AuditTrail` is, and for the same reason
-(`PLAN.md` §3, `tests/unit/test_layering.py`). Slice 3.7 adds no port of its own: a run is begun and
-finished through the `SyncRuns` the sync already writes, and its history is the same port's read.
+translations of everything that can go wrong on the wire are the adapter's. The other ports here
+are the storage the connection lifecycle needs, and they follow the shape
+`spendle.accounts.application.ports` uses: one protocol per thing a use case does, and a
+`Database` that hands over every repository of one transaction. The cipher is deliberately **not**
+declared here: `shared/application/ports.py` owns `CredentialCipher`, because the same cipher
+guards the narration provider's key in phase 10 (`SYN-R09`, `LLM-R08`). Slice 3.5 adds two more,
+and they are of two different kinds on purpose. `ReportedAccounts` is this area's own table and
+its adapter is this area's; `LinkedAccounts` is the accounts area's, reached through a port the
+composition root satisfies with that area's own writer — exactly as `AuditTrail` is, and for the
+same reason (`PLAN.md` §3, `tests/unit/test_layering.py`). Slice 3.7 adds no port of its own: a
+run is begun and finished through the `SyncRuns` the sync already writes, and its history is the
+same port's read.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from contextlib import AbstractAsyncContextManager
 from datetime import date, datetime
 from typing import Protocol, runtime_checkable
 
+from spendle.shared.domain.matching import MatchableRow
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.domain.connections import Connection
@@ -39,9 +41,9 @@ class BankProvider(Protocol):
     async def claim(self, address: str) -> str:
         """`SYN-R04`: one `POST` to `address`, and the Access URL the answer carries. Raises
         `AddressNotPublic` or `AddressNotResolvable` when the address is not one Spendle will call
-        (`SYN-R03`) — before anything is sent — `ProviderRefused` for a status this client does not
-        accept, `ProviderUnreachable` when the bank does not answer, and `ProviderAnswerUnreadable`
-        when what it answered is not an Access URL.
+        (`SYN-R03`) — before anything is sent — `ProviderRefused` for a status this client does
+        not accept, `ProviderUnreachable` when the bank does not answer, and
+        `ProviderAnswerUnreadable` when what it answered is not an Access URL.
         """
         ...
 
@@ -82,10 +84,10 @@ class Connections(Protocol):
         """`SYN-R21`: every connection whose bank needs calling, oldest first, removed ones out.
 
         The day's job runs for the instance rather than for a household it was told about, and a
-        connection carries its own household (`SYN-R07`), so what the job reads first is this — one
-        list, with the removed connections already gone rather than filtered by the caller. A
-        removed connection holds no credential at all (`SYN-R12`), so a pass that reached one could
-        only refuse it.
+        connection carries its own household (`SYN-R07`), so what the job reads first is this —
+        one list, with the removed connections already gone rather than filtered by the caller. A
+        removed connection holds no credential at all (`SYN-R12`), so a pass that reached one
+        could only refuse it.
         """
         ...
 
@@ -112,9 +114,9 @@ class Connections(Protocol):
     ) -> None:
         """`SYN-R07`, `SYN-R32`, `SYN-R33`: the last attempt, the state it left, and its time. One
         write, because the three are one fact: `SYN-R07` asks for the time of the last attempt and
-        its outcome, the outcome is exactly what decides the state (`SYN-R30`), and an attempt that
-        succeeded is the time of the last successful sync as well — which is the time `SYN-R23`'s
-        window and `SYN-R45`'s mark are both read from.
+        its outcome, the outcome is exactly what decides the state (`SYN-R30`), and an attempt
+        that succeeded is the time of the last successful sync as well — which is the time
+        `SYN-R23`'s window and `SYN-R45`'s mark are both read from.
         """
         ...
 
@@ -127,18 +129,18 @@ class Connections(Protocol):
     async def rename(self, connection_id: str, *, name: str) -> None:
         """`SYN-R01`, `SYN-R07`: change a connection's name, and nothing else about it.
 
-        One column, because the name is the only fact of `SYN-R07` a form may change: the credential
-        is replaced by a claim (`SYN-R33`), the state is the bank's answer, and the two times are
-        records of calls that happened. The name's shape is decided before this is called
-        (`check_name`), so what is stored is what the rule allowed and not what was typed.
+        One column, because the name is the only fact of `SYN-R07` a form may change: the
+        credential is replaced by a claim (`SYN-R33`), the state is the bank's answer, and the two
+        times are records of calls that happened. The name's shape is decided before this is
+        called (`check_name`), so what is stored is what the rule allowed and not what was typed.
         """
         ...
 
     async def reattach(self, connection_id: str, *, access_url: str, at: datetime) -> None:
         """`SYN-R33`: a fresh credential, and the connection back to `ACTIVE`. The other half of
         `SYN-R32`'s "a later success returns it to `ACTIVE`": the way out of `NEEDS_REATTACH` is a
-        new setup token, claimed successfully, so the state and the credential move together here as
-        they do in `disconnect`.
+        new setup token, claimed successfully, so the state and the credential move together here
+        as they do in `disconnect`.
         """
         ...
 
@@ -150,18 +152,18 @@ class Connections(Protocol):
 @runtime_checkable
 class ReportedAccounts(Protocol):
     """`SYN-R14` to `SYN-R20`: what the source reported, and what the Owner decided about each one.
-    One repository for both halves, because they are one row: `record` writes down the four facts of
-    `SYN-R14` as a successful call answered them, and the three acts beside it change the one
+    One repository for both halves, because they are one row: `record` writes down the four facts
+    of `SYN-R14` as a successful call answered them, and the three acts beside it change the one
     decision the row carries. A re-report updates what the source said and never touches the
     decision, which is what makes a mapping survive a sync (`SYN-R15`).
     """
 
     async def record(self, connection_id: str, *, accounts: Sequence[ReportedAccount]) -> None:
         """`SYN-R14`: the accounts a successful call reported, kept as the source stated them. Each
-        record carries the row's own id, which is what a row that is not there yet is written with.
-        The source's own id is the identity — the pair `(connection_id, source_account_id)` is
-        unique — so a re-report updates what the source said and leaves the decision an Owner made
-        about that row exactly as it was (`SYN-R15`).
+        record carries the row's own id, which is what a row that is not there yet is written
+        with. The source's own id is the identity — the pair `(connection_id, source_account_id)`
+        is unique — so a re-report updates what the source said and leaves the decision an Owner
+        made about that row exactly as it was (`SYN-R15`).
         """
         ...
 
@@ -200,10 +202,11 @@ class ReportedAccounts(Protocol):
 
     async def remove_all_for(self, connection_id: str) -> None:
         """`SYN-R08`: the reported accounts go with the connection that reported them. Abandoning a
-        staged connection takes its row and its credential; the accounts the source reported are the
-        connection's own record of it, so they go too. The key that keeps this from taking anything
-        else is the migration's: an account an Owner mapped carries the connection as well (`ON
-        DELETE RESTRICT`), so a connection that has been mapped cannot be abandoned at all.
+        staged connection takes its row and its credential; the accounts the source reported are
+        the connection's own record of it, so they go too. The key that keeps this from taking
+        anything else is the migration's: an account an Owner mapped carries the connection as
+        well (`ON DELETE RESTRICT`), so a connection that has been mapped cannot be abandoned at
+        all.
         """
         ...
 
@@ -212,11 +215,12 @@ class ReportedAccounts(Protocol):
 class LinkedAccounts(Protocol):
     """`SYN-R15` with `ACC-R01`: the account a mapping makes, which the accounts area owns. A port
     like `AuditTrail`, and for the same reason: the row is another area's table, and an area talks
-    to its neighbours through ports rather than through their internals (`PLAN.md` §3). What crosses
-    it are plain values — the mapping form's four fields, the connection, and the source's own id —
-    so neither area has to name the other's records, and which writer is handed in is decided where
-    everything else is, the composition root. The writer is built on this transaction's own
-    connection, so the new account and the mapping that names it commit together (`SYN-R15`).
+    to its neighbours through ports rather than through their internals (`PLAN.md` §3). What
+    crosses it are plain values — the mapping form's four fields, the connection, and the source's
+    own id — so neither area has to name the other's records, and which writer is handed in is
+    decided where everything else is, the composition root. The writer is built on this
+    transaction's own connection, so the new account and the mapping that names it commit together
+    (`SYN-R15`).
     """
 
     async def add(
@@ -233,10 +237,11 @@ class LinkedAccounts(Protocol):
         viewer: Viewer,
     ) -> str:
         """Make the linked account and answer its id, or refuse it by the accounts area's own rules.
-        `ACC-R02` to `ACC-R05` are applied where they are written — a type out of the six, a name no
-        active account holds, the visibility, and the role a linked account needs — and the refusals
-        are the accounts area's, so a mapping is refused in the same words as an account made by
-        hand. The household is the viewer's, as it is for every other account this area makes.
+        `ACC-R02` to `ACC-R05` are applied where they are written — a type out of the six, a name
+        no active account holds, the visibility, and the role a linked account needs — and the
+        refusals are the accounts area's, so a mapping is refused in the same words as an account
+        made by hand. The household is the viewer's, as it is for every other account this area
+        makes.
         """
         ...
 
@@ -245,8 +250,8 @@ class LinkedAccounts(Protocol):
 class SyncedRows(Protocol):
     """`SYN-R34` to `SYN-R40`: what a sync writes into the accounts area.
 
-    Two rows, and both are another area's tables: a transaction, and the balance a linked account is
-    shown with. A port like `LinkedAccounts` and for the same reason (`PLAN.md` §3,
+    Two rows, and both are another area's tables: a transaction, and the balance a linked account
+    is shown with. A port like `LinkedAccounts` and for the same reason (`PLAN.md` §3,
     `tests/unit/test_layering.py`): this area names no table of the accounts area's, and
     `spendle.accounts.adapters.synced` — built on this transaction's own connection — is what the
     composition root hands in, so everything one sync writes commits together (`SPD-R26`). What
@@ -270,12 +275,13 @@ class SyncedRows(Protocol):
         """`SYN-R34`, `SYN-R38`: store one transaction, or say the account already holds its row.
 
         The answer is what a run counts: `True` is a row added and `False` is a duplicate — the
-        identity of `ACC-R25`, by the account and the source id — and neither is a failure. Nothing
-        here updates a stored row, which is how a sync never rewrites one (`SYN-R38`, `SYN-R40`).
+        identity of `ACC-R25`, by the account and the source id — and neither is a failure.
+        Nothing here updates a stored row, which is how a sync never rewrites one (`SYN-R38`,
+        `SYN-R40`).
 
         `category_id` is what the household's rules gave this row (`CAT-R16`), decided by the sync
-        itself and not by the writer: a source's answer states no category, so what a synced row is
-        categorized as is a rule's answer or nothing.
+        itself and not by the writer: a source's answer states no category, so what a synced row
+        is categorized as is a rule's answer or nothing.
         """
         ...
 
@@ -292,9 +298,9 @@ class SyncedRows(Protocol):
         """`SYN-R39`, `ACC-R14`: one report of a linked account's balance, on its own date.
 
         `taken_at` is when the source said the balance was taken and `synced_at` is when this sync
-        ran, the two facts `ACC-R16` shows together. A day already reported is written again rather
-        than duplicated — the schema's key is the account and the balance date — so an id that names
-        a row already there is not the id the row keeps.
+        ran, the two facts `ACC-R16` shows together. A day already reported is written again
+        rather than duplicated — the schema's key is the account and the balance date — so an id
+        that names a row already there is not the id the row keeps.
         """
         ...
 
@@ -305,11 +311,12 @@ class RuleCategories(Protocol):
 
     A port of this area's, satisfied by the categories area's own adapter
     (`spendle.categories.adapters.choosing.SqlRuleCategories`) over this transaction's own
-    connection, so the category a rule gives a synced row commits with the row and the run's counts.
-    What crosses it are plain values: the five facts a rule reads in, a category id or nothing out.
+    connection, so the category a rule gives a synced row commits with the row and the run's
+    counts. What crosses it are plain values: the five facts a rule reads in, a category id or
+    nothing out.
 
-    The sync asks for every row it is about to store, because a synced row never carries a category
-    when it arrives (`SYN-R34`) — which is exactly the state `CAT-R16` applies a rule in.
+    The sync asks for every row it is about to store, because a synced row never carries a
+    category when it arrives (`SYN-R34`) — which is exactly the state `CAT-R16` applies a rule in.
     """
 
     async def category_for(
@@ -326,21 +333,37 @@ class RuleCategories(Protocol):
 
 
 @runtime_checkable
+class BillMatching(Protocol):
+    """`BIL-R22`, `BIL-R25`: the dates of the household's bills a synced row may have paid.
+
+    A port of this area's, satisfied by the bills area's own adapter
+    (`spendle.bills.adapters.matching.SqlBillMatching`) over this transaction's own connection —
+    so the payment a row makes commits with the run that stored it — exactly as `RuleCategories`
+    is satisfied by the categories area for a synced row's category. What crosses it is the record
+    `spendle.shared.domain.matching` names, which the sync fills from what it has just stored.
+    """
+
+    async def match(self, rows: Sequence[MatchableRow], *, household_id: str) -> None:
+        """`BIL-R22`: pay whatever these rows pay, and change nothing about them (`BIL-R28`)."""
+        ...
+
+
+@runtime_checkable
 class SyncRuns(Protocol):
     """`SYN-R47`, `SYN-R48`: the record of each run — written twice, and read as a history.
 
-    Three writes and a read, and the two writes are the two halves of one row (`SYN-R27`): a run is
-    **begun** before the bank is called, so a sync that is happening is a row the next request can
-    meet, and **finished** when it ends, with what it did. The read is the Owner's history of one
-    connection (`SYN-R48`).
+    Three writes and a read, and the two writes are the two halves of one row (`SYN-R27`): a run
+    is **begun** before the bank is called, so a sync that is happening is a row the next request
+    can meet, and **finished** when it ends, with what it did. The read is the Owner's history of
+    one connection (`SYN-R48`).
     """
 
     async def begin(self, run: RunInProgress) -> None:
         """`SYN-R27`: write the run down as started.
 
-        Raises `SyncAlreadyRunning` when this connection already has one in progress, which is what
-        the schema's partial unique index refuses: one unfinished run per connection, so a second
-        sync is refused rather than queued.
+        Raises `SyncAlreadyRunning` when this connection already has one in progress, which is
+        what the schema's partial unique index refuses: one unfinished run per connection, so a
+        second sync is refused rather than queued.
         """
         ...
 
@@ -355,9 +378,9 @@ class SyncRuns(Protocol):
     async def recent_for(self, connection_id: str, *, limit: int) -> list[SyncRun]:
         """`SYN-R48`: one connection's runs that have ended, newest first, at most `limit` of them.
 
-        Only runs that ended: a run in progress has no outcome and no end to show, and what an Owner
-        needs to read about *that* is the connection's own state. The order is the start time's, and
-        the bound is the caller's — `RECENT_RUNS` is the rule's.
+        Only runs that ended: a run in progress has no outcome and no end to show, and what an
+        Owner needs to read about *that* is the connection's own state. The order is the start
+        time's, and the bound is the caller's — `RECENT_RUNS` is the rule's.
         """
         ...
 
@@ -365,11 +388,11 @@ class SyncRuns(Protocol):
         """`SYN-R22`: when this connection's last run that ended began, or nothing if none has.
 
         A run still in progress is *not* counted, and deliberately: a second sync of a connection
-        that is being synced is `SYN-R27`'s own refusal (`SyncAlreadyRunning`), and the hour between
-        runs is about syncs that have happened rather than about one that is happening. What this
-        reads is the run's own row rather than the connection's last attempt, because an attempt is
-        also what a validation call writes (`SYN-R08`) — and a connection that has only been
-        validated has not been synced at all.
+        that is being synced is `SYN-R27`'s own refusal (`SyncAlreadyRunning`), and the hour
+        between runs is about syncs that have happened rather than about one that is happening.
+        What this reads is the run's own row rather than the connection's last attempt, because an
+        attempt is also what a validation call writes (`SYN-R08`) — and a connection that has only
+        been validated has not been synced at all.
         """
         ...
 
@@ -378,12 +401,12 @@ class SyncRuns(Protocol):
 class Households(Protocol):
     """`SPD-R06`, `SYN-R23`, `SYN-R35`: the household's own time zone.
 
-    A port for the reason every port here is one: the household is the identity area's row, so this
-    area names no table of it, and the composition root hands in that area's own reader. One fact is
-    what a sync needs — where the household is — because every date it stores is that household's
-    (`SYN-R35`) and so is every boundary it asks the bank for (`SYN-R23`). The zone on a viewer is
-    deliberately not used for either: it is the *member's* own display zone, which `IDN-R13` lets
-    them set to something the household does not live in.
+    A port for the reason every port here is one: the household is the identity area's row, so
+    this area names no table of it, and the composition root hands in that area's own reader. One
+    fact is what a sync needs — where the household is — because every date it stores is that
+    household's (`SYN-R35`) and so is every boundary it asks the bank for (`SYN-R23`). The zone on
+    a viewer is deliberately not used for either: it is the *member's* own display zone, which
+    `IDN-R13` lets them set to something the household does not live in.
     """
 
     async def time_zone_of(self, household_id: str) -> str:
@@ -394,8 +417,8 @@ class Households(Protocol):
         """`SYN-R21`: the hour of the household's own day the daily sync runs at.
 
         A read of one column and no rule of its own — whether an hour is a valid one is decided
-        where it is written (`IDN-R11`, `SYN-R21`) — so the value a job reads is the value an Owner
-        set.
+        where it is written (`IDN-R11`, `SYN-R21`) — so the value a job reads is the value an
+        Owner set.
         """
         ...
 
@@ -403,9 +426,9 @@ class Households(Protocol):
 @runtime_checkable
 class AuditTrail(Protocol):
     """The one trail every act is appended to (`IDN-R51`, `SYN-R12`). A port like the accounts
-    area's, and the trail is not this area's table: the acts of every area are appended to one trail
-    (`IDN-R51`), so an area writes through a port and never through another area's adapter. Which
-    writer that is, is decided where everything else is — the composition root.
+    area's, and the trail is not this area's table: the acts of every area are appended to one
+    trail (`IDN-R51`), so an area writes through a port and never through another area's adapter.
+    Which writer that is, is decided where everything else is — the composition root.
     """
 
     async def record(
@@ -433,6 +456,9 @@ class Repositories(Protocol):
     runs: SyncRuns
     households: Households
     rules: RuleCategories
+    #: `BIL-R25`: the dates a row this run stored may have paid, handed in the same way and for
+    #: the same reason — a bill is the bills area's row.
+    bill_matching: BillMatching
     audit: AuditTrail
 
 

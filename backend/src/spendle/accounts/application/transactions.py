@@ -16,14 +16,14 @@ Three decisions are the slice's rather than the spec's, and each is in its note:
   reversible and its restoration is recorded, and the trail is where a household reads what
   happened to a row that is not in any list any more (`IDN-R51`).
 - **What the trail keeps of a transaction is the act's own account of it** — which row, in which
-  account, for what amount, on what day — because the row survives a delete, and the record is about
-  the act rather than about reconstructing a row that is gone (`SPD-R28`).
+  account, for what amount, on what day — because the row survives a delete, and the record is
+  about the act rather than about reconstructing a row that is gone (`SPD-R28`).
 
-Slice 2.6 adds two rules to the edit, and both are in `EditTransaction`'s own docstring: `ACC-R32`,
-which refuses an amount the stored parts do not add up to, and `ACC-R33`, which clears the splits
-when a category is set directly. The row-read every act here begins with, and the account of a row
-the trail keeps, are `spendle.accounts.application.rows`'s: the split acts need the same two, and
-neither module is the other's.
+Slice 2.6 adds two rules to the edit, and both are in `EditTransaction`'s own docstring:
+`ACC-R32`, which refuses an amount the stored parts do not add up to, and `ACC-R33`, which clears
+the splits when a category is set directly. The row-read every act here begins with, and the
+account of a row the trail keeps, are `spendle.accounts.application.rows`'s: the split acts need
+the same two, and neither module is the other's.
 """
 
 from __future__ import annotations
@@ -33,7 +33,11 @@ from datetime import date
 
 from spendle.accounts.application.accounts import readable_account
 from spendle.accounts.application.ports import Database, Repositories
-from spendle.accounts.application.rows import readable_transaction, transaction_details
+from spendle.accounts.application.rows import (
+    matchable_row_of,
+    readable_transaction,
+    transaction_details,
+)
 from spendle.accounts.application.splits import (
     TRANSACTION_SPLITS_REMOVED_KIND,
     cleared_details,
@@ -96,8 +100,8 @@ class CreateTransaction:
             account = await readable_account(repositories, viewer=viewer, account_id=account_id)
             require_entry_allowed(account)
             # `CAT-R16`, `CAT-R17`: a rule is asked only about a row that carries no category at
-            # this moment, and what it answers is what the row is stored with — one transaction, so
-            # the category and the row commit together (`SPD-R26`). `CAT-R36` says whose the
+            # this moment, and what it answers is what the row is stored with — one transaction,
+            # so the category and the row commit together (`SPD-R26`). `CAT-R36` says whose the
             # category is: the member's own when the request named one, a rule's when the engine
             # did.
             chosen: str | None
@@ -130,6 +134,13 @@ class CreateTransaction:
             )
             # A manual row carries no identity, so `ACC-R25` cannot see it as a duplicate.
             await repositories.transactions.store(made)
+            # `BIL-R25`: a row that has just been stored may have paid one of the household's
+            # bills, so the bills area is given it inside this act's own transaction — the row and
+            # the date it pays commit together (`SPD-R26`), and nothing about the row changes
+            # (`BIL-R28`).
+            await repositories.bill_matching.match(
+                [matchable_row_of(made)], household_id=viewer.household_id
+            )
 
         return made
 
@@ -198,9 +209,9 @@ async def _clear_the_splits(
 ) -> None:
     """`ACC-R33` with `SPD-R28`: the parts go, and the trail keeps what they were.
 
-    The clearing is not a second act in the trail: it happens inside the edit, and the record is the
-    edit's own account of the state it destroyed — the parts and their categories, which nothing
-    else can reconstruct once they are gone.
+    The clearing is not a second act in the trail: it happens inside the edit, and the record is
+    the edit's own account of the state it destroyed — the parts and their categories, which
+    nothing else can reconstruct once they are gone.
     """
     now = clock.now()
     await repositories.splits.remove_all(whole.id)
@@ -224,8 +235,8 @@ class DeleteTransaction:
     async def __call__(self, *, viewer: Viewer, transaction_id: str) -> None:
         """The mark, and one record of it, in one transaction (`SPD-R26`, `SPD-R28`).
 
-        The row is looked up live, so one whose delete is already in force is not found: the undo is
-        the act that reaches those, and a second delete is `TransactionNotFound` rather than a
+        The row is looked up live, so one whose delete is already in force is not found: the undo
+        is the act that reaches those, and a second delete is `TransactionNotFound` rather than a
         second record of an act that did not happen.
         """
         actor = Actor.of(viewer)
@@ -289,10 +300,11 @@ class RestoreTransaction:
 class ReadTransaction:
     """`ACC-R20`: one row, which is what the edit form and the split editor open.
 
-    A read rather than an act, and here rather than in the list's own module because it is the same
-    row the four acts above reach: scoped to the viewer's household and then to the account behind
-    it (`ACC-R11`, `ACC-R12`), so a row of an account the viewer may not see is refused as absent
-    exactly as the list would leave it out. `application/rows.py` is where that scoping lives.
+    A read rather than an act, and here rather than in the list's own module because it is the
+    same row the four acts above reach: scoped to the viewer's household and then to the account
+    behind it (`ACC-R11`, `ACC-R12`), so a row of an account the viewer may not see is refused as
+    absent exactly as the list would leave it out. `application/rows.py` is where that scoping
+    lives.
     """
 
     def __init__(self, *, database: Database) -> None:

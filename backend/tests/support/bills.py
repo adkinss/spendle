@@ -5,12 +5,13 @@ bill, candidate or dismissal writes it the way the application does — through 
 — and reads it back through `spendle.bills.adapters.tables`, the metadata the repositories use. A
 file that reads a row back through that metadata fails the moment the migration and it disagree.
 
-Two of the acts read another area's rows, and both are handed in exactly as the composition root
-hands them (`PLAN.md` section 3): the recurring rows detection runs over, which are the accounts
-area's `transactions` (`BIL-R01`), and which of the household's categories are the income kind's
-(`BIL-R06`), which is the categories area's table. The household a test's acts are made by comes
-from `tests.support.categories`, because a member is a member whichever area is asking
-(`IDN-R12`).
+Three of the acts read another area's rows, and all three are handed in exactly as the composition
+root hands them (`PLAN.md` section 3): the recurring rows detection runs over, which are the
+accounts area's `transactions` (`BIL-R01`); which of the household's categories are the income
+kind's (`BIL-R06`), which is the categories area's table; and the rows matching reads when a
+bill's due dates are recomputed (`BIL-R22`, `BIL-R25`), which are that same table seen whole. The
+household a test's acts are made by comes from `tests.support.categories`, because a member is a
+member whichever area is asking (`IDN-R12`).
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from typing import Any
 import sqlalchemy as sa
 
 from spendle.accounts.adapters import tables as account_tables
+from spendle.accounts.adapters.matchable import SqlMatchableTransactions
 from spendle.accounts.adapters.recurring import SqlRecurringTransactions
 from spendle.bills.adapters import tables
 from spendle.bills.adapters.database import create_database
@@ -40,6 +42,7 @@ from spendle.bills.application.bills import (
     ResumeBill,
 )
 from spendle.bills.application.detection import RunDetection
+from spendle.bills.application.matching import UnlinkTransaction
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.identity.adapters.audit import SqlAuditTrail
 from tests.support import accounts as accounts_api
@@ -48,15 +51,17 @@ from tests.support.fixed_clock import FixedClock
 
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 
-# The five tables of `005` by name, so a helper can count or clear one without building SQL from a
+# The six tables of `005` by name, so a helper can count or clear one without building SQL from a
 # string. `BIL-R10` to `BIL-R13` are what the first two hold; `BIL-R07` and `BIL-R12` the next
-# two; and `BIL-R34` the last, which slice 5.6 fills.
+# two; `BIL-R34` the fifth, which slice 5.6 fills; and `BIL-R27` the sixth, which slice 5.4
+# writes.
 TABLES: dict[str, sa.Table] = {
     "bills": tables.bills,
     "bill_occurrences": tables.bill_occurrences,
     "bill_candidates": tables.bill_candidates,
     "bill_dismissals": tables.bill_dismissals,
     "bill_price_history": tables.bill_price_history,
+    "bill_unmatches": tables.bill_unmatches,
 }
 
 
@@ -171,6 +176,12 @@ async def mark_skipped(
         )
 
 
+async def unmatch_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every refusal a member has recorded, oldest first (`BIL-R27`)."""
+    held = await rows(database, tables.bill_unmatches)
+    return sorted(held, key=lambda row: (row["unmatched_at"], str(row["id"])))
+
+
 async def price_history_rows(database: TestDatabase, *, bill_id: str) -> list[dict[str, Any]]:
     """One bill's price history, by the day the price changed — slice 5.6's (`BIL-R34`)."""
     held = await rows(database, tables.bill_price_history)
@@ -245,22 +256,25 @@ class Acts:
     change: ChangeBill
     pause: PauseBill
     resume: ResumeBill
+    unlink: UnlinkTransaction
 
 
 @asynccontextmanager
 async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterator[Acts]:
     """The acts of this area, over a real application on this file's database (`PLAN.md` section 3).
 
-    Everything behind them is real: the store, the rules and the identity area's trail. The two
-    reads that are another area's rows — the recurring rows detection groups (`BIL-R01`) and the
-    income categories (`BIL-R06`) — are that area's own adapters, handed in over this
-    transaction's own connection, which is what makes a candidate and the rows it was found among
-    one reading.
+    Everything behind them is real: the store, the rules and the identity area's trail. The three
+    reads that are another area's rows — the recurring rows detection groups (`BIL-R01`), the
+    income categories (`BIL-R06`) and the transactions matching reads when a bill's dates are
+    recomputed (`BIL-R25`) — are that area's own adapters, handed in over this transaction's own
+    connection, which is what makes a candidate and the rows it was found among one reading, and a
+    payment and the transaction it was found for one act.
     """
     made = create_database(
         database.url,
         recurring=SqlRecurringTransactions,
         income_categories=SqlIncomeCategories,
+        matchable_transactions=SqlMatchableTransactions,
         trail=SqlAuditTrail,
     )
     clock = FixedClock(now)
@@ -276,6 +290,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             change=ChangeBill(database=made, clock=clock),
             pause=PauseBill(database=made, clock=clock),
             resume=ResumeBill(database=made, clock=clock),
+            unlink=UnlinkTransaction(database=made, clock=clock),
         )
     finally:
         await made.dispose()

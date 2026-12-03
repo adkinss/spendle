@@ -675,7 +675,8 @@ price history. **Stop for approval.**
   dismissal of `BIL-R12` and the one row a repeated run leaves — see the note)*
 - [x] **5.3 Due dates.** `BIL-S15` to `S18`. *(the twelve months, the clamp, the window, a moved
   date and a paused bill — see the note)*
-- [ ] **5.4 Matching.** `BIL-S19` to `BIL-S26`.
+- [x] **5.4 Matching.** `BIL-S19` to `BIL-S26`. *(the six conditions, both ways in, the member's own
+  unlink and the sixth table — see the note)*
 - [ ] **5.5 States.** `BIL-S27` to `S32`.
 - [ ] **5.6 Price history and visibility.** `BIL-S33` to `S37`.
 - [ ] **5.7 Bills UI.** **Then the full gate, a handoff and a stop.**
@@ -6791,3 +6792,65 @@ which reads `the_window_of` and `amount_tolerance_percent` as this slice and 5.2
 mocks of phase 5 do not exist yet** (`docs/mocks/phase-05-bills/`, the four screens `PLAN.md` lists):
 they are a prerequisite of slice 5.7 under `.clinerules` section 7, not of the slices before it, so
 they are due before the screens and not now. **A commit waits for the user's word** (section 12).
+
+
+### Phase 5, slice 5.4 — which payment paid the date
+
+**What was built.** The rule that decides a match, the two ways it is run, and the member's own
+answer to it. `bills/domain/matching.py` is new: `the_merchant_form` (`ACC-R24`'s form, read on both
+sides of the comparison), `the_room_in_minor_units` and `is_within_the_tolerance` (`BIL-R23`),
+`pays` (the six conditions of `BIL-R22`), `the_days_a_payment_may_fall_in`, and `the_payments_of`
+(`BIL-R24`: rows in date order, each taking the nearest open date). `bills/domain/unmatches.py` is
+new too — the pair a member's unlink is about (`BIL-R26`, `BIL-R27`) — and `domain/occurrences.py`
+gains the two writes a member's acts make, `paid_by` and `opened_again`. The application gains
+`bills/application/matching.py`: `match_the_payments` (rows handed over), `match_the_household` (the
+household's rows read in the span of its windows), `match_the_dates_written` (what the three acts
+that write dates call) and `UnlinkTransaction`. The three acts of 5.2 and 5.3 now match as soon as
+their dates exist, which is `BIL-R25`'s second half. The adapter is `bills/adapters/matching.py`
+(`SqlBillMatching`, built on the caller's own connection), and the other direction is a new bills
+port, `MatchableTransactions`, satisfied by `accounts/adapters/matchable.py`.
+
+**The crossing is one record, and it carries the row's own text.** `shared/domain/matching.py` is new:
+`MatchableRow` — the account, the day, the amount, the description and `ACC-R23`'s flag — which is
+what the accounts area hands over when a member's own entry or an import stores a row, and what the
+sync area hands over when a source's answer stores one. The record was first written carrying
+`ACC-R24`'s *merchant* rather than the description; it was changed while wiring the sync, because the
+sync area may not read `ACC-R24` and a second reading of it written there would be the drift that
+form exists to prevent. The form is now applied by the rule that compares, to both sides, so a bill
+confirmed from a candidate meets the rows it was found among and a member's own text meets a bank's
+wording.
+
+**The sixth table, and the only one this slice adds.** `bill_unmatches` (`0014_bill_unmatches`):
+household, bill, transaction, the member, the instant, and a unique key over the bill and the
+transaction — so "is this pair refused?" is one row's answer, and unlinking a pair, linking it again
+in 5.6 and unlinking it once more moves that row rather than adding a second. Every key is
+`ON DELETE RESTRICT`, and `ACC-R20`'s delete being a marker is what keeps that from mattering.
+
+**The failing run.** The first RED the gate produced was not the code's: it was 8 ruff errors, seven
+of them my own prose running past 100 columns and one an unsorted import block. The RED that counts
+is the run after those were fixed:
+
+```
+slice-5-4-red2:  exit=1  ruff and format clean; mypy --strict: 11 errors, every one naming code
+                         this slice was about to write — `spendle.bills.domain.matching` (2×),
+                         `spendle.shared.domain.matching`, `spendle.bills.adapters.matching`,
+                         `spendle.accounts.adapters.matchable`, `spendle.bills.application.matching`,
+                         `spendle.bills.adapters.tables.bill_unmatches` (2×),
+                         `OccurrenceNotFound`, `OccurrenceIsNotPaid`, and the two `create_database`
+                         calls that did not yet take the reader and the matcher they now take.
+```
+
+**The gates, run and passed.**
+
+```
+slice-5-4-green5:  exit=0  ruff All checks passed!; format 379 files already formatted;
+                           mypy --strict Success: no issues found in 379 source files;
+                           pytest (four bills test files) 39 passed in 6.75s
+slice-5-4-suite2:  exit=0  pytest -q -n auto tests: 1088 passed in 53.57s   (the whole suite)
+slice-5-4-cover2:  exit=1  expected: BIL-S27 … BIL-S37, 11 scenarios, are 5.5's and 5.6's
+```
+
+The whole suite is run rather than the slice gate alone because this slice reaches into two other
+areas: a member's own entry and an import now match inside the accounts area's acts, and a sync
+matches inside the sync area's — so every test that creates a transaction or syncs one goes through
+the new code, and the sixth table is in every `TRUNCATE` list.

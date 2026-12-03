@@ -2,11 +2,11 @@
 
 Two formats arrive here and they end the same way. A CSV file is read into a header and rows and a
 mapping says which column is what (`_the_files_rows`); an OFX or QFX file states its own account,
-currency and transactions, so `_the_statements_rows` reads the statement and maps it. From there the
-two are one path: `_the_preview_of` counts what a file would store, and `_import_the_rows` stores it
-and answers the report `ACC-R47` ends an import with. That is what `ACC-R53` means by an OFX import
-following the limits, the all-or-nothing rule and the report of a CSV's — a fix to either belongs to
-both — and it is why neither use case writes a row of its own.
+currency and transactions, so `_the_statements_rows` reads the statement and maps it. From there
+the two are one path: `_the_preview_of` counts what a file would store, and `_import_the_rows`
+stores it and answers the report `ACC-R47` ends an import with. That is what `ACC-R53` means by an
+OFX import following the limits, the all-or-nothing rule and the report of a CSV's — a fix to
+either belongs to both — and it is why neither use case writes a row of its own.
 
 The decisions of each format are in the note of the slice that made them: the CSV mapping's five
 (`domain/importing.py`) and the OFX statement's three (`domain/ofx.py`). The three below are about
@@ -19,8 +19,8 @@ the two formats at once, and each is in the note as well:
 - **The report is the answer to the import**, rather than a route a client reads afterwards:
   `ACC-R47` ends an import with the report, and the body of the act is where it belongs.
 - **An import is one act in the trail** (`SPD-R28`), with the counts and no rows: every row it
-  stored survives with the file's own name on it (`ACC-R48`), so the record is what happened rather
-  than a second copy of the file.
+  stored survives with the file's own name on it (`ACC-R48`), so the record is what happened
+  rather than a second copy of the file.
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ from datetime import datetime
 
 from spendle.accounts.application.accounts import readable_account
 from spendle.accounts.application.ports import CsvFiles, Database, OfxFiles, Repositories
+from spendle.accounts.application.rows import matchable_row_of
 from spendle.accounts.domain.accounts import Account, Actor, require_a_writer
 from spendle.accounts.domain.importing import (
     ColumnMapping,
@@ -78,14 +79,14 @@ class DuplicateRow:
 class PreviewedFile:
     """`ACC-R41`: what a file's rows turn into, before anything is stored.
 
-    `rows` is the first twenty rows *of the file*, a refused one in its place, and the counts beside
-    them are of every row the file holds: `accepted`, `duplicates` (the rows whose identity this
-    account already has, `ACC-R46`) and `rejected`.
+    `rows` is the first twenty rows *of the file*, a refused one in its place, and the counts
+    beside them are of every row the file holds: `accepted`, `duplicates` (the rows whose identity
+    this account already has, `ACC-R46`) and `rejected`.
 
     `file_account_id` and `file_currency` are what an OFX file says about itself (`ACC-R49`), and
     both are nothing for a CSV, which states neither: the account a CSV goes into is the member's
-    choice alone (`ACC-R48`), and its amounts are in the household's currency because nothing in the
-    file says otherwise.
+    choice alone (`ACC-R48`), and its amounts are in the household's currency because nothing in
+    the file says otherwise.
     """
 
     file_name: str
@@ -134,10 +135,10 @@ class PreviewCsvImport:
     ) -> PreviewedFile:
         """The rows, their counts, and the duplicates the import would skip (`ACC-R41`, `ACC-R46`).
 
-        The file is read whole before a row of it is answered, and the duplicate count comes from a
-        single read of the rows this account already holds: a preview that promised to store a row
-        the import then skipped would be the one lie `ACC-R45`'s "nothing is stored until the last
-        step" cannot afford.
+        The file is read whole before a row of it is answered, and the duplicate count comes from
+        a single read of the rows this account already holds: a preview that promised to store a
+        row the import then skipped would be the one lie `ACC-R45`'s "nothing is stored until the
+        last step" cannot afford.
         """
         actor = Actor.of(viewer)
         require_a_writer(actor)
@@ -175,8 +176,8 @@ class ImportCsvTransactions:
         The whole file is read and mapped before the first write, which is what makes `ACC-R45`'s
         all-or-nothing rule hold without a rollback to explain: a file that cannot be read, a
         mapping that cannot be used and a file over the limits are all refused before anything is
-        stored, and the writes that follow are one transaction's (`SPD-R26`) — a failure among them
-        takes the whole block with it.
+        stored, and the writes that follow are one transaction's (`SPD-R26`) — a failure among
+        them takes the whole block with it.
         """
         actor = Actor.of(viewer)
         require_a_writer(actor)
@@ -212,10 +213,10 @@ class PreviewOfxImport:
         """`ACC-R49`, `ACC-R51`, `ACC-R52`: the statement read and its currency checked, nothing
         stored.
 
-        There is no mapping to judge: the account, the currency and the transactions are the file's
-        own (`ACC-R49`), and what the member chose is the account it would go into (`ACC-R48`). A
-        file that is malformed, that states no account block or that is in another currency is
-        refused before a transaction of it is read (`ACC-R51`, `ACC-R52`).
+        There is no mapping to judge: the account, the currency and the transactions are the
+        file's own (`ACC-R49`), and what the member chose is the account it would go into
+        (`ACC-R48`). A file that is malformed, that states no account block or that is in another
+        currency is refused before a transaction of it is read (`ACC-R51`, `ACC-R52`).
         """
         actor = Actor.of(viewer)
         require_a_writer(actor)
@@ -289,10 +290,10 @@ async def _store_the_rows(
 ) -> tuple[list[Transaction], tuple[DuplicateRow, ...]]:
     """`ACC-R45` to `ACC-R47`: store the accepted rows, and say which the account already had.
 
-    `store` is the writer's own answer — it asks and then inserts, and the schema's unique index is
-    what makes a race the same answer (`ACC-R25`) — so a row it turns away is a duplicate of this
-    account, whether by the source id the file gave it or by its fingerprint (`ACC-R46`). The stored
-    row a duplicate already *is* is read for the report in one query afterwards
+    `store` is the writer's own answer — it asks and then inserts, and the schema's unique index
+    is what makes a race the same answer (`ACC-R25`) — so a row it turns away is a duplicate of
+    this account, whether by the source id the file gave it or by its fingerprint (`ACC-R46`). The
+    stored row a duplicate already *is* is read for the report in one query afterwards
     (`_the_rows_already_stored`), and it is nothing in the one case only a race can make: another
     import that won between this read and this write.
     """
@@ -312,6 +313,14 @@ async def _store_the_rows(
             stored.append(made)
         else:
             refused.append(row)
+    # `BIL-R25`: an import is the second way a transaction is created, so the rows it stored are
+    # given to the bills area in this act's own transaction — once for the file rather than once
+    # per row, because a match is decided over what is open and a row's own order cannot matter
+    # (`BIL-R24`). A row the account already had pays nothing: it was given to the matcher when it
+    # was first stored.
+    await repositories.bill_matching.match(
+        [matchable_row_of(one) for one in stored], household_id=viewer.household_id
+    )
     already_stored = await _the_rows_already_stored(
         repositories, account_id=account.id, rows=refused
     )
@@ -329,9 +338,10 @@ async def _store_the_rows(
 def _the_files_rows(files: CsvFiles, *, content: bytes, mapping: ColumnMapping) -> MappedFile:
     """`ACC-R39` to `ACC-R43`: the file read, its mapping judged, and every row mapped or refused.
 
-    One helper for the preview and the import, so the same bytes and the same mapping cannot be read
-    two ways: the reader hands over the file's own rows and its header (`ACC-R45`), the mapping is
-    judged against that header (`ACC-R39`), and only then is a row read (`ACC-R40`, `ACC-R42`).
+    One helper for the preview and the import, so the same bytes and the same mapping cannot be
+    read two ways: the reader hands over the file's own rows and its header (`ACC-R45`), the
+    mapping is judged against that header (`ACC-R39`), and only then is a row read (`ACC-R40`,
+    `ACC-R42`).
     """
     file = files.read(content)
     return map_rows(file, columns=the_columns_of(mapping, header=file.header))
@@ -364,8 +374,8 @@ async def _the_preview_of(
 
     Both imports answer through here, so what a preview counts cannot differ between a CSV and an
     OFX file: the duplicate count is one read of the rows the account already holds, over both
-    identities (`ACC-R46`), and `will_be_stored` is the number the import will actually store — the
-    figure `ACC-R45`'s all-or-nothing promise is made visible by before it is applied.
+    identities (`ACC-R46`), and `will_be_stored` is the number the import will actually store —
+    the figure `ACC-R45`'s all-or-nothing promise is made visible by before it is applied.
     """
     accepted = mapped.accepted
     already_stored = await _the_rows_already_stored(
@@ -400,9 +410,9 @@ async def _import_the_rows(
     """`ACC-R45` to `ACC-R48`: the accepted rows are stored, and the report `ACC-R47` ends with.
 
     The writes are one transaction's (`SPD-R26`) and the file was read whole before the first of
-    them, so `ACC-R45`'s all-or-nothing rule holds without a rollback to explain, and the
-    trail's one act (`SPD-R28`) is written inside the same block — an import is recorded
-    exactly when it happened, and a failure among the writes takes the record with it.
+    them, so `ACC-R45`'s all-or-nothing rule holds without a rollback to explain, and the trail's
+    one act (`SPD-R28`) is written inside the same block — an import is recorded exactly when it
+    happened, and a failure among the writes takes the record with it.
     """
     stored, duplicates = await _store_the_rows(
         repositories,
@@ -455,17 +465,17 @@ async def _the_transaction(
     """`ACC-R18` with `ACC-R48`, and `CAT-R16`: the row a file's row becomes, category and all.
 
     The row is made by the same rule a manual one is (`new_transaction`), so its identity — the
-    source id `ACC-R49` read out of a `FITID` where there was one, and otherwise the fingerprint of
-    `ACC-R24` — is the one rule's, and its origin is `IMPORT` from the first moment: what a source
-    gave this row is exactly what `ACC-R21` then keeps a member from changing.
+    source id `ACC-R49` read out of a `FITID` where there was one, and otherwise the fingerprint
+    of `ACC-R24` — is the one rule's, and its origin is `IMPORT` from the first moment: what a
+    source gave this row is exactly what `ACC-R21` then keeps a member from changing.
 
-    A file's rows carry no category at all (`ACC-R39` maps no category column for a CSV, and an OFX
-    transaction has none), so every one of them is a row `CAT-R16` applies a rule to — and the
+    A file's rows carry no category at all (`ACC-R39` maps no category column for a CSV, and an
+    OFX transaction has none), so every one of them is a row `CAT-R16` applies a rule to — and the
     category a rule gives it is asked for before the row is made, so what the store writes is the
     row the engine decided on. The fingerprint is the same whether a rule matched or not, because
-    `ACC-R24` names a row by four facts and a category is not one of them. A category that came from
-    a rule says so (`CAT-R36`): no member chose it, so a later application of another rule may
-    change it (`CAT-R22`).
+    `ACC-R24` names a row by four facts and a category is not one of them. A category that came
+    from a rule says so (`CAT-R36`): no member chose it, so a later application of another rule
+    may change it (`CAT-R22`).
     """
     decided = await repositories.rules.category_for(
         household_id=viewer.household_id,
@@ -496,10 +506,10 @@ async def _the_transaction(
 def _the_identity_of(row: MappedRow, *, account_id: str) -> str:
     """`ACC-R24`, `ACC-R25`: the fingerprint a row of a file would be stored under.
 
-    The function `new_transaction` itself calls, with the same four facts, so a preview's duplicate
-    is the import's duplicate and no second rule is involved. It is the identity of every row a
-    source gave no id: a CSV row always (`ACC-R39` maps no source column) and an OFX transaction
-    whose file wrote no `FITID` (`ACC-R49`).
+    The function `new_transaction` itself calls, with the same four facts, so a preview's
+    duplicate is the import's duplicate and no second rule is involved. It is the identity of
+    every row a source gave no id: a CSV row always (`ACC-R39` maps no source column) and an OFX
+    transaction whose file wrote no `FITID` (`ACC-R49`).
     """
     return fingerprint_of(
         account_id=account_id,
@@ -515,10 +525,11 @@ async def _the_rows_already_stored(
     """`ACC-R25`, `ACC-R46`: which of these rows the account holds, by the line they came from.
 
     Both identities are asked, one read each: the source id a file gave a row (`ACC-R49`) and the
-    fingerprint every other row is identified by. A row whose account already holds its fingerprint
-    is a duplicate even when its source id is new, which is `ACC-R46`'s first half — the same
-    transaction imported once as a CSV row and once as an OFX one is one row. The answer is keyed by
-    the line, so a preview counts the rows it would skip and a report names the row each already is.
+    fingerprint every other row is identified by. A row whose account already holds its
+    fingerprint is a duplicate even when its source id is new, which is `ACC-R46`'s first half —
+    the same transaction imported once as a CSV row and once as an OFX one is one row. The answer
+    is keyed by the line, so a preview counts the rows it would skip and a report names the row
+    each already is.
     """
     if not rows:
         return {}
@@ -550,10 +561,10 @@ def import_details(
 ) -> Mapping[str, object]:
     """`SPD-R28` with `IDN-R51`: what the trail keeps of an import — the act's counts, and no rows.
 
-    The rows are not in it and do not need to be: each stored row survives with the file's own name
-    on it (`ACC-R48`), so the record says that an import happened, which file it was, and how the
-    file turned out, rather than holding a second copy of a file that may be twenty thousand rows
-    long.
+    The rows are not in it and do not need to be: each stored row survives with the file's own
+    name on it (`ACC-R48`), so the record says that an import happened, which file it was, and how
+    the file turned out, rather than holding a second copy of a file that may be twenty thousand
+    rows long.
     """
     return {
         "file_name": file_name,

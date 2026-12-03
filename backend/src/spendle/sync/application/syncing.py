@@ -2,33 +2,35 @@
 
 One sync of one connection, in three steps, and the order is the whole of the design. **Read** the
 connection, its state and its window, and read the credential for this call and no other
-(`SYN-R09`, `SYN-R12`) — and begin the run, so the sync that is happening is a row the next request
-meets (`SYN-R27`); **call** the bank, outside any transaction, with the window of `SYN-R23` and with
-`SYN-R42`'s three retries; then **write** everything the answer came to in one transaction, the
-run's own end among it, so what a run stored and the record of that run commit together (`SPD-R26`).
+(`SYN-R09`, `SYN-R12`) — and begin the run, so the sync that is happening is a row the next
+request meets (`SYN-R27`); **call** the bank, outside any transaction, with the window of
+`SYN-R23` and with `SYN-R42`'s three retries; then **write** everything the answer came to in one
+transaction, the run's own end among it, so what a run stored and the record of that run commit
+together (`SPD-R26`).
 
 Four decisions are worth naming here, and each is in the slice's note.
 
 - **The window is the household's, and so is every date.** Where the household is comes from
   `Households` rather than from the viewer's own zone, which `IDN-R13` lets a member set to
   something the household does not live in.
-- **The whole answer is read before the first write.** Every row that will be stored is made first,
-  and an answer whose values cannot be read (`SYN-R43`'s "change nothing") — or one that names this
-  connection in its `errlist` (`SYN-R41`) — is therefore a failure that stored nothing rather than a
-  half-written run.
-- **Only what the Owner has mapped is stored.** The connection's reported rows are read once and the
-  `MAPPED` ones — and only those — decide which accounts the answer's rows belong to (`SYN-R15`),
-  which is how an ignored account stores nothing and an unmapped one stops syncing (`SYN-R16`,
-  `SYN-R20`).
+- **The whole answer is read before the first write.** Every row that will be stored is made
+  first, and an answer whose values cannot be read (`SYN-R43`'s "change nothing") — or one that
+  names this connection in its `errlist` (`SYN-R41`) — is therefore a failure that stored nothing
+  rather than a half-written run.
+- **Only what the Owner has mapped is stored.** The connection's reported rows are read once and
+  the `MAPPED` ones — and only those — decide which accounts the answer's rows belong to
+  (`SYN-R15`), which is how an ignored account stores nothing and an unmapped one stops syncing
+  (`SYN-R16`, `SYN-R20`).
 - **A run is one row, written at its start and at its end.** `SYN-R47` asks for a run's two times
   and its outcome, and the row exists from the first of them: what a second sync is refused by is
-  the unfinished row, which is the schema's own rule rather than a lock this act keeps (`SYN-R27`).
+  the unfinished row, which is the schema's own rule rather than a lock this act keeps
+  (`SYN-R27`).
 
-`SYN-R21`'s *schedule* — the hour the day's sync runs at, and which connections a pass owes one — is
-`sync.domain.schedule`'s and `sync.application.scheduling`'s, because a daily job is a job rather
-than a sync. `SYN-R22`'s hour between requests is this act's, and it is the second thing read after
-the state: it holds for a sync a hand started and for one the day's job started, which is what makes
-it the protocol's request limit rather than a button's.
+`SYN-R21`'s *schedule* — the hour the day's sync runs at, and which connections a pass owes one —
+is `sync.domain.schedule`'s and `sync.application.scheduling`'s, because a daily job is a job
+rather than a sync. `SYN-R22`'s hour between requests is this act's, and it is the second thing
+read after the state: it holds for a sync a hand started and for one the day's job started, which
+is what makes it the protocol's request limit rather than a button's.
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ from datetime import date, datetime
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.errors import InvalidMoney
 from spendle.shared.domain.ids import new_id
+from spendle.shared.domain.matching import MatchableRow
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.connections import (
@@ -76,9 +79,9 @@ NO_REASON_GIVEN = "the bank's answer could not be read"
 class SyncedAccount:
     """`SYN-R24`, `SYN-R34` to `SYN-R39`: one reported account's rows, as the sync will store them.
 
-    The balance and its date are the account's own report, `taken_at` is the instant the source said
-    that balance was for, and the transactions are the rows that will be written into the linked
-    account — already parsed, already dated, and already refused if they could not be.
+    The balance and its date are the account's own report, `taken_at` is the instant the source
+    said that balance was for, and the transactions are the rows that will be written into the
+    linked account — already parsed, already dated, and already refused if they could not be.
     """
 
     account_id: str
@@ -92,9 +95,8 @@ def require_a_sync_may_run(connection: Connection) -> None:
     """`SYN-R26`, `SYN-R12`: whether this connection's state is one a run calls the bank for.
 
     A removed connection holds no credential at all, so it is refused as gone rather than as
-    waiting;
-    the two states that wait for the Owner get `SYN-R30`'s own sentence back, because what the Owner
-    has to read is what the state means.
+    waiting; the two states that wait for the Owner get `SYN-R30`'s own sentence back, because
+    what the Owner has to read is what the state means.
     """
     if not connection.is_live:
         raise ConnectionIsGone()
@@ -113,12 +115,12 @@ def what_the_sync_stores(
 ) -> tuple[list[SyncedAccount], int]:
     """`SYN-R15`, `SYN-R34` to `SYN-R39`: the rows this answer will store, and how many it cannot.
 
-    `synced` is the connection's own reported rows keyed by the source's account id, filtered to the
-    ones an Owner has mapped — so an account the answer names that is not in it stores nothing,
-    which is what `SYN-R15` means by "only mapped accounts are synced". A transaction the sync
-    cannot store is counted and passed over rather than failing the run (`SYN-S38`), and the
-    answer's
-    balance is read as the same kind of value its transactions are: money, by `SPD-R02`'s rule.
+    `synced` is the connection's own reported rows keyed by the source's account id, filtered to
+    the ones an Owner has mapped — so an account the answer names that is not in it stores
+    nothing, which is what `SYN-R15` means by "only mapped accounts are synced". A transaction the
+    sync cannot store is counted and passed over rather than failing the run (`SYN-S38`), and the
+    answer's balance is read as the same kind of value its transactions are: money, by `SPD-R02`'s
+    rule.
     """
     accounts: list[SyncedAccount] = []
     rejected = 0
@@ -159,8 +161,8 @@ def _the_rows_of(
     """`SYN-R36`, `SYN-R37`, `SYN-S38`: one account's rows as records, and how many were refused.
 
     A row is refused rather than raised: an amount of zero (`ACC-R26`), an amount that is not a
-    number (`SPD-R02`) and a description of nothing are all counted and passed over, so one bad row
-    costs its own row and nothing else in the answer.
+    number (`SPD-R02`) and a description of nothing are all counted and passed over, so one bad
+    row costs its own row and nothing else in the answer.
     """
     rows: list[SyncedTransaction] = []
     refused = 0
@@ -181,14 +183,35 @@ def _the_rows_of(
     return tuple(rows), refused
 
 
+def the_matchable_row(row: SyncedTransaction) -> MatchableRow:
+    """`BIL-R22`, `BIL-R25`: one row this run stored, as the matching rule reads it.
+
+    The five facts a match is read from, as this run has them: the row's own id, the account the
+    Owner mapped, the day the source's instant became in the household's zone (`SYN-R35`), the
+    amount as `Money.parse` read it (`SYN-R36`) and the description exactly as the source wrote it
+    — which is the text `BIL-R22` looks a bill's match text for in. `ACC-R23`'s flag is false for
+    every synced row by definition: what a source reports is not what a member decided, and a
+    member who marks the row afterwards is changing a row rather than this run's record of it.
+    """
+    return MatchableRow(
+        transaction_id=row.id,
+        account_id=row.account_id,
+        posted_date=row.posted_date,
+        amount_minor=row.amount.minor_units,
+        description=row.description,
+        left_out_of_reports=False,
+    )
+
+
 class SynchroniseConnection:
     """`SYN-S15`, `S19`, `S26`, `S27`, `S31` to `S34`, `S43`, `S44`: one sync, and its record.
 
-    The act is an Owner's (`SYN-R01`), and it answers the run it made, which is the record a screen
-    reads the counts from. Nothing here decides a rule: the window is `sync.domain.window`'s, what
-    may be stored is `storing`'s, what a run leaves behind is `runs`'s, and how many times a bank
-    that did not answer is called is `retrying`'s. The wait between those calls is handed in as a
-    `Sleeper`, because it is the clock's own kind of seam (`FCT-R03`).
+    The act is an Owner's (`SYN-R01`), and it answers the run it made, which is the record a
+    screen reads the counts from. Nothing here decides a rule: the window is
+    `sync.domain.window`'s, what may be stored is `storing`'s, what a run leaves behind is
+    `runs`'s, and how many times a bank that did not answer is called is `retrying`'s. The wait
+    between those calls is handed in as a `Sleeper`, because it is the clock's own kind of seam
+    (`FCT-R03`).
     """
 
     def __init__(
@@ -212,12 +235,12 @@ class SynchroniseConnection:
     async def synchronise(self, *, connection_id: str, household_id: str) -> SyncRun:
         """The run this call made, or the refusal of a connection, its state, its hour or a run.
 
-        Two callers reach one act. An Owner reaches it through `__call__`, which is the only part of
-        this that is about a role (`SYN-R01`); the day's job reaches it directly, because a
-        scheduled run is nobody's act (`SYN-R21`). Everything below the role is the same for both —
-        the hour between requests (`SYN-R22`), the state that waits for the Owner (`SYN-R26`), the
-        run already going (`SYN-R27`) and the retries (`SYN-R42`) — and the household is what scopes
-        the read either way.
+        Two callers reach one act. An Owner reaches it through `__call__`, which is the only part
+        of this that is about a role (`SYN-R01`); the day's job reaches it directly, because a
+        scheduled run is nobody's act (`SYN-R21`). Everything below the role is the same for both
+        — the hour between requests (`SYN-R22`), the state that waits for the Owner (`SYN-R26`),
+        the run already going (`SYN-R27`) and the retries (`SYN-R42`) — and the household is what
+        scopes the read either way.
         """
         started_at = self._clock.now()
 
@@ -228,8 +251,8 @@ class SynchroniseConnection:
             require_a_sync_may_run(connection)
             zone = await repositories.households.time_zone_of(connection.household_id)
             # `SYN-R22`, `SYN-R46`: the hour is between one connection's runs, and the server is
-            # what keeps it — read here, before the run is written, because a refused sync is not a
-            # run.
+            # what keeps it — read here, before the run is written, because a refused sync is not
+            # a run.
             require_an_hour_has_passed(
                 started_at,
                 last_run_at=await repositories.runs.last_started_at(connection.id),
@@ -246,8 +269,8 @@ class SynchroniseConnection:
             # `SYN-R41`: the source's own ids for this connection, which is how an answer's error
             # is read as this connection's rather than as another one's.
             conn_ids = {row.conn_id for row in reported_rows}
-            # `SYN-R27`: the run begins here, inside the transaction that read the connection, so a
-            # second sync of it is refused by the row this one has just written.
+            # `SYN-R27`: the run begins here, inside the transaction that read the connection, so
+            # a second sync of it is refused by the row this one has just written.
             begun = RunInProgress(
                 id=new_id(self._clock), connection_id=connection.id, started_at=started_at
             )
@@ -304,12 +327,13 @@ class SynchroniseConnection:
         """`SYN-R41`, `SYN-R43`: the whole answer read, or the failure it turned out to be.
 
         Two failures are read here, and both of them mean *nothing is written*. An entry in the
-        answer's `errlist` that names this connection is `SYN-R41`'s partial failure: it becomes its
-        own outcome, with the source's code and text as the run's sentence, and the run stores
+        answer's `errlist` that names this connection is `SYN-R41`'s partial failure: it becomes
+        its own outcome, with the source's code and text as the run's sentence, and the run stores
         nothing — what a source could not serve is not half a sync, and the rule's other half is
-        that another connection's entry changes nothing here at all. An answer whose balances cannot
-        be read is `SYN-R43`'s: a balance has no count to be rejected into the way a transaction has
-        (`SYN-S38`), so it is read as an unreadable answer rather than as a row to pass over.
+        that another connection's entry changes nothing here at all. An answer whose balances
+        cannot be read is `SYN-R43`'s: a balance has no count to be rejected into the way a
+        transaction has (`SYN-S38`), so it is read as an unreadable answer rather than as a row to
+        pass over.
         """
         if attempt.reported is None:
             return attempt, [], 0
@@ -351,11 +375,12 @@ class SynchroniseConnection:
     ) -> SyncRun:
         """`SYN-R38`, `SYN-R47`: the rows, and the run begun above finished with what it did.
 
-        A call that failed completes the run with its end and its sentence and nothing else, because
-        there is nothing else to write: `SYN-R44` keeps every stored row exactly as it was. A call
-        that succeeded stores what it has and counts what it did as it goes — and writes what the
-        source reported down beside them, so `SYN-R45`'s "the source stopped reporting this" stays a
-        comparison of two times rather than a state somebody has to remember to set.
+        A call that failed completes the run with its end and its sentence and nothing else,
+        because there is nothing else to write: `SYN-R44` keeps every stored row exactly as it
+        was. A call that succeeded stores what it has and counts what it did as it goes — and
+        writes what the source reported down beside them, so `SYN-R45`'s "the source stopped
+        reporting this" stays a comparison of two times rather than a state somebody has to
+        remember to set.
         """
         if attempt.reported is None:
             run = SyncRun.failed(
@@ -370,11 +395,12 @@ class SynchroniseConnection:
 
         added = 0
         duplicates = 0
+        stored: list[MatchableRow] = []
         for account in accounts:
             for row in account.transactions:
                 # `CAT-R16`: a source's answer carries no category, so every row arriving here is
-                # one a rule applies to — and the rule's answer is stored with the row it is about,
-                # in this run's own transaction (`SPD-R26`).
+                # one a rule applies to — and the rule's answer is stored with the row it is
+                # about, in this run's own transaction (`SPD-R26`).
                 category_id = await repositories.rules.category_for(
                     household_id=row.household_id,
                     account_id=row.account_id,
@@ -395,6 +421,7 @@ class SynchroniseConnection:
                     category_id=category_id,
                 ):
                     added += 1
+                    stored.append(the_matchable_row(row))
                 else:
                     duplicates += 1
             await repositories.synced.record_balance(
@@ -405,6 +432,13 @@ class SynchroniseConnection:
                 taken_at=account.taken_at,
                 synced_at=ended_at,
             )
+        # `BIL-R25`: a sync is the third way a transaction is created, so the rows this run stored
+        # are given to the bills area inside the same transaction as the run's own record — once
+        # for the run rather than once per row, because a match is decided over what is open
+        # (`BIL-R24`) and the answer cannot depend on the order a source listed its rows in. A row
+        # the account already had pays nothing: it was given to the matcher when it was first
+        # stored.
+        await repositories.bill_matching.match(stored, household_id=connection.household_id)
         await repositories.reported.record(
             connection.id,
             accounts=what_the_source_reported(

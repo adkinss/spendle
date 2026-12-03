@@ -1,6 +1,6 @@
 """`python -m spendle.entrypoints.api`: the API process (`OPS-R01`, `OPS-R09`). It reads the
-settings, refuses to start on a setting it cannot use, points the log at the container's own output,
-and serves the application until it is stopped.
+settings, refuses to start on a setting it cannot use, points the log at the container's own
+output, and serves the application until it is stopped.
 """
 
 from __future__ import annotations
@@ -72,6 +72,7 @@ from spendle.accounts.application.transfers import (
     ReadTransferSuggestions,
     RemoveTransferLink,
 )
+from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.categories.adapters.database import SqlDatabase as CategoriesDatabase
 from spendle.categories.adapters.database import create_database as create_categories_database
@@ -199,12 +200,12 @@ def build(
 ) -> SecurityHeaders:
     """Configure the log and build the application from `settings`, without serving it. This is the
     composition root of `PLAN.md` section 3: the only place that knows an area's adapters, its use
-    cases and its routes at once. Everything the application runs on is made here — the engines, the
-    hasher, the clock — and both engines are disposed when the server stops, so the process leaves
-    nothing behind. The clock is a parameter because it is the seam that pins "now" (`FCT-R03`): a
-    test hands in a fixed one, and the process hands in nothing and gets the system clock. `sleeper`
-    is the same kind of seam for `SYN-R42`'s retry waits, and the process waits for real: nothing is
-    handed in and `retrying.wait_for` is what a sync calls between attempts.
+    cases and its routes at once. Everything the application runs on is made here — the engines,
+    the hasher, the clock — and both engines are disposed when the server stops, so the process
+    leaves nothing behind. The clock is a parameter because it is the seam that pins "now"
+    (`FCT-R03`): a test hands in a fixed one, and the process hands in nothing and gets the system
+    clock. `sleeper` is the same kind of seam for `SYN-R42`'s retry waits, and the process waits
+    for real: nothing is handed in and `retrying.wait_for` is what a sync calls between attempts.
     """
     configure_logging(level=settings.log_level, secrets=settings.secrets())
     probe = DatabaseProbe(settings.database_url)
@@ -224,18 +225,22 @@ def build(
     # The accounts area's own transaction, the trail it writes through and the engine a new row's
     # category is chosen by: the identity area's writer and the categories area's engine over the
     # accounts connection, so a deletion and its record commit together (`SPD-R26`, `ACC-R07`) and
-    # a transaction is stored with the category a rule gives it (`CAT-R16`). One trail, one writer,
-    # two areas that append to it (`IDN-R51`).
+    # a transaction is stored with the category a rule gives it (`CAT-R16`). One trail, one
+    # writer, two areas that append to it (`IDN-R51`).
     accounts_database = create_accounts_database(
-        settings.database_url, trail=SqlAuditTrail, rules=SqlRuleCategories
+        settings.database_url,
+        trail=SqlAuditTrail,
+        rules=SqlRuleCategories,
+        matching=SqlBillMatching,
     )
     # The sync area's own transaction, its cipher, and the same trail (`SYN-R09`, `SYN-R12`): the
     # credential is encrypted with the instance's key and read back only to call the bank, and a
-    # disconnect writes its record on the very connection its delete commits on. The cipher is built
-    # here and nowhere else — it is the one thing that may ever hold an Access URL. Slice 3.5 hands
-    # in the second writer for the same reason: a mapping makes a Spendle account (`SYN-R15`), the
-    # account is the accounts area's table, and `SqlLinkedAccounts` writes it on this transaction's
-    # own connection — so the account and the mapping that names it commit together.
+    # disconnect writes its record on the very connection its delete commits on. The cipher is
+    # built here and nowhere else — it is the one thing that may ever hold an Access URL. Slice
+    # 3.5 hands in the second writer for the same reason: a mapping makes a Spendle account
+    # (`SYN-R15`), the account is the accounts area's table, and `SqlLinkedAccounts` writes it on
+    # this transaction's own connection — so the account and the mapping that names it commit
+    # together.
     sync_database = create_sync_database(
         settings.database_url,
         trail=SqlAuditTrail,
@@ -244,6 +249,7 @@ def build(
         synced=SqlSyncedRows,
         households=SqlHouseholds,
         rules=SqlRuleCategories,
+        matching=SqlBillMatching,
     )
     # The categories area's own transaction, with the five readers and writers that are not this
     # area's tables: the trail every act appends to (`CAT-R10`), the rows a delete moves and the
@@ -267,8 +273,9 @@ def build(
     async def viewer_for(request: Request, *, writes: bool = False) -> Viewer:
         """The accounts routes' way of asking who is asking: the identity area's rules, the viewer.
         `IDN-R48` and `IDN-R41` are the identity area's, so resolving a request stays there; what
-        crosses into the accounts area is the `Viewer`, which is `shared/domain`'s value. Assembling
-        the two is this function's job and nobody else's, which is what keeps the areas apart.
+        crosses into the accounts area is the `Viewer`, which is `shared/domain`'s value.
+        Assembling the two is this function's job and nobody else's, which is what keeps the areas
+        apart.
         """
         asking = await asking_for(request, who=who, writes=writes)
         return asking.viewer
@@ -427,12 +434,12 @@ def build(
                 ignore_reported_account=IgnoreReportedAccount(database=sync_database, clock=clock),
                 unmap_reported_account=UnmapReportedAccount(database=sync_database, clock=clock),
             ),
-            # The categories area's routes (`004`), which are the screens' own: the set and its acts
-            # (`CAT-R01` to `CAT-R11`), the rules and what applying one does (`CAT-R12` to
+            # The categories area's routes (`004`), which are the screens' own: the set and its
+            # acts (`CAT-R01` to `CAT-R11`), the rules and what applying one does (`CAT-R12` to
             # `CAT-R23`), the review queue (`CAT-R24` to `CAT-R28`) and the month's figures
             # (`CAT-R29` to `CAT-R35`). The figures route is `CAT-R34`'s: the one computation the
-            # dashboard's panel and the forecast read too, which is why it is one route and one use
-            # case rather than three.
+            # dashboard's panel and the forecast read too, which is why it is one route and one
+            # use case rather than three.
             categories_router(
                 viewer_for=viewer_for,
                 read_categories=ReadCategories(database=categories_database),

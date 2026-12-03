@@ -1,15 +1,17 @@
 """The dates a bill falls due on, and what a member does to them: slice 5.3 of `PLAN.md`.
 
 `BIL-S15` to `S18` are held here, over the real schema: the clamp of a month that cannot hold the
-day, the window a payment may fall in, a moved next due date that keeps what is already paid, and a
-bill that is paused and resumed. `BIL-R16`, `R19`, `R20` and `R21` are here with them, each named,
-and the readings this slice takes where the spec is silent are written where they are decided — in
-`spendle.bills.domain.occurrences` — and named again in the test that would notice one changing.
+day, the window a payment may fall in, a moved next due date that keeps what is already paid, and
+a bill that is paused and resumed. `BIL-R16`, `R19`, `R20` and `R21` are here with them, each
+named, and the readings this slice takes where the spec is silent are written where they are
+decided — in `spendle.bills.domain.occurrences` — and named again in the test that would notice
+one changing.
 
 The acts are driven rather than a route (`005`'s routes arrive with the screens in slice 5.7), and
-the rows a test starts from are written through the areas' own metadata. Two of these scenarios end
-in a payment — `BIL-S16`'s and `BIL-S17`'s — and a payment is slice 5.4's act, so each of those says
-in its docstring which half it holds and writes the one column that half needs.
+the rows a test starts from are written through the areas' own metadata. Two of these scenarios
+end in a payment — `BIL-S16`'s and `BIL-S17`'s — and a payment is `BIL-R22`'s act: `BIL-S17`'s
+docstring says which half it holds and writes the one column that half needs, and `BIL-S16`'s
+`THEN` is held in `test_matching.py` now that slice 5.4 is here.
 """
 
 from __future__ import annotations
@@ -108,10 +110,11 @@ async def test_BIL_S16_a_payment_six_days_early_pays_the_monthly_bill_and_not_th
 ) -> None:
     """`BIL-S16`, `BIL-R18`: seven days either side for a monthly bill, two for a weekly one.
 
-    The scenario's `THEN` is about a payment, which is `BIL-R22`'s and arrives in slice 5.4; what is
-    held here is the window the two occurrences give, read from the rows this slice writes and the
-    cadence of the bill they belong to. The same day is inside one window and outside the other, so
-    the two cadences do not differ only in a number this test chose.
+    The scenario's `THEN` is about a payment, and the payment half is `test_matching.py`'s now
+    that slice 5.4 holds it; what is held here is the window the two occurrences give, read from
+    the rows this slice writes and the cadence of the bill they belong to. The same day is inside
+    one window and outside the other, so the two cadences do not differ only in a number this test
+    chose.
     """
     household = await categories_api.a_household_of_three(database)
     monthly = await a_bill_of(
@@ -154,10 +157,10 @@ async def test_BIL_S17_moving_the_next_due_date_keeps_the_paid_occurrence_and_re
 ) -> None:
     """`BIL-S17`, `BIL-R20`: one paid occurrence and three open ones, and a moved next due date.
 
-    The paying link is written through this area's own metadata, because matching is `BIL-R22`'s act
-    and arrives in slice 5.4; everything else — the bill, the schedule, the change and the rows it
-    rewrites — is real. The paid occurrence is the row it was, id and all, and the three open ones
-    are gone: the twelve dates of the moved bill are what is left beside it.
+    The paying link is written through this area's own metadata, because matching is `BIL-R22`'s
+    act and arrives in slice 5.4; everything else — the bill, the schedule, the change and the
+    rows it rewrites — is real. The paid occurrence is the row it was, id and all, and the three
+    open ones are gone: the twelve dates of the moved bill are what is left beside it.
     """
     household = await categories_api.a_household_of_three(database)
     account_id = await an_account_of(database, household)
@@ -213,10 +216,10 @@ async def test_BIL_S18_pausing_keeps_the_history_and_resuming_counts_it_again(
 ) -> None:
     """`BIL-S18`, `BIL-R21`: the occurrences stay readable, and the bill stops being committed.
 
-    Pausing writes the bill's state and nothing else: the rows the bill holds are the rows it held,
-    id for id, and `FCT-R08`'s committed figure reads `counts_as_committed`, which a paused bill
-    answers false to (`BIL-R32` reads the same state). Resuming answers true again and moves no
-    date. Each act is one record in the trail with the member who made it (`BIL-R38`).
+    Pausing writes the bill's state and nothing else: the rows the bill holds are the rows it
+    held, id for id, and `FCT-R08`'s committed figure reads `counts_as_committed`, which a paused
+    bill answers false to (`BIL-R32` reads the same state). Resuming answers true again and moves
+    no date. Each act is one record in the trail with the member who made it (`BIL-R38`).
     """
     household = await categories_api.a_household_of_three(database)
     bill_id = await a_bill_of(database, household)
@@ -260,9 +263,10 @@ async def test_BIL_R16_a_bill_holds_twelve_months_of_dates_and_the_past_ones_are
 ) -> None:
     """`BIL-R16`: twelve months of dates, and the ones already past are told from the rest.
 
-    The bill starts in the past, which is what a member entering one late does: the dates behind the
-    day it is read are still there and are marked as past, because `FCT-R11` counts an overdue
-    occurrence until it is paid and `BIL-R29` derives `OVERDUE` from that date — nothing trims them.
+    The bill starts in the past, which is what a member entering one late does: the dates behind
+    the day it is read are still there and are marked as past, because `FCT-R11` counts an overdue
+    occurrence until it is paid and `BIL-R29` derives `OVERDUE` from that date — nothing trims
+    them.
     """
     household = await categories_api.a_household_of_three(database)
     bill_id = await a_bill_of(database, household, next_due_date=date(2026, 10, 5))
@@ -286,10 +290,10 @@ async def test_BIL_R17_a_bill_confirmed_from_a_31st_group_keeps_the_31st(
 ) -> None:
     """`BIL-R17` with `BIL-R16`: the day a confirmed bill keeps is its group's, not a date's clamp.
 
-    The group's own rows are the 31st, the 28th and the 31st (`BIL-R02` allows three days of drift),
-    so the day the family keeps is the 31st — and the next date after the group's last row is the
-    30th of April, a month that cannot hold it. A schedule read from that date alone would keep the
-    30th for every later month; the group's day is what makes May the 31st again.
+    The group's own rows are the 31st, the 28th and the 31st (`BIL-R02` allows three days of
+    drift), so the day the family keeps is the 31st — and the next date after the group's last row
+    is the 30th of April, a month that cannot hold it. A schedule read from that date alone would
+    keep the 30th for every later month; the group's day is what makes May the 31st again.
     """
     household = await categories_api.a_household_of_three(database)
     account_id = await an_account_of(database, household)
@@ -326,8 +330,8 @@ async def test_BIL_R19_a_change_recomputes_the_occurrences_from_it(database: Tes
     """`BIL-R19`: "its occurrences SHALL be recomputed from that change".
 
     A cadence change moves the dates and an amount change moves what they expect; a change that
-    touches neither — a description — leaves the same dates behind, which is what "recomputed" means
-    for a fact the occurrences do not depend on.
+    touches neither — a description — leaves the same dates behind, which is what "recomputed"
+    means for a fact the occurrences do not depend on.
     """
     household = await categories_api.a_household_of_three(database)
     bill_id = await a_bill_of(database, household, next_due_date=date(2027, 1, 5))
@@ -367,10 +371,11 @@ async def test_BIL_R19_a_change_recomputes_the_occurrences_from_it(database: Tes
 async def test_BIL_R20_a_skipped_occurrence_is_left_where_it_is(database: TestDatabase) -> None:
     """`BIL-R20` read with `BIL-R30`: a skip is a member's own fact, like a payment.
 
-    The requirement names the paid half — "SHALL keep the occurrences that are already paid" — and a
-    skipped occurrence is the other settled state of `BIL-R29`: a member has dealt with that date,
-    so a recomputation leaves it alone rather than quietly undoing what they said. That is this
-    slice's reading, and it is written where it is decided (`spendle.bills.domain.occurrences`).
+    The requirement names the paid half — "SHALL keep the occurrences that are already paid" — and
+    a skipped occurrence is the other settled state of `BIL-R29`: a member has dealt with that
+    date, so a recomputation leaves it alone rather than quietly undoing what they said. That is
+    this slice's reading, and it is written where it is decided
+    (`spendle.bills.domain.occurrences`).
     """
     household = await categories_api.a_household_of_three(database)
     bill_id = await a_bill_of(database, household, next_due_date=date(2027, 1, 5))
@@ -411,8 +416,9 @@ async def test_BIL_R21_pausing_a_paused_bill_and_resuming_a_confirmed_one_are_re
 ) -> None:
     """`BIL-R21`: each of the two acts is named once, so a second attempt is a refusal with a code.
 
-    The refusals are this slice's own, in the shape phase 4 settled for an application undone twice
-    (`CAT-R21`), and they keep a trail that says what happened from holding two records of one act.
+    The refusals are this slice's own, in the shape phase 4 settled for an application undone
+    twice (`CAT-R21`), and they keep a trail that says what happened from holding two records of
+    one act.
     """
     household = await categories_api.a_household_of_three(database)
     bill_id = await a_bill_of(database, household)

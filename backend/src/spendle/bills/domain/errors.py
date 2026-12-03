@@ -7,7 +7,8 @@ and the refusals of the facts a bill holds: a description with nothing in it, an
 a tolerance outside the room a matching rule can use, a match text with nothing in it, a kind or a
 cadence the requirement does not name, a candidate a bill already came from, and a dismissal
 restored twice. Slice 5.3 adds the pair `BIL-R21`'s state moves take: a bill paused twice, and one
-resumed that was never paused.
+resumed that was never paused. Slice 5.4 adds the pair `BIL-R26`'s unlink makes: a date that is
+not there, and a date no transaction has paid.
 
 Each refusal names the field a form marks where there is one, and the acts that are about a row
 rather than about a value carry none — the same split phase 4 settled for a category (`CAT-R09`).
@@ -110,6 +111,34 @@ class BillNotPaused(Conflict):
 
     def __init__(self) -> None:
         super().__init__("That bill is not paused, so there is nothing to resume.")
+
+
+class OccurrenceNotFound(NotFound):
+    """A date of a bill that is not there (`BIL-R22`, `BIL-R26`).
+
+    The lookup the act makes is scoped by the household of the bill the date belongs to
+    (`IDN-R49`), so an id that names another household's date and an id that names nothing get the
+    same sentence: a difference between them would say that a date the member may not read exists.
+    """
+
+    code = "bill_occurrence_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such due date.")
+
+
+class OccurrenceIsNotPaid(Conflict):
+    """`BIL-R26`: this date is not paid, so there is nothing to unlink from it.
+
+    Slice 5.4's own refusal, in the shape `BillNotPaused` has: `BIL-R26` unlinks "a paid one", and
+    an open date has no transaction to take off it — so the act that cannot mean anything is
+    refused with a code rather than recorded as an act that changed nothing.
+    """
+
+    code = "bill_occurrence_not_paid"
+
+    def __init__(self) -> None:
+        super().__init__("That due date is not paid, so there is nothing to unlink.")
 
 
 class InvalidBillDescription(ValidationFailed):

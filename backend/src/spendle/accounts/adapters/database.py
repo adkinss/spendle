@@ -1,27 +1,33 @@
 """The database behind the accounts ports: one transaction, and the repositories over it.
 
-`PLAN.md` section 3 puts SQLAlchemy in the adapters layer, so the statements live in this package's
-sibling modules and the use cases see ports. `repositories()` is one transaction: everything the
-block writes commits together or not at all (`SPD-R26`), which is what a delete with its audit
-record and a grant with the read it turns on both need.
+`PLAN.md` section 3 puts SQLAlchemy in the adapters layer, so the statements live in this
+package's sibling modules and the use cases see ports. `repositories()` is one transaction:
+everything the block writes commits together or not at all (`SPD-R26`), which is what a delete
+with its audit record and a grant with the read it turns on both need.
 
-**The audit trail comes in from outside.** Every area appends its acts to one trail (`IDN-R51`, and
-the note in `PLAN.md` about its free-text kind), and the trail is neither this area's table nor its
-adapter: this area declares an `AuditTrail` port, and the composition root hands in a writer built
-on this transaction's own connection — so the record of a delete commits with the delete. A writer
-built any other way would leave a record behind for an act that never happened, or lose the record
-of one that did.
+**The audit trail comes in from outside.** Every area appends its acts to one trail (`IDN-R51`,
+and the note in `PLAN.md` about its free-text kind), and the trail is neither this area's table
+nor its adapter: this area declares an `AuditTrail` port, and the composition root hands in a
+writer built on this transaction's own connection — so the record of a delete commits with the
+delete. A writer built any other way would leave a record behind for an act that never happened,
+or lose the record of one that did.
 
 The engine is poolless, for the reason `spendle.identity.adapters.database` records: an asyncpg
-connection belongs to the event loop that made it, and the tests build an application per test, each
-in a loop of its own.
+connection belongs to the event loop that made it, and the tests build an application per test,
+each in a loop of its own.
 
-**The category a rule gives a row comes in from outside too** (`CAT-R16`): a rule is the categories
-area's record, so this area declares a `RuleCategories` port and the composition root hands in that
-area's own adapter on this transaction's connection — which is what makes the category a new or
-imported row is stored with commit with the row. A manual row and an imported one are this area's
-use cases, and the sync reaches the same writer through its own port (`SyncedRows`); all three pass
-the same five facts and get a category id or nothing back.
+**The category a rule gives a row comes in from outside too** (`CAT-R16`): a rule is the
+categories area's record, so this area declares a `RuleCategories` port and the composition root
+hands in that area's own adapter on this transaction's connection — which is what makes the
+category a new or imported row is stored with commit with the row. A manual row and an imported
+one are this area's use cases, and the sync reaches the same writer through its own port
+(`SyncedRows`); all three pass the same five facts and get a category id or nothing back.
+
+**And so does the bill a row pays** (`BIL-R25`): the bills are that area's rows, so this area
+declares a `BillMatching` port and the composition root hands in the bills area's own adapter on
+this transaction's connection — which is what makes a payment commit with the row that made it
+(`SPD-R26`). Two of this area's use cases hand their rows over, and the sync hands its own over
+through the port it already has.
 """
 
 from __future__ import annotations
@@ -42,6 +48,7 @@ from spendle.accounts.application.ports import (
     Accounts,
     AuditTrail,
     BalanceSnapshots,
+    BillMatching,
     Grants,
     Repositories,
     RuleCategories,
@@ -55,13 +62,21 @@ type TrailWriter = Callable[[AsyncConnection], AuditTrail]
 #: How a transaction's connection becomes the engine a row's category is chosen by (`CAT-R16`):
 #: the categories area's own adapter, handed in here because a rule is that area's record.
 type RuleChooser = Callable[[AsyncConnection], RuleCategories]
+#: How a transaction's connection becomes the matcher a stored row is judged by (`BIL-R25`): the
+#: bills area's own adapter, handed in for the same reason — a bill is that area's record.
+type Matcher = Callable[[AsyncConnection], BillMatching]
 
 
 class SqlRepositories:
     """Every repository of one transaction, all sharing its connection."""
 
     def __init__(
-        self, connection: AsyncConnection, *, audit: AuditTrail, rules: RuleCategories
+        self,
+        connection: AsyncConnection,
+        *,
+        audit: AuditTrail,
+        rules: RuleCategories,
+        bill_matching: BillMatching,
     ) -> None:
         self.accounts: Accounts = SqlAccounts(connection)
         self.grants: Grants = SqlGrants(connection)
@@ -70,23 +85,35 @@ class SqlRepositories:
         self.splits: Splits = SqlSplits(connection)
         self.snapshots: BalanceSnapshots = SqlBalanceSnapshots(connection)
         self.rules: RuleCategories = rules
+        self.bill_matching: BillMatching = bill_matching
         self.audit: AuditTrail = audit
 
 
 class SqlDatabase:
     """The accounts area's database: an engine, and a transaction per use case."""
 
-    def __init__(self, engine: AsyncEngine, *, trail: TrailWriter, rules: RuleChooser) -> None:
+    def __init__(
+        self,
+        engine: AsyncEngine,
+        *,
+        trail: TrailWriter,
+        rules: RuleChooser,
+        matching: Matcher,
+    ) -> None:
         self._engine = engine
         self._trail = trail
         self._rules = rules
+        self._matching = matching
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
         """The repositories of one transaction, committed when the block ends well."""
         async with self._engine.connect() as connection, connection.begin():
             yield SqlRepositories(
-                connection, audit=self._trail(connection), rules=self._rules(connection)
+                connection,
+                audit=self._trail(connection),
+                rules=self._rules(connection),
+                bill_matching=self._matching(connection),
             )
 
     async def dispose(self) -> None:
@@ -94,11 +121,16 @@ class SqlDatabase:
         await self._engine.dispose()
 
 
-def create_database(url: str, *, trail: TrailWriter, rules: RuleChooser) -> SqlDatabase:
-    """A database on `url`, writing the trail through `trail` and choosing categories with `rules`.
+def create_database(
+    url: str, *, trail: TrailWriter, rules: RuleChooser, matching: Matcher
+) -> SqlDatabase:
+    """A database on `url`, writing the trail through `trail`, choosing categories with `rules`, and
+    matching stored rows with `matching`.
 
-    Both are handed in for the reason this module's docstring gives: the trail is the identity
-    area's table and the rules are the categories area's, and the composition root is the only layer
-    allowed to know both areas.
+    All three are handed in for the reason this module's docstring gives: the trail is the
+    identity area's table, the rules are the categories area's and the bills are the bills area's,
+    and the composition root is the only layer allowed to know all three areas.
     """
-    return SqlDatabase(create_async_engine(url, poolclass=NullPool), trail=trail, rules=rules)
+    return SqlDatabase(
+        create_async_engine(url, poolclass=NullPool), trail=trail, rules=rules, matching=matching
+    )

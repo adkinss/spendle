@@ -114,6 +114,9 @@ TABLES: dict[str, sa.Table] = {
     "bill_occurrences": bills_tables.bill_occurrences,
     "bill_dismissals": bills_tables.bill_dismissals,
     "bill_price_history": bills_tables.bill_price_history,
+    # Slice 5.4's revision: `bill_unmatches` points at `households`, `bills`, `transactions` and
+    # `members`, so a `TRUNCATE` without it is refused by PostgreSQL for the reason above.
+    "bill_unmatches": bills_tables.bill_unmatches,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

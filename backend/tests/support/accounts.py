@@ -3,10 +3,10 @@
 Two kinds of helper, and the difference between them is the difference between the tests that use
 them. The row writers below put an account, a snapshot, a transaction, a transfer link, a transfer
 dismissal or a grant straight into the schema, through `spendle.accounts.adapters.tables` and the
-real PostgreSQL of `docker-compose.yml`, because most of these tests are about one act and the state
-they start from should not be made by the route under test. The route helpers drive the real HTTP
-layer with the paths of `spendle.accounts.api.accounts` and `spendle.accounts.api.transfers`, so a
-test names an act rather than a string.
+real PostgreSQL of `docker-compose.yml`, because most of these tests are about one act and the
+state they start from should not be made by the route under test. The route helpers drive the real
+HTTP layer with the paths of `spendle.accounts.api.accounts` and `spendle.accounts.api.transfers`,
+so a test names an act rather than a string.
 
 Nothing of the application is doubled here, and every test reads its result back out of the tables
 rather than trusting a status code. `tests/support/identity.py` is the same shape for phase 1.
@@ -38,6 +38,7 @@ from spendle.accounts.domain.accounts import (
     new_account,
 )
 from spendle.accounts.domain.transactions import Origin, Transaction
+from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
@@ -111,8 +112,8 @@ def transfer_path(link_id: str) -> str:
 def transaction_splits_path(transaction_id: str) -> str:
     """The parts of one transaction, which is a resource of its own (`ACC-R31` to `ACC-R34`).
 
-    A split is the parts *of* a transaction rather than a transaction, so it is addressed under the
-    row it belongs to and never by an id of its own.
+    A split is the parts *of* a transaction rather than a transaction, so it is addressed under
+    the row it belongs to and never by an id of its own.
     """
     return f"{transaction_path(transaction_id)}/splits"
 
@@ -133,12 +134,13 @@ def month_path(month: str) -> str:
 IMPORTS_PATH = "/api/imports"
 IMPORT_PREVIEW_PATH = "/api/imports/preview"
 #: The same two acts for a file that carries its own account, currency and transactions: there is
-#: nothing to map, so the request is the file and the account it goes into (`ACC-R49` to `ACC-R53`).
+#: nothing to map, so the request is the file and the account it goes into (`ACC-R49` to
+#: `ACC-R53`).
 OFX_IMPORTS_PATH = "/api/imports/ofx"
 OFX_IMPORT_PREVIEW_PATH = "/api/imports/ofx/preview"
 #: The samples of both versions of the format, which is what a member's own file looks like. The
-#: `.qfx` is Quicken's export: OFX 1.x, whose leaves are open tags, with the Intuit tags a QFX adds.
-#: The `.ofx` is the same statement as OFX 2.x, whose every leaf is closed.
+#: `.qfx` is Quicken's export: OFX 1.x, whose leaves are open tags, with the Intuit tags a QFX
+#: adds. The `.ofx` is the same statement as OFX 2.x, whose every leaf is closed.
 OFX_SAMPLES = Path(__file__).parent / "ofx"
 THE_QFX_SAMPLE = OFX_SAMPLES / "northfield-nov-2026.qfx"
 THE_XML_OFX_SAMPLE = OFX_SAMPLES / "northfield-nov-2026-x.ofx"
@@ -149,7 +151,8 @@ OFX_HEADER = (
 )
 
 
-# --- the routes -----------------------------------------------------------------------------------
+# --- the routes
+# -----------------------------------------------------------------------------------
 
 
 async def create_account(
@@ -321,8 +324,8 @@ async def link_transactions(
 ) -> httpx.Response:
     """`POST /api/transfers`: two rows of two accounts are linked (`ACC-R27`).
 
-    The pair is sent as the schema holds it — two ids, with no order implied — and the two names of
-    the fields are the row's own (`transfer_links.transaction_a_id` and `transaction_b_id`).
+    The pair is sent as the schema holds it — two ids, with no order implied — and the two names
+    of the fields are the row's own (`transfer_links.transaction_a_id` and `transaction_b_id`).
     """
     body = {"transaction_a_id": transaction_a_id, "transaction_b_id": transaction_b_id}
     return await client.post(TRANSFERS_PATH, json=body, headers=api.headers(token))
@@ -396,8 +399,8 @@ async def read_month(client: httpx.AsyncClient, month: str) -> httpx.Response:
     return await client.get(month_path(month))
 
 
-#: The route `spendle.accounts.api.listings` answers the list as a file: the same rows, in the same
-#: filters, written as CSV (`ACC-R54`).
+#: The route `spendle.accounts.api.listings` answers the list as a file: the same rows, in the
+#: same filters, written as CSV (`ACC-R54`).
 EXPORT_PATH = "/api/transactions.csv"
 
 
@@ -502,9 +505,10 @@ async def preview_import(
 ) -> httpx.Response:
     """`POST /api/imports/preview`: the file's first rows as they would be stored (`ACC-R41`).
 
-    Every column but the three `ACC-R39` requires is left out unless a test names it, so a test says
-    what it is about and the mapping's other fields stay unasked — the shape `create_transaction`
-    has. The file itself is a part of a multipart body, which is how a browser sends one.
+    Every column but the three `ACC-R39` requires is left out unless a test names it, so a test
+    says what it is about and the mapping's other fields stay unasked — the shape
+    `create_transaction` has. The file itself is a part of a multipart body, which is how a
+    browser sends one.
     """
     return await client.post(
         IMPORT_PREVIEW_PATH,
@@ -633,7 +637,8 @@ def import_mapping(
     }
 
 
-# --- the rows ------------------------------------------------------------------------------------
+# --- the rows
+# ------------------------------------------------------------------------------------
 
 
 def new_id() -> str:
@@ -647,10 +652,13 @@ async def database_on(database: TestDatabase) -> AsyncIterator[Repositories]:
 
     A test reaches for this when what it is proving is a fact about a *query* rather than about a
     route: `ACC-R12` scopes every account read to the viewer's household, and that scoping is the
-    repository's own. The trail handed in is the identity area's writer, exactly as the composition
-    root hands it (slice 2.3's note), so the port is satisfied the way the application satisfies it.
+    repository's own. The trail handed in is the identity area's writer and the matcher is the
+    bills area's, exactly as the composition root hands them (slice 2.3's and slice 5.4's notes),
+    so both ports are satisfied the way the application satisfies them.
     """
-    made = create_accounts_database(database.url, trail=SqlAuditTrail, rules=SqlRuleCategories)
+    made = create_accounts_database(
+        database.url, trail=SqlAuditTrail, rules=SqlRuleCategories, matching=SqlBillMatching
+    )
     try:
         async with made.repositories() as repositories:
             yield repositories
@@ -716,9 +724,9 @@ async def split_rows(
 ) -> list[dict[str, Any]]:
     """The stored parts of a split, or of every split (`ACC-R31`).
 
-    A part's order is the read's own: the schema gives a part no creation time and no position, so a
-    test that asks for them gets them by amount and then by id, which is the order the repository
-    reads them in.
+    A part's order is the read's own: the schema gives a part no creation time and no position, so
+    a test that asks for them gets them by amount and then by id, which is the order the
+    repository reads them in.
     """
     held = await rows(database, tables.transaction_splits)
     if transaction_id is not None:
@@ -761,9 +769,9 @@ async def add_split_transaction(
 ) -> str:
     """A transaction and the parts it is split into, written in one commit (`ACC-R31`, `ACC-R32`).
 
-    One commit is what the split rules are about: the count and the sum are checked together, at the
-    commit, so a helper that wrote the parts one at a time would be refused on the first of them and
-    would never reach the state a test is arranging.
+    One commit is what the split rules are about: the count and the sum are checked together, at
+    the commit, so a helper that wrote the parts one at a time would be refused on the first of
+    them and would never reach the state a test is arranging.
     """
     transaction_id = new_id()
     async with database.connect() as connection, connection.begin():
@@ -816,10 +824,10 @@ async def attempt_a_second_household(
 ) -> str:
     """Try to store a second household, which the schema refuses (`D1`, `IDN-R01`).
 
-    `uq_households_one_household` is the migration's unique index, so a second row cannot exist:
-    a test that calls this is asserting that refusal, and with it the reason `ACC-S12` is read as it
-    is — there is no other household for a member to belong to, so another household's *account* is
-    not a state this database can hold either.
+    `uq_households_one_household` is the migration's unique index, so a second row cannot exist: a
+    test that calls this is asserting that refusal, and with it the reason `ACC-S12` is read as it
+    is — there is no other household for a member to belong to, so another household's *account*
+    is not a state this database can hold either.
     """
     household_id = new_id()
     async with database.connect() as connection, connection.begin():
@@ -1023,10 +1031,11 @@ async def add_transfer_dismissal(
     return dismissal_id
 
 
-# --- the records ---------------------------------------------------------------------------------
+# --- the records
+# ---------------------------------------------------------------------------------
 #
-# The rules of slices 2.3 read records and the counts a repository hands them, so a unit test needs
-# an account without a database. These builders make one the way a member's create makes one
+# The rules of slices 2.3 read records and the counts a repository hands them, so a unit test
+# needs an account without a database. These builders make one the way a member's create makes one
 # (`ACC-R01` to `ACC-R05`), and nothing here reaches for a connection.
 
 #: The household an account made by hand belongs to, and the member who owns it.

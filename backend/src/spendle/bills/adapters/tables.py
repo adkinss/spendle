@@ -1,10 +1,11 @@
-"""The bills area's five tables, and the constraints that make its rules impossible to break.
+"""The bills area's six tables, and the constraints that make its rules impossible to break.
 
 `PLAN.md` section 3 puts the SQLAlchemy tables in the area's adapters layer. Slice 5.2 asks for
 the five of `specs/005-bills.md` — the bills of `BIL-R10`, the occurrences of `BIL-R16`, the
 candidates of `BIL-R07`, the dismissals of `BIL-R11` and `BIL-R12`, and the price history of
-`BIL-R34` — and four of that spec's rules belong to the schema rather than to a rule in Python, so
-they are held here:
+`BIL-R34` — and slice 5.4 adds the sixth, the pairs a member has unmatched (`BIL-R26`, `BIL-R27`).
+Five of that spec's rules belong to the schema rather than to a rule in Python, so they are held
+here:
 
 - **`BIL-R07`**, one candidate per merchant, account and cadence: the unique key over those three,
   which is what makes a run that finds the same group again write *that row* rather than a second
@@ -18,6 +19,9 @@ they are held here:
   tolerance in the room `BIL-R23` allows.
 - **`BIL-R16`**, one occurrence per bill per date: a bill that fell due twice on one day would be
   one date counted twice by the forecast and by the upcoming list (`BIL-R29`, `BIL-R33`).
+- **`BIL-R27`**, one refusal per bill and transaction: a member who unlinks a pair, links it again
+  and unlinks it once more records that pair again rather than a second refusal, so "is this pair
+  unmatched?" is one row's answer.
 
 **The keys that leave this area are the migration's.** These tables point at `households` and
 `members` (the identity area), at `accounts` and `transactions` (the accounts area) and at
@@ -118,6 +122,13 @@ FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
     ("bill_price_history", "bill_id", "bills.id", "RESTRICT"),
     ("bill_price_history", "transaction_id", "transactions.id", "RESTRICT"),
     ("bill_price_history", "accepted_by_member_id", "members.id", "RESTRICT"),
+    # `BIL-R27`: the refusal `BIL-R26`'s unlink leaves. The transaction's key is `RESTRICT` like
+    # every other here, and `ACC-R20`'s delete is a marker rather than a removal, so a row a
+    # member unmatched cannot be taken out from under the refusal either.
+    ("bill_unmatches", "household_id", "households.id", "RESTRICT"),
+    ("bill_unmatches", "bill_id", "bills.id", "RESTRICT"),
+    ("bill_unmatches", "transaction_id", "transactions.id", "RESTRICT"),
+    ("bill_unmatches", "unmatched_by_member_id", "members.id", "RESTRICT"),
 )
 
 # `BIL-R10`: a candidate, one row per merchant, account and cadence (`BIL-R07`), so the row a run
@@ -260,6 +271,23 @@ bill_dismissals = sa.Table(
     ),
 )
 
+# `BIL-R26`, `BIL-R27`: one bill's refusal of one transaction, which is what a member's own unlink
+# leaves behind. The unique key is the pair, so "has this pair been unmatched?" is one row's
+# answer rather than a list's (`BIL-R12`'s shape over a second record).
+bill_unmatches = sa.Table(
+    "bill_unmatches",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column("household_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("bill_id", sa.Uuid(as_uuid=False), nullable=False),
+    # `BIL-R27`: the transaction the member took off that bill, which stays exactly as it was.
+    sa.Column("transaction_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("unmatched_by_member_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("unmatched_at", sa.DateTime(timezone=True), nullable=False),
+    # `BIL-R27`: one refusal per pair, so unlinking the same pair again moves the row.
+    sa.UniqueConstraint("bill_id", "transaction_id", name="one_refusal_per_pair"),
+)
+
 # `BIL-R34`: a price that moved, tied to the bill by a member's own act. Slice 5.6 writes and
 # reads it; what is here is the record `BIL-R34` names — the old amount, the new one, the date and
 # the transaction — and the two columns `BIL-R35`'s acceptance fills in together.
@@ -287,3 +315,4 @@ bill_price_history = sa.Table(
 
 sa.Index("ix_bill_occurrences_bill_id", bill_occurrences.c.bill_id)
 sa.Index("ix_bill_price_history_bill_id", bill_price_history.c.bill_id)
+sa.Index("ix_bill_unmatches_bill_id", bill_unmatches.c.bill_id)

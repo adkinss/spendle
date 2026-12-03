@@ -1,8 +1,8 @@
 """The occurrence rows: the dates a bill falls due on, written and read (`BIL-R16` to `BIL-R20`).
 
-The table is this area's, so it lives here. Two of its columns point at other areas' rows — the bill
-and the transaction that paid it — so they are written as the ids they are and the keys are the
-migration's (`FOREIGN_KEYS` in `spendle.bills.adapters.tables`).
+The table is this area's, so it lives here. Two of its columns point at other areas' rows — the
+bill and the transaction that paid it — so they are written as the ids they are and the keys are
+the migration's (`FOREIGN_KEYS` in `spendle.bills.adapters.tables`).
 
 **A recomputation moves the open rows and nothing else.** `BIL-R20` keeps the occurrences a member
 has already paid, and `BIL-R19` recomputes the rest: `replace_the_open` deletes this bill's rows
@@ -46,11 +46,51 @@ class SqlOccurrences:
         )
         return [_occurrence(row) for row in found.mappings()]
 
+    async def all_of_household(self, household_id: str) -> list[Occurrence]:
+        """`BIL-R22`: every date the household's bills hold, by bill and then by date.
+
+        One join rather than a read per bill, because matching asks about the whole household at
+        once: the household is the bill's own column, so the dates of its bills are the dates this
+        selects.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.bill_occurrences)
+            .join(tables.bills, tables.bill_occurrences.c.bill_id == tables.bills.c.id)
+            .where(tables.bills.c.household_id == household_id)
+            .order_by(tables.bill_occurrences.c.bill_id, tables.bill_occurrences.c.due_date)
+        )
+        return [_occurrence(row) for row in found.mappings()]
+
+    async def find_by_id(self, occurrence_id: str) -> Occurrence | None:
+        """One date, or nothing (`BIL-R26`)."""
+        found = await self._connection.execute(
+            sa.select(tables.bill_occurrences).where(tables.bill_occurrences.c.id == occurrence_id)
+        )
+        row = found.mappings().first()
+        return None if row is None else _occurrence(row)
+
+    async def save(self, occurrence: Occurrence) -> None:
+        """`BIL-R22`, `BIL-R26`: the three columns a match and an unlink move, and no others.
+
+        The date, the amount the row expects and the instant it was written are its own facts and
+        stay as they are (`BIL-R28`): what a payment writes is the transaction that pays it, and
+        what an unlink writes is that column going back to nothing.
+        """
+        await self._connection.execute(
+            sa.update(tables.bill_occurrences)
+            .where(tables.bill_occurrences.c.id == occurrence.id)
+            .values(
+                paid_transaction_id=occurrence.paid_transaction_id,
+                skipped_at=occurrence.skipped_at,
+                skipped_by_member_id=occurrence.skipped_by_member_id,
+            )
+        )
+
     async def replace_the_open(self, bill_id: str, occurrences: Sequence[Occurrence]) -> None:
         """`BIL-R19`, `BIL-R20`: the open rows go and these take their place; a settled one stays.
 
-        The delete comes first, because a recomputed date may be the date an open row already holds
-        and one date is one row (`BIL-R16`'s own key).
+        The delete comes first, because a recomputed date may be the date an open row already
+        holds and one date is one row (`BIL-R16`'s own key).
         """
         await self._connection.execute(
             sa.delete(tables.bill_occurrences).where(

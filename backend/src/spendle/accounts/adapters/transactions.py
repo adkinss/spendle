@@ -26,6 +26,7 @@ rows a source gave an id, which is what an OFX file's rows are identified by (`A
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from datetime import date
 from typing import Any
 
 import sqlalchemy as sa
@@ -221,6 +222,30 @@ class SqlTransactions:
                     tables.transactions.c.household_id == household_id,
                     tables.transactions.c.deleted_at.is_(None),
                     tables.transactions.c.amount_minor < 0,
+                ]
+            ).order_by(tables.transactions.c.posted_date, tables.transactions.c.id)
+        )
+        return [_transaction(row) for row in found.mappings()]
+
+    async def live_rows_between(
+        self, household_id: str, *, since: date, until: date
+    ) -> list[Transaction]:
+        """`BIL-R22`, `BIL-R25`: the household's live rows posted inside these two days, either in.
+
+        The read matching is made of when a bill's dates are recomputed: the window is the one
+        condition of `BIL-R22` that is about a day, so the rows worth reading are the ones inside
+        the span the caller worked out, and the household's whole history need not be. The two
+        days and the household are the caller's rules; what is this repository's is that a row
+        whose delete is still in force is not one of them (`ACC-R20`), and that the link of
+        `ACC-R27` comes back with each row the way every other read here gives it.
+        """
+        found = await self._connection.execute(
+            _the_rows_with_their_link(
+                matching=[
+                    tables.transactions.c.household_id == household_id,
+                    tables.transactions.c.deleted_at.is_(None),
+                    tables.transactions.c.posted_date >= since,
+                    tables.transactions.c.posted_date <= until,
                 ]
             ).order_by(tables.transactions.c.posted_date, tables.transactions.c.id)
         )
