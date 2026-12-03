@@ -716,7 +716,7 @@ questions, all in the note at the end of section 7. **Approved on 2026-12-03**, 
 came (`.clinerules` section 7).
 - [x] **7.1 The engine.** Deduplication, determinism, one rule failing alone, update and withdrawal.
   `INS-S01` to `S06`, `S07` to `S14`.
-- [ ] **7.2 Migration.** `insights`, `insight_evidence`, `insight_states`.
+- [x] **7.2 Migration.** `insights`, `insight_evidence`, `insight_states`.
 - [ ] **7.3 The six rules.** `PRICE_INCREASED` `INS-S15`; `DUPLICATE_SUBSCRIPTION` `S16`, `S17`;
   `CATEGORY_ABOVE_USUAL` `S18`, `S19`; `BILL_EARLIER_OR_EXTRA` `S20`; `NEW_REPEATING_CHARGE` `S21`,
   `S22`; `BANK_FEES` `S23`, `S24`. Each rule gets its own slice if it needs one.
@@ -8408,3 +8408,97 @@ docstrings with `ast`, reflows each paragraph to the hundredth column and **refu
 whose words changed**; it caught itself breaking `one-sentence` at its hyphen on the first pass, which
 is the whole reason for the check. `PLAN.md` section 3 names no prose-wrapping tool, so it is a
 one-off like slice 5.1's.
+
+### Phase 7, slice 7.2 — the three tables
+
+**What was built.** `backend/migrations/versions/0015_insights.py`, the schema's history one revision
+after `0014_bill_unmatches`, and `backend/src/spendle/insights/adapters/tables.py`, the application's
+view of the same three tables. `insights` is a finding (`INS-R01`): its rule, its severity and
+confidence with the measure each came from, its sentence, its estimate with the period it is for, the
+deduplication key that is its identity and the fingerprint of the evidence it was raised against, and
+the three instants a read and a later run lean on. `insight_evidence` is one row it rests on
+(`INS-R02`): a kind, a reference a read resolves, a label a member reads, the amount signed as it is
+stored, and the date a transaction's row carries. `insight_states` is one member's act on one insight
+(`INS-R22`): the state, the reason where there is one, the time it was set, the window a snooze hides
+it for, and the evidence fingerprint the member acted against, which is what `INS-R23` compares to
+bring a finding back.
+
+**Five of `007`'s rules are held by the schema rather than by a function**, and every one of them is
+something a constraint can say: `INS-R01` with `SPD-R19`, one insight per household per deduplication
+key; `INS-R02`, three kinds with a reference and a label that resolve and a date exactly when the row
+names a transaction; `INS-R04`, an estimate that is a positive figure with its period, never one
+without the other, never nought and never a cost; `INS-R22` with `INS-R24`, one state per member per
+insight with its time, and a snooze's window after the moment it was set and at most ninety days
+later; and `INS-R12`, the withdrawal being a time on the row, which the evidence's and the states' own
+keys insist on by refusing a delete.
+
+**Three decisions this slice took, each named where it is made.** *Open is the absence of a state
+row*: `INS-R22`'s two acts are the two words `insight_states` holds, and an insight nobody has acted
+on is open, which is what `INS-R23` and `INS-R24` return one to and what the mock's four-way filter
+counts. *The reason is optional and not blank when there is one*: whether a dismissal must carry one
+is the act's rule rather than the schema's, so 7.4 decides it. *A snooze's cap is measured in
+seconds*, so the check is the same whatever the zone does to a day's length.
+
+**The failing run, and the two faults the green runs found.** Written first, from the spec's own
+requirements, and run through the watcher against code that did not exist:
+
+```
+slice-7-2-red:        finished name=slice-7-2-red exit=1 seconds=10
+                      ruff check … All checks passed!  format … 452 files already formatted
+                      mypy --strict … tests/integration/insights/test_schema.py:46: error: Skipping
+                        analyzing "spendle.insights.adapters": module is installed, but missing
+                        library stubs or py.typed marker
+slice-7-2-red-pytest: finished name=slice-7-2-red-pytest exit=2 seconds=10
+                      E   ModuleNotFoundError: No module named 'spendle.insights.adapters'
+```
+
+The gate stops at the first failure, so mypy could not read the area first and the pytest run was
+started on its own to record the plain reason. The first green run then failed all sixteen tests with
+`You need to install a suitable plugin for your async framework`: the tests are `async def` and this
+suite marks each one `@pytest.mark.anyio`, which every other integration file here does and this new
+one did not. The fix is the sixteen decorations and no change to a test's meaning. The second green
+run was 15 passed and 1 failed, and that one was a real bug in the new file's own helper: it reads
+PostgreSQL's keys back with `JOIN pg_attribute f ON f.confrelid = c.confrelid`, where the column is
+`f.attrelid`. The helper was copied from `tests/integration/bills/test_schema.py` and the copy was
+improved rather than trusted.
+
+**The gates, run and passed.**
+
+```
+slice-7-2-green3:  finished name=slice-7-2-green3 exit=0 seconds=10
+                   ruff check (src tests) … All checks passed!  format … clean
+                   mypy --strict (src and tests) … Success: no issues found in 453 source files
+                   pytest (named backend tests) … 16 passed in 1.94s
+slice-7-2-guards:  finished name=slice-7-2-guards exit=1 seconds=10
+                   the slice gate again over the schema tests, the engine's own tests,
+                   tests/unit/test_layering.py, tests/unit/test_time.py and the identity area's
+                   migration test — 59 passed in 2.52s, with ruff, format and mypy clean
+                   exit=1 is the coverage run below and nothing else
+```
+
+The identity area's `test_migration.py` was run with the slice because this is the first revision
+since `0014` and that file holds the database's recorded revision against Alembic's own head, so a
+second head or an unreachable one fails there rather than in a deploy. The lane guards were run again
+with the new `adapters` layer in the tree, which is what the import walk is for.
+
+**The coverage run, quoted for what it proves.** Unchanged from 7.1's, and still expected to fail
+while the rest of the phase is unwritten:
+
+```
+scenario coverage: 007-insights.md: INS-S09 has no test named after it
+scenario coverage: 007-insights.md: INS-S13 has no test named after it
+scenario coverage: 007-insights.md: INS-S14 has no test named after it
+scenario coverage: 007-insights.md: INS-S15 to INS-S34 have no test named after them
+```
+
+`INS-S14`'s "no transaction, bill, category or balance was changed" is still unnamed on purpose: it
+is a fact about a database that only a store can show, and the store is the next sub-task.
+
+**What this slice did not build, and it is next.** The three tables have no repository yet: nothing
+reads the household's insights into the `known` list the engine takes, and nothing persists a
+`RunOutcome`. That is what turns `INS-S07` and `INS-S14` from facts about records into facts about a
+database, and it is the half of this slice that `PLAN.md`'s own 7.2 line — "Migration" — does not
+name. So it is written next, as 7.2's continuation, before the rules of 7.3 that will use it. The two
+open questions of the mock folder (the four rules' severities, and `INS-R16`'s base) are still open
+and still want an answer before 7.3, as 7.1's note says.
+
