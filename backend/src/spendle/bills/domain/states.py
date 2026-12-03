@@ -190,6 +190,81 @@ def as_shown(occurrence: Occurrence, *, bill: Bill, on: date) -> ShownOccurrence
     )
 
 
+@dataclass(frozen=True)
+class BillWithItsNextDate:
+    """`BIL-R29`: one bill of a list, with the state of the date it falls due on next.
+
+    The list a member reads answers bills, and the figure that makes one of them urgent is the state
+    of its next date — which is why the two travel together rather than as two reads a screen has to
+    join by hand. A bill whose every date has been answered has no next date, and `next` is nothing:
+    it is a bill with nothing to do rather than a bill in a sixth state (`BIL-R29` names five, and
+    `BIL-R32`'s sixth is a bill's own pause).
+    """
+
+    bill: Bill
+    next: ShownOccurrence | None
+
+    @property
+    def due_date(self) -> date | None:
+        """The next date itself, or nothing when a member has answered every one of them."""
+        return None if self.next is None else self.next.due_date
+
+    @property
+    def state(self) -> State | None:
+        """`BIL-R29`: the state the next date is in, or nothing when there is no next date."""
+        return None if self.next is None else self.next.state
+
+    @property
+    def text(self) -> str | None:
+        """`BIL-R31`: the state as words, or nothing."""
+        return None if self.next is None else self.next.text
+
+
+def the_next_date_of(
+    bill: Bill, *, occurrences: Sequence[Occurrence], on: date
+) -> ShownOccurrence | None:
+    """`BIL-R29`: the earliest date of this bill a member still has to answer, as it is shown.
+
+    Paid and skipped are both answers (`BIL-R29`, `BIL-R30`), so the next date is the earliest one
+    nobody has given either. It may be *behind* the day it is read on: an overdue date is still owed
+    (`FCT-R11`), nothing trims it away (`BIL-R16`), and the approved `bills.html` draws one in the
+    list. Two dates of one bill cannot share a day (`BIL-R16` writes one row per date), and the id
+    breaks even that tie.
+    """
+
+    unanswered = [one for one in occurrences if one.bill_id == bill.id and not one.is_settled]
+    if not unanswered:
+        return None
+    soonest = min(unanswered, key=lambda one: (one.due_date, one.id))
+    return as_shown(soonest, bill=bill, on=on)
+
+
+def the_bills_and_their_next_dates(
+    *, bills: Sequence[Bill], occurrences: Sequence[Occurrence], on: date
+) -> list[BillWithItsNextDate]:
+    """`BIL-R29`, `BIL-R33`: every bill with the state of its next date, the soonest due first.
+
+    The order the approved `bills.html` reads in: the bill that falls due soonest is the one a
+    member acts on first, ties are separated by description and then id (`the_upcoming_list`'s own
+    tie-break, so two lists of one day's bills read the same way), and a bill whose every date is
+    answered comes after every bill that has something coming — it has no date to be sorted by, and
+    nothing to sort by is not the same as being due soon.
+    """
+
+    listed = [
+        BillWithItsNextDate(bill=bill, next=the_next_date_of(bill, occurrences=occurrences, on=on))
+        for bill in bills
+    ]
+    return sorted(listed, key=_the_order_a_bill_is_read_in)
+
+
+def _the_order_a_bill_is_read_in(one: BillWithItsNextDate) -> tuple[int, date, str, str]:
+    """The sort key above, written once so the two cases cannot drift apart."""
+    if one.next is None:
+        return (1, date.max, one.bill.description, one.bill.id)
+    return (0, one.next.due_date, one.bill.description, one.bill.id)
+
+
 def counted_as_committed(occurrence: Occurrence, *, bill: Bill) -> bool:
     """`BIL-R30`, `FCT-R08`: whether the forecast counts this date's amount as committed money.
 

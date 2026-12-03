@@ -119,20 +119,22 @@ rendered before it is approved:
   wider than its action cell. The table is now the full width of the page with the bill's own facts
   below it, and all twelve rows read in one capture, one line each.
 
-## What the build will need that does not exist today
+## What these pages asked the build for, and what it answered
 
-Three reads the pages imply and the API does not yet answer. They are named here so the slice that
-builds the screens knows what it is writing rather than discovering it halfway:
+Three reads the pages imply, which the API did not answer when this folder was drawn. They were
+written in slice 5.7's first half (`PLAN.md`), so the screens over them read an API that already
+knew the answer:
 
-1. **The state of a bill's next date, for the list** (decision 4). `ReadBills` answers bills;
-   `ReadOccurrenceStates` answers one bill's dates. The list needs each bill's next date with its
-   state, in one answer or one answer per bill.
-2. **The transactions near a date that did not pay it, with the condition each failed** (decision
-   10). `BIL-R22`'s check lives in `spendle.bills.domain.matching`; nothing reads it for a screen yet,
-   and `BIL-R34`'s "suggested match" is exactly this list.
-3. **The findings nobody has answered.** A confirmed finding keeps its row — the bill names it
-   (`BIL-R10`) — so "To confirm" must exclude the ones a bill already came from, and `Dismissed` must
-   read the dismissals (`BIL-R12`). The stores hold both; the reads are the screens' to add.
+1. **The state of a bill's next date, for the list** (decision 4). `ReadBillsWithNextDates` answers
+   each bill with the date it falls due on next and that date's state, soonest due first — nothing for
+   a bill whose every date has been answered.
+2. **The payments near a date that did not pay it, with the condition each failed** (decision 10).
+   `ReadLinkCandidates` answers the rows inside the date's window with the conditions each failed; the
+   four reasons these pages draw are the four that read can give, because the window is where it looks
+   rather than something it reports.
+3. **The findings nobody has answered.** `ReadCandidates` answers the proposals no bill has come from
+   yet, in the member's own scope, and `ReadDismissals` answers the groups answered "no" with the
+   window each holds.
 
 ## What is deliberately not here
 

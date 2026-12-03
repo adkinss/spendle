@@ -33,15 +33,21 @@ from spendle.bills.application.ports import (
     Unmatches,
 )
 from spendle.bills.application.readable import the_date_and_its_bill
-from spendle.bills.domain.errors import OccurrenceIsNotPaid
+from spendle.bills.domain.errors import (
+    OccurrenceAlreadyPaid,
+    OccurrenceIsNotPaid,
+    OccurrenceIsSkipped,
+)
 from spendle.bills.domain.matching import (
+    LinkCandidate,
     OpenDate,
     Payment,
     RefusedPair,
     the_days_a_payment_may_fall_in,
     the_payments_of,
+    the_rows_that_failed_to_pay,
 )
-from spendle.bills.domain.occurrences import Occurrence, opened_again, paid_by
+from spendle.bills.domain.occurrences import Occurrence, opened_again, paid_by, the_window_of
 from spendle.bills.domain.unmatches import an_unmatch_of, refused_pairs
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
@@ -158,6 +164,42 @@ async def match_the_dates_written(
         matchable_transactions=repositories.matchable_transactions,
         household_id=household_id,
     )
+
+
+class ReadLinkCandidates:
+    """`BIL-R22`, `BIL-R34`: the payments near one date that did not pay it, and why each did not.
+
+    The read behind the approved `link.html`: a member is looking at one date of a bill and decides
+    which payment, if any, is that date's. The rows are the ones the date's own window holds
+    (`BIL-R18`) — the only condition of `BIL-R22` about a *day* — and each comes back with the
+    conditions it failed (`spendle.bills.domain.matching.the_rows_that_failed_to_pay`), which is
+    what tells the row the tolerance refused, and so `BIL-R34`'s second way into a price change,
+    from the rows that are not this date's at all.
+
+    The date is read in the viewer's own household and their own scope, like every other read of
+    this area (`BIL-R36`, `ACC-R12`), and a date a member has already answered is refused exactly as
+    the two acts on it are: `BIL-R29` has one state per row, and neither a link nor a skip may be
+    added on top of a payment the row already carries.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer, occurrence_id: str) -> list[LinkCandidate]:
+        """The rows inside the date's window that failed something, the nearest first."""
+        async with self._database.repositories() as repositories:
+            held, bill = await the_date_and_its_bill(
+                repositories, viewer=viewer, occurrence_id=occurrence_id
+            )
+            if held.is_paid:
+                raise OccurrenceAlreadyPaid()
+            if held.is_skipped:
+                raise OccurrenceIsSkipped()
+            window = the_window_of(held, cadence=bill.cadence)
+            rows = await repositories.matchable_transactions.rows_of_household(
+                viewer.household_id, since=window.starts_on, until=window.ends_on
+            )
+            return the_rows_that_failed_to_pay(bill=bill, occurrence=held, rows=rows)
 
 
 class UnlinkTransaction:

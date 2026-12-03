@@ -32,7 +32,14 @@ from spendle.bills.application.readable import (
 )
 from spendle.bills.domain.errors import OccurrenceAlreadyPaid, OccurrenceAlreadySkipped
 from spendle.bills.domain.occurrences import Occurrence, skipped_by
-from spendle.bills.domain.states import ShownOccurrence, UpcomingEntry, as_shown, the_upcoming_list
+from spendle.bills.domain.states import (
+    BillWithItsNextDate,
+    ShownOccurrence,
+    UpcomingEntry,
+    as_shown,
+    the_bills_and_their_next_dates,
+    the_upcoming_list,
+)
 from spendle.bills.domain.visibility import the_bills_a_member_may_read
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
@@ -92,6 +99,38 @@ class ReadUpcoming:
         on = the_day_it_is(viewer, clock=self._clock)
         async with self._database.repositories() as repositories:
             return the_upcoming_list(
+                bills=the_bills_a_member_may_read(
+                    await repositories.bills.all_of_household(viewer.household_id),
+                    readable_account_ids=await the_accounts_the_member_may_read(
+                        repositories, viewer=viewer
+                    ),
+                ),
+                occurrences=await repositories.occurrences.all_of_household(viewer.household_id),
+                on=on,
+            )
+
+
+class ReadBillsWithNextDates:
+    """`BIL-R29`, `BIL-R36`: the bill list, each bill with the state of the date it falls due on
+    next.
+
+    The one read this slice adds, and the only one the approved `bills.html` needed that the API did
+    not answer: a list of bills says nothing about which of them is urgent, and the figure that does
+    is the state of the next date — derived per bill by the same `BIL-R29` `ReadOccurrenceStates`
+    derives every date with (`spendle.bills.domain.states`). The day is the member's own, the scope
+    is `BIL-R36`'s, and the order is the domain's, so a screen draws the list rather than sorting
+    one.
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer) -> list[BillWithItsNextDate]:
+        """The bills the viewer may read, soonest due first, each with its next date's state."""
+        on = the_day_it_is(viewer, clock=self._clock)
+        async with self._database.repositories() as repositories:
+            return the_bills_and_their_next_dates(
                 bills=the_bills_a_member_may_read(
                     await repositories.bills.all_of_household(viewer.household_id),
                     readable_account_ids=await the_accounts_the_member_may_read(

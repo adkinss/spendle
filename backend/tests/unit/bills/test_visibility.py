@@ -16,7 +16,14 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 
 from spendle.bills.domain.bills import DEFAULT_AMOUNT_TOLERANCE_PERCENT, Bill, bill_added_by_hand
-from spendle.bills.domain.visibility import is_readable, the_bills_a_member_may_read
+from spendle.bills.domain.candidates import StoredCandidate
+from spendle.bills.domain.detection import Cadence
+from spendle.bills.domain.visibility import (
+    is_candidate_readable,
+    is_readable,
+    the_bills_a_member_may_read,
+    the_candidates_a_member_may_read,
+)
 
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 HOUSEHOLD = "household-smiths"
@@ -85,3 +92,43 @@ def test_BIL_R37_the_list_keeps_the_bills_the_member_may_read_in_the_order_they_
             [mine, theirs, no_account], readable_account_ids=frozenset({CHECKING})
         )
     ] == ["bill-1", "bill-3"]
+
+
+def a_candidate(*, id: str = "candidate-1", account_id: str = CHECKING) -> StoredCandidate:
+    """One stored candidate, which `BIL-R01` always found on one account."""
+    return StoredCandidate(
+        id=id,
+        household_id=HOUSEHOLD,
+        merchant="NETFLIX",
+        account_id=account_id,
+        cadence=Cadence.MONTHLY,
+        day=5,
+        expected_amount_minor=-1599,
+        occurrences=3,
+        last_posted_date=date(2026, 12, 5),
+        first_seen_at=NOW,
+        last_seen_at=NOW,
+    )
+
+
+def test_BIL_R36_a_candidate_is_readable_where_the_account_it_was_found_on_is() -> None:
+    """`BIL-R36`: a proposal about another member's private account is not one this member reads.
+
+    `R36` scopes "every bill list, count and total" and a candidate is a bill-to-be — `BIL-R11`
+    makes one into a bill, on the account the group was found on (`BIL-R01`) — so the scope is what
+    a list of proposals is filtered by, and it says nothing about what it dropped (`SPD-R12`). A
+    candidate has no "no account" case: a group is one account's, so there is nothing here like
+    `BIL-R10`'s optional account.
+    """
+    mine = a_candidate(id="candidate-1", account_id=CHECKING)
+    theirs = a_candidate(id="candidate-2", account_id=SAMS_OWN)
+
+    assert is_candidate_readable(mine, readable_account_ids=frozenset({CHECKING}))
+    assert not is_candidate_readable(theirs, readable_account_ids=frozenset({CHECKING}))
+    assert not is_candidate_readable(theirs, readable_account_ids=NO_ACCOUNTS)
+    assert [
+        one.id
+        for one in the_candidates_a_member_may_read(
+            [mine, theirs], readable_account_ids=frozenset({CHECKING})
+        )
+    ] == ["candidate-1"]

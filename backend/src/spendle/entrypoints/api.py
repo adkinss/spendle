@@ -23,7 +23,10 @@ from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
 from spendle.accounts.adapters.known import SqlKnownAccounts
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
+from spendle.accounts.adapters.matchable import SqlMatchableTransactions
 from spendle.accounts.adapters.ofx_file import OfxFiles as TheOfxFiles
+from spendle.accounts.adapters.recurring import SqlRecurringTransactions
+from spendle.accounts.adapters.scope import SqlReadableAccounts
 from spendle.accounts.adapters.synced import SqlSyncedRows
 from spendle.accounts.adapters.totals import SqlCountedTransactions
 from spendle.accounts.adapters.waiting import SqlWaitingTransactions
@@ -72,10 +75,42 @@ from spendle.accounts.application.transfers import (
     ReadTransferSuggestions,
     RemoveTransferLink,
 )
+from spendle.bills.adapters.database import SqlDatabase as BillsDatabase
+from spendle.bills.adapters.database import create_database as create_bills_database
 from spendle.bills.adapters.matching import SqlBillMatching
+from spendle.bills.api.bills import bills_router
+from spendle.bills.api.candidates import candidates_router
+from spendle.bills.api.dismissals import dismissals_router
+from spendle.bills.api.occurrences import occurrences_router
+from spendle.bills.api.prices import prices_router
+from spendle.bills.application.bills import (
+    AddBill,
+    ChangeBill,
+    ConfirmCandidate,
+    DismissCandidate,
+    PauseBill,
+    ReadDismissals,
+    ReadOneBill,
+    RestoreCandidate,
+    ResumeBill,
+)
+from spendle.bills.application.candidates import ReadCandidates
+from spendle.bills.application.matching import ReadLinkCandidates, UnlinkTransaction
+from spendle.bills.application.prices import (
+    AcceptPriceChange,
+    LinkTransaction,
+    ReadPriceHistory,
+)
+from spendle.bills.application.states import (
+    ReadBillsWithNextDates,
+    ReadOccurrenceStates,
+    ReadUpcoming,
+    SkipOccurrence,
+)
 from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.categories.adapters.database import SqlDatabase as CategoriesDatabase
 from spendle.categories.adapters.database import create_database as create_categories_database
+from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.categories.api.categories import categories_router
 from spendle.categories.api.queue import review_queue_router
@@ -265,6 +300,20 @@ def build(
         rule_transactions=SqlRuleCandidates,
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
+    )
+    # The bills area's own transaction (`005`). Five answers come in from other areas, and each is
+    # that area's own adapter over this transaction's connection, so a bill and the rows it was
+    # found among are one reading (`BIL-R01`), a payment and the transaction it was found for are
+    # one act (`BIL-R25`), the mark a group is refused by is the categories area's own column
+    # (`BIL-R06`), a member's scope and the bills they read are one answer (`BIL-R36`), and a
+    # record commits with the act it records (`IDN-R51`, `BIL-R38`).
+    bills_database = create_bills_database(
+        settings.database_url,
+        trail=SqlAuditTrail,
+        recurring=SqlRecurringTransactions,
+        matchable_transactions=SqlMatchableTransactions,
+        income_categories=SqlIncomeCategories,
+        readable_accounts=SqlReadableAccounts,
     )
     # One bank for every act that talks to it (`SYN-R03`'s test-only setting, off in every
     # deployment), so a claim and a validation reach the same client.
@@ -469,10 +518,54 @@ def build(
                 read_review_queue=ReadReviewQueue(database=categories_database),
                 leave_uncategorized=LeaveUncategorized(database=categories_database),
             ),
+            # The bills area's routes (`005`), which are the screens' own: the bills and the acts on
+            # one (`BIL-R10` to `BIL-R21`), the dates and the state each is in (`BIL-R16`, `R29` to
+            # `R33`), the proposals a run left and the two answers to one (`BIL-R11`, `R12`), the
+            # payments near a date (`BIL-R22`), and the price history and its acceptance (`BIL-R34`,
+            # `R35`). The list answers each bill with the state of its next date, which is the one
+            # read the approved `bills.html` needed that the acts did not have.
+            bills_router(
+                viewer_for=viewer_for,
+                read_bills_with_next_dates=ReadBillsWithNextDates(
+                    database=bills_database, clock=clock
+                ),
+                read_one_bill=ReadOneBill(database=bills_database),
+                add_bill=AddBill(database=bills_database, clock=clock),
+                change_bill=ChangeBill(database=bills_database, clock=clock),
+                pause_bill=PauseBill(database=bills_database, clock=clock),
+                resume_bill=ResumeBill(database=bills_database, clock=clock),
+                read_states=ReadOccurrenceStates(database=bills_database, clock=clock),
+                read_upcoming=ReadUpcoming(database=bills_database, clock=clock),
+                read_prices=ReadPriceHistory(database=bills_database),
+            ),
+            candidates_router(
+                viewer_for=viewer_for,
+                read_candidates=ReadCandidates(database=bills_database),
+                confirm_candidate=ConfirmCandidate(database=bills_database, clock=clock),
+                dismiss_candidate=DismissCandidate(database=bills_database, clock=clock),
+                clock=clock,
+            ),
+            dismissals_router(
+                viewer_for=viewer_for,
+                read_dismissals=ReadDismissals(database=bills_database, clock=clock),
+                restore_dismissal=RestoreCandidate(database=bills_database, clock=clock),
+                clock=clock,
+            ),
+            occurrences_router(
+                viewer_for=viewer_for,
+                read_link_candidates=ReadLinkCandidates(database=bills_database),
+                link_transaction=LinkTransaction(database=bills_database, clock=clock),
+                unlink_transaction=UnlinkTransaction(database=bills_database, clock=clock),
+                skip_occurrence=SkipOccurrence(database=bills_database, clock=clock),
+            ),
+            prices_router(
+                viewer_for=viewer_for,
+                accept_price_change=AcceptPriceChange(database=bills_database, clock=clock),
+            ),
         ],
         middleware=[Middleware(SetupGate, state=state)],
         lifespan=_dispose_when_stopped(
-            probe, database, accounts_database, sync_database, categories_database
+            probe, database, accounts_database, sync_database, categories_database, bills_database
         ),
     )
 
@@ -496,6 +589,7 @@ def _dispose_when_stopped(
     accounts_database: AccountsDatabase,
     sync_database: SyncDatabase,
     categories_database: CategoriesDatabase,
+    bills_database: BillsDatabase,
 ) -> Lifespan[FastAPI]:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -505,6 +599,7 @@ def _dispose_when_stopped(
         await accounts_database.dispose()
         await sync_database.dispose()
         await categories_database.dispose()
+        await bills_database.dispose()
 
     return lifespan
 

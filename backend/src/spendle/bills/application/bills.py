@@ -61,7 +61,13 @@ from spendle.bills.domain.bills import (
 )
 from spendle.bills.domain.candidates import StoredCandidate
 from spendle.bills.domain.detection import Cadence
-from spendle.bills.domain.dismissals import Dismissal, dismissal_of, restored
+from spendle.bills.domain.dismissals import (
+    Dismissal,
+    ShownDismissal,
+    as_shown,
+    dismissal_of,
+    restored,
+)
 from spendle.bills.domain.errors import (
     CandidateIsAlreadyABill,
     CandidateNotFound,
@@ -74,7 +80,10 @@ from spendle.bills.domain.occurrences import (
     the_day_to_count_from,
     the_settled_ones,
 )
-from spendle.bills.domain.visibility import the_bills_a_member_may_read
+from spendle.bills.domain.visibility import (
+    the_bills_a_member_may_read,
+    the_dismissals_a_member_may_read,
+)
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
@@ -242,6 +251,29 @@ class ReadBills:
                     repositories, viewer=viewer
                 ),
             )
+
+
+class ReadOneBill:
+    """`BIL-R10`, `BIL-R36`: one bill, which a Viewer reads like anyone else (`BIL-R15`).
+
+    The bill is read in the viewer's own household and their own scope, which is
+    `spendle.bills.application.readable.readable_bill`: another household's bill, another member's
+    private one and an id that names nothing are one refusal (`IDN-R49`, `ACC-R12`), and the
+    sentence is the same for all three because a difference between them would say that a bill the
+    member may not read exists (`SPD-R12`).
+
+    It is the read the bill's own screen begins with — the approved `bill.html` draws the bill's
+    facts above its dates — and the four acts that answer with a bill answer with one, so a screen
+    that has just changed something reads the same shape.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer, bill_id: str) -> Bill:
+        """The bill the viewer may read, or the refusal absence gets."""
+        async with self._database.repositories() as repositories:
+            return await readable_bill(repositories, viewer=viewer, bill_id=bill_id)
 
 
 class ReadOccurrences:
@@ -475,6 +507,38 @@ def the_facts_that_moved(was: Bill, now: Bill) -> tuple[dict[str, object], dict[
             before[field] = was_value
             after[field] = now_value
     return before, after
+
+
+class ReadDismissals:
+    """`BIL-R12`, `BIL-R36`: the groups a member has answered "no" to, with the window each holds.
+
+    The read is the dismissals screen's: which groups are away, until when, and which of them a
+    member ended by hand. `BIL-R36`'s scope is applied to them for the reason it is applied to bills
+    and proposals — a dismissal names an account, and a member who may not read that account may not
+    read that the household said no to a group on it (`spendle.bills.domain.visibility`) — and what
+    the filter dropped is not mentioned (`SPD-R12`).
+
+    The two derived facts travel with each row (`ShownDismissal`) rather than being worked out by a
+    screen: the six months are `BIL-R12`'s rule, and where they are read is the domain that holds
+    it.
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer) -> list[ShownDismissal]:
+        """Every dismissal this member may read, with the window each holds."""
+        now = self._clock.now()
+        async with self._database.repositories() as repositories:
+            held = await repositories.dismissals.all_of_household(viewer.household_id)
+            readable = the_dismissals_a_member_may_read(
+                held,
+                readable_account_ids=await the_accounts_the_member_may_read(
+                    repositories, viewer=viewer
+                ),
+            )
+            return [as_shown(one, now=now) for one in readable]
 
 
 class DismissCandidate:

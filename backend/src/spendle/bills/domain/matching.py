@@ -5,8 +5,13 @@ them; this is what happens when a transaction arrives and one of those dates is 
 
 **The six conditions of `BIL-R22` are read in one place.** Same account, an amount inside the
 tolerance, the bill's text somewhere in the row's, the date inside the window, a date nobody has
-settled, and a row that is not marked "leave out of reports" — `pays` is all six, and every caller
-that asks whether a row pays a date asks that one function.
+settled, and a row that is not marked "leave out of reports" —
+**...and they are read by name, not only as a yes or a no.** `the_conditions_a_row_failed` answers
+with the clauses a row does not meet, in the order `R22` lists them, and `pays` is the emptiness of
+that answer: one implementation rather than two readings that agree by hand. A screen needs the
+names rather than the answer — `BIL-R34`'s second way into a price change is a member accepting "a
+suggested match that the tolerance refused", and a member looking at the rows near a date decides
+about each with every clause in front of them (`the_rows_that_failed_to_pay`).
 
 **"The merchant or description" is one text, in one form.** A row's merchant is `ACC-R24`'s form
 of its description — uppercased, punctuation stripped, whitespace collapsed — and `BIL-R14` makes
@@ -41,6 +46,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
 
 from spendle.bills.domain.bills import Bill
 from spendle.bills.domain.occurrences import Occurrence, the_window_of
@@ -50,6 +56,23 @@ from spendle.shared.domain.matching import MatchableRow
 type RefusedPair = tuple[str, str]
 #: No refusals at all, which is the state of a household that has unmatched nothing.
 NOTHING_REFUSED: frozenset[RefusedPair] = frozenset()
+
+
+class Condition(StrEnum):
+    """`BIL-R22`: one of the six things a transaction and a date have to agree about.
+
+    Each name is the clause it is, named as a word rather than as a sentence, so a screen can write
+    the sentence once for each (`SPD-R21`) and a test can hold one clause without the others. The
+    order of the members is the order `R22` lists them in, which is the order
+    `the_conditions_a_row_failed` reports them in.
+    """
+
+    SAME_ACCOUNT = "SAME_ACCOUNT"
+    WITHIN_TOLERANCE = "WITHIN_TOLERANCE"
+    MATCH_TEXT = "MATCH_TEXT"
+    IN_WINDOW = "IN_WINDOW"
+    NOT_SETTLED = "NOT_SETTLED"
+    COUNTED_IN_REPORTS = "COUNTED_IN_REPORTS"
 
 
 @dataclass(frozen=True)
@@ -66,6 +89,25 @@ class Payment:
 
     occurrence: Occurrence
     transaction_id: str
+
+
+@dataclass(frozen=True)
+class LinkCandidate:
+    """`BIL-R22`, `BIL-R34`: one payment near a date that did not pay it, and the reasons.
+
+    The reasons are all six clauses answered at once rather than the first that refused, because a
+    member deciding whether to tie this row to that date is deciding about the whole row — and
+    `BIL-R34`'s "suggested match that the tolerance refused" is the row whose only reason is the
+    tolerance, which is why the reasons travel together rather than as one word.
+    """
+
+    row: MatchableRow
+    failed: tuple[Condition, ...]
+
+    @property
+    def transaction_id(self) -> str:
+        """`BIL-R26`: the row a link would name."""
+        return self.row.transaction_id
 
 
 def the_merchant_form(text: str) -> str:
@@ -98,30 +140,72 @@ def is_within_the_tolerance(
     return abs(amount_minor - expected_amount_minor) <= room
 
 
-def pays(bill: Bill, occurrence: Occurrence, row: MatchableRow) -> bool:
-    """`BIL-R22`: whether this transaction pays this date, on all six conditions.
+def the_conditions_a_row_failed(
+    bill: Bill, occurrence: Occurrence, row: MatchableRow
+) -> tuple[Condition, ...]:
+    """`BIL-R22`: which of the six conditions this row does not meet, in the order `R22` lists them.
 
-    The conditions are asked in the order the requirement lists them, so the first one that
-    refuses is the one a reader would name — and a bill with no account refuses everything,
-    because there is no account for a transaction to share (`BIL-R10` makes an account optional on
-    a bill).
+    The whole of the rule, and the answer `pays` is the emptiness of: a row that failed nothing pays
+    the date. Naming the conditions rather than refusing on the first is what lets a screen show a
+    member *why* a row did not pay — `BIL-R34`'s second way into a price change is "a member accepts
+    a suggested match that the tolerance refused", and the others are what tells a row that is
+    nearly right from one that is not. A bill with no account fails the first condition for every
+    row, because there is no account for a transaction to share (`BIL-R10` makes an account
+    optional).
     """
-    if occurrence.is_settled:
-        return False
+    failed: list[Condition] = []
     if bill.account_id is None or bill.account_id != row.account_id:
-        return False
-    if row.left_out_of_reports:
-        return False
+        failed.append(Condition.SAME_ACCOUNT)
     if not is_within_the_tolerance(
         row.amount_minor,
         expected_amount_minor=occurrence.expected_amount_minor,
         tolerance_percent=bill.amount_tolerance_percent,
     ):
-        return False
+        failed.append(Condition.WITHIN_TOLERANCE)
     wanted = the_merchant_form(bill.match_text)
     if not wanted or wanted not in the_merchant_form(row.description):
-        return False
-    return the_window_of(occurrence, cadence=bill.cadence).holds(row.posted_date)
+        failed.append(Condition.MATCH_TEXT)
+    if not the_window_of(occurrence, cadence=bill.cadence).holds(row.posted_date):
+        failed.append(Condition.IN_WINDOW)
+    if occurrence.is_settled:
+        failed.append(Condition.NOT_SETTLED)
+    if row.left_out_of_reports:
+        failed.append(Condition.COUNTED_IN_REPORTS)
+    return tuple(failed)
+
+
+def pays(bill: Bill, occurrence: Occurrence, row: MatchableRow) -> bool:
+    """`BIL-R22`: whether this transaction pays this date, on all six conditions.
+
+    One line, because the six conditions are read in exactly one place:
+    `the_conditions_a_row_failed` is the whole rule and this is the question a caller usually asks.
+    """
+    return not the_conditions_a_row_failed(bill, occurrence, row)
+
+
+def the_rows_that_failed_to_pay(
+    *, bill: Bill, occurrence: Occurrence, rows: Sequence[MatchableRow]
+) -> list[LinkCandidate]:
+    """`BIL-R22`, `BIL-R34`: the rows near this date that did not pay it, the nearest first.
+
+    Every row that failed something is one a screen may offer a member, with the conditions it
+    failed beside it (`spendle.bills.application.matching.ReadLinkCandidates`). The order is the
+    distance from the date the member is looking at — a payment dated a day before it reads above
+    one from three weeks before — and then the date and the row's id, so the same rows always come
+    back in the same order whichever way a caller hands them over.
+    """
+    candidates = [
+        LinkCandidate(row=row, failed=the_conditions_a_row_failed(bill, occurrence, row))
+        for row in rows
+    ]
+    return sorted(
+        (one for one in candidates if one.failed),
+        key=lambda one: (
+            abs((one.row.posted_date - occurrence.due_date).days),
+            one.row.posted_date,
+            one.row.transaction_id,
+        ),
+    )
 
 
 def the_days_a_payment_may_fall_in(open_dates: Sequence[OpenDate]) -> tuple[date, date] | None:

@@ -24,10 +24,12 @@ from spendle.bills.domain.bills import (
 )
 from spendle.bills.domain.detection import Cadence
 from spendle.bills.domain.matching import (
+    Condition,
     OpenDate,
     Payment,
     is_within_the_tolerance,
     pays,
+    the_conditions_a_row_failed,
     the_merchant_form,
     the_payments_of,
     the_room_in_minor_units,
@@ -293,3 +295,63 @@ def test_BIL_R22_a_one_off_bill_uses_the_wider_window() -> None:
 
     assert pays(one_off, date_, seven_days_late)
     assert not pays(a_bill(cadence=Cadence.WEEKLY), date_, seven_days_late)
+
+
+def test_BIL_R22_and_R34_the_condition_a_row_failed_is_named() -> None:
+    """`BIL-R22`, `BIL-R34`: the six conditions named one by one, which is what a screen shows.
+
+    `BIL-R34`'s second way into a price change is "a member accepts a suggested match that the
+    tolerance refused", so a screen that offers a member a row has to say *which* condition refused
+    it — and the one condition that is a price is told from the others by the name itself. Nothing
+    here is a second reading of the rule: `pays` is the empty answer, every other answer is a
+    refusal, and the order is the order `BIL-R22` lists them in, so the first name a reader sees is
+    the one the requirement would name.
+    """
+    bill = a_bill()
+    date_ = an_occurrence(date(2027, 1, 5))
+
+    assert the_conditions_a_row_failed(bill, date_, a_row()) == ()
+    assert pays(bill, date_, a_row())
+
+    assert the_conditions_a_row_failed(bill, date_, a_row(account_id=SAVINGS)) == (
+        Condition.SAME_ACCOUNT,
+    )
+    assert the_conditions_a_row_failed(bill, date_, a_row(amount_minor=-1800)) == (
+        Condition.WITHIN_TOLERANCE,
+    )
+    assert the_conditions_a_row_failed(bill, date_, a_row(description="SWIMMING")) == (
+        Condition.MATCH_TEXT,
+    )
+    assert the_conditions_a_row_failed(bill, date_, a_row(posted_date=date(2027, 1, 20))) == (
+        Condition.IN_WINDOW,
+    )
+    assert the_conditions_a_row_failed(
+        bill, an_occurrence(date(2027, 1, 5), paid="transaction-9"), a_row()
+    ) == (Condition.NOT_SETTLED,)
+    assert the_conditions_a_row_failed(bill, date_, a_row(left_out_of_reports=True)) == (
+        Condition.COUNTED_IN_REPORTS,
+    )
+
+
+def test_BIL_R22_a_row_that_failed_more_than_one_condition_names_every_one_of_them() -> None:
+    """`BIL-R22`: the answer is all six clauses, not the first that refused.
+
+    A screen that showed one reason would hide the others: a payment on another account that is also
+    outside the tolerance is both of those things, and a member reading the row decides about it
+    with every fact in front of them. A bill with no account fails the first condition for every
+    row, which is the one case where the first name is the only one that can be given.
+    """
+    bill = a_bill()
+    date_ = an_occurrence(date(2027, 1, 5))
+    on_another_account_and_too_much = a_row(
+        account_id=SAVINGS, amount_minor=-9000, posted_date=date(2027, 3, 5)
+    )
+
+    assert the_conditions_a_row_failed(bill, date_, on_another_account_and_too_much) == (
+        Condition.SAME_ACCOUNT,
+        Condition.WITHIN_TOLERANCE,
+        Condition.IN_WINDOW,
+    )
+    assert the_conditions_a_row_failed(a_bill(account_id=None), date_, a_row()) == (
+        Condition.SAME_ACCOUNT,
+    )

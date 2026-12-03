@@ -664,7 +664,7 @@ preview, Review queue. **Stop for approval.**
   sub-navigation item and the count beside it, and three figures the mocks drew moved to the screens of
   the acts that produce them. **Zero mock or stub code; every refactor left the gates green.**
 
-### Phase 5 — Bills `[ ]`
+### Phase 5 — Bills `[x]`
 Spec: `005-bills.md`, all 37 scenarios.
 Mocks: `docs/mocks/phase-05-bills/` — eleven pages: the Bills list, the next thirty days, the findings
 to confirm, the confirm sheet, the dismissals, one bill with its dates, the price history, linking a
@@ -682,7 +682,9 @@ payment by hand, adding and changing, the six states, and who reads what. **Appr
   makes and the thirty days they read next — see the note)*
 - [x] **5.6 Price history and visibility.** `BIL-S33` to `S37`. *(the entry a hand link records, the
   acceptance that prices a bill, and the scope every read and act is answered in — see the note)*
-- [ ] **5.7 Bills UI.** **Then the full gate, a handoff and a stop.**
+- [x] **5.7 Bills UI.** *(the routes and the eight screens over them — see the two notes below;
+  their vitest files and the phase's full gate are green, and the gate prints `GATE PASSED`)* **Then
+  the full gate, a handoff and a stop.**
 
 ### Phase 6 — Forecast `[ ]`
 Spec: `006-forecast.md`, all 28 scenarios.
@@ -7122,7 +7124,109 @@ mocks approved first (section 7) and the full gate, a handoff and a stop at the 
 **A commit waits for the user's word** (section 12).
 
 
+### Phase 5, slice 5.7 — the routes, which the screens will reach
+
+**What was built, and what is still to come.** This slice is one UI phase in two halves, and the
+first is done: **every act and read of slices 5.2 to 5.6 now has a route**, with the three reads the
+approved pages needed that the acts did not have. What is *not* done is the screens themselves —
+`frontend/` is untouched by this slice so far, and it is the next piece of work, with the mock folder
+already approved.
+
+**Twenty routes over the real acts, and new code only where a screen needed something.** Five routers
+in `backend/src/spendle/bills/api/`: `bills` (`GET/POST /api/bills`, `/api/bills/upcoming`,
+`/api/bills/{id}` read and changed, `/pause`, `/resume`, `/occurrences`, `/prices`), `candidates`
+(the findings, the confirm and the dismiss), `dismissals` (the groups answered "no", and the
+restore), `occurrences` (the rows near a date, the link, the unlink and the skip) and `prices` (the
+acceptance). `api/facts.py` holds the shapes, `api/viewer.py` this area's own `RequestViewer`, and
+`entrypoints/api.py` builds the area's database — its trail and four of another area's readers, each
+over one transaction's connection — and all five routers.
+
+**The three reads the pages asked for**, each named in the mock folder's README:
+
+1. **The state of a bill's next date, for the list.** `ReadBillsWithNextDates` (`application/states.py`)
+   over `the_bills_and_their_next_dates` and `the_next_date_of` (`domain/states.py`): the earliest date
+   nobody has paid or skipped, which may be *behind* the day it is read on, and nothing at all for a
+   bill whose every date has been answered. The list comes due soonest first with the tie-break the
+   upcoming list already uses, so a screen draws an order rather than choosing one.
+2. **The payments near a date that did not pay it.** `ReadLinkCandidates` (`application/matching.py`)
+   over `the_rows_that_failed_to_pay` and `the_conditions_a_row_failed` (`domain/matching.py`). The
+   six conditions are now read **by name**, in the order `BIL-R22` lists them, and `pays` is the
+   emptiness of that answer — one implementation where there were two readings of one rule. The rows
+   are the date's own window (`BIL-R18`), so what the read can say about one is the account, the
+   amount, the text or the "leave out of reports" mark: **exactly the four reasons the approved
+   `link.html` draws** (its own note says so), and the window and "not yet paid" are why the read
+   looked there rather than reasons it reports.
+3. **The findings nobody has answered.** `ReadCandidates` (new `application/candidates.py`): the
+   proposals a bill has not come from yet — a confirmed finding keeps its row, and the bill names it —
+   filtered by `BIL-R36`'s scope, which is the same ids a list of bills is filtered by
+   (`domain/visibility.py` gains `is_candidate_readable` and `is_dismissal_readable`).
+
+**Two more reads and one act of plumbing.** `ReadOneBill` (the bill's own screen begins with it) and
+`ReadDismissals` (`BIL-R12`'s window, as `ShownDismissal` — away until when, and whether it still is)
+in `application/bills.py`; and `parse_next_due_date` in `domain/bills.py`, which reads a date the way
+`parse_posted_date` reads a transaction's: a date that is not one is a `code` a form branches on.
+
+**Three decisions this half of the slice took, each reversible.**
+
+- **The upcoming list is a static segment registered before `/{bill_id}`**, so it is never read as a
+  bill's id; and it is `BIL-R33`'s list rather than a filter of the bill list, because it holds dates
+  rather than bills, stops at thirty days and leaves out what a member has answered.
+- **A shown date is flat, not nested.** `ShownOccurrenceFacts` is the row's own facts at one level
+  with the state and its text beside them, so the list, a bill's dates and the upcoming entries all
+  answer a date the same way and a client never reads `occurrence.occurrence.due_date`.
+- **The amount is the one field whose name differs between the wire and the record.** A request sends
+  `expected_amount` as the member typed it — parsed by `Money.parse`, as the accounts area parses its
+  own — and a bill stores `expected_amount_minor`; `THE_DOMAINS_NAME_OF` in `api/bills.py` is the one
+  place the name is translated, so a change that named the amount is a field the bill's rule moves. A
+  refusal for an amount still names the domain's own field (`invalid_bill_amount`, field
+  `expected_amount_minor`), which is the one place a screen shows a refusal as a banner rather than
+  against the input it came from.
+
+**The red before the green.** Six test files were written first and run: every one failed at
+collection, `ImportError: cannot import name 'Condition' from 'spendle.bills.domain.matching'` and
+`... 'BillWithItsNextDate' from 'spendle.bills.domain.states'` among them — the right reason, a name
+that did not exist yet. Then the domain, the use cases, the routes and the wiring, and the slice gate:
+`ruff check` clean, `ruff format --check` clean, `mypy --strict` "Success: no issues found in 404
+source files", and **45 passed** for the six changed test files, with `tests/unit/bills` and
+`tests/integration/bills` as a whole at **151 passed**.
+
+**Six assertions of mine were wrong and were corrected before the green**, each said out loud here
+because a test edited for the wrong reason is the one thing this file is against: the four
+link-candidate reasons (I had written a row outside the date's window, which the read cannot answer at
+all, because it looks only inside that window); a due date four days off read as `UPCOMING` where it
+is `DUE_SOON`; a skipped date's neighbour read as a state it is not; an assertion that a second
+sign-in could set the instance up again, which `IDN-R01` refuses; a nested `["occurrence"]["…"]` path
+the flattened shape replaced; and an order assertion over rows sharing a day, which the sort leaves to
+their ids rather than to the order they were written in. Each correction is a fact about the API's own
+answer, and the requirements those tests hold are unchanged.
+
+**And a mistake of mine in this turn, recorded because it cost real time.** A helper script I wrote to
+re-wrap long docstring lines was wrong twice over: it dropped the blank line that ended a paragraph
+and, where a docstring's opening and closing quotes sat on one line, it desynchronised and swallowed
+the code lines after it — five files stopped parsing. It was repaired by hand; the two files whose
+edits had landed mid-statement (`tests/support/bills.py`, `tests/unit/bills/test_visibility.py`) were
+rebuilt from `HEAD` with the same edits re-applied as anchored replacements rather than by line
+number; and `ruff format` is now the only thing that formats anything here.
+
+**One question this half puts to the user, and it is the phase's own.** Nothing runs detection
+(`BIL-R07`): `RunDetection` exists, is tested, and has no caller — no route, no worker job, no sync
+hook — so in the running application a findings list would always be empty. `005` says only "when
+detection runs", so the trigger is a rule this phase must decide: the daily pass of `OPS-R12`'s worker
+is the natural home, and a member pressing "look for findings" is the other. The read is here either
+way; what is missing is what fills it.
+
+**Next in 5.7:** `frontend/src/lib/api/bills.ts` (one function per route above), `features/bills/` —
+the list, the next thirty days, the findings, the confirm sheet, the dismissals, one bill with its
+dates and price history, the link sheet, the form, the six states and a Viewer's view, as
+`docs/mocks/phase-05-bills/` draws them — the route table wired into `app/routes.tsx`, the vitest
+files, and then `scripts/check.sh` with zero failures, a handoff and a stop.
+**A commit waits for the user's word** (section 12).
+
+
 ### Phase 5, the mocks — approved on 2026-12-02
+
+*(The prerequisite of the note above, written first and kept in the order it happened: the folder was
+approved, and slice 5.7's routes were built after it.)*
 
 **Eleven pages, thirty-three images, and the build has not started.** `docs/mocks/phase-05-bills/`
 holds `bills.html` (the list), `upcoming.html` (the next thirty days), `candidates.html` (the
@@ -7168,3 +7272,74 @@ a *rule* and every page that raises one draws the reading the code already takes
 **Next in 5.7:** the three reads the pages need, then the routes over the acts of 5.2 to 5.6, then the
 screens the approved pages describe, then the full battery, a handoff and a stop.
 **A commit waits for the user's word** (section 12).
+
+
+### Phase 5, slice 5.7 — the eight Bills screens, and the phase's gate
+
+**What was built.** The second half of 5.7, over the routes the note above records:
+`frontend/src/lib/api/bills.ts` (one function per route, the shapes named once) and
+`frontend/src/features/bills/` — `wording.ts` (a cadence, a kind, a bill's own state, the four reasons
+a row failed a date, the tolerance drawn as its two amounts), `names.ts` (the account and category a
+bill draws), `cadences.ts`, `StatePill.tsx`, `BillsLayout.tsx` (the destination's own sub-navigation,
+decision 1) and `routes.tsx` (the list, the findings and their answers, the dismissals, the next thirty
+days, one bill, its price history and the form). Eight screens, each with a vitest file: `BillsScreen`
+(`/bills`), `UpcomingScreen` (`/bills/upcoming`), `CandidatesScreen` (`/bills/candidates`),
+`ConfirmScreen` (`/bills/candidates/:candidateId`), `DismissedScreen` (`/bills/dismissed`), `BillScreen`
+(`/bills/:billId`, its dates and the link sheet within it), `PricesScreen` (`/bills/:billId/prices`) and
+`BillFormScreen` (`/bills/new`, `/bills/:billId/edit`). `frontend/src/app/routes.tsx` now mounts
+`billsRoutes` where the phase 0 placeholder stood.
+
+**The failing runs, and one existing test corrected.** The first slice-gate run (`p5-5.7-slice`, exit=1)
+failed five assertions of my own tests, every one a query that matched more than one node or a lookup
+blind to the HTTP method — not one a fault in the code: a list draws the same account under two bills,
+"Add a bill by hand" is both the header control and the empty state's way in, and "Subscription",
+"5 Dec 2026" and "Paused" each appear twice; and `callsTo(api.calls, path)` returned the `GET` where the
+assertion meant the `PATCH`. Each was corrected to name the node it meant; the second run
+(`p5-5.7-slice2`) found two more of the same, and the third (`p5-5.7-slice3`) reported **8 files, 22
+tests, all passing**. **One existing test was corrected because the behaviour genuinely changed:**
+`frontend/src/app/AppShell.test.tsx` pointed at `/bills` and asserted "This screen is not built yet" — a
+phase 0 fact this slice makes false — so it now points at `/forecast`, still unbuilt. The correction is
+the spec's and the phase plan's, not a green run's, and it is said out loud here.
+
+**The gate, run and passed.** `scripts/check.sh --only BIL` (`p5-5.7-gate`, exit=0):
+
+```
+p5-5.7-gate:  exit=0  ruff All checks passed!; format 419 files already formatted;
+                      mypy --strict Success: no issues found in 419 source files;
+                      pytest -n auto -q 1148 passed in 54.04s; the operations tests, tsc --noEmit
+                      and vitest 217 passed (35 files) all green; docker compose config clean;
+                      scenario coverage 214 scenario tests, every spec covered; GATE PASSED
+```
+
+
+**Where a screen had to differ from the approved mock, and why — said out loud, not hidden.**
+
+- **The confirm sheet sends exactly the four prefills `BIL-R14` names.** The confirm route refuses any
+  other field (`spendle.bills.api.candidates.CandidateConfirmation`), so kind, category, match text and
+  tolerance are changed afterwards on the bill's own form (`BIL-R19`) rather than drawn as inputs that
+  would go nowhere. The first due date is worked out by the server from the finding's last payment
+  (`BIL-R16`) and is not a request field, so the mock's editable date is drawn as a derived, read-only
+  line. Both are the mock meeting the API, and the spec wins (`.clinerules` section 7).
+- **A paid date names the transaction the occurrence holds.** `BIL-R16`'s occurrence carries the
+  transaction's id and nothing else, so `PaidCell` reads `GET /api/transactions/{id}` — the accounts
+  area's own read — for the description, the amount and the date, rather than the mock's fuller line.
+- **The reasons a row did not pay a date are the condition names the read sends**, written once each in
+  `wording.ts`. The mock's "12.6 per cent outside the tolerance" would need arithmetic the read does not
+  send, so the sentence is "outside the amount's tolerance".
+
+**The decisions this half takes are the mocks' own**, approved on 2026-12-02: the sub-navigation
+(decision 1), the next-date cell carrying the state in words (decision 4), the account and category under
+the name (5), a paused bill kept in the list (6), the six states by word and shape (7), a price drawn as
+recorded (8), a finding drawn as its evidence (9), linking as suggestions with reasons (10), the tolerance
+as its two amounts (11), the empty state's two ways in (12), a Viewer offered no control at all (13), and
+scope drawn as nothing rather than as an explanation (14). Nothing here invents a figure: no count or money
+total of committed bills is drawn, because `FCT-R08` is phase 6's.
+
+**The one question the routes' note left open stands.** `RunDetection` (`BIL-R07`) still has no caller in
+the running application, so a findings list is filled only by whatever runs it — the daily pass of
+`OPS-R12`'s worker, or a member pressing "look for findings". `005` says only "when detection runs", so
+the trigger is a rule this phase must decide, and it is put to the user with this handoff.
+
+**Next:** Phase 6 — Forecast — which begins with its mocks and a stop for approval (`.clinerules`
+section 7). **A commit waits for the user's word** (section 12).
+

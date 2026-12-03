@@ -1,0 +1,136 @@
+/**
+ * To confirm: the groups detection found, as their evidence, with the two answers a member has.
+ *
+ * `docs/mocks/phase-05-bills/candidates.html` is the reference. What is proved here is that a
+ * finding is drawn as its evidence — the merchant, the account, the cadence and the day it keeps,
+ * the number of rows and the amount of the most recent one (`BIL-R07`) — and that Dismiss records the
+ * household's no against that finding (`BIL-R11`, `BIL-R12`).
+ */
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+
+import { callsTo, stubApi } from "../../test/apiFake";
+import { mountScreen } from "../../test/mount";
+import { CandidatesScreen } from "./CandidatesScreen";
+
+const VIEWER = {
+  household: {
+    id: "h-1",
+    name: "The Smiths",
+    currency: "USD",
+    time_zone: "UTC",
+    sync_hour: 6,
+    created_at: "2026-11-03T12:00:00+00:00",
+  },
+  member: {
+    id: "m-1",
+    login_name: "sam",
+    display_name: "Sam Rivera",
+    role: "OWNER",
+    status: "ACTIVE",
+    created_at: "2026-11-03T12:00:00+00:00",
+  },
+  time_zone: "UTC",
+};
+
+const THE_FINDING = {
+  id: "cand-1",
+  merchant: "DISNEY PLUS",
+  account_id: "a-2",
+  cadence: "MONTHLY",
+  day: 9,
+  expected_amount_minor: -1399,
+  occurrences: 3,
+  last_posted_date: "2026-11-09",
+  first_seen_at: "2026-10-29T06:20:00+00:00",
+  last_seen_at: "2026-11-29T06:20:00+00:00",
+};
+
+function theScreen(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof stubApi> {
+  return stubApi({
+    "GET /me": { body: VIEWER },
+    "GET /accounts": {
+      body: {
+        accounts: [
+          {
+            id: "a-2",
+            name: "Rewards Card",
+            type: "CREDIT_CARD",
+            institution_name: null,
+            owner_member_id: "m-1",
+            visibility: "SHARED",
+            status: "ACTIVE",
+            linked: true,
+            opening_balance_minor: 0,
+            created_at: "2026-11-03T12:00:00+00:00",
+            balance: null,
+          },
+        ],
+      },
+    },
+    "GET /categories": { body: { categories: [] } },
+    "GET /bill-candidates": { body: { candidates: [THE_FINDING] } },
+    ...routes,
+  });
+}
+
+function atTheFindings(): ReturnType<typeof mountScreen> {
+  return mountScreen(<CandidatesScreen />, {
+    route: "/bills/candidates",
+    at: "/bills/candidates",
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("the findings screen", () => {
+  it("BIL-R07 BIL-R14 draws a finding as its evidence", async () => {
+    theScreen();
+    atTheFindings();
+
+    expect(await screen.findByText("Found (1)")).toBeDefined();
+    expect(screen.getByText("DISNEY PLUS")).toBeDefined();
+    expect(screen.getByText("Rewards Card · kept from the group's rows")).toBeDefined();
+    expect(screen.getByText("Monthly on the 9th")).toBeDefined();
+    expect(screen.getByText("3 rows")).toBeDefined();
+    expect(screen.getByText("-$13.99 latest")).toBeDefined();
+    expect(screen.getByText("last posted 9 Nov 2026")).toBeDefined();
+    expect(screen.getByText("seen 29 Nov 2026, 06:20")).toBeDefined();
+    expect(screen.getByText("Confirm")).toBeDefined();
+  });
+
+  it("BIL-R11 BIL-R12 dismisses a finding against its own id", async () => {
+    const api = theScreen({
+      "POST /bill-candidates/cand-1/dismiss": {
+        body: {
+          dismissal: {
+            id: "dis-1",
+            merchant: "DISNEY PLUS",
+            account_id: "a-2",
+            cadence: "MONTHLY",
+            dismissed_by_member_id: "m-1",
+            dismissed_at: "2026-11-30T09:00:00+00:00",
+            keeps_it_away_until: "2027-05-30T09:00:00+00:00",
+            in_force: true,
+            restored_by_member_id: null,
+            restored_at: null,
+          },
+        },
+      },
+    });
+    atTheFindings();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/bill-candidates/cand-1/dismiss").length).toBe(1);
+    });
+  });
+
+  it("says so when nothing is waiting on a decision", async () => {
+    theScreen({ "GET /bill-candidates": { body: { candidates: [] } } });
+    atTheFindings();
+
+    expect(await screen.findByText("Nothing to confirm")).toBeDefined();
+  });
+});

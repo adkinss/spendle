@@ -81,6 +81,30 @@ def in_force(dismissal: Dismissal, *, now: datetime) -> bool:
     return now < half_a_year_after(dismissal.dismissed_at)
 
 
+@dataclass(frozen=True)
+class ShownDismissal:
+    """`BIL-R12`: one dismissal, with the window a member reads it by.
+
+    The two facts are derived from the row and travel with it, because a screen that had to work the
+    six months out for itself would be a second reading of the requirement — and the instant the
+    window closes is what a member actually decides about ("restore it by hand at any time", so the
+    question is when it would come back on its own).
+    """
+
+    dismissal: Dismissal
+    in_force: bool
+    keeps_it_away_until: datetime
+
+
+def as_shown(dismissal: Dismissal, *, now: datetime) -> ShownDismissal:
+    """`BIL-R12`: this dismissal as a member reads it — away until when, and whether it still is."""
+    return ShownDismissal(
+        dismissal=dismissal,
+        in_force=in_force(dismissal, now=now),
+        keeps_it_away_until=half_a_year_after(dismissal.dismissed_at),
+    )
+
+
 def keys_in_force(dismissals: Iterable[Dismissal], *, now: datetime) -> frozenset[CandidateKey]:
     """`BIL-R12`: the keys a run must leave alone, as one set to look a candidate up in."""
     return frozenset(dismissal.key for dismissal in dismissals if in_force(dismissal, now=now))

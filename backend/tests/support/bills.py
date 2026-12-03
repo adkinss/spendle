@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
+import httpx
 import sqlalchemy as sa
 
 from spendle.accounts.adapters import tables as account_tables
@@ -39,17 +40,26 @@ from spendle.bills.application.bills import (
     DismissCandidate,
     PauseBill,
     ReadBills,
+    ReadDismissals,
     ReadOccurrences,
+    ReadOneBill,
     RestoreCandidate,
     ResumeBill,
 )
+from spendle.bills.application.candidates import ReadCandidates
 from spendle.bills.application.detection import RunDetection
-from spendle.bills.application.matching import UnlinkTransaction
+from spendle.bills.application.matching import ReadLinkCandidates, UnlinkTransaction
 from spendle.bills.application.prices import AcceptPriceChange, LinkTransaction, ReadPriceHistory
-from spendle.bills.application.states import ReadOccurrenceStates, ReadUpcoming, SkipOccurrence
+from spendle.bills.application.states import (
+    ReadBillsWithNextDates,
+    ReadOccurrenceStates,
+    ReadUpcoming,
+    SkipOccurrence,
+)
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.identity.adapters.audit import SqlAuditTrail
 from tests.support import accounts as accounts_api
+from tests.support import api
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -258,9 +268,14 @@ class Acts:
 
     run_detection: RunDetection
     read_bills: ReadBills
+    read_one_bill: ReadOneBill
+    read_bills_with_next_dates: ReadBillsWithNextDates
     read_occurrences: ReadOccurrences
     read_states: ReadOccurrenceStates
     read_upcoming: ReadUpcoming
+    read_candidates: ReadCandidates
+    read_dismissals: ReadDismissals
+    read_link_candidates: ReadLinkCandidates
     confirm: ConfirmCandidate
     dismiss: DismissCandidate
     restore: RestoreCandidate
@@ -300,9 +315,14 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
         yield Acts(
             run_detection=RunDetection(database=made, clock=clock),
             read_bills=ReadBills(database=made),
+            read_one_bill=ReadOneBill(database=made),
+            read_bills_with_next_dates=ReadBillsWithNextDates(database=made, clock=clock),
             read_occurrences=ReadOccurrences(database=made),
             read_states=ReadOccurrenceStates(database=made, clock=clock),
             read_upcoming=ReadUpcoming(database=made, clock=clock),
+            read_candidates=ReadCandidates(database=made),
+            read_dismissals=ReadDismissals(database=made, clock=clock),
+            read_link_candidates=ReadLinkCandidates(database=made),
             confirm=ConfirmCandidate(database=made, clock=clock),
             dismiss=DismissCandidate(database=made, clock=clock),
             restore=RestoreCandidate(database=made, clock=clock),
@@ -318,3 +338,212 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
         )
     finally:
         await made.dispose()
+
+
+# --- the routes slice 5.7 adds ----------------------------------------------------------------
+# The requests a screen makes, so a test names an act rather than a path and a body. They are the
+# acts of `Acts` above, over HTTP: the same use cases, reached the way a screen reaches them.
+BILLS_PATH = "/api/bills"
+# `BIL-R33`: the next thirty days, a route of its own and a static segment beside
+# `/api/bills/{bill_id}` — the router registers it first so it is never read as a bill's id.
+BILL_UPCOMING_PATH = f"{BILLS_PATH}/upcoming"
+BILL_CANDIDATES_PATH = "/api/bill-candidates"
+BILL_DISMISSALS_PATH = "/api/bill-dismissals"
+BILL_OCCURRENCES_PATH = "/api/bill-occurrences"
+BILL_PRICE_CHANGES_PATH = "/api/bill-price-changes"
+
+
+def bill_path(bill_id: str) -> str:
+    """`BIL-R19`, `BIL-R21`: one bill, which is also where its change is asked for."""
+    return f"{BILLS_PATH}/{bill_id}"
+
+
+def bill_pause_path(bill_id: str) -> str:
+    """`BIL-R21`: the act that stops a bill being counted as committed."""
+    return f"{BILLS_PATH}/{bill_id}/pause"
+
+
+def bill_resume_path(bill_id: str) -> str:
+    """`BIL-R21`: the act that counts it again."""
+    return f"{BILLS_PATH}/{bill_id}/resume"
+
+
+def bill_occurrences_path(bill_id: str) -> str:
+    """`BIL-R16`, `BIL-R29`: one bill's dates, each with the state it is in."""
+    return f"{BILLS_PATH}/{bill_id}/occurrences"
+
+
+def bill_prices_path(bill_id: str) -> str:
+    """`BIL-R34`: one bill's price history."""
+    return f"{BILLS_PATH}/{bill_id}/prices"
+
+
+def candidate_confirm_path(candidate_id: str) -> str:
+    """`BIL-R11`, `BIL-R14`: the act that makes a bill of a candidate."""
+    return f"{BILL_CANDIDATES_PATH}/{candidate_id}/confirm"
+
+
+def candidate_dismiss_path(candidate_id: str) -> str:
+    """`BIL-R11`, `BIL-R12`: the act that records a member's no."""
+    return f"{BILL_CANDIDATES_PATH}/{candidate_id}/dismiss"
+
+
+def dismissal_restore_path(dismissal_id: str) -> str:
+    """`BIL-R12`: the act that ends a dismissal's window."""
+    return f"{BILL_DISMISSALS_PATH}/{dismissal_id}/restore"
+
+
+def occurrence_skip_path(occurrence_id: str) -> str:
+    """`BIL-R30`: the act that marks one date as one not to expect or count."""
+    return f"{BILL_OCCURRENCES_PATH}/{occurrence_id}/skip"
+
+
+def occurrence_link_path(occurrence_id: str) -> str:
+    """`BIL-R26`: the act that ties a transaction to a date, and the one that unties it."""
+    return f"{BILL_OCCURRENCES_PATH}/{occurrence_id}/link"
+
+
+def occurrence_link_candidates_path(occurrence_id: str) -> str:
+    """`BIL-R22`, `BIL-R34`: the payments near a date that did not pay it, and why each did not."""
+    return f"{BILL_OCCURRENCES_PATH}/{occurrence_id}/link-candidates"
+
+
+def price_change_accept_path(price_change_id: str) -> str:
+    """`BIL-R35`: the act that makes a recorded price the bill's expectation."""
+    return f"{BILL_PRICE_CHANGES_PATH}/{price_change_id}/accept"
+
+
+async def read_bills(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/bills`: the list, each bill with the state of its next date (`BIL-R29`, `R36`)."""
+    return await client.get(BILLS_PATH)
+
+
+async def read_bill(client: httpx.AsyncClient, bill_id: str) -> httpx.Response:
+    """`GET /api/bills/{id}`: one bill, in the viewer's own scope (`BIL-R10`, `BIL-R36`)."""
+    return await client.get(bill_path(bill_id))
+
+
+async def add_bill(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    description: str,
+    expected_amount: str,
+    cadence: str | None,
+    next_due_date: str,
+    **extra: object,
+) -> httpx.Response:
+    """`POST /api/bills`: a member adds a bill by hand, including a one-off (`BIL-R13`)."""
+    body: dict[str, object] = {
+        "description": description,
+        "expected_amount": expected_amount,
+        "cadence": cadence,
+        "next_due_date": next_due_date,
+        **extra,
+    }
+    return await client.post(BILLS_PATH, json=body, headers=api.headers(token))
+
+
+async def change_bill(
+    client: httpx.AsyncClient, bill_id: str, *, token: str | None, **changes: object
+) -> httpx.Response:
+    """`PATCH /api/bills/{id}`: the facts a member changed, and only those (`BIL-R19`)."""
+    return await client.patch(bill_path(bill_id), json=changes, headers=api.headers(token))
+
+
+async def pause_bill(
+    client: httpx.AsyncClient, bill_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/bills/{id}/pause`: the bill stops being counted as committed (`BIL-R21`)."""
+    return await client.post(bill_pause_path(bill_id), headers=api.headers(token))
+
+
+async def resume_bill(
+    client: httpx.AsyncClient, bill_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/bills/{id}/resume`: it is counted again (`BIL-R21`)."""
+    return await client.post(bill_resume_path(bill_id), headers=api.headers(token))
+
+
+async def read_upcoming(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/bills/upcoming`: the next thirty days (`BIL-R33`)."""
+    return await client.get(BILL_UPCOMING_PATH)
+
+
+async def read_occurrences(client: httpx.AsyncClient, bill_id: str) -> httpx.Response:
+    """`GET /api/bills/{id}/occurrences`: the dates, each with its state (`BIL-R29`, `BIL-R31`)."""
+    return await client.get(bill_occurrences_path(bill_id))
+
+
+async def read_prices(client: httpx.AsyncClient, bill_id: str) -> httpx.Response:
+    """`GET /api/bills/{id}/prices`: the bill's price history, oldest first (`BIL-R34`)."""
+    return await client.get(bill_prices_path(bill_id))
+
+
+async def read_candidates(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/bill-candidates`: the findings no bill has come from yet (`BIL-R11`, `BIL-R36`)."""
+    return await client.get(BILL_CANDIDATES_PATH)
+
+
+async def confirm_candidate(
+    client: httpx.AsyncClient, candidate_id: str, *, token: str | None, **changes: object
+) -> httpx.Response:
+    """`POST /api/bill-candidates/{id}/confirm`: the prefills, and any correction (`BIL-R14`)."""
+    return await client.post(
+        candidate_confirm_path(candidate_id), json=changes, headers=api.headers(token)
+    )
+
+
+async def dismiss_candidate(
+    client: httpx.AsyncClient, candidate_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/bill-candidates/{id}/dismiss`: a member says no to a proposal (`BIL-R11`)."""
+    return await client.post(candidate_dismiss_path(candidate_id), headers=api.headers(token))
+
+
+async def read_dismissals(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/bill-dismissals`: the groups a member has said no to (`BIL-R12`)."""
+    return await client.get(BILL_DISMISSALS_PATH)
+
+
+async def restore_dismissal(
+    client: httpx.AsyncClient, dismissal_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/bill-dismissals/{id}/restore`: the six months end by hand (`BIL-R12`)."""
+    return await client.post(dismissal_restore_path(dismissal_id), headers=api.headers(token))
+
+
+async def skip_occurrence(
+    client: httpx.AsyncClient, occurrence_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/bill-occurrences/{id}/skip`: a member marks a date not to expect (`BIL-R30`)."""
+    return await client.post(occurrence_skip_path(occurrence_id), headers=api.headers(token))
+
+
+async def link_occurrence(
+    client: httpx.AsyncClient, occurrence_id: str, *, token: str | None, transaction_id: str
+) -> httpx.Response:
+    """`POST /api/bill-occurrences/{id}/link`: a payment tied to a date by hand (`BIL-R26`)."""
+    body = {"transaction_id": transaction_id}
+    return await client.post(
+        occurrence_link_path(occurrence_id), json=body, headers=api.headers(token)
+    )
+
+
+async def unlink_occurrence(
+    client: httpx.AsyncClient, occurrence_id: str, *, token: str | None
+) -> httpx.Response:
+    """`DELETE /api/bill-occurrences/{id}/link`: the payment is taken off the date (`BIL-R26`)."""
+    return await client.delete(occurrence_link_path(occurrence_id), headers=api.headers(token))
+
+
+async def read_link_candidates(client: httpx.AsyncClient, occurrence_id: str) -> httpx.Response:
+    """`GET /api/bill-occurrences/{id}/link-candidates`: the rows near a date, and why each."""
+    return await client.get(occurrence_link_candidates_path(occurrence_id))
+
+
+async def accept_price(
+    client: httpx.AsyncClient, price_change_id: str, *, token: str | None
+) -> httpx.Response:
+    """`POST /api/bill-price-changes/{id}/accept`: the amount becomes the bill's (`BIL-R35`)."""
+    return await client.post(price_change_accept_path(price_change_id), headers=api.headers(token))

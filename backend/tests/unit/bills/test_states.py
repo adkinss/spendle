@@ -16,6 +16,7 @@ number this file chose.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 from spendle.bills.domain.bills import (
@@ -30,9 +31,12 @@ from spendle.bills.domain.occurrences import Occurrence
 from spendle.bills.domain.states import (
     DAYS_A_BILL_IS_DUE_SOON_WITHIN,
     DAYS_THE_UPCOMING_LIST_COVERS,
+    BillWithItsNextDate,
     State,
     counted_as_committed,
+    the_bills_and_their_next_dates,
     the_days_until_due,
+    the_next_date_of,
     the_state_of,
     the_state_text,
     the_upcoming_list,
@@ -294,3 +298,75 @@ def test_BIL_R33_the_list_leaves_out_the_dates_a_member_has_already_answered() -
     )
     assert [entry.due_date for entry in listed] == [date(2026, 12, 5), date(2026, 12, 8)]
     assert [entry.state for entry in listed] == [State.DUE_SOON, State.PAUSED]
+
+
+def test_BIL_R29_the_next_date_of_a_bill_is_the_earliest_nobody_has_answered() -> None:
+    """`BIL-R29`, read for a list: which date of a bill is "the next one".
+
+    `R29` is asked of one date and a list of bills asks it of each bill's next one. The next date is
+    the earliest a member still has to answer — paid and skipped are both answers (`BIL-R29`,
+    `BIL-R30`) — and it may be *behind* the day it is read on: `FCT-R11` counts an overdue date as
+    still owed, and the approved `bills.html` draws one as overdue in the list rather than hiding
+    it. A bill whose every date is answered has no next date at all, and says so by answering
+    nothing.
+    """
+    bill = a_bill()
+    dates = the_days_of([date(2026, 11, 21), date(2026, 12, 21), date(2027, 1, 21)])
+
+    soonest = the_next_date_of(bill, occurrences=dates, on=TODAY)
+    assert soonest is not None
+    assert soonest.due_date == date(2026, 11, 21)
+    assert soonest.state is State.OVERDUE
+
+    before_the_new_year = date(2027, 1, 1)
+    answered = [
+        replace(one, paid_transaction_id="transaction-1")
+        if one.due_date < before_the_new_year
+        else one
+        for one in dates
+    ]
+    later = the_next_date_of(bill, occurrences=answered, on=TODAY)
+    assert later is not None
+    assert later.due_date == date(2027, 1, 21)
+
+    all_answered = [replace(one, paid_transaction_id="transaction-1") for one in dates]
+    assert the_next_date_of(bill, occurrences=all_answered, on=TODAY) is None
+    assert the_next_date_of(bill, occurrences=[], on=TODAY) is None
+
+
+def test_BIL_R33_the_bills_come_due_soonest_first_and_a_settled_one_comes_last() -> None:
+    """The order the list is read in: soonest first, ties by description then id, nothing left last.
+
+    `BIL-R33` fixes the order of the upcoming list and says nothing about a list of bills, so this
+    is the reading the approved `bills.html` draws: the same tie-break `the_upcoming_list` uses, so
+    two bills falling due on one day always read the same way twice. A bill whose every date is
+    answered has nothing to sort by and comes after every bill that has something coming.
+    """
+    gym = a_bill(id="bill-1", description="GYM")
+    zoo = a_bill(id="bill-2", description="ZOO")
+    settled = a_bill(id="bill-3", description="AARDVARK")
+    listed = the_bills_and_their_next_dates(
+        bills=[zoo, settled, gym],
+        occurrences=[
+            an_occurrence(date(2026, 12, 21), bill_id="bill-2"),
+            an_occurrence(date(2026, 12, 5), bill_id="bill-1"),
+            an_occurrence(date(2026, 12, 5), bill_id="bill-3", paid="transaction-1"),
+        ],
+        on=TODAY,
+    )
+    assert [one.bill.description for one in listed] == ["GYM", "ZOO", "AARDVARK"]
+    assert [one.next.due_date if one.next is not None else None for one in listed] == [
+        date(2026, 12, 5),
+        date(2026, 12, 21),
+        None,
+    ]
+    assert listed == the_bills_and_their_next_dates(
+        bills=[gym, zoo, settled],
+        occurrences=[
+            an_occurrence(date(2026, 12, 5), bill_id="bill-3", paid="transaction-1"),
+            an_occurrence(date(2026, 12, 5), bill_id="bill-1"),
+            an_occurrence(date(2026, 12, 21), bill_id="bill-2"),
+        ],
+        on=TODAY,
+    )
+    assert isinstance(listed[0], BillWithItsNextDate)

@@ -51,6 +51,7 @@ from spendle.bills.domain.errors import (
     UnknownBillCadence,
     UnknownBillKind,
 )
+from spendle.shared.domain.errors import InvalidDate
 
 #: `BIL-R23`: how far an amount may sit from the expected one, as a per cent of it, unless a
 #: member sets the bill to require an exact match.
@@ -392,6 +393,22 @@ def checked_next_due_date(next_due_date: date | None) -> date:
     if next_due_date is None:
         raise InvalidNextDueDate()
     return next_due_date
+
+
+def parse_next_due_date(value: str) -> date:
+    """`SPD-R04`, `BIL-R10`: a next due date as a request carries one, or a refusal naming it.
+
+    The same reading `spendle.accounts.domain.transactions.parse_posted_date` takes of a
+    transaction's date, and for the same reason: a date that is not one is a `code` a client
+    branches on and a sentence a member reads (`SPD-R27`) rather than the framework's own idea of a
+    body. A date the request *omitted*, or named as nothing on a change, is the refusal
+    `checked_next_due_date` makes — a bill always has a next date, so there is no nothing for it to
+    be set to.
+    """
+    try:
+        return date.fromisoformat(value)
+    except ValueError as refused:
+        raise InvalidDate(f"not a date: {value!r}") from refused
 
 
 def paused(bill: Bill) -> Bill:
