@@ -7,8 +7,8 @@ and the three after it, the days elapsed and remaining in the month in progress,
 read from the clock, and the rules that nothing is stored and no past month appears (`FCT-R01` to
 `R05`). Slice 6.2 is the actual figures of a month (`FCT-R06`, `R07`), read from the categories
 area's one computation rather than added up again; slice 6.3 is the committed
-part, which is the bills falling due in a period (`FCT-R08` to `R15`); slice 6.4 is the projected
-part, modelled from the household's own history (`FCT-R16` to `R21`); and slice 6.5 is the
+part, which is the bills falling due in a period (`FCT-R08` to `R14`); slice 6.4 is the projected
+part, modelled from the household's own history (`FCT-R15` to `R21`); and slice 6.5 is the
 guarantees and the basis statement a forecast carries about itself (`FCT-R22` to `R31`). The routes
 and the Forecast page arrive with the screens in slice 6.6.
 """

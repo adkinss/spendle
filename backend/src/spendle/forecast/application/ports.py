@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
+from spendle.shared.domain.commitments import CommittedOccurrence
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.totals import MonthTotals
 from spendle.shared.domain.viewer import Viewer
@@ -38,4 +39,31 @@ class MonthTotalsReader(Protocol):
 
     async def for_month(self, *, viewer: Viewer, month: YearMonth) -> MonthTotals:
         """`CAT-R29` to `CAT-R31`: one month's spending and income, in one viewer's own scope."""
+        ...
+
+
+@runtime_checkable
+class CommittedOccurrencesReader(Protocol):
+    """`FCT-R08`: the dates that count as committed money, which the bills area answers.
+
+    `spendle.bills.adapters.forecast.CommittedOccurrencesForTheForecast` is what the composition
+    root hands in: this area's port, satisfied by the area that owns the rows and the rule about
+    which of them are still owed (`BIL-R20`, `BIL-R21`, `BIL-R30`). What crosses is
+    `spendle.shared.domain.commitments.CommittedOccurrence` — a record both areas can name — and the
+    viewer is part of the question rather than something a caller passes ids for, because which
+    accounts a figure covers is `ACC-R09`'s and `ACC-R11`'s rule and is made where those rules live
+    (`FCT-R14`).
+
+    What is *not* asked here is which period a date falls in: that is `FCT-R08`'s own reading of a
+    period, and `FCT-R11`'s overdue rule with it, and both are this area's
+    (`spendle.forecast.domain.committed`).
+    """
+
+    async def committed_occurrences(self, *, viewer: Viewer) -> list[CommittedOccurrence]:
+        """`BIL-R20`, `BIL-R21`, `BIL-R30`: every date the household still owes, in one scope.
+
+        The amount each date carries is the one it was written expecting (`FCT-R12`), which
+        `BIL-R35` moves on the open rows when a member accepts a price and leaves on the settled
+        ones.
+        """
         ...

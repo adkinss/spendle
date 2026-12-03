@@ -11,7 +11,8 @@ days elapsed and remaining, and the two rules that nothing is stored and no past
 `FCT-R06` makes a month's actual figures the category totals the categories area computes, so there
 is no arithmetic for this package to hold — the read is `application/actual.py` over a record both
 areas can name (`spendle.shared.domain.totals`). Slice 6.3 adds `committed.py`, the bills falling
-due in a period (`FCT-R08` to `R15`); slice 6.4 adds `projected.py`, the part modelled from the
-household's own history (`FCT-R16` to `R21`); and slice 6.5 adds `basis.py`, the statement a
-forecast carries about itself (`FCT-R28`, `R29`).
+due in a period (`FCT-R08` to `R14`), and `figures.py`, the three kinds a forecast's amounts come in
+(`FCT-R13`, `R20`, `R26`); slice 6.4 adds `projected.py`, the part modelled from the household's own
+history (`FCT-R15` to `R21`); and slice 6.5 adds `basis.py`, the statement a forecast carries about
+itself (`FCT-R28`, `R29`).
 """

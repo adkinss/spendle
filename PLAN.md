@@ -694,10 +694,11 @@ basis statement. **Approved 2026-12-03.**
   with its days, and the two rules that nothing is stored and no past month appears — see the note)*
 - [x] **6.2 Actual.** `FCT-S05`, `S06`. *(no arithmetic at all: the figures are the categories
   area's one computation, read across a port — see the note)*
-- [ ] **6.3 Committed.** `FCT-S07` to `S15`, including the overdue rule and the paused rule.
-- [ ] **6.4 Projected.** `FCT-S16` to `S21`, including the subtraction of committed amounts and the
+- [x] **6.3 Committed.** `FCT-S07` to `S14`. *(the dates come from the bills area across a port; the
+  period rule, the overdue rule and the label are the forecast's own — see the note)*
+- [ ] **6.4 Projected.** `FCT-S15` to `S20`, including the subtraction of committed amounts and the
   days-remaining scaling with exact rounding.
-- [ ] **6.5 The guarantees and the basis statement.** `FCT-S22` to `S29`.
+- [ ] **6.5 The guarantees and the basis statement.** `FCT-S21` to `S28`.
 - [ ] **6.6 Forecast UI.** **Then the full gate, a handoff and a stop.**
 
 
@@ -7603,5 +7604,155 @@ red on them alone.
 
 **Next in phase 6:** slice 6.3, the committed part — the bills falling due in a period, with the
 overdue rule of `FCT-R11` and the paused rule of `FCT-R09` among them (`FCT-S07` to `S14`).
+
+### Phase 6, slice 6.3 — the committed part, and the two halves of one rule
+
+**What was built.** `FCT-R08` to `FCT-R14`. The committed part of a period is the money the household
+already owes in it, and this slice is the boundary between the two rulebooks that make it: *which
+dates count* is the bills area's (`BIL-R20`, `BIL-R21`, `BIL-R30`), and *which period each date falls
+in* — the overdue rule of `FCT-R11` among them — is the forecast's.
+
+- `backend/src/spendle/shared/domain/commitments.py` is `CommittedOccurrence`, the record that
+  crosses: the bill, the date, and the amount the date expects. Shared for the reason
+  `spendle.shared.domain.totals` is — no area reaches into another's layers for a record both name.
+- `backend/src/spendle/bills/application/forecast.py` is `ReadCommittedOccurrences`, the bills area's
+  own read: the household's bills, filtered to the ones the viewer may read (`BIL-R36`) and to the
+  dates nobody has settled, mapped to the record that crosses. The predicate is
+  `spendle.bills.domain.states.counted_as_committed`, whose docstring has named `FCT-R08` since slice
+  5.5 wrote it — it was written for this slice a phase early, and is read rather than written again.
+- `backend/src/spendle/bills/adapters/forecast.py` is `CommittedOccurrencesForTheForecast`, the
+  adapter that joins that read to this area's port: the same arrangement as
+  `spendle.categories.adapters.forecast`, in the area that owns the rows.
+- `backend/src/spendle/forecast/domain/committed.py` is the arithmetic: which period a date counts in
+  (`FCT-R08`, `FCT-R11`), one record per period of the horizon carrying the figure and the dates
+  behind it (`FCT-R13`), and the order those dates are read in (`FCT-R22`).
+- `backend/src/spendle/forecast/domain/figures.py` is `Kind` — actual, committed and projected — the
+  three the spec's section 2 names and `FCT-R13` and `R20` label (`SPD-R22`).
+- `backend/src/spendle/forecast/application/committed.py` is `ReadCommittedAmounts`: the horizon and
+  the day, both from the clock in the household's zone (`FCT-R02`, `FCT-R03`, `SPD-R06`), and the
+  call to the bills area.
+- `backend/src/spendle/forecast/application/ports.py` gains `CommittedOccurrencesReader`.
+
+Its tests are `backend/tests/integration/forecast/test_committed.py`, one test per scenario and each
+one named after it: `FCT-S07` to `FCT-S14`. They are driven over a real database with the *bills*
+area's own acts (`tests/support/bills`) arranging the state — a bill a member adds by hand, a date
+they skip, a payment they tie to a date, a price they accept — and `tests/support/forecast.py` now
+wires both of this area's ports the way the composition root will.
+
+**The failing runs, and the exit that proves the reason.** Seven, and six of them are mine.
+
+```
+slice-6-3-red:    finished name=slice-6-3-red exit=1 seconds=10
+                  ruff check ... I001 un-sorted imports, E501 (101 > 100), RUF015 single-element slice
+slice-6-3-red2:   finished name=slice-6-3-red2 exit=1 seconds=10
+                  ruff format --check ... 1 file would be reformatted (two blocks I had wrapped
+                  where ruff would not)
+slice-6-3-red3:   finished name=slice-6-3-red3 exit=1 seconds=10
+                  All checks passed! / 418 files already formatted
+                  mypy --strict ... tests/integration/forecast/test_committed.py:39: error: Skipping
+                  analyzing "spendle.forecast.domain.committed": module is installed, but missing
+                  library stubs or py.typed marker  [import-untyped]
+                  ... the same for "spendle.forecast.domain.figures"
+                  tests/integration/forecast/test_committed.py:211: error: "Acts" has no attribute
+                  "read_committed"  [attr-defined]
+                  Found 4 errors in 1 file (checked 418 source files)
+```
+
+`red3` is the RED and it fails for exactly the right reason: the two domain modules the test imports
+did not exist and the act it drives had not been written. The two runs before it were my own lint and
+formatting faults — the same class of fault slices 5.1, 5.2, 6.1 and 6.2 each spent runs on. As in
+6.1 and 6.2 the gate stops at mypy, so the pytest half of the RED is not reached — said here rather
+than papered over. The green run then took four attempts for the same reason: `green` found **twelve**
+`E501`s of mine, all at 101 characters; `green2` found the twelfth again after I had rewrapped the
+other eleven; `green3` found one trailing blank line in `tests/support/forecast.py`; and `green4` is
+the one that counts.
+
+**The gate, run and passed.**
+
+```
+slice-6-3-green4: finished name=slice-6-3-green4 exit=0 seconds=10
+                  ruff check (src tests) ... All checks passed!
+                  ruff format --check (src tests) ... 424 files already formatted
+                  mypy --strict (src and tests) ... Success: no issues found in 424 source files
+                  pytest (named backend tests) ... 8 passed in 2.27s
+slice-6-3-areas:  finished name=slice-6-3-areas exit=0 seconds=10 ... 132 passed in 3.52s
+slice-6-3-cover:  finished name=slice-6-3-cover exit=1 seconds=10
+                  scenario coverage: 006-forecast.md: FCT-S15 has no test named after it
+                  ... through FCT-S28, 14 in all
+```
+
+The collateral run is the layering walk, the shared and time tests, and the whole of the bills area's
+unit tests beside both forecast files, because this slice is the phase's first to cross an area
+boundary *in both directions*: the bills area's application imports its own domain and its own
+adapters only, the forecast's imports `shared/domain` and its own package only, and the two are
+joined in the bills area's adapters, which is where `PLAN.md` section 3 puts a crossing.
+`test_layering.py` passes unchanged. The coverage run is expected to fail and is quoted for what it
+proves: the 14 unnamed scenarios are exactly slices 6.4 to 6.6's, `FCT-S01` to `S14` are all named,
+no test names a scenario that does not exist, and the spec parses with no gap.
+
+**Decided here, and why.**
+- **The predicate the forecast needs already existed, and it is read rather than re-derived.**
+  `spendle.bills.domain.states.counted_as_committed` was written in slice 5.5 with `FCT-R08` in its
+  own docstring — "whether the forecast counts this date's amount as committed money" — so this slice
+  asks the bills area for the dates rather than handing over bills and occurrences and re-deciding
+  which of them count. The alternative was a port returning rows with a forecast applying "confirmed,
+  and nobody has settled it" itself, which would be a third copy of a rule `BIL-R20`, `BIL-R21` and
+  `BIL-R30` already state and `the_upcoming_list` already reads.
+- **The port is answered with dates, not with a total.** A port that answered "committed money for a
+  month" would have to be asked month by month, and the overdue rule would then have to be decided in
+  the bills area — where `FCT-R11` does not belong. Answering with the dates leaves one decision on
+  each side of the boundary, and it makes `FCT-R13`'s "the answer SHALL carry the bills and
+  occurrences that produced it" free: the evidence is the input.
+- **The crossing record is narrow, and grows by one field in 6.4.** `CommittedOccurrence` carries the
+  bill, its description, the date and the amount, and no category — no rule of 6.3 reads one, while
+  `FCT-R15`'s subtraction is per category, so slice 6.4 adds `category_id` with the rule that needs
+  it rather than carrying a fact nothing looks at (`PLAN.md` section 2).
+- **`FCT-R12` needs no code at all, and that is what the test holds.** The amount a date counts at is
+  the date's own (`Occurrence.expected_amount_minor`), not a fresh reading of the bill: `BIL-R35`
+  writes the amount an accepted price moves onto the open rows and leaves the settled ones as they
+  were. So an unaccepted change moves nothing and an accepted one moves it, because the write is the
+  bills area's — and `FCT-S12` holds the whole of it end to end, through the real link and the real
+  acceptance, including that the tied date is paid and so is counted in neither read.
+- **The overdue rule is stated where it can be read as what it is.** `FCT-R11` is one comparison — a
+  date before the household's today counts in the current month — and that month is the horizon's
+  reference month rather than a month worked out again, so a forecast cannot disagree with itself
+  about which month is in progress (`FCT-R02`). It is also the only way a date *before* the horizon
+  can appear in one at all, which `FCT-S11` asserts with a one-off dated a month earlier than the
+  clock.
+- **A date after the horizon is counted in no period.** `FCT-R01` covers four months and says no
+  more, so `the_committed_amounts` keeps one record per period and leaves out what falls outside
+  them, rather than quietly extending the horizon for it. The line is written in that function's
+  docstring, because it is a decision rather than an accident of a loop.
+- **`Kind` is an enum of three because the spec's list is three.** `FCT-R13` and `FCT-R20` label a
+  committed and a projected part, `FCT-R26` returns all five figures per period, and section 2 names
+  the three kinds — so the enum is the spec's whole set, the way `Role`'s three and `BillKind`'s two
+  are, and 6.4 and 6.5 read the same one rather than inventing a second way to say "projected".
+- **The bills database is built in the test harness exactly as the composition root will build it.**
+  The forecast's read needs the bills area's own `Database`, because it carries the `ReadableAccounts`
+  port, so `tests/support/forecast.py` builds it over the same five readers `tests/support/bills.py`
+  hands in. That is one more database per test than 6.2 needed, and it is what makes the port's
+  answer the real one rather than a double.
+
+**One thing in the checklist was wrong, and is fixed here.** As the 6.2 note said it would be, the
+seam was off: phase 6's slice list gave 6.3 the range `FCT-S07` to `S15` and 6.5 the range `FCT-S22`
+to `S29`, but `FCT-S15` is `FCT-R15`'s — the first *projected* scenario — and `006` has no `FCT-S29`.
+The ranges now say what the spec holds: 6.3 is `S07` to `S14`, 6.4 is `S15` to `S20`, and 6.5 is
+`S21` to `S28`, which is the guarantees and the basis statement together. Three `__init__.py`
+docstrings in the forecast package said 6.3 ran to `R15`; they now say `R08` to `R14`, which is what
+the slice implemented.
+
+**Not done yet, and expected.** A forecast is still not one answer: the actual figures and the
+committed figures are two reads, and nothing yet returns a period's income, spending, actual,
+committed and projected figures together (`FCT-R26`, slice 6.5), carries a basis statement (`FCT-R28`,
+`R29`, 6.5) or reaches a route (6.6). `entrypoints/api.py` is untouched, for the reason 6.2's note
+gives; `tests/support/forecast.py` is where the wiring is written once.
+
+**Next in phase 6:** slice 6.4, the projected part — each category's last three complete months
+averaged, less that category's committed amount, scaled by the days the running month has left and
+never negative, with the months it used named (`FCT-R15` to `R21`, `FCT-S15` to `S20`).
+
+
+
+
 
 

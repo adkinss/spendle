@@ -2,9 +2,10 @@
 
 A forecast has no route until the screens arrive (slice 6.6), so a test drives its acts rather than
 a path — and the acts are assembled here exactly as `entrypoints/api.py` will assemble them. Nothing
-is doubled: the store, the rules and the scope are the real ones, reached through the categories
-area's own wired database, because `FCT-R06` makes a forecast's actual figures *the category
-totals* that area computes (`CAT-R34`, `SPD-R36`). What the port is satisfied by is the categories
+is doubled: the store, the rules and the scope are the real ones, reached through the areas' own
+wired databases, because `FCT-R06` makes a forecast's actual figures *the category totals* that area
+computes (`CAT-R34`, `SPD-R36`) and `FCT-R08` makes its committed figures the dates the bills area
+says are still owed (`BIL-R20`, `BIL-R21`, `BIL-R30`). What each port is satisfied by is the owning
 area's own adapter for it, so the wiring here and the wiring in production are the same arrangement.
 """
 
@@ -15,8 +16,17 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from spendle.accounts.adapters.matchable import SqlMatchableTransactions
+from spendle.accounts.adapters.recurring import SqlRecurringTransactions
+from spendle.accounts.adapters.scope import SqlReadableAccounts
+from spendle.bills.adapters.database import create_database as create_bills_database
+from spendle.bills.adapters.forecast import CommittedOccurrencesForTheForecast
+from spendle.bills.application.forecast import ReadCommittedOccurrences
 from spendle.categories.adapters.forecast import MonthTotalsForTheForecast
+from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.forecast.application.actual import ReadActualFigures
+from spendle.forecast.application.committed import ReadCommittedAmounts
+from spendle.identity.adapters.audit import SqlAuditTrail
 from tests.support import categories
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
@@ -32,21 +42,41 @@ class Acts:
     """The area's acts over one application, which is what a test drives instead of a route."""
 
     read_actual: ReadActualFigures
+    read_committed: ReadCommittedAmounts
 
 
 @asynccontextmanager
 async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterator[Acts]:
-    """The acts of this area, over the categories area's own wired database (`PLAN.md` §3).
+    """The acts of this area, over the areas' own wired databases (`PLAN.md` §3).
 
-    The month's figures are the categories area's answer (`CAT-R29`, `CAT-R31`) and this area reads
-    them rather than writing a second arithmetic, so the port is satisfied by that area's own
-    adapter for it — handed in here the way the composition root hands it in, over a real database
-    and with the viewer's own scope deciding which accounts the figures cover (`FCT-R14`).
+    The month's figures are the categories area's answer (`CAT-R29`, `CAT-R31`) and the committed
+    dates are the bills area's (`BIL-R20`, `BIL-R21`, `BIL-R30`), so each port is satisfied by the
+    area that owns the reading and neither is doubled. Both databases are built the way the
+    composition root builds them — the bills one over the same five readers the bills area's own
+    tests hand in — and over `database.url`, which is what makes them one application rather than
+    two.
     """
     async with categories.acts_on(database, now=now) as category_acts:
-        yield Acts(
-            read_actual=ReadActualFigures(
-                clock=FixedClock(now),
-                month_totals=MonthTotalsForTheForecast(totals=category_acts.read_totals),
-            )
+        bills = create_bills_database(
+            database.url,
+            trail=SqlAuditTrail,
+            recurring=SqlRecurringTransactions,
+            matchable_transactions=SqlMatchableTransactions,
+            income_categories=SqlIncomeCategories,
+            readable_accounts=SqlReadableAccounts,
         )
+        try:
+            yield Acts(
+                read_actual=ReadActualFigures(
+                    clock=FixedClock(now),
+                    month_totals=MonthTotalsForTheForecast(totals=category_acts.read_totals),
+                ),
+                read_committed=ReadCommittedAmounts(
+                    clock=FixedClock(now),
+                    committed_occurrences=CommittedOccurrencesForTheForecast(
+                        committed=ReadCommittedOccurrences(database=bills)
+                    ),
+                ),
+            )
+        finally:
+            await bills.dispose()

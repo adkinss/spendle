@@ -1,0 +1,45 @@
+"""A date that counts as committed money, crossed from the bills area: `FCT-R08`.
+
+`FCT-R08` makes the committed part of a period the sum of the unpaid, non-skipped occurrences of
+every confirmed bill falling in it, and the occurrences are the bills area's rows: which of them
+count is `BIL-R20`, `BIL-R21` and `BIL-R30`'s own reading
+(`spendle.bills.domain.states.counted_as_committed`), and which of them a member may read is
+`BIL-R36`'s. What is left over is a forecast's — which period a date falls in (`FCT-R11`) — so what
+crosses the boundary is this record, here rather than in either area because both name it, for the
+reason `spendle.shared.domain.totals` and `spendle.shared.domain.recurrence` are here
+(`PLAN.md` section 3).
+
+**The amount is the occurrence's own, not a fresh reading of the bill.** `BIL-R35` makes an accepted
+price write the open rows and leave the settled ones as they are, so a figure taken from the bill
+would be wrong about every date a member has already dealt with — and `FCT-R12` is what says the
+figure is the expectation the date itself was written with.
+
+**A category is not here, and not because it was forgotten.** Slice 6.4 subtracts a category's
+committed amount from that category's projection (`FCT-R15`), which needs the category a bill sits
+on; no rule of slice 6.3 reads it, so the record grows by that one field when the rule that needs it
+arrives rather than carrying a fact nothing looks at (`PLAN.md` section 2 on inventing nothing).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+from spendle.shared.domain.money import Money
+
+
+@dataclass(frozen=True)
+class CommittedOccurrence:
+    """`FCT-R08`, `FCT-R13`: one date counted as committed money, with the bill that holds it.
+
+    `description` is the bill's own, because that is what names a bill to a member (`BIL-R10`);
+    `occurrence_id` and `due_date` are the date's, so the figure can be taken apart to the row it
+    was summed from (`SPD-R22`). The amount is signed the way `SPD-R01` signs every amount, so a
+    reader renders it rather than re-signing it (`SPD-R08`).
+    """
+
+    bill_id: str
+    description: str
+    occurrence_id: str
+    due_date: date
+    amount: Money
