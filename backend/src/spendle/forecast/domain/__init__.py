@@ -1,0 +1,15 @@
+"""The forecast rules: how far ahead a forecast looks, and what it is made of.
+
+Nothing here reads a database, a clock of its own or a setting. The rows a projection averages are
+passed in, the bills the committed part is summed from are passed in, and the instant every figure
+is read at comes from the `Clock` the caller hands over (`FCT-R03`) — which is what makes every
+rule in this package testable at its edges (`PLAN.md` sections 3 and 4).
+
+Slice 6.1 is `horizon.py`: the current month and the three after it, the month in progress with its
+days elapsed and remaining, and the two rules that nothing is stored and no past month appears
+(`FCT-R01` to `R05`). Slice 6.2 adds `actual.py`, the figures a month has really had (`FCT-R06`,
+`R07`); slice 6.3 adds `committed.py`, the bills falling due in a period (`FCT-R08` to `R15`);
+slice 6.4 adds `projected.py`, the part modelled from the household's own history (`FCT-R16` to
+`R21`); and slice 6.5 adds `basis.py`, the statement a forecast carries about itself (`FCT-R28`,
+`R29`).
+"""

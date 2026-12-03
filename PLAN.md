@@ -689,8 +689,9 @@ payment by hand, adding and changing, the six states, and who reads what. **Appr
 ### Phase 6 — Forecast `[ ]`
 Spec: `006-forecast.md`, all 28 scenarios.
 Mocks: `docs/mocks/phase-06-forecast/` — the Forecast page with the chart, the period table and the
-basis statement. **Stop for approval.**
-- [ ] **6.1 The horizon and the clock.** `FCT-S01` to `S04`.
+basis statement. **Approved 2026-12-03.**
+- [x] **6.1 The horizon and the clock.** `FCT-S01` to `S04`. *(the four months, the month in progress
+  with its days, and the two rules that nothing is stored and no past month appears — see the note)*
 - [ ] **6.2 Actual.** `FCT-S05`, `S06`.
 - [ ] **6.3 Committed.** `FCT-S07` to `S15`, including the overdue rule and the paused rule.
 - [ ] **6.4 Projected.** `FCT-S16` to `S21`, including the subtraction of committed amounts and the
@@ -7387,4 +7388,85 @@ section 6's manner as they are settled; the build does not need them settled to 
 **Next in phase 6:** the horizon and the clock (`FCT-S01` to `S04`), then actual, committed and
 projected with the guarantees, then the Forecast UI over the approved pages, then the full battery, a
 handoff and a stop.
+
+### Phase 6, slice 6.1 — the horizon and the clock
+
+**What was built.** A new bounded context, `spendle.forecast`, with its domain layer only so far.
+`backend/src/spendle/forecast/domain/horizon.py` holds `MONTHS_A_FORECAST_COVERS` (`FCT-R01`'s
+three), `Period` — one month with its place in the household's calendar, its `is_in_progress` flag
+and its days elapsed and remaining (`FCT-R02`) — `Horizon` (`FCT-R01`), which carries the four periods
+in order, the reference month and `covers` (`FCT-R05`), and the two functions that build them,
+`the_horizon_for` and `the_period_for`. Its tests are
+`backend/tests/unit/forecast/test_horizon.py`: four named after `FCT-S01` to `S04` and eight
+requirement-named for the facts those scenarios lean on. The month in progress and its days are read
+through the phase 0 helpers (`current_year_month`, `days_elapsed`, `days_remaining`), which slice 0.3
+had already written against `FCT-R02`.
+
+**The failing run, and the exit that proves the reason.**
+
+```
+slice-6-1-red:   finished name=slice-6-1-red exit=1 seconds=10
+                 ruff check ... Found 5 errors, every one E501 Line too long (101 to 102 > 100)
+slice-6-1-red2:  finished name=slice-6-1-red2 exit=1 seconds=10
+                 tests/unit/forecast/test_horizon.py:20: error: Skipping analyzing
+                 "spendle.forecast.domain.horizon": module is installed, but missing library stubs or
+                 py.typed marker  [import-untyped]
+```
+
+The first run is kept because it is the honest one: five lines of prose ran one or two characters past
+the hundred-column limit. After they were rewrapped the run failed for the right reason — the area did
+not exist (`ls backend/src/spendle` shows no `forecast/`, and the module the test imports is missing).
+The gate stops at mypy, as it did in slice 1.1, so the pytest half of the RED is not reached; that is
+said here rather than papered over.
+
+**The gate, run and passed.**
+
+```
+slice-6-1-green2:  finished name=slice-6-1-green2 exit=0 seconds=10
+                   ruff check (src tests) ... All checks passed!
+                   ruff format --check (src tests) ... 409 files already formatted
+                   mypy --strict (src and tests) ... Success: no issues found in 409 source files
+                   pytest (named backend tests) ... 12 passed in 0.03s
+slice-6-1-layers:  finished name=slice-6-1-layers exit=0 seconds=10 ... 22 passed in 0.31s
+slice-6-1-cover:   finished name=slice-6-1-cover exit=1 seconds=10
+                   scenario coverage: 006-forecast.md: FCT-S05 has no test named after it
+                   ... FCT-S28 has no test named after it
+```
+
+The coverage run is expected to fail and is quoted for what it proves: the 24 unnamed scenarios are
+exactly slices 6.2 to 6.6's, `FCT-S01` to `S04` are all named, no test names a scenario that no spec
+defines, and the spec parses with no gap in its numbering. The layering run is the proof that the new
+package points its arrows the right way, `domain` importing the standard library and `shared/domain`
+and nothing else.
+
+**The one thing that had to be settled, and how.** `FCT-S02` reads a forecast at the clock of
+`FCT-S01` in `America/New_York` and expects **14** days elapsed and 16 remaining, and November has 30
+days — so the household's own date is the 14th rather than the 15th. The shared helper answers with the
+day of the month, so the phase's fixed clock is the instant that makes both true: **midnight UTC on 15
+November 2026**, which is 19:00 on the 14th in New York (EST, UTC-5, the clocks having gone back on the
+1st). No spec and no test was altered for this; it is the choice of reference instant, and it is
+exactly the case `FCT-R02` and `SPD-R06` exist for. The approved mocks already draw 14 and 16, so the
+pages, the spec and the code now agree.
+
+**Decided here, and why.**
+- **A future month carries zero elapsed days and all of its remaining ones.** `FCT-R16` scales the
+  month in progress by the share of its days left and leaves a future month whole, so a period has to
+  be able to say that none of it has gone. Slice 0.3's clamp already gave this, and a test holds it.
+- **The periods are a tuple rather than a list.** Ordering is part of what `FCT-S04` asserts, and a
+  frozen record holding a tuple can be compared and hashed — which is what "identical in every part"
+  comes to.
+- **`the_horizon_for` takes a clock and a zone and nothing else.** `FCT-R04` is about there being no
+  stored forecast point, and the honest way to hold that is a test that reads the function's own
+  signature: there is no repository argument for a stale row to arrive through.
+- **`the_period_for` is public and takes the reference month.** `FCT-S02` reads "the current period",
+  and a period read on its own has to answer exactly as it does inside a horizon; a test asserts the
+  two are equal.
+- **No `errors.py` yet.** Nothing in `FCT-R01` to `R05` refuses anything, so there is no refusal to
+  define; the first one arrives with the slice that has one.
+
+**Not done yet, and expected.** Only the horizon exists, so `check-scenarios.sh FCT` is red on the
+other 24 scenarios by design. Nothing is in `application/`, `adapters/` or `api/` yet, and no route
+serves a forecast.
+
+**Next in phase 6:** slice 6.2, the actual figures of a month (`FCT-S05`, `S06`).
 
