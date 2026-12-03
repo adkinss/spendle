@@ -103,6 +103,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   whose value is `MEMBER`. *(Added on 2026-12-02 by the user's approval of
   `docs/amendments/004-categories-a-member-set-it.md`, which slice 4.4 needed: `CAT-R17` and `CAT-R22`
   turn on telling a category a member set from one a rule set, and the schema held no such fact.)*
+- **CAT-R37** A category setup creates for a household SHALL record the name `CAT-R03` gave it, and
+  that recorded name SHALL NOT change when the category is renamed. Every other category SHALL record
+  nothing, because there is no name setup gave it. *(Added on 2026-12-03 by the user's approval of
+  `docs/amendments/004-the-name-setup-recorded.md`, which slice 7.3 needed: `INS-R20` reads spending in
+  the "Fees" category setup made and has the rule keep working when that category is renamed, and
+  nothing recorded which row setup made as "Fees".)*
 
 ### 3.3 The review queue
 
@@ -235,4 +241,7 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   the identical figure for each category; GIVEN two members who may read the same accounts, THEN both
   receive those figures, and GIVEN a member whose private account carries spending, THEN their figures
   include it and another member's do not.
+- **CAT-S31** *(R37)* GIVEN a household setup made, WHEN "Fees" is renamed to "Bank charges", THEN
+  the category still records the name setup gave it, and a read that looks a category up by that
+  recorded name still answers with that category's id.
 

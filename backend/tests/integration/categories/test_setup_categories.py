@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 import pytest
 from starlette.types import ASGIApp
 
+from spendle.categories.adapters.defaults import SqlSetupCategories
 from spendle.categories.domain.categories import DEFAULT_CATEGORIES
 from spendle.shared.domain.viewer import Role, Viewer
 from tests.support import api, identity
@@ -88,3 +89,48 @@ async def test_CAT_S01_the_set_setup_made_reads_back_the_same_for_every_member(
     assert [one.name for one in read] == sorted(one.name for one in read)
     assert {one.name for one in read} == {one.name for one in DEFAULT_CATEGORIES}
     assert all(one.created_at is not None for one in read)
+
+
+@pytest.mark.anyio
+async def test_CAT_S31_a_renamed_category_still_records_the_name_setup_gave_it(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`CAT-S31`, `CAT-R37`: the recorded name outlives the name, and the lookup still answers.
+
+    The rename is the real act, driven through the same application every other test drives, so what
+    is proved is a fact about the stored row rather than about a writer a test called. The read the
+    lookup uses is the one `INS-R20` is handed, `SqlSetupCategories`: after the rename it still
+    answers the category's id from the recorded name, and answers nothing from the name the member
+    gave it.
+    """
+    async with api.signed_in(app) as (browser, token):
+        rows = await categories_api.category_rows(database)
+        fees = next(row for row in rows if row["name"] == "Fees")
+        renamed = await categories_api.rename_category(
+            browser, str(fees["id"]), name="Bank charges", token=token
+        )
+        assert renamed.status_code == 200
+
+    household_id = str(rows[0]["household_id"])
+    assert fees["default_name"] == "Fees"
+    # Every row setup made records the name setup gave it, and nothing else does.
+    assert sorted(str(row["default_name"]) for row in rows) == sorted(
+        one.name for one in DEFAULT_CATEGORIES
+    )
+
+    after = await categories_api.category_rows(database)
+    by_id = {str(row["id"]): row for row in after}
+    assert by_id[str(fees["id"])]["name"] == "Bank charges"
+    assert by_id[str(fees["id"])]["default_name"] == "Fees"
+
+    async with database.connect() as connection:
+        lookup = SqlSetupCategories(connection)
+        found = await lookup.find_by_default_name("Fees", household_id=household_id)
+        by_the_new_name = await lookup.find_by_default_name(
+            "Bank charges", household_id=household_id
+        )
+
+    assert found is not None
+    assert found[0] == str(fees["id"])
+    assert found[1] == "Bank charges"
+    assert by_the_new_name is None

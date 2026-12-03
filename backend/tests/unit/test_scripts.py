@@ -374,13 +374,15 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    assert total == 353, f"the specs define 353 scenarios; the checker counted {total}"
+    assert total == 354, f"the specs define 354 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         "IDN": 49,
         "ACC": 52,
         "SYN": 46,
-        "CAT": 30,
+        # 31 after the user's amendment of 2026-12-03 added `CAT-S31`
+        # (`docs/amendments/004-the-name-setup-recorded.md`).
+        "CAT": 31,
         "BIL": 37,
         "FCT": 28,
         "INS": 34,

@@ -32,6 +32,7 @@ from spendle.accounts.adapters import tables as accounts_tables
 from spendle.bills.adapters import tables as bills_tables
 from spendle.categories.adapters import tables as categories_tables
 from spendle.identity.adapters import tables
+from spendle.insights.adapters import tables as insights_tables
 from spendle.sync.adapters import tables as sync_tables
 from tests.support.database import TestDatabase
 
@@ -89,6 +90,11 @@ TABLES: dict[str, sa.Table] = {
     # Slice 5.4's revision: `bill_unmatches` points at `households`, `bills`, `transactions` and
     # `members`, so a `TRUNCATE` without it is refused by PostgreSQL for the reason above.
     "bill_unmatches": bills_tables.bill_unmatches,
+    # Slice 7.2's revision: the insights area's three tables point at `households` and `members`, so
+    # a `TRUNCATE` without them is refused by PostgreSQL for the same reason.
+    "insights": insights_tables.insights,
+    "insight_evidence": insights_tables.insight_evidence,
+    "insight_states": insights_tables.insight_states,
 }
 # One hash, used wherever a test needs the *same* token twice: two links, one secret.
 TOKEN_HASH = "the-one-and-only-token-hash"

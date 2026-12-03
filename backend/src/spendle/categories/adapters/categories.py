@@ -21,12 +21,17 @@ class SqlCategories:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def add(self, category: Category) -> None:
+    async def add(self, category: Category, *, default_name: str | None = None) -> None:
         """Write one category.
 
         `name_key` is not passed: the column is generated from the name, and that is what makes
         `CAT-R02`'s case-insensitive uniqueness a property of the row rather than of a caller. The
         kind and the colour are written once, at creation, and no method here changes either.
+
+        `CAT-R37`'s recorded name is the one argument a caller may add, and only setup passes it:
+        the fourteen rows `CAT-R03` makes say which name setup gave them, every category a member
+        makes records nothing, and no method here changes a recorded name afterwards — a rename
+        touches `name` alone (`save_name`).
         """
         await self._connection.execute(
             sa.insert(tables.categories).values(
@@ -36,6 +41,7 @@ class SqlCategories:
                 kind=category.kind.value,
                 color=category.color.value,
                 created_at=category.created_at,
+                default_name=default_name,
             )
         )
 

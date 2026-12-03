@@ -39,9 +39,12 @@ class SqlStartingCategories:
         through, so `CAT-R03`'s "renameable, recolorable and deletable like any other" is a fact
         about the rows rather than a promise about them. The ids come from the clock, as they do
         everywhere (`SPD-R05`), so a test can pin the instant the set was made.
+
+        Each row also records the name setup gave it (`CAT-R37`), which is the one thing about these
+        rows that a rename does not move and the one thing a rule of `007` looks one of them up by.
         """
         made = default_categories(
             household_id=household_id, make_id=lambda: new_id(self._clock), now=at
         )
         for category in made:
-            await self._categories.add(category)
+            await self._categories.add(category, default_name=category.name)

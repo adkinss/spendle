@@ -76,6 +76,12 @@ NAME_SHAPE = (
     f"name = btrim(name, {WHITESPACE})"
     f" AND char_length(name) BETWEEN {NAME_MIN_LENGTH} AND {NAME_MAX_LENGTH}"
 )
+#: `CAT-R37`: the name setup recorded for a category, held to the same shape a name is.
+THE_RECORDED_NAME_INDEX = "uq_categories_the_name_setup_recorded"
+RECORDED_NAME_SHAPE = (
+    f"default_name IS NULL OR (default_name = btrim(default_name, {WHITESPACE})"
+    f" AND char_length(default_name) BETWEEN {NAME_MIN_LENGTH} AND {NAME_MAX_LENGTH})"
+)
 
 #: `(table, column, the column it points at, on delete)`: every key the tables themselves carry.
 #:
@@ -113,11 +119,25 @@ categories = sa.Table(
     sa.Column("kind", sa.Text, nullable=False),
     sa.Column("color", sa.Text, nullable=False),
     sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    # `CAT-R37`: the name `CAT-R03` gave this row, which a rename does not move. Null for every
+    # category setup did not make, because there is no name setup gave it.
+    sa.Column("default_name", sa.Text, nullable=True),
     sa.CheckConstraint(NAME_SHAPE, name="name_shape"),
+    sa.CheckConstraint(RECORDED_NAME_SHAPE, name="the_recorded_name_is_a_name"),
     sa.CheckConstraint(f"kind IN ({KIND_IN})", name="kind_is_one_of_two"),
     sa.CheckConstraint(f"color IN ({COLOR_IN})", name="color_comes_from_the_palette"),
     # `CAT-R02`: one name per household, compared without regard to case and across both kinds.
     sa.UniqueConstraint("household_id", "name_key", name="the_name_of_a_household"),
+    # `CAT-R37`: one row per household per name setup gave, which is what makes the lookup `INS-R20`
+    # needs one answer rather than a list. Partial, so the null rows — every member-made category —
+    # do not collide with one another.
+    sa.Index(
+        THE_RECORDED_NAME_INDEX,
+        "household_id",
+        "default_name",
+        unique=True,
+        postgresql_where=sa.text("default_name IS NOT NULL"),
+    ),
 )
 
 category_rules = sa.Table(

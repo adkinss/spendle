@@ -330,10 +330,12 @@ async def foreign_keys_of(database: TestDatabase) -> set[tuple[str, str, str, st
 async def test_CAT_R01_a_category_row_holds_exactly_the_facts_the_requirement_names(
     database: TestDatabase,
 ) -> None:
-    """`CAT-R01`: an id, the household, a name, a kind, a colour and a creation time.
+    """`CAT-R01`, `CAT-R37`: an id, the household, a name, a kind, a colour and a creation time.
 
     Nothing else is here, and in particular no fact belongs to a member: `CAT-R11` says every member
     reads the same set, and a column nothing could filter on is that rule written into the schema.
+    `default_name` is the one column the user's amendment of 2026-12-03 added
+    (`docs/amendments/004-the-name-setup-recorded.md`), and it is here because `CAT-R37` names it.
     """
     async with committed(database) as connection:
         household_id = await add_household(connection)
@@ -341,7 +343,17 @@ async def test_CAT_R01_a_category_row_holds_exactly_the_facts_the_requirement_na
 
     held = await category_row(database, category_id)
     assert held is not None
-    assert set(held) == {"id", "household_id", "name", "name_key", "kind", "color", "created_at"}
+    assert set(held) == {
+        "id",
+        "household_id",
+        "name",
+        "name_key",
+        "kind",
+        "color",
+        "created_at",
+        "default_name",
+    }
+    assert held["default_name"] is None, "a category a member made records no name setup gave it"
     assert str(held["household_id"]) == household_id
     assert (held["name"], held["kind"], held["color"], held["created_at"]) == (
         "Groceries",
@@ -753,3 +765,42 @@ async def test_CAT_R21_one_application_records_one_row_per_transaction(
                 member_id=sam,
                 undone_at=datetime(2026, 11, 30, 12, 0, tzinfo=UTC),
             )
+
+
+@pytest.mark.anyio
+async def test_CAT_R37_a_category_records_the_name_setup_gave_it_and_nothing_else_does(
+    database: TestDatabase,
+) -> None:
+    """`CAT-R37`, held by `0016`'s check and its partial key rather than by the writer.
+
+    The recorded name is a name when it is there — never a blank, never longer than `CAT-R02` allows
+    — and null for every category setup did not make, which is every category a member adds. The key
+    makes it one row per household per recorded name, and being partial is what lets the null rows
+    exist side by side.
+    """
+    async with committed(database) as connection:
+        household_id = await add_household(connection)
+        groceries = await add_category(connection, household_id, name="Groceries")
+        fees = await add_category(connection, household_id, name="Fees", default_name="Fees")
+
+    for shape in ("", " ", "\t", "  Fees", "Fees  ", "F\r", "n" * 41):
+        with pytest.raises(IntegrityError):
+            async with committed(database) as connection:
+                await add_category(connection, household_id, name=shape, default_name=shape)
+
+    # One row per household per recorded name: a second "Fees" cannot be stored, whoever writes it.
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_category(connection, household_id, name="Bank charges", default_name="Fees")
+
+    # Nulls do not collide: a member-made category records nothing and may sit beside another one.
+    async with committed(database) as connection:
+        another = await add_category(connection, household_id, name="Holidays")
+    assert another != groceries
+
+    recorded = await category_row(database, fees)
+    assert recorded is not None
+    assert recorded["default_name"] == "Fees"
+    plain = await category_row(database, groceries)
+    assert plain is not None
+    assert plain["default_name"] is None
