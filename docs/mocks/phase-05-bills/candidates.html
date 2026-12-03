@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — bills to confirm</title>
+    <!--
+      Bills → To confirm (`specs/005-bills.md`, `BIL-R01` to `BIL-R15`). What a detection run found
+      among the transactions: a group that repeats, with the evidence the run stored, and the two
+      acts a member has about it. Nothing here is a bill yet (`BIL-R09`).
+
+      What to approve here: a finding is drawn as its evidence rather than as a suggestion with a
+      button — the merchant, the account, the cadence and the day it keeps, how many of the group's
+      rows the run saw, the amount of the most recent one and when the run last saw it. And the
+      dismissals have a screen of their own below the findings, because `BIL-R12` gives a member a
+      restore as well as a dismiss, and a restore with nowhere to happen is not an act.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="bills.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item nav__item--active">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">To confirm</h1>
+          <p class="page__subtitle">
+            Payments that repeat, found among the household's transactions by the last detection run
+            on Sunday 29 November 2026 at 06:20. Each one is a proposal: no bill exists until a
+            member confirms it, and nothing detection does changes a transaction (`BIL-R09`).
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Bills">
+          <span class="subnav__item">Bills</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">To confirm</span>
+          <span class="subnav__item">Dismissed</span>
+          <span class="subnav__item">Next 30 days</span>
+        </nav>
+
+        <section class="panel">
+          <h2 class="panel__title">Found (4)</h2>
+          <div class="finding finding__head" aria-hidden="true">
+            <span>Finding</span>
+            <span>Cadence</span>
+            <span>What the run saw</span>
+            <span>Actions</span>
+          </div>
+          <div class="finding">
+            <span>
+              <span class="cell__name">DISNEY PLUS</span>
+              <span class="cell__sub">Rewards Card &middot; merchant normalized to DISNEY PLUS</span>
+            </span>
+            <span>
+              Monthly on the 9th
+              <span class="cell__sub">kept from the group's rows</span>
+            </span>
+            <span class="finding__facts">
+              <span>3 rows</span>
+              <span>&minus;$13.99 latest</span>
+              <span>last posted 9 Nov 2026</span>
+              <span>seen 29 Nov 2026</span>
+            </span>
+            <span class="finding__act">
+              <button class="button button--small button--primary" type="button">Confirm</button>
+              <button class="button button--small" type="button">Dismiss</button>
+            </span>
+          </div>
+          <div class="finding">
+            <span>
+              <span class="cell__name">CLEANPRO</span>
+              <span class="cell__sub">Rewards Card &middot; merchant normalized to CLEANPRO</span>
+              <span class="finding__why">
+                its rows ran 31 Jan, 28 Feb, 31 Mar, 30 Apr: the finding keeps the 31st
+              </span>
+            </span>
+            <span>
+              Monthly on the 31st
+              <span class="cell__sub">kept from the group's rows</span>
+            </span>
+            <span class="finding__facts">
+              <span>4 rows</span>
+              <span>&minus;$95.00 latest</span>
+              <span>last posted 31 Oct 2026</span>
+              <span>seen 29 Nov 2026</span>
+            </span>
+            <span class="finding__act">
+              <button class="button button--small button--primary" type="button">Confirm</button>
+              <button class="button button--small" type="button">Dismiss</button>
+            </span>
+          </div>
+          <div class="finding">
+            <span>
+              <span class="cell__name">CLOUD BACKUP</span>
+              <span class="cell__sub">Everyday Checking &middot; merchant normalized to CLOUD BACKUP</span>
+            </span>
+            <span>
+              Monthly on the 27th
+              <span class="cell__sub">kept from the group's rows</span>
+            </span>
+            <span class="finding__facts">
+              <span>3 rows</span>
+              <span>&minus;$9.99 latest</span>
+              <span>last posted 27 Oct 2026</span>
+              <span>seen 29 Nov 2026</span>
+            </span>
+            <span class="finding__act">
+              <button class="button button--small button--primary" type="button">Confirm</button>
+              <button class="button button--small" type="button">Dismiss</button>
+            </span>
+          </div>
+          <div class="finding">
+            <span>
+              <span class="cell__name">PET &amp; CO</span>
+              <span class="cell__sub">Everyday Checking &middot; merchant normalized to PET CO</span>
+            </span>
+            <span>
+              Every 2 weeks
+              <span class="cell__sub">a fortnightly group</span>
+            </span>
+            <span class="finding__facts">
+              <span>4 rows</span>
+              <span>&minus;$52.00 latest</span>
+              <span>last posted 20 Nov 2026</span>
+              <span>seen 29 Nov 2026</span>
+            </span>
+            <span class="finding__act">
+              <button class="button button--small button--primary" type="button">Confirm</button>
+              <button class="button button--small" type="button">Dismiss</button>
+            </span>
+          </div>
+          <p class="note-line">
+            Only the four facts `BIL-R14` prefills are shown for the run to be checked: what the
+            merchant normalizes to, the cadence and the day the group keeps (`BIL-R03`), the number
+            of rows it saw, and the amount of the most recent one. Confirming opens the finding with
+            those four already filled in, and every one of them stays editable.
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">What a run does, and does not</h2>
+          <p class="field__hint">
+            A run reads stored transactions and writes one finding per merchant, account and cadence,
+            however often it runs: running it again leaves the same four rows and the same one row
+            per finding, moves the second of the two instants the run keeps, and nothing else
+            (`BIL-R07`). It creates no bill, no date, and changes no transaction &mdash; a finding is
+            a proposal, and a member's confirm is what makes a bill of it (`BIL-R09`, `SPD-R21`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

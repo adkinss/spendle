@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — next 30 days</title>
+    <!--
+      Bills → Next 30 days (`specs/005-bills.md`, `BIL-R33`). The dates the household's bills fall
+      due on in the next thirty days, in date order, each naming its bill, its amount, its date, its
+      state and its account.
+
+      What to approve here: the list is a list of *dates* and not of bills, so a bill that comes
+      round twice in the thirty days appears twice (PAPER does, five times); a date a member has
+      paid or skipped is not in it, because it needs nothing from them; and a paused bill's dates
+      stay in it, shown as paused rather than hidden (`BIL-R32`). This is also the screen where the
+      two ways a date can be behind are told apart: PHONE's 22 November date has closed its window
+      and is overdue, which is why the list shows its December date instead.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="bills.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item nav__item--active">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Next 30 days</h1>
+          <p class="page__subtitle">
+            Every date the household's bills fall due on between Monday 30 November and Wednesday
+            30 December 2026, in date order, with the bill, the amount, the date, the state and the
+            account of each.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Bills">
+          <span class="subnav__item">Bills</span>
+          <span class="subnav__item">To confirm</span>
+          <span class="subnav__item">Dismissed</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Next 30 days</span>
+        </nav>
+
+        <section class="panel">
+          <h2 class="panel__title">Coming up (12 dates)</h2>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Bill</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Account</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1 Dec 2026</td>
+                  <td>RENT &mdash; Northfield Property</td>
+                  <td class="amount money">&minus;$1,850.00</td>
+                  <td><span class="pill pill--upcoming">Upcoming</span></td>
+                  <td>Everyday Checking</td>
+                </tr>
+                <tr>
+                  <td>2 Dec 2026</td>
+                  <td>PAPER &mdash; Daily News</td>
+                  <td class="amount money">&minus;$6.00</td>
+                  <td><span class="pill pill--due">Due in 2 days</span></td>
+                  <td>Everyday Checking</td>
+                </tr>
+                <tr>
+                  <td>5 Dec 2026</td>
+                  <td>NETFLIX</td>
+                  <td class="amount money">&minus;$15.99</td>
+                  <td><span class="pill pill--due">Due in 5 days</span></td>
+                  <td>Rewards Card</td>
+                </tr>
+                <tr>
+                  <td>8 Dec 2026</td>
+                  <td>BROADBAND &mdash; Fibre Net</td>
+                  <td class="amount money">&minus;$64.50</td>
+                  <td><span class="pill pill--due">Due in 8 days</span></td>
+                  <td>Rewards Card</td>
+                </tr>
+                <tr>
+                  <td>9 Dec 2026</td>
+                  <td>PAPER &mdash; Daily News</td>
+                  <td class="amount money">&minus;$6.00</td>
+                  <td><span class="pill pill--due">Due in 9 days</span></td>
+                  <td>Everyday Checking</td>
+                </tr>
+                <tr>
+                  <td>14 Dec 2026</td>
+                  <td>MUSIC &mdash; Bandcamp</td>
+                  <td class="amount money">&minus;$9.00</td>
+                  <td><span class="pill pill--due">Due in 14 days</span></td>
+                  <td>No account</td>
+                </tr>
+                <tr>
+                  <td>16 Dec 2026</td>
+                  <td>PAPER &mdash; Daily News</td>
+                  <td class="amount money">&minus;$6.00</td>
+                  <td><span class="pill pill--due">Due in 16 days</span></td>
+                  <td>Everyday Checking</td>
+                </tr>
+                <tr>
+                  <td>17 Dec 2026</td>
+                  <td>THERAPY &mdash; Dr. Lin</td>
+                  <td class="amount money">&minus;$180.00</td>
+                  <td><span class="pill pill--due">Due in 17 days</span></td>
+                  <td>Sam's own savings</td>
+                </tr>
+                <tr>
+                  <td>18 Dec 2026</td>
+                  <td>INSURANCE &mdash; Northfield Mutual</td>
+                  <td class="amount money">&minus;$142.00</td>
+                  <td><span class="pill pill--paused">Paused</span></td>
+                  <td>Everyday Checking</td>
+                </tr>
+                <tr>
+                  <td>22 Dec 2026</td>
+                  <td>PHONE &mdash; Cellu</td>
+                  <td class="amount money">&minus;$38.00</td>
+                  <td><span class="pill pill--due">Due in 22 days</span></td>
+                  <td>Everyday Checking</td>
+                </tr>
+                <tr>
+                  <td>23 Dec 2026</td>
+                  <td>PAPER &mdash; Daily News</td>
+                  <td class="amount money">&minus;$6.00</td>
+                  <td><span class="pill pill--due">Due in 23 days</span></td>
+                  <td>Everyday Checking</td>
+                </tr>
+                <tr>
+                  <td>30 Dec 2026</td>
+                  <td>PAPER &mdash; Daily News</td>
+                  <td class="amount money">&minus;$6.00</td>
+                  <td><span class="pill pill--due">Due in 30 days</span></td>
+                  <td>Everyday Checking</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note-line">
+            The list is of dates, not of bills: PAPER comes round five times in the thirty days and
+            is here five times. A date a member has paid or skipped is not in it &mdash; it needs
+            nothing from them and calling it "coming up" would be the one thing this list is not for
+            (`BIL-R33`). INSURANCE's date is here and reads as paused rather than as overdue, because
+            a paused bill is not overdue (`BIL-R32`). Outside the thirty days and therefore absent:
+            GYM on 31 December 2026 and PASSPORT's one date on 20 January 2027.
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+            The two ways a date can be behind
+          </h2>
+          <p class="field__hint" style="margin-bottom: var(--space-4)">
+            `BIL-R29` reads a date as due soon while its window is still open behind it, and as
+            overdue only once that window has closed &mdash; so a date a week past is still one a
+            payment may pay, and PHONE's 22 November date is past that point. That is why the twelve
+            dates above hold PHONE's December date and not its November one, and why the bill's own
+            screen carries the overdue line.
+          </p>
+          <div class="grid-2">
+            <div class="viewpanel">
+              <span class="viewpanel__who">
+                <span class="cell__name">PHONE, 22 Nov 2026</span>
+                <span class="pill pill--overdue">Overdue</span>
+              </span>
+              <p class="field__hint" style="margin: 0">
+                Its window ran from 15 to 29 November, nothing paid it, and it is therefore not in
+                the next thirty days at all: it is behind them.
+              </p>
+            </div>
+            <div class="viewpanel">
+              <span class="viewpanel__who">
+                <span class="cell__name">PHONE, 22 Dec 2026</span>
+                <span class="pill pill--due">Due in 22 days</span>
+              </span>
+              <p class="field__hint" style="margin: 0">
+                The same bill's next date is nine days away from the end of the window's reach, so it
+                is due soon and in the list. A weekly or fortnightly bill's window is two days either
+                side instead of seven (`BIL-R18`).
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

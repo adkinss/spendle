@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — a bill's price history</title>
+    <!--
+      Bills → one bill → its price history (`specs/005-bills.md`, `BIL-R34`, `BIL-R35`). The prices a
+      bill has moved to, and the one act a member has about them.
+
+      What to approve here, and it is the point of the whole slice: a price change is *recorded*, not
+      applied. The 5 November payment was &minus;$18.00 against a date expecting &minus;$15.99, so a
+      member linked it by hand; that tie wrote the entry below and left the bill's expected amount at
+      &minus;$15.99, where it stays until a member says otherwise (`SPD-R18`). The screen therefore
+      shows the bill still expecting the old amount *beside* the entry, and shows what accepting one
+      would move — the open dates — and what it would leave alone — the date already paid.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="bills.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item nav__item--active">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <div class="row" style="gap: var(--space-3)">
+            <h1 class="page__title">NETFLIX &mdash; its price history</h1>
+            <span class="pill pill--kind">Subscription</span>
+          </div>
+          <p class="page__subtitle">
+            What this bill has cost, what it costs now, and which of the two a member has made the
+            bill's own expectation.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Bills">
+          <span class="subnav__item subnav__item--active" aria-current="page">Bills</span>
+          <span class="subnav__item">To confirm</span>
+          <span class="subnav__item">Dismissed</span>
+          <span class="subnav__item">Next 30 days</span>
+        </nav>
+
+        <section class="panel">
+          <div class="row" style="justify-content: space-between; margin-bottom: var(--space-4)">
+            <h2 class="panel__title" style="margin: 0">Prices it moved to (1)</h2>
+            <span class="totals__item">
+              <span class="totals__label">The bill expected</span>
+              <span class="totals__value money">&minus;$15.99</span>
+            </span>
+          </div>
+          <div class="price">
+            <span>
+              <span class="price__was money">&minus;$15.99</span>
+              <span class="cell__sub">what the date expected</span>
+            </span>
+            <span class="price__arrow" aria-hidden="true">&rarr;</span>
+            <span>
+              <span class="price__now money">&minus;$18.00</span>
+              <span class="cell__sub">what the payment was</span>
+            </span>
+            <span class="price__act">
+              <button class="button button--small button--primary" type="button">
+                Make it the bill's amount
+              </button>
+            </span>
+          </div>
+          <p class="note-line">
+            5 November 2026 &mdash; recorded when Sam linked NETFLIX &minus;$18.00 on Rewards Card by
+            hand to the date on the 5th. It was &minus;$18.00 against a date expecting
+            &minus;$15.99, which is 12.6 per cent outside the bill's 10 per cent tolerance, so no match
+            tied them on its own (`BIL-R22`); the member's hand did, and what that wrote is this entry
+            (`BIL-R34`). The bill's expected amount is still &minus;$15.99: an entry is a record and
+            not a change, and nothing moves a bill's own amount except a member
+            (`BIL-R35`, `SPD-R18`).
+          </p>
+        </section>
+
+        <section class="panel">
+          <p class="caption">
+            <strong>After accepting.</strong> The same entry, once a member has made it the bill's
+            amount.
+          </p>
+          <div class="price price--accepted">
+            <span>
+              <span class="price__was money">&minus;$15.99</span>
+              <span class="cell__sub">what the date expected</span>
+            </span>
+            <span class="price__arrow" aria-hidden="true">&rarr;</span>
+            <span>
+              <span class="price__now money">&minus;$18.00</span>
+              <span class="cell__sub">accepted by Sam Rivera, 30 Nov 2026, 09:32</span>
+            </span>
+            <span class="price__act">
+              <span class="pill pill--paid">The bill's amount</span>
+            </span>
+          </div>
+          <div class="grid-2" style="margin-top: var(--space-4)">
+            <p class="field__hint">
+              <strong>What moves.</strong> The bill's expected amount becomes &minus;$18.00, and the
+              ten dates nobody has settled follow it &mdash; 5 December, then the 5th of each open
+              month to 5 October &mdash; so each of them now expects &minus;$18.00 (`BIL-R35`).
+            </p>
+            <p class="field__hint">
+              <strong>What does not.</strong> The date already paid keeps what it was paid at, and no
+              date moves; accepting a price is not a recomputation, so nothing is re-matched either
+              (`BIL-R20`, `BIL-R35`).
+            </p>
+          </div>
+          <p class="note-line">
+            The act is recorded in the audit trail with its member, like every other act on a bill
+            (`BIL-R38`), and the entry keeps the member and the instant it was accepted on, so the
+            history says what the household thought at each price rather than only the latest one.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

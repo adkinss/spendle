@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — what each member sees</title>
+    <!--
+      Bills → who reads what (`specs/005-bills.md`, `BIL-R15`, `BIL-R36`, `BIL-R37`). A Viewer's own
+      view of the list, the two members' scopes side by side, and the three states a read can be in.
+
+      What to approve here: a Viewer reads every screen of this area and every control is absent
+      rather than disabled — an act refused by role is refused when it is attempted, and a screen
+      full of greyed buttons would explain nothing. And the scope is drawn rather than described:
+      `BIL-R36` keeps a bill on a private account out of another member's list, and the list says
+      nothing about what it left out, so the drawing marks where the bill would have been only for
+      the review's sake and never for the member (`SPD-R12`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="bills.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item nav__item--active">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Who reads what</h1>
+          <p class="page__subtitle">
+            The same area, read by a Viewer and by two members with different access: everything that
+            is there is readable, and everything that is not is simply not there.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Bills">
+          <span class="subnav__item subnav__item--active" aria-current="page">Bills</span>
+          <span class="subnav__item">To confirm</span>
+          <span class="subnav__item">Dismissed</span>
+          <span class="subnav__item">Next 30 days</span>
+        </nav>
+
+        <section class="panel">
+          <p class="caption">
+            <strong>Rowena Alvarez (Viewer)</strong> &mdash; the bills, read. She has no Add, no Open,
+            no Skip, no Link and no Accept anywhere in this area, because `BIL-R15` gives her the read
+            and nothing else.
+          </p>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Bill</th>
+                  <th scope="col">Cadence</th>
+                  <th scope="col" class="amount">Expected</th>
+                  <th scope="col">Next date</th>
+                  <th scope="col">State</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row--overdue">
+                  <td>
+                    <span class="cell__name">PHONE &mdash; Cellu</span>
+                    <span class="cell__sub">Everyday Checking &middot; Utilities</span>
+                  </td>
+                  <td>Monthly on the 22nd</td>
+                  <td class="amount money">&minus;$38.00</td>
+                  <td>
+                    22 Nov 2026
+                    <span class="cell__sub"><span class="pill pill--overdue">Overdue</span>
+                      its window closed on 29 Nov</span>
+                  </td>
+                  <td><span class="pill">Confirmed</span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">RENT &mdash; Northfield Property</span>
+                    <span class="cell__sub">Everyday Checking &middot; Housing</span>
+                  </td>
+                  <td>Monthly on the 1st</td>
+                  <td class="amount money">&minus;$1,850.00</td>
+                  <td>1 Dec 2026</td>
+                  <td><span class="pill">Confirmed</span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">INSURANCE &mdash; Northfield Mutual</span>
+                    <span class="cell__sub">Everyday Checking &middot; Insurance</span>
+                  </td>
+                  <td>Monthly on the 18th</td>
+                  <td class="amount money">&minus;$142.00</td>
+                  <td>18 Dec 2026</td>
+                  <td><span class="pill pill--paused">Paused</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="banner banner--alert" style="margin-top: var(--space-4)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 4l9 16H3z" />
+              <path d="M12 10v4M12 17.2v.1" />
+            </svg>
+            <div>
+              <p class="banner__title">Refused by role</p>
+              <p class="banner__body">
+                Confirming, dismissing, restoring, adding, changing, pausing, resuming, linking,
+                unlinking, skipping a date and accepting a price are each refused for a Viewer
+                (`BIL-R15`, `IDN-R12`). The refusal names the act, and no row is written for it.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <p class="caption">
+            <strong>Two members, one list.</strong> `BIL-R36` keeps a bill on a private account out
+            of another member's list, and `BIL-R37` puts a bill on a shared account in everybody's.
+          </p>
+          <div class="twoviews">
+            <div class="viewpanel">
+              <span class="viewpanel__who">
+                <span class="cell__name">Sam Rivera &middot; Owner</span>
+                <span class="pill">10 bills</span>
+              </span>
+              <ul class="viewpanel__lines">
+                <li><span>PHONE &mdash; Cellu</span><span class="money">&minus;$38.00</span></li>
+                <li><span>RENT &mdash; Northfield Property</span><span class="money">&minus;$1,850.00</span></li>
+                <li><span>PAPER &mdash; Daily News</span><span class="money">&minus;$6.00</span></li>
+                <li><span>NETFLIX</span><span class="money">&minus;$15.99</span></li>
+                <li><span>BROADBAND &mdash; Fibre Net</span><span class="money">&minus;$64.50</span></li>
+                <li><span>MUSIC &mdash; Bandcamp</span><span class="money">&minus;$9.00</span></li>
+                <li><span>THERAPY &mdash; Dr. Lin</span><span class="money">&minus;$180.00</span></li>
+                <li><span>INSURANCE &mdash; Northfield Mutual</span><span class="money">&minus;$142.00</span></li>
+                <li><span>GYM &mdash; Riverside Fitness</span><span class="money">&minus;$45.00</span></li>
+                <li><span>PASSPORT &mdash; renewal</span><span class="money">&minus;$130.00</span></li>
+              </ul>
+            </div>
+            <div class="viewpanel">
+              <span class="viewpanel__who">
+                <span class="cell__name">Alex Chen &middot; Member</span>
+                <span class="pill">9 bills</span>
+              </span>
+              <ul class="viewpanel__lines">
+                <li><span>PHONE &mdash; Cellu</span><span class="money">&minus;$38.00</span></li>
+                <li><span>RENT &mdash; Northfield Property</span><span class="money">&minus;$1,850.00</span></li>
+                <li><span>PAPER &mdash; Daily News</span><span class="money">&minus;$6.00</span></li>
+                <li><span>NETFLIX</span><span class="money">&minus;$15.99</span></li>
+                <li><span>BROADBAND &mdash; Fibre Net</span><span class="money">&minus;$64.50</span></li>
+                <li><span>MUSIC &mdash; Bandcamp</span><span class="money">&minus;$9.00</span></li>
+                <li class="is-absent">
+                  <span>THERAPY &mdash; Dr. Lin &middot; this sheet's mark, not Alex's screen</span>
+                  <span>&mdash;</span>
+                </li>
+                <li><span>INSURANCE &mdash; Northfield Mutual</span><span class="money">&minus;$142.00</span></li>
+                <li><span>GYM &mdash; Riverside Fitness</span><span class="money">&minus;$45.00</span></li>
+                <li><span>PASSPORT &mdash; renewal</span><span class="money">&minus;$130.00</span></li>
+              </ul>
+            </div>
+          </div>
+          <p class="note-line">
+            THERAPY sits on Sam's own savings, which is private, so it is in Sam's list and in nobody
+            else's (`BIL-R36`, `BIL-S35`). The struck line belongs to this sheet and not to a screen:
+            what Alex reads is a list of nine with nothing in it about a tenth, because an absence
+            that explains itself tells a member what they may not see (`SPD-R12`). When Sam grants
+            Alex access to that account, the bill is in Alex's list too, and every count and total of
+            this area moves with it.
+          </p>
+        </section>
+
+        <section class="panel">
+          <p class="caption"><strong>The three states a read can be in.</strong></p>
+          <div class="grid-2">
+            <div>
+              <p class="field__hint"><strong>Empty.</strong> A household with no bills yet.</p>
+              <div class="placeholder">
+                <p class="placeholder__title">No bills yet</p>
+                <p style="margin: 0 0 var(--space-4)">
+                  Detection found four groups to confirm, and a bill can also be added by hand.
+                  Until one is confirmed or made, nothing is committed and the forecast has nothing
+                  of this area to count.
+                </p>
+                <button class="button button--primary" type="button">Go to the findings</button>
+              </div>
+            </div>
+            <div>
+              <p class="field__hint"><strong>Loading.</strong> The list while it is read.</p>
+              <div class="stack">
+                <div class="skeleton skeleton--title"></div>
+                <div class="skeleton skeleton--line"></div>
+                <div class="skeleton skeleton--line"></div>
+                <div class="skeleton skeleton--line"></div>
+                <div class="skeleton skeleton--line"></div>
+              </div>
+            </div>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-4)">
+            <strong>Error.</strong> The read failed; the shell and the rest of the screen keep working.
+          </p>
+          <div class="banner banner--alert">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 4l9 16H3z" />
+              <path d="M12 10v4M12 17.2v.1" />
+            </svg>
+            <div>
+              <p class="banner__title">The bills could not be read</p>
+              <p class="banner__body">The API did not answer this request (500).</p>
+              <p style="margin: var(--space-2) 0 0">
+                <button class="button button--small" type="button">Try again</button>
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,606 @@
+/*
+ * The bills mocks' own sheet — docs/mocks/phase-05-bills/bills.css
+ *
+ * Every page here loads the approved phase 0 sheets first (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), so the tokens, the font, the shell, the panels, the banners, the pills, the tiles,
+ * the notes and the money table are the ones already approved and are not repeated. This file adds
+ * only what these screens need on top: the Bills destination's own sub-navigation, the state a due
+ * date is shown as, the table of a bill's dates, the findings a detection run left, the price
+ * history and the panel a payment is linked in.
+ *
+ * The sub-navigation, the form fields, the scrolling table and the state pills are repeated from
+ * `../phase-01-identity/identity.css`, `../phase-02-accounts/accounts.css` and
+ * `../phase-04-categories/categories.css` rather than imported: a mock folder is read on its own and
+ * rendered on its own, so a page here depends on the phase 0 sheets and nothing else. In the
+ * application these are components, declared once under `frontend/src/components/ui/`, and the
+ * repetition does not survive into it.
+ */
+
+/* ── The Bills destination's own sub-navigation ─────────────────────────────────────────────── */
+
+.subnav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.subnav__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  position: relative;
+  white-space: nowrap;
+}
+
+.subnav__item--active {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.subnav__item--active::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-3) -1px;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+/* The second level under a destination: the bills themselves and the findings waiting to be
+   answered. It is drawn quieter than the area above it, because these are two panels of one subject
+   rather than areas of the application — the arrangement phase 4 settled for a category's rules. */
+.subnav--child {
+  border-bottom: 0;
+  margin-top: calc(-1 * var(--space-4));
+}
+
+.subnav--child .subnav__item {
+  padding-top: 0;
+  padding-bottom: var(--space-1);
+}
+
+.subnav--child .subnav__item--active::after {
+  inset: auto var(--space-3) 0;
+}
+
+.subnav__where {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  padding: 0 var(--space-3) 0 0;
+  white-space: nowrap;
+}
+
+/* ── Layout ─────────────────────────────────────────────────────────────────────────────────── */
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-2 > *,
+.grid-3 > *,
+.grid-split > * {
+  min-width: 0;
+}
+
+/* The long record on the left, the short panels on the right. */
+.grid-split {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-split__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* A caption over one state in a review column, in the manner of the phase 0 sheets. */
+.caption {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.caption strong {
+  color: var(--text);
+}
+
+/* What a panel is about, read at a glance above it (`BIL-R10`'s facts of one bill). */
+.totals {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.totals__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.totals__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.totals__value {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.totals__value--muted {
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+}
+
+/* ── Forms ──────────────────────────────────────────────────────────────────────────────────── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.form__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.field__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* An error is carried by a word and a glyph as well as by colour (`SPD-R34`). */
+.field__error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-xs);
+  color: var(--alert);
+}
+
+.field__error svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.input,
+.select,
+textarea.input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.field-row--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* The value a finding was prefilled with, and where it came from (`BIL-R14`). It is drawn as a mark
+   beside the field rather than as a sentence, because the member has to see *which* four facts the
+   finding decided. */
+.prefill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent-text);
+  font-size: var(--text-xs);
+}
+
+/* A value the member does not type, shown as text in a dashed box rather than as a disabled control,
+   because a disabled control invites a click and explains nothing (`CAT-R07`'s decision, kept). */
+.fixed-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+/* ── Tables ─────────────────────────────────────────────────────────────────────────────────── */
+
+/* A table wider than a phone: its panel scrolls sideways rather than the page, so no column of a
+   record is dropped and every row action stays reachable. */
+.table-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.table-scroll table {
+  white-space: nowrap;
+}
+
+table.ledger td {
+  padding: var(--space-1) var(--space-3);
+  vertical-align: middle;
+}
+
+table.ledger th:last-child,
+table.ledger td:last-child {
+  text-align: right;
+}
+
+ul.ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cell__name {
+  font-weight: var(--weight-semibold);
+}
+
+.cell__sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.cell__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.button--small {
+  padding: 0.25rem var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* A destructive action is named in words and is not the primary action of the row. */
+.button--danger {
+  color: var(--alert);
+  border-color: var(--alert);
+}
+
+/* ── The state a date is shown as ───────────────────────────────────────────────────────────── */
+
+/* `BIL-R29`'s states, and `BIL-R31`'s rule that they are readable as text and not by colour alone.
+   Each state therefore carries its own word *and* its own shape: a paid date is a solid outline, a
+   due-soon one the alert's own, an overdue one filled, a skipped or paused one dashed. Two of them
+   share a colour and are still told apart, and every one of them is read without seeing colour at
+   all (`SPD-R34`). */
+.pill--paid {
+  color: var(--positive);
+}
+
+.pill--due {
+  color: var(--alert);
+  border-style: dashed;
+}
+
+.pill--overdue {
+  color: var(--alert);
+  background: var(--alert-soft);
+  border-color: var(--alert);
+}
+
+.pill--skipped {
+  color: var(--text-muted);
+  border-style: dashed;
+}
+
+.pill--paused {
+  color: var(--text-muted);
+  border-style: dotted;
+}
+
+.pill--upcoming {
+  color: var(--text-muted);
+}
+
+/* The kind of bill, and its state as a bill rather than as a date (`BIL-R10`). */
+.pill--kind {
+  color: var(--accent-text);
+}
+
+/* A date whose amount a member has accepted reads differently from one still following the bill's
+   own expectation, because the two are different facts of the schedule (`BIL-R35`). */
+.dates__amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+tr.row--settled td {
+  color: var(--text-muted);
+}
+
+/* A date nobody has paid and whose window has closed: the row says so in words beside the date
+   (`BIL-R31`), and the mark is not what carries it. */
+tr.row--overdue td {
+  background: var(--alert-soft);
+}
+
+/* ── A finding, waiting to be answered ──────────────────────────────────────────────────────── */
+
+/* What a detection run found (`BIL-R07`), drawn as the evidence it holds: the merchant, the account,
+   the cadence and the day, how many of the group's rows it saw, the amount of the most recent one
+   and when the run last saw it. The two acts `BIL-R11` gives a member sit at the end of the row. */
+.finding {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.finding:last-child {
+  border-bottom: 0;
+}
+
+.finding__facts {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.finding__act {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.finding__head {
+  border-bottom: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  padding-bottom: var(--space-2);
+}
+
+/* A finding whose evidence is worth reading twice — the group whose months clamped its day
+   (`BIL-R03`, `BIL-R17`) — carries a line of its own rather than a tooltip. */
+.finding__why {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  margin-top: 0.125rem;
+}
+
+/* ── The price history ──────────────────────────────────────────────────────────────────────── */
+
+/* One price the bill moved to (`BIL-R34`): what it was, what it became, when, and which payment
+   did it. The two are drawn as one line because the change *is* the pair. */
+.price {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.price:last-child {
+  border-bottom: 0;
+}
+
+.price__was {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.price__now {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.price__arrow {
+  color: var(--text-muted);
+}
+
+.price__meta {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* An accepted entry is a fact a member has settled, so it reads quieter than one still waiting to
+   be answered (`BIL-R35`). */
+.price--accepted .price__now {
+  font-weight: var(--weight-regular);
+}
+
+.price__act {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ── Linking a payment by hand ──────────────────────────────────────────────────────────────── */
+
+/* The payments a run could not tie to this date on its own (`BIL-R22`), each with the reason it did
+   not, and the act that ties one (`BIL-R26`). */
+.suggest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.suggest:last-child {
+  border-bottom: 0;
+}
+
+.suggest__why {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.suggest__why--alert {
+  color: var(--alert);
+}
+
+.suggest__act {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ── Two members, one list ─────────────────────────────────────────────────────────────────── */
+
+/* What `BIL-R36` means drawn rather than described: the same household's list read by two members,
+   one line each, and the one bill that is not in the second. An absence says nothing about what is
+   there (`SPD-R12`). */
+.twoviews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.viewpanel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  background: var(--surface-high);
+  min-width: 0;
+}
+
+.viewpanel__who {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.viewpanel__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.viewpanel__lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0.125rem 0;
+}
+
+.viewpanel__lines li.is-absent {
+  color: var(--text-muted);
+}
+
+/* The shortest of the three footnotes these pages carry, quieter than the sheet itself and never a
+   claim (`SPD-R25`). */
+.note-line {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* ── A narrow screen ─────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .grid-2,
+  .grid-3,
+  .grid-split,
+  .field-row,
+  .field-row--three,
+  .twoviews {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* A finding's four columns do not fit a phone, so the row becomes the finding and then its two
+     acts. Nothing is dropped and no control moves out of reach. */
+  .finding,
+  .finding__head {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-2);
+  }
+
+  .finding__head {
+    display: none;
+  }
+
+  .finding__act {
+    justify-content: flex-start;
+  }
+
+  /* The same for one price: what it was, what it became, then the payment behind it and the act. */
+  .price {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-2);
+  }
+
+  .price__act,
+  .price__meta {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .suggest {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-2);
+  }
+
+  .suggest__act {
+    justify-content: flex-start;
+  }
+
+  .totals {
+    gap: var(--space-4);
+  }
+}
+

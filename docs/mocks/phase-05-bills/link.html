@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — link a payment by hand</title>
+    <!--
+      Bills → one bill → link a payment (`specs/005-bills.md`, `BIL-R26`, `BIL-R34`). The transactions
+      near the bill's dates that did not pay one, each with the reason, and the act that ties one.
+
+      What to approve here: `BIL-R22` names six conditions a payment must meet to pay a date on its
+      own, and `BIL-R34` names the member's two ways round it. This sheet draws the second of them —
+      a payment the run could not tie, shown beside the date it is near with the reason it did not
+      pay it — because a member looking at a bill that "did not pay" needs to see *why*, and the
+      reason is one of the rule's own conditions rather than a guess. The first way round it is the
+      same act: linking one by hand.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="bills.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item nav__item--active">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Link a payment to a date</h1>
+          <p class="page__subtitle">
+            NETFLIX on Rewards Card: the payments near its dates that did not pay one, each with the
+            condition of `BIL-R22` it did not meet. Linking one is a member's own act, and the run
+            takes the member's word for it.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Bills">
+          <span class="subnav__item subnav__item--active" aria-current="page">Bills</span>
+          <span class="subnav__item">To confirm</span>
+          <span class="subnav__item">Dismissed</span>
+          <span class="subnav__item">Next 30 days</span>
+        </nav>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-3)">
+            Near a date, and did not pay it (4)
+          </h2>
+          <div class="suggest">
+            <span>
+              <span class="cell__name">NETFLIX &minus;$18.00</span>
+              <span class="cell__sub">5 Nov 2026 &middot; Rewards Card &middot; near the date on the 5th</span>
+            </span>
+            <span class="suggest__why suggest__why--alert">
+              12.6 per cent outside the tolerance
+            </span>
+            <span class="suggest__act">
+              <button class="button button--small" type="button">Link to 5 Nov 2026</button>
+            </span>
+          </div>
+          <div class="suggest">
+            <span>
+              <span class="cell__name">NETFLIX &minus;$16.09</span>
+              <span class="cell__sub">4 Dec 2026 &middot; Everyday Checking &middot; near the date on the 5th</span>
+            </span>
+            <span class="suggest__why">another account</span>
+            <span class="suggest__act">
+              <button class="button button--small" type="button">Link to 5 Dec 2026</button>
+            </span>
+          </div>
+          <div class="suggest">
+            <span>
+              <span class="cell__name">DISNEY PLUS &minus;$15.99</span>
+              <span class="cell__sub">5 Dec 2026 &middot; Rewards Card &middot; near the date on the 5th</span>
+            </span>
+            <span class="suggest__why">its text does not match NETFLIX</span>
+            <span class="suggest__act">
+              <button class="button button--small" type="button">Link to 5 Dec 2026</button>
+            </span>
+          </div>
+          <div class="suggest">
+            <span>
+              <span class="cell__name">NETFLIX &minus;$16.09</span>
+              <span class="cell__sub">5 Dec 2026 &middot; Rewards Card &middot; near the date on the 5th</span>
+            </span>
+            <span class="suggest__why suggest__why--alert">marked leave out of reports</span>
+            <span class="suggest__act">
+              <button class="button button--small" type="button">Link to 5 Dec 2026</button>
+            </span>
+          </div>
+          <p class="note-line">
+            The four reasons are `BIL-R22`'s own conditions and nothing else: the amount's room, the
+            account, the match text and the "leave out of reports" mark (`ACC-R23`). The first is the
+            one `BIL-R34` names as a suggested match the tolerance refused, and linking it is what
+            wrote the &minus;$15.99 &rarr; &minus;$18.00 entry in this bill's price history. The
+            third and fourth are payments that belong to something else, which is why the reason is
+            shown rather than the row being hidden: a member who knows the merchant moved their
+            subscription to another account is the one person who can say so.
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-3)">Unlinking a payment</h2>
+          <div class="grid-2">
+            <p class="field__hint">
+              A date a transaction pays has an <strong>Unlink</strong> beside it, and unlinking puts
+              the date back to open, changes the transaction in no other way at all, and is recorded
+              in the audit trail (`BIL-R26`).
+            </p>
+            <p class="field__hint">
+              The pair is remembered: the next run that finds the same transaction near the same
+              bill does not tie them again, so a member's own "no" is not undone by an hour's wait
+              (`BIL-R27`).
+            </p>
+          </div>
+          <div class="form__actions" style="margin-top: var(--space-4)">
+            <button class="button" type="button">Link another transaction</button>
+            <button class="button" type="button">Open the date</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

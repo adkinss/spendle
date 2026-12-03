@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — bills</title>
+    <!--
+      Bills → the list (`specs/005-bills.md`). What the household has committed to paying again: the
+      bill or subscription, its cadence, what it is expected to cost, the date it next falls due and
+      the account it comes out of.
+
+      Three things to approve here. First, the Bills destination carries its own sub-navigation —
+      the bills, the findings waiting to be answered, and the next thirty days — the way Settings
+      carries six items and a connection carries two. Second, the list is ordered by the next date
+      each bill falls due and says in words when one of those dates has gone by with its window
+      closed (`BIL-R31`), because a bill nobody paid is the last thing that should need hunting for.
+      Third, a paused bill stays in the list with its own state (`BIL-R21`), and a bill's account and
+      category sit under its name, which is where `BIL-R36`'s scope is read.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="bills.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item nav__item--active">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Bills</h1>
+          <p class="page__subtitle">
+            What this household pays again: the bill or subscription, how often it comes round, what
+            it is expected to cost and which account it leaves. The list is in the order the next
+            date falls due, soonest first &mdash; Monday 30 November 2026, in the household's own zone
+            America/New_York.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Bills">
+          <span class="subnav__item subnav__item--active" aria-current="page">Bills</span>
+          <span class="subnav__item">To confirm</span>
+          <span class="subnav__item">Dismissed</span>
+          <span class="subnav__item">Next 30 days</span>
+        </nav>
+
+        <section class="panel">
+          <div class="row" style="justify-content: space-between; margin-bottom: var(--space-4)">
+            <h2 class="panel__title" style="margin: 0">The bills (10)</h2>
+            <button class="button button--primary" type="button">Add a bill by hand</button>
+          </div>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Bill</th>
+                  <th scope="col">Cadence</th>
+                  <th scope="col" class="amount">Expected</th>
+                  <th scope="col">Next date</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row--overdue">
+                  <td>
+                    <span class="cell__name">PHONE &mdash; Cellu</span>
+                    <span class="cell__sub">Everyday Checking &middot; Utilities</span>
+                  </td>
+                  <td>Monthly on the 22nd</td>
+                  <td class="amount money">&minus;$38.00</td>
+                  <td>
+                    22 Nov 2026
+                    <span class="cell__sub"><span class="pill pill--overdue">Overdue</span>
+                      its window closed on 29 Nov</span>
+                  </td>
+                  <td><span class="pill">Confirmed</span></td>
+                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">RENT &mdash; Northfield Property</span>
+                    <span class="cell__sub">Everyday Checking &middot; Housing</span>
+                  </td>
+                  <td>Monthly on the 1st</td>
+                  <td class="amount money">&minus;$1,850.00</td>
+                  <td>1 Dec 2026</td>
+                  <td><span class="pill">Confirmed</span></td>
+                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">PAPER &mdash; Daily News</span>
+                    <span class="cell__sub">Everyday Checking &middot; News</span>
+                  </td>
+                  <td>Weekly, Wednesdays</td>
+                  <td class="amount money">&minus;$6.00</td>
+                  <td>2 Dec 2026</td>
+                  <td><span class="pill">Confirmed</span></td>
+                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">NETFLIX</span>
+                    <span class="cell__sub">Rewards Card &middot; Subscriptions</span>
+                  </td>
+                  <td>Monthly on the 5th</td>
+                  <td class="amount money">&minus;$15.99</td>
+                  <td>5 Dec 2026</td>
+                  <td><span class="pill">Confirmed</span></td>
+                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">BROADBAND &mdash; Fibre Net</span>
+                    <span class="cell__sub">Rewards Card &middot; Utilities</span>
+                  </td>
+                  <td>Monthly on the 8th</td>
+                  <td class="amount money">&minus;$64.50</td>
+                  <td>8 Dec 2026</td>
+                  <td><span class="pill">Confirmed</span></td>
+                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">MUSIC &mdash; Bandcamp</span>
+                    <span class="cell__sub">No account &middot; Entertainment</span>
+                  </td>
+                  <td>Monthly on the 14th</td>
+                  <td class="amount money">&minus;$9.00</td>
+                  <td>14 Dec 2026</td>
+                  <td><span class="pill">Confirmed</span></td>
+                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">THERAPY &mdash; Dr. Lin</span>
+                    <span class="cell__sub">Sam's own savings &middot; private &middot; Health</span>
+                  </td>
+                  <td>Monthly on the 17th</td>
+                  <td class="amount money">&minus;$180.00</td>
+                  <td>17 Dec 2026</td>
+                  <td><span class="pill">Confirmed</span></td>
+                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">INSURANCE &mdash; Northfield Mutual</span>
+                    <span class="cell__sub">Everyday Checking &middot; Insurance</span>
+                  </td>
+                  <td>Monthly on the 18th</td>
+                  <td class="amount money">&minus;$142.00</td>
+                  <td>18 Dec 2026</td>
+                  <td><span class="pill pill--paused">Paused</span></td>
+                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">GYM &mdash; Riverside Fitness</span>
+                    <span class="cell__sub">Rewards Card &middot; Health</span>
+                  </td>
+                  <td>Monthly on the 31st</td>
+                  <td class="amount money">&minus;$45.00</td>
+                  <td>
+                    31 Dec 2026
+                    <span class="cell__sub">the 31st, so February falls on the 28th</span>
+                  </td>
+                  <td><span class="pill">Confirmed</span></td>
+                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">PASSPORT &mdash; renewal</span>
+                    <span class="cell__sub">Everyday Checking &middot; Government</span>
+                  </td>
+                  <td>One-off &mdash; one date</td>
+                  <td class="amount money">&minus;$130.00</td>
+                  <td>20 Jan 2027</td>
+                  <td><span class="pill">Confirmed</span></td>
+                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note-line">
+            Every bill here is one a member confirmed or made by hand. A bill's account and category
+            sit under its name; a bill on an account a member may not read is not in their list at
+            all, and their list says nothing about what it left out (`BIL-R36`, `SPD-R12`). A date
+            nobody paid, whose window has closed, says so in words on the date (`BIL-R31`) &mdash; and
+            it is still there, because nothing rolls a bill's dates forward behind a member's back.
+            A paused bill keeps its dates and its history and stops being counted as committed money
+            (`BIL-R21`), which is why INSURANCE is still in this list.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — add or change a bill</title>
+    <!--
+      Bills → add a bill by hand, and change one (`specs/005-bills.md`, `BIL-R13`, `BIL-R19` to
+      `BIL-R23`). The same fields twice: once empty, for a bill a member is entering, and once with a
+      bill's own facts in them.
+
+      What to approve here: a bill made by hand and a bill changed are the same form, because
+      `BIL-R10`'s facts are the same either way and `BIL-R19` lists six of them as changeable; and
+      the two facts a member has to be told about are drawn rather than left to a help page —
+      changing the next due date keeps the dates already paid and recomputes only the open ones
+      (`BIL-R20`), and a pause keeps the history and the dates while stopping the forecast counting
+      the bill as committed (`BIL-R21`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="bills.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item nav__item--active">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Add a bill, or change one</h1>
+          <p class="page__subtitle">
+            A bill can come from a finding detection made, or from a member's own hand; and every
+            fact of it stays changeable afterwards.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Bills">
+          <span class="subnav__item subnav__item--active" aria-current="page">Bills</span>
+          <span class="subnav__item">To confirm</span>
+          <span class="subnav__item">Dismissed</span>
+          <span class="subnav__item">Next 30 days</span>
+        </nav>
+
+        <div class="grid-2">
+          <section class="panel">
+            <h2 class="panel__title">Add a bill by hand (`BIL-R13`)</h2>
+            <div class="form">
+              <label class="field">
+                <span class="field__label">Description</span>
+                <input class="input" type="text" value="PASSPORT — renewal" />
+                <span class="field__hint">what the household calls it</span>
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field__label">Kind</span>
+                  <select class="select">
+                    <option selected>Bill</option>
+                    <option>Subscription</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field__label">Expected amount</span>
+                  <input class="input money" type="text" value="-$130.00" />
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field__label">Cadence</span>
+                  <select class="select">
+                    <option>Weekly</option>
+                    <option>Every 2 weeks</option>
+                    <option>Monthly</option>
+                    <option>Quarterly</option>
+                    <option>Annual</option>
+                    <option selected>One-off — no cadence</option>
+                  </select>
+                  <span class="field__hint">
+                    a one-off carries no cadence and exactly one date
+                  </span>
+                </label>
+                <label class="field">
+                  <span class="field__label">First due date</span>
+                  <input class="input money" type="text" value="20 Jan 2027" />
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field__label">Account</span>
+                  <select class="select">
+                    <option>Rewards Card</option>
+                    <option selected>Everyday Checking</option>
+                    <option>Holiday Savings</option>
+                    <option>No account</option>
+                  </select>
+                  <span class="field__hint">
+                    optional; a bill with no account belongs to the whole household
+                  </span>
+                </label>
+                <label class="field">
+                  <span class="field__label">Category</span>
+                  <select class="select">
+                    <option selected>Government</option>
+                    <option>Housing</option>
+                    <option>No category</option>
+                  </select>
+                  <span class="field__hint">optional</span>
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field__label">Match text</span>
+                  <input class="input" type="text" value="PASSPORT" />
+                  <span class="field__hint">
+                    what a transaction's merchant or description is compared against
+                  </span>
+                </label>
+                <label class="field">
+                  <span class="field__label">Amount tolerance</span>
+                  <select class="select">
+                    <option selected>10 per cent</option>
+                    <option>Exact match</option>
+                  </select>
+                  <span class="field__hint">the default of `BIL-R23`</span>
+                </label>
+              </div>
+              <div class="form__actions">
+                <button class="button button--primary" type="button">Add the bill</button>
+                <button class="button" type="button">Cancel</button>
+              </div>
+            </div>
+            <p class="note-line">
+              A one-off bill exists with one due date and no cadence, and the dates are worked out as
+              soon as the bill is: twelve months forward for a bill that repeats (`BIL-R16`).
+            </p>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title">Change NETFLIX (`BIL-R19`, `BIL-R20`, `BIL-R21`)</h2>
+            <div class="form">
+              <div class="field-row">
+                <label class="field">
+                  <span class="field__label">Cadence</span>
+                  <select class="select">
+                    <option>Weekly</option>
+                    <option>Every 2 weeks</option>
+                    <option selected>Monthly on the 5th</option>
+                    <option>Quarterly</option>
+                    <option>Annual</option>
+                    <option>One-off — no cadence</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field__label">Expected amount</span>
+                  <input class="input money" type="text" value="-$15.99" />
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field__label">Next due date</span>
+                  <input class="input money" type="text" value="5 Dec 2026" />
+                  <span class="field__hint">
+                    the dates already paid stay exactly as they are; the open ones are worked out
+                    again from here (`BIL-R20`)
+                  </span>
+                </label>
+                <label class="field">
+                  <span class="field__label">Account</span>
+                  <select class="select">
+                    <option selected>Rewards Card</option>
+                    <option>Everyday Checking</option>
+                    <option>No account</option>
+                  </select>
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field__label">Category</span>
+                  <select class="select">
+                    <option selected>Subscriptions</option>
+                    <option>Entertainment</option>
+                    <option>No category</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field__label">Kind</span>
+                  <select class="select">
+                    <option>Bill</option>
+                    <option selected>Subscription</option>
+                  </select>
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field__label">Match text</span>
+                  <input class="input" type="text" value="NETFLIX" />
+                </label>
+                <label class="field">
+                  <span class="field__label">Amount tolerance</span>
+                  <select class="select">
+                    <option selected>10 per cent — $14.39 to $17.59</option>
+                    <option>Exact match — $15.99 only</option>
+                  </select>
+                  <span class="field__hint">
+                    an exact match means a payment of any other amount never pays a date on its own
+                  </span>
+                </label>
+              </div>
+              <div class="form__actions">
+                <button class="button button--primary" type="button">Save the change</button>
+                <button class="button" type="button">Pause this bill</button>
+                <button class="button" type="button">Cancel</button>
+              </div>
+            </div>
+            <div class="banner" style="margin-top: var(--space-4)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 4l9 16H3z" />
+                <path d="M12 10v4M12 17.2v.1" />
+              </svg>
+              <div>
+                <p class="banner__title">What a pause does, and does not</p>
+                <p class="banner__body">
+                  A paused bill keeps its dates, its history and its price history; it stops being
+                  counted as committed money by the forecast (`BIL-R21`), its dates read as paused
+                  rather than overdue (`BIL-R32`), and resuming it counts it again. Nothing is
+                  deleted, and a resume is one press, not a re-entry.
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

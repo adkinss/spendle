@@ -666,8 +666,9 @@ preview, Review queue. **Stop for approval.**
 
 ### Phase 5 — Bills `[ ]`
 Spec: `005-bills.md`, all 37 scenarios.
-Mocks: `docs/mocks/phase-05-bills/` — Bills list, Candidate review, Bill detail with occurrences and
-price history. **Stop for approval.**
+Mocks: `docs/mocks/phase-05-bills/` — eleven pages: the Bills list, the next thirty days, the findings
+to confirm, the confirm sheet, the dismissals, one bill with its dates, the price history, linking a
+payment by hand, adding and changing, the six states, and who reads what. **Approved 2026-12-02.**
 - [x] **5.1 Detection.** Grouping, cadences, thresholds, the price step, repeatability, and the
   exclusions. `BIL-S01` to `S09`. *(the computation; slice 5.2 stores and repeats it — see the note)*
 - [x] **5.2 Migration and bills.** `bills`, `bill_occurrences`, `bill_candidates`,
@@ -7118,4 +7119,52 @@ own usage text says the full coverage requirement is the phase-end one, and 005 
 
 **Next:** slice 5.7 — the routes and the screens, over the acts of 5.2 to 5.6, with the phase's
 mocks approved first (section 7) and the full gate, a handoff and a stop at the end.
+**A commit waits for the user's word** (section 12).
+
+
+### Phase 5, the mocks — approved on 2026-12-02
+
+**Eleven pages, thirty-three images, and the build has not started.** `docs/mocks/phase-05-bills/`
+holds `bills.html` (the list), `upcoming.html` (the next thirty days), `candidates.html` (the
+findings), `confirm.html` (the sheet a finding is confirmed in), `dismissed.html` (the groups answered
+with "no"), `bill.html` (one bill and its twelve dates), `prices.html` (the price history and the
+acceptance), `link.html` (a payment tied to a date by hand), `bill-form.html` (adding and changing),
+`states.html` (the six states together, and a paused bill) and `viewer.html` (a Viewer's view, two
+members' scopes, and the three states a read can be in), with `bills.css` and a `README.md` that lists
+each page against the requirements and scenarios it answers to and the fifteen decisions to approve.
+`scripts/render-mocks.sh docs/mocks/phase-05-bills` was run three times, each through the watcher with
+`exit=0` — the second and third after a layout fault and a wording fault the render itself showed.
+
+**The capture is 1440x900, and that is why there are eleven pages.** A panel below the fold is simply
+not in the PNG, so each screen gets a page of its own and each is drawn to be read whole in one
+capture. That is also what found the one real fault: the twelve dates of `bill.html` had been drawn in
+the two-thirds column of a split layout, where `Link a payment` and `Skip` together were wider than
+their cell, so every row wrapped onto two lines and half the schedule fell below the capture. The
+table is now the page's full width with the bill's own facts below it, and all twelve rows read at
+once. Nothing about the fault is visible in the HTML, which is the whole reason the folder is rendered
+before it is approved.
+
+**Three reads the pages need and the API does not answer yet**, named in the README so 5.7 writes
+them deliberately: the state of a bill's next date, for the list (`ReadBills` answers bills and
+`ReadOccurrenceStates` answers one bill's dates); the transactions near a date that did not pay it
+with the condition of `BIL-R22` each failed, which is `BIL-R34`'s "suggested match" drawn rather than
+described; and the findings nobody has answered, since a confirmed finding keeps its row and the bill
+names it, so "To confirm" must exclude the ones a bill came from.
+
+**Four questions are put to the user with the folder**, all of them the mocks making an existing
+silence visible: whether a skipped date can be taken back at all (`BIL-R30` names no un-skip, and a
+link to a skipped date is refused); whether `BIL-R34`'s "accept a suggested match" is the hand link or
+an act of its own needing its own requirement; whether a closed-and-unpaid date keeps the bill's own
+"next due date" behind it, which the list now shows as PHONE with 22 November where its schedule
+already holds 22 December (slice 5.3's question, visible for the first time); and the two amendment
+proposals still open from slices 5.2 and 5.4.
+
+**The user approved the whole folder on 2026-12-02**, and nothing in `frontend/` was written before
+that: approval of the pages is the gate for both the screens and their tests (`.clinerules` section
+7). The four questions above were put with the folder and are answered in section 6's manner as they
+are settled — the build does not need them settled to start, because each of them is a question about
+a *rule* and every page that raises one draws the reading the code already takes.
+
+**Next in 5.7:** the three reads the pages need, then the routes over the acts of 5.2 to 5.6, then the
+screens the approved pages describe, then the full battery, a handoff and a stop.
 **A commit waits for the user's word** (section 12).
