@@ -15,9 +15,9 @@ reads it back to hold that.
 
 **The unlink is a member's act**, and `UnlinkTransaction` is it: the date opens, the refusal is
 recorded so the rule leaves that pair alone from then on (`BIL-R27`), and the trail gets its
-record (`BIL-R38`). `BIL-R26`'s other half — linking a transaction by hand — arrives with the
-price history in slice 5.6, because what such a link records when the amount was outside the
-tolerance is `BIL-R34`'s entry.
+record (`BIL-R38`). `BIL-R26`'s other half — linking a transaction to a date by hand — is
+`spendle.bills.application.prices.LinkTransaction`, which is written there because a link is also
+where `BIL-R34`'s price entry comes from: the two are one act and one transaction (`SPD-R26`).
 """
 
 from __future__ import annotations
@@ -32,7 +32,8 @@ from spendle.bills.application.ports import (
     Repositories,
     Unmatches,
 )
-from spendle.bills.domain.errors import OccurrenceIsNotPaid, OccurrenceNotFound
+from spendle.bills.application.readable import the_date_and_its_bill
+from spendle.bills.domain.errors import OccurrenceIsNotPaid
 from spendle.bills.domain.matching import (
     OpenDate,
     Payment,
@@ -181,18 +182,12 @@ class UnlinkTransaction:
         now = self._clock.now()
 
         async with self._database.repositories() as repositories:
-            held = await repositories.occurrences.find_by_id(occurrence_id)
-            # `IDN-R49`: the household is the bill's own, so another household's date and an id
-            # that names nothing are one refusal rather than two answers.
-            bill = (
-                None
-                if held is None
-                else await repositories.bills.find_by_id(
-                    held.bill_id, household_id=viewer.household_id
-                )
+            # `IDN-R49` with `BIL-R36`: the household is the bill's own and the scope is the
+            # viewer's, so another household's date, another member's private one and an id that
+            # names nothing are one refusal rather than three answers.
+            held, bill = await the_date_and_its_bill(
+                repositories, viewer=viewer, occurrence_id=occurrence_id
             )
-            if held is None or bill is None:
-                raise OccurrenceNotFound()
             paying = held.paid_transaction_id
             if paying is None:
                 raise OccurrenceIsNotPaid()

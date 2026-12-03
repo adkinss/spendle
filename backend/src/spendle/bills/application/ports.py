@@ -7,8 +7,8 @@ area's own adapter, handed in by the composition root, because the rows they rea
 - the **recurring rows** detection groups (`BIL-R01`), which are the accounts area's
   `transactions`: what crosses the port is the record `spendle.shared.domain.recurrence` names,
   and the selection is the household's own — detection is a computation over what is stored
-  (`BIL-R09`), so it is the same answer whoever runs it, and the scope a *read* selects in is
-  slice 5.6's (`BIL-R36`);
+  (`BIL-R09`), so it is the same answer whoever runs it, while the scope a *read* selects in is
+  `BIL-R36`'s and is applied where the read is;
 - the **matchable rows** the matching rule reads when a bill's dates are recomputed (`BIL-R22`,
   `BIL-R25`), which are that same table read whole: what crosses is the record
   `spendle.shared.domain.matching` names, and the span is the days any open date could be paid on,
@@ -17,9 +17,12 @@ area's own adapter, handed in by the composition root, because the rows they rea
   table: what crosses the port is a set of ids, because that is what the mark the bills area's own
   domain makes needs. It is the same shape as `spendle.categories.application.ports.Accounts`,
   which asks the accounts area a yes or a no about an id for the same reason;
+- the **accounts a member may read** (`BIL-R36`), which is `ACC-R09` with `ACC-R11`: a rule about
+  that area's own table, so the answer is that area's to give rather than a clause written here.
+  What crosses the port is a set of ids, which is what a list of bills is filtered by;
 - the **trail** every area appends its acts to (`IDN-R51`), which is the identity area's table.
 
-The five repositories that are this area's own tables are built here rather than handed in.
+The six repositories that are this area's own tables are built here rather than handed in.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ from spendle.bills.domain.bills import Bill
 from spendle.bills.domain.candidates import StoredCandidate
 from spendle.bills.domain.dismissals import Dismissal
 from spendle.bills.domain.occurrences import Occurrence
+from spendle.bills.domain.prices import PriceChange
 from spendle.bills.domain.unmatches import Unmatch
 from spendle.shared.domain.matching import MatchableRow
 from spendle.shared.domain.recurrence import RecurringRow
@@ -59,7 +63,12 @@ class Bills(Protocol):
         ...
 
     async def all_of_household(self, household_id: str) -> list[Bill]:
-        """Every bill of the household (`BIL-R19`'s list, and slice 5.6's scope over it)."""
+        """Every bill of the household, oldest first (`BIL-R19`'s list).
+
+        The household's own, because a repository reads rows and `BIL-R36` is a rule about which of
+        them a member may see: the scope is applied where the list is served, from the ids this
+        port's sibling answer gives (`ReadableAccounts`).
+        """
         ...
 
     async def save(self, bill: Bill) -> None:
@@ -146,6 +155,15 @@ class Occurrences(Protocol):
         """
         ...
 
+    async def write_what_they_expect(self, occurrences: Sequence[Occurrence]) -> None:
+        """`BIL-R35`: what each of these rows now expects, and no other column of them.
+
+        The one write a price makes to a schedule: the amount an accepted entry moves, told to the
+        rows the caller has already picked (`the_open_ones`, `BIL-R20`). Which rows those are is the
+        caller's decision, made in the domain and not here.
+        """
+        ...
+
 
 @runtime_checkable
 class Dismissals(Protocol):
@@ -192,6 +210,49 @@ class Unmatches(Protocol):
 
 
 @runtime_checkable
+class PriceHistory(Protocol):
+    """The prices a bill has moved to (`BIL-R34`, `BIL-R35`)."""
+
+    async def record(self, change: PriceChange) -> None:
+        """`BIL-R34`: the entry a member's own tie of a payment to a date leaves behind."""
+        ...
+
+    async def find_by_id(self, price_change_id: str, *, household_id: str) -> PriceChange | None:
+        """One entry of this household, or nothing (`BIL-R35`, `IDN-R49`)."""
+        ...
+
+    async def all_of_bill(self, bill_id: str) -> list[PriceChange]:
+        """One bill's history, oldest first, which is what a read of it shows."""
+        ...
+
+    async def save(self, change: PriceChange) -> None:
+        """`BIL-R35`: the entry with the member's acceptance written on it."""
+        ...
+
+
+@runtime_checkable
+class ReadableAccounts(Protocol):
+    """`BIL-R36`: which accounts a member may read, as the accounts area answers it.
+
+    A port satisfied by another area's own adapter for the reason `RecurringTransactions` is: the
+    rule is `ACC-R09` with `ACC-R11`, about that area's own table, so what a member may read is its
+    answer rather than a clause written here. What crosses the port is a set of ids, which is what a
+    list of the household's bills is filtered by (`spendle.bills.domain.visibility`).
+    """
+
+    async def ids_of_the_accounts_the_member_may_read(
+        self, *, household_id: str, member_id: str
+    ) -> frozenset[str]:
+        """`ACC-R09`, `ACC-R11`: the ids of the accounts this member may read.
+
+        No role is an exception (`ACC-R11`): an Owner's own list holds a private account that is not
+        theirs only when somebody granted it to them, which is what makes `BIL-S35`'s first clause
+        true of the most senior member of the household as well.
+        """
+        ...
+
+
+@runtime_checkable
 class MatchableTransactions(Protocol):
     """`BIL-R22`, `BIL-R25`: the household's transactions, as matching reads them.
 
@@ -214,6 +275,18 @@ class MatchableTransactions(Protocol):
         """
         ...
 
+    async def find_readable_by_id(
+        self, transaction_id: str, *, household_id: str, member_id: str
+    ) -> MatchableRow | None:
+        """`BIL-R26` with `ACC-R12`: one live row of this household's that this member may read.
+
+        The scope is the accounts area's own, applied there for the reason the rule lives there: a
+        transaction is as visible as the account it sits in (`ACC-R09`, `ACC-R11`, `ACC-R12`), so a
+        row on another member's private account is nothing a hand link can name — and the refusal a
+        member gets is the one a row that is not there gets.
+        """
+        ...
+
 
 @runtime_checkable
 class RecurringTransactions(Protocol):
@@ -229,8 +302,8 @@ class RecurringTransactions(Protocol):
         """`BIL-R01`: every live expense row of the household, whatever account it sits on.
 
         The household's rows rather than a member's: detection is one computation over what is
-        stored (`BIL-R07`, `BIL-R09`), so two members' runs cannot disagree about a group — and
-        the scope a *read* is limited to is slice 5.6's (`BIL-R36`).
+        stored (`BIL-R07`, `BIL-R09`), so two members' runs cannot disagree about a group — while
+        the scope a *read* is limited to is `BIL-R36`'s, applied where the read is served.
         """
         ...
 
@@ -279,6 +352,11 @@ class Repositories(Protocol):
     occurrences: Occurrences
     #: `BIL-R26`, `BIL-R27`: this area's other table, the pairs a member has unmatched.
     unmatches: Unmatches
+    #: `BIL-R34`, `BIL-R35`: this area's other table, the prices a bill has moved to.
+    prices: PriceHistory
+    #: `BIL-R36`: the ids of the accounts a member may read, handed in by the composition root
+    #: because the rule behind them is the accounts area's, and read before a list is served.
+    readable_accounts: ReadableAccounts
     #: `BIL-R01`: the rows detection groups, handed in by the composition root because they are
     #: the accounts area's table, and read once per run.
     recurring: RecurringTransactions

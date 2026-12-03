@@ -12,8 +12,9 @@ what "income" means stays where the kind is defined.
 **The run is the household's, not a member's.** Detection is a computation and a proposal
 (`BIL-R09`), so it takes a household and a clock and no viewer: `BIL-R07` asks for one candidate
 per merchant, account and cadence however often detection runs, and two members' runs answering
-differently would break exactly that. The scope a *read* is limited to — which bills and
-candidates a member may see — is `BIL-R36`, and slice 5.6 is where it is applied.
+differently would break exactly that. The scope a *read* is limited to — which bills a member may
+see — is `BIL-R36`, applied where the read is served (`spendle.bills.application.readable`); this
+run has none, because a proposal is not a read.
 
 **What a run does not do.** It creates no bill, no due date and no change to any transaction
 (`BIL-R09`): the only table it writes is the candidates one, and the only rows it touches there

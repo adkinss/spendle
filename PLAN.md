@@ -679,7 +679,8 @@ price history. **Stop for approval.**
   unlink and the sixth table — see the note)*
 - [x] **5.5 States.** `BIL-S27` to `S32`. *(the state, the text it is read as, the skip a member
   makes and the thirty days they read next — see the note)*
-- [ ] **5.6 Price history and visibility.** `BIL-S33` to `S37`.
+- [x] **5.6 Price history and visibility.** `BIL-S33` to `S37`. *(the entry a hand link records, the
+  acceptance that prices a bill, and the scope every read and act is answered in — see the note)*
 - [ ] **5.7 Bills UI.** **Then the full gate, a handoff and a stop.**
 
 ### Phase 6 — Forecast `[ ]`
@@ -6990,4 +6991,131 @@ names it, which is the shape slice 5.3's own test uses; the docstring of `mark_p
 here because what it records is `BIL-R34`'s entry. It is also the slice that runs into 5.3's open
 question about nothing rolling a bill's dates forward, and the two amendment proposals the user has
 not answered.
+**A commit waits for the user's word** (section 12).
+
+
+### Phase 5, slice 5.6 — the price a bill moved to, and the scope a bill is read in
+
+**What was built.** The entry a hand link leaves behind, the acceptance that makes it the bill's
+expectation, and the one line that says which bills a member may read. `bills/domain/prices.py` is
+new: `PriceChange` (the four facts `BIL-R34` names and the two `BIL-R35` fills in), `a_price_change_of`,
+`an_accepted_price`, `the_bill_priced_at` and `priced_at`. `bills/domain/visibility.py` is new:
+`is_readable` and `the_bills_a_member_may_read`, which is `BIL-R36` and `BIL-R37` as one line.
+`bills/application/prices.py` is new: `LinkTransaction` (`BIL-R26`'s other half, and the moment an
+entry is written), `AcceptPriceChange` (`BIL-R35`) and `ReadPriceHistory`, with
+`price_change_details` for the trail. `bills/application/readable.py` is new: `readable_bill`,
+`the_date_and_its_bill` and `the_accounts_the_member_may_read`, the lookups every read and every act
+of this area begins with, gathered from the two modules that each had a copy of one.
+
+**Two ports, and one of them answers another area's rule.** `PriceHistory` is this area's fifth store.
+`ReadableAccounts` asks the accounts area which accounts a member may read, because that is `ACC-R09`
+with `ACC-R11`, a rule about its own table — so `spendle.accounts.adapters.scope` gains
+`SqlReadableAccounts` and `SqlMatchableTransactions` gains `find_readable_by_id`, which is the row a
+hand link names, read in the member's own scope (`ACC-R12`). `Occurrences` gains
+`write_what_they_expect` (`BIL-R35`'s one write to a schedule), and `errors.py` the four refusals this
+slice takes: `OccurrenceIsSkipped`, `TransactionNotFound`, `PriceChangeNotFound` and
+`PriceAlreadyAccepted`.
+
+**No table, no column, no route.** `bill_price_history` was written by the migration in 5.2, so this
+slice fills a table rather than adding one; the routes arrive with the screens in 5.7. The one thing
+that moved in code this slice did not write is `UnlinkTransaction`, which now uses the shared
+`the_date_and_its_bill` instead of its own copy of that lookup — which is also how an unlink comes to
+be scoped by `BIL-R36` at the same time as the link it mirrors.
+
+**The failing runs.** Four runs before the RED that counts, and the first three are my own mistakes
+found by the checks rather than by me — the same habit that cost 5.4 and 5.5 a run each, in a bigger
+dose: 23 ruff errors in the first run, six of them long prose lines in two new test files and one
+import block out of order, and then two more prose lines in the support module. The second run also
+caught a slip of the edit tool's: an `insert_line` that was meant to replace a line added a second
+copy and left a function's closing bracket inside its own signature, which ruff read as four syntax
+errors. The third was one line the formatter wanted joined. **The RED that counts is the fourth**,
+and it is the one worth keeping: ruff and format clean, and ten `mypy --strict` errors in four files,
+every one naming code this slice was about to write —
+
+```
+slice-5-6-red4:   exit=1  ruff and format clean; mypy --strict: 10 errors, naming
+                          spendle.bills.domain.prices, spendle.bills.domain.visibility,
+                          spendle.bills.application.prices, SqlReadableAccounts,
+                          create_database(readable_accounts=...), and four refusals —
+                          OccurrenceIsSkipped, TransactionNotFound, PriceChangeNotFound,
+                          PriceAlreadyAccepted
+```
+
+**The gates, run and passed.**
+
+```
+slice-5-6-green2:  exit=0  ruff All checks passed!; format 392 files already formatted;
+                           mypy --strict Success: no issues found in 392 source files;
+                           pytest (the four new test files) 18 passed in 3.20s
+slice-5-6-suite:   exit=1  pytest -n auto -q: 1127 passed in 54.82s   (the whole suite)
+                           ops tests, tsc --noEmit, vitest 195 passed, docker compose config:
+                           all green
+                           scenario coverage: the only failing step, and it names 006 to 010
+                           only — every scenario of 005-bills.md now has a test
+```
+
+The whole battery is run rather than the slice gate alone because this slice reaches into shared
+code: `SqlMatchableTransactions` is handed to the accounts and sync areas as well, the
+`Occurrences` port gained a method, `UnlinkTransaction` was refactored, and 5.2's `Repositories`
+gained two members — so every test that writes a transaction, syncs one or unlinks a payment goes
+through what this slice moved. The suite's 18 new passes are exactly this slice's tests (1109 →
+1127), and the coverage step's failure is the state of the project rather than a fault: `check.sh`'s
+own usage text says the full coverage requirement is the phase-end one, and 005 is now complete.
+
+**Decisions this slice took where the spec is silent**, each written where it is decided:
+
+- **The entry's old amount is the bill's, and the room the payment missed is the date's.** `BIL-R23`
+  gives a tolerance "of the occurrence's expected amount" and `BIL-R35` makes an accepted entry the
+  bill's new *expected* amount, so the comparison the link makes is the occurrence's and the record
+  it writes is the bill's. The two agree for every date a link can reach — a recomputation writes the
+  open rows with the bill's own amount (`BIL-R19`) — and a settled row, which may still hold an older
+  amount, is not one a link touches.
+- **The entry is written only when the amount is outside the room**, and the room is judged by
+  `is_within_the_tolerance` of `spendle.bills.domain.matching` — the same function the rule reads —
+  so "outside the tolerance" cannot mean one thing to the rule and another to the record. `BIL-R34`'s
+  "only when" is held by a test of its own: a link of -1600 against -1599 pays the date and writes no
+  entry.
+- **`BIL-R34`'s "a member accepts a suggested match that the tolerance refused" has no act of its own
+  in `005`.** The requirement names two ways an out-of-tolerance amount gets tied to a bill, and only
+  one of them is an act any requirement of this spec states: `BIL-R26`'s hand link. A "suggested
+  match" is a screen's presentation of a row that did not pay a date — 5.7's, when there are screens
+  — and accepting it is that same link, so the entry is written by the act that ties the amount and
+  never by a read. A second act, if the user wants one, needs a requirement of its own; that is put
+  to them with this handoff.
+- **"The occurrences that are not yet paid" is the open ones.** `BIL-R35` names the paid half, and
+  `BIL-S34` calls the rows that move "the bill's open occurrences" — the word slice 5.3's
+  `the_open_ones` has carried since: so a paid date keeps what it was expected to be paid, and a
+  skipped one is settled the same way (slice 5.5's reading of `BIL-R20`). `S34`'s test holds all
+  three at once: the paid row, the skipped row and the open ones.
+- **Accepting a price moves amounts and no dates.** `BIL-R25` matches when a transaction arrives or
+  when a bill's dates are recomputed, and `BIL-R35` does neither — so the acceptance runs no match,
+  and the dates the bill holds are the ones it held before it. The test holds that too, because the
+  tempting wrong implementation is a recomputation.
+- **A link asks what the row is, and nothing the rule would ask.** `BIL-R22`'s account, amount, text
+  and window are the rule's six conditions, and a hand link is the exception the same requirement
+  names; what it asks is that the date is one nobody has settled and that the transaction is one the
+  member may read.
+- **A skipped date is refused, not cleared.** A link to a date a member has skipped raises
+  `OccurrenceIsSkipped` rather than quietly dropping their skip: a skip settles a date the way a
+  payment does (`BIL-R20`), `BIL-R29` has no state for a row that is both, and slice 5.5 refused the
+  mirrored act for the same reason. The way back from a skip is still nothing, which is 5.5's open
+  question and not one this slice answers by overwriting what a member said.
+- **The transaction a link names is read in the member's own scope.** `ACC-R12` makes a row as
+  visible as the account it sits in, so an id nobody holds, an id of another household's row and a
+  row on a private account the member may not read are one refusal (`TransactionNotFound`) — asked of
+  the accounts area through the port, because `ACC-R11` makes no exception for an Owner.
+- **A bill with no account is every member's.** `BIL-R10` makes the account optional and `BIL-R36`
+  scopes a bill *whose account is `PRIVATE`*: a bill that sits in no account sits in no private one
+  to be kept from anybody.
+- **`BIL-R36`'s "every bill list, count and total" has no count or total to scope yet.** This area
+  serves one list (`ReadBills`), the upcoming list, the one-bill reads and the price history, and
+  every one of them — and every act on a bill or on one of its dates — is scoped; the counts and
+  totals of committed money are the forecast's (`FCT-R08`, phase 6), and `ReadBills`' own docstring
+  records that a count this area grows later is scoped by the same ids.
+- **A candidate read is still 5.7's.** `BIL-R36` names bills, and this area serves no read of a
+  candidate to a member yet; `CandidateNotFound`'s docstring names the scope such a read will apply
+  when the screens bring it. Nothing in this slice invents it.
+
+**Next:** slice 5.7 — the routes and the screens, over the acts of 5.2 to 5.6, with the phase's
+mocks approved first (section 7) and the full gate, a handoff and a stop at the end.
 **A commit waits for the user's word** (section 12).

@@ -16,6 +16,13 @@ computation over what is stored (`BIL-R25`), so two members' acts cannot disagre
 a payment paid, and a row whose delete is still in force pays nothing (`ACC-R20`). The two days
 are the caller's — the span of the windows of the dates it is about (`BIL-R22`) — so what the rule
 can use is what is read, and the caller's own rule is what decided that span.
+
+**One row, in a member's own scope, is the second read.** When a member ties a transaction to a date
+by hand (`BIL-R26`), the bills area names one row rather than handing rows over, and a row is as
+visible as the account it sits in (`ACC-R12`): so `find_readable_by_id` reads it through this area's
+own repository and asks `SqlReadableAccounts` whether the member may see where it sits — a row on
+another member's private account is nothing a hand link can name, and neither is one that is not
+there.
 """
 
 from __future__ import annotations
@@ -24,6 +31,7 @@ from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from spendle.accounts.adapters.scope import SqlReadableAccounts
 from spendle.accounts.adapters.transactions import SqlTransactions
 from spendle.accounts.application.rows import matchable_row_of
 from spendle.shared.domain.matching import MatchableRow
@@ -34,6 +42,7 @@ class SqlMatchableTransactions:
 
     def __init__(self, connection: AsyncConnection) -> None:
         self._transactions = SqlTransactions(connection)
+        self._readable = SqlReadableAccounts(connection)
 
     async def rows_of_household(
         self, household_id: str, *, since: date, until: date
@@ -45,3 +54,21 @@ class SqlMatchableTransactions:
         """
         found = await self._transactions.live_rows_between(household_id, since=since, until=until)
         return [matchable_row_of(row) for row in found]
+
+    async def find_readable_by_id(
+        self, transaction_id: str, *, household_id: str, member_id: str
+    ) -> MatchableRow | None:
+        """`BIL-R26`: one live row of this household's that this member may read, or nothing.
+
+        The two conditions are asked in the order that says the most: a row that is not this
+        household's or is deleted is nothing at all, and a row on an account the member may not read
+        is nothing to them — one answer for both, which is `ACC-R12`'s "as if it did not exist".
+        """
+        held = await self._transactions.find_by_id(transaction_id, household_id=household_id)
+        if held is None:
+            return None
+        if not await self._readable.may_read_account(
+            held.account_id, household_id=household_id, member_id=member_id
+        ):
+            return None
+        return matchable_row_of(held)

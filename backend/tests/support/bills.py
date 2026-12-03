@@ -5,13 +5,14 @@ bill, candidate or dismissal writes it the way the application does — through 
 — and reads it back through `spendle.bills.adapters.tables`, the metadata the repositories use. A
 file that reads a row back through that metadata fails the moment the migration and it disagree.
 
-Three of the acts read another area's rows, and all three are handed in exactly as the composition
-root hands them (`PLAN.md` section 3): the recurring rows detection runs over, which are the
-accounts area's `transactions` (`BIL-R01`); which of the household's categories are the income
-kind's (`BIL-R06`), which is the categories area's table; and the rows matching reads when a
-bill's due dates are recomputed (`BIL-R22`, `BIL-R25`), which are that same table seen whole. The
-household a test's acts are made by comes from `tests.support.categories`, because a member is a
-member whichever area is asking (`IDN-R12`).
+Four of the acts read another area's own answer, and all four are handed in exactly as the
+composition root hands them (`PLAN.md` section 3): the recurring rows detection runs over, which are
+the accounts area's `transactions` (`BIL-R01`); which of the household's categories are the income
+kind's (`BIL-R06`), which is the categories area's table; the rows matching reads when a bill's due
+dates are recomputed (`BIL-R22`, `BIL-R25`), which are that same table seen whole; and which
+accounts a member may read (`BIL-R36`), which is `ACC-R09` with `ACC-R11` — the accounts area's own
+rule, answered for a member rather than decided here. The household a test's acts are made by comes
+from `tests.support.categories`, because a member is a member whichever area is asking (`IDN-R12`).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import sqlalchemy as sa
 from spendle.accounts.adapters import tables as account_tables
 from spendle.accounts.adapters.matchable import SqlMatchableTransactions
 from spendle.accounts.adapters.recurring import SqlRecurringTransactions
+from spendle.accounts.adapters.scope import SqlReadableAccounts
 from spendle.bills.adapters import tables
 from spendle.bills.adapters.database import create_database
 from spendle.bills.application.bills import (
@@ -43,6 +45,7 @@ from spendle.bills.application.bills import (
 )
 from spendle.bills.application.detection import RunDetection
 from spendle.bills.application.matching import UnlinkTransaction
+from spendle.bills.application.prices import AcceptPriceChange, LinkTransaction, ReadPriceHistory
 from spendle.bills.application.states import ReadOccurrenceStates, ReadUpcoming, SkipOccurrence
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.identity.adapters.audit import SqlAuditTrail
@@ -267,24 +270,29 @@ class Acts:
     resume: ResumeBill
     unlink: UnlinkTransaction
     skip: SkipOccurrence
+    link: LinkTransaction
+    read_prices: ReadPriceHistory
+    accept_price: AcceptPriceChange
 
 
 @asynccontextmanager
 async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterator[Acts]:
     """The acts of this area, over a real application on this file's database (`PLAN.md` section 3).
 
-    Everything behind them is real: the store, the rules and the identity area's trail. The three
-    reads that are another area's rows — the recurring rows detection groups (`BIL-R01`), the
-    income categories (`BIL-R06`) and the transactions matching reads when a bill's dates are
-    recomputed (`BIL-R25`) — are that area's own adapters, handed in over this transaction's own
-    connection, which is what makes a candidate and the rows it was found among one reading, and a
-    payment and the transaction it was found for one act.
+    Everything behind them is real: the store, the rules and the identity area's trail. The four
+    answers that are another area's own — the recurring rows detection groups (`BIL-R01`), the
+    income categories (`BIL-R06`), the transactions matching reads when a bill's dates are
+    recomputed (`BIL-R25`) and the accounts a member may read (`BIL-R36`) — are that area's own
+    adapters, handed in over this transaction's own connection, which is what makes a candidate and
+    the rows it was found among one reading, a payment and the transaction it was found for one act,
+    and a member's scope and the bills they read one answer.
     """
     made = create_database(
         database.url,
         recurring=SqlRecurringTransactions,
         income_categories=SqlIncomeCategories,
         matchable_transactions=SqlMatchableTransactions,
+        readable_accounts=SqlReadableAccounts,
         trail=SqlAuditTrail,
     )
     clock = FixedClock(now)
@@ -304,6 +312,9 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             resume=ResumeBill(database=made, clock=clock),
             unlink=UnlinkTransaction(database=made, clock=clock),
             skip=SkipOccurrence(database=made, clock=clock),
+            link=LinkTransaction(database=made, clock=clock),
+            read_prices=ReadPriceHistory(database=made),
+            accept_price=AcceptPriceChange(database=made, clock=clock),
         )
     finally:
         await made.dispose()

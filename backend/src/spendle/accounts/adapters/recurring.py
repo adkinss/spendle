@@ -13,9 +13,9 @@ reading every other figure in this application is made of rather than from a sec
 in SQL.
 
 **Which rows.** The household's own rather than a member's: detection is one computation over what
-is stored (`BIL-R07`, `BIL-R09`), so two members' runs cannot disagree about a group, and the
-scope a *read* is limited to — which bills and candidates a member may see — is `BIL-R36`, applied
-by slice 5.6. Rows whose delete is still in force are not among them (`ACC-R20`), and neither are
+is stored (`BIL-R07`, `BIL-R09`), so two members' runs cannot disagree about a group, while the
+scope a *read* is limited to — which bills a member may see — is `BIL-R36`, applied where the read
+is served. Rows whose delete is still in force are not among them (`ACC-R20`), and neither are
 rows that are not expenses: `BIL-R01` looks for money leaving, and `takes_part_in_detection`
 refuses the rest, so passing them here would only make every caller filter the same rows again.
 """

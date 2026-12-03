@@ -16,6 +16,9 @@ which of them are already past (`BIL-R16` to `R20`) — and `bills.py` gains the
 the room around an amount and which of two dates or two transactions wins (`BIL-R22` to `R24`) —
 and `unmatches.py`, which is the pair a member's own unlink keeps the rule away from (`BIL-R26`,
 `R27`). Slice 5.5 adds `states.py` — the state a date is shown as, the text every state is read as
-and the thirty days a member reads next (`BIL-R29` to `R33`). Slice 5.6 adds the price history and
-the scope a bill is read under (`BIL-R34` to `R37`).
+and the thirty days a member reads next (`BIL-R29` to `R33`). Slice 5.6 adds `prices.py` — the
+entry a member's own link of an out-of-tolerance payment records, and the acceptance that makes it
+the bill's expectation (`BIL-R34`, `BIL-R35`) — and `visibility.py`, which is the one line
+`BIL-R36` and `BIL-R37` come to here: a bill whose account a member may not read is not a bill they
+may see.
 """

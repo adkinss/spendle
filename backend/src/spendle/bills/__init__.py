@@ -9,6 +9,9 @@ a dismissal holds (`BIL-R07`, `BIL-R10` to `R14`); slice 5.3 is the due dates of
 — the twelve months it falls due in, the clamp a short month takes, the window a payment may fall
 in, and pausing and resuming (`BIL-R16` to `R21`); and slice 5.4 is which payment paid one of
 those dates: the six conditions of a match, the three ways a transaction arrives, and the member's
-own unlink, with the pairs a member has unmatched as the area's sixth table (`BIL-R22` to `R28`).
-The routes arrive with the screens in slice 5.7.
+own unlink, with the pairs a member has unmatched as the area's sixth table (`BIL-R22` to `R28`);
+slice 5.5 is the state a date is shown as, the text it is read as and the skip a member makes; and
+slice 5.6 is the price history a hand link records and an acceptance makes the bill's expectation,
+with the scope every bill read is answered in (`BIL-R34` to `R37`). The routes arrive with the
+screens in slice 5.7.
 """

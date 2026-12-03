@@ -9,7 +9,9 @@ cadence the requirement does not name, a candidate a bill already came from, and
 restored twice. Slice 5.3 adds the pair `BIL-R21`'s state moves take: a bill paused twice, and one
 resumed that was never paused. Slice 5.4 adds the pair `BIL-R26`'s unlink makes: a date that is
 not there, and a date no transaction has paid. Slice 5.5 adds the pair `BIL-R30`'s skip takes: a
-date a transaction has paid, and one a member has skipped already.
+date a transaction has paid, and one a member has skipped already. Slice 5.6 adds the four the price
+history and the hand link take: a transaction that is not there, a price entry that is not there,
+one accepted twice, and a date a member has skipped that a link would pay.
 
 Each refusal names the field a form marks where there is one, and the acts that are about a row
 rather than about a value carry none — the same split phase 4 settled for a category (`CAT-R09`).
@@ -37,9 +39,9 @@ class BillNotFound(NotFound):
 class CandidateNotFound(NotFound):
     """A candidate that is not there (`BIL-R11`, `BIL-R12`).
 
-    A candidate is the household's own finding, and the read that serves a member is scoped by the
-    accounts they may read (slice 5.6), so the sentence is the same for another household's row
-    and for nobody's.
+    A candidate is the household's own finding (`BIL-R09`), and a read that serves a member is
+    scoped by the accounts they may read (`BIL-R36`), so the sentence is the same for another
+    household's row and for nobody's.
     """
 
     code = "candidate_not_found"
@@ -168,6 +170,64 @@ class OccurrenceAlreadySkipped(Conflict):
 
     def __init__(self) -> None:
         super().__init__("That due date is skipped already.")
+
+
+class OccurrenceIsSkipped(Conflict):
+    """`BIL-R26` with `BIL-R30`: a date a member has skipped is not one a link pays.
+
+    A skip settles a date exactly as a payment does (`BIL-R20`, and `BIL-R29`'s two states are each
+    an answer a member gave), so a link to a skipped date would make the row both — the pair slice
+    5.5 refused from the other side, because `BIL-R29` has no state for it. The way back from a skip
+    is nothing yet: `BIL-R30` names one act and no un-skip, and that gap is with the user as a
+    proposed amendment rather than answered here.
+    """
+
+    code = "bill_occurrence_is_skipped"
+
+    def __init__(self) -> None:
+        super().__init__("That due date is skipped: a date is paid or skipped, never both.")
+
+
+class TransactionNotFound(NotFound):
+    """`BIL-R26` with `ACC-R12`: the transaction a link names is not one this member may reach.
+
+    One sentence for an id nobody holds, an id that is not this household's, and a row on a private
+    account the member may not read: a difference between them would tell a member that a row they
+    may not see exists (`ACC-R11`), which is the same reason `readable_transaction` in the accounts
+    area refuses the three alike.
+    """
+
+    code = "bill_transaction_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such transaction.")
+
+
+class PriceChangeNotFound(NotFound):
+    """`BIL-R35`: the price entry the member asked to accept is not there.
+
+    The lookup is by the viewer's own household (`IDN-R49`), so an entry another household holds and
+    an id that names nothing get the same sentence.
+    """
+
+    code = "bill_price_change_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such price change.")
+
+
+class PriceAlreadyAccepted(Conflict):
+    """`BIL-R35`: this entry has been accepted already, so accepting it again says nothing new.
+
+    Slice 5.6's own refusal, in the shape `DismissalAlreadyRestored` and `BillAlreadyPaused` have:
+    accepting is one act, and a second would either move the instant of one a member already made or
+    record an act that changed nothing (`BIL-R38`).
+    """
+
+    code = "bill_price_already_accepted"
+
+    def __init__(self) -> None:
+        super().__init__("That price has been accepted already.")
 
 
 class InvalidBillDescription(ValidationFailed):

@@ -24,16 +24,16 @@ from __future__ import annotations
 
 from datetime import date
 
-from spendle.bills.application.ports import Database, Repositories
-from spendle.bills.domain.bills import Bill
-from spendle.bills.domain.errors import (
-    BillNotFound,
-    OccurrenceAlreadyPaid,
-    OccurrenceAlreadySkipped,
-    OccurrenceNotFound,
+from spendle.bills.application.ports import Database
+from spendle.bills.application.readable import (
+    readable_bill,
+    the_accounts_the_member_may_read,
+    the_date_and_its_bill,
 )
+from spendle.bills.domain.errors import OccurrenceAlreadyPaid, OccurrenceAlreadySkipped
 from spendle.bills.domain.occurrences import Occurrence, skipped_by
 from spendle.bills.domain.states import ShownOccurrence, UpcomingEntry, as_shown, the_upcoming_list
+from spendle.bills.domain.visibility import the_bills_a_member_may_read
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.timezone import to_local
@@ -48,33 +48,14 @@ def the_day_it_is(viewer: Viewer, *, clock: Clock) -> date:
     return to_local(clock.now(), viewer.time_zone).date()
 
 
-async def the_date_and_its_bill(
-    repositories: Repositories, *, viewer: Viewer, occurrence_id: str
-) -> tuple[Occurrence, Bill]:
-    """`BIL-R30`, `IDN-R49`: one date with the bill it belongs to, or the refusal absence gets.
-
-    The shape `readable_bill` has and for the same reason: the household is the bill's own column,
-    so an id of another household and an id that names nothing are one refusal rather than two
-    answers. Both the read of one date and the skip need the pair, so it is written once.
-    """
-    held = await repositories.occurrences.find_by_id(occurrence_id)
-    bill = (
-        None
-        if held is None
-        else await repositories.bills.find_by_id(held.bill_id, household_id=viewer.household_id)
-    )
-    if held is None or bill is None:
-        raise OccurrenceNotFound()
-    return held, bill
-
-
 class ReadOccurrenceStates:
     """`BIL-R29`, `BIL-R31`: the dates of one bill, each with the state it is in and its text.
 
     Every date comes back, including the ones already past — `BIL-R16` marks those rather than
     trimming them away, and a member entering a bill they have had for months must see those months.
-    Which of the household's bills a member may read is `BIL-R36`, and that scoping is slice 5.6's;
-    what is here is one bill's own schedule, looked up by the viewer's own household.
+    The bill is read in the viewer's own household and their own scope (`BIL-R36`, `ACC-R12`), which
+    is `spendle.bills.application.readable.readable_bill`: a bill on an account the member may not
+    read is refused exactly as a bill that is not there.
     """
 
     def __init__(self, *, database: Database, clock: Clock) -> None:
@@ -85,9 +66,7 @@ class ReadOccurrenceStates:
         """This bill's dates, by date, each as it is shown on the day the member is in."""
         on = the_day_it_is(viewer, clock=self._clock)
         async with self._database.repositories() as repositories:
-            bill = await repositories.bills.find_by_id(bill_id, household_id=viewer.household_id)
-            if bill is None:
-                raise BillNotFound()
+            bill = await readable_bill(repositories, viewer=viewer, bill_id=bill_id)
             return [
                 as_shown(one, bill=bill, on=on)
                 for one in await repositories.occurrences.all_of_bill(bill.id)
@@ -97,10 +76,11 @@ class ReadOccurrenceStates:
 class ReadUpcoming:
     """`BIL-R33`: the household's next thirty days, by date, with the bill behind each entry.
 
-    `BIL-R36`'s scoping is slice 5.6's here as it is for `ReadBills`: a bill on a private account is
-    readable only by the members who may read that account, so this read is the household's own list
-    until that slice applies it — and every fact `R33` names is on the entry, so a screen shows what
-    is stored (`SPD-R21`).
+    `BIL-R36`'s scope is the same one `ReadBills` applies: the household's bills are filtered to the
+    ones the member may read, and a date of a bill they may not read drops out with it — the list
+    holds a bill only for a member who can see it, and what it says nothing about is what it left
+    out (`SPD-R12`). Every fact `R33` names is on the entry, so a screen shows what is stored
+    (`SPD-R21`).
     """
 
     def __init__(self, *, database: Database, clock: Clock) -> None:
@@ -112,7 +92,12 @@ class ReadUpcoming:
         on = the_day_it_is(viewer, clock=self._clock)
         async with self._database.repositories() as repositories:
             return the_upcoming_list(
-                bills=await repositories.bills.all_of_household(viewer.household_id),
+                bills=the_bills_a_member_may_read(
+                    await repositories.bills.all_of_household(viewer.household_id),
+                    readable_account_ids=await the_accounts_the_member_may_read(
+                        repositories, viewer=viewer
+                    ),
+                ),
                 occurrences=await repositories.occurrences.all_of_household(viewer.household_id),
                 on=on,
             )

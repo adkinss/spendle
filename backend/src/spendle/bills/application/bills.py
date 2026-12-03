@@ -9,9 +9,16 @@ dismisses, adds, changes, pauses and resumes none of them, so `viewer.require_ca
 first statement of every act that writes — which is what makes `BIL-S13`'s "each attempt is
 refused by role" a fact about the refusal rather than about a rollback.
 
-**The three lookups are one shape.** A bill, a candidate and a dismissal are each read by the
-viewer's own household (`IDN-R49`), so an id of another household and an id that names nothing get
-the same refusal; `readable_*` below is that shape, once.
+**The lookups are one shape.** A bill, a candidate and a dismissal are each read by the viewer's own
+household (`IDN-R49`), so an id of another household and an id that names nothing get the same
+refusal; `readable_bill` is that shape for every read and act of the area
+(`spendle.bills.application.readable`, which adds `BIL-R36`'s scope to it), and `readable_candidate`
+and the dismissal lookup are it once each here.
+
+**Which bills a member may read is read once per list.** `BIL-R36` is applied by filtering the
+household's own list against the ids the accounts area answers with (`BIL-R36`'s port, read through
+`readable.the_accounts_the_member_may_read`), so the same one answer is what `ReadBills` filters and
+what every single-bill lookup is checked against.
 
 **A bill and its dates are written together.** `BIL-R16` makes the occurrences part of what
 confirming and adding a bill means, so `give_the_bill_its_dates` is called inside the act that
@@ -39,6 +46,7 @@ from datetime import date, datetime
 
 from spendle.bills.application.matching import match_the_dates_written
 from spendle.bills.application.ports import Database, Repositories
+from spendle.bills.application.readable import readable_bill, the_accounts_the_member_may_read
 from spendle.bills.domain.bills import (
     DEFAULT_AMOUNT_TOLERANCE_PERCENT,
     NO_CHANGES,
@@ -55,7 +63,6 @@ from spendle.bills.domain.candidates import StoredCandidate
 from spendle.bills.domain.detection import Cadence
 from spendle.bills.domain.dismissals import Dismissal, dismissal_of, restored
 from spendle.bills.domain.errors import (
-    BillNotFound,
     CandidateIsAlreadyABill,
     CandidateNotFound,
     DismissalNotFound,
@@ -67,6 +74,7 @@ from spendle.bills.domain.occurrences import (
     the_day_to_count_from,
     the_settled_ones,
 )
+from spendle.bills.domain.visibility import the_bills_a_member_may_read
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
@@ -115,17 +123,6 @@ def dismissal_details(dismissal: Dismissal) -> dict[str, object]:
         "dismissed_by_member_id": dismissal.dismissed_by_member_id,
         "dismissed_at": dismissal.dismissed_at.isoformat(),
     }
-
-
-async def readable_bill(repositories: Repositories, *, viewer: Viewer, bill_id: str) -> Bill:
-    """`BIL-R10`: the bill the viewer asked for, or the refusal absence gets.
-
-    One helper for every act, so no act looks a bill up a little differently from its neighbour.
-    """
-    held = await repositories.bills.find_by_id(bill_id, household_id=viewer.household_id)
-    if held is None:
-        raise BillNotFound()
-    return held
 
 
 async def readable_candidate(
@@ -220,32 +217,40 @@ async def recompute_the_occurrences(
 
 
 class ReadBills:
-    """`BIL-S13`, `BIL-R15`: the household's bills, which a Viewer reads like anybody else.
+    """`BIL-S13`, `BIL-R15`, `BIL-R36`: the household's bills, which a Viewer reads like anyone.
 
-    The read takes a viewer and returns the household's bills. Which of them a member may see is
-    `BIL-R36`: a bill on a private account is readable only by the members who may read that
-    account, and every list, count and total is scoped that way. That scoping is slice 5.6's —
-    `ACC-R09` and `ACC-R11` are the accounts area's rules, read there — so this read is the
-    household's own list, and its one caller today is the test that holds `BIL-S13`'s first
-    clause.
+    The read takes a viewer and returns the bills that viewer may read: the household's own list,
+    filtered against the ids the accounts area answers with, so a bill on a private account is
+    readable only by the members who may read that account (`ACC-R09`, `ACC-R11`) and a bill on a
+    shared one is everybody's (`BIL-R37`). The filter says nothing about what it dropped, which is
+    what makes an absence silent rather than informative (`SPD-R12`).
+
+    **There is no count or total here yet.** `R36` scopes "every bill list, count and total", and
+    this area serves one list: the counts and totals of committed money are the forecast's
+    (`FCT-R08`), and when this area grows one it is scoped by the same ids this read is given.
     """
 
     def __init__(self, *, database: Database) -> None:
         self._database = database
 
     async def __call__(self, *, viewer: Viewer) -> list[Bill]:
-        """Every bill of the viewer's household, oldest first."""
+        """The bills of the viewer's household that the viewer may read, oldest first."""
         async with self._database.repositories() as repositories:
-            return await repositories.bills.all_of_household(viewer.household_id)
+            return the_bills_a_member_may_read(
+                await repositories.bills.all_of_household(viewer.household_id),
+                readable_account_ids=await the_accounts_the_member_may_read(
+                    repositories, viewer=viewer
+                ),
+            )
 
 
 class ReadOccurrences:
     """`BIL-S15`, `BIL-R16`: the dates one bill falls due on, which a Viewer reads like anyone else.
 
-    Which bills a member may read is `BIL-R36`, and that scoping is slice 5.6's; what is here is
-    the bill's own schedule, looked up by the viewer's own household so another household's bill
-    and an id that names nothing are one refusal (`IDN-R49`). Every date comes back, including the
-    ones already past — `BIL-R16` marks those, and nothing trims them away.
+    `BIL-R36`'s scope is part of the lookup: the bill is read in the viewer's own household and
+    their own scope, so another household's bill, another member's private one and an id that names
+    nothing are one refusal (`IDN-R49`, `ACC-R12`). Every date comes back, including the ones
+    already past — `BIL-R16` marks those, and nothing trims them away.
     """
 
     def __init__(self, *, database: Database) -> None:

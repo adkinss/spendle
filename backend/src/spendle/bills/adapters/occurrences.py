@@ -9,6 +9,12 @@ has already paid, and `BIL-R19` recomputes the rest: `replace_the_open` deletes 
 nobody has answered — no paying transaction and no skip — and writes the fresh schedule in their
 place, in one statement pair inside the act's own transaction, so a failure leaves the schedule it
 found.
+
+**"Open" is one clause, in one place.** `the_settled_ones` of `spendle.bills.domain.occurrences` is
+the rows a member has answered, so the two writes that are about the others — the delete a
+recomputation makes and the amount an accepted price writes (`BIL-R35`) — share `_the_open_ones_of`
+rather than each spelling the two nulls out again: a rule written twice is a rule that can come to
+mean two things.
 """
 
 from __future__ import annotations
@@ -93,13 +99,24 @@ class SqlOccurrences:
         holds and one date is one row (`BIL-R16`'s own key).
         """
         await self._connection.execute(
-            sa.delete(tables.bill_occurrences).where(
-                tables.bill_occurrences.c.bill_id == bill_id,
-                tables.bill_occurrences.c.paid_transaction_id.is_(None),
-                tables.bill_occurrences.c.skipped_at.is_(None),
-            )
+            sa.delete(tables.bill_occurrences).where(*_the_open_ones_of(bill_id))
         )
         await self.write(occurrences)
+
+    async def write_what_they_expect(self, occurrences: Sequence[Occurrence]) -> None:
+        """`BIL-R35`: what each of these rows now expects, and no other column of them.
+
+        One statement per row, because each carries its own amount and the caller has decided which
+        rows these are: the open ones, told here to write the amount an accepted price moved. The
+        three facts a member's own acts write — the paying transaction and the skip — are
+        `save`'s, and this never touches them (`BIL-R28` is the other side of the same line).
+        """
+        for occurrence in occurrences:
+            await self._connection.execute(
+                sa.update(tables.bill_occurrences)
+                .where(tables.bill_occurrences.c.id == occurrence.id)
+                .values(expected_amount_minor=occurrence.expected_amount_minor)
+            )
 
     def _values(self, occurrence: Occurrence) -> dict[str, object]:
         """One row as the columns hold it, with the two a member's acts fill left empty."""
@@ -113,6 +130,20 @@ class SqlOccurrences:
             "skipped_by_member_id": occurrence.skipped_by_member_id,
             "created_at": occurrence.created_at,
         }
+
+
+def _the_open_ones_of(bill_id: str) -> tuple[sa.ColumnElement[bool], ...]:
+    """`BIL-R20`, `BIL-R35`: one bill's rows nobody has answered, as `the_open_ones` in SQL.
+
+    A row is settled when it has a paying transaction or a skip, which is what
+    `spendle.bills.domain.occurrences`'s two properties say and what this spells out for the two
+    statements that are about the others.
+    """
+    return (
+        tables.bill_occurrences.c.bill_id == bill_id,
+        tables.bill_occurrences.c.paid_transaction_id.is_(None),
+        tables.bill_occurrences.c.skipped_at.is_(None),
+    )
 
 
 def _occurrence(row: RowMapping) -> Occurrence:
