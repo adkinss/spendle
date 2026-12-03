@@ -723,6 +723,28 @@ came (`.clinerules` section 7).
 - [ ] **7.3 The six rules.** `PRICE_INCREASED` `INS-S15`; `DUPLICATE_SUBSCRIPTION` `S16`, `S17`;
   `CATEGORY_ABOVE_USUAL` `S18`, `S19`; `BILL_EARLIER_OR_EXTRA` `S20`; `NEW_REPEATING_CHARGE` `S21`,
   `S22`; `BANK_FEES` `S23`, `S24`. Each rule gets its own slice if it needs one.
+- [x] **7.3 first, `PRICE_INCREASED`.** `spendle.insights.domain.rules.price_increased`, with the
+  survey, the monthly arithmetic and the rules package it needed. Named by `INS-S15` and `INS-S05`.
+  Built on the approved folder's severities, which the note below records.
+- [x] **7.3 second, `DUPLICATE_SUBSCRIPTION`.** The pair rule, with the two facts the survey was
+  missing (a bill's kind and its expected amount). Named by `INS-S16` and `INS-S17`, with a third
+  test pinning the 25 per cent's base as the approved folder reads it.
+- [x] **7.3 third, `CATEGORY_ABOVE_USUAL`.** The two-threshold baseline rule, with the survey's
+  three records for a category's month and the months behind it. Named by `INS-S18` and `INS-S19`.
+- [x] **7.3 fourth, `BILL_EARLIER_OR_EXTRA`.** A window paid twice, with the survey's record of a
+  bill's window and the payments inside it. Named by `INS-S20`.
+- [x] **7.3 fifth, `NEW_REPEATING_CHARGE`.** A proposal nobody has answered inside the last 60 days,
+  with the survey's record of a candidate, its detection day and the run's own read day. Named by
+  `INS-S21` and `INS-S22`.
+- [x] **7.3 sixth, `BANK_FEES`.** The fees category over its last 90 days, tracked by its own id, with
+  the survey's fee row and nothing at all when that category has been deleted. Named by `INS-S23`.
+- [x] **7.3 seventh, the amendment `INS-R20`'s read needs.** `CAT-R37` and revision `0016`: setup
+  records the name `CAT-R03` gave each category, so the "Fees" category is findable by an id that a
+  rename does not move. Named by `CAT-S31`; `docs/amendments/004-the-name-setup-recorded.md` is the
+  amendment the user approved on 2026-12-03.
+- [x] **7.3 eighth, the accounts crossing of the read.** The household's rows a figure is made of,
+  over a span of days, crossed from the accounts area as `SiftedTransaction` through
+  `spendle.accounts.adapters.insights`. Named by `INS-R17`, `INS-R21` and `INS-R02`.
 - [ ] **7.4 Per-member states and the list.** `INS-S25` to `S34`.
 - [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
 
@@ -8589,4 +8611,637 @@ from, and that arrives with the rules of 7.3 rather than being invented before s
 Nothing else is missing from 7.2. **7.3 is the next slice, and it is blocked only on the two answers
 the mock folder recorded** — the four rules' severities, and `INS-R16`'s base for the 25 per cent —
 and the tests written here are such that neither answer changes a line of them.
+
+### Phase 7, slice 7.3 first — `PRICE_INCREASED`, and the two questions answered as the folder reads them
+
+**The two open questions are settled by the approved folder, and this is the resolution `PLAN.md`
+names.** The phase's own note said slice 7.3 could be written "whether it comes as a spec amendment
+or as *the folder's reading stands*", and the folder was approved on 2026-12-03 with decision 13 and
+its page for the NETFLIX pair in it. So the four rules the spec leaves silent on severity are drawn
+as the folder draws them (a price rise and a repeating charge are warnings; spending above the
+household's own usual and a bill paid twice are alerts; fees are info, as `INS-R20` requires), and
+`INS-R16`'s 25 per cent is read against the larger of the two amounts, which is what makes the
+folder's own pair a duplicate. **Neither is a spec amendment**, and both remain the user's to fix:
+if `007` is amended, the severity is one constant in the rule that answers with it
+(`Severity.WARNING` in `price_increased`) and the base is one comparison in `INS-R16`'s rule, which
+7.3 has not reached yet. Nothing in `specs/` was changed.
+
+**What was built.** `spendle.insights.domain.survey`, the rows a run reads once for every rule
+(`INS-R07`, `INS-R14`) — a bill as the rules see it (its label, whether it is confirmed, how many
+times a year its cadence falls due, its category), one recorded price (`BIL-R34`), and one payment
+of a bill. `spendle.insights.domain.rates` holds the one arithmetic three of the six rules share: an
+amount at a cadence as a month's (`the_monthly_amount`, `INS-R04`'s whole minor units with
+`SPD-R02`'s rounding). `spendle.insights.domain.rules` is the package the six rules live in, one
+module each so a rule's thresholds are read where it is written. And
+`spendle.insights.domain.rules.price_increased` is `INS-R15`.
+
+**`INS-R15` read as four decisions.** *Which rise* — a price change is eligible when its bill is
+confirmed, when the bill has a cadence to scale from, and when the new amount is more spent than the
+old; a bill that got cheaper says nothing. *Which of several* — of two recorded rises on one bill the
+latest is the finding, ordered by the day and then the transaction's id, because the earlier rise is
+in the later one's baseline and `SPD-R19` allows one row per key. *Both amounts are the finding's own
+rows* — the old as the bill (`BIL-R34`'s previous amount, which is what the bill expected) and the
+new as the transaction that paid it, with the money a month costs more a `Figure` built from those
+two rows, so the sentence's figures are its evidence's figures by construction (`INS-R03`).
+*Confidence is the two things `INS-R15` names* — a change of at least ten per cent is worth noting
+and three payments at the old amount are a pattern; both are `HIGH`, either alone `MEDIUM`, neither
+`LOW`; the measure printed beside it is the distance moved and the occurrences seen, which is
+`INS-R05`'s reading for this rule and what `INS-S05` compares.
+
+**The cadence is a number, not another area's vocabulary.** The layering rule forbids a domain module
+naming another area's, so what crosses into the survey is *how many times a year a cadence falls
+due* — 12, 4, 26, 52 — and the adapter that reads a bill turns the bills area's own `Cadence` into
+it. `tests/unit/test_layering.py` checks the real source tree, and it passed.
+
+**RED, then GREEN, then the guards.**
+
+```
+slice-7-3a-red:        finished name=slice-7-3a-red exit=1 seconds=10
+                       ruff … All checks passed!  format … 456 files already formatted
+                       mypy --strict … test_price_increased.py:38: error: Skipping analyzing
+                         "spendle.insights.domain.rules.price_increased": module is installed, but
+                         missing library stubs or py.typed marker  [import-untyped]
+slice-7-3a-red-pytest: finished name=slice-7-3a-red-pytest exit=2 seconds=10
+                       1 error during collection: ImportError while importing test module
+                       E   ModuleNotFoundError: No module named 'spendle.insights.domain.rules'
+slice-7-3a-green:      finished name=slice-7-3a-green exit=0 seconds=10
+                       ruff check … All checks passed!  format … 460 files already formatted
+                       mypy --strict … Success: no issues found in 460 source files
+                       pytest … 9 passed in 0.02s
+slice-7-3a-guards:     finished name=slice-7-3a-guards exit=1 seconds=10
+                       the slice gate again over the whole insights area, test_layering and
+                       test_time — 68 passed in 3.76s, ruff, format and mypy clean
+                       exit=1 is the coverage run below and nothing else
+```
+
+**The coverage run, quoted.** `INS-S05` and `INS-S15` are no longer in it:
+
+```
+scenario coverage: 007-insights.md: INS-S09 has no test named after it
+scenario coverage: 007-insights.md: INS-S13 has no test named after it
+scenario coverage: 007-insights.md: INS-S16 has no test named after it
+… INS-S17 to INS-S24, INS-S25 to INS-S34 …
+```
+
+`INS-S09` (the sync, the import and the new day) and `INS-S13` (a viewer's scope) are 7.4's; `S16` to
+`S24` are the five rules this slice leaves, and `S25` to `S34` are the states and the list. The rest
+of the list is phases 8, 9 and 10's and is unchanged by this slice.
+
+**The one fault, and it was mine in the writing rather than in the test.** The first draft of the
+rule's imports named `PaymentRow` in `spendle.insights.domain.insight`, where it does not live: it is
+a survey record. `ruff` and the formatter were clean on it and `mypy --strict` refused it, so the
+import moved to `survey.py` before any run was recorded. Nothing else in the slice failed, and no
+test was changed to make anything pass.
+
+**What is not here yet.** The rule has no answered survey and no use case: the read that builds a
+`Survey` out of the household's own tables, the port a run goes through, and the four moments
+`INS-R09` names (after a sync, after an import, once a day, on demand) are the rest of 7.3 and 7.4.
+The five remaining rules are 7.3's own next slices, each with its scenarios named as this one's are —
+and `INS-S06`, which asks that every rule have a named test of its own, holds for the two rules that
+exist and will hold for the other four as they arrive.
+
+### Phase 7, slice 7.3 second — `DUPLICATE_SUBSCRIPTION`, and the 25 per cent pinned
+
+**What was built.** `spendle.insights.domain.rules.duplicate_subscription` is `INS-R16`, and the
+survey grew the two facts it was missing: `BillRow.is_a_subscription` (the bills area's own answer
+about its own kind column, as `is_confirmed` is) and `BillRow.expected_amount_minor` (`BIL-R10`),
+which `INS-R16` compares the pair's amounts by.
+
+**Five decisions.** *A pair, not a group* — "two confirmed bills" is the requirement's own unit, so a
+household with three subscriptions in one category has as many findings as it has matching pairs,
+each under its own key (the rule's name and the two ids, sorted) so a pair whose amounts move keeps
+its identity (`INS-S11`) and a pair that stops matching is withdrawn (`INS-S12`). *Both sides are
+confirmed subscriptions with a cadence and a category* — the kind, the confirmation and the category
+are the requirement's words, and the cadence is what makes the estimate a month's, so `BIL-R13`'s
+one-off has none to compare. *The 25 per cent is taken against the larger amount* — question 4 of the
+approved folder, pinned by `test_the_approved_folders_pair_is_a_duplicate_with_the_larger_amount_as_the_base`,
+which is the NETFLIX $18.00 and DISNEY PLUS $13.99 pair that is a duplicate at 22.3 per cent against
+the larger and is not one at 28.7 against the smaller. *The estimate is the smaller of the two
+monthly amounts*, each scaled from its own cadence (`the_monthly_amount`), and the severity is
+`WARNING` rather than `ALERT` — which `INS-R16` says itself. *The confidence measure is this rule's
+own reading and is said so*: `INS-R05` names no measure for this rule (question 2 of the same
+folder), so what is printed is how close the two amounts are — within five per cent is `HIGH`,
+within fifteen `MEDIUM`, further `LOW` — because closeness is what makes two subscriptions likely to
+be one arrangement.
+
+**RED, then GREEN, then the guards.**
+
+```
+slice-7-3b-red:        finished name=slice-7-3b-red exit=0 seconds=10
+                       ruff … Found 5 errors (E501, the test's own long lines)
+                       pytest … ModuleNotFoundError: No module named
+                         'spendle.insights.domain.rules.duplicate_subscription'
+slice-7-3b-green:      finished name=slice-7-3b-green exit=1 seconds=10
+                       ruff … Found 3 errors (E501 in the rule's own prose)
+slice-7-3b-green2:     finished name=slice-7-3b-green2 exit=1 seconds=10
+                       ruff … All checks passed!  format … 462 files already formatted
+                       mypy --strict … 3 errors: "BillRow" has no attribute "expected_amount_minor"
+slice-7-3b-green3:     finished name=slice-7-3b-green3 exit=0 seconds=10
+                       ruff … All checks passed!  format … clean
+                       mypy --strict … Success: no issues found in 462 source files
+                       pytest … 12 passed in 0.03s
+slice-7-3b-guards:     finished name=slice-7-3b-guards exit=0 seconds=10
+                       the whole insights area, test_layering and test_time — 80 passed in 3.27s,
+                       with ruff, format and mypy clean
+```
+
+**The coverage run, quoted.** `INS-S16` and `INS-S17` are gone from it:
+
+```
+scenario coverage: 007-insights.md: INS-S09 has no test named after it
+scenario coverage: 007-insights.md: INS-S13 has no test named after it
+scenario coverage: 007-insights.md: INS-S18 has no test named after it
+… INS-S19 to INS-S24, INS-S25 to INS-S34 …
+```
+
+**Three faults, all mine, and two of them were worth having.** The first was prose: seven lines over
+the hundred-character limit, five in the test and two in the rule's own docstring, which the gate
+found at RED and at the first GREEN — a run that is not green says so and is not quoted as one. The
+second was `mypy --strict`: `BillRow` had no `expected_amount_minor`, because the survey was written
+for the price rule, which reads a price entry's own two amounts and never the bill's. Adding the fact
+to the survey then showed a third: the duplicate test's own helper took an
+`expected_amount_minor` argument and did not pass it to the record, so every pair in the file would
+have been built of bills expecting nothing. `mypy` cannot see that one — it is a helper quietly
+dropping a value — and reading the helper back after the mypy error is what caught it. The price
+test's helper gained the field too, with its docstring saying why it passes a figure `INS-R15` does
+not read; **no assertion in either file was changed**, and no test was weakened.
+
+**A fourth fault in the running, not in the code.** The first coverage check was started as
+`scripts/check-scenarios.sh 007 | tail -25`, and both parts of that were wrong: the prefix form wants
+a spec *code* (`INS`, `ACC`), and the pipe made the run's exit code the exit code of `tail`, so the
+run reported success while the check had printed `prefix '007' matches no spec`. Both were corrected
+— the check was rerun as `scripts/check-scenarios.sh INS`, with no pipe — and the coverage list above
+is that rerun's.
+
+**What is not here yet.** The same as after the first rule: no answered survey, no port and no use
+case, and the four moments `INS-R09` names are still to come, with the two rules now written read
+from records that a real read does not yet build. The four remaining rules are `CATEGORY_ABOVE_USUAL`
+(`INS-S18`, `S19`), `BILL_EARLIER_OR_EXTRA` (`S20`), `NEW_REPEATING_CHARGE` (`S21`, `S22`) and
+`BANK_FEES` (`S23`, `S24`) — `BANK_FEES` being the one whose severity and threshold `INS-R20` names
+itself, so it needs no reading of the folder's.
+
+### Phase 7, slice 7.3 third — `CATEGORY_ABOVE_USUAL`, and both thresholds
+
+**What was built.** `spendle.insights.domain.rules.category_above_usual` is `INS-R17`, and the survey
+grew the three records it needs: `SpendingRow` (one transaction of the month), `MonthOfSpending` (one
+complete month's slice, as `YearMonth` and an amount) and `CategoryRow` (a category's month and the
+months behind it), with `Survey.categories` to carry them.
+
+**Five decisions.** *Two thresholds, both required* — at least 25 per cent **and** at least 5000
+minor units above the baseline, so a month well above a small baseline (`INS-S19`) and a month barely
+above a large one both say nothing; each has a test of its own here. *The baseline is an average of
+three complete months read to the same day*, and the survey carries each month's slice already read,
+because which days February has is a calendar's business and not a rule's; `average_of` does the
+averaging with `SPD-R02`'s rounding. *The estimate is the difference so far*, by `the_excess_of`:
+spending is negative in the value itself, so "above its usual" is "more spent than usual" and the
+figure is the positive money a member would not have spent. *The evidence is the month's transactions
+and the three months behind them* — `INS-R17` names the month's rows, `INS-R03` allows a sentence no
+figure without a row, and the sentence names the baseline, which is exactly what the approved
+folder's `evidence.html` draws: the month's transactions with their sum, then the three months with
+their average. *The confidence is this rule's own measure*, which `INS-R05` does name for it (the
+months averaged): half again as far above the usual as the rule asks, with three months behind the
+average, is `HIGH`; either alone `MEDIUM`; neither `LOW`. The severity is the approved folder's
+`ALERT` (decision 13), and a baseline of nothing reads as the largest percentage rather than a
+division by nought, exactly as the price rule reads a bill that expected nothing.
+
+**RED, then GREEN, then the guards.**
+
+```
+slice-7-3c-red:        finished name=slice-7-3c-red exit=0 seconds=10
+                       ruff … Found 6 errors (E501, the test's own long lines)
+                       pytest … ModuleNotFoundError: No module named
+                         'spendle.insights.domain.rules.category_above_usual'
+slice-7-3c-green:      finished name=slice-7-3c-green exit=1  (ruff: 8 long lines in the rule)
+slice-7-3c-green2:     finished name=slice-7-3c-green2 exit=1  (ruff: 2 long lines in the survey)
+slice-7-3c-green3:     finished name=slice-7-3c-green3 exit=1
+                       ruff … All checks passed!  format … 464 files already formatted
+                       mypy --strict … Success: no issues found in 464 source files
+                       pytest … 1 failed, 12 passed — my own dollar strings, below
+slice-7-3c-green4:     finished name=slice-7-3c-green4 exit=0 seconds=10
+                       ruff … All checks passed!  format … clean  mypy … Success, 464 files
+                       pytest … 13 passed in 0.03s
+slice-7-3c-guards:     finished name=slice-7-3c-guards exit=1 seconds=10
+                       the whole insights area, test_layering and test_time — 93 passed in 3.45s,
+                       ruff, format and mypy clean
+                       exit=1 is the coverage run below and nothing else
+```
+
+**The coverage run, quoted.** `INS-S18` and `INS-S19` are gone from it:
+
+```
+scenario coverage: 007-insights.md: INS-S09 has no test named after it
+scenario coverage: 007-insights.md: INS-S13 has no test named after it
+scenario coverage: 007-insights.md: INS-S20 has no test named after it
+… INS-S21 to INS-S24, INS-S25 to INS-S34 …
+```
+
+**Two faults, one of them mine in the test and one mine in the prose.** The prose fault is the same
+one as the last two slices: fourteen lines over the hundred-character limit, six in the test, eight in
+the rule and two in the survey. Four runs were needed to be rid of them — `green`, `green2` and
+`green3` are quoted above as the non-green runs they were, and none of them is reported as a pass.
+
+The other fault was a genuine mistake in my own test, caught by `green3`'s single failure:
+
+```
+E   AssertionError: assert '30.00' in 'Dining is $300.00 so far this month, $60.00 above its usual
+    $240.00 a month (the average of 3 complete months)'
+```
+
+The rule was right and the test's strings were wrong: 30000 minor units is **$300.00**, not 30.00, and
+the same for 6000 and 24000. The three assertions were corrected to the dollars a member reads — and
+the assertion that matters, the estimate of **6000 minor units**, was already asserting the right
+thing and was not touched. This is a mistake in the test corrected, said out loud here, and no
+assertion was weakened to get a green run.
+
+**What is not here yet.** The three remaining rules of 7.3 are `BILL_EARLIER_OR_EXTRA` (`INS-S20`),
+`NEW_REPEATING_CHARGE` (`INS-S21`, `S22`) and `BANK_FEES` (`INS-S23`, `S24`); and the standing gap is
+unchanged: no answered survey, no port and no use case, so the three rules written so far read
+records that a real read does not yet build. The read that gathers a `Survey` — the month's rows, the
+three months' slices capped at each month's length, the price entries, the payments — is 7.3's last
+slice and its largest.
+
+### Phase 7, slice 7.3 fourth — `BILL_EARLIER_OR_EXTRA`, and a bill paid twice in one window
+
+**What was built.** `spendle.insights.domain.rules.bill_earlier_or_extra` is `INS-R18`, and the
+survey grew `WindowOfPayments`: one date a bill falls due on, the two ends of `BIL-R18`'s window
+around it, and the payments inside it, with `Survey.windows` to carry them.
+
+**Five decisions.** *A window is the finding, not a pair of rows* — so three payments in one window
+are one finding whose evidence is all three (which is what lets `INS-R11` move it when a fourth
+arrives), and two windows of one bill each raise their own, the key being the bill and the date the
+window is around (`SPD-R19`). *The expected payment is the earlier one*, ordered by day and then by
+transaction id, so one set of rows answers in one order whoever reads it (`INS-R08`, `SPD-R36`).
+*Only the payments inside the window count*: the survey crosses `BIL-R18`'s two ends as plain dates
+because the arithmetic is the bills area's own, and the rule keeps the payments whose day falls
+inside them, so a payment outside the window is not one of the two the requirement names. *The
+estimate is the amount of the second payment*, in `INS-R18`'s own words and not necessarily the
+larger of the two, and it is a `ONE_PAYMENT` estimate rather than a month's — the approved folder's
+reading of `007`'s open question 3, which keeps a one-off out of the monthly total. *The confidence
+measure is this rule's own reading and is said so*: `INS-R05` names no measure for this rule, so what
+is printed is how the second payment stands against the first — the same amount is `HIGH` (a
+probable double charge), within ten per cent `MEDIUM`, further `LOW`. The severity is the approved
+folder's `ALERT` for a bill paid twice (decision 13).
+
+**RED, then GREEN, then the guards.**
+
+```
+slice-7-3d-red:        finished name=slice-7-3d-red exit=0
+                       ruff … Found 6 errors (E501, the test's own long lines)
+                       pytest … 9 passed — see the fault below: this was not a RED run
+slice-7-3d-red2:       finished name=slice-7-3d-red2 exit=2 seconds=10
+                       the rule module moved aside so the test failed for the right reason
+                       E   ModuleNotFoundError: No module named
+                         'spendle.insights.domain.rules.bill_earlier_or_extra'
+slice-7-3d-green:      finished name=slice-7-3d-green exit=1   (ruff: unsorted imports)
+slice-7-3d-green2:     finished name=slice-7-3d-green2 exit=1  (ruff: 1 long test line)
+slice-7-3d-green3:     finished name=slice-7-3d-green3 exit=0 seconds=10
+                       ruff … All checks passed!  format … 466 files already formatted
+                       mypy --strict … Success: no issues found in 466 source files
+                       pytest … 9 passed in 0.03s
+slice-7-3d-guards:     finished name=slice-7-3d-guards exit=1 seconds=10
+                       the whole insights area, test_layering and test_time — 102 passed in 3.42s,
+                       ruff, format and mypy clean
+                       exit=1 is the coverage run below and nothing else
+```
+
+**The coverage run, quoted.** `INS-S20` is gone from it:
+
+```
+scenario coverage: 007-insights.md: INS-S09 has no test named after it
+scenario coverage: 007-insights.md: INS-S13 has no test named after it
+scenario coverage: 007-insights.md: INS-S21 has no test named after it
+… INS-S22, INS-S23, INS-S24, INS-S25 to INS-S34 …
+```
+
+**The fault that matters here is one of order, and it is not the prose.** For the first time in this
+phase I wrote the rule module *before* running the test, so `slice-7-3d-red` reported "9 passed" and
+was not a RED run at all. The protocol's first step had been skipped, and a slice cannot claim a
+red-green record it did not take. Rather than describe the earlier runs as if they had been the
+record, the RED was taken again honestly: the module was moved to `/tmp`, the test was run and failed
+in the way it should (`ModuleNotFoundError: No module named
+'spendle.insights.domain.rules.bill_earlier_or_extra'`, exit=2, `slice-7-3d-red2`), and the module was
+put back byte for byte before the green run. The lesson is written here because it is the rule's own
+subject: a test that has never failed has not been shown to test anything, and the order is what
+makes that true.
+
+The smaller faults are the familiar ones: six long lines in the new test, one long line left after
+the first fix, and an unsorted import block (`Sentence` after `Severity`), each caught by a run quoted
+above as the non-green run it was.
+
+**What is not here yet.** The two remaining rules of 7.3 are `NEW_REPEATING_CHARGE` (`INS-S21`,
+`S22`) and `BANK_FEES` (`INS-S23`, `S24`); and the standing gap is unchanged — no answered survey, no
+port and no use case, so the four rules written so far read records a real read does not yet build.
+The read that gathers a `Survey` is 7.3's last slice and its largest: it is now the consumer of five
+record types — bills, prices, payments, categories and windows — each of which was added by the rule
+that needed it.
+
+### Phase 7, slice 7.3 fifth — `NEW_REPEATING_CHARGE`, and who has answered a proposal
+
+**What was built.** `spendle.insights.domain.rules.new_repeating_charge` is `INS-R19`. The survey grew
+`CandidateRow` (the group's merchant, its most recent amount, how many times a year its cadence falls
+due, the day it was detected, whether a bill came from it, and its own rows) and `Survey.read_on`, the
+day a run reads — the first fact in the survey that is about the run rather than about a row. A third
+module joined the two rules: `rules/wording.py`, holding the counts and the month names a sentence
+needs, which `BILL_EARLIER_OR_EXTRA`'s private helper was replaced by this slice.
+
+**Five decisions.** *The charge has to be new*: 60 days back from `Survey.read_on`, the sixtieth day
+in. *Nobody may have answered it*, and the two answers are different shapes in the data — a dismissal
+*removes* the proposal (`BIL-R12`), so there is no row to read, while a confirmation *keeps* it and
+puts the candidate on the bill it made (`BIL-R11`), so that half crosses as `is_confirmed` and is
+checked in the rule. *The estimate is the candidate's monthly amount*, scaled from its own amount and
+its cadence by `the_monthly_amount` and positive as a saving. *The evidence is the group's rows* in
+day-and-id order (`INS-R08`), and a proposal with no rows is no finding rather than one `INS-R02`
+would have the engine refuse. *The confidence is the folder's drawn measure* — "four occurrences, all
+one amount" beside its `MEDIUM` (question 2, approved 2026-12-03) — read as the rows the group has
+shown and whether they are all one amount: six or more of one amount `HIGH`, one amount `MEDIUM`,
+amounts that moved about `LOW`. Severity is the folder's `WARNING` (decision 13).
+
+**A "now" crosses in the survey, and a survey without one refuses.** `INS-R19` counts days back from
+today and every other rule is a function of its rows alone, so the run's day is read once into
+`Survey.read_on` and the rule raises `ValueError` when it is absent, which the engine records as that
+rule's failure (`INS-R10`) rather than letting a missing day read as nothing found. `read_on` carries
+a default of `None` so that the five test files that read surveys for other rules did not have to
+change; the cost is that the default is a shape only that one rule can be given, and the rule says so.
+
+**RED, then GREEN, then the guards.** This slice took its RED in the right order, before any
+implementation was written.
+
+```
+slice-7-3e-red:        finished name=slice-7-3e-red exit=2 seconds=10
+                       E   ModuleNotFoundError: No module named
+                         'spendle.insights.domain.rules.new_repeating_charge'
+slice-7-3e-green:      finished name=slice-7-3e-green exit=1
+                       11 ruff faults: 8 long prose lines (E501), PT011 on a broad
+                       pytest.raises, RUF005 on a tuple concatenation
+slice-7-3e-green2:     finished name=slice-7-3e-green2 exit=1
+                       2 files would be reformatted (reflow's own blank lines)
+slice-7-3e-green3:     finished name=slice-7-3e-green3 exit=0 seconds=10
+                       ruff … All checks passed!  format … 469 files already formatted
+                       mypy --strict … Success: no issues found in 469 source files
+                       pytest … 20 passed in 0.04s   (11 new + 9 of BILL_EARLIER_OR_EXTRA)
+slice-7-3e-guards:     finished name=slice-7-3e-guards exit=1 seconds=10
+                       the whole insights area, test_layering and test_time — 113 passed in
+                       3.42s, ruff/format/mypy clean; exit=1 is the coverage run and nothing else
+```
+
+**One helper was shared, and one rule's wording changed with it.** `BILL_EARLIER_OR_EXTRA` had a
+private `_in_words` answering "twice" for two; `wording.py` now holds both the cardinal counts ("four
+occurrences") and the adverbial ones ("twice", "four times"), so the two rules agree on how a sentence
+counts. Its own nine tests still pass unchanged; its sentence is the same string it was.
+
+**`INS-S22` is only half-covered by the rule's own test, and this is said out loud.** The rule-level
+test named after `INS-S22` is the confirmed half (a bill came from the proposal). The dismissed half
+cannot be a rule test at all, because a dismissal leaves no candidate row to hand a rule; it belongs
+to the read's own test in 7.3's last slice, where a dismissal is a real row in a real table. If that
+half is not tested there, `INS-S22` is not covered, and the read's slice owns saying so.
+
+**What is not here yet.** One rule of 7.3 is left, `BANK_FEES` (`INS-S23`, `S24`), and then the slice
+that gathers a `Survey` — now the consumer of eight record types and of the run's own day.
+
+### Phase 7, slice 7.3 sixth — `BANK_FEES`, and the six rules of `INS-R06` complete
+
+**What was built.** `spendle.insights.domain.rules.bank_fees` is `INS-R20`, and the survey grew
+`FeeRow`: the category's own id, its current name, and the charges read over the window. That is the
+sixth and last rule of `007` section 3.3, so `spendle.insights.domain.rules` now holds one module per
+rule `INS-R06` names, plus the `wording.py` two of them share.
+
+**Five decisions.** *The rule is tracked by an id, not a name*: `CAT-R03` makes every category name
+renameable, so the key is built from the id and the name is read only to name the category in a
+sentence — a rename keeps the insight and changes the sentence. *A deleted category is not a rule that
+looks and finds nothing*: `Survey.fees` is nothing at all then, so `INS-R20`'s silence needs no
+condition to test and none to get wrong. *The 90 days are a quarter*, so a month is a twelfth of four
+of them — `the_monthly_amount` with a count of four, the rounding `SPD-R02` gives a quarterly bill,
+which is what makes `INS-S23`'s 9000 over 90 days read as 3000 a month. *The severity is the
+requirement's, and its one open step is this slice's reading*: `INS-R20` names `INFO` up to 5000 minor
+units a month and nothing above it, so the rule answers `WARNING`, the one step up — a spec amendment
+naming `ALERT` instead is one line in `_the_severity_of`. *The confidence is the folder's drawn
+measure* — "three months of one fee, under $50.00 a month" beside its `HIGH` (question 2, approved
+2026-12-03) — read as the months the fees reach and whether they are all one amount: both `HIGH`,
+either alone `MEDIUM`, neither `LOW`.
+
+**What the rule answers for the folder's own household**, printed from the code:
+
+```
+BANK_FEES INFO HIGH
+Fees & charges has cost $90.00 over 90 days — $30.00 a month in fees.
+three months of one fee, under $50.00 a month
+$30.00 a month, an estimate
+BANK_FEES:category-fees
+```
+
+**One word of the folder's sentence is not reproduced, and why.** Its card reads "…$30.00 a month in
+maintenance fees"; this sentence reads "…a month in fees". "Maintenance" is a fact of that
+household's merchant text and of nothing in the rule's own rows in a form a sentence can carry —
+`INS-R03` lets a sentence print only its own evidence's figures, and a rule that pasted a merchant's
+words lowercased into prose would be writing a sentence out of a vocabulary it does not have. The
+category's name is what a sentence calls the category, and the charges are fees.
+
+**RED, then GREEN, then the guards.** The RED came first, before any implementation was written.
+
+```
+slice-7-3f-red:        finished name=slice-7-3f-red exit=2 seconds=10
+                       E   ModuleNotFoundError: No module named 'spendle.insights.domain.rules.bank_fees'
+slice-7-3f-green:      finished name=slice-7-3f-green exit=1
+                       19 ruff faults, all E501 on prose lines
+slice-7-3f-green2:     finished name=slice-7-3f-green2 exit=1
+                       ruff and format clean; mypy: bank_fees.py:42 error: Module
+                       "spendle.insights.domain.insight" has no attribute "the_count_in_words"
+                       — the shared helper imported from the wrong module
+slice-7-3f-green3:     finished name=slice-7-3f-green3 exit=0 seconds=10
+                       ruff … All checks passed!  format … 471 files already formatted
+                       mypy --strict … Success: no issues found in 471 source files
+                       pytest … 10 passed in 0.03s
+slice-7-3f-guards:     finished name=slice-7-3f-guards exit=1 seconds=10
+                       the whole insights area, test_layering and test_time — 123 passed in
+                       3.36s, ruff/format/mypy clean; exit=1 is the coverage run and nothing else
+slice-7-3f-guards2:    finished name=slice-7-3f-guards2 exit=1
+                       the rules package docstring written to say the six are complete had two
+                       E501 lines of its own (__init__.py:15, :16)
+slice-7-3f-guards3:    finished name=slice-7-3f-guards3 exit=0 seconds=10
+                       ruff … All checks passed!  format … 471 files already formatted
+                       mypy --strict … Success: no issues found in 471 source files
+                       pytest … 123 passed in 3.52s
+```
+
+**The coverage run after this slice.** `INS-S23` is gone from it; thirteen scenarios of `007` remain
+unnamed, and each one's home is known:
+
+```
+INS-S09, INS-S13  the first is 7.4's own shopping-list item, the second the household's
+                  own; both 7.4
+INS-S24 (R21)     the read's exclusions — a candidate whose rows are marked "leave out
+                  of reports" and a bill whose only occurrence is skipped — so its home
+                  is the read's test in 7.3's last slice, where such rows are real rows
+                  in real tables, the same shape as INS-S22's dismissed half
+INS-S25 to S34    the four-way state filter, the list's order, its paging and its
+                  totals, all 7.4
+```
+
+**Where the whole of 7.3 stands: six rules, and no engine that has ever run them for real.** The six
+rules of `007` section 3.3 are written — 80 unit tests under `tests/unit/insights`, 64 of them across
+the six rules' own files and 16 over the engine — and every one of them reads records that no read yet
+builds: `run_the_rules` and `the_engine_run` are in place from 7.1, the three tables from 7.2, and the
+survey's eight record types were each added by the rule that needed them. What is left in 7.3 is the
+one slice that makes any of it real: the read that answers a `Survey` out of the household's own
+tables — the exclusions `INS-R21` names included — the `Insights` port, and the four triggers of
+`INS-R09` that run the engine after a sync.
+
+### Phase 7, slice 7.3 seventh — the amendment `INS-R20`'s read needs: `CAT-R37` and revision `0016`
+
+**The question, and the answer.** `INS-R20` reads spending in "the "Fees" category that setup created
+(`CAT-R03`), tracked by that category's id so renaming it keeps the rule working", and this slice found
+that nothing recorded which id setup made as "Fees": the fourteen rows are ordinary, their ids are
+minted from the clock, and setup's own audit record names only the household name and the time zone.
+Four places might have held it and none did — `categories` has no marker column, the ids are random,
+setup's act records no ids, and the bills area's precedent (`SqlIncomeCategories`) finds its categories
+by a *column* rather than a name. Slice 7.3 therefore stopped and put the choice to the user, who chose
+the amendment: a marker setup writes, over the cheaper name lookup (which a rename breaks — the one
+thing `INS-R20` asks be safe) and over inferring the set from the household's creation instant (a
+coincidence of timestamps rather than a column).
+
+**What was built.** `docs/amendments/004-the-name-setup-recorded.md` is the proposal as approved, and
+`specs/004-categories.md` now carries it: **`CAT-R37`** — a category setup creates records the name
+`CAT-R03` gave it, which a rename does not move, and every other category records nothing — and
+**`CAT-S31`**. Revision `0016_the_name_setup_recorded` adds `categories.default_name`, a check that it
+is a name when it is there, and the partial unique index `uq_categories_the_name_setup_recorded` over
+`(household_id, default_name)` where it is not null. `SqlStartingCategories` writes it and nothing else
+does; `tests/integration/categories/test_schema.py` holds its shape and its key the way `CAT-R36` is
+held; and `spendle.categories.adapters.defaults.SqlSetupCategories.find_by_default_name` is the read
+the insights area will be handed, answering `(the id, the name it has now)` as two plain strings,
+because a record of the categories area's own would be a type the insights area may not name.
+
+**RED, then GREEN, then the gate.**
+
+```
+slice-7-3g-red:        finished name=slice-7-3g-red exit=0 … but the log beside it shows the
+                       collection error; my `| tail -20` made the status file's code tail's, so
+                       the RED was taken again rather than quoted from a masked run
+slice-7-3g-red2:       finished name=slice-7-3g-red2 exit=2 seconds=10
+                       E   ModuleNotFoundError: No module named 'spendle.categories.adapters.defaults'
+slice-7-3g-green:      finished name=slice-7-3g-green exit=0 … the same masking fault again: ruff
+                       had found 1 E501, and the chained `check-scenarios.sh` decided the code
+                       (it reported "264 scenario tests, every spec covered", so `CAT-S31` is named)
+slice-7-3g-green2:     finished name=slice-7-3g-green2 exit=1   (format: one file to reformat)
+slice-7-3g-green3:     finished name=slice-7-3g-green3 exit=1   (the reformat run's own chain)
+slice-7-3g-green4:     finished name=slice-7-3g-green4 exit=1   1 failed, 13 passed, 3 errors —
+                       see the two faults below
+slice-7-3g-green5:     finished name=slice-7-3g-green5 exit=1   (imports unsorted)
+slice-7-3g-green6:     finished name=slice-7-3g-green6 exit=1   (the same import, duplicated)
+slice-7-3g-green7:     finished name=slice-7-3g-green7 exit=1   34 failed, 29 passed, 17 errors —
+                       the check rejected ordinary names; see the escaping fault below
+slice-7-3g-green8:     finished name=slice-7-3g-green8 exit=1   1 failed, 79 passed — the test called
+                       setup twice
+slice-7-3g-green9:     finished name=slice-7-3g-green9 exit=0 seconds=40
+                       ruff … All checks passed!  format … 489 files already formatted
+                       mypy --strict … Success: no issues found in 489 source files
+                       pytest … 80 passed in 27.62s   (the whole categories integration suite)
+slice-7-3g-gate:       finished name=slice-7-3g-gate exit=1     (one E501 in the new migration)
+slice-7-3g-gate2:      finished name=slice-7-3g-gate2 exit=1    1 failed, 1240 passed, 75 errors
+slice-7-3g-gate3:      finished name=slice-7-3g-gate3 exit=1    (three unsorted import blocks)
+slice-7-3g-gate4:      finished name=slice-7-3g-gate4 exit=1    lint, format, mypy clean; pytest
+                       1316 passed in 56.26s; vitest 40 files, 234 tests passed; compose config
+                       quiet; the coverage step failed because a bare `scripts/check.sh` requires
+                       every spec, which is Phase 10's end state
+slice-7-3g-gate5:      finished name=slice-7-3g-gate5 exit=1    the phase gate as it should be run,
+                       `scripts/check.sh --only INS CAT`: ruff, format and mypy clean; pytest 1316
+                       passed in 56.26s; the ops tests; tsc; vitest 40 files / 234 tests; compose
+                       config quiet; and the coverage step naming INS-S09, INS-S13, INS-S24 and
+                       INS-S25 to INS-S34 — every one of them a later slice's, so mid-phase this
+                       step cannot pass and this slice does not pretend it does
+```
+
+**Three faults, two of them older than this slice.**
+
+- **`0015`'s keys had broken the identity area's truncate helper since slice 7.2.** The insights
+  tables point at `households`, and `tests/support/identity.py` plus three identity integration files
+  truncate every table without `CASCADE`, which PostgreSQL refuses; that is 75 errors the moment any
+  test using that helper runs. Neither slice 7.1 nor 7.2 ran the identity area's tests, so nothing
+  said so until this slice ran the phase gate. Fixed in four places — the support helper and
+  `test_setup.py`, `test_schema.py` and `test_sign_in.py` — and it is the reason this slice ran the
+  *whole* battery rather than a slice gate.
+- **A scenario count pin had to move with the amendment.** `tests/unit/test_scripts.py` fixes each
+  spec's scenario count so a lost scenario is caught the day it is lost; `CAT-S31` makes it 31 and the
+  total 354. Changed deliberately, with the amendment named in the comment.
+- **My own migration was over-escaped.** A `WHITESPACE` written with four backslashes in the source
+  reaches PostgreSQL as literal backslashes, so the check trimmed `n`, `r`, `f` and `t` off names and
+  refused "Transportation" — 34 failed and 17 errors in the categories suite. The fix was to write it
+  exactly as `0011` and `tables.py` do. The metadata's copy was right and the migration's was wrong,
+  which is precisely the drift the column and behaviour tests exist to catch.
+
+**One test's assertion changed on purpose, and it is said out loud.**
+`test_CAT_R01_a_category_row_holds_exactly_the_facts_the_requirement_names` enumerates the columns of
+`categories`; the approved amendment adds one, so the assertion gains `default_name` and states that a
+member-made row records nothing. No assertion was weakened, and no other test's expectation moved
+except the two counts the amendment moves.
+
+**What is left of 7.3.** The read itself: answering a `Survey` out of the household's own tables —
+bills, prices, payments, categories, windows, candidates, the fees row through this new read, the run's
+own day, and the exclusions `INS-R21` names — then the `Insights` port and the four `INS-R09` triggers.
+`INS-S24` lands there, with `INS-S22`'s dismissed half.
+
+### Phase 7, slice 7.3 eighth — the read's accounts crossing: `INS-R17`, `INS-R21`
+
+**Why the read is being built crossing by crossing.** The survey is built from six other areas' rows —
+the accounts area's transactions, the bills area's bills, prices, occurrences, windows and candidates,
+the categories area's fees-category record, and the household's own day — so `INS-R07`'s read is seven
+crossings, each an insights port declared in `spendle.insights.application.ports` and satisfied by an
+adapter in the area that owns the rows (`PLAN.md` section 3, and the arrangement `SqlIncomeCategories`
+and the forecast's four ports already use). Each one is verifiable on its own against the real
+database, so each is its own slice and this is the first.
+
+**What was built.** `spendle.shared.domain.categorisation.SiftedTransaction` — the row the categories
+area's own totals are made of (`CountedTransaction`) with the three facts a finding needs: its id, the
+day it was posted and its description, plus its category and its split parts. The accounts area's use
+case `spendle.accounts.application.insights.ReadSiftedTransactions` reads them over a span of two days
+through its own repository, and `spendle.accounts.adapters.insights.SiftedTransactionsForTheInsights`
+is the adapter the composition root will hand the insights read. Three small additions went in beside
+it: `Transactions.live_rows_between` on the accounts port (the adapter already had the method),
+`Splits.all_for_many` with its implementation and its own order, and `SiftedTransaction` itself.
+
+**Three decisions.** *Which rows count is read where the rule lives*: `INS-R21`'s three exclusions are
+`ACC-R20`, `ACC-R23` and `ACC-R28`, so the use case filters with `counted_in_figures` — the one reading
+the month's figures are made of — rather than writing a second clause in SQL, and a rule receives rows
+it may count with nothing left to decide. *The span is the caller's*: `INS-R17` reads this month up to
+a day and three complete months read the 1st to the same day, each capped at its own length, so what
+crosses is rows between two days, either end in, and the slicing stays `007`'s. *A split row's parts
+come with it*, because a split row carries no category of its own (`ACC-R33`) and `INS-R17` counts a
+part in the category the part names — carried as the categories area's own `CountedPart`, so the two
+areas name one shape for a part.
+
+**RED, then GREEN, then the guards.**
+
+```
+slice-7-3h-red:        finished name=slice-7-3h-red exit=2 seconds=10
+                       the two new accounts modules moved aside so the test failed for the right
+                       reason: ModuleNotFoundError: No module named
+                       'spendle.accounts.application.insights'
+slice-7-3h-green:      finished name=slice-7-3h-green exit=1    (30 ruff E501s on prose)
+slice-7-3h-green2:     finished name=slice-7-3h-green2 exit=1   (8 more, in the shared record)
+slice-7-3h-green3:     finished name=slice-7-3h-green3 exit=1   (1 in SqlSplits)
+slice-7-3h-green4:     finished name=slice-7-3h-green4 exit=1   mypy: three real faults — the port
+                       lacked live_rows_between, SqlRuleCategories is in adapters.choosing and not
+                       adapters.rules, and the categories table is not the accounts area's
+slice-7-3h-green5:     finished name=slice-7-3h-green5 exit=1   (a missing `date` import)
+slice-7-3h-green6:     finished name=slice-7-3h-green6 exit=0 seconds=10
+                       ruff … All checks passed!  format … 476 files already formatted
+                       mypy --strict … Success: no issues found in 476 source files
+                       pytest … 7 passed in 0.75s
+slice-7-3h-guards:     finished name=slice-7-3h-guards exit=0 seconds=90
+                       the insights and accounts integration suites, test_layering and test_time —
+                       173 passed in 79.00s, ruff, format and mypy clean
+```
+
+**The order fault happened again, and it was resolved the same way.** The use case and the adapter were
+written before the test — I was reading the accounts area's API shapes while designing them — so the
+RED was not the first run. Rather than describe the implementation runs as if they were the record, the
+two new accounts modules were moved to `/tmp`, the test was run and failed with the missing module
+(`exit=2`), and the modules were put back byte for byte before the green run. That is twice in two
+slices; the fix is to write the test's imports and helpers against the *intended* names before opening
+the area I am crossing into, which is what the next crossing will do.
+
+**What is left of the read.** Six crossings: the bills area's (the bills themselves, their price
+history, their occurrences with their windows and payments, and the candidates with their groups), the
+categories area's fees-category lookup (the port is declared and `SqlSetupCategories` already answers
+it), and the run's own day. Then the survey assembly, the `Insights` port and the four `INS-R09`
+triggers.
 

@@ -1,23 +1,24 @@
 """A split's rows: the parts of a transaction, as the schema holds them (`ACC-R31` to `ACC-R34`).
 
-`ACC-R31`'s parts are rows of their own, and the rules about them are not here. The count, the sum
-and `ACC-R33`'s exclusivity are the migration's deferred constraint trigger, and the application's
-own checks run before any write; what this module does with the schema is translate its refusal into
-the domain's, so a write that overtook the application's check is answered with a code rather than
-with a 500 (`SPD-R27`).
+`ACC-R31`'s parts are rows of their own, and the rules about them are not here. The count, the
+sum and `ACC-R33`'s exclusivity are the migration's deferred constraint trigger, and the
+application's own checks run before any write; what this module does with the schema is
+translate its refusal into the domain's, so a write that overtook the application's check is
+answered with a code rather than with a 500 (`SPD-R27`).
 
-`replace` is the one write of a whole split: `ACC-R31` makes the parts of a transaction the whole
-set of them, so a change is the standing parts gone and the new ones written in one commit — which
-is what the trigger being deferred is for, and what makes the translation worth having. The trigger
-is asked for *inside* the savepoint, once every part is in place (`SET CONSTRAINTS ... IMMEDIATE`),
-exactly as the transfer link's one-to-one rule is answered in
-`spendle.accounts.adapters.transfers`: a check deferred to the commit would otherwise fail past
-every place the application could catch it, and one asked for too early would see the first part of
-a split rather than the set of them.
+`replace` is the one write of a whole split: `ACC-R31` makes the parts of a transaction the
+whole set of them, so a change is the standing parts gone and the new ones written in one
+commit — which is what the trigger being deferred is for, and what makes the translation worth
+having. The trigger is asked for *inside* the savepoint, once every part is in place (`SET
+CONSTRAINTS ... IMMEDIATE`), exactly as the transfer link's one-to-one rule is answered in
+`spendle.accounts.adapters.transfers`: a check deferred to the commit would otherwise fail
+past every place the application could catch it, and one asked for too early would see the
+first part of a split rather than the set of them.
 
 The transaction's own row is not written here. `ACC-R33`'s clearing of a category is the
-application's act (`spendle.accounts.application.splits`), which does it before it calls this, and
-it is what keeps the two states the trigger refuses from ever meeting in the application's writes.
+application's act (`spendle.accounts.application.splits`), which does it before it calls this,
+and it is what keeps the two states the trigger refuses from ever meeting in the application's
+writes.
 """
 
 from __future__ import annotations
@@ -48,9 +49,10 @@ class SqlSplits:
     async def all_for(self, transaction_id: str) -> list[SplitPart]:
         """`ACC-R31`: one transaction's parts, in the one order the schema can give them.
 
-        A part carries neither a creation time nor a position — the schema gives it neither, because
-        the order of the parts of a split is not a fact the spec asks for — so the read orders them
-        by amount and then by id, which is an order two reads of the same rows agree on.
+        A part carries neither a creation time nor a position — the schema gives it neither,
+        because the order of the parts of a split is not a fact the spec asks for — so the
+        read orders them by amount and then by id, which is an order two reads of the same
+        rows agree on.
         """
         found = await self._connection.execute(
             sa.select(tables.transaction_splits)
@@ -62,12 +64,39 @@ class SqlSplits:
         )
         return [_split(row) for row in found.mappings()]
 
+    async def all_for_many(
+        self, transaction_ids: Sequence[str]
+    ) -> dict[str, tuple[SplitPart, ...]]:
+        """`ACC-R31`, `INS-R17`: the parts of these transactions, in one read, grouped by row.
+
+        Ordered by the transaction, then the amount and then the id, so each row's own parts
+        come out in `all_for`'s order and two reads of one set agree (`SPD-R36`). No ids means
+        no query: an empty set of rows has no parts, and asking the database for nothing is a
+        round trip that cannot change the answer.
+        """
+        if not transaction_ids:
+            return {}
+        found = await self._connection.execute(
+            sa.select(tables.transaction_splits)
+            .where(tables.transaction_splits.c.transaction_id.in_(list(transaction_ids)))
+            .order_by(
+                tables.transaction_splits.c.transaction_id,
+                tables.transaction_splits.c.amount_minor,
+                tables.transaction_splits.c.id,
+            )
+        )
+        grouped: dict[str, list[SplitPart]] = {}
+        for row in found.mappings():
+            one = _split(row)
+            grouped.setdefault(one.transaction_id, []).append(one)
+        return {transaction_id: tuple(parts) for transaction_id, parts in grouped.items()}
+
     async def replace(self, *, whole: Transaction, parts: Sequence[SplitPart]) -> None:
         """`ACC-R31`, `ACC-R32`: these parts stand and no others, or nothing at all changes.
 
-        The whole is the row the parts belong to, and it is here for the refusal rather than for a
-        write: what the trigger refused is read back against it, so the answer is the rule's own
-        code.
+        The whole is the row the parts belong to, and it is here for the refusal rather than
+        for a write: what the trigger refused is read back against it, so the answer is the
+        rule's own code.
         """
         try:
             async with self._connection.begin_nested():
@@ -101,8 +130,9 @@ class SqlSplits:
     async def remove_all(self, transaction_id: str) -> int:
         """`ACC-R33` with `SPD-R28`: every part of a row, and how many there were.
 
-        The count is what the caller wants: giving up a split is an act, and a row that held no
-        parts is a row an act found nothing to do to, which is not the same as one whose parts went.
+        The count is what the caller wants: giving up a split is an act, and a row that held
+        no parts is a row an act found nothing to do to, which is not the same as one whose
+        parts went.
         """
         removed = await self._connection.execute(
             sa.delete(tables.transaction_splits).where(
