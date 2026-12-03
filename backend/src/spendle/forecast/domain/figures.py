@@ -14,7 +14,10 @@ reads `PROJECTED`; and 6.5's period record carries all three side by side (`FCT-
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import StrEnum
+
+from spendle.shared.domain.money import Money
 
 
 class Kind(StrEnum):
@@ -23,3 +26,18 @@ class Kind(StrEnum):
     ACTUAL = "ACTUAL"
     COMMITTED = "COMMITTED"
     PROJECTED = "PROJECTED"
+
+
+@dataclass(frozen=True)
+class LabelledAmount:
+    """`SPD-R22`, `FCT-R13`, `FCT-R20`, `FCT-R26`: an amount with the kind of figure it is.
+
+    The three kinds are never added together silently, which means a reader has to be told which one
+    each figure is; this is that label travelling *with* the amount rather than beside it, so no
+    caller can show the number and forget the kind. The period record of `FCT-R26` carries five of
+    these — income and spending, each across the kinds it has — and none of them is invented here:
+    every one is read off the figure it labels (`spendle.forecast.domain.forecast`).
+    """
+
+    amount: Money
+    kind: Kind

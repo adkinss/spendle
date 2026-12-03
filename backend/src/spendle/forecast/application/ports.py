@@ -19,6 +19,10 @@ needs the three complete months behind the horizon taken apart category by categ
 household's bills expected in those months — so `CategoryMonthTotalsReader` and
 `ExpectedOccurrencesReader` are the crossings the two above already are, read for the months a
 projection is modelled from (`FCT-R15`, `FCT-R18`).
+**The freshness of the synced input is a fifth crossing, and the sync area's.** `FCT-R30` asks a
+forecast to state how fresh its synced input is, and the times a connection's calls left on it are
+`SYN-R07`'s rows — so `SyncedDataReader` is this area's port satisfied by that area's own read, and
+what crosses is `spendle.shared.domain.syncing.SyncedData`.
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ from __future__ import annotations
 from typing import Protocol, runtime_checkable
 
 from spendle.shared.domain.commitments import CommittedOccurrence
+from spendle.shared.domain.syncing import SyncedData
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.totals import MonthCategories, MonthTotals
 from spendle.shared.domain.viewer import Viewer
@@ -110,4 +115,23 @@ class ExpectedOccurrencesReader(Protocol):
 
     async def expected_occurrences(self, *, viewer: Viewer) -> list[CommittedOccurrence]:
         """`FCT-R15`: every date a confirmed bill expected, paid or not, in this viewer's scope."""
+        ...
+
+
+@runtime_checkable
+class SyncedDataReader(Protocol):
+    """`FCT-R30`: when the household's synced data was last written, which the sync area answers.
+
+    `spendle.sync.adapters.forecast.LastSyncForTheForecast` is what the composition root hands in:
+    this area's port, satisfied by the area that owns the connections and the two times a call
+    leaves on one (`SYN-R07`). What crosses is `spendle.shared.domain.syncing.SyncedData`.
+
+    **No role is asked, and that is deliberate.** The connection *resource* is an Owner's
+    (`SYN-R01`, `SYN-S01`), but the freshness of synced data is `SPD-R24`'s for every member and a
+    forecast has to state it (`FCT-R30`) — and a forecast is readable by a Viewer as much as by an
+    Owner (`FCT-R27`). So what this read answers with is one instant, and never a connection.
+    """
+
+    async def the_last_successful_sync(self, *, viewer: Viewer) -> SyncedData:
+        """`SYN-R07`, `FCT-R30`: the household's most recent success, or nothing at all."""
         ...

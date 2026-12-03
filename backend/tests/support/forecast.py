@@ -16,15 +16,19 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from spendle.accounts.adapters.linked import SqlLinkedAccounts
 from spendle.accounts.adapters.matchable import SqlMatchableTransactions
 from spendle.accounts.adapters.recurring import SqlRecurringTransactions
 from spendle.accounts.adapters.scope import SqlReadableAccounts
+from spendle.accounts.adapters.synced import SqlSyncedRows
 from spendle.bills.adapters.database import create_database as create_bills_database
 from spendle.bills.adapters.forecast import (
     CommittedOccurrencesForTheForecast,
     ExpectedOccurrencesForTheForecast,
 )
+from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.bills.application.forecast import ReadCommittedOccurrences, ReadExpectedOccurrences
+from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.categories.adapters.forecast import (
     CategoryMonthTotalsForTheForecast,
     MonthTotalsForTheForecast,
@@ -32,9 +36,15 @@ from spendle.categories.adapters.forecast import (
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.forecast.application.actual import ReadActualFigures
 from spendle.forecast.application.committed import ReadCommittedAmounts
+from spendle.forecast.application.forecast import ReadForecast
 from spendle.forecast.application.projected import ReadProjectedAmounts
 from spendle.identity.adapters.audit import SqlAuditTrail
-from tests.support import categories
+from spendle.identity.adapters.households import SqlHouseholds
+from spendle.shared.adapters.encryption import AesGcmCipher
+from spendle.sync.adapters.database import create_database as create_sync_database
+from spendle.sync.adapters.forecast import LastSyncForTheForecast
+from spendle.sync.application.forecast import ReadTheLastSuccessfulSync
+from tests.support import api, categories
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -51,18 +61,19 @@ class Acts:
     read_actual: ReadActualFigures
     read_committed: ReadCommittedAmounts
     read_projected: ReadProjectedAmounts
+    read_forecast: ReadForecast
 
 
 @asynccontextmanager
 async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterator[Acts]:
     """The acts of this area, over the areas' own wired databases (`PLAN.md` §3).
 
-    The month's figures are the categories area's answer (`CAT-R29`, `CAT-R31`) and the committed
-    dates are the bills area's (`BIL-R20`, `BIL-R21`, `BIL-R30`), so each port is satisfied by the
-    area that owns the reading and neither is doubled. Both databases are built the way the
-    composition root builds them — the bills one over the same five readers the bills area's own
-    tests hand in — and over `database.url`, which is what makes them one application rather than
-    two.
+    The month's figures are the categories area's answer (`CAT-R29`, `CAT-R31`), the committed dates
+    are the bills area's (`BIL-R20`, `BIL-R21`, `BIL-R30`) and the freshness of the synced input is
+    the sync area's (`SYN-R07`), so each port is satisfied by the area that owns the reading and
+    none is doubled. Every database is built the way the composition root builds it — over
+    `database.url`, which makes them one application rather than three — and the sync one is built
+    with the cipher and the trail, so the instant it answers with is one this application wrote.
     """
     async with categories.acts_on(database, now=now) as category_acts:
         bills = create_bills_database(
@@ -73,27 +84,53 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             income_categories=SqlIncomeCategories,
             readable_accounts=SqlReadableAccounts,
         )
+        # `FCT-R30`: the freshness of the synced input is the sync area's own fact, so the read is
+        # that area's use case over that area's database — built the way `entrypoints/api.py`
+        # builds it, cipher and trail included, so the instant it answers with is one this
+        # application really wrote.
+        sync_database = create_sync_database(
+            database.url,
+            trail=SqlAuditTrail,
+            cipher=AesGcmCipher(api.settings_for(database).encryption_key),
+            linked=SqlLinkedAccounts,
+            synced=SqlSyncedRows,
+            households=SqlHouseholds,
+            rules=SqlRuleCategories,
+            matching=SqlBillMatching,
+        )
+        clock = FixedClock(now)
+        actual = ReadActualFigures(
+            clock=clock,
+            month_totals=MonthTotalsForTheForecast(totals=category_acts.read_totals),
+        )
+        committed = ReadCommittedAmounts(
+            clock=clock,
+            committed_occurrences=CommittedOccurrencesForTheForecast(
+                committed=ReadCommittedOccurrences(database=bills)
+            ),
+        )
+        projected = ReadProjectedAmounts(
+            clock=clock,
+            category_totals=CategoryMonthTotalsForTheForecast(totals=category_acts.read_totals),
+            expected_occurrences=ExpectedOccurrencesForTheForecast(
+                expected=ReadExpectedOccurrences(database=bills)
+            ),
+        )
         try:
             yield Acts(
-                read_actual=ReadActualFigures(
-                    clock=FixedClock(now),
-                    month_totals=MonthTotalsForTheForecast(totals=category_acts.read_totals),
-                ),
-                read_committed=ReadCommittedAmounts(
-                    clock=FixedClock(now),
-                    committed_occurrences=CommittedOccurrencesForTheForecast(
-                        committed=ReadCommittedOccurrences(database=bills)
-                    ),
-                ),
-                read_projected=ReadProjectedAmounts(
-                    clock=FixedClock(now),
-                    category_totals=CategoryMonthTotalsForTheForecast(
-                        totals=category_acts.read_totals
-                    ),
-                    expected_occurrences=ExpectedOccurrencesForTheForecast(
-                        expected=ReadExpectedOccurrences(database=bills)
+                read_actual=actual,
+                read_committed=committed,
+                read_projected=projected,
+                read_forecast=ReadForecast(
+                    clock=clock,
+                    actual=actual,
+                    committed=committed,
+                    projected=projected,
+                    synced_data=LastSyncForTheForecast(
+                        last_sync=ReadTheLastSuccessfulSync(database=sync_database)
                     ),
                 ),
             )
         finally:
+            await sync_database.dispose()
             await bills.dispose()

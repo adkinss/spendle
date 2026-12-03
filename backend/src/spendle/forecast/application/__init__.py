@@ -5,7 +5,8 @@ computation rather than added up again (`FCT-R06`, `R07`). Slice 6.3 adds `commi
 made of the bills falling due in a period (`FCT-R08` to `R14`) — the dates come from the bills area
 through the port, and which period each falls in is `spendle.forecast.domain.committed`; slice 6.4
 adds the projected part, modelled from the household's own history (`FCT-R15` to `R21`); and slice
-6.5 adds the guarantees and the basis statement a forecast carries about itself
-(`FCT-R22` to `R31`). `ports.py` declares what each of those reads needs from the areas that own it.
-The routes and the Forecast page arrive with the screens in slice 6.6.
+6.5 adds `forecast.py`, the whole answer as one read — the three parts above, the statement about
+itself (`FCT-R28`, `R29`) and the freshness of the synced input (`FCT-R30`) — which is what `R31`
+means by one computation shared with the dashboard. `ports.py` declares what each read needs from
+the areas that own it. The routes and the Forecast page arrive with the screens in slice 6.6.
 """

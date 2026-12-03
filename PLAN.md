@@ -699,7 +699,9 @@ basis statement. **Approved 2026-12-03.**
 - [x] **6.4 Projected.** `FCT-S15` to `S20`, including the subtraction of committed amounts and the
   days-remaining scaling with exact rounding. *(each category's own months, less what its bills cost
   in them; a month's days with the leftover on the last; the months the household has — see the note)*
-- [ ] **6.5 The guarantees and the basis statement.** `FCT-S21` to `S28`.
+- [x] **6.5 The guarantees and the basis statement.** `FCT-S21` to `S28`. *(the one answer of
+  `FCT-R26`, the statement generated from its own figures, the age of the synced input, and the
+  determinism, read-only, scope and one-computation guarantees — see the note)*
 - [ ] **6.6 Forecast UI.** **Then the full gate, a handoff and a stop.**
 
 
@@ -7915,6 +7917,146 @@ route (6.6). `entrypoints/api.py` is untouched, for the reason 6.2's note gives,
 all five figures (`FCT-R26`), the statement generated from the figures it describes (`R28`, `R29`),
 the freshness of the synced input (`R30`), and the determinism, read-only, scope and
 one-computation guarantees (`R22` to `R27`, `R31`), which is `FCT-S21` to `S28`.
+
+### Phase 6, slice 6.5 — the guarantees and the basis statement
+
+**What was built.** `FCT-R22` to `R31`, as four pieces and three crossings.
+
+`spendle/forecast/domain/forecast.py` is the whole answer: `PeriodFigures`, one period with its own
+part of each read — the period itself with its days (`FCT-R02`), the month's actual figures
+(`FCT-R06`), what its bills commit (`FCT-R08`) and what its history projects (`FCT-R15`) — and the
+five figures `FCT-R26` names read off them as labelled amounts; and `Forecast`, the four periods plus
+the statement and the freshness, assembled by `the_forecast` from the records the three reads
+returned.
+
+`spendle/forecast/domain/basis.py` is `BasisStatement` and `the_basis_statement`: the counts, the two
+totals and the months, generated from the two records they describe (`FCT-R28`, `R29`) and rendered by
+`as_words`, with `the_months_in_words` naming a range as a member writes it.
+
+`spendle/forecast/domain/freshness.py` is `Freshness` and `the_freshness_of`: the last successful sync
+and its age (`FCT-R30`), with "nothing has ever synced" as an answer of its own (`FCT-R25`).
+`spendle/forecast/application/forecast.py` is `ReadForecast`, the one act every caller is handed
+(`FCT-R31`), composing the three acts beside it and the sync area's read.
+
+`spendle/forecast/domain/figures.py` gains `LabelledAmount` beside `Kind` (`SPD-R22`), and
+`spendle/forecast/application/ports.py` gains `SyncedDataReader`. `spendle/shared/domain/syncing.py`
+is the freshness fact both areas name; `spendle/sync/application/forecast.py` and
+`spendle/sync/adapters/forecast.py` are the read that answers it, `ReadTheLastSuccessfulSync` and
+`LastSyncForTheForecast`. `tests/support/forecast.py` builds the sync area's database the way the
+composition root builds it — cipher, trail and all four writers — and carries `Acts.read_forecast`.
+
+**The failing run, and the exit that proves the reason.**
+
+```
+slice-6-5-red:    finished name=slice-6-5-red exit=1 seconds=10
+                  ruff check ... All checks passed!     ruff format --check ... 432 files already
+                  mypy --strict ... 11 errors in 4 files, each for the right reason:
+                  Skipping analyzing "spendle.forecast.domain.basis" / ".freshness" / ".forecast" /
+                  "spendle.shared.domain.syncing": module is installed, but missing library stubs or
+                  py.typed marker  [import-untyped]
+                  Module "spendle.forecast.domain.figures" has no attribute "LabelledAmount"
+                  "Acts" has no attribute "read_forecast"
+                  Module "tests.support.identity" does not explicitly export attribute "tables"
+```
+
+The two modules the tests import did not exist, the record had no labelled amount, the act was not
+wired and `tests/support/forecast.py` carried no `read_forecast` — which is the RED failing for
+exactly the right reason. The last line was a fault of mine: the test read `identity.tables.members`
+through a re-export mypy's `--strict` will not follow, so it imports
+`spendle.identity.adapters.tables` directly now.
+
+**The gate, run and passed.**
+
+```
+slice-6-5-green:  finished name=slice-6-5-green exit=1 seconds=10
+                  mypy ... 1 error: Item "None" of "LabelledAmount | None" has no attribute "amount"
+                  (my test's, and it was right — see below)
+slice-6-5-green2: finished name=slice-6-5-green2 exit=1 seconds=20 ... 6 failed, 11 passed in 5.19s
+slice-6-5-green3: finished name=slice-6-5-green3 exit=0 seconds=20
+                  ruff check ... All checks passed!     ruff format --check ... 439 files formatted
+                  mypy --strict ... Success: no issues found in 439 source files
+                  pytest ... 17 passed in 5.18s
+slice-6-5-areas:  finished name=slice-6-5-areas exit=0 seconds=90 ... 271 passed in 77.05s
+slice-6-5-cover:  finished name=slice-6-5-cover exit=0 seconds=10
+                  scenario coverage: 242 scenario tests, every spec covered
+```
+
+The collateral run is the layering walk, every test of this area, every test of the sync area — whose
+`application/` and `adapters/` gained a module each, and whose rows the new port reads — and the
+shared ones. `test_layering.py` passes unchanged. The coverage run is the whole of `FCT` for the first
+time: all 28 scenarios are named by a test, none names a scenario that does not exist, and the spec
+parses with no gap.
+
+**What the runs found: one bug in the code and three mistakes of mine.**
+
+1. **The plural (code, fixed).** `_a_count` appended an `s` to whatever noun it was given, so the
+   statement read "across 11 categorys" — and `FCT-R28` asks for a sentence a member reads. It now
+   takes the plural where it is not the singular plus an `s`, and says "no bills" rather than
+   "0 bills" for a count of nought.
+2. **A unit test built figures a projection cannot produce (fixed).** The no-history test passed
+   `months_used=()` *and* eleven categories with non-zero averages, and the statement — rightly —
+   summed the figures it was given. A household with no history has nought averages, not absent
+   categories (`FCT-R18`, `CAT-R29`), so the test builds those, and asserts the statement counts no
+   category and totals nought.
+3. **`test_FCT_S28` set the instance up twice (fixed).** The file's autouse fixture already makes the
+   household, so calling `api.signed_in` inside the test met a `GET /api/setup` that answers no token
+   for an instance already set up. It signs in with `api.joined` instead, which is what a later
+   browser does.
+4. **A `None` dereference in `test_FCT_S21` (fixed).** mypy caught `spending_actual.amount`: a period
+   that has not begun has no actual at all, and reading `.amount` through the optional was my test
+   being sloppier than the answer. It compares the whole labelled amount now, which is a stronger
+   claim than the one it made before.
+
+None of the four was a test made to pass: three were wrong expectations or wrong arrangements, and one
+was a real defect in the sentence the rule asks for.
+
+**Decided here, and why.**
+- **The statement is about the month the forecast is read in.** The approved `basis.html` draws a
+  2,293.49 commitment beside a 1,100.00 average, and both are the period in progress's own figures:
+  the bills falling due in it, and the categories' monthly amounts. Its variable total is a *month's*
+  worth rather than the period's scaled figure, because `FCT-R28`'s own example says "your 3-month
+  average of variable spending" — so it is the sum of the figures the record carries, before the days
+  remaining are taken out (`FCT-R16`), and a category that projects nothing is not counted
+  (`FCT-R17`). Read the other way the sentence would describe a part-month, which is not what a
+  "3-month average" is.
+- **The five figures of `FCT-R26` are labelled amounts, and a period that has not begun has no
+  actual.** `SPD-R22` requires a figure to be shown as what it is, so `LabelledAmount` carries the
+  kind with the amount and no caller can show one without the other. `FCT-R06` makes the actual figure
+  the current month's, so the other three periods carry `None` rather than a nought — the approved
+  `periods.html`'s own em dash, and `SPD-R25`'s preference for a stated absence over a zero a reader
+  cannot tell from a month that really spent nothing.
+- **"Nothing has ever synced" is an answer of its own.** `Freshness.age` is `None` exactly when
+  `has_never_succeeded` is true, and an age of nought is the *opposite* answer — a sync that has just
+  succeeded (`FCT-R25`). The two are one subtraction apart and read alike, which is why the record
+  carries the instant rather than a duration.
+- **The freshness read asks no role, and the port says so.** The connection *resource* is an Owner's
+  (`SYN-R01`, `SYN-S01`), but `SPD-R24` gives the freshness of synced data to every member, and
+  `FCT-R27` makes a forecast a Viewer's read — so `ReadTheLastSuccessfulSync` answers with one instant
+  and never with a connection. This is the first crossing out of the sync area, and the only fact of
+  it the forecast may see.
+- **No staleness threshold is invented.** `FCT-R30` requires the sync and its age; the rule that calls
+  48 hours stale is `DSH-R22`, which is the dashboard's and arrives in phase 8. A forecast states the
+  fact, and a screen may judge it.
+- **The answer *is* the three records rather than a fourth arithmetic.** `the_forecast` zips the
+  records the three reads returned into four periods and never adds a figure up again, which is what
+  makes "one computation" (`FCT-R31`) a property of the code. The one figure worked out is the
+  statement's variable total, and it is the sum of the per-category figures the answer carries rather
+  than a second reading of anything (`FCT-R29`).
+- **One act, and the routes will be a thin skin over it.** `ReadForecast` is the only class that
+  assembles an answer; slice 6.6's route and phase 8's panels will both call it, so the Forecast page
+  and the dashboard cannot show different figures.
+
+**Open, and unchanged.** Question 5 of the phase 6 mocks — what `FCT-R15`'s committed side means — is
+still the one reading of `006` I am not certain of, and this slice does not touch it. The four phase-5
+questions and the other three phase-6 questions stand as they were.
+
+**Not done yet, and expected.** `entrypoints/api.py` does not build `ReadForecast` yet: the forecast
+has no route until the screens arrive (slice 6.6), which is also where the pages are written against
+the approved mocks. The frontend has no forecast code at all, and `docs/mocks/phase-06-forecast/` is
+its reference.
+
+**Next in phase 6:** slice 6.6 — the routes in `entrypoints/api.py` and the Forecast page over the
+approved mocks — and then the phase's full `scripts/check.sh` battery, a handoff and a stop.
 
 
 
