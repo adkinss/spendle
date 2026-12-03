@@ -745,6 +745,12 @@ came (`.clinerules` section 7).
 - [x] **7.3 eighth, the accounts crossing of the read.** The household's rows a figure is made of,
   over a span of days, crossed from the accounts area as `SiftedTransaction` through
   `spendle.accounts.adapters.insights`. Named by `INS-R17`, `INS-R21` and `INS-R02`.
+- [x] **7.3 ninth, the bills crossing of the read, begun.** The household's bills and their price
+  history, crossed from the bills area as `spendle.shared.domain.billing` through
+  `spendle.bills.adapters.insights`. Named by `INS-R07`, `INS-R15` and `INS-R21`.
+- [x] **7.3 tenth, the bills crossing continued: the due dates.** Each date a bill falls due on,
+  its `BIL-R18` window and the payments inside it, crossed the same way (`DueDateAsRead`,
+  `PaymentAsRead`). Named by `INS-R07`, `INS-R18` and `INS-R21`.
 - [ ] **7.4 Per-member states and the list.** `INS-S25` to `S34`.
 - [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
 
@@ -9239,9 +9245,119 @@ two new accounts modules were moved to `/tmp`, the test was run and failed with 
 slices; the fix is to write the test's imports and helpers against the *intended* names before opening
 the area I am crossing into, which is what the next crossing will do.
 
-**What is left of the read.** Six crossings: the bills area's (the bills themselves, their price
-history, their occurrences with their windows and payments, and the candidates with their groups), the
-categories area's fees-category lookup (the port is declared and `SqlSetupCategories` already answers
-it), and the run's own day. Then the survey assembly, the `Insights` port and the four `INS-R09`
-triggers.
+### Phase 7, slice 7.3 ninth — the read's bills crossing, begun: `INS-R07`, `INS-R15`, `INS-R21`
+
+**Bills and their prices, which are the first of this area's five kinds of row.** The survey holds
+eight record types and five of them are bills rows — a bill, a price it moved to, the dates it falls
+due on with the payments inside them, and the proposals nobody has answered — so the bills crossing is
+the largest of the read's seven, and it is being taken in parts: this part answers the bills and their
+price history, which `PRICE_INCREASED` and `DUPLICATE_SUBSCRIPTION` are the two rules to read.
+
+**What was built.** `spendle.shared.domain.billing` — `BillAsRead` (the description, the expected
+amount, and the three facts about cadence, kind and state), `PriceAsRecorded` (the two amounts, the
+day, the transaction, whether a member accepted it, and the merchant of the paying row) and
+`BillsAsRead`, the one answer a read gives of both. The bills area's use case
+`spendle.bills.application.insights.ReadTheBillsForTheInsights` reads them through its own
+repositories, `spendle.bills.adapters.insights.BillsForTheInsights` is the adapter the composition root
+will hand the insights read, and the port is `spendle.insights.application.ports.BillsReader`. Beside
+them: `TIMES_A_YEAR` and `times_a_year_of` in `spendle.bills.domain.detection`, which is where the
+cadence vocabulary lives.
+
+**Four decisions.** *No cadence and no kind crosses*: `BIL-R02` names five cadences, `BIL-R10` two
+kinds and `BIL-R21` three states, and `007` names none of them, so a bill arrives as a count of a
+year, a yes-or-no about the kind and a yes-or-no about the state — converted once, in the use case,
+which is the one place the two vocabularies meet (`times_a_year_of` is the calendar's own counts, 52,
+26, 12, 4 and 1, so two runs cannot report different monthly amounts for one weekly bill). *A paused
+bill is left out, with the prices of it*: `INS-R21` excludes it from all six rules and `BIL-R21` owns
+the state, so a rule has nothing left to decide — while a price of a bill the answer does not hold is
+a row no rule could name. A `DISMISSED` bill is *not* left out: nothing in `005` moves a bill to that
+state, and the rules that refuse an unconfirmed bill do so from `is_confirmed`. *The merchant is read
+from the adapter detection reads the same rows through* (`spendle.accounts.adapters.recurring`), so
+`ACC-R24`'s normalization has one implementation and this module holds no second copy of it; a paying
+row deleted after the entry was recorded (`ACC-R20`) leaves the entry with nothing to be called, which
+is a fact about the evidence rather than a failure. *Bills and prices arrive as one answer*, because a
+read that fetched them apart could answer with a price for a bill it left out.
+
+**RED, then GREEN, then the guards.**
+
+```
+slice-7-3i-red:       finished name=slice-7-3i-red exit=1   the formatter, before pytest ran: the
+                      reflow left a stray blank line (three where two belong)
+slice-7-3i-red2:      finished name=slice-7-3i-red2 exit=1  mypy --strict: the test imports two
+                      modules that do not exist yet —
+                      "spendle.bills.application.insights" and "spendle.shared.domain.billing"
+                      (Skipping analyzing … missing library stubs or py.typed marker), 2 errors
+slice-7-3i-green:     finished name=slice-7-3i-green exit=1  the formatter again, on one
+                      comprehension the reflow had split across three lines
+slice-7-3i-green2:    finished name=slice-7-3i-green2 exit=0 seconds=10
+                      ruff … All checks passed!  format … 480 files already formatted
+                      mypy --strict … Success: no issues found in 480 source files
+                      pytest … 7 passed in 0.76s
+slice-7-3i-guards:    finished name=slice-7-3i-guards exit=0 seconds=40
+                      the bills and insights integration and unit suites, test_layering and
+                      test_time — 288 passed in 26.31s, ruff, format and mypy clean
+```
+
+**The order fault did not happen this time.** The test was written first, against names that did not
+exist yet, so the RED was the first run and it failed for the right reason — the two missing modules,
+named by `mypy --strict` because the slice gate checks types before it runs the tests. That is the
+first time in four slices, and it is the discipline the note after the eighth slice asked for.
+
+### Phase 7, slice 7.3 tenth — the read's due dates: `INS-R07`, `INS-R18`, `INS-R21`
+
+**The dates, which are the third of the bills area's five kinds of row.** `BILL_EARLIER_OR_EXTRA` is
+the one rule that reads them, and it counts two payments of one bill inside a single `BIL-R18` window
+— so what has to cross is each date, the two ends of its window and every payment of that bill inside
+them.
+
+**What was built.** `spendle.shared.domain.billing` grew `PaymentAsRead` (the amount and day of the
+paying row, and the merchant `ACC-R24` gives it) and `DueDateAsRead` (the bill, its description, the
+date, the window's two ends and the payments inside), and `BillsAsRead.due_dates` carries them
+beside the bills and the prices. The read itself is `_the_due_dates_of` in
+`spendle.bills.application.insights`, and five tests were added to
+`tests/integration/bills/test_insights.py`, which now holds 12.
+
+**Four decisions.** *The window is not re-derived*: `BIL-R18`'s arithmetic is `the_window_of` in the
+bills area, so the two ends cross as plain dates and `007` holds no second copy of the seven days
+(and no second copy of the two the fast cadences get, which one of the tests pins). *A skipped date is
+left out*: `INS-R21` excludes it and `BIL-R30` is the member's own answer about that row, the same
+reading the paused bill gets one level up. *Every payment of the bill inside the window is attached,
+not only the one the date names*: `INS-R18` counts two payments in one window, and a read that
+attached just the named one would leave the rule with a single payment to see — the test that proves
+it uses a weekly bill whose first window holds two. *A payment outside the window is not attached*: a
+member may tie a payment to a date by hand (`BIL-R26`) and a hand link can sit outside the window the
+rule reads, so the read attaches what falls inside and the rule counts what it is given.
+
+**The order fault did not happen again.** The five tests were written first, against a `BillsAsRead`
+with no `due_dates` at all, so the RED was the first real run:
+
+```
+slice-7-3j-red:      finished name=slice-7-3j-red exit=1    ruff, on a 100-character docstring line
+                     of the new test — before mypy ran, so not yet the right reason
+slice-7-3j-red2:     finished name=slice-7-3j-red2 exit=1   mypy --strict: 9 errors, every one of
+                     them "\"BillsAsRead\" has no attribute \"due_dates\"" or a name that does not
+                     exist yet — the right reason
+slice-7-3j-green:    finished name=slice-7-3j-green exit=1  four E501s at 101 characters: the
+                     formatter's limit is 100, not 99, and my reflow helper wraps at 99
+slice-7-3j-green2:   finished name=slice-7-3j-green2 exit=1  mypy: index type "str | None" for a
+                     mapping keyed by str — a membership test mypy cannot narrow through
+slice-7-3j-green3:   finished name=slice-7-3j-green3 exit=0 seconds=10
+                     ruff … All checks passed!  format … 480 files already formatted
+                     mypy --strict … Success: no issues found in 480 source files
+                     pytest … 12 passed in 0.98s
+slice-7-3j-guards:   finished name=slice-7-3j-guards exit=0 seconds=40
+                     bills + insights integration and unit suites, test_layering, test_time —
+                     293 passed in 26.46s, ruff, format and mypy clean
+slice-7-3j-guards3:  finished name=slice-7-3j-guards3 exit=0 seconds=40
+                     the same set, after `detection.py` was rebuilt as its old self plus the one
+                     addition — the reflow step had re-wrapped 50 lines of prose it had no business
+                     touching, so the churn was removed and the whole battery run again:
+                     293 passed in 26.39s, ruff, format and mypy clean
+```
+
+**What is left of the read.** Three crossings: the candidates, with the rows `BIL-R01` grouped and
+the bill a confirmation created; the categories area's fees-category lookup (the port is declared and
+`SqlSetupCategories` already answers it); and the run's own day (`INS-R19`'s and `INS-R20`'s
+`read_on`). Then the survey assembly, the `Insights` port and the four `INS-R09` triggers, where
+`INS-S24` and `INS-S22`'s dismissed half land.
 

@@ -25,6 +25,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Protocol, runtime_checkable
 
+from spendle.shared.domain.billing import BillsAsRead
 from spendle.shared.domain.categorisation import SiftedTransaction
 
 
@@ -43,6 +44,24 @@ class SiftedTransactionsReader(Protocol):
         self, *, household_id: str, since: date, until: date
     ) -> list[SiftedTransaction]:
         """`INS-R17`, `INS-R21`: every row posted inside these two days a figure is made of."""
+        ...
+
+
+@runtime_checkable
+class BillsReader(Protocol):
+    """`INS-R07`, `INS-R15`: the household's bills and their price history, as the rules read
+    them.
+
+    `spendle.bills.adapters.insights.BillsForTheInsights` is what the composition root hands
+    in: this area's port, satisfied by the area that owns the rows and the two readings a
+    conversion would otherwise repeat — which of `BIL-R10`'s kinds is a subscription, and
+    which of `BIL-R21`'s states excludes a bill from every rule. What crosses is
+    `spendle.shared.domain.billing.BillsAsRead`, so the two areas name one shape for a bill
+    and one for a price rather than four records that agree by hand.
+    """
+
+    async def all_for_the_insights(self, *, household_id: str) -> BillsAsRead:
+        """`INS-R07`, `INS-R15`, `INS-R21`: every bill a rule may read, and the prices of each."""
         ...
 
 

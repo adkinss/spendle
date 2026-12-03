@@ -94,6 +94,29 @@ SPACING: Mapping[Cadence, Spacing] = {
 }
 
 
+#: `INS-R15`: how many times a year each cadence of `BIL-R02` falls due, which is what a monthly
+#: figure is scaled from — a year of weeks, of fortnights, of quarters or of months. The counts
+#: are the calendar's own rather than an average, because a rule that reported a different
+#: monthly amount for a weekly bill each run would not be deterministic (`INS-R08`).
+TIMES_A_YEAR: Mapping[Cadence, int] = {
+    Cadence.WEEKLY: 52,
+    Cadence.FORTNIGHTLY: 26,
+    Cadence.MONTHLY: 12,
+    Cadence.QUARTERLY: 4,
+    Cadence.ANNUAL: 1,
+}
+
+
+def times_a_year_of(cadence: Cadence | None) -> int | None:
+    """`INS-R15`, `BIL-R13`: how many times a year a cadence falls due, and nothing for a one-off.
+
+    `BIL-R13`'s one-off is a bill with no cadence at all rather than a cadence that never repeats,
+    so it has no count of a year either — which is the fact `INS-R15` and `INS-R16` refuse a bill
+    on rather than a nought they would divide by.
+    """
+    return None if cadence is None else TIMES_A_YEAR[cadence]
+
+
 @dataclass(frozen=True)
 class Candidate:
     """`BIL-R01` to `BIL-R06`: a repeating payment detection found, and the rows it is made of.
