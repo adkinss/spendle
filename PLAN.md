@@ -710,11 +710,11 @@ basis statement. **Approved 2026-12-03.**
 ### Phase 7 — Insights `[ ]`
 Spec: `007-insights.md`, all 34 scenarios.
 Mocks: `docs/mocks/phase-07-insights/` — the Insights page, one card per rule, and the dismissed and
-snoozed states. **Stop for approval.** Drawn on 2026-12-03: seven pages, twenty-one images, fifteen
-decisions and seven questions, all in the note at the end of section 7. **Approved on 2026-12-03 with
-one exception — `insights.phone.png`, whose filter chips ran off the panel and which is fixed and
-awaiting a second look. No UI test and no UI code until the folder is wholly approved.**
-- [ ] **7.1 The engine.** Deduplication, determinism, one rule failing alone, update and withdrawal.
+snoozed states. Drawn on 2026-12-03: seven pages, twenty-one images, fifteen decisions and seven
+questions, all in the note at the end of section 7. **Approved on 2026-12-03**, after
+`insights.phone.png`'s filter chips were wrapped and reviewed; no UI test and no UI code before that
+came (`.clinerules` section 7).
+- [x] **7.1 The engine.** Deduplication, determinism, one rule failing alone, update and withdrawal.
   `INS-S01` to `S06`, `S07` to `S14`.
 - [ ] **7.2 Migration.** `insights`, `insight_evidence`, `insight_states`.
 - [ ] **7.3 The six rules.** `PRICE_INCREASED` `INS-S15`; `DUPLICATE_SUBSCRIPTION` `S16`, `S17`;
@@ -8288,3 +8288,123 @@ and `-06-forecast`'s open questions are unchanged by this folder.
 
 
 
+
+### Phase 7, slice 7.1 — the engine
+
+**What was built.** A new bounded context, `spendle.insights`, with its domain layer only so far.
+`backend/src/spendle/insights/domain/insight.py` holds the vocabulary: `RuleName` (the six rules of
+`007` section 3.3), `Severity` with the rank `INS-R27` sorts by, `Confidence` with the rank `INS-S05`
+reads, `Evidence` with its three kinds and the three constructors a rule cites rows with, `Figure` with
+the three arithmetic constructors a sentence is built from (`total_of`, `average_of`, `the_excess_of`),
+`Sentence` with the pieces it holds and the two questions the engine asks it (`figures`, `rests_on`),
+`Estimate` with the period it is for (`INS-R04`, `INS-R18`), `Finding`, `Insight` with the two
+properties a state read needs (`is_open`, `is_withdrawn`), and the two functions identity rests on
+(`the_dedup_key`, `the_evidence_fingerprint`).
+`backend/src/spendle/insights/domain/engine.py` holds the run: the generic `Rule` port (`INS-R06`,
+`INS-R07`), `RuleFailure` and `RuleReport` (`INS-R10`), `RunOutcome` (`INS-R07`, `INS-R11`, `INS-R12`),
+`run_the_rules`, `the_engine_run` and `run_the_engine` — the last being the two halves in the order a
+slice 7.2 adapter will call them.
+
+**Two things are structural rather than promised, and that is the point of the shape.** `INS-R03`
+says an explanation and its evidence can never disagree: a `Finding` carries a `Sentence` of pieces
+rather than a finished string, every figure in it is built from rows, and the engine asks
+`rests_on()` and refuses the whole of a rule's answer when a sentence names a row its finding does
+not carry. `INS-R08` says the same data at the same instant answers the same: the engine takes one
+instant from the `Clock`, settles the rules in the order it was given, and keys every row on the
+deduplication key rather than on whatever order the store happened to hold.
+
+**The failing run, and the exit that proves the reason.** Written first, from `007` section 4's
+scenarios, and run through the watcher against code that did not exist:
+
+```
+slice-7-1-red:        finished name=slice-7-1-red exit=1 seconds=10
+                      ruff check ... All checks passed!
+                      ruff format --check ... 446 files already formatted
+                      mypy --strict ... tests/unit/insights/test_engine.py:39: error: Skipping
+                        analyzing "spendle.insights.domain.engine": module is installed, but
+                        missing library stubs or py.typed marker
+slice-7-1-red-pytest: finished name=slice-7-1-red-pytest exit=2 seconds=10
+                      tests/unit/insights/test_engine.py:39: in <module>
+                          from spendle.insights.domain.engine import (
+                      E   ModuleNotFoundError: No module named 'spendle.insights'
+```
+
+The gate stops at the first failure, so mypy's unreadable module came first and the pytest run was
+started as well to record the plain reason: the area did not exist yet. The engine is a function of
+records, so this whole slice needs no database and the tests assert answers rather than rows.
+
+**The bug the tests caught, and it is the cycle working.** The first green run was 15 passed and 1
+failed: `INS-R12`'s revival test, `ValueError: not enough values to unpack (expected 1, got 0)`. A
+withdrawn insight whose finding is found again was left withdrawn, because the engine only compared
+evidence fingerprints and a finding that came back unchanged looked like one that never moved. The
+fix is in the engine and not in the test: a row whose key is reached this run is compared for
+`is_open` as well, so a finding that is found again is one a member reads again — and `SPD-R19`
+forbids the alternative, which would be a second row under one key. `INS-R11`'s update path already
+cleared the withdrawal, so the change is one clause and its docstring.
+
+**What each scenario holds at this level, and where the other half lives.** `INS-S01` to `S08` and
+`S10` to `S12` are named by tests here, and each asserts the engine's own answer: the fields of an
+insight and its version 7 id (`S01`), silence below a threshold and references that resolve to the
+survey's own ids (`S02`), a sentence whose figures are its evidence's figures and which moves when a
+row moves (`S03`), an estimate in whole minor units labelled a month's (`S04`), confidence that is the
+rule's own answer (`S05`), one report per rule with a finding without evidence refused (`S06`), three
+runs leaving two insights and no third (`S07`), two runs that are identical row for row (`S08`), a
+failing rule that leaves the others and is recorded (`S10`), changed evidence that updates one row and
+keeps its identity (`S11`), and a finding that stopped being true withdrawn with its row kept (`S12`).
+Three scenarios are later slices' on purpose and their docstrings say so: `INS-S14`'s "no transaction,
+bill, category or balance was changed" is a fact about a database and belongs to 7.2, and `INS-S13`'s
+viewer scope and `INS-S09`'s three triggers are the read's and the wiring's, which are 7.4's. Seven
+requirement-named tests hold the rest of `INS-R01` to `R05`: the key's order-independence, the one
+insight two computations reaching one finding leave, the average's rounding half away from zero, and
+the refusal of a finding citing a row outside its evidence.
+
+**The gates, run and passed.**
+
+```
+slice-7-1-green:   finished name=slice-7-1-green exit=1 seconds=10
+                   ruff check (src tests) ... All checks passed!
+                   ruff format --check (src tests) ... 450 files already formatted
+                   mypy --strict (src and tests) ... Success: no issues found in 450 source files
+                   pytest (named backend tests) ... 1 failed, 15 passed in 0.08s
+slice-7-1-green2:  finished name=slice-7-1-green2 exit=0 seconds=10
+                   ruff check (src tests) ... All checks passed!
+                   ruff format --check (src tests) ... 450 files already formatted
+                   mypy --strict (src and tests) ... Success: no issues found in 450 source files
+                   pytest (named backend tests) ... 16 passed in 0.03s
+slice-7-1-guards:  finished name=slice-7-1-guards exit=1 seconds=10
+                   the slice gate again over the new tests plus tests/unit/test_layering.py and
+                   tests/unit/test_time.py ... 38 passed in 0.34s, with ruff, format and mypy clean
+                   exit=1 is the coverage run below and nothing else
+```
+
+The lane guards were re-run with the slice for two reasons: the walk that reads imports is the thing
+that would catch a new area reaching into another's layers, and the walk that reads `Clock` is the
+thing that would catch a rule reading the system time. Both pass with the new package in the tree.
+
+**The coverage run, quoted for what it proves.** Still expected to fail while the rest of the phase is
+unwritten, and it names exactly what is missing:
+
+```
+scenario coverage: 007-insights.md: INS-S09, INS-S13 and INS-S14 have no test named after them
+scenario coverage: 007-insights.md: INS-S15 to INS-S34 have no test named after them
+```
+
+The three named are this slice's declared deferrals; the twenty are the six rules (7.3), the states
+and the list (7.4) and the screens (7.5). No test names a scenario that does not exist, and no
+scenario this slice claims is unnamed.
+
+**Two things this slice did not decide, and one it took from the approved folder.** The two open
+questions of the mock folder are still open and still want an answer before 7.3 is written: four of the
+six rules have no severity in `007`, and `INS-R16`'s "within 25 per cent of each other" does not say of
+which base, which decides whether the NETFLIX and DISNEY PLUS pair is a duplicate at all. This slice's
+own rules live in its test file and carry both readings rather than a decision: the duplicate test's
+pair is 22 per cent apart, which both readings call a duplicate, so nothing here pins the open
+question. What was taken from the folder, because it is approved and reversible, is `INS-R18`'s
+one-off: an `Estimate` carries the period it is for, so a second payment is kept out of `INS-R29`'s
+monthly total — the folder's own decision, drawn as it asked.
+
+**The prose was rewrapped by a throwaway, not by hand and not committed.** `/tmp/reflow.py` walks the
+docstrings with `ast`, reflows each paragraph to the hundredth column and **refuses to write a file
+whose words changed**; it caught itself breaking `one-sentence` at its hyphen on the first pass, which
+is the whole reason for the check. `PLAN.md` section 3 names no prose-wrapping tool, so it is a
+one-off like slice 5.1's.

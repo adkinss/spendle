@@ -4,10 +4,11 @@ These are the screens of `specs/007-insights.md` (code `INS`), drawn before any 
 Phase 7 implements all 34 of the spec's scenarios, and **approval of this folder is the gate before
 any UI test or UI code is written** (`.clinerules` section 7, `PLAN.md` section 5 step 2).
 
-**Approved on 2026-12-03, with one exception.** Every page, figure and decision below was approved on
-that date; `insights.phone.png` showed the four state chips running off the panel, and the fix to that
-one image awaits a second look. Nothing in `frontend/` has been written from these pages yet, and no UI
-test names a screen until the folder is wholly approved (`.clinerules` section 7).
+**Approved on 2026-12-03.** Every page, figure and decision below was approved on that date, including
+`insights.phone.png` once its filter chips wrapped and stayed inside the panel. The folder is
+therefore the UI's reference: `frontend/` may be written from these pages and a UI test may name a
+screen (`.clinerules` section 7). Where a page and a spec differ, the spec wins and the page is
+corrected.
 
 ## How they are rendered
 
@@ -149,7 +150,8 @@ One fault, and it needed a phone width to see it, which is why the render alone 
   could not wrap and the label sat beside it. The chips wrap now, and at a phone width the filter row
   is a column of its own rows: the label, then the state chips over two lines, then the rule filter,
   then the three totals. **The wide captures are unchanged, byte for byte**, which is how the fix is
-  shown to be a phone fix and nothing else.
+  shown to be a phone fix and nothing else. **The fix was reviewed and the folder approved on
+  2026-12-03.**
 
 ## What is deliberately not here
 
