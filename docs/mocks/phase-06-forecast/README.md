@@ -146,6 +146,16 @@ this folder is rendered before it is approved:
    un-skip act (`BIL-R30`), whether `BIL-R34`'s "accept a suggested match" is the hand link or an act
    of its own, whether a closed-and-unpaid date keeps the bill's own next due date behind it, and the
    two amendment proposals from slices 5.2 and 5.4.
+5. **Raised by slice 6.4's build: what does `FCT-R15` mean by "the average monthly committed amount of
+   the same category over those months" — what a bill *cost* in them, or what is still *owed* for
+   them?** The slice built the first: the bill's expectations for those months, paid or not, because
+   that is the money already inside the category's average, and it is the only reading under which the
+   rule's own reason ("so a bill already counted as committed is never counted twice") holds. The
+   second is `FCT-R08`'s reading, under which a paid date is committed nowhere (`FCT-R10`), and it
+   would make the subtraction a nought for every subscription the household is already paying — while
+   the figures on `projected.html` above assume the first (a -95.99 average less a -15.99 commitment
+   projecting -80.00). If you read it the second way, the change is one predicate, one call site and
+   one test.
 
 
 

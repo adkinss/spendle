@@ -21,6 +21,11 @@ two halves are neither income nor spending (`ACC-R28`), and a transaction marked
 reports" is in its account's list and balance and in no figure (`ACC-R23`); the categories area
 applies both (`CAT-R30`), so nothing here carries a flag saying so — and neither does
 `spendle.shared.domain.categorisation.CountedTransaction`, which a row crosses on its way in.
+
+**A month taken apart is the same answer, seen more closely.** `FCT-R15` subtracts a category's
+committed amount from that category's own average, so a projection needs the figures category by
+category as well as the two sides — and `MonthCategories` is that view of the one computation, taken
+by the area that computed it, rather than a second sum of someone else's.
 """
 
 from __future__ import annotations
@@ -44,3 +49,38 @@ class MonthTotals:
     month: YearMonth
     spending: Money
     income: Money
+
+
+@dataclass(frozen=True)
+class CategoryAmount:
+    """`CAT-R29`, `CAT-R31`, `FCT-R15`: one category's figure for a month, in minor units.
+
+    The two facts a projection needs of one: which category the money is, and what the category came
+    to. The sign is the rows' own (`SPD-R03`) and the name is the household's own for it
+    (`CAT-R11`); which side of the month it is on is the list it arrives in rather than a fact of
+    its own, because the categories area is the area that knows a category's kind (`CAT-R01`).
+    """
+
+    category_id: str
+    name: str
+    amount: Money
+
+
+@dataclass(frozen=True)
+class MonthCategories:
+    """`FCT-R15`, `FCT-R18`: one month's figures category by category, and what they were made of.
+
+    `spending` and `income` are the two sides `MonthTotals` names, each taken apart into the
+    categories it is the sum of, in the set's own order (`CAT-R11`) — so a reader that has to take
+    one category's commitment out of that category's own average can, and a category that holds
+    nothing is carried as a nought rather than left out (`CAT-R29`).
+
+    `counted` is `CAT-R29`'s own count of the rows the figures were made of, and it is the fact
+    `FCT-R18` reads a month of history by: a month nothing was counted in is a month the household
+    has no history for, and averaging its noughts in would drag a projection towards nothing.
+    """
+
+    month: YearMonth
+    counted: int
+    spending: tuple[CategoryAmount, ...]
+    income: tuple[CategoryAmount, ...]

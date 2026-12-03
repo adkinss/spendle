@@ -34,6 +34,12 @@ ordered by date", and a date a member has paid or skipped is not next: it needs 
 and naming it as coming would be the one thing that list is not for. A paused bill's dates stay in
 it, shown as paused (`R32`). Two bills that fall due on one day are ordered by their descriptions
 and then their ids, so the same data gives the same list twice.
+
+**Two readings here are a forecast's, and they differ by one condition.** `counted_as_committed` is
+`FCT-R08`'s — the money a period still owes — and `expected_by_the_bill` is `FCT-R15`'s, the same
+date read for what the month cost rather than for what is still owed. Both are written here, beside
+the states they are read from, so the bills screen and the forecast cannot come to two answers about
+one date.
 """
 
 from __future__ import annotations
@@ -273,6 +279,20 @@ def counted_as_committed(occurrence: Occurrence, *, bill: Bill) -> bool:
     does (`FCT-R09`), and an overdue one still does — which is `FCT-R11`, and `SPD-R25` behind it.
     """
     return bill.counts_as_committed and not occurrence.is_settled
+
+
+def expected_by_the_bill(occurrence: Occurrence, *, bill: Bill) -> bool:
+    """`FCT-R15`: whether this date counts towards what its month cost the household.
+
+    A projection is the average of a category's monthly spending less the average monthly committed
+    amount of the same months, "so a bill already counted as committed is never counted twice" — and
+    the money a bill cost in a month is what the bill expected of it, whatever became of the date.
+    So a payment counts, because it is the money that left and the spending the average is made of;
+    a date nobody has paid yet counts, because it is what that month owed either way; no date of a
+    paused bill does (`FCT-R09`); and a date a member skipped does not, because a skip says this one
+    is not to be expected or counted (`FCT-R10`).
+    """
+    return bill.counts_as_committed and not occurrence.is_skipped
 
 
 def the_upcoming_list(

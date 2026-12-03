@@ -8,11 +8,13 @@ area's port. A forecast may not reach into this area's layers and this area may 
 forecast's, so what crosses is the record both can name
 (`spendle.shared.domain.commitments.CommittedOccurrence`).
 
-**Which dates count is this area's own reading, made once.** A settled date contributes nothing and
-no date of a paused bill does — `BIL-R20`, `BIL-R21` and `BIL-R30` — and that reading is
-`spendle.bills.domain.states.counted_as_committed`, whose own docstring names `FCT-R08`. It is read
-here rather than written again, so the bills screen and the forecast cannot come to two answers
-about which of a bill's dates are still owed.
+**Two readings of one household's dates, one condition apart.** The committed figure of a period
+counts the dates nobody has settled (`FCT-R08`, `FCT-R09`, `FCT-R10`), and the monthly committed
+amount a projection takes out of a category's average counts the dates a bill expected in that month
+whatever became of them (`FCT-R15`) — a payment among them, because it is the money the average is
+made of. Both readings are this area's own, decided by `spendle.bills.domain.states`, and neither is
+written again here: what this module does is read the household's bills and their dates once and
+hand each reading the same rows.
 
 **Which bills a member may read is `BIL-R36`'s, applied as every read of this area applies it.** The
 scope is the one the upcoming list and the bill list are filtered by — the same ids, read once per
@@ -26,13 +28,21 @@ says nothing about where they go.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from spendle.bills.application.ports import Database
 from spendle.bills.application.readable import the_accounts_the_member_may_read
-from spendle.bills.domain.states import counted_as_committed
+from spendle.bills.domain.bills import Bill
+from spendle.bills.domain.occurrences import Occurrence
+from spendle.bills.domain.states import counted_as_committed, expected_by_the_bill
 from spendle.bills.domain.visibility import the_bills_a_member_may_read
 from spendle.shared.domain.commitments import CommittedOccurrence
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Viewer
+
+#: `FCT-R08`, `FCT-R15`: what one date counts as. The two readings below are the two of them, and
+#: each is a function of a date and the bill it belongs to rather than a clause written in a query.
+Counts = Callable[[Occurrence, Bill], bool]
 
 
 class ReadCommittedOccurrences:
@@ -48,22 +58,65 @@ class ReadCommittedOccurrences:
 
     async def __call__(self, *, viewer: Viewer) -> list[CommittedOccurrence]:
         """Every date the household still owes, by bill and then by date, in the viewer's scope."""
-        async with self._database.repositories() as repositories:
-            readable = the_bills_a_member_may_read(
-                await repositories.bills.all_of_household(viewer.household_id),
-                readable_account_ids=await the_accounts_the_member_may_read(
-                    repositories, viewer=viewer
-                ),
-            )
-            by_id = {bill.id: bill for bill in readable}
-            return [
-                CommittedOccurrence(
-                    bill_id=one.bill_id,
-                    description=by_id[one.bill_id].description,
-                    occurrence_id=one.id,
-                    due_date=one.due_date,
-                    amount=Money.from_minor(one.expected_amount_minor),
-                )
-                for one in await repositories.occurrences.all_of_household(viewer.household_id)
-                if one.bill_id in by_id and counted_as_committed(one, bill=by_id[one.bill_id])
-            ]
+        return await _the_dates_that_count(
+            self._database,
+            viewer=viewer,
+            counts=lambda one, bill: counted_as_committed(one, bill=bill),
+        )
+
+
+class ReadExpectedOccurrences:
+    """`FCT-R15`: the dates a bill expected, whatever has become of each of them.
+
+    The read above, one condition apart: a date a member has paid is not counted again as money the
+    household still owes (`FCT-R08`, `FCT-R10`), and it *is* counted here — because what a
+    projection takes out of a category's average is what the bill cost that month, and the payment
+    is the money that average was made of.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer) -> list[CommittedOccurrence]:
+        """Every date a confirmed bill expected, paid or not, in the viewer's own scope."""
+        return await _the_dates_that_count(
+            self._database,
+            viewer=viewer,
+            counts=lambda one, bill: expected_by_the_bill(one, bill=bill),
+        )
+
+
+async def _the_dates_that_count(
+    database: Database, *, viewer: Viewer, counts: Counts
+) -> list[CommittedOccurrence]:
+    """`FCT-R08`, `FCT-R15`: the household's dates one reading counts, in the viewer's own scope.
+
+    Both readings read the same rows the same way — one transaction, the household's bills, then
+    every date they hold — and differ only in the predicate, so the scope and the mapping are
+    written once and a date the forecast is handed is one this area really holds.
+    """
+    async with database.repositories() as repositories:
+        readable = the_bills_a_member_may_read(
+            await repositories.bills.all_of_household(viewer.household_id),
+            readable_account_ids=await the_accounts_the_member_may_read(
+                repositories, viewer=viewer
+            ),
+        )
+        by_id = {bill.id: bill for bill in readable}
+        return [
+            _as_a_date_that_crosses(one, bill=by_id[one.bill_id])
+            for one in await repositories.occurrences.all_of_household(viewer.household_id)
+            if one.bill_id in by_id and counts(one, by_id[one.bill_id])
+        ]
+
+
+def _as_a_date_that_crosses(occurrence: Occurrence, *, bill: Bill) -> CommittedOccurrence:
+    """One date as the record both areas name (`FCT-R13`), carrying the bill's own facts with it."""
+    return CommittedOccurrence(
+        bill_id=occurrence.bill_id,
+        description=bill.description,
+        category_id=bill.category_id,
+        occurrence_id=occurrence.id,
+        due_date=occurrence.due_date,
+        amount=Money.from_minor(occurrence.expected_amount_minor),
+    )

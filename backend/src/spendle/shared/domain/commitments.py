@@ -14,10 +14,11 @@ price write the open rows and leave the settled ones as they are, so a figure ta
 would be wrong about every date a member has already dealt with — and `FCT-R12` is what says the
 figure is the expectation the date itself was written with.
 
-**A category is not here, and not because it was forgotten.** Slice 6.4 subtracts a category's
-committed amount from that category's projection (`FCT-R15`), which needs the category a bill sits
-on; no rule of slice 6.3 reads it, so the record grows by that one field when the rule that needs it
-arrives rather than carrying a fact nothing looks at (`PLAN.md` section 2 on inventing nothing).
+**A category is here because `FCT-R15` needs one.** Slice 6.3 carried the bill, its description, the
+date and the amount, and said the record would grow by the category when the rule that needed it
+arrived: a projection subtracts a category's committed amount from that category's own average, so
+the category a bill sits on crosses the boundary with the date. It is nothing for a bill a member
+tracks without one, which is why it may be absent (`BIL-R10`).
 """
 
 from __future__ import annotations
@@ -40,6 +41,8 @@ class CommittedOccurrence:
 
     bill_id: str
     description: str
+    #: `BIL-R10`, `FCT-R15`: the category the bill sits on, or nothing for a bill without one.
+    category_id: str | None
     occurrence_id: str
     due_date: date
     amount: Money

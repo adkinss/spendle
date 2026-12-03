@@ -20,12 +20,19 @@ from spendle.accounts.adapters.matchable import SqlMatchableTransactions
 from spendle.accounts.adapters.recurring import SqlRecurringTransactions
 from spendle.accounts.adapters.scope import SqlReadableAccounts
 from spendle.bills.adapters.database import create_database as create_bills_database
-from spendle.bills.adapters.forecast import CommittedOccurrencesForTheForecast
-from spendle.bills.application.forecast import ReadCommittedOccurrences
-from spendle.categories.adapters.forecast import MonthTotalsForTheForecast
+from spendle.bills.adapters.forecast import (
+    CommittedOccurrencesForTheForecast,
+    ExpectedOccurrencesForTheForecast,
+)
+from spendle.bills.application.forecast import ReadCommittedOccurrences, ReadExpectedOccurrences
+from spendle.categories.adapters.forecast import (
+    CategoryMonthTotalsForTheForecast,
+    MonthTotalsForTheForecast,
+)
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.forecast.application.actual import ReadActualFigures
 from spendle.forecast.application.committed import ReadCommittedAmounts
+from spendle.forecast.application.projected import ReadProjectedAmounts
 from spendle.identity.adapters.audit import SqlAuditTrail
 from tests.support import categories
 from tests.support.database import TestDatabase
@@ -43,6 +50,7 @@ class Acts:
 
     read_actual: ReadActualFigures
     read_committed: ReadCommittedAmounts
+    read_projected: ReadProjectedAmounts
 
 
 @asynccontextmanager
@@ -75,6 +83,15 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
                     clock=FixedClock(now),
                     committed_occurrences=CommittedOccurrencesForTheForecast(
                         committed=ReadCommittedOccurrences(database=bills)
+                    ),
+                ),
+                read_projected=ReadProjectedAmounts(
+                    clock=FixedClock(now),
+                    category_totals=CategoryMonthTotalsForTheForecast(
+                        totals=category_acts.read_totals
+                    ),
+                    expected_occurrences=ExpectedOccurrencesForTheForecast(
+                        expected=ReadExpectedOccurrences(database=bills)
                     ),
                 ),
             )

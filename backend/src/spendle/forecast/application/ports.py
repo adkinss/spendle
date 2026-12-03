@@ -14,6 +14,11 @@ return. So this area reads the one computation instead of writing a second arith
 crosses the port is `spendle.shared.domain.totals.MonthTotals` — a record both areas can name, so
 neither reaches into the other's layers for it. The two exclusions `FCT-R07` names are already made
 by the time it arrives (`CAT-R30`), which is why no row crosses with a flag about it.
+**A projection's inputs are the same two areas again, read for history rather than for now.** It
+needs the three complete months behind the horizon taken apart category by category, and what the
+household's bills expected in those months — so `CategoryMonthTotalsReader` and
+`ExpectedOccurrencesReader` are the crossings the two above already are, read for the months a
+projection is modelled from (`FCT-R15`, `FCT-R18`).
 """
 
 from __future__ import annotations
@@ -22,7 +27,7 @@ from typing import Protocol, runtime_checkable
 
 from spendle.shared.domain.commitments import CommittedOccurrence
 from spendle.shared.domain.timezone import YearMonth
-from spendle.shared.domain.totals import MonthTotals
+from spendle.shared.domain.totals import MonthCategories, MonthTotals
 from spendle.shared.domain.viewer import Viewer
 
 
@@ -66,4 +71,43 @@ class CommittedOccurrencesReader(Protocol):
         `BIL-R35` moves on the open rows when a member accepts a price and leaves on the settled
         ones.
         """
+        ...
+
+
+@runtime_checkable
+class CategoryMonthTotalsReader(Protocol):
+    """`FCT-R15`: one month taken apart, which the categories area computes.
+
+    `spendle.categories.adapters.forecast.CategoryMonthTotalsForTheForecast` is what the composition
+    root hands in. It is the same one computation as `MonthTotalsReader`'s, narrowed the other way
+    (`CAT-R34`, `SPD-R36`): a projection needs each category's own figure, because `FCT-R15`
+    subtracts a category's commitment from that category's own average, and it needs the count the
+    figures were made of, because `FCT-R18` reads a month of history by whether anything was counted
+    in it at all.
+    """
+
+    async def per_category_for_month(self, *, viewer: Viewer, month: YearMonth) -> MonthCategories:
+        """`CAT-R29`, `CAT-R31`: one month's figures, per category, in this viewer's scope."""
+        ...
+
+
+@runtime_checkable
+class ExpectedOccurrencesReader(Protocol):
+    """`FCT-R15`: what the household's bills expected, which the bills area answers.
+
+    `spendle.bills.adapters.forecast.ExpectedOccurrencesForTheForecast` is what the composition root
+    hands in: this area's port, satisfied by the area that owns the rows and the rule about which of
+    a bill's dates count towards what a month cost
+    (`spendle.bills.domain.states.expected_by_the_bill`, whose own docstring names `FCT-R15`). What
+    crosses is the record the committed dates cross as (`CommittedOccurrence`), and the viewer is
+    part of the question for the same reason (`FCT-R14`).
+
+    What is *not* asked here is which months an average covers: the three complete ones behind the
+    horizon are `FCT-R15`'s own arithmetic, decided where the periods are
+    (`spendle.forecast.domain.projected`), so this read answers with every date a bill expected and
+    says nothing about where it goes.
+    """
+
+    async def expected_occurrences(self, *, viewer: Viewer) -> list[CommittedOccurrence]:
+        """`FCT-R15`: every date a confirmed bill expected, paid or not, in this viewer's scope."""
         ...

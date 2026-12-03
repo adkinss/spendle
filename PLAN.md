@@ -696,8 +696,9 @@ basis statement. **Approved 2026-12-03.**
   area's one computation, read across a port — see the note)*
 - [x] **6.3 Committed.** `FCT-S07` to `S14`. *(the dates come from the bills area across a port; the
   period rule, the overdue rule and the label are the forecast's own — see the note)*
-- [ ] **6.4 Projected.** `FCT-S15` to `S20`, including the subtraction of committed amounts and the
-  days-remaining scaling with exact rounding.
+- [x] **6.4 Projected.** `FCT-S15` to `S20`, including the subtraction of committed amounts and the
+  days-remaining scaling with exact rounding. *(each category's own months, less what its bills cost
+  in them; a month's days with the leftover on the last; the months the household has — see the note)*
 - [ ] **6.5 The guarantees and the basis statement.** `FCT-S21` to `S28`.
 - [ ] **6.6 Forecast UI.** **Then the full gate, a handoff and a stop.**
 
@@ -7750,6 +7751,170 @@ gives; `tests/support/forecast.py` is where the wiring is written once.
 **Next in phase 6:** slice 6.4, the projected part — each category's last three complete months
 averaged, less that category's committed amount, scaled by the days the running month has left and
 never negative, with the months it used named (`FCT-R15` to `R21`, `FCT-S15` to `S20`).
+
+### Phase 6, slice 6.4 — the projected part, and two roundings that had to be decided
+
+**What was built.** `FCT-R15` to `FCT-R23`. A projection is the household's own history read
+forward: each category's last three complete months, averaged, less what that category's bills cost
+in those same months, scaled for the days the period has left and never carried across to the other
+side of the month.
+
+- `backend/src/spendle/forecast/domain/projected.py` is the arithmetic: which months a projection is
+  modelled from (`FCT-R15`), a month's amount as its days with the leftover on the last (`FCT-R23`),
+  the share of a month the days to come carry (`FCT-R16`), the nought a subtraction that leaves
+  nothing projects (`FCT-R17`), and `the_projections`, which is every period's figure per category
+  and the two sides summed from them (`FCT-R19`, `R21`).
+- `backend/src/spendle/forecast/application/projected.py` is `ReadProjectedAmounts`: the horizon and
+  the three months behind it from the clock in the household's zone (`FCT-R02`, `R15`), the figures
+  from the categories area, and the dates from the bills area.
+- `backend/src/spendle/forecast/application/ports.py` gains `CategoryMonthTotalsReader` and
+  `ExpectedOccurrencesReader`, and `spendle/shared/domain/totals.py` gains `CategoryAmount` and
+  `MonthCategories` — a month taken apart, with the count of the rows behind it, which is what
+  `FCT-R18` reads a month of history by.
+- `spendle/categories/domain/totals.py` gains `as_month_categories` — the second view of the one
+  computation (`CAT-R34`) — and `spendle/categories/adapters/forecast.py` gains
+  `CategoryMonthTotalsForTheForecast`.
+- `spendle/shared/domain/commitments.py`'s `CommittedOccurrence` gains `category_id`, exactly as
+  slice 6.3's note promised it would when a rule needed one; and `spendle/bills/domain/states.py`
+  gains `expected_by_the_bill`, the second reading of one date beside `counted_as_committed`, with
+  `spendle/bills/application/forecast.py` growing `ReadExpectedOccurrences` — the two readings now
+  share one private read of the household's bills and dates, since they differ by one condition —
+  and `spendle/bills/adapters/forecast.py` growing `ExpectedOccurrencesForTheForecast`.
+
+Its tests are `backend/tests/unit/forecast/test_projected.py` (the arithmetic, at its edges) and
+`backend/tests/integration/forecast/test_projected.py`, one test per scenario and each named after
+it: `FCT-S15` to `FCT-S20`, over a real database, with the months' rows written straight to the
+schema and the bills made by the bills area's own acts and matched to the payments that paid them.
+
+**The failing runs, and the exit that proves the reason.** Five, and four of them are mine.
+
+```
+slice-6-4-red:    finished name=slice-6-4-red exit=1 seconds=10
+                  ruff check ... 2 x E501 (docstring lines of mine, 101 and 102 characters) and
+                  28 x RUF002 "Docstring contains ambiguous `-` (MINUS SIGN)" — every one of them a
+                  real minus sign (U+2212) I had typed into prose, which no source file here holds
+slice-6-4-red2:   finished name=slice-6-4-red2 exit=1 seconds=10
+                  ruff check ... All checks passed!
+                  ruff format --check ... 2 files would be reformatted (the spacing ruff wants in a
+                  slice expression, and two files ending in blank lines of mine)
+slice-6-4-red3:   finished name=slice-6-4-red3 exit=1 seconds=10
+                  All checks passed! / 426 files already formatted
+                  mypy --strict ... 10 errors in 3 files, each for the right reason:
+                  Skipping analyzing "spendle.forecast.domain.projected": module is installed, but
+                  missing library stubs or py.typed marker  [import-untyped]  (and the same for
+                  "spendle.forecast.application.projected")
+                  Module "spendle.shared.domain.totals" has no attribute "CategoryAmount" / "MonthCategories"
+                  Unexpected keyword argument "category_id" for "CommittedOccurrence"  [call-arg]
+                  Module "spendle.bills.adapters.forecast" has no attribute
+                  "ExpectedOccurrencesForTheForecast"; maybe "CommittedOccurrencesForTheForecast"?
+                  Module "spendle.bills.application.forecast" has no attribute "ReadExpectedOccurrences"
+                  Module "spendle.categories.adapters.forecast" has no attribute
+                  "CategoryMonthTotalsForTheForecast"
+slice-6-4-green:  finished name=slice-6-4-green exit=1 seconds=10 ... 3 failed, 17 passed in 2.40s
+```
+
+`red3` is the RED and it fails for exactly the right reason: the two modules the tests import did not
+exist, the record the tests build had no category on it, and the act they drive had not been written.
+The two runs before it were my own lint and formatting faults — and two of `red`'s findings are worth
+naming: I had written a real minus sign into docstring prose, which `RUF002` reads as an ambiguity.
+No module under `backend/src` contains one, and none does now.
+
+**What `green` found: one bug in the code, two mistakes in my tests.** The code bug was the divisor
+of the committed side. `FCT-R15` subtracts "the average monthly committed amount of the same category
+over those months", and the first implementation averaged the *dates* rather than the months: a
+quarterly bill holding one date among the three months came out as a whole month's commitment
+instead of a third of one, which is the very case the phrase exists to fix. It is `_the_average_over(
+amounts, months=...)` now, whose docstring says the divisor is the months and never the figures. The
+two test faults were mine and are said out loud here: a unit test built each month with only the
+categories it named, where a real read answers every month for the household's whole set (`CAT-R29`,
+`CAT-R11`), and an integration test expected fourteen expense categories where `CAT-R03`'s set holds
+twelve expense and two income ones. The unit tests also read "a monthly commitment" as a single date
+rather than three, which `a_monthly_bill` now makes explicit; the quarterly case keeps its single
+date, and it is the test that pins the divisor.
+
+**The gate, run and passed.**
+
+```
+slice-6-4-green2: finished name=slice-6-4-green2 exit=0 seconds=10
+                  ruff check (src tests) ... All checks passed!
+                  ruff format --check (src tests) ... 428 files already formatted
+                  mypy --strict (src and tests) ... Success: no issues found in 428 source files
+                  pytest (named backend tests) ... 20 passed in 2.28s
+slice-6-4-areas:  finished name=slice-6-4-areas exit=0 seconds=60 ... 339 passed in 53.63s
+slice-6-4-cover:  finished name=slice-6-4-cover exit=1 seconds=10
+                  scenario coverage: 006-forecast.md: FCT-S21 has no test named after it
+                  ... through FCT-S28, 8 in all
+```
+
+The collateral run is the layering walk, the shared and time tests, and every bills and categories
+test beside this area's own three files, because this slice moves a record two areas share, adds a
+reading to the bills area and a view to the categories area. `test_layering.py` passes unchanged. The
+coverage run is expected to fail and is quoted for what it proves: the eight unnamed scenarios are
+exactly slices 6.5 and 6.6's, `FCT-S15` to `S20` are all named, no test names a scenario that does
+not exist, and the spec parses with no gap.
+
+**One more fault of mine, in the tidying rather than in the slice.** Several docstring lines came out
+a character or two over the hundred the linter allows, and rather than edit each by hand I wrote a
+throwaway script to move each line's last word down. Run carelessly it joined a docstring's closing
+quotes to the statement below it in two files — `from.""" return not self.months_used` — which is a
+syntax error. `ruff check` found it before any test ran, both files were repaired by hand, and the
+script is not part of the repository. It is the fault `.clinerules` section 9 warns about: small
+surgical edits, not bulk rewrites of prose.
+
+**Decided here, and why.**
+- **`FCT-R15`'s committed side is what a bill cost a month, not what is owed for it.** The rule's own
+  reason — "so a bill already counted as committed is never counted twice" — holds only if the
+  subtraction takes out the money the bill actually cost, and a bill the household has been paying
+  for is already inside that category's average. So the average is of the bill's expectations for
+  those months whether or not each date was paid, which is why the bills area grew a second reading
+  (`expected_by_the_bill`) one condition apart from `FCT-R08`'s. Read the other way, `FCT-R10` would
+  make the subtraction a nought for every subscription a household has, and the approved
+  `projected.html` draws exactly this arithmetic (a -95.99 average less a -15.99 commitment projects
+  -80.00). **It is the one reading of `006` I am not certain of, and it is put to you below.**
+- **The divisor is the months, not the dates.** A quarterly bill that falls due once in three months
+  is a third of a month's commitment; nothing about the sum says how many dates made it, so the
+  number of months is the only honest bottom of the division. This is the bug `green` found.
+- **An average rounds half away from zero; the days are spread with the leftover on the last day.**
+  The first is the project's own rule for an amount that must land on a whole minor unit (`SPD-R02`,
+  `ACC-R42`). The second is `FCT-R23`'s own mechanism, and the only place the spec says how the
+  scaling follows: November's -31000 over a 30-day month with 14 days gone is 15 days of 1033 and a
+  30th of 1043, so the 16 days left carry -16538 rather than the -16533 one multiplication gives —
+  and what has gone and what is to come always come to exactly the month (`FCT-S17`).
+- **`FCT-R17` is about a side, not a sign.** A spending projection is never positive and an income
+  one never negative, so "never negative" cannot mean "clamp at nought" — that would zero every
+  spending figure in the answer. It means a difference that comes out the other way round is nought
+  (`kept_on_its_own_side`), which is what the approved mock's Housing row projects.
+- **A month of history is a month something was counted in.** `FCT-R18` reads it from `CAT-R29`'s own
+  count rather than from a row of noughts, because averaging an empty month in drags a projection
+  towards nothing. The months used are named (`FCT-R20`) and counted (`R18`); no months at all is
+  `has_no_history_to_work_from`, every category carried with a nought and the words left to 6.5's
+  basis statement (`R25`, `R28`) rather than invented here.
+- **The figures are always added up from their parts.** A period's projected spending is the sum of
+  the per-category amounts and its income the sum of the income categories' — as integers, never
+  re-rounded (`FCT-R21`, `SPD-R01`) — so a total can be taken apart and put back together exactly.
+- **One read, two readings, one shared private function in the bills area.** The two date readings
+  differ by a single condition, so the scope, the query and the mapping are written once and the two
+  predicates are named (`spendle.bills.domain.states`), which is what keeps a screen and a forecast
+  from coming to two answers about one date.
+
+**Open, and put to you rather than settled silently.** `FCT-R15`'s committed side has two readings
+and the spec does not decide between them in words: what a bill *cost* those months (this slice, and
+the arithmetic the approved mocks draw) or what is still *owed* for them (`FCT-R08`'s own reading,
+which a paid date is not part of — `FCT-R10`). The first makes the rule's stated reason true and the
+second makes `R10` true of the history as well as of the horizon. It is written up with the other
+open questions in `docs/mocks/phase-06-forecast/README.md`, and if you read it the other way the
+change is one predicate, one call site and one test: say the word and it is a ten-minute slice.
+
+**Not done yet, and expected.** A forecast is still three reads rather than one answer: nothing
+returns a period's income, spending, actual, committed and projected figures together (`FCT-R26`),
+carries a basis statement (`R28`, `R29`), states how fresh the synced input is (`R30`) or reaches a
+route (6.6). `entrypoints/api.py` is untouched, for the reason 6.2's note gives, and
+`tests/support/forecast.py` is where the wiring of all four ports is written once.
+
+**Next in phase 6:** slice 6.5, the guarantees and the basis statement — the period record carrying
+all five figures (`FCT-R26`), the statement generated from the figures it describes (`R28`, `R29`),
+the freshness of the synced input (`R30`), and the determinism, read-only, scope and
+one-computation guarantees (`R22` to `R27`, `R31`), which is `FCT-S21` to `S28`.
 
 
 

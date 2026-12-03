@@ -35,7 +35,7 @@ from spendle.shared.domain.categorisation import CountedTransaction
 from spendle.shared.domain.errors import InvalidDate
 from spendle.shared.domain.money import Money, sum_money
 from spendle.shared.domain.timezone import YearMonth
-from spendle.shared.domain.totals import MonthTotals
+from spendle.shared.domain.totals import CategoryAmount, MonthCategories, MonthTotals
 
 #: `CAT-R32`: a month is written as two parts, and the second is two digits — `2026-12`.
 _MONTH_PARTS = 2
@@ -113,6 +113,28 @@ class MonthlyTotals:
         (`CAT-R32`). What stays is the month and its two sides (`CAT-R29`, `CAT-R31`).
         """
         return MonthTotals(month=self.month, spending=self.spending, income=self.income)
+
+    def as_month_categories(self) -> MonthCategories:
+        """`FCT-R15`, `FCT-R18`: this month taken apart, as a reader outside this area names it.
+
+        The second view of the one answer, for the reader that has to take a category's own
+        commitment out of that category's own average: every category's figure, on the side its kind
+        puts it (`CAT-R31`, through `of_kind`), with the count the figures were made of
+        (`CAT-R29`). A category holding nothing in the month is a nought here as it is anywhere
+        else, so no reader supplies one.
+        """
+        return MonthCategories(
+            month=self.month,
+            counted=self.counted,
+            spending=tuple(
+                CategoryAmount(category_id=one.category_id, name=one.name, amount=one.amount)
+                for one in self.of_kind(CategoryKind.EXPENSE)
+            ),
+            income=tuple(
+                CategoryAmount(category_id=one.category_id, name=one.name, amount=one.amount)
+                for one in self.of_kind(CategoryKind.INCOME)
+            ),
+        )
 
 
 def parse_month(value: str) -> YearMonth:
