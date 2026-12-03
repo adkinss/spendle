@@ -711,8 +711,9 @@ basis statement. **Approved 2026-12-03.**
 Spec: `007-insights.md`, all 34 scenarios.
 Mocks: `docs/mocks/phase-07-insights/` — the Insights page, one card per rule, and the dismissed and
 snoozed states. **Stop for approval.** Drawn on 2026-12-03: seven pages, twenty-one images, fifteen
-decisions and seven questions, all in the note at the end of section 7. **Awaiting approval — no UI
-test and no UI code until it comes.**
+decisions and seven questions, all in the note at the end of section 7. **Approved on 2026-12-03 with
+one exception — `insights.phone.png`, whose filter chips ran off the panel and which is fixed and
+awaiting a second look. No UI test and no UI code until the folder is wholly approved.**
 - [ ] **7.1 The engine.** Deduplication, determinism, one rule failing alone, update and withdrawal.
   `INS-S01` to `S06`, `S07` to `S14`.
 - [ ] **7.2 Migration.** `insights`, `insight_evidence`, `insight_states`.
@@ -8248,8 +8249,8 @@ fees $90.00 over 90 days ($30.00 a month). Sam's four open findings are **$146.0
 hidden and the count said; all six are $241.00 a month plus the one-off $64.50; Robin's six open ones
 plus his own private THERAPY finding are **$301.51** a month.
 
-**Four faults, all found by looking at the PNG and not by reading the source** — which is why the folder
-is rendered before it is put to you:
+**Six faults, all found by looking at the PNG and not by reading the source** — which is why the folder
+is rendered before it is put to you, and a seventh was found by your review of the phone capture:
 
 ```
 insights.png   first render: the fourth card cut in half, the fifth and sixth below the fold
@@ -8259,16 +8260,22 @@ dismissed.png  first render: the note under the two cards past the fold
 states.png     first render: the last row of each table and the withdrawal's note past the fold
 viewer.png     first render: the last guarantee row past the fold
 viewer.phone   first render: a long rule name pushing the state pill out of the panel's right edge
+insights.phone found by the review: the four state chips running off the panel, `Snoozed 1` clipped and
+               `All 6` gone, because the row of choices could not wrap
 ```
 
 Each was fixed by tightening rather than by dropping: the cards are as tall as one sentence and one line
 of facts with the acts at the end of it, the fields table wraps and sits full width, the evidence became
-a page of its own, the skeletons are shorter, two three-row tables became two rows, and the member lines
-shrink so their pills stay inside the panel. No figure, requirement reference or sentence was removed to
-make a page fit, and the plain capture of every page now reads whole.
+a page of its own, the skeletons are shorter, two three-row tables became two rows, the member lines
+shrink so their pills stay inside the panel, and the state chips wrap at a phone width. No figure,
+requirement reference or sentence was removed to make a page fit, and the plain capture of every page
+now reads whole.
 
 **The stop.** This folder is the phase's gate: nothing in `frontend/` is written from it and no UI test
-names a screen until you approve it (`.clinerules` section 7). Seven questions are put to you in
+names a screen until it is wholly approved (`.clinerules` section 7). **Approved on 2026-12-03 with one
+exception**: the state chips ran off the panel on `insights.phone.png`, found by the review rather than
+by the render, and that one image is fixed and awaits a second look; the wide captures did not move and
+are unchanged byte for byte. Seven questions are put to you in
 `docs/mocks/phase-07-insights/README.md`, and two of them decide pixels: **four of the six rules are
 given no severity by `007`** (only `INS-R16` and `INS-R20` name one) and this folder proposes the other
 four; and **`INS-R16`'s "within 25 per cent of each other" does not say of which base**, which is what

@@ -4,9 +4,10 @@ These are the screens of `specs/007-insights.md` (code `INS`), drawn before any 
 Phase 7 implements all 34 of the spec's scenarios, and **approval of this folder is the gate before
 any UI test or UI code is written** (`.clinerules` section 7, `PLAN.md` section 5 step 2).
 
-**Not yet approved.** Nothing in `frontend/` has been written from these pages, and no UI test names a
-screen: the seven pages, the twenty-one images and the fifteen decisions below are a proposal, and
-seven questions are put to you at the end.
+**Approved on 2026-12-03, with one exception.** Every page, figure and decision below was approved on
+that date; `insights.phone.png` showed the four state chips running off the panel, and the fix to that
+one image awaits a second look. Nothing in `frontend/` has been written from these pages yet, and no UI
+test names a screen until the folder is wholly approved (`.clinerules` section 7).
 
 ## How they are rendered
 
@@ -138,6 +139,17 @@ folder is rendered before it is approved:
 - **`dismissed.html`, `states.html` and `viewer.html` each overflowed by a row or two.** The loading
   skeletons are shorter, two three-row tables became two rows, a caption and three notes are one line
   each, and the two-member panel's rows are tighter. Nothing was dropped from any page.
+
+## What the review found
+
+One fault, and it needed a phone width to see it, which is why the render alone had not caught it:
+
+- **`insights.phone.png` showed the four state chips running off the panel** &mdash; `Snoozed 1`
+  clipped at the panel's edge and `All 6` outside it altogether &mdash; because the row of choices
+  could not wrap and the label sat beside it. The chips wrap now, and at a phone width the filter row
+  is a column of its own rows: the label, then the state chips over two lines, then the rule filter,
+  then the three totals. **The wide captures are unchanged, byte for byte**, which is how the fix is
+  shown to be a phone fix and nothing else.
 
 ## What is deliberately not here
 
