@@ -800,6 +800,60 @@ came (`.clinerules` section 7).
   the unit tests of this area and the bills crossing — 157 passed. **Two test call sites changed
   because the constructor changed**, `test_the_fees_database.py:42` and `test_the_survey.py:148`, each
   gaining `clock=FixedClock(now)`; no assertion moved.
+- [x] **7.3 eighteenth, the run itself — the silence paths (17a).** `spendle.insights.application.run`,
+  `RunTheInsights`, taking `TheHouseholdOfTheRun`, `ReadTheSurvey`, this area's `Database` and the
+  `Clock`. Order: ask the household and answer nothing while unset up (`IDN-R10`); read the survey and
+  answer nothing if the read says so; then one transaction — `known_of_household`, the six rules asked,
+  `the_engine_run` once over all six reports, `save`.
+  **The one design point that has to be got right:** `run_the_rules` is generic in the survey type and
+  each rule's protocol is narrower than the whole `Survey`, so the six are asked as six calls —
+  `run_the_rules(rules=[PriceIncreased()], survey=survey)`, then `DuplicateSubscriptions()`,
+  `CategoryAboveUsual()`, `BillEarlierOrExtra()`, `NewRepeatingCharge()`, `BankFees()`, each `*`-unpacked
+  into one `reports` tuple — which keeps the type parameter concrete instead of forcing an `Any`, which
+  this project's lint rules forbid. All six rules are argument-free (no `__init__` in any of the six
+  modules), so nothing is threaded into them. That fixed order is also what `INS-R08` rests on. Then
+  `the_engine_run(household_id=…, reports=…, known=…, clock=…)` **once**, over all six reports together,
+  so two rules reaching one dedup key still leave one row (`SPD-R19`), and `await
+  repositories.insights.save(outcome)` — the read and the write commit together or not at all (`SPD-R26`).
+  Tests in `backend/tests/integration/insights/test_the_run.py`, needing only an identity household and
+  this area's tables: an unset-up household answers nothing; a set-up one with no rows raises nothing,
+  stores nothing and changes no other area's row (`INS-R07`, `INS-R14`); two runs over that data answer
+  the same outcome (`INS-R08`).
+  **Built, and verified.** `backend/src/spendle/insights/application/run.py` — `RunTheInsights` and
+  `the_six_rules`, and `backend/tests/integration/insights/test_the_run.py` — four tests over three
+  real databases made by the real migrations (identity, categories, insights) with the real crossings
+  and nothing-standing-in readers for the accounts rows and the bills records: an unset-up household
+  answers `None`; a household with no rows asks all six rules in `THE_SIX`'s order, fails none, raises
+  nothing and leaves zero rows in `insights` and `insight_evidence`; two runs answer an equal outcome;
+  and the identity and categories tables hold the same counts before and after. **One thing the plan
+  got wrong and the code fixed:** `DuplicateSubscriptions` is `DuplicateSubscription`, singular — the
+  mypy error named it. Also met here: `ruff check --fix` was run over the two new files for the one
+  `I001` import-ordering fix, and no other file was touched by it.
+
+  ```
+  7-3-18-red:    finished name=7-3-18-red exit=1  lint on my new test first: two E501s and an
+                 undefined `uuid` (my heredoc dropped the import)
+  7-3-18-red2:   finished name=7-3-18-red2 exit=1  the RED, for the right reason:
+                 test_the_run.py:44: "spendle.insights.application.run": module is installed, but
+                 missing library stubs or py.typed marker
+  7-3-18-green:  exit=1  format only
+  7-3-18-green2: exit=1  206 errors: my docstring rewrite had written a bare `"""` into the test's
+                 first line, so the file's head was a string, not a docstring; and run.py's
+                 import block needed sorting
+  7-3-18-green3: exit=1  mypy: no attribute "DuplicateSubscriptions"; maybe "DuplicateSubscription"
+  7-3-18-green4: finished name=7-3-18-green4 exit=0 seconds=10  ruff … All checks passed!
+                 mypy --strict … Success: no issues found in 491 source files  pytest … 4 passed
+  7-3-18-guards: finished name=7-3-18-guards exit=0 seconds=20  the insights suites,
+                 test_layering and this area's unit tests — 142 passed in 5.67s
+  ```
+
+- [ ] **7.3 nineteenth, the run's stored finding (17b).** The same run with a fees category and rows
+  inside it, so `BANK_FEES` finds something: the insight is stored under its key and a second run raises
+  no new row (`INS-S07`), and one rule failing leaves the others alone (`INS-S10`). This half begins by
+  reading the two real crossings' constructors — `spendle.accounts.adapters.insights.
+  SiftedTransactionsForTheInsights` and `spendle.bills.adapters.insights.BillsForTheInsights` — and the
+  test-support factories for the identity, categories, accounts and bills areas, because this area has no
+  `tests/support/insights.py` and `test_the_survey.py` doubles those two crossings rather than using them.
 - [ ] **7.4 Per-member states and the list.** `INS-S25` to `S34`.
 - [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
 
