@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI, Request
+from sqlalchemy.ext.asyncio import AsyncConnection
 from starlette.middleware import Middleware
 from starlette.types import Lifespan
 
@@ -21,6 +22,7 @@ from spendle.accounts.adapters.csv_file import CsvFiles as TheCsvFiles
 from spendle.accounts.adapters.csv_writer import CsvWriter as TheCsvWriter
 from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.insights import ReadableTransactionsForTheInsights
 from spendle.accounts.adapters.known import SqlKnownAccounts
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
 from spendle.accounts.adapters.matchable import SqlMatchableTransactions
@@ -81,6 +83,7 @@ from spendle.bills.adapters.forecast import (
     CommittedOccurrencesForTheForecast,
     ExpectedOccurrencesForTheForecast,
 )
+from spendle.bills.adapters.insights import ReadableBillsForTheInsights
 from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.bills.api.bills import bills_router
 from spendle.bills.api.candidates import candidates_router
@@ -115,6 +118,7 @@ from spendle.bills.application.states import (
 from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.categories.adapters.database import SqlDatabase as CategoriesDatabase
 from spendle.categories.adapters.database import create_database as create_categories_database
+from spendle.categories.adapters.defaults import SqlSetupCategories
 from spendle.categories.adapters.forecast import (
     CategoryMonthTotalsForTheForecast,
     MonthTotalsForTheForecast,
@@ -203,6 +207,16 @@ from spendle.identity.application.setup import SetUpHousehold
 from spendle.identity.application.sign_in import SignIn
 from spendle.identity.application.sign_out import SignOut
 from spendle.identity.application.who_is_asking import WhoIsAsking
+from spendle.insights.adapters.database import SqlDatabase as InsightsDatabase
+from spendle.insights.adapters.database import create_database as create_insights_database
+from spendle.insights.api.insights import insights_router
+from spendle.insights.application.ports import ReadableBills
+from spendle.insights.application.states import (
+    DismissTheInsight,
+    ReadOneInsight,
+    SnoozeTheInsight,
+)
+from spendle.insights.application.the_list import ReadTheList
 from spendle.operations.adapters.database import DatabaseProbe
 from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.operations.adapters.logging import configure_logging
@@ -215,6 +229,7 @@ from spendle.shared.domain.viewer import Viewer
 from spendle.sync.adapters.database import SqlDatabase as SyncDatabase
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.forecast import LastSyncForTheForecast
+from spendle.sync.adapters.insights import LastSyncForTheInsights
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.api.connections import connections_router
 from spendle.sync.api.reported import reported_accounts_router
@@ -339,6 +354,27 @@ def build(
     # One bank for every act that talks to it (`SYN-R03`'s test-only setting, off in every
     # deployment), so a claim and a validation reach the same client.
     bank = SimpleFinProvider(allow_local_addresses=settings.simplefin_allow_local_addresses)
+    # The insights area's own transaction (`007`, 7.4g1). Four answers come in from other areas —
+    # the categories area's record of the name setup gave the fees category (`CAT-R37`, `INS-R20`),
+    # the accounts and bills areas' answers about which of a finding's rows this member may read
+    # (`INS-R13`), and the identity area's trail, so a member's act and the record of it commit
+    # together (`IDN-R51`). Three are adapters built per transaction; the fourth and fifth are the
+    # reads that are another area's *use case* or another area's rule joined to ours:
+    # `LastSyncForTheInsights` is the sync area's use case over the database built above
+    # (`SYN-R07`, `INS-R30`), and the bills area's reader is handed the accounts area's reader of
+    # who may read an account, which is the one join here and the reason
+    # `_readable_bills_for_the_insights` is a function of this module.
+    insights_database = create_insights_database(
+        settings.database_url,
+        trail=SqlAuditTrail,
+        fees_categories=SqlSetupCategories,
+        readable_transactions=ReadableTransactionsForTheInsights,
+        readable_bills=_readable_bills_for_the_insights,
+        last_sync=LastSyncForTheInsights(
+            last_sync=ReadTheLastSuccessfulSync(database=sync_database)
+        ),
+        clock=clock,
+    )
 
     async def viewer_for(request: Request, *, writes: bool = False) -> Viewer:
         """The accounts routes' way of asking who is asking: the identity area's rules, the viewer.
@@ -617,10 +653,29 @@ def build(
                     ),
                 ),
             ),
+            # The insights area's routes (`007`), which are the Insights page's and the
+            # dashboard's: the list with its window and its two filters (`INS-R26` to `INS-R29`,
+            # `INS-R31`), one finding (`INS-R22`, `INS-R30`) and the two acts a member may make on
+            # one (`INS-R25`). Neither act asks a role — a state is a preference about a member's
+            # own view — and both carry the session's own token, because both write (`IDN-R41`).
+            # No route here runs the engine: `INS-R09`'s four moments are 7.4g2's.
+            insights_router(
+                viewer_for=viewer_for,
+                read_the_list=ReadTheList(database=insights_database, clock=clock),
+                read_one_insight=ReadOneInsight(database=insights_database, clock=clock),
+                dismiss_the_insight=DismissTheInsight(database=insights_database, clock=clock),
+                snooze_the_insight=SnoozeTheInsight(database=insights_database, clock=clock),
+            ),
         ],
         middleware=[Middleware(SetupGate, state=state)],
         lifespan=_dispose_when_stopped(
-            probe, database, accounts_database, sync_database, categories_database, bills_database
+            probe,
+            database,
+            accounts_database,
+            sync_database,
+            categories_database,
+            bills_database,
+            insights_database,
         ),
     )
 
@@ -638,6 +693,20 @@ def main() -> int:
     return 0
 
 
+def _readable_bills_for_the_insights(connection: AsyncConnection) -> ReadableBills:
+    """`INS-R13`, `BIL-R36`: the bills area's answer about its own rows, with the accounts area's
+    own reader of who may read an account handed to it.
+
+    This is the one join of two areas in the insights area's wiring, and it is written here because
+    the composition root is the only layer that may make it (`PLAN.md` section 3): the bills adapter
+    takes a `ReadableAccounts` rather than building one, since `BIL-R36` is that area's rule about
+    its own bills and `ACC-R09` is the accounts area's about its own accounts. The tests' own
+    `tests/support/insights.py` stands in for this function where a test builds the area's database
+    itself, and the layering test is what keeps an adapter from doing the join instead.
+    """
+    return ReadableBillsForTheInsights(connection, readable=SqlReadableAccounts(connection))
+
+
 def _dispose_when_stopped(
     probe: DatabaseProbe,
     database: SqlDatabase,
@@ -645,6 +714,7 @@ def _dispose_when_stopped(
     sync_database: SyncDatabase,
     categories_database: CategoriesDatabase,
     bills_database: BillsDatabase,
+    insights_database: InsightsDatabase,
 ) -> Lifespan[FastAPI]:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -655,6 +725,7 @@ def _dispose_when_stopped(
         await sync_database.dispose()
         await categories_database.dispose()
         await bills_database.dispose()
+        await insights_database.dispose()
 
     return lifespan
 

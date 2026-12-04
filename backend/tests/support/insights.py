@@ -6,10 +6,12 @@ something, the store's row, a member's act on it and the list it appears in all 
 household whose fees category has been charged.
 
 
+
 **The accounts crossing is the real one.** `SiftedTransactionsForTheInsights` over the accounts
 area's own `ReadSiftedTransactions`, reading rows written through the real metadata, so what a rule
 reads here is what the application's own read would hand it. Four databases are made, each by the
 real migrations and each with what the composition root hands it.
+
 
 
 **Why the charges start in September.** The read day is the 16th of December, so the ninety days
@@ -31,6 +33,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
+import httpx
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -522,8 +525,10 @@ def a_finding(
     wrote, and every fact on it is the engine's own vocabulary rather than a hardcoded string.
 
 
+
     The reference settles the deduplication key (`SPD-R19`), which is one per household: two
     findings of one test differ by it, as two findings of one run differ by what they found.
+
 
 
     Evidence defaults to one month row, because `INS-R02` refuses a finding without any and the
@@ -566,3 +571,54 @@ async def store_findings(
         await repositories.insights.save(
             RunOutcome(reports=(), raised=tuple(findings), updated=(), unchanged=(), withdrawn=())
         )
+
+
+#: `INS-R27`, `INS-R28`: the address a screen reads the list from, named once so a test says the
+#: address and nothing else — the shape `tests.support.forecast.FORECAST_PATH` has.
+INSIGHTS_PATH = "/api/insights"
+
+
+def the_path_of(insight_id: str) -> str:
+    """`INS-R22`: one finding's address, which the read and the two acts hang under."""
+    return f"{INSIGHTS_PATH}/{insight_id}"
+
+
+async def read_the_list(
+    client: httpx.AsyncClient, *, limit: int, offset: int = 0, **filters: str
+) -> httpx.Response:
+    """`GET /api/insights`: one page of the findings this member may read (`INS-S29` to `S34`).
+
+    The window is named rather than defaulted, because no requirement sets a page size
+    (`spendle.shared.domain.pagination`) and the route invents none: a test that wants a page says
+    which page, and a test about the window itself sends a window that cannot mean anything.
+    """
+    return await client.get(INSIGHTS_PATH, params={"limit": limit, "offset": offset, **filters})
+
+
+async def read_the_finding(client: httpx.AsyncClient, insight_id: str) -> httpx.Response:
+    """`GET /api/insights/{id}`: one finding as this member sees it (`INS-R22`, `INS-R30`)."""
+    return await client.get(the_path_of(insight_id))
+
+
+async def dismiss_the_finding(
+    client: httpx.AsyncClient, insight_id: str, *, token: str | None, reason: str | None = None
+) -> httpx.Response:
+    """`POST /api/insights/{id}/dismiss`: a member says this finding is not for them (`INS-R25`).
+
+    The token is the session's own (`IDN-R41`), so a request that changes data proves it came from
+    this application — and a test that leaves it out is asking what happens without one.
+    """
+    headers = {} if token is None else {api.CSRF_HEADER: token}
+    return await client.post(
+        f"{the_path_of(insight_id)}/dismiss", json={"reason": reason}, headers=headers
+    )
+
+
+async def snooze_the_finding(
+    client: httpx.AsyncClient, insight_id: str, *, token: str | None, days: int
+) -> httpx.Response:
+    """`POST /api/insights/{id}/snooze`: not now, for a window the member names (`INS-R24`)."""
+    headers = {} if token is None else {api.CSRF_HEADER: token}
+    return await client.post(
+        f"{the_path_of(insight_id)}/snooze", json={"days": days}, headers=headers
+    )

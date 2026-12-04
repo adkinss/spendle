@@ -918,7 +918,19 @@ came (`.clinerules` section 7).
   - [ ] **7.4g The insights area's routes, and its place in the composition root.** The acts of 7.4a
     and 7.4b and the reads of 7.4c to 7.4f are served to a screen here, and the area is wired into
     `entrypoints/api.py` for the first time. Moved out of 7.4c on this slice's evidence — see the
-    design note below.
+    design note below. Three sub-slices, because a route cannot be tested without the root that
+    builds it, and because the four moments of `INS-R09` are a second subject from the reads they
+    follow:
+    - [x] **7.4g1 The area in the composition root, and its four routes.** The list, one finding,
+      the dismiss and the snooze over HTTP, and the database, the five crossings and the disposal
+      that serve them.
+    - [ ] **7.4g2 `INS-S09`'s sync, import and on-demand moments.** The run after a successful sync
+      and after an import, and the recomputation a caller may ask for.
+    - [ ] **7.4g3 `INS-S09`'s once-a-day moment.** The insights job in the worker (`OPS-R12`'s
+      second job, which `entrypoints/worker.py` records as not yet built).
+  - [ ] **7.4h `INS-S24`: the read's exclusions across the bills crossing.** A candidate whose rows
+    are marked "leave out of reports" and a bill whose only occurrence is skipped, over the real
+    read — the last scenario of this phase with no test named after it.
 
   **The design of 7.4c, pinned before its test.** 7.4a and 7.4b answer for one finding at a time; what
   is missing is the read that answers with many, and the scope `INS-R13` puts on every one of them.
@@ -1308,6 +1320,148 @@ came (`.clinerules` section 7).
   this slice and named two scenarios with no test: `INS-S09` and `INS-S24`, both recorded above as
   7.4's own shopping list rather than this slice's. `INS-S10`'s gap (17b) and the full gate,
   `scripts/check.sh`, are owed as well.
+
+  **The design of 7.4g, pinned before its test.** Seven sub-slices have built a domain, two adapters,
+  three use cases and twenty tests, and none of it is reachable: `entrypoints/api.py` builds five
+  areas' databases and not this one's, so `spendle.insights.api` does not exist at all, and
+  `RunTheInsights` is named by no module under `src/` — the engine has never run in the application.
+  Serving a screen is therefore two subjects, split because a route cannot be tested without the root
+  that builds it while the moments `INS-R09` names are a second rule from the reads they follow.
+
+  - **7.4g1 — the area in the root, and its four routes.** The read of 7.4c to 7.4f and the two acts
+    of 7.4a and 7.4b behind `GET /api/insights`, `GET /api/insights/{insight_id}`,
+    `POST /api/insights/{insight_id}/dismiss` and `POST /api/insights/{insight_id}/snooze`.
+  - **7.4g2 — `INS-S09`'s sync, import and on-demand moments.** The engine run after a successful
+    sync and after an import, and the recomputation `INS-R09`'s "on demand" asks for. This is where
+    `INS-S09` is named by a test, and its design is pinned then, because the trigger is a wiring
+    question with three candidate shapes and the answer belongs beside the code that takes it.
+  - **7.4g3 — `INS-S09`'s once-a-day moment.** The worker's second job (`OPS-R12`), which
+    `entrypoints/worker.py` says in as many words is 9.3's — except for this one, whose requirement
+    is 7's, so the daily run of the engine arrives here and the lock, the catch-up and the failure
+    record stay 9.3's.
+  - **7.4h — `INS-S24`,** the read's exclusions across the bills crossing: the last scenario of this
+    phase with no test named after it, and the one 7.3's last slice said would land there. It is a
+    sibling rather than a part of 7.4g because it is about the read and not about the routes.
+
+  **7.4g1's design, pinned here.** Four routes over three use cases that already exist, and the root
+  that builds the area they run on.
+
+  - **`spendle/insights/api/` is a new package of three modules**, in the shape `spendle.bills.api`
+    and `spendle.forecast.api` have: `viewer.py` declares this area's `RequestViewer` protocol (the
+    same four lines the bills, accounts, categories, sync and forecast areas each declare, because an
+    area does not import another's api layer), `facts.py` holds the pydantic shapes a response is made
+    of, and `insights.py` holds `insights_router`.
+  - **The addresses.** `/api/insights` is the list, and it is read through `ReadTheList` with the
+    window and the two filters as query parameters; `/api/insights/{insight_id}` is one finding as
+    this member sees it (`ReadOneInsight`); and the two acts are `POST`s under it, which is the shape
+    the bills area gives a state move (`/api/bills/{bill_id}/pause`). A read passes
+    `viewer_for(request)` and an act passes `viewer_for(request, writes=True)`, because a dismiss and
+    a snooze write a row and a trail record and `IDN-R41` wants the session's own token for a write —
+    and **no route passes a role**, because `INS-R25` makes both acts open to a `VIEWER`:
+    `require_can_write` is not called by either use case and the route must not call it either.
+    `writes=True` is about the token and not about the role
+    (`spendle.identity.application.who_is_asking`), which is exactly the distinction `INS-S28` rests
+    on.
+  - **`limit` and `offset` are query parameters with no default.** `INS-R27` makes the list pageable
+    and `spendle.shared.domain.pagination` says in as many words that no requirement sets a page size,
+    so the route does not invent one: the caller names its window, and a window that cannot mean
+    anything (`limit` below one, a negative `offset`) is refused by `paginate` in the application's own
+    words — a `ValidationFailed` the error translator answers as a 422 with a code and a message,
+    rather than the framework's own body for a missing parameter. Which page size the approved sheet's
+    screen asks for is 7.5's, not this route's.
+  - **`state` and `rule` are optional, and an unknown word is refused where the vocabulary is.**
+    `INS-R28`'s two filters cross as the words `State` and `RuleName` already carry, parsed by the
+    domain's own vocabulary and no other: a word outside the three states or the six rules is a new
+    refusal of this area's (`spendle.insights.domain.errors.UnknownInsightFilter`, a
+    `ValidationFailed` naming the field) rather than a filter silently ignored — a client that asked to
+    narrow the list and was handed the whole of it would have no way to tell.
+
+  - **The facts carry what the cards draw, and the money in minor units.** `INS-R31`'s words travel on
+    every row (`Severity.in_words` and `SeenInsight.severity_text`), the state and the reason and the
+    window travel with them (`INS-R22` to `INS-R24`), the totals carry every reason a finding is hidden
+    (`INS-R26`, a count of nought included), the savings carry their period and the word "estimate"
+    (`INS-R29`, `SPD-R23`), each rule's own line travels beside them (`INS-R28`), and every row names
+    the data behind it (`INS-R30`). Nothing is formatted for a screen (`SPD-R08`) and no instant is
+    rendered without its zone (`SPD-R05`): the one sentence that crosses is the finding's own
+    explanation, because the engine made it from the finding's own figures (`INS-R03`).
+  - **The root joins two areas, and it is the only layer that may.** This area's database takes the
+    five crossings `create_database` already declares: the categories area's reader of `CAT-R37`'s
+    record (`SqlSetupCategories`), the accounts area's answer about which transactions a member may
+    read (`ReadableTransactionsForTheInsights`, built from a connection), the bills area's answer about
+    its own rows — **which needs the accounts area's reader of who may read an account handed to it**,
+    the one join here, and therefore a three-line function in `entrypoints/api.py` beside `viewer_for`,
+    exactly as the tests' own harness stands in for today — the sync area's read of the last successful
+    sync (`LastSyncForTheInsights` over the sync database the root already builds), and the identity
+    area's trail. The area's engine is added to `_dispose_when_stopped` with the five that are there,
+    or a stopped server would leave an engine behind.
+  - **What this slice does *not* claim.** No trigger runs the engine, so the finding a route serves is
+    one a run has written — the tests arrange findings through the real store (`store_findings`) or run
+    the engine themselves with the harness's own `the_run`, which is the arrangement 7.4c to 7.4f
+    already use. `INS-S09` is 7.4g2's, and `INS-S24` is 7.4h's; the coverage run after this slice will
+    still name both.
+
+  **7.4g1, built and verified.** `spendle/insights/api/` is new — `__init__.py`, `viewer.py`,
+  `facts.py` and `insights.py` with `insights_router` and the four routes — `domain/errors.py` gains
+  `UnknownInsightFilter`, and `entrypoints/api.py` gains the insights database (its five crossings,
+  the join between the bills and accounts areas written as `_readable_bills_for_the_insights` beside
+  `viewer_for`), the router, and the area's engine in `_dispose_when_stopped` with the five that
+  were there. `tests/support/insights.py` gains the four route helpers (`INSIGHTS_PATH`,
+  `the_path_of`, `read_the_list`, `read_the_finding`, `dismiss_the_finding`, `snooze_the_finding`),
+  and `tests/integration/insights/test_the_api.py` is new, five tests over the real application.
+
+  **What each test holds.** `INS-S29` to `S34` read one household twice — through the route and
+  through `ReadTheList` — and assert the page, its window, the open total, every reason a finding is
+  hidden, the savings figure with its period, all six rules' lines, and every row's state and
+  severity *in words* are one answer, with the figures themselves named beside the comparison
+  (`SPD-R36`). `INS-S28` and `S25` and `S27` have a `VIEWER` dismiss one finding and snooze another
+  over HTTP, both granted, with the trail naming them and the Owner's own view untouched; a window of
+  nought days is refused in the rule's words with `field: days`. `INS-R28`'s test has the two filters
+  narrow the page while the open total and the rule lines stay over the whole list — and it is the
+  one that shows a *hidden* row still inside a filtered page, because the filter is over the rows the
+  list holds and `INS-R26` is about the totals — plus a word outside either vocabulary refused with
+  `unknown_insight_filter` and the field. `INS-R27`'s test pages three findings as three pages of
+  one and refuses `limit=0` and `offset=-1` in `pagination`'s own words. The last test reads all
+  three routes with no identity behind them and gets the identity area's own 401.
+
+  ```
+  7-4g1-red7:    finished name=7-4g1-red7 exit=1  the right reason: ruff … All checks passed!
+                 format … 509 files already formatted   mypy … Success: no issues found
+                 5 failed in 1.77s — every one `404 Not Found` for a route that does not exist
+  7-4g1-green5:  finished name=7-4g1-green5 exit=0 seconds=10  ruff … All checks passed!
+                 format … 513 files already formatted
+                 mypy --strict … Success: no issues found in 513 source files
+                 5 passed in 2.14s
+  7-4g1-pytest:  finished name=7-4g1-pytest exit=0 seconds=60  the whole backend suite, because the
+                 composition root is what every area's integration tests build — 1398 passed in 56.30s
+  7-4g1-ops:     finished name=7-4g1-ops exit=0  the entrypoints' own tests, which is where a root
+                 change would show — "no docker_stack tests yet: backend/tests/docker_stack arrives
+                 with slice 9.5"
+  7-4g1-scenarios: finished exit=1  as the design note said it would:
+                 `INS-S09` and `INS-S24` have no test named after them
+  ```
+
+  **The runs before those were mine rather than the code's, and all of them are told here.**
+  `7-4g1-red` and `7-4g1-red2` were E501 — prose of mine at 101 characters, four lines of it — and
+  `7-4g1-red3`/`red4` were the same after two hand-made rewraps made other lines longer, which is
+  what `/tmp/rewrap_docstrings.py` then fixed; `7-4g1-red5` and `red6` were the rewrap's own trailing
+  blank lines and one `Response` used where a `.json()` was meant, both caught by `ruff format
+  --check` and `mypy`. Then `7-4g1-green` and `green2` were the same trailing blank lines in the new
+  source files, and `green3` and `green4` were *wrong expectations in my tests*, not faults in the
+  code: the list's ties are settled by id (`the_order_of` sorts by id before the instant), so two
+  findings of one severity raised at one instant do not come back in the order they were arranged;
+  `open_total` is over the whole list, so a filtered page does not move it; and the last read of one
+  finding was made *after* the browser's `with` had closed, which the fixture answered with
+  `RuntimeError: Cannot send a request, as the client has been closed`. Each was corrected in the
+  test, with nothing weakened: the assertions that replaced them are stricter (a set comparison
+  where an order was never promised, a hidden row inside a filtered page, the read moved inside the
+  client it uses).
+
+  **The one decision this slice makes that the design note did not settle, for review.** The two
+  filter words are refused by this area's own `UnknownInsightFilter` rather than by the framework's
+  body for a bad enum, and `limit` and `offset` are required with no upper bound. So an unknown
+  filter is `422` with `code`, `message` and `field`, while a missing `limit` is the framework's own
+  `422` — one shape for the refusals this application makes and one for the request that never
+  reached it, which is the split `SPD-R27` already draws elsewhere.
 
   **The design of 7.4a, pinned before its test.** The tables are already there (`0015`): an act is a row
   in `insight_states` carrying the member, the word, the reason, the instant, the snooze's window and
