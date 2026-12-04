@@ -22,6 +22,7 @@ from spendle.categories.adapters import tables
 from spendle.categories.adapters.defaults import SqlSetupCategories
 from spendle.categories.domain.categories import CategoryColor, CategoryKind
 from spendle.identity.adapters import tables as identity_tables
+from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.insights.adapters.database import create_database
 from spendle.insights.application.ports import Database, Insights
 from tests.support import identity
@@ -40,7 +41,12 @@ def empty_tables(database: TestDatabase) -> None:
 @asynccontextmanager
 async def the_database(database: TestDatabase) -> AsyncIterator[Database]:
     """`INS-R20`: this area's database, with the categories area's reader handed in."""
-    made = create_database(database.url, fees_categories=SqlSetupCategories, clock=the_clock())
+    made = create_database(
+        database.url,
+        trail=SqlAuditTrail,
+        fees_categories=SqlSetupCategories,
+        clock=the_clock(),
+    )
     try:
         yield made
     finally:

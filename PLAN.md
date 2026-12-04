@@ -902,7 +902,78 @@ came (`.clinerules` section 7).
   7-3-19-guards: finished name=7-3-19-guards exit=0 seconds=20  the insights suites,
                  test_layering and this area's unit tests — 145 passed in 5.98s
   ```
-- [ ] **7.4 Per-member states and the list.** `INS-S25` to `S34`.
+- [ ] **7.4 Per-member states and the list.** `INS-S25` to `S34`, in six sub-slices: a member's own
+  state, the list's order and totals, its filters, the savings figure and the freshness are five
+  different reads over four different sources, and each is worth its own red.
+  - [x] **7.4a A member's act kept: dismissing a finding.** `INS-S25`, `S26`, `R22`, `R23`, `R25`.
+  - [ ] **7.4b A snooze and its window.** `INS-S27`, `R24`.
+  - [ ] **7.4c The list: order, paging, the open total and what is hidden.** `INS-S29`, `S30`, `R26`,
+    `R27`, and `INS-R13`'s scope — an insight on an account the viewer may not read is not returned.
+  - [ ] **7.4d Filters, and what each rule raised or withheld.** `INS-S31`, `R28`.
+  - [ ] **7.4e The savings total and the freshness of the data behind it.** `INS-S32`, `S33`, `R29`,
+    `R30`.
+  - [ ] **7.4f Severity in words, and the money change refused by role.** `INS-S34`, `S28`'s second
+    half, `R31`.
+
+  **The design of 7.4a, pinned before its test.** The tables are already there (`0015`): an act is a row
+  in `insight_states` carrying the member, the word, the reason, the instant, the snooze's window and
+  the evidence fingerprint it was set against. What is missing is the domain that reads a row back as
+  what *a member* sees, and the two acts.
+
+  - `spendle/insights/domain/states.py` is the domain: `State`, the three words `INS-R22` names, and
+    `the_state_a_member_sees(insight, state, now)`, which is `INS-R23` and `INS-R24` in one place — a row
+    whose `evidence_fingerprint` differs from the insight's is a finding that is `OPEN` again, and a
+    snooze whose window has passed is `OPEN` for that member even though nothing about the finding
+    moved. Following the bills area, the two words the table stores are taken from `State` rather than
+    written again in `adapters/tables.py`; the check keeps the same string it has today.
+  - `spendle/insights/application/states.py` is the order and the read: `DismissTheInsight` and the
+    snooze (`7.4b`) take a `Viewer`, and **neither calls `require_can_write`**, because `INS-R25` has a
+    `VIEWER` able to act: this is a preference about their own view, not a change to money data. The
+    scope for 7.4a is the viewer's own household, and `INS-R13`'s account scope arrives with the list in
+    `7.4c` — said here so it is not read as done.
+  - One crossing is added: the act is appended to the trail (`INS-R22` names `IDN-R51`), so this area's
+    `Repositories` gains an `audit` and its database takes the writer as a constructor argument, exactly
+    as the bills area's does — `spendle.identity.adapters.audit.SqlAuditTrail`, handed in by the
+    composition root. This area's own `insight_states` store is built on the transaction like
+    `SqlInsights` is. The routes come with the list in `7.4c`, so the screen that acts on a finding has
+    the list that shows it.
+
+  **7.4a, built and verified.** `spendle/insights/domain/states.py` (`State`, `STORED_STATES`, `Act`,
+  `SeenInsight`, `dismissing`, `the_state_a_member_sees`, `the_reason_they_gave`),
+  `spendle/insights/domain/errors.py` (`InsightNotFound`), `spendle/insights/application/states.py`
+  (`INSIGHT_DISMISSED_KIND`, `DismissTheInsight`, `ReadOneInsight`), `spendle/insights/adapters/states.py`
+  (`SqlInsightStates`, an upsert over the unique member-and-finding pair), the three new ports
+  (`InsightStates`, `AuditTrail`, and `Repositories`' `states` and `audit`), and the database now takes
+  the trail writer as the composition root hands it. `adapters/tables.py` now takes the two stored words
+  from `State` rather than writing them again, and this area's schema test confirms `0015`'s check is
+  the same string it was. `tests/support/insights.py` is new — the arrangement lifted out of
+  `test_the_finding.py`, which is now the subject and its assertions and nothing else.
+
+  **There was a real RED this time.** `7-4a-red3` failed for the right reason — the three modules did
+  not exist and `create_database` had no `trail` argument:
+
+  ```
+  7-4a-red3:      finished name=7-4a-red3 exit=1
+    tests/integration/insights/test_the_states.py:36: error: Skipping analyzing
+      "spendle.insights.application.states": module is installed, but missing library stubs
+    …:41: error: Skipping analyzing "spendle.insights.domain.errors": …
+    …:42: error: Skipping analyzing "spendle.insights.domain.states": …
+    …:115: error: Unexpected keyword argument "trail" for "create_database"  [call-arg]
+  7-4a-green8:    finished name=7-4a-green8 exit=0 seconds=20  ruff … All checks passed!
+                  ruff format --check … 496 files already formatted
+                  mypy --strict … clean   70 passed in 6.66s
+  7-4a-guards:    finished name=7-4a-guards exit=0 seconds=20
+                  this area's unit tests, test_layering and the insights suites: 150 passed in 6.75s
+  ```
+
+  **Two runs before that failed on my own test, and six after on my own lint.** `7-4a-red` and
+  `7-4a-red2` were E501 and F401 in the new files, not defects in the subject. After the implementation:
+  two E501, two import-order faults, two format faults — and, the one worth naming, a duplicated tail in
+  `adapters/database.py`, because a `replace_in_file` whose `SEARCH` block was too narrow left the old
+  `SqlRepositories`/`SqlDatabase`/`create_database` below the new ones. It was cut with
+  `sed -i '105,149d'` after reading the boundary, and `ruff`'s `F811` is what found it. That is a
+  sloppy edit rather than a discovered requirement, and it is recorded so the next slice's edits start
+  from whole blocks.
 - [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
 
 ### Phase 8 — Dashboard `[ ]`

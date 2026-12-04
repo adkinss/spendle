@@ -51,6 +51,7 @@ from spendle.insights.domain.insight import (
     RuleName,
     Severity,
 )
+from spendle.insights.domain.states import STORED_STATES
 
 NAMING_CONVENTION = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
@@ -70,8 +71,10 @@ SEVERITY_IN = ", ".join(f"'{severity.value}'" for severity in Severity)
 CONFIDENCE_IN = ", ".join(f"'{confidence.value}'" for confidence in Confidence)
 KIND_IN = ", ".join(f"'{kind.value}'" for kind in EvidenceKind)
 PERIOD_IN = ", ".join(f"'{period.value}'" for period in EstimatePeriod)
-#: `INS-R22`: the two states a member reaches by an act; open is no row at all (see the docstring).
-STATES = ("DISMISSED", "SNOOZED")
+#: `INS-R22`: the two states a member reaches by an act, which are the only two a row holds — taken
+#: from the domain's own `State` rather than written here again, so the three words live in one
+#: place.
+STATES = tuple(one.value for one in STORED_STATES)
 STATE_IN = ", ".join(f"'{state}'" for state in STATES)
 # What counts as blank, for the reason `0004` records: PostgreSQL's `btrim` trims spaces alone, and
 # the domain strips every kind of whitespace, so a check written against spaces alone would store an

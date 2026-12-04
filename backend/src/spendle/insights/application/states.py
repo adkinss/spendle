@@ -1,0 +1,101 @@
+"""A member's act on a finding, and the read that answers for that member: `INS-R22` to `INS-R25`.
+
+Slice 7.4a. Every rule is in `spendle.insights.domain.states`; what is here is the order and the
+read — which finding the act is about, what is written with it, and what the member who asked sees
+afterwards (`SPD-R26`).
+
+**A `VIEWER` may act, and nothing here asks whether they may write.** Every other act in this
+application is refused to a `VIEWER` before any data is read (`IDN-R50`), and `INS-R25` is explicit
+that this one is not: a state is a preference about the member's own view rather than a change to
+money data, so `require_can_write` is deliberately not called. What *is* scoped is the household:
+the finding is looked for among the viewer's own, and one that is not there is refused exactly as
+one that is nobody's (`INS-R13`'s account scope arrives with the list in 7.4c).
+
+**The act is one commit.** The state row and the trail's record of the act (`IDN-R51`) are written
+in the same transaction, so a member's answer is never half-recorded — and a refused act leaves
+neither behind it.
+"""
+
+from __future__ import annotations
+
+from spendle.insights.application.ports import Database, Repositories
+from spendle.insights.domain.errors import InsightNotFound
+from spendle.insights.domain.insight import Insight
+from spendle.insights.domain.states import SeenInsight, dismissing, the_state_a_member_sees
+from spendle.shared.domain.clock import Clock
+from spendle.shared.domain.ids import new_id
+from spendle.shared.domain.viewer import Viewer
+
+#: `IDN-R51`: the one act this slice adds to the trail, under its own name.
+INSIGHT_DISMISSED_KIND = "insight_dismissed"
+
+
+class ReadOneInsight:
+    """`INS-R22`: one finding, as the member asking sees it.
+
+    The finding is the household's own record, so what is read is the household's insights and the
+    id picks one out; the state is the member's, which is why two members reading one finding get
+    two answers (`INS-R22`). A member who has not acted sees it `OPEN`, which is no row at all —
+    so a read of a finding nobody has touched writes nothing.
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer, insight_id: str) -> SeenInsight:
+        """The finding with this member's state of it, or the refusal that it is not there."""
+        now = self._clock.now()
+        async with self._database.repositories() as repositories:
+            insight = await _the_insight(repositories, viewer=viewer, insight_id=insight_id)
+            act = await repositories.states.the_act_of(
+                insight_id=insight.id, member_id=viewer.member_id
+            )
+            return the_state_a_member_sees(insight=insight, act=act, now=now)
+
+
+class DismissTheInsight:
+    """`INS-S25`, `INS-R23`: a member says this finding is not for them, and it stays said.
+
+    The act is set against the evidence as it stands now, because that is what the state means: the
+    next run whose evidence has moved makes the finding a new one to this member (`INS-R23`), and a
+    run that finds the same thing leaves their answer where it is. The reason is optional and is the
+    words they gave (`INS-R22`).
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(
+        self, *, viewer: Viewer, insight_id: str, reason: str | None = None
+    ) -> SeenInsight:
+        """The finding as the member now sees it, with the act recorded behind it."""
+        now = self._clock.now()
+        async with self._database.repositories() as repositories:
+            insight = await _the_insight(repositories, viewer=viewer, insight_id=insight_id)
+            act = dismissing(insight=insight, member_id=viewer.member_id, reason=reason, at=now)
+            await repositories.states.set_the_act(insight_id=insight.id, act=act)
+            await repositories.audit.record(
+                id=new_id(self._clock),
+                household_id=viewer.household_id,
+                acting_member_id=viewer.member_id,
+                kind=INSIGHT_DISMISSED_KIND,
+                at=now,
+                details={"insight_id": insight.id, "rule": insight.rule.value},
+            )
+            return the_state_a_member_sees(insight=insight, act=act, now=now)
+
+
+async def _the_insight(repositories: Repositories, *, viewer: Viewer, insight_id: str) -> Insight:
+    """`INS-R22`, `INS-R13`: the finding among this household's own, or the refusal there is none.
+
+    A finding is looked for among the household's whole set rather than by a lookup of its own,
+    because that is the read the run already makes and the one the list makes in 7.4c: an id is a
+    key into the viewer's own findings, so an id naming another household's finding is refused with
+    the same sentence as one that names nothing at all.
+    """
+    for insight in await repositories.insights.known_of_household(viewer.household_id):
+        if insight.id == insight_id:
+            return insight
+    raise InsightNotFound()

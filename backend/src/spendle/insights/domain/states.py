@@ -1,0 +1,114 @@
+"""What one member sees of one finding, and the one act this slice adds (`INS-R22` to `INS-R25`).
+
+**Three words, one of them not stored.** `INS-R22` names `OPEN`, `DISMISSED` and `SNOOZED`, and the
+table of `0015` keeps only the two a member reaches by an act: open is no row at all, which is why a
+finding nobody has acted on costs nothing to hold. `State` is the one list of the three, and the
+adapter's check takes the two stored ones from it rather than writing them again.
+
+**A state is a reading, not a column.** `the_state_a_member_sees` is `INS-R23` and `INS-R24` in one
+place, and both are the same idea: a row is a member's answer *to the evidence they were shown*, so
+a finding whose evidence has moved is a different finding to them and is open again, and a snooze
+whose window has passed is no longer hidden. Nothing here writes: a run over data that changed
+leaves the member's row where it is, and the row is simply not what the member sees any more.
+
+**A reason is the words they gave.** `INS-R22` records the reason with the member and the time, and
+the table refuses text that is only whitespace (`0015`'s checks), so a member who typed spaces
+gave none: the trimming happens here, where the fact is made, rather than at the row that would
+refuse it.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+
+from spendle.insights.domain.insight import Insight
+
+
+class State(StrEnum):
+    """`INS-R22`: the three states of one member's view of one finding."""
+
+    OPEN = "OPEN"
+    DISMISSED = "DISMISSED"
+    SNOOZED = "SNOOZED"
+
+
+#: `INS-R22`: the two states a member reaches by an act, which are the only two a row holds.
+STORED_STATES: tuple[State, ...] = tuple(one for one in State if one is not State.OPEN)
+
+
+@dataclass(frozen=True)
+class Act:
+    """`INS-R22`: one member's act on one finding, as the row the table holds keeps it.
+
+    The member whose view it is, the word they set, the reason they gave where they gave any, the
+    instant it was set, the window a snooze carries and nothing else does, and the fingerprint of
+    the evidence they acted against — the one fact that makes `INS-R23`'s return possible.
+    """
+
+    member_id: str
+    state: State
+    reason: str | None
+    set_at: datetime
+    snoozed_until: datetime | None
+    evidence_fingerprint: str
+
+
+@dataclass(frozen=True)
+class SeenInsight:
+    """`INS-R22`: a finding as one member sees it, with the state and what the state recorded.
+
+    The insight is the household's own record, which every member sees the same facts of; what
+    differs between two members is this record's state and the words that came with it.
+    """
+
+    insight: Insight
+    state: State
+    reason: str | None = None
+    set_at: datetime | None = None
+    snoozed_until: datetime | None = None
+
+
+def the_reason_they_gave(reason: str | None) -> str | None:
+    """`INS-R22`: the words a member gave, or nothing at all when they gave none."""
+    if reason is None:
+        return None
+    trimmed = reason.strip()
+    return trimmed or None
+
+
+def dismissing(*, insight: Insight, member_id: str, reason: str | None, at: datetime) -> Act:
+    """`INS-S25`, `INS-R22`: the act of dismissing, set against the evidence as it stands now.
+
+    The fingerprint is read off the insight rather than passed in, so an act can only ever be set
+    against the evidence the member is being shown.
+    """
+    return Act(
+        member_id=member_id,
+        state=State.DISMISSED,
+        reason=the_reason_they_gave(reason),
+        set_at=at,
+        snoozed_until=None,
+        evidence_fingerprint=insight.evidence_fingerprint,
+    )
+
+
+def the_state_a_member_sees(*, insight: Insight, act: Act | None, now: datetime) -> SeenInsight:
+    """`INS-R23`, `INS-R24`: the finding, as this member sees it at this instant.
+
+    Three ways a member sees a finding open: they have never acted on it, its evidence has moved
+    since they did (`INS-R23`), or their snooze has run out (`INS-R24`). Otherwise the words are
+    theirs: the state of their row, with the reason and the instants the row recorded.
+    """
+    if act is None or act.evidence_fingerprint != insight.evidence_fingerprint:
+        return SeenInsight(insight=insight, state=State.OPEN)
+    if act.state is State.SNOOZED and act.snoozed_until is not None and now >= act.snoozed_until:
+        return SeenInsight(insight=insight, state=State.OPEN)
+    return SeenInsight(
+        insight=insight,
+        state=act.state,
+        reason=act.reason,
+        set_at=act.set_at,
+        snoozed_until=act.snoozed_until,
+    )

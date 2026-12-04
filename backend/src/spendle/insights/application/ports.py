@@ -22,12 +22,14 @@ here is rows a rule may count, and a rule has nothing left to decide about them.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from contextlib import AbstractAsyncContextManager
-from datetime import date
+from datetime import date, datetime
 from typing import Protocol, runtime_checkable
 
 from spendle.insights.domain.engine import RunOutcome
 from spendle.insights.domain.insight import Insight
+from spendle.insights.domain.states import Act
 from spendle.shared.domain.billing import BillsAsRead
 from spendle.shared.domain.categorisation import SiftedTransaction
 from spendle.shared.domain.timezone import Zone
@@ -158,6 +160,54 @@ class Insights(Protocol):
 
 
 @runtime_checkable
+class InsightStates(Protocol):
+    """`INS-R22` to `INS-R24`: one member's act on one finding, one row per member per finding.
+
+    `spendle.insights.adapters.states.SqlInsightStates` is what the composition root hands in: the
+    port is this area's own, satisfied by the adapter over `0015`'s `insight_states`, so an act is
+    wired to a port rather than to a class (`tests/unit/test_layering.py`). What crosses is the
+    domain's own record — an `Act` with the fingerprint it was set against — so the columns stay
+    this adapter's business and the rule about which way a state turns stays the domain's.
+
+    **A member acting twice has one row.** `INS-R22` makes a state one member's view of one finding,
+    and the table's unique key is that pair, so writing an act over one already held moves the row
+    it holds: the member has changed their mind rather than left two answers behind.
+    """
+
+    async def the_act_of(self, *, insight_id: str, member_id: str) -> Act | None:
+        """`INS-R22`: this member's act on this finding, or nothing when they have not acted."""
+        ...
+
+    async def set_the_act(self, *, insight_id: str, act: Act) -> None:
+        """`INS-R22`: the act, written as this member's state of this finding."""
+        ...
+
+
+@runtime_checkable
+class AuditTrail(Protocol):
+    """`INS-R22`, `IDN-R51`: the trail every act of this area is appended to.
+
+    `spendle.identity.adapters.audit.SqlAuditTrail` is what the composition root hands in, exactly
+    as it is handed to the bills, accounts, categories and sync areas' databases: the trail is the
+    identity area's table, and every area records its own acts on it. What crosses is the record's
+    facts, never the table.
+    """
+
+    async def record(
+        self,
+        *,
+        id: str,
+        household_id: str,
+        acting_member_id: str | None,
+        kind: str,
+        at: datetime,
+        details: Mapping[str, object],
+    ) -> None:
+        """Append one act, and nothing here changes or removes one (`IDN-R52`)."""
+        ...
+
+
+@runtime_checkable
 class Repositories(Protocol):
     """Every repository one transaction hands over (`SPD-R26`)."""
 
@@ -171,6 +221,14 @@ class Repositories(Protocol):
     #: all. Built per transaction like every adapter here, which is why the database needs the clock
     #: the store mints an evidence row's id from (`SPD-R05`).
     insights: Insights
+
+    #: `INS-R22`: the members' acts on the household's findings, on the same connection, so an act
+    #: and the trail record of it are one commit (`SPD-R26`).
+    states: InsightStates
+
+    #: `IDN-R51`: the trail, on the same connection, so the act a member made and the record of it
+    #: commit together or not at all.
+    audit: AuditTrail
 
 
 @runtime_checkable

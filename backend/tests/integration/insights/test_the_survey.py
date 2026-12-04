@@ -146,7 +146,10 @@ async def the_read(
         counted_transactions=SqlCountedTransactions,
     )
     mine = insights_database(
-        database.url, fees_categories=SqlSetupCategories, clock=FixedClock(now)
+        database.url,
+        trail=SqlAuditTrail,
+        fees_categories=SqlSetupCategories,
+        clock=FixedClock(now),
     )
     given, bills_reader = RowsOfTheHousehold(rows), BillsOfTheHousehold(bills)
     try:

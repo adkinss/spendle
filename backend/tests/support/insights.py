@@ -1,0 +1,342 @@
+"""The arrangement the insights area's integration tests share: a household with fees to find.
+
+Written for slice 7.3's nineteenth task and lifted here when 7.4's first sub-slice needed the same
+rows, because every subject of this area is a finding that already exists: a rule that finds
+something, the store's row, a member's act on it and the list it appears in all start from one
+household whose fees category has been charged.
+
+**The accounts crossing is the real one.** `SiftedTransactionsForTheInsights` over the accounts
+area's own `ReadSiftedTransactions`, reading rows written through the real metadata, so what a rule
+reads here is what the application's own read would hand it. Four databases are made, each by the
+real migrations and each with what the composition root hands it.
+
+**Why the charges start in September.** The read day is the 16th of December, so the ninety days
+`INS-R20` keeps are counted back from it and the three complete months behind it are September,
+October and November. A charge on the 10th of each of those months is inside a baseline, and the
+September one falls outside the ninety days -- so the window holds exactly three charges over ninety
+days, which is `docs/mocks/phase-07-insights`' drawn `$90.00` and its `$30.00` a month, and the
+current month is not above the three months behind it, so `CATEGORY_ABOVE_USUAL` has nothing to say
+and `BANK_FEES` is the only finding a run over these rows makes.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from typing import Any
+
+import sqlalchemy as sa
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from spendle.accounts.adapters import tables as accounts_tables
+from spendle.accounts.adapters.candidates import SqlRuleCandidates
+from spendle.accounts.adapters.categorised import SqlCategorisedRows
+from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.insights import SiftedTransactionsForTheInsights
+from spendle.accounts.adapters.known import SqlKnownAccounts
+from spendle.accounts.adapters.totals import SqlCountedTransactions
+from spendle.accounts.adapters.waiting import SqlWaitingTransactions
+from spendle.accounts.application.insights import ReadSiftedTransactions
+from spendle.bills.adapters.matching import SqlBillMatching
+from spendle.categories.adapters import tables as categories_tables
+from spendle.categories.adapters.choosing import SqlRuleCategories
+from spendle.categories.adapters.database import create_database as categories_database
+from spendle.categories.adapters.defaults import SqlSetupCategories
+from spendle.categories.adapters.insights import TheCategoriesForTheInsights
+from spendle.categories.adapters.starting import SqlStartingCategories
+from spendle.identity.adapters import tables as identity_tables
+from spendle.identity.adapters.audit import SqlAuditTrail
+from spendle.identity.adapters.database import create_database as identity_database
+from spendle.identity.adapters.insights import TheHouseholdForTheInsights
+from spendle.insights.adapters.database import create_database as insights_database
+from spendle.insights.application.run import RunTheInsights
+from spendle.insights.application.survey import ReadTheSurvey
+from spendle.insights.domain.engine import RunOutcome
+from spendle.insights.domain.insight import Insight, RuleName
+from spendle.shared.domain.billing import BillsAsRead
+from spendle.shared.domain.timezone import Zone
+from tests.support.database import TestDatabase
+from tests.support.fixed_clock import FixedClock
+
+#: `SPD-R05`: the instant the runs are made at, which is the 16th where this household is.
+NOW = datetime(2026, 12, 16, 13, 0, tzinfo=UTC)
+#: `CAT-R03`, `INS-R20`: the name setup gives the fees category, which is how the rule finds it.
+THE_FEES_NAME = "Fees"
+#: `INS-S20`: the four months the one charge is made in, and the day of each of them.
+THE_MONTHS = (date(2026, 9, 10), date(2026, 10, 10), date(2026, 11, 10), date(2026, 12, 10))
+#: `INS-S20`: the amount of each charge, which is the drawn figure's own third.
+THE_FEE_MINOR = -3000
+#: `INS-S20`, `INS-S23`: the three charges the ninety days hold.
+IN_THE_WINDOW = 3
+#: The password hash a member row carries: a real argon2id string, so no test writes a member with a
+#: plaintext or an empty one.
+THE_PASSWORD_HASH = (
+    "$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0c2FsdA$"
+    "3mFpSHmZz0n1vB0SgH3zN7lYQ0dKQ2v6pLmHq4nD8yE"
+)
+
+
+@dataclass(frozen=True)
+class TheHousehold:
+    """`IDN-R02`, `ACC-R01`, `CAT-R37`: the rows the arrangement leaves, each id a test needs."""
+
+    household_id: str
+    member_id: str
+    account_id: str
+    fees_id: str
+
+
+def new_id() -> str:
+    """An id, shaped like the ones the application mints (`SPD-R05`)."""
+    return str(uuid.uuid4())
+
+
+@asynccontextmanager
+async def committed(database: TestDatabase) -> AsyncIterator[AsyncConnection]:
+    """A connection whose work is committed when the block ends, as the rows a test arranges are."""
+    async with database.connect() as connection, connection.begin():
+        yield connection
+
+
+class NoBillsForTheInsights:
+    """The bills crossing, answering with nothing: these tests are about the fees category alone."""
+
+    async def all_for_the_insights(self, *, household_id: str, zone: Zone) -> BillsAsRead:
+        """`INS-R07`: no bill, no price, no candidate and no due date to read."""
+        return BillsAsRead()
+
+
+async def add_household(connection: AsyncConnection) -> str:
+    """`IDN-R02`: the household these rows belong to, in a zone its read day is its own."""
+    household_id = new_id()
+    await connection.execute(
+        sa.insert(identity_tables.households).values(
+            id=household_id,
+            name="The Smiths",
+            currency="USD",
+            time_zone="America/New_York",
+            created_at=NOW,
+        )
+    )
+    return household_id
+
+
+async def add_member(
+    connection: AsyncConnection, household_id: str, *, role: str = "OWNER", name: str = "Sam"
+) -> str:
+    """A member of that household, whose role the acts of `INS-R25` are read against."""
+    member_id = new_id()
+    await connection.execute(
+        sa.insert(identity_tables.members).values(
+            id=member_id,
+            household_id=household_id,
+            login_name=f"member{uuid.uuid4().hex[:8]}",
+            display_name=name,
+            password_hash=THE_PASSWORD_HASH,
+            role=role,
+            status="ACTIVE",
+            time_zone=None,
+            created_at=NOW,
+            deactivated_at=None,
+        )
+    )
+    return member_id
+
+
+async def add_account(connection: AsyncConnection, household_id: str, member_id: str) -> str:
+    """A manual account of the household, which is what a charge is made on (`ACC-R01`)."""
+    account_id = new_id()
+    await connection.execute(
+        sa.insert(accounts_tables.accounts).values(
+            id=account_id,
+            household_id=household_id,
+            name="Everyday Checking",
+            type="CHECKING",
+            institution_name=None,
+            owner_member_id=member_id,
+            visibility="SHARED",
+            status="ACTIVE",
+            opening_balance_minor=0,
+            created_at=NOW,
+            connection_id=None,
+            source_account_id=None,
+        )
+    )
+    return account_id
+
+
+async def add_category(connection: AsyncConnection, household_id: str, **overrides: Any) -> str:
+    """One category of the household, with the setup name a rule finds it by (`CAT-R37`)."""
+    values: dict[str, Any] = {
+        "id": new_id(),
+        "household_id": household_id,
+        "name": THE_FEES_NAME,
+        "kind": "EXPENSE",
+        "color": "chart-3",
+        "created_at": NOW,
+    }
+    values.update(overrides)
+    await connection.execute(sa.insert(categories_tables.categories).values(**values))
+    return str(values["id"])
+
+
+async def add_fee_charge(
+    connection: AsyncConnection,
+    household_id: str,
+    account_id: str,
+    *,
+    on: date,
+    category_id: str,
+    excluded_from_reports: bool = False,
+    amount_minor: int = THE_FEE_MINOR,
+) -> str:
+    """`ACC-R18`, `INS-R20`: one charge of the fees category, written as the real row it is."""
+    transaction_id = new_id()
+    await connection.execute(
+        sa.insert(accounts_tables.transactions).values(
+            id=transaction_id,
+            household_id=household_id,
+            account_id=account_id,
+            posted_date=on,
+            amount_minor=amount_minor,
+            description="MONTHLY ACCOUNT FEE",
+            payee=None,
+            note=None,
+            category_id=category_id,
+            category_source="MEMBER",
+            origin="MANUAL",
+            source_id=None,
+            fingerprint=None,
+            excluded_from_reports=excluded_from_reports,
+            created_at=NOW,
+            deleted_at=None,
+        )
+    )
+    return transaction_id
+
+
+async def a_household_with_fees(database: TestDatabase) -> TheHousehold:
+    """`IDN-R02`, `ACC-R01`, `CAT-R37`: a household, one of its accounts, and its fees category.
+
+    The category carries the setup name as well as its own, because `INS-R20` finds the rule's
+    category by what setup recorded (`CAT-R37`) rather than by what the household calls it today.
+    """
+    async with committed(database) as connection:
+        household_id = await add_household(connection)
+        member_id = await add_member(connection, household_id)
+        account_id = await add_account(connection, household_id, member_id)
+        fees = await add_category(
+            connection, household_id, name=THE_FEES_NAME, default_name=THE_FEES_NAME
+        )
+    return TheHousehold(
+        household_id=household_id, member_id=member_id, account_id=account_id, fees_id=fees
+    )
+
+
+async def the_charges(
+    database: TestDatabase,
+    household: TheHousehold,
+    *,
+    out_of_reports: bool = False,
+    months: Sequence[date] = THE_MONTHS,
+    amount_minor: int = THE_FEE_MINOR,
+) -> None:
+    """`ACC-R18`, `INS-R20`: the one charge a month the fees category has been made of."""
+    async with committed(database) as connection:
+        for when in months:
+            await add_fee_charge(
+                connection,
+                household.household_id,
+                household.account_id,
+                on=when,
+                category_id=household.fees_id,
+                excluded_from_reports=out_of_reports,
+                amount_minor=amount_minor,
+            )
+
+
+@asynccontextmanager
+async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
+    """`INS-R07`: the run over these real databases (`PLAN.md` section 3)."""
+    held = identity_database(
+        database.url,
+        starting=lambda connection: SqlStartingCategories(connection, clock=FixedClock(NOW)),
+    )
+    named = categories_database(
+        database.url,
+        trail=SqlAuditTrail,
+        categorised=SqlCategorisedRows,
+        accounts=SqlKnownAccounts,
+        rule_transactions=SqlRuleCandidates,
+        waiting_transactions=SqlWaitingTransactions,
+        counted_transactions=SqlCountedTransactions,
+    )
+    rows = create_accounts_database(
+        database.url, trail=SqlAuditTrail, rules=SqlRuleCategories, matching=SqlBillMatching
+    )
+    mine = insights_database(
+        database.url,
+        trail=SqlAuditTrail,
+        fees_categories=SqlSetupCategories,
+        clock=FixedClock(NOW),
+    )
+    try:
+        yield RunTheInsights(
+            household=TheHouseholdForTheInsights(database=held),
+            survey=ReadTheSurvey(
+                household=TheHouseholdForTheInsights(database=held),
+                bills=NoBillsForTheInsights(),
+                transactions=SiftedTransactionsForTheInsights(
+                    sifted=ReadSiftedTransactions(database=rows)
+                ),
+                categories=TheCategoriesForTheInsights(database=named),
+                database=mine,
+                clock=FixedClock(NOW),
+            ),
+            database=mine,
+            clock=FixedClock(NOW),
+        )
+    finally:
+        await held.dispose()
+        await named.dispose()
+        await rows.dispose()
+        await mine.dispose()
+
+
+def the_finding(outcome: RunOutcome) -> Insight:
+    """`INS-R01`, `INS-R20`: the fees insight a run answered with, which is the only one."""
+    found = [one for one in outcome.insights if one.rule is RuleName.BANK_FEES]
+    assert len(outcome.insights) == 1, [one.rule for one in outcome.insights]
+    assert outcome.failures == (), "a rule failed over a household with nothing wrong with it"
+    return found[0]
+
+
+async def a_finding_to_act_on(database: TestDatabase) -> tuple[TheHousehold, Insight]:
+    """`INS-S20`, `INS-S23`: one household with fees, run once, and the finding it now holds."""
+    household = await a_household_with_fees(database)
+    await the_charges(database, household)
+    async with the_run(database) as run:
+        outcome = await run()
+        assert outcome is not None
+        return household, the_finding(outcome)
+
+
+async def stored_rows(database: TestDatabase, table: sa.Table) -> int:
+    """How many rows one of this area's tables holds, counted by the database itself."""
+    async with database.connect() as connection:
+        found = await connection.execute(sa.select(sa.func.count()).select_from(table))
+        return int(found.scalar_one())
+
+
+async def the_acts_of_kind(database: TestDatabase, kind: str) -> list[dict[str, Any]]:
+    """`IDN-R51`: the trail's records of one kind, newest first, as the trail itself reads them."""
+    async with database.connect() as connection:
+        found = await connection.execute(
+            sa.select(identity_tables.audit_events)
+            .where(identity_tables.audit_events.c.kind == kind)
+            .order_by(identity_tables.audit_events.c.at.desc())
+        )
+        return [dict(row) for row in found.mappings()]

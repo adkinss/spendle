@@ -130,7 +130,10 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
         counted_transactions=SqlCountedTransactions,
     )
     mine = insights_database(
-        database.url, fees_categories=SqlSetupCategories, clock=FixedClock(NOW)
+        database.url,
+        trail=SqlAuditTrail,
+        fees_categories=SqlSetupCategories,
+        clock=FixedClock(NOW),
     )
     try:
         yield RunTheInsights(
