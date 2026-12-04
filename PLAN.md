@@ -849,11 +849,26 @@ came (`.clinerules` section 7).
 
 - [ ] **7.3 nineteenth, the run's stored finding (17b).** The same run with a fees category and rows
   inside it, so `BANK_FEES` finds something: the insight is stored under its key and a second run raises
-  no new row (`INS-S07`), and one rule failing leaves the others alone (`INS-S10`). This half begins by
-  reading the two real crossings' constructors — `spendle.accounts.adapters.insights.
-  SiftedTransactionsForTheInsights` and `spendle.bills.adapters.insights.BillsForTheInsights` — and the
-  test-support factories for the identity, categories, accounts and bills areas, because this area has no
-  `tests/support/insights.py` and `test_the_survey.py` doubles those two crossings rather than using them.
+  no new row (`INS-S07`), and one rule failing leaves the others alone (`INS-S10`).
+
+  **The two crossings, read and pinned (start of 17b).** Neither is a bare callable, and both wrap this
+  side's own use case rather than reaching into the other area's layers:
+
+  - `spendle.accounts.adapters.insights.SiftedTransactionsForTheInsights(*, sifted: ReadSiftedTransactions)`
+    — `await crossing(household_id=…, since=date, until=date) -> list[SiftedTransaction]`, wrapping
+    `spendle.accounts.application.insights.ReadSiftedTransactions` (`INS-R17`, `INS-R20`, `INS-R21`).
+    Rows are named in `spendle.shared.domain.categorisation.SiftedTransaction`.
+  - `spendle.bills.adapters.insights.BillsForTheInsights(*, read: ReadTheBillsForTheInsights)` —
+    `await crossing.all_for_the_insights(household_id=…, zone: Zone) -> BillsAsRead`, wrapping
+    `spendle.bills.application.insights.ReadTheBillsForTheInsights` (`INS-R07`, `INS-R15`, `INS-R19`).
+    Rows are named in `spendle.shared.domain.billing.BillsAsRead`.
+
+  So this half arranges a fees category with rows inside it through the **accounts** area's own rows and
+  its test-support factory, and answers the bills side with a stair that stands in for it unless the
+  assertion needs bill candidates. Next reads before the RED: `spendle.accounts.application.insights`,
+  `spendle.views.accounts`' schema for the table a `SiftedTransaction` is read out of, and
+  `tests/support/accounts.py`, since this area has no `tests/support/insights.py` and `test_the_survey.py`
+  doubles these two crossings rather than using them.
 - [ ] **7.4 Per-member states and the list.** `INS-S25` to `S34`.
 - [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
 
