@@ -930,9 +930,9 @@ came (`.clinerules` section 7).
     - [x] **7.4g3 `INS-S09`'s once-a-day moment.** The insights job in the worker (`OPS-R12`'s
       second job), with the record of each run in a fourth table (`0017`) that "once a day" is read
       from.
-  - [ ] **7.4h `INS-S24`: the read's exclusions across the bills crossing.** A candidate whose rows
-    are marked "leave out of reports" and a bill whose only occurrence is skipped, over the real
-    read — the last scenario of this phase with no test named after it.
+  - [x] **7.4h `INS-S24`: the read's exclusions across the bills crossing.** A candidate whose rows
+    are marked "leave out of reports" and a bill whose occurrence is skipped, over the real run —
+    the last scenario of this phase with no test named after it.
 
   **The design of 7.4c, pinned before its test.** 7.4a and 7.4b answer for one finding at a time; what
   is missing is the read that answers with many, and the scope `INS-R13` puts on every one of them.
@@ -1728,6 +1728,70 @@ came (`.clinerules` section 7).
   *What it does not claim.* The backup and the retention pass (`OPS-R12`'s other two jobs), the lock,
   the catch-up and the failure record stay 9.3's; `INS-S24` is 7.4h's; `INS-S10`'s scenario is still
   the engine's unit test, with the words a failure failed with now having a row of their own.
+
+  **7.4h, built and verified, and no production code needed.** `INS-R21`'s exclusions were built where
+  they live — `spendle.bills.application.insights`'s `_the_group_of` (through `takes_part_in_detection`
+  of `BIL-R08`) for a proposal's rows and `_the_due_dates_of`'s `is_skipped` filter for a bill's dates,
+  both 7.3's — so what this slice owes is the test the scenario asks for, and the file is
+  `backend/tests/integration/insights/test_the_exclusions.py`, whose one test names `INS-S24`. It
+  arranges the scenario's two things over the real application — the household through setup, the
+  account and its rows through the accounts routes, the two proposals through the bills area's own
+  detection, the two bills, the two hand ties and the skip through the bills routes — and runs the
+  engine through `POST /api/insights/run`, reading back the list a member reads. The group's rows are
+  marked *after* detection found the proposal, because `BIL-R08` refuses a marked row: the proposal is
+  the application's, the mark is a member's later act, and the run is what says neither produced an
+  insight.
+
+  **Each excluded thing stands beside a sibling, and that is where the file's teeth are.** A run that
+  finds nothing proves nothing about an exclusion unless the same shape beside it finds something, so
+  the arrangement holds four things: a flagged group and an unflagged one, a bill whose
+  finding-bearing date is skipped and one whose date is not. The answer must hold exactly two findings
+  — `BILL_EARLIER_OR_EXTRA` for the bill and `NEW_REPEATING_CHARGE` for the group — every row they
+  name must be a sibling's, and no row of either excluded thing may be named at all.
+
+  **The bill half's shape is a reading, and it is written down because the scenario's own words cannot
+  be arranged.** `INS-S24` says "a bill whose only occurrence is skipped", and a bill with one date
+  cannot raise `INS-R18`'s finding in any case: the payments a window holds are the ones the bill's
+  *dates* name (`BIL-R22`), one to a date, so two payments in one window need two dates — and the date
+  a finding rests on has to be unpaid to be skippable at all, because `BIL-R30` refuses to skip a date
+  a transaction has paid. The file therefore arranges the reachable shape: a weekly bill with three
+  dates, its two payments posted inside the *first* date's window and tied by hand to the two later
+  ones (`BIL-R26`; a row outside `BIL-R23`'s room is one no rule could have tied), and that first date
+  skipped. The two bills differ in that skip and in nothing else, and the window the finding rests on
+  is the skipped date's — so the skip is load-bearing rather than beside the point.
+
+  ```
+  7-4h-slice1:      finished name=7-4h-slice1 exit=1  my own drafting, twice: ruff's import order
+                    (`bills as bills_api` belongs on its own line) and one 101-character line
+  7-4h-slice2:      finished name=7-4h-slice2 exit=1  ruff check clean; `ruff format --check`
+                    named one line — the blank line the file ended with
+  7-4h-slice3:      finished name=7-4h-slice3 exit=0 seconds=10  ruff … All checks passed!
+                    format … 524 files already formatted   mypy --strict … Success: no issues found
+                    in 524 source files   pytest … 1 passed in 1.25s
+  7-4h-mutate-a:    finished exit=1  `takes_part_in_detection`'s "leave out of reports" refusal
+                    removed: the marked group's finding appeared — "Left contains one more item:
+                    'NEW_REPEATING_CHARGE'" — with ruff, format and mypy still clean
+  7-4h-mutate-b:    finished exit=1  `_the_due_dates_of`'s `is_skipped` filter removed: a second
+                    `BILL_EARLIER_OR_EXTRA` appeared — "At index 1 diff: 'BILL_EARLIER_OR_EXTRA'
+                    != 'NEW_REPEATING_CHARGE'"
+  7-4h-gate:        finished name=7-4h-gate exit=0 seconds=80  `scripts/check.sh --only INS`: ruff,
+                    format (542 files) and mypy --strict (542) clean; pytest 1413 passed in 59.71s;
+                    the ops tests "no docker_stack tests yet"; tsc --noEmit clean; vitest 40 files
+                    / 234 tests passed; compose config quiet; "scenario coverage: 277 scenario
+                    tests, every spec covered"; GATE PASSED
+  ```
+
+  Both mutations were reverted, and the green slice run above is the state that stands: `git diff` of
+  the two files they touched is empty. `scripts/check-scenarios.sh INS` answers "277 scenario tests,
+  every spec covered", so `007`'s coverage is closed and phase 7 owes no scenario a test any more.
+  `INS-S10`'s gap (17b) is the engine's *unit* test rather than a missing name, and it stands as the
+  record below says.
+
+  *What it does not claim.* No production file changed: the exclusions were 7.3's, and this slice only
+  names them at the level the scenario speaks of. The bill half's shape is this reading of the
+  scenario and not a rewrite of it — "a bill whose only occurrence is skipped" does not describe an
+  arrangement this application can reach, and the paragraph above says so rather than arranging
+  quietly around it.
 
   **The design of 7.4a, pinned before its test.** The tables are already there (`0015`): an act is a row
   in `insight_states` carrying the member, the word, the reason, the instant, the snooze's window and
