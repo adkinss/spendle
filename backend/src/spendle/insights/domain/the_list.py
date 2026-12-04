@@ -1,7 +1,8 @@
-"""Many findings read at once: `INS-R26`, `INS-R27` and `INS-R13`.
+"""Many findings read at once: `INS-R26` to `INS-R28` and `INS-R13`.
 
 7.4a and 7.4b are about one finding and one member. This is the other shape: a household's findings
-read for one member, ordered, counted, and cut down to the ones that member may be told of at all.
+read for one member, ordered, counted, cut down to the ones that member may be told of at all, and
+narrowed to the state or the rule they asked for.
 
 
 **The order is total, not merely sorted.** `INS-R27` names two keys — severity, and the time raised
@@ -39,7 +40,7 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
-from spendle.insights.domain.insight import EvidenceKind, Insight
+from spendle.insights.domain.insight import EvidenceKind, Insight, RuleName
 from spendle.insights.domain.states import STORED_STATES, SeenInsight, State
 from spendle.shared.domain.pagination import Page
 
@@ -53,6 +54,42 @@ class HiddenCount:
 
 
 @dataclass(frozen=True)
+class InsightFilters:
+    """`INS-R28`: what a member asked the list to hold, as the two things a screen offers.
+
+    `None` is the whole list: the approved folder's four state chips are `Open`, `Dismissed`,
+    `Snoozed` and `All`, and `All` is nothing asked for rather than a word of its own — so a filter
+    that names no state is every state, and a filter that names no rule is all six of `RuleName`.
+    The two combine, which is what makes "the open rows of one rule" one answer rather than two.
+    """
+
+    state: State | None = None
+    rule: RuleName | None = None
+
+
+#: `INS-R28`: the filter that asks for everything, which is the approved folder's "All" chip — no
+#: state named and no rule named. It is a singleton because it is the value a read's own default
+#: wants, and an argument default may not be a call.
+NOTHING_ASKED_FOR = InsightFilters()
+
+
+@dataclass(frozen=True)
+class RuleCount:
+    """`INS-R28`: one rule's own line — what it raised for this member, and what it withheld.
+
+    `raised` is the findings of this rule the member sees open, and `withheld` is the ones hidden
+    from them by their own acts. Both are counts of *insights* rather than of what a rule looked at,
+    because that is what `INS-S31` measures them against — "the counts per rule match the rows
+    returned" — and because nothing in this application records what a rule examined
+    (`PLAN.md`'s 7.4d note).
+    """
+
+    rule: RuleName
+    raised: int
+    withheld: int
+
+
+@dataclass(frozen=True)
 class Totals:
     """`INS-R26`: what a member's list counts, and every reason a finding is not in the count."""
 
@@ -62,15 +99,20 @@ class Totals:
 
 @dataclass(frozen=True)
 class TheList:
-    """`INS-R26`, `INS-R27`: one page of the findings a member may read, with the totals.
+    """`INS-R26` to `INS-R28`: one page of the findings a member may read, with the totals.
 
     The page is `spendle.shared.domain.pagination.Page`, the shape every list an endpoint returns
     has, so a client pages an insight list the way it pages a transaction list. The totals are over
     the member's *whole* list rather than the page: they are what a screen says above the list.
+
+    `per_rule` is `INS-R28`'s line beside it, and it is over the whole list too, for the same
+    reason: a screen offers its rule chooser while a filter is on, so the counts cannot be the
+    filtered ones. What a filter narrows is `page` and nothing else.
     """
 
     page: Page[SeenInsight]
     totals: Totals
+    per_rule: tuple[RuleCount, ...]
 
 
 def the_order_of(seen: Sequence[SeenInsight]) -> list[SeenInsight]:
@@ -94,6 +136,48 @@ def the_totals_of(seen: Sequence[SeenInsight]) -> Totals:
             HiddenCount(state=state, count=sum(1 for one in seen if one.state is state))
             for state in STORED_STATES
         ),
+    )
+
+
+def the_rows_a_member_asked_for(
+    seen: Sequence[SeenInsight], filters: InsightFilters
+) -> list[SeenInsight]:
+    """`INS-R28`: the list narrowed to the state and the rule the member asked for.
+
+    Two conditions and one answer, because `INS-S31` has the two filters combine: a filter naming
+    both returns the rows that are both, and a filter naming neither returns the whole list. The
+    order is the one it was given (`INS-R27`), so a narrowed list is the same list read shorter
+    rather than a second reading of the rows.
+    """
+    return [
+        one
+        for one in seen
+        if (filters.state is None or one.state is filters.state)
+        and (filters.rule is None or one.insight.rule is filters.rule)
+    ]
+
+
+def the_counts_per_rule(seen: Sequence[SeenInsight]) -> tuple[RuleCount, ...]:
+    """`INS-R28`: every rule of version 1, with what it raised for this member and what it withheld.
+
+    All six rules are named, in the order `RuleName` keeps them, because "each rule" is the
+    requirement rather than each rule with something to say: a rule with noughts on both sides is a
+    rule that was asked and found nothing, which `INS-R06` makes a fact about the run and `INS-R10`
+    keeps apart from a rule that failed.
+
+    A finding out of the member's reach is in neither count, because `INS-R13` forbids the answer
+    saying that account exists and every other number here is read over the same set — so a rule's
+    two numbers add up to what the list holds for it and never to what the household holds.
+    """
+    return tuple(
+        RuleCount(
+            rule=rule,
+            raised=sum(1 for one in seen if one.insight.rule is rule and one.state is State.OPEN),
+            withheld=sum(
+                1 for one in seen if one.insight.rule is rule and one.state is not State.OPEN
+            ),
+        )
+        for rule in RuleName
     )
 
 

@@ -910,7 +910,7 @@ came (`.clinerules` section 7).
   - [x] **7.4c The list: order, paging, the open total and what is hidden.** `INS-S29`, `S30`, `S13`'s
     read, `R26`, `R27`, and `INS-R13`'s scope — an insight on an account the viewer may not read is
     not returned.
-  - [ ] **7.4d Filters, and what each rule raised or withheld.** `INS-S31`, `R28`.
+  - [x] **7.4d Filters, and what each rule raised or withheld.** `INS-S31`, `R28`.
   - [ ] **7.4e The savings total and the freshness of the data behind it.** `INS-S32`, `S33`, `R29`,
     `R30`.
   - [ ] **7.4f Severity in words, and the money change refused by role.** `INS-S34`, `S28`'s second
@@ -1042,6 +1042,95 @@ came (`.clinerules` section 7).
   helper damaged at the closing quotes), and `7-4c-guards2` (import order after a scripted edit). Six
   of my own faults, and the lesson this session keeps teaching: write prose at about ninety characters
   and run the linter before the watcher.
+
+  **The design of 7.4d, pinned before its test.** `INS-R28` adds two things to the list 7.4c built: a
+  filter, and a count per rule. Two questions had to be settled first, and the second is the one the
+  spec's words do not answer on their own.
+
+  *What "each rule has raised or withheld" counts, and why it is not the mock's number.* The approved
+  folder's `rules.html` counts what a rule *looked at* and did not raise about — `CATEGORY_ABOVE_USUAL
+  1 raised · 11 withheld`, "ten categories under their own baseline and Travel 20 per cent above but
+  only $20.00 more". Nothing in this application can answer that: `Rule.inspect` answers with findings
+  and nothing else, no column records what a rule examined, and a rule's failure (`INS-R10`) is
+  returned in `RunOutcome.failures` and then discarded. `INS-R28`'s own words are narrower — "how many
+  **insights** each rule has raised or withheld" — and `INS-S31` settles it the rest of the way:
+  "the counts per rule match the rows returned". So the count is of stored insights and no schema
+  changes: per rule, `raised` is its insights this member sees open and `withheld` is its insights
+  hidden from them. The folder's `rules.html` numbers stay out of reach until a later slice records
+  what a rule inspected, and that page is corrected then rather than faked now.
+
+  *A finding out of reach is in neither count.* The approved reading of this slice, as first offered,
+  had `withheld` include findings out of the member's reach; it does not, because `INS-R13` forbids the
+  answer saying that account exists and 7.4c has already settled that a finding out of reach is absent
+  from *every* number the list reports — "as if it did not exist" (`ACC-R11`). A count that moved when
+  another member put a finding on a private account would be that leak in the smallest form, so `raised`
+  and `withheld` are over the findings in reach, exactly as `Totals` is.
+
+  *The filter narrows the rows; the counts and the totals do not narrow with it.* The folder decided
+  that "(Open, Dismissed, Snoozed, All) is a filter on one list rather than a destination of its own",
+  and its four chips carry counts for all three states at once — so what a filter narrows is the page,
+  and `Totals` (7.4c) and the per-rule counts stay over the member's whole list. That is also what
+  makes `INS-R28`'s "report how many insights each rule has raised or withheld" readable as one line
+  beside the list rather than as a number that changes under the reader's hands.
+
+  *The shape is the accounts area's.* A frozen `InsightFilters` in the domain, holding `state: State |
+  None` and `rule: RuleName | None` — `None` being all, which is the folder's "All" — and carried into
+  `ReadTheList` as a keyword argument with a default, so 7.4c's five tests and their call sites are
+  left exactly as they are. `the_rows_a_member_asked_for` narrows the ordered list, `the_counts_per_rule`
+  names all six rules of `RuleName` in the spec's own order (a rule with nothing to say is named with
+  noughts, because "each rule" is the requirement), and `TheList` gains `per_rule`. No new port, no new
+  table and no migration: every fact is a stored row and a member's own act.
+
+
+  **7.4d, built and verified.** `spendle.insights.domain.the_list` gains `InsightFilters`,
+  `NOTHING_ASKED_FOR`, `RuleCount`, `the_rows_a_member_asked_for` and `the_counts_per_rule`, and
+  `TheList` gains `per_rule`; `ReadTheList` gains `filters`, defaulted to nothing asked for, and
+  narrows the page with it. No port, no table and no migration: the files touched are the two
+  `the_list` modules, the new test and `PLAN.md`.
+
+  **What the test does, and what each half of it could get wrong.** One household holds a finding for
+  every rule but `BANK_FEES`, which holds none — the sixth case the line has to answer for. The three
+  findings of `THE_RULES_THEY_SEE` are left open; the member dismisses one rule's finding through
+  `DismissTheInsight` and snoozes another's through `SnoozeTheInsight`, so the withheld half comes
+  from the acts rather than from rows a test set. Six readings are then made: whole, `OPEN`,
+  `DISMISSED`, `SNOOZED`, one rule, and one rule and `OPEN` together — and every claim `INS-S31`
+  makes is read off them: each filter narrows, the state reading is the whole list filtered the same
+  way, the two filters combine to nothing, the line names all six rules in `RuleName`'s order, and
+  for each rule `raised` is what the `OPEN` reading returns for it, `withheld` is the dismissed and
+  snoozed readings together, and the sum is what the unfiltered reading holds. The last two
+  assertions hold the decision rather than a note: reading with a filter returns the *same* `totals`
+  and the same `per_rule` as reading without one.
+
+  **Two faults were the test's own, and both were found by running it.** The first run asserted an
+  order among three findings of one severity raised at one instant — which `INS-R27` leaves to the
+  id, so the expectation was a mistake and the assertion now compares the filtered reading with the
+  whole list filtered the same way instead (the order is 7.4c's subject and `INS-S30`'s test). The
+  second gave `BANK_FEES` a finding while calling it the rule with nothing to say, so the count it
+  asserted (0/0) could never have been true; the arrangement now leaves that rule with no finding at
+  all. Nothing about the code changed for either: `7-4d-green` and `7-4d-green2` failed, `7-4d-green3`
+  passed.
+
+  ```
+  7-4d-red2:    finished name=7-4d-red2 exit=1  the right reason — the three things 7.4d adds are
+                missing: no attribute "InsightFilters" in domain.the_list, no "filters" argument for
+                ReadTheList.__call__, no attribute "per_rule" on TheList
+  7-4d-green:   finished name=7-4d-green exit=1  my own expectation of an order among equals:
+                AssertionError on the OPEN reading's ids
+  7-4d-green2:  finished name=7-4d-green2 exit=1  my own arrangement: BANK_FEES held a finding and
+                was asserted to count 0/0
+  7-4d-green3:  finished name=7-4d-green3 exit=0 seconds=10  ruff … All checks passed!
+                mypy --strict … clean   1 passed in 0.57s
+  7-4d-guards:  finished name=7-4d-guards exit=0 seconds=20  ruff, mypy, the insights integration
+                and unit suites and the layering guard — 161 passed in 8.03s
+  ```
+
+  **What the folder's `rules.html` still cannot show.** Its `1 raised · 11 withheld` counts what
+  `CATEGORY_ABOVE_USUAL` *looked at* and did not raise about, which is a fact of the run that nothing
+  stores: `Rule.inspect` answers with findings, and a rule's failure is returned by `RunOutcome` and
+  dropped. This slice reports what `INS-R28`'s own words and `INS-S31`'s own measure ask for —
+  insights raised, and insights held back from the member — and `rules.html` is a page whose numbers
+  a later slice has to earn, by recording what each rule inspected. That is a limitation of this
+  slice, stated here rather than discovered when the screen is built.
 
   **The design of 7.4a, pinned before its test.** The tables are already there (`0015`): an act is a row
   in `insight_states` carrying the member, the word, the reason, the instant, the snooze's window and

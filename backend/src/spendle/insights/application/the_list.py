@@ -1,8 +1,8 @@
-"""The list a member reads: `INS-R13`, `INS-R26` and `INS-R27`.
+"""The list a member reads: `INS-R13`, `INS-R26` to `INS-R28`.
 
-Slice 7.4c. Every rule is in `spendle.insights.domain.the_list`; what is here is the order and the
-read — which findings this member may be told of, what each one is to them, and the page and totals
-they read (`SPD-R26`).
+Slices 7.4c and 7.4d. Every rule is in `spendle.insights.domain.the_list`; what is here is the order
+and the read — which findings this member may be told of, what each one is to them, and the page,
+the totals and the counts per rule they read (`SPD-R26`).
 
 
 **The reach comes before the states.** A finding out of reach (`INS-R13`) is dropped from the
@@ -25,10 +25,14 @@ from spendle.insights.application.ports import Database
 from spendle.insights.domain.insight import EvidenceKind
 from spendle.insights.domain.states import the_state_a_member_sees
 from spendle.insights.domain.the_list import (
+    NOTHING_ASKED_FOR,
+    InsightFilters,
     TheList,
+    the_counts_per_rule,
     the_findings_in_reach,
     the_order_of,
     the_references,
+    the_rows_a_member_asked_for,
     the_totals_of,
 )
 from spendle.shared.domain.clock import Clock
@@ -37,20 +41,31 @@ from spendle.shared.domain.viewer import Viewer
 
 
 class ReadTheList:
-    """`INS-S29`, `INS-S30`, `INS-S13`: the findings a member may read, in one page and two totals.
+    """`INS-S29` to `INS-S31`, `INS-S13`: the findings a member may read, with their totals.
 
     The page is a window over the whole ordered list, and the totals are over the whole list as
     well, because `INS-R26`'s count is what a screen says above the page rather than about it.
     `limit` and `offset` are the caller's, which is what `spendle.shared.domain.pagination` asks of
     every list here: no requirement in `007` sets a page size, so this read does not invent one.
+
+    `filters` defaults to nothing asked for, which is the whole list: `INS-R28` makes the filter
+    optional in the sense a screen makes it optional — its "All" chip is no filter at all — so a
+    caller with no filter to apply is the ordinary call rather than a second one.
     """
 
     def __init__(self, *, database: Database, clock: Clock) -> None:
         self._database = database
         self._clock = clock
 
-    async def __call__(self, *, viewer: Viewer, limit: int, offset: int) -> TheList:
-        """`INS-R26`, `INS-R27`: one page, with the open total and the reasons for the rest."""
+    async def __call__(
+        self,
+        *,
+        viewer: Viewer,
+        limit: int,
+        offset: int,
+        filters: InsightFilters = NOTHING_ASKED_FOR,
+    ) -> TheList:
+        """`INS-R26` to `INS-R28`: one page of the rows asked for, with the totals and counts."""
         now = self._clock.now()
         async with self._database.repositories() as repositories:
             held = await repositories.insights.known_of_household(viewer.household_id)
@@ -75,5 +90,9 @@ class ReadTheList:
         ]
         ordered = the_order_of(seen)
         return TheList(
-            page=paginate(ordered, limit=limit, offset=offset), totals=the_totals_of(ordered)
+            page=paginate(
+                the_rows_a_member_asked_for(ordered, filters), limit=limit, offset=offset
+            ),
+            totals=the_totals_of(ordered),
+            per_rule=the_counts_per_rule(ordered),
         )
