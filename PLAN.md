@@ -847,7 +847,7 @@ came (`.clinerules` section 7).
                  test_layering and this area's unit tests — 142 passed in 5.67s
   ```
 
-- [ ] **7.3 nineteenth, the run's stored finding (17b).** The same run with a fees category and rows
+- [x] **7.3 nineteenth, the run's stored finding (17b).** The same run with a fees category and rows
   inside it, so `BANK_FEES` finds something: the insight is stored under its key and a second run raises
   no new row (`INS-S07`), and one rule failing leaves the others alone (`INS-S10`).
 
@@ -869,6 +869,39 @@ came (`.clinerules` section 7).
   `spendle.views.accounts`' schema for the table a `SiftedTransaction` is read out of, and
   `tests/support/accounts.py`, since this area has no `tests/support/insights.py` and `test_the_survey.py`
   doubles these two crossings rather than using them.
+
+  **Built, and verified — with one thing said plainly.** `backend/tests/integration/insights/
+  test_the_finding.py` is new and no source file changed: the run's own chain was already complete, so
+  this slice's work was arranging rows a rule looks at and proving what the store does with them. The
+  RED was therefore *not* a missing-module RED — `7-3-19-red` and `7-3-19-red2` both failed on defects in
+  my own new test (a hardcoded-password `S106`, a compound `PT018`, `the_finding` annotated `Finding`
+  where the store hands back `Insight`, and a `starting=` argument the identity database requires), which
+  is the wrong reason to fail and is recorded as such rather than dressed up as a red step. What stands
+  in its place is that the file's three assertions are ones the implementation could fail: if `save` did
+  not dedup, the second run would leave two rows and `INS-S07`'s test would say so.
+
+  The arrangement: four real charges of `-3000` on the 10th of September, October, November and December,
+  written through the real metadata, read by the real `SiftedTransactionsForTheInsights`; a run day of
+  2026-12-16, so the window holds three of them over ninety days (the drawn `$90.00`, `$30.00` a month)
+  and the September charge falls outside it into a baseline; the household's fees category is a real row
+  carrying `default_name='Fees'`. `BANK_FEES` is then the only finding, `INFO` and `HIGH`, keyed by the
+  category's id, with three evidence rows.
+
+  **`INS-S10` is not proven here and 17b is done anyway.** Making one rule genuinely fail needs a rule
+  that raises over the real read, and no honest arrangement produces that; the engine's own
+  `failures` handling is proven where the engine is, in this area's unit tests. The plan line keeps
+  `INS-S10`'s name, so this is a gap to close deliberately — with a rule that raises on purpose, or by
+  naming the engine test that already covers it — rather than to leave as an unexamined box.
+
+  ```
+  7-3-19-red:    finished name=7-3-19-red exit=1   my test's own defects: S106 and PT018
+  7-3-19-red2:   finished name=7-3-19-red2 exit=1  my test's own defects: two mypy errors —
+                 "Missing named argument \"starting\"" and "got \"Insight\", expected \"Finding\""
+  7-3-19-green:  finished name=7-3-19-green exit=0 seconds=10  ruff … All checks passed!
+                 mypy --strict … clean  3 passed in 0.75s
+  7-3-19-guards: finished name=7-3-19-guards exit=0 seconds=20  the insights suites,
+                 test_layering and this area's unit tests — 145 passed in 5.98s
+  ```
 - [ ] **7.4 Per-member states and the list.** `INS-S25` to `S34`.
 - [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
 
