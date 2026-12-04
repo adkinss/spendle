@@ -1,0 +1,292 @@
+/**
+ * The insights screens' words: a severity, a state, a rule, the rows behind a finding, and an instant.
+ *
+ * Three of these are the parent spec's rules rather than choices. An amount is rendered with its
+ * symbol, its separators, two decimals and a sign (`SPD-R08`), which is `accounts/wording`'s `money`
+ * and is imported rather than written twice; an instant is written in the member's own zone
+ * (`SPD-R05`, `SPD-R06`), which is what `moment` is for; and a state is always said in words as well as
+ * drawn, because nothing here is carried by colour alone (`SPD-R34`, `INS-R31`) — which is why every
+ * severity wears a glyph and a border shape beside its word.
+ *
+ * **A count of rows says which rows.** `INS-R02` makes the evidence of a finding the rows it cites, and
+ * `evidenceWords` counts them by kind, because "3 transactions" and "3 months" are different answers to
+ * "what does this rest on" and a single total would hide that.
+ *
+ * **The savings label names the state being looked at.** `INS-R29` sums the findings in the state the
+ * viewer is looking at and `SPD-R23` forbids presenting the total as money already saved, so the label
+ * is built from the chip rather than written once — and the amount beneath it is the answer's own
+ * `in_words`, which already says "an estimate".
+ */
+import { moment } from "../accounts/wording";
+import { money as amountIn } from "../accounts/wording";
+import type {
+  EvidenceFacts,
+  EvidenceKind,
+  HiddenCountFacts,
+  InsightFacts,
+  InsightState,
+  RuleName,
+  SeenInsightFacts,
+  Severity,
+  TheListFacts,
+} from "../../lib/api/insights";
+
+export { moment, postedWords } from "../accounts/wording";
+
+/** `SPD-R08`: an amount with its currency, its separators, two decimals and its own sign. */
+export function money(minorUnits: number, currency = "USD"): string {
+  return amountIn(minorUnits, currency);
+}
+
+/** `INS-R31`, `SPD-R34`: the glyph each severity wears beside its own word. */
+const SEVERITY_GLYPHS: Record<Severity, string> = { ALERT: "▲", WARNING: "◆", INFO: "●" };
+
+/**
+ * The three severities, each told apart by a word, a glyph and a border shape (decision 2).
+ *
+ * Alert and warning share the sheet's one alert colour and are still told apart, which is the point of
+ * the shapes: nothing on a card is carried by colour alone (`INS-R31`, `INS-S34`).
+ */
+const SEVERITY_SKINS: Record<Severity, string> = {
+  ALERT: "border-solid border-alert bg-alert-soft text-alert",
+  WARNING: "border-dashed border-alert text-alert",
+  INFO: "border-dotted border-line-strong text-text-muted",
+};
+
+/** The pill an insight's severity is drawn in. */
+export function severitySkin(severity: Severity): string {
+  return SEVERITY_SKINS[severity];
+}
+
+/** The glyph beside it. */
+export function severityGlyph(severity: Severity): string {
+  return SEVERITY_GLYPHS[severity];
+}
+
+/** `INS-R31`: the edge a card wears, so the three sorts are told apart at a glance as well as by word. */
+export function severityEdge(severity: Severity): string {
+  return severity === "INFO" ? "border-l-line-strong" : "border-l-alert";
+}
+
+const CONFIDENCE_WORDS: Record<InsightFacts["confidence"], string> = {
+  LOW: "Low",
+  MEDIUM: "Medium",
+  HIGH: "High",
+};
+
+/** `INS-R05`, decision 3: the word for how sure a rule is, with the measure it came from beside it. */
+export function confidenceWords(insight: InsightFacts): string {
+  return `confidence ${CONFIDENCE_WORDS[insight.confidence]} — ${insight.confidence_measure}`;
+}
+
+/** `INS-R26`, `INS-R28`: the four things a member can be looking at, as the approved page draws them. */
+export type Chip = "OPEN" | "DISMISSED" | "SNOOZED" | "ALL";
+
+/** The four chips in the order they are offered, with `All` last because it asks for everything. */
+export const CHIPS: readonly Chip[] = ["OPEN", "DISMISSED", "SNOOZED", "ALL"];
+
+const CHIP_WORDS: Record<Chip, string> = {
+  OPEN: "Open",
+  DISMISSED: "Dismissed",
+  SNOOZED: "Snoozed",
+  ALL: "All",
+};
+
+/** The word on a chip. */
+export function chipWords(chip: Chip): string {
+  return CHIP_WORDS[chip];
+}
+
+/** `INS-R22`: a state as a member reads it. */
+export function stateWords(state: InsightState): string {
+  return CHIP_WORDS[state];
+}
+
+/** `INS-R29`: the word the savings label uses for the state being looked at. */
+export function savingsStateWords(chip: Chip): string {
+  return chip === "ALL" ? "every state" : CHIP_WORDS[chip].toLowerCase();
+}
+
+/** `INS-R29`, `SPD-R23`: the label the estimate is introduced by, never as money already saved. */
+export function savingsLabel(chip: Chip): string {
+  return `Estimated savings, ${savingsStateWords(chip)} · not saved yet`;
+}
+
+/** `INS-R26`: how many the answer says are hidden under one state. */
+export function hiddenCount(hidden: HiddenCountFacts[], state: "DISMISSED" | "SNOOZED"): number {
+  return hidden.find((one) => one.state === state)?.count ?? 0;
+}
+
+/** `INS-R26`: the count of everything hidden from this member, added up. */
+export function hiddenTotal(hidden: HiddenCountFacts[]): number {
+  return hidden.reduce((sum, one) => sum + one.count, 0);
+}
+
+/** `INS-R26`: the two reasons a finding is hidden from this member, and their counts. */
+export function hiddenWords(hidden: HiddenCountFacts[]): string {
+  return `${String(hiddenCount(hidden, "DISMISSED"))} dismissed, ${String(
+    hiddenCount(hidden, "SNOOZED"),
+  )} snoozed`;
+}
+
+const KIND_WORDS: Record<EvidenceKind, [string, string]> = {
+  TRANSACTION: ["transaction", "transactions"],
+  BILL: ["bill", "bills"],
+  MONTH: ["month", "months"],
+};
+
+/** `INS-R02`: the rows a finding rests on, counted by kind — "3 transactions · 3 months". */
+export function evidenceWords(rows: EvidenceFacts[]): string {
+  const parts: string[] = [];
+  for (const kind of ["TRANSACTION", "BILL", "MONTH"] as const) {
+    const count = rows.filter((row) => row.kind === kind).length;
+    if (count === 0) {
+      continue;
+    }
+    const words = KIND_WORDS[kind];
+    parts.push(`${String(count)} ${count === 1 ? words[0] : words[1]}`);
+  }
+  return parts.length === 0 ? "no rows" : parts.join(" · ");
+}
+
+/** `INS-R09`: when the engine raised this finding, in the member's own zone. */
+export function raisedWords(insight: InsightFacts, zone: string): string {
+  return `raised ${moment(insight.raised_at, zone)}`;
+}
+
+/**
+ * `INS-R30`, `SPD-R24`: the last successful sync behind this finding's data.
+ *
+ * A household nothing has ever synced for has no instant at all, and an em dash or a date of nought
+ * would both read as a sync — so the absence is said in words instead (`SPD-R25`).
+ */
+export function syncedWords(seen: SeenInsightFacts, zone: string): string {
+  return seen.last_successful_sync_at === null
+    ? "no sync has succeeded yet"
+    : `synced ${moment(seen.last_successful_sync_at, zone)}`;
+}
+
+/**
+ * `INS-R22`: what a member's own act made of this finding — the act, the time and the reason.
+ *
+ * The member is the reader, so the act is said to be theirs rather than naming a person: a read of this
+ * list is the reader's own (`INS-R22`), and the answer carries no other member's name at all.
+ */
+export function hiddenStateWords(seen: SeenInsightFacts, zone: string): string | null {
+  if (seen.state === "OPEN") {
+    return null;
+  }
+  const act = seen.state === "DISMISSED" ? "Dismissed" : "Snoozed";
+  const when = seen.set_at === null ? "" : ` on ${moment(seen.set_at, zone)}`;
+  const why =
+    seen.reason === null || seen.reason === "" ? "" : ` — “${seen.reason.replaceAll('"', "'")}”`;
+  return `${act} by you${when}${why}`;
+}
+
+/**
+ * `INS-R23`, `INS-R24`: what brings a hidden finding back, which is the rule rather than an act.
+ *
+ * Nothing brings either back early: a dismissal returns when the finding's evidence changes, and a
+ * snooze when its window ends. No screen offers an act for it, because the spec names none (decision 14).
+ */
+export function backWords(seen: SeenInsightFacts, zone: string): string | null {
+  if (seen.state === "SNOOZED") {
+    return seen.snoozed_until === null
+      ? "open again for you when this window ends"
+      : `open again for you on ${moment(seen.snoozed_until, zone)}`;
+  }
+  if (seen.state === "DISMISSED") {
+    return "back for you as a new finding if its evidence changes";
+  }
+  return null;
+}
+
+/** `INS-R27`: the note under the list, which names the window read and the order it came in. */
+export function showingWords(answer: TheListFacts): string {
+  const from = answer.insights.length === 0 ? 0 : answer.offset + 1;
+  const to = answer.offset + answer.insights.length;
+  return (
+    `Showing ${String(from)}–${String(to)} of ${String(answer.total)} · ` +
+    `${String(answer.limit)} to a page · ordered by severity, then the newest first within each — ` +
+    "paging keeps that order, so nothing is met twice."
+  );
+}
+
+/**
+ * `INS-R15` to `INS-R20`: the bar each rule has to clear, in the spec's own terms.
+ *
+ * A finding without the bar it cleared is a finding a member cannot weigh (decision 6), so the rule's
+ * own threshold is drawn on its card. These are the requirements' definitions rather than figures: the
+ * numbers belong to the rules, and the sentences say which ones.
+ */
+export const RULE_THRESHOLDS: Record<RuleName, string> = {
+  PRICE_INCREASED: "looks for an accepted or recorded price change on a confirmed bill (INS-R15)",
+  DUPLICATE_SUBSCRIPTION:
+    "looks for two confirmed Subscription bills sharing a category and within 25 per cent of each other (INS-R16)",
+  CATEGORY_ABOVE_USUAL:
+    "looks for this month so far at least 25 per cent and at least $50.00 above the same point in the last three months (INS-R17)",
+  BILL_EARLIER_OR_EXTRA:
+    "looks for two transactions paying one bill inside a single billing window (INS-R18)",
+  NEW_REPEATING_CHARGE:
+    "looks for a candidate found in the last 60 days that no member has answered and no member dismissed (INS-R19)",
+  BANK_FEES: "looks for spending in the fees category setup created, over the last 90 days (INS-R20)",
+};
+
+/**
+ * `INS-R23`, `INS-R24`: the two ways a member can hide a finding, and what brings each back.
+ *
+ * These are the two requirements' own rules rather than figures: nothing brings either back early, which
+ * is why no screen offers an act for it (decision 14). The third sentence a member reads on that page is
+ * the row's own — `backWords` — because a finding's own state is the one that is theirs.
+ */
+export const HIDING_WAYS: readonly { act: string; hides: string; bringsBack: string }[] = [
+  {
+    act: "Dismiss",
+    hides: "hides it from you while its evidence is unchanged (INS-R23)",
+    bringsBack: "its evidence changing, because the finding is then a new one (INS-R11)",
+  },
+  {
+    act: "Snooze, up to 90 days",
+    hides: "hides it from you until the window ends (INS-R24)",
+    bringsBack: "the window ending, even with nothing about it changed (INS-R24)",
+  },
+];
+
+/** `INS-R02`: the rows of one kind a finding cites, in the order the answer carries them. */
+export function rowsOfKind(rows: EvidenceFacts[], kind: EvidenceKind): EvidenceFacts[] {
+  return rows.filter((one) => one.kind === kind);
+}
+
+/** `INS-R03`: what a set of rows comes to, in minor units — the arithmetic a table's own total is. */
+export function sumOf(rows: EvidenceFacts[]): number {
+  return rows.reduce((sum, one) => sum + one.amount_minor, 0);
+}
+
+/**
+ * `INS-R03`, `INS-R17`: the months' average, which is the baseline a finding is measured against.
+ *
+ * Whole minor units, rounded, because an amount here is never a fraction of a cent (`SPD-R01`). The
+ * figure is the *rows'* own arithmetic and is drawn beside them; the finding's estimate is the
+ * engine's, and stays the answer's (`INS-R04`).
+ */
+export function averageOf(rows: EvidenceFacts[]): number {
+  return rows.length === 0 ? 0 : Math.round(sumOf(rows) / rows.length);
+}
+
+/** The size of an amount without its sign, which is how spending is drawn where a sign only repeats it. */
+export function magnitudeOf(minorUnits: number): number {
+  return Math.abs(minorUnits);
+}
+
+/**
+ * `SPD-R08`, `Money.format`: an amount as a **size** rather than as a movement — "$400.00", never "+$400.00".
+ *
+ * The working draws spending against the baseline it is measured against, and both figures are
+ * magnitudes: an explicit `+` on the first would read as money coming in, which is the opposite of what
+ * the table above it says. `Money.format` prints a positive amount unsigned by default, which is what
+ * the answer's own label does — so this is `money`'s own rendering with the sign a size does not have.
+ */
+export function magnitudeInWords(minorUnits: number, currency = "USD"): string {
+  const held = money(Math.abs(minorUnits), currency);
+  return held.startsWith("+") ? held.slice(1) : held;
+}

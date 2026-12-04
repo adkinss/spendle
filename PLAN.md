@@ -1917,6 +1917,236 @@ came (`.clinerules` section 7).
   new errors module). Four more of my own faults, none of them a finding about the subject.
 - [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
 
+  **7.5's design, pinned here, before any test.** Four screens over the five routes 7.4g built, the one
+  module that reads them, the fixtures the four test files share, and the two facts the approved pages
+  draw that no route serves — said out loud here rather than discovered on a screen later.
+
+  - **The pages that are screens, and the pages that are states.** This is phase 6's reading of a mock
+    folder again (its 6.6 note: "nine mock pages became six screens"). `insights.html` is
+    `InsightsScreen` at `/insights` — the list, the four-way state filter and the counts beside it;
+    `insight.html` is `InsightScreen` at `/insights/:insight_id`, one finding taken apart with the two
+    acts on it; `evidence.html` is `EvidenceScreen` at `/insights/:insight_id/evidence`, the rows the
+    finding rests on and the arithmetic its estimate is; and `rules.html` is `RulesScreen` at
+    `/insights/rules`, the page the list's counts line links to (`INS-R06`, `INS-R28`). The other three
+    pages add no address, and for the reasons their own README gives: `dismissed.html` is the same list
+    under its `Dismissed` and `Snoozed` chips — hidden findings drawn in full, with the act, the time
+    and the reason on each (decision 9) — while its two-member table is a review aid, because a read is
+    the reader's own and `INS-R22` makes one member's choice theirs alone; `states.html` is the list's
+    loading and empty states (its two other panels are discussed below); and `viewer.html` is the same
+    list read by a `Viewer`, which `INS-R25` and 7.4's own reads already answer, with the guarantees that
+    page lists carried as the short notes under the screens' tables, which is how phases 2, 5 and 6 hold
+    a review page's prose. There is **no sub-navigation**, because decision 1 makes the four states one
+    list seen four ways rather than four destinations.
+
+  - **The two facts the approved pages draw that no route serves, and the reading taken here.**
+    **A rule's failed run is recorded and is not drawn.** `insight_runs` keeps `INS-R10`'s failures
+    (7.4g3) and nothing reads them back: no route answers with a run, and `TheListFacts` carries
+    `per_rule` counts of findings and nothing about a run. So `states.html`'s banner, and the "its last
+    run failed and is recorded" clause on the approved list and on `rules.html`'s
+    `BILL_EARLIER_OR_EXTRA` card, are not drawn. `INS-R10` is satisfied where it is a requirement — the
+    failure is recorded, `INS-S10` names it, and a run that fails withdraws nothing — and a screen that
+    inferred a failed run from a count of noughts would be exactly the confusion the requirement exists
+    to prevent. **What a rule examined is not recorded either.** 7.4d settled that this application
+    keeps no record of it, so `RuleCount`'s two numbers are counts of *findings*: the ones open for this
+    member, and the ones hidden from them by their own acts. The list's counts line and `RulesScreen`
+    therefore say "raised for you · hidden from you" and never what a rule looked at and withheld — the
+    approved pages' "1 raised · 11 withheld" and "thirteen things were looked at and withheld" are the
+    one part of those pages this build does not draw, because no number it is handed means that. Both
+    gaps are put to the user in 7.5's handoff rather than papered over.
+
+  - **And five smaller facts the approved pages draw that the rows do not carry**, each dropped for
+    the same reason rather than invented: **an `updated_at`** — the approved card's "raised 5 Nov,
+    updated 30 Nov" is drawn as *raised* only, because `InsightFacts` carries the instant it was raised
+    and no second one; **whether an insight's evidence has changed since a dismissal** — the approved
+    `dismissed.html`'s "its evidence is unchanged, so it stays dismissed for him" is a state the read
+    infers rather than a fact it holds, so the screen draws the act, the time and the reason and says
+    `INS-R23`'s rule as the note under the card instead; **another member's state of a hidden finding** —
+    "Robin still sees it, open" is a fact about Robin, and a read is the reader's own (`INS-R22`), so the
+    note says the rule rather than pretending to know Robin's answer; **the account beside a transaction
+    row** — the approved `evidence.html` prints "Rewards Card · tx_8f21c9" and an evidence row carries a
+    label, an id, an amount and a date and no account, so the row draws the label and the id; and **the
+    empty state's last-run instant** (above). None of the five changes a figure, and each is a fact about
+    a different read rather than a gap in this one.
+
+  - **What one card carries, word by word.** The severity pill is `severity_text` with the approved
+    glyph and edge, the rule name is `rule` in monospace (decision 10), the sentence is `explanation`
+    drawn as text exactly as the engine wrote it — the mock's inline emphasis of the figures inside it is
+    not reproduced, which is phase 6's reading of the same choice and for the same reason — and the facts
+    line is **the count of evidence rows by kind** ("3 transactions · 3 months", said by the rows rather
+    than by an adjective), **confidence with the measure it came from** (`confidence` and
+    `confidence_measure`, which is what turns the mock's "11 occurrences at the old amount" into a fact
+    the answer holds), and **raised** and **synced** through `moment`. The estimate is drawn **as the
+    answer's own label** (`EstimateFacts.in_words`: "$100.00 a month, an estimate") rather than as a
+    figure with the screen's own caption, because `spendle.insights.api.facts` makes `in_words` the whole
+    label precisely so that no screen can assemble a second sentence that could disagree or drop the word
+    "estimate". The totals strip draws `savings.in_words` for the same reason.
+
+  - **The four chips are the answer's own counts, and the totals are not recomputed from the page.**
+    `Open` is `open_total`; `Dismissed` and `Snoozed` are the two rows of `hidden`; `All` is those three
+    added (`INS-R26`, `INS-R28`). A chip is a request — `state=OPEN`, `state=DISMISSED`,
+    `state=SNOOZED`, and `All` is no request at all, which is the domain's own `NOTHING_ASKED_FOR`.
+    `savings` follows the state chip and not the rule filter (`INS-R29`), so the strip is drawn from the
+    answer as it stands: nothing on this screen adds a page of rows up to make a total, because
+    `INS-R26`'s counts are the member's whole list rather than the window in front of them.
+
+  - **The page size is the screen's, and the note under the list says which one.** `limit` and `offset`
+    are the caller's, because no requirement in `007` sets a page size
+    (`spendle.shared.domain.pagination`, as 7.4g1's pin records), so `InsightsScreen` asks for **25** —
+    the approved page's own "25 to a page" — and draws the answering note ("Showing 1–6 of 6 · 25 to a
+    page · ordered by severity, then the newest first within each"), with Previous and Next beside it
+    when there is more than one window. **Nothing is sorted on the client**: `INS-R27`'s order is the
+    answer's and it is total, so a client sort would be a second opinion about a stable order and the
+    first place a finding could be met twice or missed.
+
+  - **The acts, and where a reason is given.** A card carries `Dismiss`, `Snooze` and `Why?` exactly as
+    the approved page draws them. The two card buttons **post without a reason**, because a card is one
+    press and `reason` is optional in the route's own body (`INS-R22`: the record names a reason "where
+    they gave one"), and a snooze from a card takes the approved page's own example — 30 days — because
+    the route requires a window and no approved page draws a chooser on a card. `insight.html`'s two acts
+    are drawn as the forms that make a reason possible — a
+    reason field on both, and a days field for the snooze bounded by `INS-R24`'s 90 — which is where the
+    reason `dismissed.html` reads back comes from. **An act's answer is the row itself**, so the card is
+    redrawn from the answer that act gave and the surrounding reads are invalidated, rather than the
+    screen guessing what changed (`INS-R22`, `INS-R30`, and `spendle.insights.api.facts`'s note that the
+    three routes answer with one shape). `POST /api/insights/run` **is called by no screen**: no approved
+    page draws a control for it, which is phase 6's reading of `viewer.html` again, and the function
+    still belongs in the client module because that module is one function per route.
+
+  - **The instants are the member's own zone, and a state is a word before it is a colour.** The list's
+    answer carries no zone — `SPD-R05` puts an instant in the zone it was stored in and `SPD-R06` puts
+    the reader in the household's — so the screens read `useViewer`'s zone as the bills and forecast
+    screens do, and draw every instant through `moment` (raised, updated, synced, set, snoozed until).
+    Every severity, every state pill and every count is **text a screener can read out** (`INS-R31`,
+    `SPD-R34`), with the approved sheet's glyph and border shape beside it, so alert, warning and info
+    are told apart with colour thrown away.
+
+  - **The empty state says what the answer holds and no more.** "No insights" with the six rules' own
+    noughts, which is what "every rule ran and found nothing" comes to when nothing records what a rule
+    looked at. The approved page's "Last checked 16 December 2026, 06:05" names a **run's** instant, and
+    no read of a run exists (above), so the screen does not invent one; a rule that failed is not drawn
+    (above); and a withdrawn insight is not drawn either, because `INS-R12` records it, `states.html`
+    draws one as an example, and the folder's own "deliberately not here" says no screen reads that
+    record. The loading state is the approved skeleton — a sentence, a line of facts and an estimate per
+    finding — so nothing jumps when the answer arrives (`SPD-R25`).
+
+  - **`RulesScreen` reads the list once per rule.** One card per rule in `RuleName`'s order, holding the
+    bar the rule has to clear (the spec's own threshold, in this area's `wording.ts`, because it is a
+    rule's definition and not a figure), the finding that rule raised for this member — the first row of
+    `/api/insights?rule=<name>` with the whole state asked for, which is that rule's newest of its
+    highest severity — with its confidence and the measure it came from beside it (`INS-R05`), its
+    estimate (`INS-R04`), and its two counts. The counts come from the same answer's `per_rule`, so the
+    line under the list and the card are one number told twice rather than two readings of one list
+    (`SPD-R36`). A rule with nothing raised says so in words and draws no sentence, because a silence is
+    not a finding with a nought in it (`INS-R06`).
+
+  - **The client module is one function per route, as the bills area's is.**
+    `frontend/src/lib/api/insights.ts` names the five shapes a response is made of (`InsightFacts`,
+    `EvidenceFacts`, `EstimateFacts`, `SeenInsightFacts`, `TheListFacts`) and the five calls:
+    `readInsights(filters)`, `readOneInsight(id)`, `dismissInsight(id, reason)`, `snoozeInsight(id,
+    days, reason)` and `runTheInsights()`. The window, the two filters and the two act bodies are the
+    route's own words, and every screen of this area reads through here and never through `fetch`.
+
+  - **The fixtures are the approved household at its own clock, built once.**
+    `frontend/src/test/insights.ts` holds the six findings of `docs/mocks/phase-07-insights/` — 16
+    December 2026 08:00, `America/New_York`, last successful sync 06:00, six rules fired once each, Sam's
+    four open at $146.00 a month with one dismissed and one snoozed — behind `aList()`, `oneFinding()`
+    and the variant a second member reads. They are **internally consistent**, because the tests read
+    them as an answer rather than as a fixture: a card's estimate is the subtraction its evidence lists,
+    a "3 transactions" fact is three rows, and the per-rule counts add up to what the list holds.
+
+  - **The four test files name what the screens are.** `InsightsScreen.test.tsx` proves the chips, the
+    counts, the cards, the order and the note (`INS-R26` to `INS-R31`, `INS-S29` to `S32`, `S34`);
+    `InsightScreen.test.tsx` proves the fields, the working and the two acts with the calls they make
+    (`INS-R01`, `R03`, `R04`, `R22` to `R25`, `R30`, `INS-S01`, `S25` to `S28`, `S33`);
+    `EvidenceScreen.test.tsx` proves the rows, their sum and the average they are measured against
+    (`INS-R02`, `R03`, `R14`, `INS-S02`, `S03`); and `RulesScreen.test.tsx` proves one card per rule
+    with its threshold and its counts (`INS-R02`, `R04` to `R06`, `R28`, `INS-S05`). `007`'s coverage is
+    already complete in the backend (7.4h), so these files prove the half of each scenario that is a
+    screen and name the requirements they rest on, with the mock folder's own page table as the map.
+
+  - **`AppShell.test.tsx` moves for the third time, and it is the only existing test that changes.** Its
+    not-built placeholder points at `/insights`, which 6.6 made true for its own predecessor and this
+    slice makes false; it moves to the dashboard (`/`), which is phase 8's and is the only destination
+    still to come. Corrected rather than hidden, in the words the phase 6 note used for the same edit.
+    `app/routes.tsx` mounts `insightsRoutes` where the phase 0 placeholder for `/insights` stood.
+
+  **The first failing run, recorded before any screen was written.** Three pieces go into 7.5 — the
+  client module and the list, then the finding and the evidence behind it, then the rule cards — and each
+  begins with its test failing for the right reason rather than for a typo. The first is `7-5-red`, over
+  the list's own test and the fixtures it reads: **two modules missing**, the screen the test imports and
+  the client module the fixtures import, which is the same class of failure 6.6's first run recorded.
+
+  ```
+  7-5-red:        finished name=7-5-red exit=1 seconds=10   Test Files 1 failed (1), Tests no tests:
+                  Failed to resolve import "./InsightsScreen" from
+                  "src/features/insights/InsightsScreen.test.tsx". Does the file exist?
+                  Test Files  1 failed (1)   Tests  no tests
+  ```
+
+  **The list is green, and every fault it found was mine.** `7-5-green4`, over the list's own test and
+  the shell's:
+
+  ```
+  7-5-green:      finished name=7-5-green exit=1 seconds=10   5 failed | 11 passed — six faults, all:
+                  the fixtures spelled an estimate with a "+" sign, which `Money.format`'s default does
+                  not and the backend's own tests pin unsigned; `theCard` searched the whole screen,
+                  where a rule's name is also a chooser option; three waits named text that is not
+                  unique (two findings raised at one instant, a rule that is also an option); the order
+                  read guessed a rule's name from capitals and matched into the sentence beside it;
+                  `getByText("Warning")` met three cards; and "$95.00 a month, an estimate" is both a
+                  card's label and the strip's own value
+  7-5-probe…3:    finished exit=1 — three diagnostic runs of mine, the last of which printed the strip's
+                  own markup and named the "+" the fixture was adding
+  7-5-green2:     finished exit=1 seconds=10   3 failed | 13 passed — the test-side three above, fixed
+                  by waiting inside the list, reading a rule out of `RULES`, and saying which warning
+  7-5-tsc:        finished exit=1 seconds=10   src/test/insights.ts(53,5): error TS2322: Type 'string' is
+                  not assignable to type '"MONTH" | "ONE_PAYMENT"' — `anEstimate`'s period parameter
+  7-5-green4:     finished exit=0 seconds=10   Test Files 2 passed (2); Tests 16 passed (16) — the list's
+                  seven tests and the shell's nine, with `7-5-tsc2` (the frontend type check) clean
+  ```
+
+  **No test was weakened to get there.** Two assertions changed *what they point at* rather than what
+  they say — a card's rule is read out of the vocabulary instead of out of a pattern of capitals, and the
+  strip's own savings are read from the strip's own row rather than from the page — and
+  `AppShell.test.tsx` was corrected for the third time because the behaviour genuinely moved. The one
+  `act()` warning in the suite comes from that file's theme test and predates this slice.
+
+  **The finding and the evidence behind it are green too.** `7-5-red2` recorded the two missing modules
+  before either screen existed, and `7-5-green8` — with `7-5-tsc4` — is the run over all three test files
+  and the shell's:
+
+  ```
+  7-5-red2:       finished name=7-5-red2 exit=1 seconds=10   Failed to resolve import "./InsightScreen"
+                  and "./EvidenceScreen"; Test Files 2 failed (2), Tests no tests
+  7-5-green5:     finished exit=1 seconds=10   4 failed | 10 passed — three faults of mine: the working
+                  drew its two operands through `money`, which signs a positive amount, so spending read
+                  as "+$400.00" and looked like money coming in; and two tests waited on a heading the
+                  loading state already draws rather than on a fact only the answer brings
+  7-5-green6:     finished exit=1 seconds=10   3 failed | 11 passed — three more of mine: a rule's name
+                  appears in the subtitle *and* in the note beneath the tables, so a regex met two
+                  elements; the same for the link to the evidence, which both panels carried; and one
+                  expectation of mine was lower case where the page writes "Whole minor units"
+  7-5-tsc3:       finished exit=1 seconds=10   src/features/insights/InsightScreen.tsx(40,3): error TS6133:
+                  'money' is declared but its value is never read — left behind when the working moved to
+                  `magnitudeInWords`
+  7-5-tsc4:       finished exit=0 seconds=10   the frontend type check, silent
+  7-5-green8:     finished exit=0 seconds=10   Test Files 4 passed (4); Tests 23 passed (23) — the list's
+                  seven, the finding's four, the evidence's three and the shell's nine
+  ```
+
+  **One of the faults was a real one and is worth naming.** `magnitudeInWords` exists because `money`
+  signs a positive amount (`SPD-R08`): the working shows spending against the baseline it is measured
+  against and both figures are sizes, so `+$400.00` would have read as money coming in — the opposite of
+  what the table above it says. The backend's own `Money.format` prints a positive amount unsigned by
+  default, which is what the answer's label does, so the screen now draws a size as a size. Every other
+  fault above was a test reading its own page a little too early or a little too literally, and no
+  assertion was weakened to fix one: where an assertion changed it was because the page writes something
+  else — "Whole minor units", or a link that exists once rather than twice.
+
+  **Next: `RulesScreen`** at `/insights/rules` — one card per rule in `RuleName`'s order, read once per
+  rule, with the bar each rule has to clear (`RULE_THRESHOLDS`) and its own two counts — then the phase
+  gate `scripts/check.sh --only INS`, the handoff and the stop that closes phase 7.
+
 ### Phase 8 — Dashboard `[ ]`
 Spec: `008-dashboard.md`, all 24 scenarios.
 Mocks: `docs/mocks/phase-08-dashboard/` — the dashboard from `docs/mocks/mock.jpg`, with its loading,

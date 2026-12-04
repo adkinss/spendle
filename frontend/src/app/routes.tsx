@@ -14,6 +14,7 @@ import { moneyRoutes } from "../features/accounts/routes";
 import { billsRoutes } from "../features/bills/routes";
 import { forecastRoutes } from "../features/forecast/routes";
 import { settingsRoutes } from "../features/identity/routes";
+import { insightsRoutes } from "../features/insights/routes";
 import { AppShell } from "./AppShell";
 import { screenRoute } from "./screenRoute";
 import { NotBuiltYet, NotFound } from "./states";
@@ -68,7 +69,7 @@ export const shellRoutes: RouteObject[] = [
       moneyRoutes,
       billsRoutes,
       forecastRoutes,
-      screen(DESTINATIONS.insights),
+      insightsRoutes,
       settingsRoutes,
       screenRoute("*", <NotFound />),
     ],
