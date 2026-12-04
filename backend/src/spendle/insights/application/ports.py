@@ -35,7 +35,9 @@ from spendle.insights.domain.insight import Insight
 from spendle.insights.domain.states import Act
 from spendle.shared.domain.billing import BillsAsRead
 from spendle.shared.domain.categorisation import SiftedTransaction
+from spendle.shared.domain.syncing import SyncedData
 from spendle.shared.domain.timezone import Zone
+from spendle.shared.domain.viewer import Viewer
 
 
 @runtime_checkable
@@ -209,6 +211,29 @@ class ReadableBills(Protocol):
 
 
 @runtime_checkable
+class SyncedDataReader(Protocol):
+    """`INS-R30`, `SPD-R24`: when the household's synced data was last written.
+
+    `spendle.sync.adapters.insights.LastSyncForTheInsights` is what the composition root hands in:
+    this area's port, satisfied by the area that owns the connections and by its own read of the
+    last success (`SYN-R07`), so no adapter here reads another area's tables. What crosses is
+    `spendle.shared.domain.syncing.SyncedData` — the record the forecast's own crossing already
+    names — and nothing else about a connection: no name, no state and never a credential, because
+    the freshness of synced data is every member's (`SPD-R24`) while a connection resource is an
+    Owner's (`SYN-R01`).
+
+
+    This is the one crossing of this area that is another area's *use case* over that area's own
+    database rather than a reader built from a transaction's connection, because the fact is not a
+    row of this area's to read: it is `SYN-R07`'s answer, already written where the syncs are.
+    """
+
+    async def the_last_successful_sync(self, *, viewer: Viewer) -> SyncedData:
+        """`SYN-R07`, `INS-R30`: the household's most recent success, or nothing at all."""
+        ...
+
+
+@runtime_checkable
 class InsightStates(Protocol):
     """`INS-R22` to `INS-R24`: one member's act on one finding, one row per member per finding.
 
@@ -294,6 +319,11 @@ class Repositories(Protocol):
     #: `INS-R13`, `BIL-R36`: the bills area's answer to the same question, handed in for the same
     #: reason — the rows are that area's table and the rule is its own.
     readable_bills: ReadableBills
+
+    #: `INS-R30`: the sync area's answer to when its own data was last written, carried here so that
+    #: every read answering with a finding names it without every constructor in this area — and
+    #: every call site of every one of them — being handed one more thing.
+    last_sync: SyncedDataReader
 
     #: `IDN-R51`: the trail, on the same connection, so the act a member made and the record of it
     #: commit together or not at all.

@@ -49,7 +49,7 @@ from spendle.shared.domain.timezone import Zone
 from tests.support import identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
-from tests.support.insights import readable_bills_for_the_insights
+from tests.support.insights import readable_bills_for_the_insights, the_last_sync
 
 #: `SPD-R05`: the instant a run is made at.
 NOW = datetime(2026, 12, 16, 23, 30, tzinfo=UTC)
@@ -131,32 +131,34 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
     )
-    mine = insights_database(
-        database.url,
-        trail=SqlAuditTrail,
-        fees_categories=SqlSetupCategories,
-        readable_transactions=ReadableTransactionsForTheInsights,
-        readable_bills=readable_bills_for_the_insights,
-        clock=FixedClock(NOW),
-    )
-    try:
-        yield RunTheInsights(
-            household=TheHouseholdForTheInsights(database=held),
-            survey=ReadTheSurvey(
-                household=TheHouseholdForTheInsights(database=held),
-                bills=BillsOfTheHousehold(),
-                transactions=RowsOfTheHousehold(),
-                categories=TheCategoriesForTheInsights(database=named),
-                database=mine,
-                clock=FixedClock(NOW),
-            ),
-            database=mine,
+    async with the_last_sync(database) as last_sync:
+        mine = insights_database(
+            database.url,
+            trail=SqlAuditTrail,
+            fees_categories=SqlSetupCategories,
+            readable_transactions=ReadableTransactionsForTheInsights,
+            readable_bills=readable_bills_for_the_insights,
+            last_sync=last_sync,
             clock=FixedClock(NOW),
         )
-    finally:
-        await held.dispose()
-        await named.dispose()
-        await mine.dispose()
+        try:
+            yield RunTheInsights(
+                household=TheHouseholdForTheInsights(database=held),
+                survey=ReadTheSurvey(
+                    household=TheHouseholdForTheInsights(database=held),
+                    bills=BillsOfTheHousehold(),
+                    transactions=RowsOfTheHousehold(),
+                    categories=TheCategoriesForTheInsights(database=named),
+                    database=mine,
+                    clock=FixedClock(NOW),
+                ),
+                database=mine,
+                clock=FixedClock(NOW),
+            )
+        finally:
+            await held.dispose()
+            await named.dispose()
+            await mine.dispose()
 
 
 async def stored_rows(database: TestDatabase, table: sa.Table) -> int:

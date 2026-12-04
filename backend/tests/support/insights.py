@@ -43,7 +43,9 @@ from spendle.accounts.adapters.insights import (
     SiftedTransactionsForTheInsights,
 )
 from spendle.accounts.adapters.known import SqlKnownAccounts
+from spendle.accounts.adapters.linked import SqlLinkedAccounts
 from spendle.accounts.adapters.scope import SqlReadableAccounts
+from spendle.accounts.adapters.synced import SqlSyncedRows
 from spendle.accounts.adapters.totals import SqlCountedTransactions
 from spendle.accounts.adapters.waiting import SqlWaitingTransactions
 from spendle.accounts.application.insights import ReadSiftedTransactions
@@ -58,6 +60,7 @@ from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import create_database as identity_database
+from spendle.identity.adapters.households import SqlHouseholds
 from spendle.identity.adapters.insights import TheHouseholdForTheInsights
 from spendle.insights.adapters.database import create_database as insights_database
 from spendle.insights.application.ports import Database
@@ -75,11 +78,18 @@ from spendle.insights.domain.insight import (
     the_dedup_key,
     the_evidence_fingerprint,
 )
+from spendle.shared.adapters.encryption import AesGcmCipher
 from spendle.shared.domain.billing import BillsAsRead
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth, Zone
 from spendle.shared.domain.viewer import Role, Viewer
+from spendle.sync.adapters import tables as sync_tables
+from spendle.sync.adapters.database import create_database as create_sync_database
+from spendle.sync.adapters.insights import LastSyncForTheInsights
+from spendle.sync.application.synced import ReadTheLastSuccessfulSync
+from spendle.sync.domain.states import ConnectionState
+from tests.support import api
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -292,6 +302,40 @@ async def the_charges(
             )
 
 
+async def add_connection(
+    connection: AsyncConnection,
+    household_id: str,
+    member_id: str,
+    *,
+    last_successful_sync_at: datetime | None,
+) -> str:
+    """`SYN-R07`, `SYN-R09`: the household's bank connection, as the row the sync area writes.
+
+    It is written here rather than claimed and validated through the sync area's routes, because the
+    subject is what the insights area makes of one fact on it: `INS-R30` has every insight name the
+    last successful sync, and nothing else about a connection is ever read by this area. The row is
+    a real one over the real migration, so the instant the answer names is one a database held —
+    which is also why a credential has to be written with it: `SYN-R12`'s check holds that a
+    connection which is not removed holds one.
+    """
+    connection_id = new_id()
+    await connection.execute(
+        sa.insert(sync_tables.connections).values(
+            id=connection_id,
+            household_id=household_id,
+            name="Everyday Checking",
+            encrypted_access_url="ciphertext no test reads",
+            state=ConnectionState.ACTIVE.value,
+            created_by_member_id=member_id,
+            created_at=NOW,
+            last_successful_sync_at=last_successful_sync_at,
+            last_attempt_at=None,
+            last_attempt_outcome=None,
+        )
+    )
+    return connection_id
+
+
 def readable_bills_for_the_insights(connection: AsyncConnection) -> ReadableBillsForTheInsights:
     """`INS-R13`: the bills area's answer, with the accounts area's reader handed in.
 
@@ -301,6 +345,33 @@ def readable_bills_for_the_insights(connection: AsyncConnection) -> ReadableBill
     stands in for where a test builds this area's database itself.
     """
     return ReadableBillsForTheInsights(connection, readable=SqlReadableAccounts(connection))
+
+
+@asynccontextmanager
+async def the_last_sync(database: TestDatabase) -> AsyncIterator[LastSyncForTheInsights]:
+    """`INS-R30`, `SYN-R07`: the sync area's answer about the household's last successful sync.
+
+    `INS-R30` has every insight name when the data behind it was last written, and that fact is the
+    sync area's own: the connections are its rows and the read is its own use case over its own
+    database. So what a test needs is a sync database built as the composition root builds it, over
+    this test's own url, with the cipher and the trail the root hands in, and the crossing that area
+    hands out (`spendle.sync.adapters.insights`). The database is disposed with the block, so a test
+    that reads a sync leaves no engine behind it.
+    """
+    synced = create_sync_database(
+        database.url,
+        trail=SqlAuditTrail,
+        cipher=AesGcmCipher(api.settings_for(database).encryption_key),
+        linked=SqlLinkedAccounts,
+        synced=SqlSyncedRows,
+        households=SqlHouseholds,
+        rules=SqlRuleCategories,
+        matching=SqlBillMatching,
+    )
+    try:
+        yield LastSyncForTheInsights(last_sync=ReadTheLastSuccessfulSync(database=synced))
+    finally:
+        await synced.dispose()
 
 
 @asynccontextmanager
@@ -322,35 +393,37 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
     rows = create_accounts_database(
         database.url, trail=SqlAuditTrail, rules=SqlRuleCategories, matching=SqlBillMatching
     )
-    mine = insights_database(
-        database.url,
-        trail=SqlAuditTrail,
-        fees_categories=SqlSetupCategories,
-        readable_transactions=ReadableTransactionsForTheInsights,
-        readable_bills=readable_bills_for_the_insights,
-        clock=FixedClock(NOW),
-    )
-    try:
-        yield RunTheInsights(
-            household=TheHouseholdForTheInsights(database=held),
-            survey=ReadTheSurvey(
-                household=TheHouseholdForTheInsights(database=held),
-                bills=NoBillsForTheInsights(),
-                transactions=SiftedTransactionsForTheInsights(
-                    sifted=ReadSiftedTransactions(database=rows)
-                ),
-                categories=TheCategoriesForTheInsights(database=named),
-                database=mine,
-                clock=FixedClock(NOW),
-            ),
-            database=mine,
+    async with the_last_sync(database) as last_sync:
+        mine = insights_database(
+            database.url,
+            trail=SqlAuditTrail,
+            fees_categories=SqlSetupCategories,
+            readable_transactions=ReadableTransactionsForTheInsights,
+            readable_bills=readable_bills_for_the_insights,
+            last_sync=last_sync,
             clock=FixedClock(NOW),
         )
-    finally:
-        await held.dispose()
-        await named.dispose()
-        await rows.dispose()
-        await mine.dispose()
+        try:
+            yield RunTheInsights(
+                household=TheHouseholdForTheInsights(database=held),
+                survey=ReadTheSurvey(
+                    household=TheHouseholdForTheInsights(database=held),
+                    bills=NoBillsForTheInsights(),
+                    transactions=SiftedTransactionsForTheInsights(
+                        sifted=ReadSiftedTransactions(database=rows)
+                    ),
+                    categories=TheCategoriesForTheInsights(database=named),
+                    database=mine,
+                    clock=FixedClock(NOW),
+                ),
+                database=mine,
+                clock=FixedClock(NOW),
+            )
+        finally:
+            await held.dispose()
+            await named.dispose()
+            await rows.dispose()
+            await mine.dispose()
 
 
 def the_finding(outcome: RunOutcome) -> Insight:
@@ -380,21 +453,25 @@ async def our_database(
     The trail is handed in exactly as the root hands it (`IDN-R51`), so an act a test makes is
     recorded where the application records it. The instant is a parameter because a state turns on
     it: `INS-R24` has a snooze expire with no data changing at all, so a test reads the same rows
-    through a clock that has moved rather than writing anything to make the window pass.
+    through a clock that has moved rather than writing anything to make the window pass. The sync
+    area's reader comes with it (`INS-R30`), because every read that answers with a finding names
+    the last successful sync and no test should have to hand one in to read a list.
     """
     clock = FixedClock(now)
-    mine = insights_database(
-        database.url,
-        trail=SqlAuditTrail,
-        fees_categories=SqlSetupCategories,
-        readable_transactions=ReadableTransactionsForTheInsights,
-        readable_bills=readable_bills_for_the_insights,
-        clock=clock,
-    )
-    try:
-        yield mine, clock
-    finally:
-        await mine.dispose()
+    async with the_last_sync(database) as last_sync:
+        mine = insights_database(
+            database.url,
+            trail=SqlAuditTrail,
+            fees_categories=SqlSetupCategories,
+            readable_transactions=ReadableTransactionsForTheInsights,
+            readable_bills=readable_bills_for_the_insights,
+            last_sync=last_sync,
+            clock=clock,
+        )
+        try:
+            yield mine, clock
+        finally:
+            await mine.dispose()
 
 
 async def stored_rows(database: TestDatabase, table: sa.Table) -> int:

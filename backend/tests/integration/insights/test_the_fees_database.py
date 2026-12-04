@@ -29,7 +29,7 @@ from spendle.insights.application.ports import Database, Insights
 from tests.support import identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
-from tests.support.insights import readable_bills_for_the_insights
+from tests.support.insights import readable_bills_for_the_insights, the_last_sync
 
 NOW = datetime(2026, 12, 16, 13, 0, tzinfo=UTC)
 
@@ -43,18 +43,20 @@ def empty_tables(database: TestDatabase) -> None:
 @asynccontextmanager
 async def the_database(database: TestDatabase) -> AsyncIterator[Database]:
     """`INS-R20`: this area's database, with the categories area's reader handed in."""
-    made = create_database(
-        database.url,
-        trail=SqlAuditTrail,
-        fees_categories=SqlSetupCategories,
-        readable_transactions=ReadableTransactionsForTheInsights,
-        readable_bills=readable_bills_for_the_insights,
-        clock=the_clock(),
-    )
-    try:
-        yield made
-    finally:
-        await made.dispose()
+    async with the_last_sync(database) as last_sync:
+        made = create_database(
+            database.url,
+            trail=SqlAuditTrail,
+            fees_categories=SqlSetupCategories,
+            readable_transactions=ReadableTransactionsForTheInsights,
+            readable_bills=readable_bills_for_the_insights,
+            last_sync=last_sync,
+            clock=the_clock(),
+        )
+        try:
+            yield made
+        finally:
+            await made.dispose()
 
 
 async def a_household_with_fees(database: TestDatabase) -> tuple[str, str]:

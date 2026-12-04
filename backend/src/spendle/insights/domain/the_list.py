@@ -1,8 +1,9 @@
-"""Many findings read at once: `INS-R26` to `INS-R28` and `INS-R13`.
+"""Many findings read at once: `INS-R26` to `INS-R29` and `INS-R13`.
 
 7.4a and 7.4b are about one finding and one member. This is the other shape: a household's findings
-read for one member, ordered, counted, cut down to the ones that member may be told of at all, and
-narrowed to the state or the rule they asked for.
+read for one member, ordered, counted, cut down to the ones that member may be told of at all,
+narrowed to the state or the rule they asked for, and summed into what they are worth a month
+(`INS-R29`).
 
 
 **The order is total, not merely sorted.** `INS-R27` names two keys — severity, and the time raised
@@ -40,8 +41,15 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
-from spendle.insights.domain.insight import EvidenceKind, Insight, RuleName
+from spendle.insights.domain.insight import (
+    Estimate,
+    EstimatePeriod,
+    EvidenceKind,
+    Insight,
+    RuleName,
+)
 from spendle.insights.domain.states import STORED_STATES, SeenInsight, State
+from spendle.shared.domain.money import sum_money
 from spendle.shared.domain.pagination import Page
 
 
@@ -99,7 +107,7 @@ class Totals:
 
 @dataclass(frozen=True)
 class TheList:
-    """`INS-R26` to `INS-R28`: one page of the findings a member may read, with the totals.
+    """`INS-R26` to `INS-R29`: one page of the findings a member may read, with what they come to.
 
     The page is `spendle.shared.domain.pagination.Page`, the shape every list an endpoint returns
     has, so a client pages an insight list the way it pages a transaction list. The totals are over
@@ -107,11 +115,14 @@ class TheList:
 
     `per_rule` is `INS-R28`'s line beside it, and it is over the whole list too, for the same
     reason: a screen offers its rule chooser while a filter is on, so the counts cannot be the
-    filtered ones. What a filter narrows is `page` and nothing else.
+    filtered ones. What a filter narrows is `page` and nothing else — and `savings` is the one
+    number that is not the whole list's, because `INS-R29` names its own scope: "the insights in the
+    state the viewer is looking at". So the rule chooser does not move it and the state chip does.
     """
 
     page: Page[SeenInsight]
     totals: Totals
+    savings: Estimate
     per_rule: tuple[RuleCount, ...]
 
 
@@ -136,6 +147,30 @@ def the_totals_of(seen: Sequence[SeenInsight]) -> Totals:
             HiddenCount(state=state, count=sum(1 for one in seen if one.state is state))
             for state in STORED_STATES
         ),
+    )
+
+
+def the_savings_of(seen: Sequence[SeenInsight]) -> Estimate:
+    """`INS-R29`: what these findings are worth a month, as an estimate and never money saved.
+
+    Only the *monthly* estimates are summed, which is `INS-R29`'s own word and the reading the
+    approved folder drew: `INS-R18`'s second payment is an `EstimatePeriod.ONE_PAYMENT` estimate —
+    the amount of one payment rather than a rate — and a finding with no estimate at all contributes
+    nothing rather than nought to a sum. What comes back is an `Estimate`, because that class is
+    already how this area names a monthly saving and labels it (`INS-R04`, `SPD-R23`): the period
+    travels with the amount, so a caller cannot print the figure without saying what it is for.
+
+    The rows this is given are the ones the reader is looking at — `INS-R29`'s "the state the viewer
+    is looking at" — and the caller narrows them, exactly as it narrows a page.
+    """
+    return Estimate(
+        amount=sum_money(
+            one.insight.estimate.amount
+            for one in seen
+            if one.insight.estimate is not None
+            and one.insight.estimate.period is EstimatePeriod.MONTH
+        ),
+        period=EstimatePeriod.MONTH,
     )
 
 

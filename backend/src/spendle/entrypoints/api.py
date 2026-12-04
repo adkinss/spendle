@@ -226,7 +226,6 @@ from spendle.sync.application.connections import (
     RenameConnection,
     ValidateConnection,
 )
-from spendle.sync.application.forecast import ReadTheLastSuccessfulSync
 from spendle.sync.application.history import ReadRuns
 from spendle.sync.application.mapping import (
     IgnoreReportedAccount,
@@ -235,6 +234,7 @@ from spendle.sync.application.mapping import (
     UnmapReportedAccount,
 )
 from spendle.sync.application.retrying import Sleeper, wait_for
+from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
 
 # The API listens here inside the instance. Only the web service publishes a port, and only on the

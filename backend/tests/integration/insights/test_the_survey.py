@@ -62,7 +62,7 @@ from spendle.shared.domain.timezone import YearMonth, Zone
 from tests.support import identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
-from tests.support.insights import readable_bills_for_the_insights
+from tests.support.insights import readable_bills_for_the_insights, the_last_sync
 
 #: `SPD-R05`: the instant a run is made at, and the household's zone is not the one it is stored in.
 NOW = datetime(2026, 12, 16, 23, 30, tzinfo=UTC)
@@ -147,32 +147,34 @@ async def the_read(
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
     )
-    mine = insights_database(
-        database.url,
-        trail=SqlAuditTrail,
-        fees_categories=SqlSetupCategories,
-        readable_transactions=ReadableTransactionsForTheInsights,
-        readable_bills=readable_bills_for_the_insights,
-        clock=FixedClock(now),
-    )
-    given, bills_reader = RowsOfTheHousehold(rows), BillsOfTheHousehold(bills)
-    try:
-        yield Harness(
-            read=ReadTheSurvey(
-                household=TheHouseholdForTheInsights(database=held),
-                bills=bills_reader,
-                transactions=given,
-                categories=TheCategoriesForTheInsights(database=named),
-                database=mine,
-                clock=FixedClock(now),
-            ),
-            rows=given,
-            bills=bills_reader,
+    async with the_last_sync(database) as last_sync:
+        mine = insights_database(
+            database.url,
+            trail=SqlAuditTrail,
+            fees_categories=SqlSetupCategories,
+            readable_transactions=ReadableTransactionsForTheInsights,
+            readable_bills=readable_bills_for_the_insights,
+            last_sync=last_sync,
+            clock=FixedClock(now),
         )
-    finally:
-        await held.dispose()
-        await named.dispose()
-        await mine.dispose()
+        given, bills_reader = RowsOfTheHousehold(rows), BillsOfTheHousehold(bills)
+        try:
+            yield Harness(
+                read=ReadTheSurvey(
+                    household=TheHouseholdForTheInsights(database=held),
+                    bills=bills_reader,
+                    transactions=given,
+                    categories=TheCategoriesForTheInsights(database=named),
+                    database=mine,
+                    clock=FixedClock(now),
+                ),
+                rows=given,
+                bills=bills_reader,
+            )
+        finally:
+            await held.dispose()
+            await named.dispose()
+            await mine.dispose()
 
 
 async def add_household(database: TestDatabase, **overrides: Any) -> str:

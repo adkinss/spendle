@@ -2,7 +2,9 @@
 
 Slice 7.4a. Every rule is in `spendle.insights.domain.states`; what is here is the order and the
 read — which finding the act is about, what is written with it, and what the member who asked sees
-afterwards (`SPD-R26`).
+afterwards (`SPD-R26`). `INS-R30`'s freshness arrives with 7.4e, and all three of these answers
+carry it: what a member sees of one finding is where the data behind it belongs, and an act that
+answers with a finding is an answer about that finding.
 
 
 **A `VIEWER` may act, and nothing here asks whether they may write.** Every other act in this
@@ -63,7 +65,8 @@ class ReadOneInsight:
             act = await repositories.states.the_act_of(
                 insight_id=insight.id, member_id=viewer.member_id
             )
-            return the_state_a_member_sees(insight=insight, act=act, now=now)
+            synced = await repositories.last_sync.the_last_successful_sync(viewer=viewer)
+            return the_state_a_member_sees(insight=insight, act=act, now=now, synced=synced)
 
 
 class DismissTheInsight:
@@ -96,7 +99,8 @@ class DismissTheInsight:
                 at=now,
                 details={"insight_id": insight.id, "rule": insight.rule.value},
             )
-            return the_state_a_member_sees(insight=insight, act=act, now=now)
+            synced = await repositories.last_sync.the_last_successful_sync(viewer=viewer)
+            return the_state_a_member_sees(insight=insight, act=act, now=now, synced=synced)
 
 
 class SnoozeTheInsight:
@@ -142,7 +146,8 @@ class SnoozeTheInsight:
                     "snoozed_until": _as_text(act.snoozed_until),
                 },
             )
-            return the_state_a_member_sees(insight=insight, act=act, now=now)
+            synced = await repositories.last_sync.the_last_successful_sync(viewer=viewer)
+            return the_state_a_member_sees(insight=insight, act=act, now=now, synced=synced)
 
 
 def _as_text(instant: datetime | None) -> str | None:

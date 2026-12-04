@@ -911,7 +911,7 @@ came (`.clinerules` section 7).
     read, `R26`, `R27`, and `INS-R13`'s scope — an insight on an account the viewer may not read is
     not returned.
   - [x] **7.4d Filters, and what each rule raised or withheld.** `INS-S31`, `R28`.
-  - [ ] **7.4e The savings total and the freshness of the data behind it.** `INS-S32`, `S33`, `R29`,
+  - [x] **7.4e The savings total and the freshness of the data behind it.** `INS-S32`, `S33`, `R29`,
     `R30`.
   - [ ] **7.4f Severity in words, and the money change refused by role.** `INS-S34`, `S28`'s second
     half, `R31`.
@@ -1131,6 +1131,103 @@ came (`.clinerules` section 7).
   insights raised, and insights held back from the member — and `rules.html` is a page whose numbers
   a later slice has to earn, by recording what each rule inspected. That is a limitation of this
   slice, stated here rather than discovered when the screen is built.
+
+  **The design of 7.4e, pinned before its test.** `INS-R29` adds what the findings being read are
+  worth a month, and `INS-R30` adds when the data behind each of them was last refreshed. Neither
+  question is settled by the spec's words alone, so both are argued here first.
+
+  *The total is over the state being read, not over the page.* `INS-R29` is explicit — "the sum of
+  the monthly estimates of the insights in the state the viewer is looking at" — so the savings
+  figure follows the state chip and, like the chip, is one number rather than the page's: 7.4d's
+  rule filter narrows the rows and leaves the totals, the per-rule counts and this figure where they
+  were. Over the folder's "All" it is the whole list's, and over "Dismissed" it is what was set
+  aside. The rows it sums are `the_rows_a_member_asked_for`'s with a state and no rule, which is
+  that sentence in code rather than a second narrowing written beside it — and a finding out of
+  reach is in no number here either (`INS-R13`, 7.4c's reading).
+
+  *A one-payment estimate is not a monthly one, so it is in no total.* `INS-R18`'s second payment is
+  "the amount of the second payment" — an `EstimatePeriod.ONE_PAYMENT` estimate, not a rate a month
+  — and `INS-R29` sums *monthly* estimates. The approved folder drew the one-off out of the strip and
+  its README put the question directly (question 3), so the reading is the folder's: 300, 1599 and
+  9000 sum to 10899 whether or not a 6450 one-off sits on the same list. The sum *is* an
+  `spendle.insights.domain.insight.Estimate` rather than a second record of its own, because that
+  class was written with this requirement in mind — its own docstring says "`INS-R29`'s total is a
+  month's" — and its `in_words` is already `SPD-R23`'s label, "$108.99 a month, an estimate", which
+  is what "the screen SHALL name the period" asks for.
+
+  *The sync behind the data travels with the insight, not with the list.* `INS-R30` is "every
+  **insight** SHALL name when the data behind it was last refreshed, by naming the last successful
+  sync", and `INS-S33`'s "when an insight is read, THEN it names that sync" is the reading of *one*
+  insight — the read 7.4a already built. So the freshness sits on `SeenInsight` beside the state,
+  and both reads answer with it: the rows of a list each name the same instant, which is what the
+  approved folder draws, "synced 16 Dec 06:00" on every card. Putting it once on `TheList` was the
+  alternative and is rejected: it would leave `ReadOneInsight`'s answer unable to name the sync at
+  all, and the requirement is about the insight rather than about the list.
+
+  *The instant, not an age.* `FCT-R30` has a forecast name "the last successful sync **and its
+  age**"; `INS-R30` names the sync and stops there. So what crosses is
+  `spendle.shared.domain.syncing.SyncedData` — the record the sync area already answers the forecast
+  with, and one both areas may name — and no age is computed here. This is one more port of this
+  area, satisfied by the sync area's own `ReadTheLastSuccessfulSync` through a new
+  `spendle.sync.adapters.insights`, exactly as `LastSyncForTheForecast` satisfies the forecast's.
+  `spendle.sync.application.forecast` is renamed to `spendle.sync.application.synced` in this
+  slice, because the read is no longer the forecast's own; nothing about the read changes but where
+  it lives.
+
+  **7.4e, built and verified.** `spendle.insights.domain.the_list` gains `the_savings_of` and
+  `TheList.savings`; `spendle.insights.domain.states` gains `SeenInsight.synced`, which every branch
+  of `the_state_a_member_sees` now takes as a parameter; `spendle.insights.application.ports` gains
+  `SyncedDataReader` and `Repositories.last_sync`, and this area's database carries it through its
+  constructor chain; the list read, the read of one finding and both acts name it. On the other side
+  of the crossing `spendle.sync.adapters.insights` is new and `spendle.sync.application.forecast` is
+  renamed to `spendle.sync.application.synced`, with the imports that pointed at it moved
+  (`spendle.sync.adapters.forecast`, `entrypoints/api.py` and `tests/support/forecast.py`). The test
+  is `tests/integration/insights/test_the_savings.py`.
+
+  **What the test does, and what each half could get wrong.** One household holds the scenario's
+  three monthly estimates, 300, 1599 and 9000, and two findings besides: a fourth with a monthly
+  estimate that is dismissed through the real act, and a fifth carrying `INS-R18`'s one-off. The
+  connection holds a last successful sync five hours before the reference time. The first test reads
+  the list twice — whole, and narrowed to `OPEN` — and asserts 10899 on the open reading, 13399 on
+  the whole one (so the dismissed 2500 is in the reading that looks at it and not in the other), the
+  period and the label `"$108.99 a month, an estimate"` (`INS-R29`'s "the screen SHALL name the
+  period", and `SPD-R23`'s never-money-saved), and four rows on the open page — so the one-off is
+  *present* and its 6450 is in neither number, which is what makes that assertion a test of the sum
+  rather than of an arrangement. The second test asserts the same instant on the one finding 7.4a's
+  read answers with and on every row of the list, which is the requirement's "every insight" read
+  both ways it can be read. The third asserts that a household with no connection names nothing,
+  derived from `INS-R30`'s "the last successful sync" and `SYN-R07`'s own absence.
+
+  ```
+  7-4e-red3:    finished name=7-4e-red3 exit=1  the right reason — the two things 7.4e adds are
+                missing: `"TheList" has no attribute "savings"` at four lines and `"SeenInsight" has
+                no attribute "synced"` at three
+  7-4e-green5:  finished name=7-4e-green5 exit=0 seconds=10  ruff … All checks passed!
+                ruff format … 505 files already formatted
+                mypy --strict … Success: no issues found in 505 source files
+                3 passed in 0.69s
+  7-4e-guards:  finished name=7-4e-guards exit=0 seconds=131  ruff, format and mypy clean
+                the insights, sync, forecast and identity suites, the layering guard and the
+                entrypoint's — 551 passed in 115.49s
+  ```
+
+  **Five runs before those two were mine, and one of the six was the arrangement's.** `7-4e-red`,
+  `-red2`, `-green`, `-green2` and `-green3` failed on prose at 101 or 102 columns, on one line ruff
+  would have joined, and on two import blocks left unsorted after the module rename — the same
+  friction this phase keeps recording, and again fixed before the run that mattered. `7-4e-green4`
+  failed in the arrangement rather than in the code: `add_connection` wrote an `ACTIVE` connection
+  with no credential and `0015`'s sibling check refused the row, which is `SYN-R12`'s "a connection
+  that is not removed holds one" doing its job. No product code changed for any of the six; the
+  arrangement and the prose did.
+
+  **Edits to earlier slices' tests, and none of them touches an assertion.**
+  `insights_database(...)` gained a required `last_sync`, so the three files that build this area's
+  database themselves — `test_the_survey.py`, `test_the_run.py`, `test_the_fees_database.py` — now
+  wrap it in `tests/support/insights.py`'s new `the_last_sync` block, and the import
+  `tests/support/forecast.py` makes of the renamed module moved. `SeenInsight` also gained a required
+  field, and nothing constructs one but `the_state_a_member_sees`. Every other call site in the phase
+  is untouched, which is the point of carrying the crossing on `Repositories`: the alternative — a
+  port on each of the four reads — was twenty-five construction sites in five files.
 
   **The design of 7.4a, pinned before its test.** The tables are already there (`0015`): an act is a row
   in `insight_states` carrying the member, the word, the reason, the instant, the snooze's window and

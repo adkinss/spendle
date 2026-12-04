@@ -15,6 +15,12 @@ leaves the member's row where it is, and the row is simply not what the member s
 the table refuses text that is only whitespace (`0015`'s checks), so a member who typed spaces
 gave none: the trimming happens here, where the fact is made, rather than at the row that would
 refuse it.
+
+
+**The data behind a finding travels with what the member sees of it.** `INS-R30` has every insight
+name when the data behind it was last refreshed, and `INS-S33`'s read is the read of *one* insight —
+so the freshness is part of `SeenInsight` rather than a fact about a list, and the same record every
+other crossing of this area names crosses here too (`spendle.shared.domain.syncing`).
 """
 
 from __future__ import annotations
@@ -25,6 +31,7 @@ from enum import StrEnum
 
 from spendle.insights.domain.errors import InvalidSnoozeWindow
 from spendle.insights.domain.insight import Insight
+from spendle.shared.domain.syncing import SyncedData
 
 
 class State(StrEnum):
@@ -63,14 +70,21 @@ class Act:
 
 @dataclass(frozen=True)
 class SeenInsight:
-    """`INS-R22`: a finding as one member sees it, with the state and what the state recorded.
+    """`INS-R22`, `INS-R30`: a finding as one member sees it — its state, and the data behind it.
 
     The insight is the household's own record, which every member sees the same facts of; what
     differs between two members is this record's state and the words that came with it.
+
+    `synced` is `INS-R30`'s other half: when the data behind the finding was last written. It is one
+    instant for every finding of one household — the household's last successful sync — and it is
+    carried on the row rather than on a list's answer because the requirement is about *the
+    insight*, and because the read of one finding answers with this same record. A household nothing
+    has ever synced for has nothing to name, which is the absence and not an age of nought.
     """
 
     insight: Insight
     state: State
+    synced: SyncedData
     reason: str | None = None
     set_at: datetime | None = None
     snoozed_until: datetime | None = None
@@ -126,20 +140,25 @@ def snoozing(
     )
 
 
-def the_state_a_member_sees(*, insight: Insight, act: Act | None, now: datetime) -> SeenInsight:
-    """`INS-R23`, `INS-R24`: the finding, as this member sees it at this instant.
+def the_state_a_member_sees(
+    *, insight: Insight, act: Act | None, now: datetime, synced: SyncedData
+) -> SeenInsight:
+    """`INS-R23`, `INS-R24`, `INS-R30`: the finding, as this member sees it at this instant.
 
     Three ways a member sees a finding open: they have never acted on it, its evidence has moved
     since they did (`INS-R23`), or their snooze has run out (`INS-R24`). Otherwise the words are
-    theirs: the state of their row, with the reason and the instants the row recorded.
+    theirs: the state of their row, with the reason and the instants the row recorded. Whichever way
+    it comes out, the finding names the data behind it (`INS-R30`), which is the same instant for
+    every finding of the household — so no branch of this decides anything about it.
     """
     if act is None or act.evidence_fingerprint != insight.evidence_fingerprint:
-        return SeenInsight(insight=insight, state=State.OPEN)
+        return SeenInsight(insight=insight, state=State.OPEN, synced=synced)
     if act.state is State.SNOOZED and act.snoozed_until is not None and now >= act.snoozed_until:
-        return SeenInsight(insight=insight, state=State.OPEN)
+        return SeenInsight(insight=insight, state=State.OPEN, synced=synced)
     return SeenInsight(
         insight=insight,
         state=act.state,
+        synced=synced,
         reason=act.reason,
         set_at=act.set_at,
         snoozed_until=act.snoozed_until,

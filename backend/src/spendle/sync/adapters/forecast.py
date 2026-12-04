@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from spendle.shared.domain.syncing import SyncedData
 from spendle.shared.domain.viewer import Viewer
-from spendle.sync.application.forecast import ReadTheLastSuccessfulSync
+from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 
 
 class LastSyncForTheForecast:
