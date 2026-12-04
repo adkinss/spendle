@@ -622,3 +622,18 @@ async def snooze_the_finding(
     return await client.post(
         f"{the_path_of(insight_id)}/snooze", json={"days": days}, headers=headers
     )
+
+
+#: `INS-R09`: the address a member asks for the engine to run again, named once so a test says the
+#: address and nothing else. It hangs under the list because it is about the household's findings
+#: rather than about one of them.
+THE_RUN_PATH = f"{INSIGHTS_PATH}/run"
+
+
+async def run_the_insights(client: httpx.AsyncClient, *, token: str | None) -> httpx.Response:
+    """`POST /api/insights/run`: a member's ask for the engine to run now (`INS-R09`).
+
+    The token is the session's own (`IDN-R41`), because the ask writes rows: a request that cannot
+    prove it came from this application is refused before it reaches the engine.
+    """
+    return await client.post(THE_RUN_PATH, headers=api.headers(token))

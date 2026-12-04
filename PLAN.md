@@ -924,8 +924,9 @@ came (`.clinerules` section 7).
     - [x] **7.4g1 The area in the composition root, and its four routes.** The list, one finding,
       the dismiss and the snooze over HTTP, and the database, the five crossings and the disposal
       that serve them.
-    - [ ] **7.4g2 `INS-S09`'s sync, import and on-demand moments.** The run after a successful sync
-      and after an import, and the recomputation a caller may ask for.
+    - [x] **7.4g2 `INS-S09`'s sync, import and on-demand moments.** The run after a successful sync
+      and after an import, and the recomputation a member may ask for behind
+      `POST /api/insights/run`.
     - [ ] **7.4g3 `INS-S09`'s once-a-day moment.** The insights job in the worker (`OPS-R12`'s
       second job, which `entrypoints/worker.py` records as not yet built).
   - [ ] **7.4h `INS-S24`: the read's exclusions across the bills crossing.** A candidate whose rows
@@ -1462,6 +1463,142 @@ came (`.clinerules` section 7).
   filter is `422` with `code`, `message` and `field`, while a missing `limit` is the framework's own
   `422` — one shape for the refusals this application makes and one for the request that never
   reached it, which is the split `SPD-R27` already draws elsewhere.
+
+  **7.4g2's design, pinned here, before its test.** `INS-R09` names four moments. Three are events
+  and one is an ask, and the three events take the same shape.
+
+  *Who knows each moment.* A successful sync is known by `SynchroniseConnection.synchronise`, which
+  both callers reach — the Owner's manual sync (`__call__`, the route of `SYN-R22`) and the day's job
+  (`RunDailySyncs`, the worker's) — and a success is `SyncRun.outcome is RunOutcome.SUCCEEDED` and
+  nothing else: a run that failed, a connection refused and a pass passed over never reach a trigger.
+  An import is known by the two use cases `ImportCsvTransactions` and `ImportOfxTransactions`, which
+  the two archive routes call; an import that returned has stored its file (`ACC-R45`), so the call
+  after it is the moment.
+
+  *The shape: a port in each acting area, satisfied by this area's run.* Sync and accounts each
+  declare the same one-method protocol, `TheInsightsRun`, in their own `application/ports.py` — the
+  convention this codebase already has, where the area that demands a fact declares the port and the
+  area that owns what answers it satisfies it (`RuleCategories` and `BillMatching` in the sync area's
+  ports, both satisfied by the area that owns those rows; `SyncedDataReader` declared twice over).
+  Two candidates were rejected. The acts importing `spendle.insights.application.run` would be one
+  area reaching into another's layers, which `PLAN.md` section 3 forbids and
+  `tests/unit/test_layering.py` fails the build over. A "synchronise, then run" wrapper composed in
+  the root would have to be handed to the sync router, to the day's job and to both archive routes —
+  and built twice, once per root — while hiding the moment from the three acts that own it.
+
+  *The port answers nothing, and the run cannot satisfy it directly.* `RunTheInsights` answers its own
+  area's `RunOutcome | None`, and neither sync nor accounts may name
+  `spendle.insights.domain.engine.RunOutcome`, so the insights area stands an adapter in front of its
+  own use case — the arrangement `spendle/sync/adapters/insights.py` already has for a crossing that
+  is another area's *use case* — one per asking area, because each has its own reason:
+  `spendle/insights/adapters/after_a_sync.py` and `.../after_an_import.py`. Nothing is passed in: a run
+  resolves the household itself (`TheHouseholdOfTheRun`, one household per instance, `IDN-R04`), and
+  the caller's answer stays about its own act.
+
+  *The call comes after the acting transaction has committed, and that is the load-bearing part.* The
+  run opens its own transaction over its own database, and a second transaction cannot see rows the
+  first has not committed: a run called inside the sync's or the import's block would read the
+  household's *old* rows, and `INS-S09`'s "any new finding is present" would be false. So the trigger
+  is awaited after the block whose end is the commit (`SPD-R26`), and the test's own arrangement is
+  what proves it — the row the sync stores is the row the finding is made of.
+
+  *On demand is a writer's act, and it answers nothing.* `INS-R09`'s "recomputable on demand" has no
+  scenario, no role and no control on the approved folder's screens, so this was put to the user, who
+  chose the codebase's default for a write no requirement opens: `POST /api/insights/run`,
+  `writes=True` for the session's own token (`IDN-R41`), and a use case
+  (`spendle/insights/application/on_demand.py`) that calls `viewer.require_can_write()` — the role
+  check lives in the application layer, as it does in every other area (`IDN-R50`) — and answers `204`,
+  which is what this application answers with when an act has nothing to hand back
+  (`POST /api/me/password`). No response shape is invented: no screen of the folder draws one, and a
+  run's reports and failures are served nowhere yet — the per-rule numbers `rules.html` and the counts
+  line of `insights.html` draw are still out of reach, as 7.4d already recorded.
+
+  *A failure of the run is not swallowed.* A rule's own failure is contained by the engine (`INS-R10`)
+  and answered in `RunOutcome.failures`; anything that escapes the run is a database or a crossing
+  rather than a rule, and this codebase's stance is to raise that rather than describe the household
+  as healthy (`spendle/sync/application/scheduling.py`'s `_reason_for`, in as many words). The raise
+  cannot undo anything: the sync's run row and its rows, and the import's file and its rows, are
+  committed before the trigger is reached, so a failure says only that the recomputation did not
+  happen, and the next sync, the next import or the day's job runs it again. **For review**: the
+  consequence is that a sync whose data is stored answers `500` when the recomputation behind it
+  fails. Catching it was rejected because a swallowed failure needs a channel no requirement names to
+  be recorded in.
+
+  *The worker's engine arrives here, because a scheduled sync is a sync.* `build_daily_syncs` builds
+  the whole engine and hands the sync act its trigger, or the day's sync would store rows nobody made
+  findings from. Both roots therefore assemble the same thing, so that composition is written once,
+  in `spendle/entrypoints/the_insights_engine.py`: the run, its survey with its five crossings, and
+  the bills-and-accounts join that was `api.py`'s `_readable_bills_for_the_insights`. `entrypoints/`
+  is the one layer allowed to assemble every area (`tests/support/layering.py`), and 7.4g3 is then
+  only the day's own job of `OPS-R12`; the lock, the catch-up and the failure record stay 9.3's.
+
+  *What this slice does not claim.* `INS-S09`'s third moment, "a new day", is 7.4g3's: 7.4g2's tests
+  prove a sync, an import and an ask, and the test module says so in as many words. `INS-S24` is
+  7.4h's. Nothing new is served about a run's own outcome.
+
+  **7.4g2, built and verified.** The trigger is the shape the note above pinned: `TheInsightsRun` is
+  declared in `spendle/sync/application/ports.py` and `spendle/accounts/application/ports.py`,
+  satisfied by `spendle/insights/adapters/after_a_sync.py` and `.../after_an_import.py` over this
+  area's run, and asked by `SynchroniseConnection.synchronise` (for a run whose outcome is
+  `SUCCEEDED`) and by both archive use cases (`ImportCsvTransactions`, `ImportOfxTransactions`) —
+  each of them after its own transaction has committed. On demand is the writer's act the user chose:
+  `spendle/insights/application/on_demand.py`, behind `POST /api/insights/run`, answering `204`. The
+  engine is composed once for both roots in `spendle/entrypoints/the_insights_engine.py` (the run,
+  its survey and its five crossings, and the bills-and-accounts join that was `api.py`'s), so
+  `worker.py` now builds the five databases the day's sync needs to run it; `api.py` wires the three
+  triggers and the route. `tests/support/insights.py` gains `THE_RUN_PATH` and `run_the_insights`, and
+  `tests/integration/insights/test_the_triggers.py` is new — three tests over the real application,
+  the fake bank of `003` section 4 and the real import.
+
+  **What each test holds.** `INS-S09`'s two events: a claimed and mapped connection whose bank
+  reports one fee, a sync through the real route, and the finding that only that run could have made;
+  then a CSV stored through `POST /api/imports`, and the same finding a month bigger. `INS-S09`'s
+  fourth moment: a fee arranged where a row is, the list empty, `POST /api/insights/run` answering
+  `204`, and the finding there afterwards — asked twice, and still one finding, which is `INS-R07`'s
+  deduplication key. `INS-R09` with `IDN-R50`: a `VIEWER`'s ask is refused `403 "forbidden"` naming
+  the role, and the viewer's list is empty afterwards, because a refusal that ran the engine would
+  not be a refusal. Every value asserted is the rule's own arithmetic: a row of `$12.00` in the fees
+  category is `400` minor units a month (`INS-R20`'s twelfth of four quarters), so one row is `400`
+  and two are `800`.
+
+  ```
+  7-4g2-red6:      finished name=7-4g2-red6 exit=1  the right reasons  ruff … All checks passed!
+                   format … clean   the failures: `assert [] == ['BANK_FEES']` after a successful
+                   sync, and `405 Method Not Allowed` for POST /api/insights/run
+  7-4g2-green4:    finished name=7-4g2-green4 exit=0 seconds=10  ruff … All checks passed!
+                   format … 518 files already formatted
+                   mypy --strict … Success: no issues found in 518 source files   3 passed in 2.09s
+  7-4g2-pytest:    finished name=7-4g2-pytest exit=0 seconds=56  the whole backend suite, which is
+                   where the two roots and the two other areas' application layers show —
+                   1401 passed in 55.82s (the 1398 of 7.4g1 plus this slice's three)
+  7-4g2-ops:       finished name=7-4g2-ops exit=0  "no docker_stack tests yet: backend/tests/
+                   docker_stack arrives with slice 9.5"
+  7-4g2-scenarios: finished exit=1  `INS-S09` is gone from the list, so `007` owes only `INS-S24`
+                   now: "007-insights.md: INS-S24 has no test named after it"
+  ```
+
+  **The fault the RED-to-GREEN found was the application's own behaviour, and it was mine in the
+  arrangement.** The first green run failed with two findings where the test expected one:
+  `CATEGORY_ABOVE_USUAL` fired beside the fees, and the probe run (`7-4g2-probe2`) printed why —
+  "Fees is $60.00 so far this month, $60.00 above its usual $0.00 a month". The rule is right and the
+  test was wrong: a household that has just been set up has no three-month average, so *any* first
+  month over `INS-R17`'s 5000-minor bar is above it, and two synced rows of `-30.00` had cleared it.
+  The arrangement now stores `-12.00` a row, under the bar however many rows three moments store, so
+  `BANK_FEES` is the one finding a run makes over this household. The other corrected expectation was
+  arithmetic of mine: the ask's test arranges one row, not three, so its finding is `400` a month and
+  not `3000`. Nothing was weakened — the fee is smaller, and the assertions are the same assertions.
+
+  **The runs before those were mine, and all of them are told here.** `7-4g2-red` and `red2` were E501
+  — prose of mine at 101 characters — `red3` was the formatter joining a line I had wrapped,
+  `red4`/`red5` were the two harness faults of my own test file (three blank lines where two belong;
+  no `empty_tables` fixture, so the second test's `setup` met an instance already set up and its
+  `KeyError: 'csrf_token'` was a house rule the sibling test files all follow). `green` and `green2`
+  were E501 again, from the same prose, and `7-4g2-probe` was a path I gave the container wrongly
+  (`backend/tests/...` where the root is `backend/`) — my invocation, not a failed test.
+
+  **One thing this slice does not claim.** `INS-S09`'s third moment, "a new day", is 7.4g3's, and the
+  test module says so in as many words; the worker's engine is here, so 7.4g3's job is the day's
+  pass of `OPS-R12` alone. `INS-S24` is 7.4h's, and `INS-S10`'s deliberate gap stands.
 
   **The design of 7.4a, pinned before its test.** The tables are already there (`0015`): an act is a row
   in `insight_states` carrying the member, the word, the reason, the instant, the snooze's window and

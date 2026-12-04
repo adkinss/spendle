@@ -5,6 +5,7 @@ whole — a balance snapshot, a transaction — is passed as the domain's own re
 is what the rule that reads it takes; everything a query asks for is a method here, so the SQL
 lives in the adapters layer (`PLAN.md` section 3).
 
+
 `AuditTrail` is a port like the rest, and the trail itself is not this area's table: the acts
 of every area are appended to one trail (`IDN-R51`, and the note in `PLAN.md` about its
 free-text kind), so an area writes through a port and never through another area's adapter.
@@ -105,6 +106,7 @@ class Transactions(Protocol):
     """The rows behind a balance, the rows a reader or a writer reaches, and the list
     (`ACC-R15`).
 
+
     Slice 2.7 adds the list's three reads — the count, one page of the matches, and the
     month's rows — and they are here rather than in a port of their own because they are the
     same rows: the same household scope, the same account scoping and the same leaving-out of
@@ -195,6 +197,7 @@ class Transactions(Protocol):
         """`ACC-R38`: the month's live rows, which the figures are made of (`ACC-R23`,
         `ACC-R28`).
 
+
         The rows rather than a sum, because the figures leave a flagged row and both halves of
         a transfer out and that is a rule about a row (`spendle.accounts.domain.reporting`),
         not about arithmetic a query could do. Each row carries the link it is an end of,
@@ -207,6 +210,7 @@ class Transactions(Protocol):
     ) -> list[Transaction]:
         """`INS-R17`, `INS-R20`: the household's live rows posted inside these two days, either
         in.
+
 
         The same rows `all_in_month` reads, over a span of days rather than a month, because
         the insights rules read this month to a day and three complete months to the same day
@@ -221,6 +225,7 @@ class Transactions(Protocol):
     ) -> Mapping[str, Transaction]:
         """`ACC-R25`, `ACC-R46`: the rows the account already holds, by the fingerprint naming
         them.
+
 
         One read of the rows an import's own rows could collide with, so a preview can count
         the duplicates it would skip and a report can name the row each one already is,
@@ -306,6 +311,7 @@ class Splits(Protocol):
         """`ACC-R31`, `INS-R17`: the parts of these transactions, keyed by the row each belongs
         to.
 
+
         One read rather than one per row, which is the shape every read of a set has here: a
         span of a household's rows is one query whether it holds two of them or twenty
         thousand (`SPD-R33`). A row with no parts is absent from the answer rather than
@@ -365,6 +371,7 @@ class RuleCategories(Protocol):
     What crosses the port are plain values: the transaction's own five facts in, a category id
     or nothing out.
 
+
     Asking is this area's rule rather than the port's (`CAT-R16`): a row that already carries
     a category is not put to the engine at all, because a rule never overwrites what a member
     set (`CAT-R17`). A caller that has a category passes it and this is never consulted.
@@ -400,12 +407,38 @@ class BillMatching(Protocol):
     day, the amount, the merchant `ACC-R24` makes and `ACC-R23`'s flag, which are the facts a
     match is read from.
 
+
     Nothing here decides a match — the bills area's own domain does — and nothing comes back:
     what a payment changes is a bill's date, which is that area's row rather than this one's.
     """
 
     async def match(self, rows: Sequence[MatchableRow], *, household_id: str) -> None:
         """`BIL-R22`: pay whatever these rows pay, and change nothing about them (`BIL-R28`)."""
+        ...
+
+
+@runtime_checkable
+class TheInsightsRun(Protocol):
+    """`INS-R09`: the engine run this area asks for after a file of its own has been stored.
+
+    A port of this area's, satisfied by the insights area's run through
+    `spendle.insights.adapters.after_an_import` — the arrangement `BillMatching` above already has,
+    of one area demanding a fact and the area that owns what answers it satisfying the demand. It
+    answers nothing, because this area's own answer is its `ImportedFile` and a finding is no fact
+    about a file, and it is handed nothing, because a run resolves the household itself (`IDN-R04`).
+
+
+
+    **It is asked after this act's transaction, not inside it.** The engine reads the rows the
+    import has just written, through a transaction of its own, and a second transaction cannot see
+    rows the first has not committed: a call made inside the import's block would read the
+    household's old data and `INS-S09`'s "any new finding is present" would be false. So the two
+    imports ask it once the file's rows are committed (`SPD-R26`), and only where the file was
+    stored — an import that was refused (`ACC-R45`) raised before anything was written.
+    """
+
+    async def __call__(self) -> None:
+        """`INS-R09`: run the engine over the household's data as it now stands."""
         ...
 
 
@@ -477,6 +510,7 @@ class OfxFiles(Protocol):
     def read(self, content: bytes) -> tuple[OfxElement, ...]:
         """`ACC-R49`, `ACC-R52`: the file's own elements, or the refusal of a file that is not
         one.
+
 
         A file that is malformed, or that does not announce itself as an OFX file, is refused
         here rather than half-answered, which is what makes `ACC-R52`'s "nothing was stored"

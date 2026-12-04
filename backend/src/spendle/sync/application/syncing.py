@@ -50,7 +50,12 @@ from spendle.sync.application.connections import (
     the_connection,
     what_the_source_reported,
 )
-from spendle.sync.application.ports import BankProvider, Database, Repositories
+from spendle.sync.application.ports import (
+    BankProvider,
+    Database,
+    Repositories,
+    TheInsightsRun,
+)
 from spendle.sync.application.retrying import Sleeper, attempt_at_the_bank_with_retries, wait_for
 from spendle.sync.domain import mapping
 from spendle.sync.domain.connections import Connection, require_an_owner
@@ -60,7 +65,7 @@ from spendle.sync.domain.errors import (
     UnstorableTransaction,
 )
 from spendle.sync.domain.reported import ReportedSet, ReportedTransaction
-from spendle.sync.domain.runs import RunCounts, RunInProgress, SyncRun
+from spendle.sync.domain.runs import RunCounts, RunInProgress, RunOutcome, SyncRun
 from spendle.sync.domain.schedule import require_an_hour_has_passed
 from spendle.sync.domain.states import AttemptOutcome, may_run, state_after
 from spendle.sync.domain.storing import (
@@ -221,11 +226,13 @@ class SynchroniseConnection:
         provider: BankProvider,
         clock: Clock,
         sleeper: Sleeper = wait_for,
+        insights: TheInsightsRun,
     ) -> None:
         self._database = database
         self._provider = provider
         self._clock = clock
         self._sleeper = sleeper
+        self._insights = insights
 
     async def __call__(self, *, viewer: Viewer, connection_id: str) -> SyncRun:
         """`SYN-R01`, `SYN-R22`: an Owner starting a sync by hand, or the refusal that stops it."""
@@ -312,6 +319,14 @@ class SynchroniseConnection:
                 outcome=attempt.outcome,
                 state=state_after(attempt.outcome),
             )
+        # `INS-R09`: the engine runs after a *successful* sync, and it is asked here rather than
+        # inside the block above. The run reads the rows this one just stored, through a transaction
+        # of its own, and a second transaction cannot see rows the first has not committed — so a
+        # call made inside that block would read the household's old data and find nothing. A run
+        # that failed, a connection refused and a pass passed over all reached their own return
+        # above, so only a success arrives here.
+        if run.outcome is RunOutcome.SUCCEEDED:
+            await self._insights()
         return run
 
     def _what_to_store(

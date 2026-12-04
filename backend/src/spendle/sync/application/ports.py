@@ -279,6 +279,7 @@ class SyncedRows(Protocol):
         Nothing here updates a stored row, which is how a sync never rewrites one (`SYN-R38`,
         `SYN-R40`).
 
+
         `category_id` is what the household's rules gave this row (`CAT-R16`), decided by the sync
         itself and not by the writer: a source's answer states no category, so what a synced row
         is categorized as is a rule's answer or nothing.
@@ -315,6 +316,7 @@ class RuleCategories(Protocol):
     counts. What crosses it are plain values: the five facts a rule reads in, a category id or
     nothing out.
 
+
     The sync asks for every row it is about to store, because a synced row never carries a
     category when it arrives (`SYN-R34`) — which is exactly the state `CAT-R16` applies a rule in.
     """
@@ -345,6 +347,32 @@ class BillMatching(Protocol):
 
     async def match(self, rows: Sequence[MatchableRow], *, household_id: str) -> None:
         """`BIL-R22`: pay whatever these rows pay, and change nothing about them (`BIL-R28`)."""
+        ...
+
+
+@runtime_checkable
+class TheInsightsRun(Protocol):
+    """`INS-R09`: the engine run this area asks for after a sync of its own has succeeded.
+
+    A port of this area's, satisfied by the insights area's run through
+    `spendle.insights.adapters.after_a_sync` — the arrangement `BillMatching` above already has, of
+    one area demanding a fact and the area that owns what answers it satisfying the demand. It
+    answers nothing, because this area's own answer is its `SyncRun` and a finding is no fact about
+    a sync, and it is handed nothing, because a run resolves the household itself (`IDN-R04`).
+
+
+
+    **It is asked after this act's transaction, not inside it.** The engine reads the rows this run
+    has just written, through a transaction of its own, and a second transaction cannot see rows the
+    first has not committed: a call made inside the sync's block would read the household's old data
+    and `INS-S09`'s "any new finding is present" would be false. So `synchronise` asks it once the
+    run's rows are committed (`SPD-R26`), and only for a run that succeeded — a failed sync, a
+    refused connection and a connection passed over by the day's job all store nothing for a rule to
+    find.
+    """
+
+    async def __call__(self) -> None:
+        """`INS-R09`: run the engine over the household's data as it now stands."""
         ...
 
 

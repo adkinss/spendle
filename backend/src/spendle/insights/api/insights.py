@@ -4,11 +4,13 @@
 saying out loud.
 
 
+
 **The list is one route with a window and two filters.** `INS-R27` makes it pageable and `INS-R28`
 makes it filterable, so `GET /api/insights` takes `limit`, `offset`, `state` and `rule`. The window
 is the caller's, because no requirement sets a page size (`spendle.shared.domain.pagination`), and
 a window that cannot mean anything is refused by the rule that pages rather than by a route that
 invented a second opinion about it. The two filters are optional and are the vocabulary's own words.
+
 
 
 **Nothing asks a role, because neither act is a role's.** `INS-R25` makes dismissing and snoozing
@@ -17,16 +19,20 @@ changes to it. So both `POST`s pass `writes=True` for the session's own token (`
 nothing passes a role — the use cases do not ask one and the routes do not either.
 
 
+
 **One finding and an act on it answer with the same record.** `ReadOneInsight`, `DismissTheInsight`
 and `SnoozeTheInsight` all answer with what the member now sees (`INS-R22`, `INS-R30`), so the three
 routes are told to a client in one shape and a card redrawn after an act is drawn from the answer
 that act gave.
 
 
-**Nothing here runs the engine, and so nothing here decides when it does.** `INS-R09`'s four moments
-are the next sub-slice's: a route that changed a finding would be a fifth moment no requirement
-names, and the acts this area has are answers about a finding rather than about the household's
-data.
+
+**Nothing here runs the engine except one route, and that route says what a run is.** `INS-R09`'s
+first three moments are events another act knows about — a sync, an import, a new day — and each of
+those is 7.4g2's business beside the act that owns it, not this file's. The fourth is an ask, so
+this is where it lives: `POST /api/insights/run` recomputes and answers `204`, because a run's own
+answers are served nowhere yet and a response shape no requirement names would be one this area
+invented.
 """
 
 from __future__ import annotations
@@ -37,6 +43,7 @@ from pydantic import BaseModel, ConfigDict
 
 from spendle.insights.api.facts import seen_finding_facts, the_list_facts
 from spendle.insights.api.viewer import RequestViewer
+from spendle.insights.application.on_demand import RunTheInsightsOnDemand
 from spendle.insights.application.states import (
     DismissTheInsight,
     ReadOneInsight,
@@ -51,6 +58,11 @@ from spendle.insights.domain.the_list import InsightFilters
 #: `INS-R27`, `INS-R28`: the one address a screen reads findings from. One finding and the two acts
 #: on it hang under it, which is the shape the bills area gives a bill and its state moves.
 INSIGHTS_PATH = "/api/insights"
+#: `INS-R09`, `IDN-R41`: the one address a member asks for a recomputation at. It hangs under the
+#: list, because it is about the household's findings rather than about one of them.
+THE_RUN_PATH = f"{INSIGHTS_PATH}/run"
+#: An act that changed something and has nothing to hand back (`POST /api/me/password`'s answer).
+ENDED = 204
 
 
 def the_state_a_request_asked_for(word: str | None) -> State | None:
@@ -97,8 +109,9 @@ def insights_router(
     read_one_insight: ReadOneInsight,
     dismiss_the_insight: DismissTheInsight,
     snooze_the_insight: SnoozeTheInsight,
+    run_the_insights_on_demand: RunTheInsightsOnDemand,
 ) -> APIRouter:
-    """The router over the findings a member may read and the two acts one of them has."""
+    """The router over the findings a member reads, the two acts one has and the ask for a run."""
     router = APIRouter()
 
     @router.get(INSIGHTS_PATH, response_model=None)
@@ -151,5 +164,19 @@ def insights_router(
             reason=submission.reason,
         )
         return JSONResponse(seen_finding_facts(seen).model_dump())
+
+    @router.post(THE_RUN_PATH, response_model=None, status_code=ENDED)
+    async def run_the_engine(request: Request) -> Response:
+        """`INS-R09`, `IDN-R50`: the recomputation a member asks for, and nothing to answer it with.
+
+        `writes=True` because a run writes this area's rows, so the session's own token is asked for
+        (`IDN-R41`); the *role* is the use case's to check (`SPD-R10`, `IDN-R50`) and not a route's,
+        which is the division `spendle.insights.application.states` records for the two acts
+        `INS-R25` opens to a `VIEWER`. The answer is `204`: a run's own report and its failures are
+        served nowhere yet, and a body invented here would be a shape nothing asked for.
+        """
+        viewer = await viewer_for(request, writes=True)
+        await run_the_insights_on_demand(viewer=viewer)
+        return Response(status_code=ENDED)
 
     return router

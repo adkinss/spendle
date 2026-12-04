@@ -12,7 +12,6 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI, Request
-from sqlalchemy.ext.asyncio import AsyncConnection
 from starlette.middleware import Middleware
 from starlette.types import Lifespan
 
@@ -83,7 +82,6 @@ from spendle.bills.adapters.forecast import (
     CommittedOccurrencesForTheForecast,
     ExpectedOccurrencesForTheForecast,
 )
-from spendle.bills.adapters.insights import ReadableBillsForTheInsights
 from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.bills.api.bills import bills_router
 from spendle.bills.api.candidates import candidates_router
@@ -151,6 +149,10 @@ from spendle.categories.application.rules import (
     SetRuleState,
 )
 from spendle.categories.application.totals import ReadMonthlyTotals
+from spendle.entrypoints.the_insights_engine import (
+    readable_bills_for_the_insights,
+    the_insights_engine,
+)
 from spendle.forecast.api.forecast import forecast_router
 from spendle.forecast.application.actual import ReadActualFigures
 from spendle.forecast.application.committed import ReadCommittedAmounts
@@ -207,10 +209,12 @@ from spendle.identity.application.setup import SetUpHousehold
 from spendle.identity.application.sign_in import SignIn
 from spendle.identity.application.sign_out import SignOut
 from spendle.identity.application.who_is_asking import WhoIsAsking
+from spendle.insights.adapters.after_a_sync import TheInsightsRunAfterASync
+from spendle.insights.adapters.after_an_import import TheInsightsRunAfterAnImport
 from spendle.insights.adapters.database import SqlDatabase as InsightsDatabase
 from spendle.insights.adapters.database import create_database as create_insights_database
 from spendle.insights.api.insights import insights_router
-from spendle.insights.application.ports import ReadableBills
+from spendle.insights.application.on_demand import RunTheInsightsOnDemand
 from spendle.insights.application.states import (
     DismissTheInsight,
     ReadOneInsight,
@@ -369,12 +373,26 @@ def build(
         trail=SqlAuditTrail,
         fees_categories=SqlSetupCategories,
         readable_transactions=ReadableTransactionsForTheInsights,
-        readable_bills=_readable_bills_for_the_insights,
+        readable_bills=readable_bills_for_the_insights,
         last_sync=LastSyncForTheInsights(
             last_sync=ReadTheLastSuccessfulSync(database=sync_database)
         ),
         clock=clock,
     )
+    # `INS-R09`: the engine, and the three moments this process can see it run at. The run itself is
+    # assembled once for both roots (`spendle.entrypoints.the_insights_engine`), because the day's
+    # sync in the worker runs it too; the two events here are a sync that succeeded and a file that
+    # was stored, and the two crossings stand in front of the one run.
+    insights = the_insights_engine(
+        household_database=database,
+        accounts_database=accounts_database,
+        categories_database=categories_database,
+        bills_database=bills_database,
+        insights_database=insights_database,
+        clock=clock,
+    )
+    after_a_sync = TheInsightsRunAfterASync(insights=insights)
+    after_an_import = TheInsightsRunAfterAnImport(insights=insights)
 
     async def viewer_for(request: Request, *, writes: bool = False) -> Viewer:
         """The accounts routes' way of asking who is asking: the identity area's rules, the viewer.
@@ -483,11 +501,17 @@ def build(
                 viewer_for=viewer_for,
                 preview_import=PreviewCsvImport(database=accounts_database, files=TheCsvFiles()),
                 import_transactions=ImportCsvTransactions(
-                    database=accounts_database, files=TheCsvFiles(), clock=clock
+                    database=accounts_database,
+                    files=TheCsvFiles(),
+                    clock=clock,
+                    insights=after_an_import,
                 ),
                 preview_ofx=PreviewOfxImport(database=accounts_database, files=TheOfxFiles()),
                 import_ofx=ImportOfxTransactions(
-                    database=accounts_database, files=TheOfxFiles(), clock=clock
+                    database=accounts_database,
+                    files=TheOfxFiles(),
+                    clock=clock,
+                    insights=after_an_import,
                 ),
             ),
             splits_router(
@@ -526,7 +550,11 @@ def build(
                 disconnect_connection=DisconnectConnection(database=sync_database, clock=clock),
                 rename_connection=RenameConnection(database=sync_database),
                 synchronise_connection=SynchroniseConnection(
-                    database=sync_database, provider=bank, clock=clock, sleeper=sleeper
+                    database=sync_database,
+                    provider=bank,
+                    clock=clock,
+                    sleeper=sleeper,
+                    insights=after_a_sync,
                 ),
                 read_runs=ReadRuns(database=sync_database),
             ),
@@ -655,16 +683,17 @@ def build(
             ),
             # The insights area's routes (`007`), which are the Insights page's and the
             # dashboard's: the list with its window and its two filters (`INS-R26` to `INS-R29`,
-            # `INS-R31`), one finding (`INS-R22`, `INS-R30`) and the two acts a member may make on
-            # one (`INS-R25`). Neither act asks a role — a state is a preference about a member's
-            # own view — and both carry the session's own token, because both write (`IDN-R41`).
-            # No route here runs the engine: `INS-R09`'s four moments are 7.4g2's.
+            # `INS-R31`), one finding (`INS-R22`, `INS-R30`) and the three acts a member may make
+            # (`INS-R25`). None of the three asks a role here — a state is a preference about a
+            # member's own view, and the role the ask for a run has is the use case's to check — and
+            # all three carry the session's own token, because all three write (`IDN-R41`).
             insights_router(
                 viewer_for=viewer_for,
                 read_the_list=ReadTheList(database=insights_database, clock=clock),
                 read_one_insight=ReadOneInsight(database=insights_database, clock=clock),
                 dismiss_the_insight=DismissTheInsight(database=insights_database, clock=clock),
                 snooze_the_insight=SnoozeTheInsight(database=insights_database, clock=clock),
+                run_the_insights_on_demand=RunTheInsightsOnDemand(insights=insights),
             ),
         ],
         middleware=[Middleware(SetupGate, state=state)],
@@ -691,20 +720,6 @@ def main() -> int:
 
     uvicorn.run(build(settings), host=settings.api_bind, port=API_PORT, log_config=None)
     return 0
-
-
-def _readable_bills_for_the_insights(connection: AsyncConnection) -> ReadableBills:
-    """`INS-R13`, `BIL-R36`: the bills area's answer about its own rows, with the accounts area's
-    own reader of who may read an account handed to it.
-
-    This is the one join of two areas in the insights area's wiring, and it is written here because
-    the composition root is the only layer that may make it (`PLAN.md` section 3): the bills adapter
-    takes a `ReadableAccounts` rather than building one, since `BIL-R36` is that area's rule about
-    its own bills and `ACC-R09` is the accounts area's about its own accounts. The tests' own
-    `tests/support/insights.py` stands in for this function where a test builds the area's database
-    itself, and the layering test is what keeps an adapter from doing the join instead.
-    """
-    return ReadableBillsForTheInsights(connection, readable=SqlReadableAccounts(connection))
 
 
 def _dispose_when_stopped(

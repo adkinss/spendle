@@ -30,7 +30,13 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from spendle.accounts.application.accounts import readable_account
-from spendle.accounts.application.ports import CsvFiles, Database, OfxFiles, Repositories
+from spendle.accounts.application.ports import (
+    CsvFiles,
+    Database,
+    OfxFiles,
+    Repositories,
+    TheInsightsRun,
+)
 from spendle.accounts.application.rows import matchable_row_of
 from spendle.accounts.domain.accounts import Account, Actor, require_a_writer
 from spendle.accounts.domain.importing import (
@@ -157,10 +163,13 @@ class PreviewCsvImport:
 class ImportCsvTransactions:
     """`ACC-S37`, `ACC-R47`: the file is stored, and the report says what became of every row."""
 
-    def __init__(self, *, database: Database, files: CsvFiles, clock: Clock) -> None:
+    def __init__(
+        self, *, database: Database, files: CsvFiles, clock: Clock, insights: TheInsightsRun
+    ) -> None:
         self._database = database
         self._files = files
         self._clock = clock
+        self._insights = insights
 
     async def __call__(
         self,
@@ -178,6 +187,10 @@ class ImportCsvTransactions:
         mapping that cannot be used and a file over the limits are all refused before anything is
         stored, and the writes that follow are one transaction's (`SPD-R26`) — a failure among
         them takes the whole block with it.
+
+        `INS-R09`: once that transaction has committed the engine runs, and it is asked outside the
+        block for that reason — a run reads the rows this import just stored through a transaction
+        of its own, and an uncommitted row is one no second transaction can see.
         """
         actor = Actor.of(viewer)
         require_a_writer(actor)
@@ -189,7 +202,7 @@ class ImportCsvTransactions:
             require_import_allowed(account)
             mapped = _the_files_rows(self._files, content=content, mapping=mapping)
             check_row_count(mapped.rows_in_the_file)
-            return await _import_the_rows(
+            imported = await _import_the_rows(
                 repositories,
                 mapped=mapped,
                 account=account,
@@ -198,6 +211,8 @@ class ImportCsvTransactions:
                 now=now,
                 clock=self._clock,
             )
+        await self._insights()
+        return imported
 
 
 class PreviewOfxImport:
@@ -240,10 +255,13 @@ class PreviewOfxImport:
 class ImportOfxTransactions:
     """`ACC-S47` to `ACC-S50`: the statement is stored, and the report says what became of it."""
 
-    def __init__(self, *, database: Database, files: OfxFiles, clock: Clock) -> None:
+    def __init__(
+        self, *, database: Database, files: OfxFiles, clock: Clock, insights: TheInsightsRun
+    ) -> None:
         self._database = database
         self._files = files
         self._clock = clock
+        self._insights = insights
 
     async def __call__(
         self, *, viewer: Viewer, account_id: str, file_name: str, content: bytes
@@ -254,6 +272,10 @@ class ImportOfxTransactions:
         statement checked (`ACC-R51`, `ACC-R52`), its transactions are mapped and counted
         (`ACC-R44`), and only then is the first row written — so a file that cannot be read to its
         end, or whose amounts are in another currency, is refused with nothing stored at all.
+
+        `INS-R09`: the engine is asked once the block below has committed, for the reason the CSV
+        import records — a run reads what was just stored, and only a committed row is there to
+        read.
         """
         actor = Actor.of(viewer)
         require_a_writer(actor)
@@ -265,7 +287,7 @@ class ImportOfxTransactions:
             require_import_allowed(account)
             statement, mapped = _the_statements_rows(self._files, content=content)
             check_row_count(mapped.rows_in_the_file)
-            return await _import_the_rows(
+            imported = await _import_the_rows(
                 repositories,
                 mapped=mapped,
                 account=account,
@@ -276,6 +298,8 @@ class ImportOfxTransactions:
                 file_account_id=statement.account_id,
                 file_currency=statement.currency,
             )
+        await self._insights()
+        return imported
 
 
 async def _store_the_rows(
