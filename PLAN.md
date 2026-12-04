@@ -478,7 +478,7 @@ folder is approved** (`.clinerules` section 7).
   and the two panels the mocks draw that this slice does not.
 
 
-### Phase 3 — The SimpleFIN connection `[ ]`
+### Phase 3 — The SimpleFIN connection `[x]`
 Spec: `003-simplefin.md`, all 46 scenarios.
 Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run history, Failure states.
 **Stop for approval.**
@@ -529,7 +529,7 @@ Mocks: `docs/mocks/phase-03-simplefin/` — Connections, Map accounts, Run histo
   prove the real configuration. The progress note below records the files, the RED runs, the gates,
   the faults the screens found in the API and in my own tests, and the decisions.
 
-### Phase 4 — Categories and rules `[ ]`
+### Phase 4 — Categories and rules `[x]`
 Spec: `004-categories.md`, all 30 scenarios.
 Mocks: `docs/mocks/phase-04-categories/` — Categories, Rules list, Rule editor, Apply-to-existing
 preview, Review queue. **Stop for approval.**
@@ -720,7 +720,7 @@ came (`.clinerules` section 7).
 - [x] **7.2 continued, the store.** `SqlInsights.known_of_household` and `SqlInsights.save`.
   `INS-S01`, `S07`, `S11`, `S12` and `S14` are facts about the database (the last one had been
   waiting since 7.1). See the note below.
-- [ ] **7.3 The six rules.** `PRICE_INCREASED` `INS-S15`; `DUPLICATE_SUBSCRIPTION` `S16`, `S17`;
+- [x] **7.3 The six rules.** `PRICE_INCREASED` `INS-S15`; `DUPLICATE_SUBSCRIPTION` `S16`, `S17`;
   `CATEGORY_ABOVE_USUAL` `S18`, `S19`; `BILL_EARLIER_OR_EXTRA` `S20`; `NEW_REPEATING_CHARGE` `S21`,
   `S22`; `BANK_FEES` `S23`, `S24`. Each rule gets its own slice if it needs one.
 - [x] **7.3 first, `PRICE_INCREASED`.** `spendle.insights.domain.rules.price_increased`, with the
@@ -902,7 +902,7 @@ came (`.clinerules` section 7).
   7-3-19-guards: finished name=7-3-19-guards exit=0 seconds=20  the insights suites,
                  test_layering and this area's unit tests — 145 passed in 5.98s
   ```
-- [ ] **7.4 Per-member states and the list.** `INS-S25` to `S34`, in six sub-slices: a member's own
+- [x] **7.4 Per-member states and the list.** `INS-S25` to `S34`, in six sub-slices: a member's own
   state, the list's order and totals, its filters, the savings figure and the freshness are five
   different reads over four different sources, and each is worth its own red.
   - [x] **7.4a A member's act kept: dismissing a finding.** `INS-S25`, `S26`, `R22`, `R23`, `R25`.
@@ -915,7 +915,7 @@ came (`.clinerules` section 7).
     `R30`.
   - [x] **7.4f Severity in words, and the money change refused by role.** `INS-S34`, `S28`'s second
     half, `R31`.
-  - [ ] **7.4g The insights area's routes, and its place in the composition root.** The acts of 7.4a
+  - [x] **7.4g The insights area's routes, and its place in the composition root.** The acts of 7.4a
     and 7.4b and the reads of 7.4c to 7.4f are served to a screen here, and the area is wired into
     `entrypoints/api.py` for the first time. Moved out of 7.4c on this slice's evidence — see the
     design note below. Three sub-slices, because a route cannot be tested without the root that
@@ -1783,9 +1783,18 @@ came (`.clinerules` section 7).
 
   Both mutations were reverted, and the green slice run above is the state that stands: `git diff` of
   the two files they touched is empty. `scripts/check-scenarios.sh INS` answers "277 scenario tests,
-  every spec covered", so `007`'s coverage is closed and phase 7 owes no scenario a test any more.
-  `INS-S10`'s gap (17b) is the engine's *unit* test rather than a missing name, and it stands as the
-  record below says.
+  every spec covered", so `007`'s coverage is closed and no scenario of this phase is owed a test any
+  more. `INS-S10`'s gap (17b) is the engine's *unit* test rather than a missing name, and it stands as
+  the record below says.
+
+  **This slice does not close the phase, and the gate above is not that claim.** `scripts/check.sh
+  --only INS` is the phase's gate and it passes over this tree, but the phase's last slice is **7.5,
+  the Insights UI** — the screens over the routes 7.4g built — whose own line carries "the full gate, a
+  handoff and a stop". So `### Phase 7 — Insights` and `7.5` both stay unticked, the gate is owed again
+  over the tree 7.5 leaves, and the three umbrellas whose every sub-slice was already ticked (`7.3`,
+  `7.4`, `7.4g`) are ticked beside this note rather than left as stale boxes. An earlier handoff of
+  this turn read the green gate as the phase's end; it was the phase gate *command* mid-phase, not the
+  phase's own last gate, and this paragraph is the correction.
 
   *What it does not claim.* No production file changed: the exclusions were 7.3's, and this slice only
   names them at the level the scenario speaks of. The bill half's shape is this reading of the
