@@ -907,13 +907,141 @@ came (`.clinerules` section 7).
   different reads over four different sources, and each is worth its own red.
   - [x] **7.4a A member's act kept: dismissing a finding.** `INS-S25`, `S26`, `R22`, `R23`, `R25`.
   - [x] **7.4b A snooze and its window.** `INS-S27`, `R24`.
-  - [ ] **7.4c The list: order, paging, the open total and what is hidden.** `INS-S29`, `S30`, `R26`,
-    `R27`, and `INS-R13`'s scope — an insight on an account the viewer may not read is not returned.
+  - [x] **7.4c The list: order, paging, the open total and what is hidden.** `INS-S29`, `S30`, `S13`'s
+    read, `R26`, `R27`, and `INS-R13`'s scope — an insight on an account the viewer may not read is
+    not returned.
   - [ ] **7.4d Filters, and what each rule raised or withheld.** `INS-S31`, `R28`.
   - [ ] **7.4e The savings total and the freshness of the data behind it.** `INS-S32`, `S33`, `R29`,
     `R30`.
   - [ ] **7.4f Severity in words, and the money change refused by role.** `INS-S34`, `S28`'s second
     half, `R31`.
+  - [ ] **7.4g The insights area's routes, and its place in the composition root.** The acts of 7.4a
+    and 7.4b and the reads of 7.4c to 7.4f are served to a screen here, and the area is wired into
+    `entrypoints/api.py` for the first time. Moved out of 7.4c on this slice's evidence — see the
+    design note below.
+
+  **The design of 7.4c, pinned before its test.** 7.4a and 7.4b answer for one finding at a time; what
+  is missing is the read that answers with many, and the scope `INS-R13` puts on every one of them.
+
+  - **The domain is `spendle/insights/domain/the_list.py`.** Three things and no I/O:
+    `the_order_of(seen)` is `INS-R27` — alerts first, then warnings, then info, newest raised first
+    within a severity — and it is a *total* order, so paging it twice cannot return one finding twice
+    or drop one. The severity ranks are `Severity.rank`'s, already written for this; the order settles
+    ties by id, because `INS-R27`'s "stable order" has to mean an order that is the same on every read
+    of the same rows. `the_totals_of(seen)` is `INS-R26`: the count the viewer sees open, and, for
+    **every** state a row can hold, how many are hidden from them and why — a count of nought included,
+    because a reason left out of an answer is a client guessing whether it was nought or unknown
+    (`SPD-R25`). `rests_only_on_rows_the_viewer_may_read(insight, …, readable_transactions,
+    readable_bills)` is `INS-R13` as a predicate: a transaction or a bill whose account is not one the
+    viewer may read puts the finding out of their reach. A month row is in no account, so it is in no
+    private one either — the reading `BIL-R37` makes of a bill with no account.
+  - **`TheList` is the domain's answer**: the page (the shared `spendle.shared.domain.pagination.Page`,
+    so an insight list has the shape every other list an endpoint returns has) and the totals.
+  - **Two crossings are added, one per area that owns a row.** No adapter in this application reads
+    another area's tables (every one of the 38 that import a `tables` module imports its own), so the
+    question "which of these rows may this member read?" is answered where each row lives:
+    `spendle.insights.application.ports.ReadableTransactions`, satisfied by
+    `spendle.accounts.adapters.insights.ReadableTransactionsForTheInsights` — one query over
+    `transactions` scoped by that area's own `the_accounts_a_member_may_read` (`ACC-R09`, `ACC-R11`) —
+    and `ReadableBills`, satisfied by `spendle.bills.adapters.insights.ReadableBillsForTheInsights`,
+    which reads the household's bills through `SqlBills` and keeps the ones `spendle.bills.domain.
+    visibility.is_readable` allows (`BIL-R36`). The bill side reuses that area's rule rather than
+    writing the same condition again in SQL, which is the same reason `is_readable` exists once.
+  - **`InsightStates` gains `the_acts_of`**, mapping every insight id this member has acted on to
+    their act, read in one query joined to the household's insights. `INS-R26`'s totals and `INS-R27`'s
+    order are over *many* findings, so the per-finding `the_act_of` of 7.4a would be one query per row.
+  - **`ReadTheList` is the order and the read.** It reads the household's insights, the member's acts,
+    the two scopes, drops the findings out of reach, applies `the_state_a_member_sees` to each, orders,
+    totals, and pages. **The page holds the hidden ones too**, each carrying the viewer's own state,
+    because `INS-R28` filters the list by state and a filter over rows the list never held would have
+    nothing to narrow; `INS-R26` is about the *totals*, which is where the hidden ones stop counting.
+    **The scope is applied to the household's insights before the states**, so an
+    out-of-reach finding is absent from the page, from the open total *and* from the counts of what is
+    hidden: `ACC-R11`'s "as if it did not exist" forbids the count too (`CAT-R35` says it of a
+    category's incomplete total for the same reason).
+  - **`INS-R13` is applied to `_the_insight` as well**, the helper the two acts and `ReadOneInsight`
+    share, because `INS-R13` says an insight out of reach is not *returned* — and an act on one would
+    say it exists, which is the leak the same sentence forbids. One predicate, four callers.
+    `INS-R13`'s own scenario is `INS-S13`, so it is proven here and not by the rules' tests.
+  - **A withdrawn finding is not in the list.** `INS-R12` keeps the row after its finding stopped being
+    true, and a list a member acts from holds findings: what is kept for the record is not advice. The
+    tests' arrangement raises findings through the real store (`SqlInsights`), so a withdrawn row is
+    one `save` wrote, not one a test made up.
+  - **What is *not* in this slice, said plainly.** The routes: the insights area is in no composition
+    root at all (`entrypoints/api.py` builds five areas' databases and not this one's), so serving the
+    list and the acts means wiring the whole area into the application — its database, its engine run
+    and its two crossings from the root — which is a sub-slice of its own. It is **7.4g** above rather
+    than an omission, and this slice's evidence records that its own tests hand the crossings in
+    themselves.
+
+  **`the_references` lives in one place.** Both reads need "the rows of one kind these findings
+  cite" — the list, to ask `INS-R13` about many findings, and `_the_insight`, to ask about the one it
+  is looking for — so it is one domain function rather than a private copy in each application
+  module. `7-4c-green6` is the run after that tidy-up: `160 passed`.
+
+  **7.4c, built and verified.** `domain/the_list.py` is new (`HiddenCount`, `Totals`, `TheList`,
+  `the_order_of`, `the_totals_of`, `rests_only_on_rows_the_viewer_may_read`, `the_findings_in_reach`),
+  as is `application/the_list.py` (`ReadTheList`). The ports gain `ReadableTransactions`,
+  `ReadableBills`, `InsightStates.the_acts_of` and the two `Repositories` entries;
+  `adapters/states.py` implements `the_acts_of` in one query joined to the household's insights;
+  `adapters/database.py` takes and builds the two readers per transaction;
+  `spendle.accounts.adapters.insights` gains `ReadableTransactionsForTheInsights` and
+  `spendle.bills.adapters.insights` gains `ReadableBillsForTheInsights`; and `_the_insight`, shared by
+  the two acts and `ReadOneInsight`, now applies `INS-R13` as well as the list does. The list's tests
+  are new (`test_the_list.py`, five tests), and the three tests that build this area's database
+  themselves hand the two readers in as the root will.
+
+  **The five tests, and what each could get wrong.** `INS-S29` arranges eight findings and dismisses
+  three through `DismissTheInsight`, then reads the open total as 5 with `(DISMISSED, 3)` and
+  `(SNOOZED, 0)` — a total that counted a hidden finding, or that left a reason out, fails it.
+  `INS-S30` puts two findings of each severity at instants of their own and reads the whole list, then
+  reads it again as three pages of two and one page past the end: the order is severity first and
+  newest first within it, and the pages put back together are the whole list, each finding once. The
+  two `INS-S13` tests use a **real run** over a household whose fees are charged on `sam`'s `PRIVATE`
+  account: `sam` reads the finding and a `MEMBER` reads nothing at all — no page, no total, and no
+  count of what is hidden either — and the `MEMBER`'s dismissal and single read are both refused as
+  `InsightNotFound` while `sam`'s dismissal still works. `INS-R12`'s test writes one withdrawn row and
+  one live one through the store and reads only the live one.
+
+  **What the findings are and are not.** They are written through the real `SqlInsights.save`, so a
+  row the list reads is one a run's own write produced, and the dismissals are real acts. What is
+  arranged rather than run is the *raising*: no honest arrangement of one household's charges makes
+  five open findings and three dismissed ones, and `tests/support/insights.py`'s `a_finding` says so.
+  A finding with no evidence is refused by the table and `INS-R02`, which is why the builder gives each
+  one a month row by default — a month is in no account, so a finding resting on it alone is in every
+  member's reach.
+
+  **The layering guard caught a real violation, and the fix was the right one.** `ReadableBillsForThe
+  Insights` first built the accounts area's `SqlReadableAccounts` itself, and
+  `tests/unit/test_layering.py` failed: *"a adapters module imports spendle.accounts.adapters.scope,
+  which belongs to another area"*. The reader is now handed in as the bills area's own
+  `ReadableAccounts` port, exactly as that area's bill list takes it, and `tests/support/insights.py`'s
+  `readable_bills_for_the_insights` stands for the composition root where a test builds the database.
+  That failure is the guard doing its job, and the class's docstring records it.
+
+  ```
+  7-4c-red4:       finished name=7-4c-red4 exit=1  the right reason, after my own faults below:
+                   tests/integration/insights/test_the_list.py:33: error: Skipping analyzing
+                   "spendle.insights.application.the_list": module is installed, but missing
+                   library stubs … [import-untyped]
+  7-4c-green4:     finished name=7-4c-green4 exit=1  a real fault in three other tests:
+                   Missing named argument "readable_transactions"/"readable_bills" for
+                   "create_database" — test_the_survey, test_the_run, test_the_fees_database
+  7-4c-green5:     finished name=7-4c-green5 exit=0 seconds=10  ruff … All checks passed!
+                   mypy --strict … clean   29 passed in 3.12s
+  7-4c-guards:     finished name=7-4c-guards exit=1 seconds=120  the layering guard:
+                   "a adapters module imports spendle.accounts.adapters.scope, which belongs to
+                   another area" — 1 failed, 381 passed
+  7-4c-guards3:    finished name=7-4c-guards3 exit=0 seconds=20  ruff, mypy, insights
+                   integration, this area's unit tests and the layering guard — 160 passed
+  ```
+
+  **Runs that were mine rather than the code's.** `7-4c-red` and `7-4c-red2` (16 then 1 ruff faults of
+  my own writing, mostly prose at 101 characters — the same friction as 7.4b), `7-4c-red3` (a format
+  fault), `7-4c-green`, `7-4c-green2` and `7-4c-green3` (prose again, then a docstring my own rewrap
+  helper damaged at the closing quotes), and `7-4c-guards2` (import order after a scripted edit). Six
+  of my own faults, and the lesson this session keeps teaching: write prose at about ninety characters
+  and run the linter before the watcher.
 
   **The design of 7.4a, pinned before its test.** The tables are already there (`0015`): an act is a row
   in `insight_states` carrying the member, the word, the reason, the instant, the snooze's window and
@@ -935,8 +1063,8 @@ came (`.clinerules` section 7).
     `Repositories` gains an `audit` and its database takes the writer as a constructor argument, exactly
     as the bills area's does — `spendle.identity.adapters.audit.SqlAuditTrail`, handed in by the
     composition root. This area's own `insight_states` store is built on the transaction like
-    `SqlInsights` is. The routes come with the list in `7.4c`, so the screen that acts on a finding has
-    the list that shows it.
+    `SqlInsights` is. The routes come with the area's own composition root rather than with the list:
+    **7.4g**'s design note records why they are not in `7.4c` after all.
 
   **7.4a, built and verified.** `spendle/insights/domain/states.py` (`State`, `STORED_STATES`, `Act`,
   `SeenInsight`, `dismissing`, `the_state_a_member_sees`, `the_reason_they_gave`),

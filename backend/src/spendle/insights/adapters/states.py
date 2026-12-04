@@ -7,8 +7,10 @@ row keeps its id and takes the new word, reason, instant, window and fingerprint
 holds is the member's latest answer and nothing about the answers before it (`IDN-R52`'s trail is
 where the acts themselves are kept).
 
+
 The id a brand new row gets is minted from the clock, as every id here is (`SPD-R05`): the domain's
 `Act` carries the member, the state and the facts, and a row needs an id of its own for the table.
+
 """
 
 from __future__ import annotations
@@ -41,6 +43,23 @@ class SqlInsightStates:
         )
         row = found.mappings().first()
         return None if row is None else _act(row)
+
+    async def the_acts_of(self, *, household_id: str, member_id: str) -> dict[str, Act]:
+        """`INS-R26`, `INS-R27`: every act this member has on this household's findings, by id.
+
+        One query joined to the household's insights rather than one read per finding: the list of
+        7.4c counts and orders a whole household's findings, and a member's states are rows of this
+        table like any others — the join is what says which household's findings they are about.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.insight_states)
+            .join(tables.insights, tables.insights.c.id == tables.insight_states.c.insight_id)
+            .where(
+                tables.insights.c.household_id == household_id,
+                tables.insight_states.c.member_id == member_id,
+            )
+        )
+        return {str(row["insight_id"]): _act(row) for row in found.mappings()}
 
     async def set_the_act(self, *, insight_id: str, act: Act) -> None:
         """`INS-R22`: the member's answer, written over their own row for this finding."""

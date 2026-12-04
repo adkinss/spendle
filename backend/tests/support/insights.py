@@ -5,10 +5,12 @@ rows, because every subject of this area is a finding that already exists: a rul
 something, the store's row, a member's act on it and the list it appears in all start from one
 household whose fees category has been charged.
 
+
 **The accounts crossing is the real one.** `SiftedTransactionsForTheInsights` over the accounts
 area's own `ReadSiftedTransactions`, reading rows written through the real metadata, so what a rule
 reads here is what the application's own read would hand it. Four databases are made, each by the
 real migrations and each with what the composition root hands it.
+
 
 **Why the charges start in September.** The read day is the 16th of December, so the ninety days
 `INS-R20` keeps are counted back from it and the three complete months behind it are September,
@@ -17,6 +19,7 @@ September one falls outside the ninety days -- so the window holds exactly three
 days, which is `docs/mocks/phase-07-insights`' drawn `$90.00` and its `$30.00` a month, and the
 current month is not above the three months behind it, so `CATEGORY_ABOVE_USUAL` has nothing to say
 and `BANK_FEES` is the only finding a run over these rows makes.
+
 """
 
 from __future__ import annotations
@@ -35,11 +38,16 @@ from spendle.accounts.adapters import tables as accounts_tables
 from spendle.accounts.adapters.candidates import SqlRuleCandidates
 from spendle.accounts.adapters.categorised import SqlCategorisedRows
 from spendle.accounts.adapters.database import create_database as create_accounts_database
-from spendle.accounts.adapters.insights import SiftedTransactionsForTheInsights
+from spendle.accounts.adapters.insights import (
+    ReadableTransactionsForTheInsights,
+    SiftedTransactionsForTheInsights,
+)
 from spendle.accounts.adapters.known import SqlKnownAccounts
+from spendle.accounts.adapters.scope import SqlReadableAccounts
 from spendle.accounts.adapters.totals import SqlCountedTransactions
 from spendle.accounts.adapters.waiting import SqlWaitingTransactions
 from spendle.accounts.application.insights import ReadSiftedTransactions
+from spendle.bills.adapters.insights import ReadableBillsForTheInsights
 from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.categories.adapters import tables as categories_tables
 from spendle.categories.adapters.choosing import SqlRuleCategories
@@ -56,10 +64,22 @@ from spendle.insights.application.ports import Database
 from spendle.insights.application.run import RunTheInsights
 from spendle.insights.application.survey import ReadTheSurvey
 from spendle.insights.domain.engine import RunOutcome
-from spendle.insights.domain.insight import Insight, RuleName
+from spendle.insights.domain.insight import (
+    Confidence,
+    Estimate,
+    Evidence,
+    Insight,
+    RuleName,
+    Severity,
+    month_evidence,
+    the_dedup_key,
+    the_evidence_fingerprint,
+)
 from spendle.shared.domain.billing import BillsAsRead
 from spendle.shared.domain.clock import Clock
-from spendle.shared.domain.timezone import Zone
+from spendle.shared.domain.money import Money
+from spendle.shared.domain.timezone import YearMonth, Zone
+from spendle.shared.domain.viewer import Role, Viewer
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -148,18 +168,30 @@ async def add_member(
     return member_id
 
 
-async def add_account(connection: AsyncConnection, household_id: str, member_id: str) -> str:
-    """A manual account of the household, which is what a charge is made on (`ACC-R01`)."""
+async def add_account(
+    connection: AsyncConnection,
+    household_id: str,
+    member_id: str,
+    *,
+    visibility: str = "SHARED",
+    name: str = "Everyday Checking",
+) -> str:
+    """A manual account of the household, which is what a charge is made on (`ACC-R01`).
+
+    The visibility is a parameter because `INS-R13`'s own scenario is a finding built from a private
+    account (`INS-S13`): the charges below are made on the account a test hands in, so a finding can
+    be made to rest on an account one member may not read.
+    """
     account_id = new_id()
     await connection.execute(
         sa.insert(accounts_tables.accounts).values(
             id=account_id,
             household_id=household_id,
-            name="Everyday Checking",
+            name=name,
             type="CHECKING",
             institution_name=None,
             owner_member_id=member_id,
-            visibility="SHARED",
+            visibility=visibility,
             status="ACTIVE",
             opening_balance_minor=0,
             created_at=NOW,
@@ -260,6 +292,17 @@ async def the_charges(
             )
 
 
+def readable_bills_for_the_insights(connection: AsyncConnection) -> ReadableBillsForTheInsights:
+    """`INS-R13`: the bills area's answer, with the accounts area's reader handed in.
+
+    The composition root is the only layer that may join two areas (`PLAN.md` section 3), so the
+    reader that says which accounts a member may read is handed *to* the bills adapter rather than
+    built inside it — which is what `tests/unit/test_layering.py` enforces, and what this function
+    stands in for where a test builds this area's database itself.
+    """
+    return ReadableBillsForTheInsights(connection, readable=SqlReadableAccounts(connection))
+
+
 @asynccontextmanager
 async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
     """`INS-R07`: the run over these real databases (`PLAN.md` section 3)."""
@@ -283,6 +326,8 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
         database.url,
         trail=SqlAuditTrail,
         fees_categories=SqlSetupCategories,
+        readable_transactions=ReadableTransactionsForTheInsights,
+        readable_bills=readable_bills_for_the_insights,
         clock=FixedClock(NOW),
     )
     try:
@@ -339,7 +384,12 @@ async def our_database(
     """
     clock = FixedClock(now)
     mine = insights_database(
-        database.url, trail=SqlAuditTrail, fees_categories=SqlSetupCategories, clock=clock
+        database.url,
+        trail=SqlAuditTrail,
+        fees_categories=SqlSetupCategories,
+        readable_transactions=ReadableTransactionsForTheInsights,
+        readable_bills=readable_bills_for_the_insights,
+        clock=clock,
     )
     try:
         yield mine, clock
@@ -363,3 +413,79 @@ async def the_acts_of_kind(database: TestDatabase, kind: str) -> list[dict[str, 
             .order_by(identity_tables.audit_events.c.at.desc())
         )
         return [dict(row) for row in found.mappings()]
+
+
+def the_viewer(household: TheHousehold, member_id: str, role: Role = Role.OWNER) -> Viewer:
+    """`IDN-R13`, `INS-R25`: who is asking, as a request scopes them."""
+    return Viewer(
+        household_id=household.household_id,
+        member_id=member_id,
+        role=role,
+        time_zone="America/New_York",
+    )
+
+
+def a_finding(
+    household_id: str,
+    *,
+    rule: RuleName = RuleName.BANK_FEES,
+    severity: Severity = Severity.INFO,
+    raised_at: datetime = NOW,
+    reference: str = "the one finding",
+    evidence: tuple[Evidence, ...] | None = None,
+    estimate: Estimate | None = None,
+    withdrawn_at: datetime | None = None,
+) -> Insight:
+    """`INS-R01`: one finding of the shape the store holds, for a read that is about many of them.
+
+    `INS-R26` and `INS-R27` are read over a whole household's findings, and no honest arrangement of
+    one set of charges makes five of them: what matters to a total and an order is the severity, the
+    instant raised and the state, so the list's tests arrange findings rather than rules. They are
+    written through the real store (`store_findings` below), so a row a test reads is one `save`
+    wrote, and every fact on it is the engine's own vocabulary rather than a hardcoded string.
+
+
+    The reference settles the deduplication key (`SPD-R19`), which is one per household: two
+    findings of one test differ by it, as two findings of one run differ by what they found.
+
+
+    Evidence defaults to one month row, because `INS-R02` refuses a finding without any and the
+    table refuses a blank fingerprint with it. A month is the row `INS-R13` never has to judge: it
+    is one period of one category, in no account, so a finding resting on it alone is in every
+    member's reach and a scope test can say what it is testing.
+    """
+    if evidence is None:
+        evidence = (
+            month_evidence(
+                month=YearMonth(NOW.year, NOW.month), amount=Money.from_minor(THE_FEE_MINOR)
+            ),
+        )
+    return Insight(
+        id=new_id(),
+        household_id=household_id,
+        rule=rule,
+        severity=severity,
+        confidence=Confidence.HIGH,
+        confidence_measure="the arrangement names it",
+        explanation="A finding the list's tests arranged, with the rows it names.",
+        evidence=evidence,
+        estimate=estimate,
+        dedup_key=the_dedup_key(rule=rule, identifies=[reference]),
+        evidence_fingerprint=the_evidence_fingerprint(evidence),
+        raised_at=raised_at,
+        updated_at=raised_at,
+        withdrawn_at=withdrawn_at,
+    )
+
+
+async def store_findings(
+    database: TestDatabase, household_id: str, findings: Sequence[Insight]
+) -> None:
+    """`INS-R07`, `INS-R12`: findings written through this area's store, as a run writes them."""
+    async with (
+        our_database(database) as (mine, _clock),
+        mine.repositories() as repositories,
+    ):
+        await repositories.insights.save(
+            RunOutcome(reports=(), raised=tuple(findings), updated=(), unchanged=(), withdrawn=())
+        )

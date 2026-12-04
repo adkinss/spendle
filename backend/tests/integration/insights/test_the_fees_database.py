@@ -18,6 +18,7 @@ from datetime import UTC, datetime
 import pytest
 import sqlalchemy as sa
 
+from spendle.accounts.adapters.insights import ReadableTransactionsForTheInsights
 from spendle.categories.adapters import tables
 from spendle.categories.adapters.defaults import SqlSetupCategories
 from spendle.categories.domain.categories import CategoryColor, CategoryKind
@@ -28,6 +29,7 @@ from spendle.insights.application.ports import Database, Insights
 from tests.support import identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
+from tests.support.insights import readable_bills_for_the_insights
 
 NOW = datetime(2026, 12, 16, 13, 0, tzinfo=UTC)
 
@@ -45,6 +47,8 @@ async def the_database(database: TestDatabase) -> AsyncIterator[Database]:
         database.url,
         trail=SqlAuditTrail,
         fees_categories=SqlSetupCategories,
+        readable_transactions=ReadableTransactionsForTheInsights,
+        readable_bills=readable_bills_for_the_insights,
         clock=the_clock(),
     )
     try:

@@ -8,21 +8,24 @@ area's. None of it is this area's to read, so each crosses a port declared here 
 by the area that owns it — the arrangement every area of this application uses, and the thing
 `tests/unit/test_layering.py` fails the build over.
 
+
 **The ports answer with records both areas can name.** `SiftedTransactionsReader` answers
 `spendle.shared.domain.categorisation.SiftedTransaction`, which is the row the categories
 area's own totals are made of (`CAT-R29`) with the three facts a finding needs, and
 `TheFeesCategory` answers two plain strings. So nothing here reaches into another area's
 layers, and no crate of this area's crosses the other way.
 
+
 **The exclusions `INS-R21` names are made where the facts live.** A transaction marked "leave
 out of reports", a transfer, a skipped occurrence and a paused bill are `ACC-R23`, `ACC-R28`,
 `BIL-R21` and `BIL-R31`, and each is read by the area that owns the column — so what arrives
 here is rows a rule may count, and a rule has nothing left to decide about them.
+
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from datetime import date, datetime
 from typing import Protocol, runtime_checkable
@@ -58,6 +61,7 @@ class BillsReader(Protocol):
     """`INS-R07`, `INS-R15`: the household's bills and their price history, as the rules read
     them.
 
+
     `spendle.bills.adapters.insights.BillsForTheInsights` is what the composition root hands
     in: this area's port, satisfied by the area that owns the rows and the two readings a
     conversion would otherwise repeat — which of `BIL-R10`'s kinds is a subscription, and
@@ -75,6 +79,7 @@ class BillsReader(Protocol):
 class TheFeesCategory(Protocol):
     """`INS-R20`: the category setup created as "Fees", which the categories area records
     (`CAT-R37`).
+
 
     `spendle.categories.adapters.defaults.SqlSetupCategories` is what the composition root
     hands in: this area's port, satisfied by the area that owns the row. What crosses is `(the
@@ -102,6 +107,7 @@ class TheHouseholdOfTheRun(Protocol):
     `INS-R19`'s 60 days and `INS-R20`'s 90 are counted back from a day of the household's own
     (`SPD-R05`) rather than from an instant.
 
+
     An instance still to be set up answers nothing rather than a household made up by a read: there
     is no household to read another area's rows for, and `IDN-R10` has the application answer with
     setup in that state rather than with findings.
@@ -122,6 +128,7 @@ class TheCategoriesOfTheHousehold(Protocol):
     household — the id, because that is what a transaction carries (`CAT-R33`) and what a
     finding is keyed by, and the name, because `INS-R17`'s sentence calls a category by it
     (`CAT-R02`).
+
 
     Which categories arrive is the household's own list rather than the ones with spending: a
     transaction names a category by id, and this is what turns that id into a name a member
@@ -144,6 +151,7 @@ class Insights(Protocol):
     rows, so the engine stays a function of records (`INS-R08`) and the tables stay this
     adapter's business.
 
+
     **The two calls are one run, in the order it makes them.** `known_of_household` is what the
     engine settles its findings against, and `save` is the answer it reaches: every run of
     `INS-R09` — after a sync, after an import, once a day, on demand — makes exactly those two,
@@ -160,6 +168,47 @@ class Insights(Protocol):
 
 
 @runtime_checkable
+class ReadableTransactions(Protocol):
+    """`INS-R13`: which of the rows a finding cites sit in accounts this member may read.
+
+    `spendle.accounts.adapters.insights.ReadableTransactionsForTheInsights` is what the composition
+    root hands in: the port is this area's, and the rows and the rule are that area's — which
+    accounts a member may read is `ACC-R09` with `ACC-R11`, and those are two sentences about its
+    own table (`spendle.accounts.adapters.scope`). What crosses is ids in and ids out, so neither
+    area names the other's records and neither reads the other's metadata: every adapter here reads
+    its own tables and no one else's.
+
+
+    An id that is not among the answer is either a row on an account the member may not read or a
+    row that is not there at all, and `INS-R13` wants one answer for both: the finding is simply
+    not returned, and nothing about why.
+    """
+
+    async def among(
+        self, references: Sequence[str], *, household_id: str, member_id: str
+    ) -> frozenset[str]:
+        """`INS-R13`: these references, keeping the ones this member may read."""
+        ...
+
+
+@runtime_checkable
+class ReadableBills(Protocol):
+    """`INS-R13`: the same question for the bills a finding cites.
+
+    A second port rather than a second method, because the rows are a second area's: `BIL-R36` is
+    the bills area's rule about bills and accounts, so
+    `spendle.bills.adapters.insights.ReadableBillsForTheInsights` is what answers this one. One port
+    per area that owns a table is the arrangement `PLAN.md` section 3 gives every crossing here.
+    """
+
+    async def among(
+        self, references: Sequence[str], *, household_id: str, member_id: str
+    ) -> frozenset[str]:
+        """`INS-R13`, `BIL-R36`: these references, keeping the bills this member may read."""
+        ...
+
+
+@runtime_checkable
 class InsightStates(Protocol):
     """`INS-R22` to `INS-R24`: one member's act on one finding, one row per member per finding.
 
@@ -169,6 +218,7 @@ class InsightStates(Protocol):
     domain's own record — an `Act` with the fingerprint it was set against — so the columns stay
     this adapter's business and the rule about which way a state turns stays the domain's.
 
+
     **A member acting twice has one row.** `INS-R22` makes a state one member's view of one finding,
     and the table's unique key is that pair, so writing an act over one already held moves the row
     it holds: the member has changed their mind rather than left two answers behind.
@@ -176,6 +226,15 @@ class InsightStates(Protocol):
 
     async def the_act_of(self, *, insight_id: str, member_id: str) -> Act | None:
         """`INS-R22`: this member's act on this finding, or nothing when they have not acted."""
+        ...
+
+    async def the_acts_of(self, *, household_id: str, member_id: str) -> Mapping[str, Act]:
+        """`INS-R26`, `INS-R27`: every act this member has on this household's findings, by id.
+
+        The list of 7.4c counts and orders *many* findings, so reading one act per row would be one
+        query per finding; this is the same rows in one reading. The keys are the findings acted on,
+        and a finding the member has no act on is simply not a key — which is `INS-R22`'s open.
+        """
         ...
 
     async def set_the_act(self, *, insight_id: str, act: Act) -> None:
@@ -225,6 +284,16 @@ class Repositories(Protocol):
     #: `INS-R22`: the members' acts on the household's findings, on the same connection, so an act
     #: and the trail record of it are one commit (`SPD-R26`).
     states: InsightStates
+
+    #: `INS-R13`: the accounts area's answer about the rows a finding cites, built on this
+    #: transaction's own connection so a read of the list asks it in the same reading it reads the
+    #: findings in. Which accounts a member may read is not this area's to decide (`ACC-R09`,
+    #: `ACC-R11`).
+    readable_transactions: ReadableTransactions
+
+    #: `INS-R13`, `BIL-R36`: the bills area's answer to the same question, handed in for the same
+    #: reason — the rows are that area's table and the rule is its own.
+    readable_bills: ReadableBills
 
     #: `IDN-R51`: the trail, on the same connection, so the act a member made and the record of it
     #: commit together or not at all.

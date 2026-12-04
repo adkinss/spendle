@@ -4,6 +4,7 @@ Slice 7.4a. Every rule is in `spendle.insights.domain.states`; what is here is t
 read — which finding the act is about, what is written with it, and what the member who asked sees
 afterwards (`SPD-R26`).
 
+
 **A `VIEWER` may act, and nothing here asks whether they may write.** Every other act in this
 application is refused to a `VIEWER` before any data is read (`IDN-R50`), and `INS-R25` is explicit
 that this one is not: a state is a preference about the member's own view rather than a change to
@@ -11,9 +12,11 @@ money data, so `require_can_write` is deliberately not called. What *is* scoped 
 the finding is looked for among the viewer's own, and one that is not there is refused exactly as
 one that is nobody's (`INS-R13`'s account scope arrives with the list in 7.4c).
 
+
 **The act is one commit.** The state row and the trail's record of the act (`IDN-R51`) are written
 in the same transaction, so a member's answer is never half-recorded — and a refused act leaves
 neither behind it.
+
 """
 
 from __future__ import annotations
@@ -22,13 +25,14 @@ from datetime import datetime
 
 from spendle.insights.application.ports import Database, Repositories
 from spendle.insights.domain.errors import InsightNotFound
-from spendle.insights.domain.insight import Insight
+from spendle.insights.domain.insight import EvidenceKind, Insight
 from spendle.insights.domain.states import (
     SeenInsight,
     dismissing,
     snoozing,
     the_state_a_member_sees,
 )
+from spendle.insights.domain.the_list import the_findings_in_reach, the_references
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
@@ -104,6 +108,7 @@ class SnoozeTheInsight:
     and it is set against the evidence as it stands now, which is why a finding whose evidence has
     moved while the window stands is one the member sees again (`INS-R23`).
 
+
     The window is recorded in the trail along with the rule, because `IDN-R51` keeps what was done
     rather than only that something was: a member reading their own trail can see how long they
     asked for without the state row, which holds only the window's end.
@@ -152,8 +157,29 @@ async def _the_insight(repositories: Repositories, *, viewer: Viewer, insight_id
     because that is the read the run already makes and the one the list makes in 7.4c: an id is a
     key into the viewer's own findings, so an id naming another household's finding is refused with
     the same sentence as one that names nothing at all.
+
+
+    `INS-R13` is applied here, to the one finding an act or a single read is about, because that
+    requirement is about what a viewer is *returned*: a finding resting on an account they may not
+    read is one they are not told of, by id no more than in a list — and an act that accepted one
+    would say the account exists, which is the same leak. The two refusals are one sentence
+    (`ACC-R12`, `IDN-R49`), so nothing about the difference can be read from the answer.
     """
-    for insight in await repositories.insights.known_of_household(viewer.household_id):
+    held = await repositories.insights.known_of_household(viewer.household_id)
+    in_reach = the_findings_in_reach(
+        held,
+        readable_transactions=await repositories.readable_transactions.among(
+            the_references(held, EvidenceKind.TRANSACTION),
+            household_id=viewer.household_id,
+            member_id=viewer.member_id,
+        ),
+        readable_bills=await repositories.readable_bills.among(
+            the_references(held, EvidenceKind.BILL),
+            household_id=viewer.household_id,
+            member_id=viewer.member_id,
+        ),
+    )
+    for insight in in_reach:
         if insight.id == insight_id:
             return insight
     raise InsightNotFound()

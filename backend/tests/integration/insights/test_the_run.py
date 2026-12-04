@@ -25,6 +25,7 @@ import sqlalchemy as sa
 
 from spendle.accounts.adapters.candidates import SqlRuleCandidates
 from spendle.accounts.adapters.categorised import SqlCategorisedRows
+from spendle.accounts.adapters.insights import ReadableTransactionsForTheInsights
 from spendle.accounts.adapters.known import SqlKnownAccounts
 from spendle.accounts.adapters.totals import SqlCountedTransactions
 from spendle.accounts.adapters.waiting import SqlWaitingTransactions
@@ -48,6 +49,7 @@ from spendle.shared.domain.timezone import Zone
 from tests.support import identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
+from tests.support.insights import readable_bills_for_the_insights
 
 #: `SPD-R05`: the instant a run is made at.
 NOW = datetime(2026, 12, 16, 23, 30, tzinfo=UTC)
@@ -133,6 +135,8 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
         database.url,
         trail=SqlAuditTrail,
         fees_categories=SqlSetupCategories,
+        readable_transactions=ReadableTransactionsForTheInsights,
+        readable_bills=readable_bills_for_the_insights,
         clock=FixedClock(NOW),
     )
     try:
