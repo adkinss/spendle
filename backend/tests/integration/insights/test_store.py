@@ -48,6 +48,7 @@ from spendle.categories.adapters import tables as categories_tables
 from spendle.identity.adapters import tables as identity_tables
 from spendle.insights.adapters import tables
 from spendle.insights.adapters.store import SqlInsights
+from spendle.insights.application.ports import Insights
 from spendle.insights.domain.engine import RunOutcome, run_the_engine
 from spendle.insights.domain.insight import (
     Confidence,
@@ -608,3 +609,38 @@ async def test_INS_S14_a_run_changes_no_transaction_a_bill_a_category_or_a_balan
 
     assert len(outcome.raised) == 2, "the run raised nothing, so this proves nothing about a run"
     assert await snapshot_of(database) == before
+
+
+@pytest.mark.anyio
+async def test_INS_R09_a_run_reads_and_writes_its_household_through_the_insights_port(
+    database: TestDatabase,
+) -> None:
+    """`INS-R09`, `INS-R11`, `INS-R12`: the store a run is handed, as its port and not its class.
+
+    `INS-R09` has the engine run after a sync, after an import, once a day and on demand, and every
+    one of those runs does the same two things to this area's tables: it reads the household's
+    insights before the rules are asked, and it writes the run's answer after them. Those two are
+    what `Insights` declares, and this is a real run doing both through that port rather than
+    through the adapter's class — a run that carried the class would be a run wired to an adapter,
+    and `tests/unit/test_layering.py` fails the build over it.
+    """
+    held = await arranged(database)
+    clock = the_clock()
+    survey = await survey_of(database, held)
+
+    async with committed(database) as connection:
+        store: Insights = SqlInsights(connection, clock=clock)
+        known = await store.known_of_household(held.household_id)
+        outcome = run_the_engine(
+            household_id=held.household_id,
+            rules=[DuplicateSubscriptions()],
+            survey=survey,
+            known=known,
+            clock=clock,
+        )
+        await store.save(outcome)
+
+    assert known == [], "a household that has never had a run holds no insight"
+    stored = await known_of(database, held, clock=clock)
+    assert len(stored) == len(outcome.insights), "the port stored a different number of rows"
+    assert {one.id for one in stored} == {one.id for one in outcome.insights}

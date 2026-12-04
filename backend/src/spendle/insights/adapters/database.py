@@ -20,7 +20,9 @@ from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from spendle.insights.application.ports import Repositories, TheFeesCategory
+from spendle.insights.adapters.store import SqlInsights
+from spendle.insights.application.ports import Insights, Repositories, TheFeesCategory
+from spendle.shared.domain.clock import Clock
 
 #: How a transaction's connection becomes the reader of `CAT-R37`'s record: handed in by the
 #: composition root, which is the only layer allowed to know whose adapter it is.
@@ -30,30 +32,44 @@ type FeesCategoryReader = Callable[[AsyncConnection], TheFeesCategory]
 class SqlRepositories:
     """Every repository of one transaction, all sharing its connection."""
 
-    def __init__(self, connection: AsyncConnection, *, fees_categories: TheFeesCategory) -> None:
+    def __init__(
+        self,
+        connection: AsyncConnection,
+        *,
+        fees_categories: TheFeesCategory,
+        insights: Insights,
+    ) -> None:
         self.fees_categories: TheFeesCategory = fees_categories
+        self.insights: Insights = insights
 
 
 class SqlDatabase:
     """This area's database: an engine, and a transaction per run."""
 
-    def __init__(self, engine: AsyncEngine, *, fees_categories: FeesCategoryReader) -> None:
+    def __init__(
+        self, engine: AsyncEngine, *, fees_categories: FeesCategoryReader, clock: Clock
+    ) -> None:
         self._engine = engine
         self._fees_categories = fees_categories
+        self._clock = clock
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
         """The repositories of one transaction, committed when the block ends well."""
         async with self._engine.connect() as connection, connection.begin():
-            yield SqlRepositories(connection, fees_categories=self._fees_categories(connection))
+            yield SqlRepositories(
+                connection,
+                fees_categories=self._fees_categories(connection),
+                insights=SqlInsights(connection, clock=self._clock),
+            )
 
     async def dispose(self) -> None:
         """Close the engine when the application stops."""
         await self._engine.dispose()
 
 
-def create_database(url: str, *, fees_categories: FeesCategoryReader) -> SqlDatabase:
+def create_database(url: str, *, fees_categories: FeesCategoryReader, clock: Clock) -> SqlDatabase:
     """A database on `url`, with no pool behind it (see this module's docstring)."""
     return SqlDatabase(
-        create_async_engine(url, poolclass=NullPool), fees_categories=fees_categories
+        create_async_engine(url, poolclass=NullPool), fees_categories=fees_categories, clock=clock
     )

@@ -23,9 +23,10 @@ from spendle.categories.adapters.defaults import SqlSetupCategories
 from spendle.categories.domain.categories import CategoryColor, CategoryKind
 from spendle.identity.adapters import tables as identity_tables
 from spendle.insights.adapters.database import create_database
-from spendle.insights.application.ports import Database
+from spendle.insights.application.ports import Database, Insights
 from tests.support import identity
 from tests.support.database import TestDatabase
+from tests.support.fixed_clock import FixedClock
 
 NOW = datetime(2026, 12, 16, 13, 0, tzinfo=UTC)
 
@@ -39,7 +40,7 @@ def empty_tables(database: TestDatabase) -> None:
 @asynccontextmanager
 async def the_database(database: TestDatabase) -> AsyncIterator[Database]:
     """`INS-R20`: this area's database, with the categories area's reader handed in."""
-    made = create_database(database.url, fees_categories=SqlSetupCategories)
+    made = create_database(database.url, fees_categories=SqlSetupCategories, clock=the_clock())
     try:
         yield made
     finally:
@@ -109,3 +110,30 @@ async def test_INS_R20_another_households_fees_category_is_not_the_one_loaded(
         )
 
     assert theirs is None
+
+
+def the_clock() -> FixedClock:
+    """The folder's clock, which is what mints an evidence row an id (`SPD-R05`)."""
+    return FixedClock.at(2026, 12, 16, 8, 0, time_zone="America/New_York")
+
+
+@pytest.mark.anyio
+async def test_SPD_R26_a_transaction_hands_over_this_areas_own_store(
+    database: TestDatabase,
+) -> None:
+    """`SPD-R26`, `INS-R11`: the run's own store, built on the transaction it is given.
+
+    A run does both its readings of this area's rows inside one transaction of this area's own
+    database: `known_of_household` before the rules are asked and `save` after them. So the same
+    place that hands over `CAT-R37`'s reader has to hand over the store, or the run would have to
+    open a connection nobody gave it. This proves the one it is handed is a real store over the
+    real tables: a household that has never had a run holds no insight, and the read says so with
+    no row of its own, because a store built anywhere but this connection would not answer at all.
+    """
+    household_id, _ = await a_household_with_fees(database)
+
+    async with the_database(database) as made, made.repositories() as repositories:
+        assert isinstance(repositories.insights, Insights)
+        known = await repositories.insights.known_of_household(household_id)
+
+    assert known == []

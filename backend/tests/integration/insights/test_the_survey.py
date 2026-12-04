@@ -145,7 +145,9 @@ async def the_read(
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
     )
-    mine = insights_database(database.url, fees_categories=SqlSetupCategories)
+    mine = insights_database(
+        database.url, fees_categories=SqlSetupCategories, clock=FixedClock(now)
+    )
     given, bills_reader = RowsOfTheHousehold(rows), BillsOfTheHousehold(bills)
     try:
         yield Harness(

@@ -779,6 +779,27 @@ came (`.clinerules` section 7).
   `INS-R20`, `INS-R21`, `SPD-R01`, `SPD-R05`, `SPD-R26`, `SPD-R36`, `CAT-R29`, `CAT-R33` and
   `CAT-R37`. The whole gate still waits for the run: `INS-R09`'s port and adapter, the composition
   root, and `scripts/check.sh`.
+- [x] **7.3 sixteenth, the `Insights` port.** `spendle.insights.application.ports.Insights` — what a run
+  does to this area's own rows: `known_of_household` before the rules are asked and `save` after them,
+  the household's `Insight` records in and out, with `SqlInsights` of `adapters/store.py` the adapter
+  that satisfies it. One test added to `backend/tests/integration/insights/test_store.py` (six there
+  now): a real run reading and writing its household through the port rather than through the class.
+  Named by `INS-R09`, `INS-R11` and `INS-R12`. RED was `Module "spendle.insights.application.ports"
+  has no attribute "Insights"`; the slice gate then passed with 6 passed, and the guards — the insights
+  suites, `test_layering` and the unit tests of this area — 137 passed.
+- [x] **7.3 seventeenth, the store a transaction hands over.** `Repositories.insights` in
+  `spendle.insights.application.ports`, and `spendle.insights.adapters.database` builds it per
+  transaction (`SqlInsights(connection, clock=...)`), so `create_database` and `SqlDatabase` now take
+  the clock the store mints an evidence row's id from. That is the bills area's own arrangement —
+  `Repositories.bills`, `.candidates`, `.occurrences` — applied to this area's table. One test added
+  to `backend/tests/integration/insights/test_the_fees_database.py` (three there now):
+  `SPD-R26`/`INS-R11`, the store a transaction hands over is a real one over the real tables. Named by
+  `SPD-R26`, `INS-R11` and `INS-R12`. RED was `Unexpected keyword argument "clock" for
+  "create_database"` plus `"Repositories" has no attribute "insights"`; the slice gate then passed with
+  50 passed over the whole insights integration suite, and the guards — that suite, `test_layering`,
+  the unit tests of this area and the bills crossing — 157 passed. **Two test call sites changed
+  because the constructor changed**, `test_the_fees_database.py:42` and `test_the_survey.py:148`, each
+  gaining `clock=FixedClock(now)`; no assertion moved.
 - [ ] **7.4 Per-member states and the list.** `INS-S25` to `S34`.
 - [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
 

@@ -26,6 +26,8 @@ from contextlib import AbstractAsyncContextManager
 from datetime import date
 from typing import Protocol, runtime_checkable
 
+from spendle.insights.domain.engine import RunOutcome
+from spendle.insights.domain.insight import Insight
 from spendle.shared.domain.billing import BillsAsRead
 from spendle.shared.domain.categorisation import SiftedTransaction
 from spendle.shared.domain.timezone import Zone
@@ -130,6 +132,32 @@ class TheCategoriesOfTheHousehold(Protocol):
 
 
 @runtime_checkable
+class Insights(Protocol):
+    """`INS-R09`, `INS-R11`, `INS-R12`: this area's own rows, as the run reads them and writes them.
+
+    `spendle.insights.adapters.store.SqlInsights` is what the composition root hands in: the port
+    is this area's own, satisfied by the adapter over the three tables of `0015`, so a run is
+    wired to a port rather than to a class and `tests/unit/test_layering.py` keeps it that way.
+    What crosses is whole records — `Insight`s with their evidence, in and out — rather than
+    rows, so the engine stays a function of records (`INS-R08`) and the tables stay this
+    adapter's business.
+
+    **The two calls are one run, in the order it makes them.** `known_of_household` is what the
+    engine settles its findings against, and `save` is the answer it reaches: every run of
+    `INS-R09` — after a sync, after an import, once a day, on demand — makes exactly those two,
+    which is why they are one port rather than two.
+    """
+
+    async def known_of_household(self, household_id: str) -> list[Insight]:
+        """`INS-R11`, `INS-R12`: every insight the household holds, the withdrawn ones included."""
+        ...
+
+    async def save(self, outcome: RunOutcome) -> None:
+        """`INS-R11`, `INS-R12`: one run's answer, as this area's tables should now hold it."""
+        ...
+
+
+@runtime_checkable
 class Repositories(Protocol):
     """Every repository one transaction hands over (`SPD-R26`)."""
 
@@ -137,6 +165,12 @@ class Repositories(Protocol):
     #: own connection, so a run asks what the household's fees category is in the same reading it
     #: reads everything else in.
     fees_categories: TheFeesCategory
+
+    #: `INS-R11`, `INS-R12`: this area's own store, on the same connection, so a run's read of what
+    #: the household already holds and its write of what this run found commit together or not at
+    #: all. Built per transaction like every adapter here, which is why the database needs the clock
+    #: the store mints an evidence row's id from (`SPD-R05`).
+    insights: Insights
 
 
 @runtime_checkable
