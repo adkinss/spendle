@@ -906,7 +906,7 @@ came (`.clinerules` section 7).
   state, the list's order and totals, its filters, the savings figure and the freshness are five
   different reads over four different sources, and each is worth its own red.
   - [x] **7.4a A member's act kept: dismissing a finding.** `INS-S25`, `S26`, `R22`, `R23`, `R25`.
-  - [ ] **7.4b A snooze and its window.** `INS-S27`, `R24`.
+  - [x] **7.4b A snooze and its window.** `INS-S27`, `R24`.
   - [ ] **7.4c The list: order, paging, the open total and what is hidden.** `INS-S29`, `S30`, `R26`,
     `R27`, and `INS-R13`'s scope — an insight on an account the viewer may not read is not returned.
   - [ ] **7.4d Filters, and what each rule raised or withheld.** `INS-S31`, `R28`.
@@ -974,6 +974,60 @@ came (`.clinerules` section 7).
   `sed -i '105,149d'` after reading the boundary, and `ruff`'s `F811` is what found it. That is a
   sloppy edit rather than a discovered requirement, and it is recorded so the next slice's edits start
   from whole blocks.
+
+  **The design of 7.4b, pinned before its test.** The row, the window and the expiry are all already
+  there — `Act.snoozed_until`, the table's two checks, and `INS-R24`'s turn back to open inside
+  `the_state_a_member_sees`. What 7.4b adds is the act and the limit, and the limit moves to where the
+  rule is:
+
+  - `spendle/insights/domain/states.py` gains `THE_MOST_DAYS_OF_A_SNOOZE = 90` and `snoozing(...)`,
+    which is `dismissing`'s twin with a window: the instant plus the days, and the same reason and
+    fingerprint. `adapters/tables.py`'s `MOST_SNOOZE_SECONDS` is then computed from it rather than
+    written again, as the two stored words already are, so `0015`'s check and the rule cannot drift.
+  - A window of nought days would be refused by the table's own `snoozed_until > set_at` check, so the
+    domain refuses it first: `InvalidSnoozeWindow` in `spendle/insights/domain/errors.py`, the shape
+    `InvalidBillAmount` has — a `ValidationFailed` with a `code` and a `field` — because a member who
+    asks for no time or for more than ninety days has sent something that cannot mean anything.
+  - `spendle/insights/application/states.py` gains `INSIGHT_SNOOZED_KIND` and `SnoozeTheInsight`, the
+    same act over the same table, with the window and the rule in the trail's record. It does not call
+    `require_can_write` either, for `INS-R25`'s own reason.
+  - What "hidden" comes to here: the member who snoozed reads `SNOOZED` with the window, which is what
+    the list of 7.4c will leave out. This sub-slice proves the state and its expiry; the list's
+    leaving it out is 7.4c's, and is not claimed here.
+
+  **7.4b, built and verified.** `domain/states.py` gains `THE_MOST_DAYS_OF_A_SNOOZE` and `snoozing`,
+  `domain/errors.py` gains `InvalidSnoozeWindow`, `application/states.py` gains `INSIGHT_SNOOZED_KIND`
+  and `SnoozeTheInsight`, and `adapters/tables.py`'s `MOST_SNOOZE_SECONDS` is now computed from the
+  domain's limit. `tests/support/insights.py` gains `our_database`, which hands over this area's
+  database and its clock, so a window can be read through an instant that has moved;
+  `test_the_states.py`'s own arrangement now goes through it too. `test_the_snooze.py` is new, five
+  tests: the act and its window, hidden for the snoozer and open for another member the next day, open
+  again after thirty-one days with no run and no evidence changing, a window of ninety-one days refused,
+  and ninety days allowed — the boundary, which is where the rule's number and the table's constraint
+  are proven to be one number.
+
+  **A circular import was designed out rather than fixed afterwards.** `InvalidSnoozeWindow`'s message
+  names the limit, and naming it by importing `THE_MOST_DAYS_OF_A_SNOOZE` into `domain/errors.py` would
+  have `errors` import `states` while `states` imports `errors`. The limit is therefore passed *in*,
+  `raise InvalidSnoozeWindow(THE_MOST_DAYS_OF_A_SNOOZE)`, and the docstring says why. Worth recording
+  because the obvious version would have been a genuine cycle rather than a lint nit.
+
+  ```
+  7-4b-red3:     finished name=7-4b-red3 exit=1  the right reason — four names missing:
+                 "spendle.insights.application.states" has no attribute "INSIGHT_SNOOZED_KIND"
+                 … has no attribute "SnoozeTheInsight"
+                 "spendle.insights.domain.errors" has no attribute "InvalidSnoozeWindow"
+                 "spendle.insights.domain.states" has no attribute "THE_MOST_DAYS_OF_A_SNOOZE"
+  7-4b-green2:   finished name=7-4b-green2 exit=0 seconds=10  ruff … All checks passed!
+                 mypy --strict … clean   10 passed in 1.68s
+  7-4b-guards:   finished name=7-4b-guards exit=0 seconds=20  155 passed in 7.20s
+  ```
+
+  **Runs that were mine rather than the code's.** `7-4b-red` (an E501 in the new file's docstring),
+  `7-4b-red2` and `7-4b-red3`'s first launch (format, and one launch that never started because a
+  `&&` chain with a background `&` swallowed it — the log and status files were absent, so nothing ran
+  and nothing was concluded), then `7-4b-green` (F821: `ValidationFailed` used and not imported in the
+  new errors module). Four more of my own faults, none of them a finding about the subject.
 - [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
 
 ### Phase 8 — Dashboard `[ ]`

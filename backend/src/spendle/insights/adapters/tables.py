@@ -51,7 +51,7 @@ from spendle.insights.domain.insight import (
     RuleName,
     Severity,
 )
-from spendle.insights.domain.states import STORED_STATES
+from spendle.insights.domain.states import STORED_STATES, THE_MOST_DAYS_OF_A_SNOOZE
 
 NAMING_CONVENTION = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
@@ -81,8 +81,9 @@ STATE_IN = ", ".join(f"'{state}'" for state in STATES)
 # explanation of a tab.
 WHITESPACE = "E' \\t\\n\\r\\f'"
 #: `INS-R24`: a snooze's window is at most ninety days, in seconds so the check is the same whatever
-#: the zone does to a day's length.
-MOST_SNOOZE_SECONDS = 90 * 24 * 60 * 60
+#: the zone does to a day's length. The number is the domain's `THE_MOST_DAYS_OF_A_SNOOZE`'s, read
+#: here rather than written again, so the rule and this constraint cannot come apart.
+MOST_SNOOZE_SECONDS = THE_MOST_DAYS_OF_A_SNOOZE * 24 * 60 * 60
 
 
 def not_blank(column: str) -> str:

@@ -52,11 +52,13 @@ from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import create_database as identity_database
 from spendle.identity.adapters.insights import TheHouseholdForTheInsights
 from spendle.insights.adapters.database import create_database as insights_database
+from spendle.insights.application.ports import Database
 from spendle.insights.application.run import RunTheInsights
 from spendle.insights.application.survey import ReadTheSurvey
 from spendle.insights.domain.engine import RunOutcome
 from spendle.insights.domain.insight import Insight, RuleName
 from spendle.shared.domain.billing import BillsAsRead
+from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.timezone import Zone
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
@@ -322,6 +324,27 @@ async def a_finding_to_act_on(database: TestDatabase) -> tuple[TheHousehold, Ins
         outcome = await run()
         assert outcome is not None
         return household, the_finding(outcome)
+
+
+@asynccontextmanager
+async def our_database(
+    database: TestDatabase, *, now: datetime = NOW
+) -> AsyncIterator[tuple[Database, Clock]]:
+    """`SPD-R26`: this area's own database and the clock, as the composition root hands them over.
+
+    The trail is handed in exactly as the root hands it (`IDN-R51`), so an act a test makes is
+    recorded where the application records it. The instant is a parameter because a state turns on
+    it: `INS-R24` has a snooze expire with no data changing at all, so a test reads the same rows
+    through a clock that has moved rather than writing anything to make the window pass.
+    """
+    clock = FixedClock(now)
+    mine = insights_database(
+        database.url, trail=SqlAuditTrail, fees_categories=SqlSetupCategories, clock=clock
+    )
+    try:
+        yield mine, clock
+    finally:
+        await mine.dispose()
 
 
 async def stored_rows(database: TestDatabase, table: sa.Table) -> int:

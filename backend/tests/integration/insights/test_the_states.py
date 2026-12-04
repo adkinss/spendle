@@ -29,10 +29,7 @@ from datetime import date
 import pytest
 import sqlalchemy as sa
 
-from spendle.categories.adapters.defaults import SqlSetupCategories
-from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.insights.adapters import tables
-from spendle.insights.adapters.database import create_database as insights_database
 from spendle.insights.application.states import (
     INSIGHT_DISMISSED_KIND,
     DismissTheInsight,
@@ -43,7 +40,6 @@ from spendle.insights.domain.states import State
 from spendle.shared.domain.viewer import Role, Viewer
 from tests.support import identity
 from tests.support.database import TestDatabase
-from tests.support.fixed_clock import FixedClock
 from tests.support.insights import (
     NOW,
     TheHousehold,
@@ -52,6 +48,7 @@ from tests.support.insights import (
     add_member,
     committed,
     new_id,
+    our_database,
     stored_rows,
     the_acts_of_kind,
     the_run,
@@ -112,19 +109,11 @@ async def the_acts(
     The trail is handed in exactly as the composition root hands it (`IDN-R51`), so an act here is
     recorded where the application records it rather than in a table only this test knows about.
     """
-    mine = insights_database(
-        database.url,
-        trail=SqlAuditTrail,
-        fees_categories=SqlSetupCategories,
-        clock=FixedClock(NOW),
-    )
-    try:
+    async with our_database(database) as (mine, clock):
         yield (
-            DismissTheInsight(database=mine, clock=FixedClock(NOW)),
-            ReadOneInsight(database=mine, clock=FixedClock(NOW)),
+            DismissTheInsight(database=mine, clock=clock),
+            ReadOneInsight(database=mine, clock=clock),
         )
-    finally:
-        await mine.dispose()
 
 
 @pytest.mark.anyio

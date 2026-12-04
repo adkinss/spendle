@@ -20,9 +20,10 @@ refuse it.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 
+from spendle.insights.domain.errors import InvalidSnoozeWindow
 from spendle.insights.domain.insight import Insight
 
 
@@ -36,6 +37,11 @@ class State(StrEnum):
 
 #: `INS-R22`: the two states a member reaches by an act, which are the only two a row holds.
 STORED_STATES: tuple[State, ...] = tuple(one for one in State if one is not State.OPEN)
+
+#: `INS-R24`: the longest a snooze may last, in days. The limit is written here, where the rule is,
+#: and the table's own check on the window takes its seconds from this number rather than naming
+#: ninety again — so a rule and a constraint that disagreed would be one edit rather than two.
+THE_MOST_DAYS_OF_A_SNOOZE = 90
 
 
 @dataclass(frozen=True)
@@ -90,6 +96,32 @@ def dismissing(*, insight: Insight, member_id: str, reason: str | None, at: date
         reason=the_reason_they_gave(reason),
         set_at=at,
         snoozed_until=None,
+        evidence_fingerprint=insight.evidence_fingerprint,
+    )
+
+
+def snoozing(
+    *, insight: Insight, member_id: str, reason: str | None, at: datetime, days: int
+) -> Act:
+    """`INS-S27`, `INS-R24`: the act of snoozing, with the window it is set for.
+
+    The window is the instant plus the days the member asked for, and the days are refused here
+    when they are fewer than one or more than `THE_MOST_DAYS_OF_A_SNOOZE`: a window of nought days
+    is a snooze that hides nothing, and the table's own check refuses it as well, so the refusal a
+    member reads comes from the rule rather than from a constraint they could never act on.
+
+    Like `dismissing`, the fingerprint is read off the insight, so the act is always set against the
+    evidence the member is being shown — which is what makes a finding whose evidence has moved
+    visible to them again even while their window stands (`INS-R23`).
+    """
+    if days < 1 or days > THE_MOST_DAYS_OF_A_SNOOZE:
+        raise InvalidSnoozeWindow(THE_MOST_DAYS_OF_A_SNOOZE)
+    return Act(
+        member_id=member_id,
+        state=State.SNOOZED,
+        reason=the_reason_they_gave(reason),
+        set_at=at,
+        snoozed_until=at + timedelta(days=days),
         evidence_fingerprint=insight.evidence_fingerprint,
     )
 

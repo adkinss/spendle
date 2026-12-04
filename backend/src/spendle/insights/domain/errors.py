@@ -11,7 +11,7 @@ member may not read exists (`INS-R13`).
 
 from __future__ import annotations
 
-from spendle.shared.domain.errors import NotFound
+from spendle.shared.domain.errors import NotFound, ValidationFailed
 
 
 class InsightNotFound(NotFound):
@@ -21,3 +21,23 @@ class InsightNotFound(NotFound):
 
     def __init__(self) -> None:
         super().__init__("There is no such insight.")
+
+
+class InvalidSnoozeWindow(ValidationFailed):
+    """`INS-R24`: a snooze lasts at least a day and at most ninety.
+
+    The window is refused where the act is made rather than at the row: the table's own check
+    refuses a window of nought and one longer than ninety as well, and a member whose request the
+    database refused would read a failure rather than a sentence about the number they sent. The
+    field is the days, because that is the one thing about this act a form can mark.
+
+    The limit is passed in rather than named here, because the rule that owns the number lives in
+    `spendle.insights.domain.states` and this module would then import it — and that module raises
+    this one, so the two would import each other.
+    """
+
+    code = "invalid_snooze_window"
+    field = "days"
+
+    def __init__(self, most_days: int) -> None:
+        super().__init__(f"A snooze lasts between one day and {most_days} days.")

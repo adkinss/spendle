@@ -18,16 +18,24 @@ neither behind it.
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from spendle.insights.application.ports import Database, Repositories
 from spendle.insights.domain.errors import InsightNotFound
 from spendle.insights.domain.insight import Insight
-from spendle.insights.domain.states import SeenInsight, dismissing, the_state_a_member_sees
+from spendle.insights.domain.states import (
+    SeenInsight,
+    dismissing,
+    snoozing,
+    the_state_a_member_sees,
+)
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
 
-#: `IDN-R51`: the one act this slice adds to the trail, under its own name.
+#: `IDN-R51`: the two acts this area adds to the trail, each under its own name.
 INSIGHT_DISMISSED_KIND = "insight_dismissed"
+INSIGHT_SNOOZED_KIND = "insight_snoozed"
 
 
 class ReadOneInsight:
@@ -85,6 +93,56 @@ class DismissTheInsight:
                 details={"insight_id": insight.id, "rule": insight.rule.value},
             )
             return the_state_a_member_sees(insight=insight, act=act, now=now)
+
+
+class SnoozeTheInsight:
+    """`INS-S27`, `INS-R24`: a member says not now, for a window of their own choosing.
+
+    The window is at most ninety days and at least one, and the refusal for anything else comes from
+    `spendle.insights.domain.states` before anything is written — so an act the database's own check
+    would refuse is never attempted. Like dismissing, this asks nothing about writing (`INS-R25`),
+    and it is set against the evidence as it stands now, which is why a finding whose evidence has
+    moved while the window stands is one the member sees again (`INS-R23`).
+
+    The window is recorded in the trail along with the rule, because `IDN-R51` keeps what was done
+    rather than only that something was: a member reading their own trail can see how long they
+    asked for without the state row, which holds only the window's end.
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(
+        self, *, viewer: Viewer, insight_id: str, days: int, reason: str | None = None
+    ) -> SeenInsight:
+        """The finding as the member now sees it, with the window they set recorded behind it."""
+        now = self._clock.now()
+        async with self._database.repositories() as repositories:
+            insight = await _the_insight(repositories, viewer=viewer, insight_id=insight_id)
+            act = snoozing(
+                insight=insight, member_id=viewer.member_id, reason=reason, at=now, days=days
+            )
+            await repositories.states.set_the_act(insight_id=insight.id, act=act)
+            await repositories.audit.record(
+                id=new_id(self._clock),
+                household_id=viewer.household_id,
+                acting_member_id=viewer.member_id,
+                kind=INSIGHT_SNOOZED_KIND,
+                at=now,
+                details={
+                    "insight_id": insight.id,
+                    "rule": insight.rule.value,
+                    "days": days,
+                    "snoozed_until": _as_text(act.snoozed_until),
+                },
+            )
+            return the_state_a_member_sees(insight=insight, act=act, now=now)
+
+
+def _as_text(instant: datetime | None) -> str | None:
+    """A trail record holds text, so an instant goes in as the ISO form every record uses."""
+    return None if instant is None else instant.isoformat()
 
 
 async def _the_insight(repositories: Repositories, *, viewer: Viewer, insight_id: str) -> Insight:
