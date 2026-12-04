@@ -707,7 +707,7 @@ basis statement. **Approved 2026-12-03.**
   **Then the full gate, a handoff and a stop.**
 
 
-### Phase 7 — Insights `[ ]`
+### Phase 7 — Insights `[x]`
 Spec: `007-insights.md`, all 34 scenarios.
 Mocks: `docs/mocks/phase-07-insights/` — the Insights page, one card per rule, and the dismissed and
 snoozed states. Drawn on 2026-12-03: seven pages, twenty-one images, fifteen decisions and seven
@@ -1915,7 +1915,7 @@ came (`.clinerules` section 7).
   `&&` chain with a background `&` swallowed it — the log and status files were absent, so nothing ran
   and nothing was concluded), then `7-4b-green` (F821: `ValidationFailed` used and not imported in the
   new errors module). Four more of my own faults, none of them a finding about the subject.
-- [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
+- [x] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
 
   **7.5's design, pinned here, before any test.** Four screens over the five routes 7.4g built, the one
   module that reads them, the fixtures the four test files share, and the two facts the approved pages
@@ -2143,9 +2143,76 @@ came (`.clinerules` section 7).
   assertion was weakened to fix one: where an assertion changed it was because the page writes something
   else — "Whole minor units", or a link that exists once rather than twice.
 
-  **Next: `RulesScreen`** at `/insights/rules` — one card per rule in `RuleName`'s order, read once per
-  rule, with the bar each rule has to clear (`RULE_THRESHOLDS`) and its own two counts — then the phase
-  gate `scripts/check.sh --only INS`, the handoff and the stop that closes phase 7.
+  **The rules page is green, and the gate over the phase's last tree passes.** `7-5-red3` recorded the
+  missing module before the screen existed, and the screen then passed on its first run — no fault of mine
+  in the screen itself to record this time, which is said plainly rather than left as a gap in the pattern.
+  The one fault this slice has is in a route proof added after the first gate, and it is below.
+
+  ```
+  7-5-red3:   finished name=7-5-red3 exit=1 seconds=10   Failed to resolve import "./RulesScreen" from
+              "src/features/insights/RulesScreen.test.tsx"; Test Files 1 failed (1), Tests no tests
+  7-5-green9: finished exit=0 seconds=10   Test Files 1 passed (1); Tests 4 passed (4)
+  7-5-vitest: finished exit=0 seconds=10   Test Files 44 passed (44); Tests 252 passed (252) — the whole
+              frontend suite, on the tree the four test files and the shell leave
+  7-5-gate:   finished exit=0 seconds=80   ruff check: All checks passed!; ruff format --check: 542 files
+              already formatted; mypy --strict: Success: no issues found in 542 source files;
+              pytest: 1413 passed in 59.39s; tsc --noEmit: silent; vitest: 44 files and 252 tests passed;
+              docker compose config: quiet; scenario coverage: 277 scenario tests, every spec covered;
+              GATE PASSED
+  7-5-green10: finished exit=1 seconds=10   my own new test, failing first: "Unable to find role
+              \"heading\" and name \"What each rule looked at\"" — and the DOM the failure printed held
+              "This screen could not be shown" over a React error, because `show()` renders the shell
+              without a query client
+  7-5-green11: finished exit=0 seconds=10   Test Files 2 passed (2); Tests 14 passed (14)
+  7-5-gate2:  finished exit=0 seconds=80   the whole battery again over the final tree: ruff clean, 542
+              files formatted, mypy --strict clean, pytest 1413 passed in 59.50s, tsc --noEmit silent,
+              vitest 44 files and 253 tests passed, compose config quiet, "scenario coverage: 277
+              scenario tests, every spec covered", GATE PASSED
+  ```
+
+  **One proof was added after that first gate, so the gate was run again.** `app/routes.tsx` registering
+  the area's four addresses is what makes `/insights/rules` — the address the list's counts line points at
+  — reach the rules page, and until now nothing proved it: each screen's own test mounts the screen it
+  tests, so a typo in the route table, or `rules` written after `:insight_id` so that the word became a
+  finding's id, would have passed every test in the repository. `AppShell.test.tsx` now renders that
+  address through the application's own route table and requires the rules page inside the shell
+  (`7-5-green11`). It found one fault, and it was mine rather than the route's: the shell's tests render
+  the router without a query client, so the screen threw with "No QueryClient set" instead of drawing.
+  `show()` now wraps the router in the providers `App.tsx` uses, which is the tree the shell is really
+  rendered in, and the address answers. The gate was then run a second time (`7-5-gate2`) rather than the
+  first verdict being carried over a changed tree.
+
+  Three things this slice settled that the pin did not name, each recorded where it belongs rather than
+  discovered later. **The cards are `InsightCard`s with the bar and the counts as children**, so the rules
+  page draws the same finding the list does, in the same markup, and the threshold lands in the facts line
+  where the approved page also puts it — no second card component exists to disagree with the first.
+  **The page reads the list once per rule through `useQueries`**, one query per rule of `RULES`, with
+  `state` asked for as nothing (the whole state) and `limit=1`, because `INS-R27`'s order puts the finding
+  to draw first: a rule whose finding this member dismissed or snoozed still draws it, with their act on it
+  (`INS-R22`, `INS-R28`). And **`rules` is registered before `:insight_id`**, because the two are siblings
+  under `/insights` and a literal has to be matched before the path that reads an id.
+
+  **Two scenarios the pin expected on this file are not named on it, and the reason is the scenario rather
+  than the screen.** `INS-S05` compares the confidence of two findings and `INS-S06` lists the test suite;
+  neither is a fact a screen can show. They stay proven where they already are — `INS-S05` in
+  `backend/tests/unit/insights/test_price_increased.py`, `INS-S06` in
+  `backend/tests/unit/insights/test_engine.py` — and `RulesScreen.test.tsx` names `INS-R05` and `INS-R06`
+  instead, which are the requirements the cards actually draw. The counts say "1 raised · 0 hidden" rather
+  than the approved page's "1 raised · 0 withheld": `per_rule` counts findings raised for this member and
+  findings hidden from them, because nothing records what a rule examined (7.4d), and the words have to
+  mean what the numbers are.
+
+  **7.5 is done and the phase closes with it**, so `7.5` and `### Phase 7 — Insights` are ticked together:
+  this slice's gate is the phase's last gate and it passes over the tree the four screens leave.
+
+  *What it does not claim.* The two facts the approved pages draw that no route serves are still not
+  drawn — a rule's failed run is recorded by the engine and read back by nothing, and what a rule examined
+  is not recorded at all — and they go to the user in this handoff rather than being papered over. The
+  sentence a silent rule is drawn with says "found nothing", never "failed", because the two are the
+  confusion `INS-R10` exists to prevent and only one of them is knowable from here.
+
+  **Next: phase 8's mocks, which are the stop before any dashboard code** (`.clinerules` section 7). Phase 7
+  has no sub-slice left: all 34 scenarios of `007` were proven by 7.1 to 7.5, and this gate is the phase's.
 
 ### Phase 8 — Dashboard `[ ]`
 Spec: `008-dashboard.md`, all 24 scenarios.

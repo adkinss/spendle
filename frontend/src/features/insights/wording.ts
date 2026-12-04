@@ -25,6 +25,7 @@ import type {
   HiddenCountFacts,
   InsightFacts,
   InsightState,
+  RuleCountFacts,
   RuleName,
   SeenInsightFacts,
   Severity,
@@ -127,6 +128,20 @@ export function hiddenWords(hidden: HiddenCountFacts[]): string {
   return `${String(hiddenCount(hidden, "DISMISSED"))} dismissed, ${String(
     hiddenCount(hidden, "SNOOZED"),
   )} snoozed`;
+}
+
+/**
+ * `INS-R28`: one rule's own two counts as one line — "1 raised · 0 hidden".
+ *
+ * `raised` is the findings of this rule open for this member and `withheld` is the ones hidden from
+ * them by their own acts, because that is what `per_rule` counts: this application keeps no record of
+ * what a rule examined (`PLAN.md`'s 7.4d note), so the words say raised and hidden rather than
+ * replicating the approved pages' "withheld". Found by rule, so the card and the list's counts line are
+ * one number told twice rather than two readings of one list (`SPD-R36`).
+ */
+export function ruleCountWords(perRule: RuleCountFacts[], rule: RuleName): string {
+  const held = perRule.find((one) => one.rule === rule);
+  return `${String(held?.raised ?? 0)} raised · ${String(held?.withheld ?? 0)} hidden`;
 }
 
 const KIND_WORDS: Record<EvidenceKind, [string, string]> = {

@@ -16,6 +16,7 @@ import { RouteError } from "../../app/states";
 import { EvidenceScreen } from "./EvidenceScreen";
 import { InsightsScreen } from "./InsightsScreen";
 import { InsightScreen } from "./InsightScreen";
+import { RulesScreen } from "./RulesScreen";
 
 /** Where the list lives, and what the three screens hang off. */
 export const INSIGHTS_PATH = "/insights";
@@ -36,6 +37,9 @@ export const insightsRoutes: RouteObject = {
   errorElement: <RouteError />,
   children: [
     { index: true, element: <InsightsScreen /> },
+    // The rules path is a literal and sits **before** the finding's own path, which reads an id from the
+    // address: `rules` is a word rather than an id, so the more specific route is matched first.
+    screenRoute("rules", <RulesScreen />),
     screenRoute(":insight_id", <InsightScreen />),
     screenRoute(":insight_id/evidence", <EvidenceScreen />),
   ],

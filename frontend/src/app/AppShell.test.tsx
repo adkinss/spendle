@@ -1,14 +1,33 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryRouter, type RouteObject } from "react-router";
 
 import { AppShell } from "./AppShell";
 import { NAV, screenRoute, shellRoutes } from "./routes";
 import { THEME_STORAGE_KEY } from "./theme";
+import { stubApi } from "../test/apiFake";
+import { testQueryClient } from "../test/mount";
+import { theApi } from "../test/insights";
 import { ApiError } from "../lib/api/client";
 
+/**
+ * The shell inside the providers the application renders it in.
+ *
+ * The query client is here because the screens these routes answer with read through it — a screen of
+ * the money area or of the insights reaches the API, and without the provider it would throw rather
+ * than draw — so the shell's own tests render the tree `App.tsx` renders rather than a narrower one.
+ */
 function show(entries: string[], routes: RouteObject[] = shellRoutes): void {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: entries })} />);
+  render(
+    <QueryClientProvider client={testQueryClient()}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: entries })} />
+    </QueryClientProvider>,
+  );
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("the app shell", () => {
   it("shows every destination in the header and in the rail, and marks the one you are on", () => {
@@ -137,5 +156,19 @@ describe("the app shell", () => {
     expect(shell?.className).not.toMatch(/\[var\(--rail-width\)_1fr\]/);
     const main = screen.getAllByRole("main")[0];
     expect(main?.className).toContain("min-w-0");
+  });
+
+  it("answers the insights area's paths inside the shell, the rules path before a finding id", async () => {
+    // The list's counts line links to `/insights/rules` (`INS-R28`), so that address has to answer with
+    // the rules page rather than with the finding whose id would be the word `rules` — which is what
+    // makes the order of the two sibling routes a fact rather than a comment. The path is read through
+    // the application's own table, not through a screen's test mounting the screen itself.
+    stubApi(theApi());
+    show(["/insights/rules"]);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "What each rule looked at" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Sections" })).toBeTruthy();
   });
 });
