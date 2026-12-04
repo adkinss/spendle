@@ -927,8 +927,9 @@ came (`.clinerules` section 7).
     - [x] **7.4g2 `INS-S09`'s sync, import and on-demand moments.** The run after a successful sync
       and after an import, and the recomputation a member may ask for behind
       `POST /api/insights/run`.
-    - [ ] **7.4g3 `INS-S09`'s once-a-day moment.** The insights job in the worker (`OPS-R12`'s
-      second job, which `entrypoints/worker.py` records as not yet built).
+    - [x] **7.4g3 `INS-S09`'s once-a-day moment.** The insights job in the worker (`OPS-R12`'s
+      second job), with the record of each run in a fourth table (`0017`) that "once a day" is read
+      from.
   - [ ] **7.4h `INS-S24`: the read's exclusions across the bills crossing.** A candidate whose rows
     are marked "leave out of reports" and a bill whose only occurrence is skipped, over the real
     read — the last scenario of this phase with no test named after it.
@@ -1599,6 +1600,134 @@ came (`.clinerules` section 7).
   **One thing this slice does not claim.** `INS-S09`'s third moment, "a new day", is 7.4g3's, and the
   test module says so in as many words; the worker's engine is here, so 7.4g3's job is the day's
   pass of `OPS-R12` alone. `INS-S24` is 7.4h's, and `INS-S10`'s deliberate gap stands.
+
+  **The design of 7.4g3, pinned here, before its test.** `INS-R09`'s fourth moment is the one that is
+  not an event: "once a day". The other three are built — a successful sync, an import and an ask all
+  run the engine (7.4g2) — and what is left is the worker's own job, the second of the four `OPS-R12`
+  names. Two questions had to be settled first, and both were put to the user.
+
+  - **What tells the day's job that today's run has happened.** Nothing recorded it: this area owns
+    three tables, and a run that finds nothing writes nothing, so "the engine ran today" was a fact no
+    row held. Three shapes were put to the user — a record of the run's own passing; the household's
+    hour as the only gate, with every later pass repeating a computation that writes nothing; and the
+    day's successful sync standing in for the day's run. The user chose the first, which is this
+    codebase's own shape for this question: `SYN-R21`'s "once a day" is read from the connection's own
+    last run (`SYN-R47`) rather than from a scheduler's note, and only this shape is exact — it is
+    restart-safe, it cannot count a day twice, and it cannot lose a day to a sync that failed.
+  - **Which hour the day turns at.** `OPS-R16` has every job time computed in the household's zone and
+    `OPS-R32` holds exactly two hours — the sync's and the backup's — so the insights run has none of
+    its own and must keep one of them. It keeps the household's **sync hour**: the engine is about the
+    data a sync stores, and a run at the hour the data arrives is a run over the day it belongs to. The
+    backup's hour is the backup's.
+
+  **The shape, then.** A fourth insights table, `insight_runs` (`0017_insight_runs`), one row per rule
+  per run: the rule, the instant the run happened, and the reason where that rule failed — which is
+  `INS-R10`'s record, the one rule of `007` that had nowhere to be written. A run writes its rows in
+  the transaction it already had (`SPD-R26`), so the record of a run and what it found commit together
+  or not at all, and a run that failed leaves neither — which is what lets the day's job try again.
+  Every run writes it, whichever of the four moments asked for it, and that is the point: a day whose
+  sync ran the engine is a day whose run has happened, and the day's job can see it.
+
+  "Once a day" is then one read of that table and `SYN-R21`'s own arithmetic, in this area's domain
+  (`spendle/insights/domain/the_day.py`): `why_not_owed(now, zone, hour, last_run_at)` answers
+  `BEFORE_THE_HOUR` or `ALREADY_RUN_TODAY`, or nothing at all when today's run is owed. The hour is
+  resolved the way the sync's is, so the shared arithmetic moves to
+  `spendle.shared.domain.timezone.today_at` and `sync.domain.schedule.todays_sync_hour` delegates to
+  it — one statement of one boundary, for the reason `start_of_day` has one home already.
+
+  **The job is `spendle/insights/application/the_day.py`**, `RunTheDaysInsights`, and it answers a
+  `DayRun`: the run's own outcome, or the reason the day's run was not owed, or neither where there is
+  no household to run for (`IDN-R10`). It reads two things through ports: this area's own runs
+  (`InsightRuns`, in `Repositories`, written by the run and read by the job — the shape `SyncRuns` has)
+  and the household with its zone and its hour, which is a new crossing in the identity area's
+  `adapters/insights.py` answering `TheHouseholdOfTheDay`. It asks `RunTheInsights` when it is owed,
+  and nothing at all when it is not.
+
+  **The worker composes once.** `build_daily_syncs` becomes `build_the_days_work`, answering a
+  `TheDaysWork` of the two jobs — the day's syncs (`SYN-R21`) and the day's insights (`INS-R09`) — so
+  the six databases are built once for the process and the engine is one instance handed to both the
+  sync's trigger and the day's job. `_pass_after_pass` runs both, in that order: the data first, the
+  findings made from it second. `tests/support/sync.py`'s `run_the_days_syncs` builds the same work and
+  runs its syncs, which is what it did before.
+
+  **What the tests hold.** `tests/unit/insights/test_the_day.py` walks the rule's own boundaries —
+  before the hour, the hour exactly, a run already made today, a run made yesterday, and a zone whose
+  hour is not UTC's. `tests/integration/insights/test_the_days_run.py` drives the job the worker builds,
+  over the real databases: `INS-S09`'s third moment (a household with rows and no run yet — before its
+  hour the day's run is not owed and the list is empty, and at the hour the run happens and the finding
+  is there), `INS-R09`'s "once" (asked again at the same instant the job passes over, and the record is
+  the six rows one run wrote rather than twelve), and `IDN-R10` (an instance that is not set up has no
+  day to run, and nothing is written). `tests/integration/insights/test_schema.py` gains the table's own
+  checks: one of the six rules, a failure that is not blank, and a household that is not there.
+
+  *What this slice does not claim.* `INS-S24` is 7.4h's, and `INS-S10`'s scenario stays the engine's
+  unit test as 17b recorded — what is new is that a failure's words now have a row. The job lock, the
+  missed-run catch-up and the failure record (`OPS-R13` to `OPS-R15`) stay 9.3's, and a run that raises
+  still raises out of the pass rather than being swallowed.
+
+  **7.4g3, built and verified.** The table is `insight_runs` (`0017_insight_runs`): one row per rule
+  per run, carrying the rule, the instant the run happened and the reason where that rule failed. The
+  run writes it in the transaction it already had (`spendle.insights.application.run`), through a new
+  port of this area's own — `InsightRuns`, beside the store in the database's repositories, whose two
+  halves are `record` and `the_last_run_at`, the shape `SyncRuns` has. "Once a day" is
+  `spendle.insights.domain.the_day`'s rule: `why_not_owed(now, zone, hour, last_run_at)` answers
+  `BEFORE_THE_HOUR` or `ALREADY_RUN_TODAY`, and the run that settles a day is one today's hour has
+  reached, whichever of the other three moments made it. The job is
+  `spendle.insights.application.the_day.RunTheDaysInsights`, answering a `DayRun` — the run's outcome,
+  or the reason it was not owed, or neither where there is no household to run for. Its household
+  crossing is new in the identity area (`TheHouseholdOfTheDayForTheInsights`: the id, the zone and the
+  row's `sync_hour`), and the worker composes both jobs once in `build_the_days_work` → `TheDaysWork`,
+  so the six databases are built once and one engine serves the sync's trigger and the day's job. The
+  hour's arithmetic moved to `spendle.shared.domain.timezone.today_at`, with the sync's
+  `todays_sync_hour` delegating to it, and `tests/support/sync.py` builds the same work and runs its
+  syncs, which is what it did before.
+
+  **What each test holds.** `tests/unit/insights/test_the_day.py` walks the rule's own boundaries:
+  before the hour, the hour itself, a run the hour has reached, yesterday's run, a run the hour beats,
+  and a July day whose 06:00 is 10:00 UTC — so a fixed offset would be caught. `tests/integration/
+  insights/test_the_days_run.py` drives the worker's own composition over the real databases:
+  `INS-S09`'s third moment (before the hour the job passes over and the list is empty; at the hour the
+  run happens and the finding is there), the record itself (`THE_SIX_RULES` rows for one run, unchanged
+  by a pass later the same day, and twelve after the next day's hour), and `IDN-R01` (an instance
+  nobody has set up has no day, no run and no record). `tests/integration/insights/test_schema.py`
+  gains the table's columns, its key, and two tests: a seventh rule name and a blank failure are
+  refused while a failure's words are written, and a run naming a household nobody made is refused.
+
+  ```
+  7-4g3-red3:      finished name=7-4g3-red3 exit=1  the right reasons — ruff `All checks passed!`,
+                   `520 files already formatted`, and mypy naming exactly what was missing:
+                   `spendle.insights.domain.the_day`, `spendle.insights.application.the_day`,
+                   `tables.insight_runs` and `worker.build_the_days_work`
+  7-4g3-green3:    finished name=7-4g3-green3 exit=0 seconds=20  ruff … All checks passed!
+                   format … 523 files already formatted   mypy --strict … Success: no issues found
+                   in 523 source files   34 passed in 8.38s — the three test files, and the sync
+                   area's scheduling tests, which now compose the day's work
+  7-4g3-pytest:    finished name=7-4g3-pytest exit=0 seconds=270  the whole backend suite:
+                   1412 passed in 263.49s (7.4g2's 1401 plus this slice's eleven — six unit, three
+                   integration and two schema tests)
+  7-4g3-ops:       finished name=7-4g3-ops exit=0  "no docker_stack tests yet: backend/tests/
+                   docker_stack arrives with slice 9.5"
+  7-4g3-scenarios: finished exit=1  `INS-S09` is still named and `007` owes only `INS-S24`:
+                   "007-insights.md: INS-S24 has no test named after it"
+  ```
+
+  **The runs before those failed on my own work, and one of them is worth writing down.** `7-4g3-red`
+  and `red2` were prose of mine at 101 characters and a formatter re-flow, `green` and `green2` were
+  that plus two import-order findings: the same drafting faults 7.4g2 recorded, and no test ever failed
+  for a reason of the application's. What is worth writing down is a re-wrapping *script* I wrote for
+  that prose. It was meant to re-flow the over-long lines and only those, and it got the docstring
+  state wrong around one-line docstrings, so in `tables.py` it folded a comment's continuation lines
+  and a table's declaration into paragraphs — a file that no longer parsed. It was caught by compiling
+  every file the script had touched and comparing each file's definitions with `HEAD`'s, repaired by
+  hand from the diff, and the two folds it left (a marker mid-line, and code joined into a paragraph)
+  are exactly what `ruff format` cannot see, because both are still valid Python. Nothing of it
+  remains: ruff, `ruff format --check` and `mypy --strict` pass over the tree. The lesson is the one
+  5.7 already recorded and which I did not follow — `ruff format` is the only thing that formats
+  anything here, and prose is wrapped by hand.
+
+  *What it does not claim.* The backup and the retention pass (`OPS-R12`'s other two jobs), the lock,
+  the catch-up and the failure record stay 9.3's; `INS-S24` is 7.4h's; `INS-S10`'s scenario is still
+  the engine's unit test, with the words a failure failed with now having a row of their own.
 
   **The design of 7.4a, pinned before its test.** The tables are already there (`0015`): an act is a row
   in `insight_states` carrying the member, the word, the reason, the instant, the snooze's window and

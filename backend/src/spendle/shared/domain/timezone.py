@@ -131,6 +131,24 @@ def start_of_day(day: date, zone: Zone) -> datetime:
     return datetime(day.year, day.month, day.day, tzinfo=local).astimezone(UTC)
 
 
+def today_at(instant: datetime, *, hour: int, zone: Zone) -> datetime:
+    """`SPD-R06`, `SYN-R21`, `INS-R09`: the instant today's `hour` happens at, where the
+    household is.
+
+    Both halves matter: the *date* is the household's own — in Auckland the 28th has begun while
+    UTC is still on the 27th — and the hour is resolved with the offset the zone has on that
+    day, so the same 06:00 is 10:00 UTC in July and 11:00 UTC in November.
+
+    It is here, beside `start_of_day`, rather than in either of the two areas whose days are
+    decided by it — the sync's (`SYN-R21`) and the insights run's (`INS-R09`) — because two
+    statements of one boundary is how two schedules come to disagree about a morning.
+    """
+    local = to_local(instant, zone)
+    return datetime(local.year, local.month, local.day, hour, tzinfo=parse_zone(zone)).astimezone(
+        UTC
+    )
+
+
 def month_bounds(month: YearMonth, zone: Zone) -> tuple[datetime, datetime]:
     """`SPD-R06`: the month's first and last instant, as the household's midnights, in UTC."""
     local = parse_zone(zone)

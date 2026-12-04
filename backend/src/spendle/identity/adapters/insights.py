@@ -34,3 +34,29 @@ class TheHouseholdForTheInsights:
         if household is None:
             return None
         return (household.id, household.time_zone)
+
+
+class TheHouseholdOfTheDayForTheInsights:
+    """`INS-R09`, `SYN-R21`: the household the day's run is for — its id, its zone and its own hour.
+
+    The sibling of `TheHouseholdForTheInsights`, reading the same row for the act that needs the
+    hour: `INS-R09`'s day turns at the household's own hour (`OPS-R16`), which is `SYN-R21`'s
+    setting (`OPS-R32`) resolved in the zone `SPD-R06` keeps its dates in. What crosses is three
+    plain things both areas already name, so nothing of this area's domain crosses and nothing
+    here imports the area that asks.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def the_one(self) -> tuple[str, Zone, int] | None:
+        """`IDN-R01`: the household, its zone and its hour, or nothing while it is unset up.
+
+        One transaction, as above, and the same silence for an instance nobody has set up: there is
+        no day to run for, so there is no hour to answer with either.
+        """
+        async with self._database.repositories() as repositories:
+            household = await repositories.households.the_one()
+        if household is None:
+            return None
+        return (household.id, household.time_zone, household.sync_hour)

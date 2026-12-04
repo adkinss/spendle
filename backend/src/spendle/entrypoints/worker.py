@@ -6,18 +6,18 @@ output (`OPS-R37`), and then runs the day's syncs (`SYN-R21`) — and goes on ru
 a job that ran once and stopped would never reach tomorrow's hour.
 
 
-**What is here is slice 3.8's and slice 7.4g2's engine, and what is not is slice 9.3's.** `OPS-R12`
-names four jobs a worker runs: the daily sync, the insights run, the backup and the retention pass.
-Three of the
-four have no spec of their own yet, so a four-job loop built now would be inventing them; what
-this module has is the sync's job, run by the process the other three will join. The insights run
-is here for a different reason: a scheduled sync is a sync, and `INS-R09` has the engine run after
-each successful one, so the day's sync would otherwise store rows nobody made findings from — and
-the once-a-day job of `INS-R09`'s third moment is 7.4g3's. The job lock of
-`OPS-R13`, the missed-run catch-up of `OPS-R14` and the failure record of `OPS-R15` are 9.3's as
-well — and the sync does not need them to be correct: a pass starts nothing for a connection
-already synced since its household's hour (`SYN-R21`), and the row a run is (`SYN-R27`) is what
-refuses a second sync of one connection while the first is still going.
+**Two of the four jobs are here, and what is not is slice 9.3's.** `OPS-R12` names four jobs a
+worker runs: the daily sync, the insights run, the backup and the retention pass. Two are built
+here — the day's syncs (`SYN-R21`) and the day's insights (`INS-R09`, 7.4g3's) — and the other
+two have no spec of their own yet, so a loop that ran them now would be inventing them. The
+insights job arrives twice over: a scheduled sync is a sync, and `INS-R09` has the engine run
+after each successful one, so the day's sync would otherwise store rows nobody made findings
+from; and `INS-R09`'s once-a-day moment is the job itself, which runs the engine once the
+household's own hour has come. The job lock of `OPS-R13`, the missed-run catch-up of `OPS-R14`
+and the failure record of `OPS-R15` are 9.3's — and neither job needs them to be correct: a pass
+starts nothing for a connection already synced since its household's hour (`SYN-R21`), the row a
+run is (`SYN-R27`) refuses a second sync of one connection, and the day's insights pass reads
+the engine's own record (`INS-R10`) rather than running an engine that has already run.
 
 
 The API process's two seams are here for the same reason they are there. `clock` pins "now", so a
@@ -30,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
+from dataclasses import dataclass
 
 from spendle.accounts.adapters.candidates import SqlRuleCandidates
 from spendle.accounts.adapters.categorised import SqlCategorisedRows
@@ -57,8 +58,10 @@ from spendle.entrypoints.the_insights_engine import (
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import create_database as create_identity_database
 from spendle.identity.adapters.households import SqlHouseholds
+from spendle.identity.adapters.insights import TheHouseholdOfTheDayForTheInsights
 from spendle.insights.adapters.after_a_sync import TheInsightsRunAfterASync
 from spendle.insights.adapters.database import create_database as create_insights_database
+from spendle.insights.application.the_day import RunTheDaysInsights
 from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.operations.adapters.logging import configure_logging
 from spendle.shared.adapters.encryption import AesGcmCipher
@@ -79,23 +82,41 @@ REFUSED_TO_START = 2
 PASS_SECONDS = 300
 
 
-def build_daily_syncs(
-    settings: Settings, *, clock: Clock | None = None, sleeper: Sleeper | None = None
-) -> RunDailySyncs:
-    """The day's syncs, built from `settings` — the worker's own composition root (`PLAN.md` §3).
+@dataclass(frozen=True)
+class TheDaysWork:
+    """`OPS-R12`: the jobs one pass of the worker runs, and the order it runs them in."""
 
-    Nothing here is built for a viewer, because a scheduled run is nobody's act (`SYN-R21`): the
-    act is assembled with the same bank, the same cipher and the same trail the API process hands
+    #: `SYN-R21`: the day's syncs, each of which runs the engine after it succeeds (`INS-R09`).
+    syncs: RunDailySyncs
+    #: `INS-R09`: the engine's own day, which runs it once the household's hour has come.
+    insights: RunTheDaysInsights
+
+    async def __call__(self) -> None:
+        """`SYN-R21` then `INS-R09`: the day's data first, the findings made from it second."""
+        await self.syncs()
+        await self.insights()
+
+
+def build_the_days_work(
+    settings: Settings, *, clock: Clock | None = None, sleeper: Sleeper | None = None
+) -> TheDaysWork:
+    """The day's work, built from `settings` — the worker's own composition root (`PLAN.md` §3).
+
+    Nothing here is built for a viewer, because a scheduled run is nobody's act (`SYN-R21`): the act
+    is assembled with the same bank, the same cipher and the same trail the API process hands
     it, and the household is what scopes every read it makes.
 
 
-    `INS-R09` is the second thing assembled, and it is why this function builds five more databases
-    than it used to. A scheduled sync is a sync, so the engine runs after it, and the engine reads
-    five areas' rows: the identity area's household and its zone, the accounts area's rows a figure
-    is made of, the categories area's list and its record of the fees category, and the bills area's
-    bills, prices and candidates. Each database is built the way `api.py` builds it, because a root
-    builds what the acts it hands out need — and the engine itself is assembled once, in
-    `spendle.entrypoints.the_insights_engine`, so the two roots cannot disagree about it.
+    `INS-R09` is why both jobs are built together and why the six databases are built once. A
+    scheduled sync is a sync, so the engine runs after it; a new day is also a moment of the
+    engine's, so the day has a job of its own; and both need the same run over the same five
+    databases, which is why the engine is assembled once, in
+    `spendle.entrypoints.the_insights_engine`, and handed to the two. The engine reads five
+    areas' rows: the identity area's household and its zone, the accounts area's rows a figure
+    is made of, the categories area's list and its record of the fees category, and the bills
+    area's bills, prices and candidates. Each database is built the way `api.py` builds it,
+    because a root builds what the acts it hands out need — and the two roots cannot disagree
+    about the engine because they share its assembly.
     """
     clock = clock or SystemClock()
     sleeper = sleeper or wait_for
@@ -148,30 +169,37 @@ def build_daily_syncs(
         last_sync=LastSyncForTheInsights(last_sync=ReadTheLastSuccessfulSync(database=database)),
         clock=clock,
     )
-    return RunDailySyncs(
-        database=database,
-        synchronise=SynchroniseConnection(
-            database=database,
-            provider=bank,
-            clock=clock,
-            sleeper=sleeper,
-            insights=TheInsightsRunAfterASync(
-                insights=the_insights_engine(
-                    household_database=household_database,
-                    accounts_database=accounts_database,
-                    categories_database=categories_database,
-                    bills_database=bills_database,
-                    insights_database=insights_database,
-                    clock=clock,
-                )
-            ),
-        ),
+    engine = the_insights_engine(
+        household_database=household_database,
+        accounts_database=accounts_database,
+        categories_database=categories_database,
+        bills_database=bills_database,
+        insights_database=insights_database,
         clock=clock,
+    )
+    return TheDaysWork(
+        syncs=RunDailySyncs(
+            database=database,
+            synchronise=SynchroniseConnection(
+                database=database,
+                provider=bank,
+                clock=clock,
+                sleeper=sleeper,
+                insights=TheInsightsRunAfterASync(insights=engine),
+            ),
+            clock=clock,
+        ),
+        insights=RunTheDaysInsights(
+            database=insights_database,
+            household=TheHouseholdOfTheDayForTheInsights(database=household_database),
+            insights=engine,
+            clock=clock,
+        ),
     )
 
 
 def main() -> int:
-    """Run the day's syncs and go on running them, or refuse to start (`OPS-R02`)."""
+    """Run the day's work and go on running it, or refuse to start (`OPS-R02`)."""
     try:
         settings = read_settings(os.environ)
     except InvalidSetting as refusal:
@@ -180,14 +208,14 @@ def main() -> int:
         return REFUSED_TO_START
 
     configure_logging(level=settings.log_level, secrets=settings.secrets())
-    asyncio.run(_pass_after_pass(build_daily_syncs(settings)))
+    asyncio.run(_pass_after_pass(build_the_days_work(settings)))
     return 0
 
 
-async def _pass_after_pass(job: RunDailySyncs) -> None:
-    """One pass, then another, for as long as this process is up (`SYN-R21`)."""
+async def _pass_after_pass(work: TheDaysWork) -> None:
+    """One pass, then another, for as long as this process is up (`OPS-R12`)."""
     while True:
-        await job()
+        await work()
         await asyncio.sleep(PASS_SECONDS)
 
 

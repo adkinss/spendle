@@ -34,10 +34,12 @@ from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from spendle.insights.adapters.runs import SqlInsightRuns
 from spendle.insights.adapters.states import SqlInsightStates
 from spendle.insights.adapters.store import SqlInsights
 from spendle.insights.application.ports import (
     AuditTrail,
+    InsightRuns,
     Insights,
     InsightStates,
     ReadableBills,
@@ -78,6 +80,7 @@ class SqlRepositories:
         *,
         fees_categories: TheFeesCategory,
         insights: Insights,
+        insight_runs: InsightRuns,
         states: InsightStates,
         readable_transactions: ReadableTransactions,
         readable_bills: ReadableBills,
@@ -86,6 +89,7 @@ class SqlRepositories:
     ) -> None:
         self.fees_categories: TheFeesCategory = fees_categories
         self.insights: Insights = insights
+        self.insight_runs: InsightRuns = insight_runs
         self.states: InsightStates = states
         self.readable_transactions: ReadableTransactions = readable_transactions
         self.readable_bills: ReadableBills = readable_bills
@@ -123,6 +127,7 @@ class SqlDatabase:
                 connection,
                 fees_categories=self._fees_categories(connection),
                 insights=SqlInsights(connection, clock=self._clock),
+                insight_runs=SqlInsightRuns(connection, clock=self._clock),
                 states=SqlInsightStates(connection, clock=self._clock),
                 readable_transactions=self._readable_transactions(connection),
                 readable_bills=self._readable_bills(connection),

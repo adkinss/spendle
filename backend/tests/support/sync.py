@@ -24,7 +24,7 @@ from typing import Any
 import httpx
 import sqlalchemy as sa
 
-from spendle.entrypoints.worker import build_daily_syncs
+from spendle.entrypoints.worker import build_the_days_work
 from spendle.shared.domain.clock import Clock
 from spendle.sync.adapters import tables
 from spendle.sync.application.retrying import Sleeper
@@ -428,16 +428,19 @@ async def read_runs(
 async def run_the_days_syncs(
     database: TestDatabase, *, clock: Clock, sleeper: Sleeper | None = None
 ) -> DailyRun:
-    """`SYN-R21`: one pass of the day's work, through the worker's own composition.
+    """`SYN-R21`: one pass of the day's syncs, through the worker's own composition.
 
-    `SYN-S20`, `SYN-S26` and `SYN-S28` are about what a pass of the worker comes to, so the job is
+    `SYN-S20`, `SYN-S26` and `SYN-S28` are about what a pass of the worker comes to, so the work is
     built the way `spendle.entrypoints.worker` builds it — the same settings, the same seams, the
-    same database — rather than by a test assembling its own. The test-only setting `SYN-R03` names
+    same databases — rather than by a test assembling its own. The test-only setting `SYN-R03` names
     is on, because the fake bank of `003` section 4 sits on a loopback address.
+
+    `INS-R09`'s day's insights is built with it and *not* run here: what this asks for is the syncs'
+    own answer, and the insights half is run through the same composition by its own tests.
     """
-    job = build_daily_syncs(
+    work = build_the_days_work(
         api.settings_for(database, SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1"),
         clock=clock,
         sleeper=sleeper,
     )
-    return await job()
+    return await work.syncs()

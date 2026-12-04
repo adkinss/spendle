@@ -118,11 +118,12 @@ TABLES: dict[str, sa.Table] = {
     # Slice 5.4's revision: `bill_unmatches` points at `households`, `bills`, `transactions` and
     # `members`, so a `TRUNCATE` without it is refused by PostgreSQL for the reason above.
     "bill_unmatches": bills_tables.bill_unmatches,
-    # Slice 7.2's revision: the insights area's three tables point at `households` and `members`, so
-    # a `TRUNCATE` without them is refused by PostgreSQL for the same reason.
+    # Slices 7.2's and 7.4g3's revisions: the insights area's four tables point at `households` and
+    # `members`, so a `TRUNCATE` without them is refused by PostgreSQL for the same reason.
     "insights": insights_tables.insights,
     "insight_evidence": insights_tables.insight_evidence,
     "insight_states": insights_tables.insight_states,
+    "insight_runs": insights_tables.insight_runs,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

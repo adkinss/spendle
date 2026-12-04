@@ -78,8 +78,8 @@ WITHIN_PERCENT = 25
 # `TRUNCATE` and not `DELETE`, because it fires no row trigger: every test starts on an empty
 # schema, and the rows of the other areas an insight or a bill points at go with it.
 TRUNCATE_ALL = sa.text(
-    "TRUNCATE TABLE insights, insight_evidence, insight_states, accounts, balance_snapshots,"
-    " transactions, categories, bills, households, members CASCADE"
+    "TRUNCATE TABLE insights, insight_evidence, insight_states, insight_runs, accounts,"
+    " balance_snapshots, transactions, categories, bills, households, members CASCADE"
 )
 
 

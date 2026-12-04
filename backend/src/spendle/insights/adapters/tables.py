@@ -1,4 +1,4 @@
-"""The insights area's three tables, and the constraints that make its rules impossible to break.
+"""The insights area's four tables, and the constraints that make its rules impossible to break.
 
 `PLAN.md` section 3 puts the SQLAlchemy tables in the area's adapters layer. Slice 7.2 asks for the
 three of `specs/007-insights.md` — the findings of `INS-R01`, the rows they rest on (`INS-R02`) and
@@ -21,6 +21,11 @@ rather than to a function in Python, so they are held here:
 - **`INS-R12`**, a withdrawal that is a time written on the row rather than a deletion: the evidence
   and the states point at the insight with a key that refuses a delete, so the record of the act a
   member took cannot be taken out from under them.
+
+Slice 7.4g3 adds the fourth — the engine's own runs (`INS-R09`, `INS-R10`) — and with it the
+sixth rule the schema holds rather than a function: a run records one row per rule, under one of
+`INS-R06`'s six names, carrying the words a rule failed with where it failed and nothing at all
+where it did not.
 
 **Open is the absence of a state row.** `INS-R22` names three states, and the two a member takes an
 act to reach are the two this table holds: a row is what a dismissal or a snooze leaves, and an
@@ -93,16 +98,17 @@ def not_blank(column: str) -> str:
 
 #: `(table, column, the column it points at, on delete)`: every key these tables themselves carry.
 #:
-#: All four are `RESTRICT`: an insight is withdrawn and kept rather than removed (`INS-R12`), a
+#: All five are `RESTRICT`: an insight is withdrawn and kept rather than removed (`INS-R12`), a
 #: member is deactivated rather than deleted, and the household goes only when everything in it
-#: does. The ones over another area's tables cannot appear as `ForeignKey`s in this module (see the
-#: docstring above), so the migration writes them and this list is what the schema test checks the
-#: database against.
+#: does — the record of a run included (`INS-R10`). The ones over another area's tables cannot
+#: appear as `ForeignKey`s in this module (see the docstring above), so the migration writes them
+#: and this list is what the schema test checks the database against.
 FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
     ("insights", "household_id", "households.id", "RESTRICT"),
     ("insight_evidence", "insight_id", "insights.id", "RESTRICT"),
     ("insight_states", "insight_id", "insights.id", "RESTRICT"),
     ("insight_states", "member_id", "members.id", "RESTRICT"),
+    ("insight_runs", "household_id", "households.id", "RESTRICT"),
 )
 
 # `INS-R01`: one finding, with every fact the requirement names — its rule, its two words, the
@@ -221,3 +227,25 @@ insight_states = sa.Table(
 # `INS-R26`, `INS-R28`: a member's own states are read for every list and every count, and the
 # unique key above is over the insight first.
 sa.Index("ix_insight_states_member_id", insight_states.c.member_id)
+
+# `INS-R10` with `INS-R09`: one rule's report of one run of the engine. A row is the record that the
+# rule was asked and what came of asking it — the words it failed with, where it failed — and the
+# instant the run happened, which is what "once a day" is decided from: the day's job reads this
+# household's newest row (`spendle.insights.domain.the_day`).
+insight_runs = sa.Table(
+    "insight_runs",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column("household_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("rule", sa.Text, nullable=False),
+    sa.Column("ran_at", sa.DateTime(timezone=True), nullable=False),
+    # `INS-R10`: a rule that failed, carrying the words it failed with — or nothing at all for a
+    # rule that ran and had nothing to say, so one column answers "it ran" and "how it went" both.
+    sa.Column("failure", sa.Text, nullable=True),
+    sa.CheckConstraint(f"rule IN ({RULE_IN})", name="rule_is_one_of_six"),
+    sa.CheckConstraint(f"failure IS NULL OR {not_blank('failure')}", name="a_failure_is_not_blank"),
+)
+
+# `INS-R09`: the one read is a household's newest report, once a pass — the household for the
+# filter and the instant for the answer.
+sa.Index("ix_insight_runs_household_id_ran_at", insight_runs.c.household_id, insight_runs.c.ran_at)

@@ -20,10 +20,10 @@ worker that restarts in the middle of the morning.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from enum import StrEnum
 
-from spendle.shared.domain.timezone import parse_zone, to_local
+from spendle.shared.domain.timezone import today_at
 from spendle.sync.domain.errors import SyncTooSoon
 from spendle.sync.domain.runs import SyncRun
 
@@ -98,14 +98,11 @@ def require_an_hour_has_passed(now: datetime, *, last_run_at: datetime | None, z
 def todays_sync_hour(now: datetime, *, zone: str, sync_hour: int) -> datetime:
     """`SYN-R21`, `SPD-R06`: the instant today's sync is due at, as the household reads the day.
 
-    Both halves matter: the *date* is the household's own — in Auckland the 28th has begun while UTC
-    is still on the 27th — and the hour is resolved with the offset the zone has on that day, so the
-    same 06:00 is 10:00 UTC in July and 11:00 UTC in November.
+    The arithmetic is `spendle.shared.domain.timezone.today_at`'s, both halves of it, because the
+    insights run's own day turns at the household's own hour as well (`INS-R09`, `OPS-R16`) and one
+    boundary with two statements is how two schedules come to disagree about a morning.
     """
-    local = to_local(now, zone)
-    return datetime(
-        local.year, local.month, local.day, sync_hour, tzinfo=parse_zone(zone)
-    ).astimezone(UTC)
+    return today_at(now, hour=sync_hour, zone=zone)
 
 
 def why_not_owed(

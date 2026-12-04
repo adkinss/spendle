@@ -4,7 +4,7 @@ The database is the real one — these tests are handed a database the real migr
 every row is written through the area's own metadata, which is what a repository of slice 7.3 will
 use. A migration that drifts from `spendle.insights.adapters.tables` fails this file.
 
-Five of `007`'s rules belong to the schema rather than to a function in Python, and they are held
+Six of `007`'s rules belong to the schema rather than to a function in Python, and they are held
 here where no later code can write around them:
 
 - `INS-R01` with `SPD-R19`: one insight per household per deduplication key, which is what makes a
@@ -17,7 +17,11 @@ here where no later code can write around them:
 - `INS-R11`, `INS-R12`: the row keeps its deduplication key and the fingerprint of the evidence it
   was raised against, and a withdrawal is a time written on the row rather than a deletion;
 - `INS-R22` with `INS-R24`: one state per member per insight, recording the time it was set, the
-  evidence it was set against, and — for a snooze — the window, which is at most ninety days.
+  evidence it was set against, and — for a snooze — the window, which is at most ninety days;
+- `INS-R10` with `INS-R06`: the engine's own run is recorded one row per rule, under a name that is
+  one of the six, and a rule that failed carries the words it failed with rather than a blank —
+  which is a rule's silence told apart from its having had nothing to say, and `INS-R09`'s "once a
+  day" read back out of the row the run wrote.
 
 **The keys that leave this area are the migration's.** `insights` points at `households` and
 `members` (the identity area): a `ForeignKey` to another area's metadata cannot be resolved without
@@ -55,6 +59,9 @@ TABLES: dict[str, sa.Table] = {
     "insights": tables.insights,
     "insight_evidence": tables.insight_evidence,
     "insight_states": tables.insight_states,
+    # Slice 7.4g3's: the engine's own runs, one row per rule per run (`INS-R10`), which is what the
+    # day's job reads to know whether today's run has happened (`INS-R09`).
+    "insight_runs": tables.insight_runs,
 }
 # `TRUNCATE` and not `DELETE`, because it fires no row trigger — and the identity rows every
 # insight points at are cleared with it, because each test makes its own household (`IDN-R01`).
@@ -249,15 +256,40 @@ async def add_state(
     return str(values["id"])
 
 
+def run_values(held: Arranged, **overrides: Any) -> dict[str, Any]:
+    """What one row of the engine's own record is made of (`INS-R10`), so a test names what changes.
+
+    The default is `BANK_FEES` reporting over the household, at this file's own instant: a rule that
+    ran and had nothing to say, which is the row `INS-R09`'s "once a day" is read back out of.
+    """
+    values: dict[str, Any] = {
+        "id": new_id(),
+        "household_id": held.household_id,
+        "rule": "BANK_FEES",
+        "ran_at": NOW,
+        "failure": None,
+    }
+    values.update(overrides)
+    return values
+
+
+async def add_run(database: TestDatabase, held: Arranged, **overrides: Any) -> str:
+    """One rule's report of one run, through this area's own metadata."""
+    values = run_values(held, **overrides)
+    async with committed(database) as connection:
+        await connection.execute(sa.insert(tables.insight_runs).values(**values))
+    return str(values["id"])
+
+
 @pytest.mark.anyio
-async def test_the_three_tables_hold_the_columns_the_application_declares(
+async def test_the_tables_hold_the_columns_the_application_declares(
     database: TestDatabase,
 ) -> None:
-    """`INS-R01`, `INS-R02`, `INS-R22`: the migration's columns and the metadata's are one set.
+    """`INS-R01`, `INS-R02`, `INS-R10`, `INS-R22`: the migration's columns, and the metadata's.
 
     The migration is the schema's history and `spendle.insights.adapters.tables` is the
-    application's view of it, so the three tables are written twice; this is where the two are
-    held together, and a column added to one and not the other fails here rather than in a read.
+    application's view of it, so every table is written twice; this is where the two are held
+    together, and a column added to one and not the other fails here rather than in a read.
     """
     for name, table in TABLES.items():
         assert await columns_of(database, name) == {column.name for column in table.columns}, name
@@ -267,12 +299,12 @@ async def test_the_three_tables_hold_the_columns_the_application_declares(
 async def test_the_keys_that_leave_this_area_are_the_ones_the_migration_wrote(
     database: TestDatabase,
 ) -> None:
-    """`INS-R01`, `INS-R22`: every key the migration wrote, and no other.
+    """`INS-R01`, `INS-R10`, `INS-R22`: every key the migration wrote, and no other.
 
-    The three tables point at `households` and `members` (the identity area) and at each other,
-    and `FOREIGN_KEYS` in `spendle.insights.adapters.tables` is the list the migration creates;
-    this reads PostgreSQL's own catalogue back, so a missing key or a stray one fails here rather
-    than in a read that trusted it.
+    The four tables point at `households` and `members` (the identity area) and at each other, and
+    `FOREIGN_KEYS` in `spendle.insights.adapters.tables` is the list the migration creates; this
+    reads PostgreSQL's own catalogue back, so a missing key or a stray one fails here rather than in
+    a read that trusted it.
     """
     assert await foreign_keys_of(database) == set(tables.FOREIGN_KEYS)
 
@@ -636,3 +668,49 @@ async def test_INS_R23_a_state_remembers_the_evidence_it_was_set_against(
     with pytest.raises(IntegrityError):
         await add_state(database, insight_id, held, evidence_fingerprint="  ")
     assert await count_of(database, "insight_states") == 1
+
+
+@pytest.mark.anyio
+async def test_INS_R10_a_run_is_recorded_once_per_rule_and_a_failure_carries_its_words(
+    database: TestDatabase,
+) -> None:
+    """`INS-R06`, `INS-R10`: the six rule names, and a failure that says what it failed with.
+
+    A rule's silence must never be read as having nothing to say, so a run records a row for every
+    rule it asked, whether the rule found anything or not — and where a rule failed, the words it
+    failed with. A seventh name is refused here as it is on an insight, and a failure of whitespace
+    is not a record of anything.
+    """
+    held = await arranged(database)
+    for rule in (
+        "PRICE_INCREASED",
+        "DUPLICATE_SUBSCRIPTION",
+        "CATEGORY_ABOVE_USUAL",
+        "BILL_EARLIER_OR_EXTRA",
+        "NEW_REPEATING_CHARGE",
+        "BANK_FEES",
+    ):
+        await add_run(database, held, rule=rule)
+    await add_run(database, held, failure="ValueError: a rule that broke (INS-R10)")
+    with pytest.raises(IntegrityError):
+        await add_run(database, held, rule="SPENDING_SPIKE")
+    with pytest.raises(IntegrityError):
+        await add_run(database, held, failure="  ")
+    assert await count_of(database, "insight_runs") == 7
+
+
+@pytest.mark.anyio
+async def test_INS_R09_a_run_belongs_to_a_household_that_is_there(database: TestDatabase) -> None:
+    """`IDN-R01`, `INS-R09`: the record points at a household, and one that is not there is refused.
+
+    One household is what this instance holds and the day's run is *its* day, so a row recorded for
+    a household nobody made would be a run of nothing; the key is what refuses it, and a row that
+    names a household that is there is written.
+    """
+    held = await arranged(database)
+
+    await add_run(database, held)
+    with pytest.raises(IntegrityError):
+        await add_run(database, held, household_id=str(uuid.uuid4()))
+
+    assert await count_of(database, "insight_runs") == 1

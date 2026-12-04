@@ -30,7 +30,7 @@ from contextlib import AbstractAsyncContextManager
 from datetime import date, datetime
 from typing import Protocol, runtime_checkable
 
-from spendle.insights.domain.engine import RunOutcome
+from spendle.insights.domain.engine import RuleReport, RunOutcome
 from spendle.insights.domain.insight import Insight
 from spendle.insights.domain.states import Act
 from spendle.shared.domain.billing import BillsAsRead
@@ -117,6 +117,49 @@ class TheHouseholdOfTheRun(Protocol):
 
     async def the_one(self) -> tuple[str, Zone] | None:
         """`IDN-R01`: the household, as its id and its own zone, or nothing while unset up."""
+        ...
+
+
+@runtime_checkable
+class InsightRuns(Protocol):
+    """`INS-R09`, `INS-R10`: the engine's own runs — what one left behind, and when the last was.
+
+    `spendle.insights.adapters.runs.SqlInsightRuns` is what the composition root hands in: the
+    port is this area's own, satisfied by the adapter over `0017`'s `insight_runs`. It carries
+    the two halves of one fact, as `spendle.sync.application.ports.SyncRuns` does: a run writes
+    its record in the transaction that holds what it found, and the day's job reads it back to
+    know whether today's run has happened. Nothing here decides "once a day" — that is
+    `spendle.insights.domain.the_day`'s arithmetic, and this only answers the instant it is
+    handed.
+    """
+
+    async def record(self, *, household_id: str, reports: Sequence[RuleReport]) -> None:
+        """`INS-R10`: one row per rule of one run, and the reason for every rule that failed."""
+        ...
+
+    async def the_last_run_at(self, household_id: str) -> datetime | None:
+        """`INS-R09`: when this household's engine last ran, or nothing when it never has."""
+        ...
+
+
+@runtime_checkable
+class TheHouseholdOfTheDay(Protocol):
+    """`INS-R09`, `OPS-R16`: whose day the day's run is for — the household, its zone and its hour.
+
+    `spendle.identity.adapters.insights.TheHouseholdOfTheDayForTheInsights` is what the
+    composition root hands in: this area's port, satisfied by the area that owns the row
+    (`IDN-R01`). What crosses is `(the household's id, the zone its days are its own, the hour
+    its day turns at)` — the id and the zone for the reason `TheHouseholdOfTheRun` records, and
+    the hour because "once a day" is `INS-R09`'s and a day is the household's own: `SYN-R21`'s
+    hour, the setting `OPS-R32` names, resolved in the zone `SPD-R06` keeps its dates in.
+
+    A second port rather than a third fact on the run's, because the two are asked by different
+    acts: a run reads the id and the zone and never the hour, and the day's job reads the one
+    row once for the hour it needs.
+    """
+
+    async def the_one(self) -> tuple[str, Zone, int] | None:
+        """`IDN-R01`, `SYN-R21`: the household, its own zone, and the hour its day turns at."""
         ...
 
 
@@ -310,6 +353,10 @@ class Repositories(Protocol):
     #: and the trail record of it are one commit (`SPD-R26`).
     states: InsightStates
 
+    #: `INS-R09`, `INS-R10`: this area's own runs, on the same connection the findings are written
+    #: on, so a run and the record that it happened commit together or not at all (`SPD-R26`).
+    insight_runs: InsightRuns
+
     #: `INS-R13`: the accounts area's answer about the rows a finding cites, built on this
     #: transaction's own connection so a read of the list asks it in the same reading it reads the
     #: findings in. Which accounts a member may read is not this area's to decide (`ACC-R09`,
@@ -334,10 +381,11 @@ class Repositories(Protocol):
 class Database(Protocol):
     """This area's database, as a series of transactions (`SPD-R26`).
 
-    The insights area owns two tables of its own (`0015`) and none of the rows a rule reads, so the
-    one thing a transaction hands over is another area's reader: the composition root gives
-    `spendle.categories.adapters.defaults.SqlSetupCategories` to the adapter that implements this,
-    exactly as it gives `SqlIncomeCategories` to the bills and forecast areas' databases.
+    The insights area owns four tables of its own (`0015`, `0017`) and none of the rows a rule
+    reads, so the one thing a transaction hands over is another area's reader: the composition
+    root gives `spendle.categories.adapters.defaults.SqlSetupCategories` to the adapter that
+    implements this, exactly as it gives `SqlIncomeCategories` to the bills and forecast areas'
+    databases.
     """
 
     def repositories(self) -> AbstractAsyncContextManager[Repositories]:
