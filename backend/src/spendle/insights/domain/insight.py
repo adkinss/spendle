@@ -55,8 +55,22 @@ class Severity(StrEnum):
         """`INS-R27`: alerts first, then warnings, then info, which is the list's order."""
         return _SEVERITY_RANKS[self]
 
+    @property
+    def in_words(self) -> str:
+        """`INS-R31`, `SPD-R34`: the severity as a person reads it, never a colour on its own."""
+        return _SEVERITY_WORDS[self]
+
 
 _SEVERITY_RANKS: dict[Severity, int] = {Severity.INFO: 0, Severity.WARNING: 1, Severity.ALERT: 2}
+
+#: `INS-R31`, `INS-S34`: the three words a screen prints for the three severities. The approved
+#: `docs/mocks/phase-07-insights/insights.html` draws exactly these inside its pills; the glyph and
+#: the card's edge beside them are the approved sheet's own.
+_SEVERITY_WORDS: dict[Severity, str] = {
+    Severity.INFO: "Info",
+    Severity.WARNING: "Warning",
+    Severity.ALERT: "Alert",
+}
 
 
 class Confidence(StrEnum):

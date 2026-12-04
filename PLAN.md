@@ -913,7 +913,7 @@ came (`.clinerules` section 7).
   - [x] **7.4d Filters, and what each rule raised or withheld.** `INS-S31`, `R28`.
   - [x] **7.4e The savings total and the freshness of the data behind it.** `INS-S32`, `S33`, `R29`,
     `R30`.
-  - [ ] **7.4f Severity in words, and the money change refused by role.** `INS-S34`, `S28`'s second
+  - [x] **7.4f Severity in words, and the money change refused by role.** `INS-S34`, `S28`'s second
     half, `R31`.
   - [ ] **7.4g The insights area's routes, and its place in the composition root.** The acts of 7.4a
     and 7.4b and the reads of 7.4c to 7.4f are served to a screen here, and the area is wired into
@@ -1228,6 +1228,86 @@ came (`.clinerules` section 7).
   field, and nothing constructs one but `the_state_a_member_sees`. Every other call site in the phase
   is untouched, which is the point of carrying the crossing on `Repositories`: the alternative — a
   port on each of the four reads — was twenty-five construction sites in five files.
+
+  **The design of 7.4f, pinned before its test.** `INS-R31` asks that an insight be *readable as
+  text*, with its severity named in words and not shown by a colour alone (`SPD-R34`), and `INS-S34`
+  asks it of the list when it is rendered. Two things follow, and they are this slice's two halves.
+
+  - **The words are this layer's; the glyph and the colour are the sheet's.** The bills area settled
+    this shape for `BIL-R31`: the state's text is the domain's, so no screen invents it (`SPD-R21`),
+    and the mark drawn beside it is the approved sheet's. So `Severity` gains `in_words` — "Alert",
+    "Warning", "Info", the three words the approved `insights.html` draws inside its pills — and
+    nothing else. `SeenInsight` carries it as `severity_text`, the way `ShownOccurrence.text` carries
+    a bill's state, so every read that answers with a finding names its severity in words.
+  - **What "not colour alone" is testable as, and what it is not.** A backend cannot see a colour, so
+    the assertion with teeth is the one the approved folder makes possible: `insights.css` gives
+    `ALERT` and `WARNING` the *same* alert colour and tells those two apart by a glyph and the edge
+    of the card, so the two that share a colour must not share a word. A row reading "Alert" for both
+    would tell a member the same thing about two different situations — which is `INS-S34`'s "the
+    rows differ", on the one channel this layer owns. That the client draws the glyph and the dashed
+    edge is the frontend's half of the scenario, and is proven where the screens are.
+  - **`INS-S28`'s second half is a crossing, and it adds no code to this area.** "WHEN they attempt
+    to change a bill or a transaction through the insights screen, THEN that is refused by role" —
+    and the approved `viewer.html` answers it in words: "refused by role: no control for it exists on
+    this screen, for anyone". This area owns no write of money at all; its two acts are the role-free
+    ones `INS-R25` names. So the refusal is the owning area's (`ACC-R13`, `BIL-R13`, `IDN-R50`),
+    reached from the rows a finding rests on: the evidence names the transactions and the bills, and
+    a `VIEWER` who tries to change *those rows* is refused before anything is read. The test drives
+    the accounts area's `EditTransaction` and the bills area's `ChangeBill` in process — this area's
+    routes arrive with 7.4g — and what it proves is not each area's guard (each proves its own) but
+    that the rows behind a finding are behind them too, so the insights screen is no way around
+    either. The forecast's `FCT-S24` is the precedent: it proves its half through the bills route
+    because its area has one.
+
+  **7.4f, built and verified.** `spendle.insights.domain.insight` gains `Severity.in_words` and the
+  three words beside the three severities; `spendle.insights.domain.states` gains
+  `SeenInsight.severity_text`, so both reads that answer with a finding — the rows of the list, and
+  the one finding 7.4a reads — carry the words. The tests are `tests/unit/insights/test_severity.py`,
+  `tests/integration/insights/test_the_severity.py` and `tests/integration/insights/test_the_viewer.py`.
+
+  **What each half proves.** The unit test is the vocabulary: three severities, three words, none
+  blank and no two alike — the shape `BIL-R31`'s own unit test has. `INS-S34`'s test arranges one
+  finding of each severity through the real store, reads the list and then reads each finding on its
+  own, and asserts the three words are the ones the approved folder draws and are pairwise distinct,
+  with the pair that matters named: `ALERT` and `WARNING`, which the sheet gives one colour, must not
+  read as one word. `INS-S28`'s test is the crossing the design note describes — a `VIEWER` sees the
+  finding 7.4a's read answers with, then attempts to change the transactions it rests on and a bill
+  beside them; each attempt is refused by role, nothing is written, and no `bill_changed` record
+  reaches the trail.
+
+  ```
+  7-4f-red:      finished name=7-4f-red exit=1  the right reason, and the third test green:
+                 `AttributeError: 'Severity' object has no attribute "in_words"` at
+                 test_severity.py:23 and `'SeenInsight' object has no attribute
+                 "severity_text"` at test_the_severity.py:92 — 2 failed, 1 passed
+  7-4f-green4:   finished name=7-4f-green4 exit=0 seconds=10  ruff … All checks passed!
+                 ruff format --check … 508 files already formatted
+                 mypy --strict … Success: no issues found in 508 source files
+                 3 passed in 0.83s
+  7-4f-guards2:  finished name=7-4f-guards2 exit=0 seconds=20  the insights unit and
+                 integration suites and the layering guard — 167 passed in 8.94s
+  ```
+
+  **The two runs before those failed, and both were mine.** `7-4f-green` and `7-4f-green2` were E501 —
+  fourteen lines of my prose at 101 characters, the friction this whole phase keeps recording — which
+  the rewrap helper at `/tmp/rewrap_docstrings.py` filled again, with one code line and one summary
+  line split by hand. `7-4f-green3` was green, and the fourth run followed a strengthened assertion:
+  the one-finding reads of `INS-S34` now name the words themselves rather than re-reading them off the
+  property they came from, and the guards were run again so the result quoted above is the final
+  code's.
+
+  **`INS-S28`'s second half added no product code, and that is a finding rather than an omission.**
+  The change the scenario names is refused because this area owns no write of money at all: its two
+  acts are the role-free ones, and the money is behind the accounts and bills areas' own guards
+  (`ACC-R13`, `BIL-R13`, `IDN-R50`). So its test is green before this slice's own code is written —
+  said here rather than discovered later — and what it adds is the proof that the rows a finding names
+  are the rows behind those guards, so the insights screen is no way around either. `FCT-S24` has the
+  same shape.
+
+  **Still owed before phase 7's last slice is called done.** `scripts/check-scenarios.sh INS` ran after
+  this slice and named two scenarios with no test: `INS-S09` and `INS-S24`, both recorded above as
+  7.4's own shopping list rather than this slice's. `INS-S10`'s gap (17b) and the full gate,
+  `scripts/check.sh`, are owed as well.
 
   **The design of 7.4a, pinned before its test.** The tables are already there (`0015`): an act is a row
   in `insight_states` carrying the member, the word, the reason, the instant, the snooze's window and

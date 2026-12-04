@@ -89,6 +89,17 @@ class SeenInsight:
     set_at: datetime | None = None
     snoozed_until: datetime | None = None
 
+    @property
+    def severity_text(self) -> str:
+        """`INS-R31`, `SPD-R34`: the severity as the words a screen shows it in.
+
+        An insight is readable as text, so the words come from the severity itself rather than from
+        a screen that would otherwise invent them (`SPD-R21`). The glyph and the card's edge the
+        approved sheet draws beside them are the sheet's own — the division `BIL-R31` settled for a
+        bill's state, and the reason `INS-S34`'s rendering half is proven where the screens are.
+        """
+        return self.insight.severity.in_words
+
 
 def the_reason_they_gave(reason: str | None) -> str | None:
     """`INS-R22`: the words a member gave, or nothing at all when they gave none."""
