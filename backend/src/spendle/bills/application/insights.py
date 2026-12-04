@@ -30,35 +30,39 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from spendle.bills.application.ports import Database
+from spendle.bills.application.ports import Database, Repositories
 from spendle.bills.domain.bills import Bill, BillKind, BillState
-from spendle.bills.domain.detection import times_a_year_of
+from spendle.bills.domain.candidates import StoredCandidate
+from spendle.bills.domain.detection import TIMES_A_YEAR, takes_part_in_detection, times_a_year_of
 from spendle.bills.domain.occurrences import Occurrence, the_window_of
 from spendle.bills.domain.prices import PriceChange
 from spendle.shared.domain.billing import (
     BillAsRead,
     BillsAsRead,
+    CandidateAsRead,
     DueDateAsRead,
     PaymentAsRead,
     PriceAsRecorded,
+    SpendingAsRead,
 )
 from spendle.shared.domain.recurrence import RecurringRow
+from spendle.shared.domain.timezone import Zone, to_local
 
 
 class ReadTheBillsForTheInsights:
-    """`INS-R07`, `INS-R15`: the household's bills and their price history, as the rules read
-    them."""
+    """`INS-R07`, `INS-R15`, `INS-R18`, `INS-R19`: this area's rows as the rules read them."""
 
     def __init__(self, *, database: Database) -> None:
         self._database = database
 
-    async def __call__(self, *, household_id: str) -> BillsAsRead:
-        """`INS-R07`, `INS-R15`, `INS-R21`: every bill a rule may read, and every price of one.
+    async def __call__(self, *, household_id: str, zone: Zone) -> BillsAsRead:
+        """`INS-R07`, `INS-R15`, `INS-R18`, `INS-R19`, `INS-R21`: every bill a rule may read.
 
         The household is part of the read rather than a filter afterwards, so another
         household's bill cannot be named; the order is the repository's own — the bills oldest
-        first and each bill's prices oldest first — so one household answers in one order
-        whoever asks (`SPD-R36`).
+        first, each bill's prices and dates in their own order and the proposals by merchant — so
+        one household answers in one order whoever asks (`SPD-R36`). The zone is the household's
+        own (`SPD-R05`) and it is the caller's, because the household is the identity area's row.
         """
         async with self._database.repositories() as repositories:
             bills = await repositories.bills.all_of_household(household_id)
@@ -78,6 +82,21 @@ class ReadTheBillsForTheInsights:
                     payments=payments,
                 )
             ]
+            candidates: list[CandidateAsRead] = []
+            for candidate in await repositories.candidates.all_of_household(household_id):
+                candidates.append(
+                    CandidateAsRead(
+                        candidate_id=candidate.id,
+                        label=candidate.merchant,
+                        amount_minor=candidate.expected_amount_minor,
+                        times_a_year=TIMES_A_YEAR[candidate.cadence],
+                        detected_on=to_local(candidate.first_seen_at, zone).date(),
+                        is_confirmed=await _answered(repositories, candidate=candidate),
+                        transactions=tuple(
+                            _as_a_group_row(row) for row in _the_group_of(candidate, rows=rows)
+                        ),
+                    )
+                )
         return BillsAsRead(
             bills=tuple(_as_read(bill) for bill in read),
             prices=tuple(
@@ -85,7 +104,55 @@ class ReadTheBillsForTheInsights:
                 for price in history
             ),
             due_dates=tuple(due_dates),
+            candidates=tuple(candidates),
         )
+
+
+async def _answered(repositories: Repositories, *, candidate: StoredCandidate) -> bool:
+    """`INS-R19`, `BIL-R11`: whether a member confirmed this proposal, by the bill it made.
+
+    `BIL-R11` makes a confirmation create a bill naming the candidate rather than remove the
+    proposal, so the answer is that bill's own existence — this area's own lookup, and the one a
+    second confirmation is refused by. A candidate no bill names has been answered by nobody.
+    """
+    bill = await repositories.bills.find_by_candidate(
+        candidate.id, household_id=candidate.household_id
+    )
+    return bill is not None
+
+
+def _the_group_of(
+    candidate: StoredCandidate, *, rows: Sequence[RecurringRow]
+) -> list[RecurringRow]:
+    """`INS-R19`, `BIL-R01`, `BIL-R08`: the rows detection grouped under this candidate.
+
+    A group is one merchant and one account (`BIL-R01`), and a row three things refuse — a positive
+    amount, an end of a transfer, a row marked "leave out of reports" (`BIL-R08`) — is not part of
+    one at all, so `takes_part_in_detection` is applied here as detection applies it and the
+    evidence a finding is built from is the rows the candidate was found among. The order is
+    detection's own,
+    the day and then the id.
+    """
+    return sorted(
+        (
+            row
+            for row in rows
+            if row.merchant == candidate.merchant
+            and row.account_id == candidate.account_id
+            and takes_part_in_detection(row)
+        ),
+        key=lambda row: (row.posted_date, row.transaction_id),
+    )
+
+
+def _as_a_group_row(row: RecurringRow) -> SpendingAsRead:
+    """`INS-R19`: one group row, named by the merchant the group is named by."""
+    return SpendingAsRead(
+        transaction_id=row.transaction_id,
+        label=row.merchant,
+        posted_date=row.posted_date,
+        amount_minor=row.amount_minor,
+    )
 
 
 def _the_due_dates_of(

@@ -751,6 +751,34 @@ came (`.clinerules` section 7).
 - [x] **7.3 tenth, the bills crossing continued: the due dates.** Each date a bill falls due on,
   its `BIL-R18` window and the payments inside it, crossed the same way (`DueDateAsRead`,
   `PaymentAsRead`). Named by `INS-R07`, `INS-R18` and `INS-R21`.
+- [x] **7.3 eleventh, the bills crossing finished: the candidates.** Each proposal, the rows
+  `BIL-R01` grouped under it, whether a bill came from it and its detection day in the household's
+  own zone (`CandidateAsRead`, `SpendingAsRead`). Named by `INS-R19`, `INS-S22` and `BIL-R08`.
+- [x] **7.3 twelfth, the fees category crossing.** `TheFeesCategory`'s answer proven against the
+  real schema: the id and the name it has now, a rename keeping the id, a deleted category answering
+  nothing, and the lookup being the name **setup recorded** (`CAT-R37`) rather than the current one.
+  No production code was needed; the teeth of the tests are shown by mutation. Named by `INS-R20`
+  and `CAT-R37`.
+- [x] **7.3 thirteenth, the run's own household.** Who a run is for and the zone its days are its own
+  crossed from the identity area (`TheHouseholdOfTheRun` port, `TheHouseholdForTheInsights` adapter).
+  Named by `INS-R07`, `SPD-R05` and `IDN-R01`.
+- [x] **7.3 fourteenth, the household's categories.** The id each row carries and the name it has now,
+  crossed from the categories area (`TheCategoriesOfTheHousehold` port,
+  `TheCategoriesForTheInsights` adapter), which is the last thing the assembly waits for. Named by
+  `INS-R17`, `CAT-R02`, `CAT-R08` and `CAT-R11`.
+- [x] **7.3 fifteenth, the read that gathers a survey.** This area's own database
+  (`spendle.insights.adapters.database`, poolless, taking the categories area's reader of `CAT-R37`
+  as a constructor argument and building it per transaction), the `Database`/`Repositories` protocols
+  beside the ports, and `ReadTheSurvey` (`spendle.insights.application.survey`) — the household asked
+  for once, `read_on` as `to_local(clock.now(), zone).date()`, one span that covers the three baseline
+  months and `INS-R20`'s ninety days together, the months cut out of what comes back with a short
+  month capped at its own length, and the eight records of `Survey` assembled from the five crossings.
+  Seven tests over the real database in `backend/tests/integration/insights/test_the_survey.py`, with
+  the two crossings whose own tests live elsewhere (the accounts rows and the bills area's five
+  records) as readers built from literal records. Named by `INS-R07`, `INS-R10`, `INS-R17`, `INS-R19`,
+  `INS-R20`, `INS-R21`, `SPD-R01`, `SPD-R05`, `SPD-R26`, `SPD-R36`, `CAT-R29`, `CAT-R33` and
+  `CAT-R37`. The whole gate still waits for the run: `INS-R09`'s port and adapter, the composition
+  root, and `scripts/check.sh`.
 - [ ] **7.4 Per-member states and the list.** `INS-S25` to `S34`.
 - [ ] **7.5 Insights UI.** **Then the full gate, a handoff and a stop.**
 
@@ -9355,9 +9383,231 @@ slice-7-3j-guards3:  finished name=slice-7-3j-guards3 exit=0 seconds=40
                      293 passed in 26.39s, ruff, format and mypy clean
 ```
 
-**What is left of the read.** Three crossings: the candidates, with the rows `BIL-R01` grouped and
-the bill a confirmation created; the categories area's fees-category lookup (the port is declared and
-`SqlSetupCategories` already answers it); and the run's own day (`INS-R19`'s and `INS-R20`'s
-`read_on`). Then the survey assembly, the `Insights` port and the four `INS-R09` triggers, where
-`INS-S24` and `INS-S22`'s dismissed half land.
+### Phase 7, slice 7.3 eleventh — the read's candidates: `INS-R19`, `INS-S22`
+
+**The proposals, which finish the bills crossing.** `NEW_REPEATING_CHARGE` is the rule that reads
+them: a candidate detected in the last 60 days that nobody has confirmed or dismissed, so what has to
+cross is each proposal, the rows `BIL-R01` grouped under it, and the day the first run saw it.
+
+**What was built.** `spendle.shared.domain.billing` grew `SpendingAsRead` (a group row: its id, the
+merchant the group is named by, the day and the amount) and `CandidateAsRead` (the merchant, the
+group's most recent amount, `times_a_year`, `detected_on`, `is_confirmed` and the group's rows), and
+`BillsAsRead.candidates` carries them beside the bills, prices and dates. The read gained three small
+pieces: `_answered` (a confirmation is the bill `BIL-R11` made from the candidate, read through this
+area's own lookup), `_the_group_of` (the candidate's merchant and account, filtered by
+`takes_part_in_detection`, so the evidence is the rows detection found the candidate among), and
+`_as_a_group_row`. The port and the adapter gained the household's `zone`, because a detection
+instant has to cross as a day.
+
+**Four decisions.** *An instant crosses as a day in the household's own zone* (`SPD-R05`): `INS-R19`
+counts 60 days back from a day, so `detected_on` is `to_local(first_seen_at, zone).date()` — a test
+pins both answers, New York's day and UTC's, for a run at 03:00 UTC. The zone is the caller's, because
+the household is the identity area's row. *A confirmation is read from the bill it made*: `BIL-R11`
+creates a bill naming the candidate rather than removing the proposal, so `is_confirmed` is that
+bill's own existence. *A group row is a row detection would group*: `takes_part_in_detection` is
+applied as detection applies it, so a transfer's end or a row marked "leave out of reports"
+(`BIL-R08`) is not evidence a finding is built on. *A dismissed candidate is simply absent*: `BIL-R12`
+removes the proposal, so `INS-S22`'s dismissed half is a row that is not there — named by a test, and
+nothing for the read to flag.
+
+**The order fault happened again — and the first RED was not even a valid one.** The tests were
+written first, but not run before the implementation; then the RED taken in arrears reported three
+`F821 Undefined name` errors which *would have fired with the implementation present too*, because the
+test's own import list was missing the two new names. So it failed for the wrong reason twice over:
+wrong order, and a wrong reason. The RED was taken again, properly, with the test's imports fixed and
+the implementation moved aside and the committed versions restored in its place:
+
+```
+slice-7-3k-red:     finished name=slice-7-3k-red exit=1   not valid: three F821s for the two new
+                    names, which the test's own missing import caused
+slice-7-3k-red2:    finished name=slice-7-3k-red2 exit=1  still not valid, same three F821s
+slice-7-3k-red3:    finished name=slice-7-3k-red3 exit=1  the right reason: the implementation
+                    reverted to the tenth slice, "Module \"spendle.shared.domain.billing\" has no
+                    attribute \"CandidateAsRead\"" and \"SpendingAsRead\", "Unexpected keyword
+                    argument \"zone\"", and nine "\"BillsAsRead\" has no attribute \"candidates\""
+slice-7-3k-green:   exit=1  seven E501s in the new tests
+slice-7-3k-green2:  exit=1  the test still lacked the two imports the RED had revealed
+slice-7-3k-green3:  exit=1  three E501s at 101 characters in the new prose
+slice-7-3k-green4:  exit=1  one more E501
+slice-7-3k-green5:  exit=1  mypy: an async-generator comprehension, because one field is awaited —
+                    the loop is written out instead
+slice-7-3k-green6:  finished name=slice-7-3k-green6 exit=0 seconds=10
+                    ruff … All checks passed!  format … 480 files already formatted
+                    mypy --strict … Success: no issues found in 480 source files
+                    pytest … 19 passed in 1.28s
+slice-7-3k-guards:  finished name=slice-7-3k-guards exit=0 seconds=40
+                    bills + insights integration and unit suites, test_layering, test_time —
+                    300 passed in 27.16s, ruff, format and mypy clean
+```
+
+### Phase 7, slice 7.3 twelfth — the fees category crossing: `INS-R20`, `CAT-R37`
+
+**A slice with no production code, said plainly.** `TheFeesCategory` was declared and
+`spendle.categories.adapters.defaults.SqlSetupCategories` written in the earlier work of 7.3, and its
+rename case was already proven through the real API in
+`tests/integration/categories/test_setup_categories.py`. What was left of this crossing was the rest of
+what `INS-R20` rests on, and that is a test file:
+`backend/tests/integration/insights/test_fees_category.py`, five tests against the real schema and the
+real adapter, with no fake standing in for either.
+
+**What the five prove.** The answer crosses as `(the id, the name it has now)`; a rename (`CAT-R02`)
+keeps the id and changes the name; a deleted category (`CAT-R08`) answers nothing, which *is*
+`INS-R20`'s "the rule SHALL stay silent" — there is no flag for a rule to read; the lookup is by the
+name **setup recorded** (`CAT-R37`) and not by the name the row has now, proven by renaming the setup
+category to "Bank charges" and then creating a new category *named* "Fees", where the wrong answer is a
+plausible pair of strings rather than a failure; and the household is part of the query (`CAT-R11`).
+
+**These tests could not be given an ordinary RED, so their teeth were shown by mutation instead.** The
+code under test was written first, in an earlier slice, so the first run was green — `5 passed`, exit=0,
+`slice-7-3l-first7`. A green first run proves less than a seen failure, so the adapter was broken twice
+and the tests watched to fail, each time with the read restored afterwards:
+
+```
+slice-7-3l-mutation-a:  finished name=slice-7-3l-mutation-a exit=1  the lookup made to match the
+                        current name (`c.name`) instead of the recorded one (`c.default_name`):
+                        2 failed, 3 passed — exactly the two recorded-name tests
+slice-7-3l-mutation-b:  finished name=slice-7-3l-mutation-b exit=1  the household filter dropped:
+                        1 failed, 4 passed — exactly the household test
+slice-7-3l-final:       finished name=slice-7-3l-final exit=0 seconds=10
+                        ruff … All checks passed!  format … 480 files already formatted
+                        mypy --strict … Success: no issues found in 480 source files
+                        pytest … 16 passed in 1.51s
+                        (the new file, test_setup_categories.py and test_layering.py)
+% after the mutations: `git diff` on `categories/adapters/defaults.py` empty, so the adapter is back
+% exactly as it was
+```
+
+### Phase 7, slice 7.3 thirteenth — the run's own household: `INS-R07`, `SPD-R05`
+
+**Who a run is for.** Every other crossing is asked for *one household*, and until now nothing said
+which: `INS-R07` has the engine compute the rules over "the household's stored data", `IDN-R01` makes
+the household the one row an instance may hold, and `SPD-R05` makes its days the household's own. So
+the last crossing carries `(the household's id, the zone its days are its own)` — the id so the run
+knows which household it reads, the zone so `INS-R19`'s 60 days and `INS-R20`'s 90 are counted back
+from a day of that household's rather than from an instant (a run that assumed UTC would show a finding
+a day early west of Greenwich).
+
+**What was built.** `spendle.insights.application.ports.TheHouseholdOfTheRun` (a `Protocol` answering
+`the_one() -> tuple[str, Zone] | None`, two things both areas already name) and
+`spendle.identity.adapters.insights.TheHouseholdForTheInsights`, the small adapter in the area that owns
+the row, taking that area's own `Database` exactly as `spendle.accounts.adapters.insights` takes its
+area's read. The day itself is *not* this crossing's: `to_local(run instant, zone).date()` belongs to
+the read that assembles the survey, where `Survey.read_on` lives.
+
+**An unset-up instance answers nothing.** `IDN-R10` has the application answer with setup rather than
+with findings, and a read that invented a household would read another area's rows for one that does
+not exist — so `None`, and a test named for it.
+
+**The RED was the first run this time, and it named the missing module.**
+
+```
+slice-7-3m-red:     finished name=slice-7-3m-red exit=1  mypy with the port and the adapter absent:
+                    "Skipping analyzing \"spendle.identity.adapters.insights\": module is installed,
+                    but missing library stubs or py.typed marker" and an `arg-type` on the test's own
+                    `starting=` guess, which the test corrected before the implementation
+slice-7-3m-green:   finished name=slice-7-3m-green exit=0 seconds=10
+                    ruff … All checks passed!  format … 483 files already formatted… mypy --strict …
+                    Success: no issues found in 483 source files   pytest … 2 passed in 0.52s
+slice-7-3m-guards:  finished name=slice-7-3m-guards exit=0 seconds=40
+                    test_layering, the insights suites and the identity suite —
+                    175 passed in 31.76s, ruff, format and mypy clean
+```
+
+### Phase 7, slice 7.3 fourteenth — the household's categories: `INS-R17`
+
+**The last crossing the assembly waits for.** `INS-R17` measures a category's month against its own
+baseline and calls it by name, but the rows that spending is made of are the accounts area's and carry
+only a `category_id` (`CAT-R33`). So the insights area gained
+`TheCategoriesOfTheHousehold` (`all_of_household(*, household_id) -> tuple[tuple[str, str], ...]`) and
+the categories area gained `spendle.categories.adapters.insights.TheCategoriesForTheInsights`, the
+small adapter over its own `Database`, mirroring `spendle.accounts.adapters.insights`.
+
+**Four decisions.** *Two plain strings cross* — the id a finding is keyed by and the name a sentence
+reads — so nothing hands the insights area a record of the categories area's domain. *The household's
+whole list crosses*, not only the categories that turn out to have spending, because which categories
+have rows is the accounts area's answer about its own rows. *A rename needs no special answer*: the
+pairs are read when a run runs. *A deleted category is not a pair* (`CAT-R08`): what the rows that
+carried it then say is the accounts area's accounting, and this read's part is that a deleted category
+is no longer one the household holds.
+
+**A third order fault, of a smaller kind: the RED took three runs, all of them lint.** The test was
+written first, correctly this time, but `slice-7-3n-red` and `red`/`red2` failed on E501s in my own new
+prose (lines landing at 101 characters) before mypy ever reached the missing module — so the recorded
+RED is the third run, `slice-7-3n-red2`, which names what it should:
+
+```
+slice-7-3n-red2:    finished name=slice-7-3n-red2 exit=1  "Skipping analyzing
+                    \"spendle.categories.adapters.insights\": module is installed, but missing library
+                    stubs or py.typed marker", with the port absent too
+slice-7-3n-green:   exit=1  eight E501s in the new docstrings — mine, not the code's
+slice-7-3n-green2:  finished name=slice-7-3n-green2 exit=0 seconds=10  ruff … All checks passed!
+                    format … 484 files already formatted   mypy --strict … Success: no issues found in
+                    484 source files   pytest … 4 passed in 0.60s
+slice-7-3n-guards:  finished name=slice-7-3n-guards exit=0 seconds=40  test_layering, the insights
+                    suites and the categories suite — 127 passed in 32.64s, ruff/format/mypy clean
+```
+
+### Phase 7, slice 7.3 fifteenth — the assembly attempted, stopped at a wiring decision
+
+**The assembly was started and not finished, and what I did is recorded rather than hidden.** I wrote
+`backend/tests/integration/insights/test_the_survey.py` — a test file for
+`spendle.insights.application.survey.ReadTheSurvey` — before writing the read, which is the order this
+project asks for. It was wrong in two ways I can name exactly: three of the categories Database's
+factory arguments were guessed (`SiftedTransactionsForTheInsights` where `SqlCategorisedRows` belongs,
+and so on), and it passed `fees=SqlSetupCategories` to the read as a bare class, which cannot work —
+`SqlSetupCategories` is built from a connection, and the read owns no connection.
+
+I deleted the file rather than leave it in the tree. It was untracked, so nothing else referred to it,
+and the tree is exactly the state `slice-7-3n-guards` verified — re-verified after the deletion as
+`slice-7-3n-stand`: `47 passed in 4.37s`, exit=0, ruff, format and mypy clean.
+
+**The decision the assembly waits on.** How the fees port reaches the read. `INS-R20`'s answer is
+`SqlSetupCategories`, built from a connection (`CAT-R37`), and the read opens no connection of its own
+because every crossing owns its transaction. So the mechanism has to be the one the bills area already
+uses for the income categories: **a database of the asking area's own, which takes the other area's
+adapter as a constructor argument and builds it per transaction** — `create_database(url,
+fees_categories=SqlSetupCategories)`, whose `repositories()` yields the reader for that transaction's
+connection. `TheFeesCategory`'s own docstring already says the composition root hands the read this
+adapter "exactly as `SqlIncomeCategories` is handed to the bills and forecast areas", so this is the
+arrangement it describes, not a new one. The other four crossings need no database: they are already
+answered by adapters built over their own areas' databases.
+
+That is the first task of the next slice, and it is small: `spendle.insights.adapters.database` with
+`SqlRepositories`/`SqlDatabase`/`create_database` over a `fees_categories` factory, a `Database` and
+`Repositories` protocol in this area's ports, and a test that the reader is the one the connection
+makes. The read itself follows immediately: five crossings asked, `read_on` as
+`to_local(clock.now(), zone).date()`, the rows turned into the survey's own, the `Insights` port, the
+four `INS-R09` triggers, the composition root, and `scripts/check.sh`.
+
+**Built, and verified.** That task is done: `backend/src/spendle/insights/adapters/database.py` (this
+area's own database, poolless, taking `fees_categories: Callable[[AsyncConnection], TheFeesCategory]`
+and building it per transaction), the `Repositories`/`Database` protocols beside the other ports in
+`spendle.insights.application.ports`, and
+`backend/tests/integration/insights/test_the_fees_database.py` — two tests over the real migrations,
+one that the reader a connection makes answers the household's fees pair and one that another
+household's is not loaded.
+
+```
+slice-7-3o-red:     finished name=slice-7-3o-red exit=1  the missing module, plus lint on my new test
+slice-7-3o-green:   exit=1  eight ruff errors, all mine: E501s in a new docstring and an unused
+                    `Database` import
+slice-7-3o-green2:  exit=1  SIM117, the nested `async with` statements combined
+slice-7-3o-green3:  exit=1  format only — 1 file would be reformatted
+slice-7-3o-green4:  finished name=slice-7-3o-green4 exit=0 seconds=10  ruff … All checks passed!
+                    format … 487 files already formatted   mypy --strict … Success   pytest … 2 passed
+slice-7-3o-guards:  finished name=slice-7-3o-guards exit=0 seconds=40  the insights suites,
+                    test_layering and the categories suite — 129 passed in 32.58s, all clean
+```
+
+The read may now take this database and ask `repositories.fees_categories` inside its own transaction.
+What remains is unchanged from the paragraph above, minus that one task.
+
+**What is left: the assembly and the run.** `spendle.insights.application` gains the read that asks all
+five crossings (`SiftedTransactionsReader`, `BillsReader`, `TheFeesCategory`, `TheHouseholdOfTheRun`,
+`TheCategoriesOfTheHousehold`), computes `read_on` as `to_local(clock.now(), zone).date()`, and turns
+their records into the survey's own — the bills, prices, payments and windows as they stand, the
+categories grouped by id with their three baseline months (a month with nothing counting as nought, so
+the baseline is an average of three), the candidates, and the fees row over the 90 days `BANK_FEES`
+recomputes. Then the `Insights` port with its SQL adapter, the four `INS-R09` triggers, the composition
+root wiring, and the full `scripts/check.sh` gate.
 

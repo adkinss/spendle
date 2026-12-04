@@ -52,14 +52,19 @@ from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.shared.domain.billing import (
     BillAsRead,
     BillsAsRead,
+    CandidateAsRead,
     DueDateAsRead,
     PaymentAsRead,
     PriceAsRecorded,
+    SpendingAsRead,
 )
+from spendle.shared.domain.timezone import Zone
 from tests.support import identity
 from tests.support.database import TestDatabase
 
 NOW = datetime(2026, 12, 16, 13, 0, tzinfo=UTC)
+#: `SPD-R05`: the household's own zone, which is the zone a detection instant becomes a day in.
+HOME_ZONE = "America/New_York"
 
 
 @pytest.fixture(autouse=True)
@@ -98,10 +103,12 @@ async def the_read(database: TestDatabase) -> AsyncIterator[ReadTheBillsForTheIn
         await made.dispose()
 
 
-async def the_bills(database: TestDatabase, *, household_id: str) -> BillsAsRead:
-    """What the read answers with for one household."""
+async def the_bills(
+    database: TestDatabase, *, household_id: str, zone: Zone = HOME_ZONE
+) -> BillsAsRead:
+    """What the read answers with for one household, in the household's own zone (`SPD-R05`)."""
     async with the_read(database) as read:
-        return await read(household_id=household_id)
+        return await read(household_id=household_id, zone=zone)
 
 
 async def add_household(connection: AsyncConnection, **overrides: Any) -> str:
@@ -273,6 +280,28 @@ async def add_occurrence(
     }
     values.update(overrides)
     await connection.execute(sa.insert(tables.bill_occurrences).values(**values))
+    return str(values["id"])
+
+
+async def add_candidate(
+    connection: AsyncConnection, household_id: str, account_id: str, **overrides: Any
+) -> str:
+    """One proposal detection stored (`BIL-R07`), with the facts a test does not name defaulted."""
+    values: dict[str, Any] = {
+        "id": new_id(),
+        "household_id": household_id,
+        "merchant": "NETFLIX INC",
+        "account_id": account_id,
+        "cadence": "MONTHLY",
+        "day": 5,
+        "expected_amount_minor": -1999,
+        "occurrences": 3,
+        "last_posted_date": date(2026, 11, 5),
+        "first_seen_at": NOW,
+        "last_seen_at": NOW,
+    }
+    values.update(overrides)
+    await connection.execute(sa.insert(tables.bill_candidates).values(**values))
     return str(values["id"])
 
 
@@ -638,3 +667,196 @@ async def test_INS_R18_two_payments_inside_one_window_both_cross(
 
     assert [one.transaction_id for one in crossed.due_dates[0].payments] == [first, second]
     assert crossed.due_dates[1].payments == ()
+
+
+@pytest.mark.anyio
+async def test_INS_R19_a_candidate_carries_its_facts_and_the_rows_it_was_found_among(
+    database: TestDatabase,
+) -> None:
+    """`INS-R19`, `BIL-R01`, `BIL-R07`: the merchant, the amount, the cadence and the group.
+
+    The group's rows are the ones `BIL-R01` grouped — this candidate's merchant and account, as
+    detection reads them — so `INS-R19`'s "the candidate's transactions" is the evidence a finding
+    is built from, and each row is named the way the group is.
+    """
+    household_id, _, account_id = await a_household_with_an_account(database)
+    async with committed(database) as connection:
+        first = await add_transaction(
+            connection,
+            household_id,
+            account_id,
+            posted_date=date(2026, 10, 5),
+            description="NETFLIX INC",
+        )
+        second = await add_transaction(
+            connection,
+            household_id,
+            account_id,
+            posted_date=date(2026, 11, 5),
+            description="NETFLIX INC",
+        )
+        candidate = await add_candidate(connection, household_id, account_id)
+
+    crossed = await the_bills(database, household_id=household_id)
+
+    assert crossed.candidates == (
+        CandidateAsRead(
+            candidate_id=candidate,
+            label="NETFLIX INC",
+            amount_minor=-1999,
+            times_a_year=12,
+            detected_on=date(2026, 12, 16),
+            is_confirmed=False,
+            transactions=(
+                SpendingAsRead(
+                    transaction_id=first,
+                    label="NETFLIX INC",
+                    posted_date=date(2026, 10, 5),
+                    amount_minor=-1999,
+                ),
+                SpendingAsRead(
+                    transaction_id=second,
+                    label="NETFLIX INC",
+                    posted_date=date(2026, 11, 5),
+                    amount_minor=-1999,
+                ),
+            ),
+        ),
+    )
+
+
+@pytest.mark.anyio
+async def test_INS_R19_and_BIL_R11_a_confirmed_candidate_crosses_as_answered(
+    database: TestDatabase,
+) -> None:
+    """`INS-R19`, `BIL-R11`: a confirmation makes a bill, so the answer is read from the bill.
+
+    Confirming a candidate does not remove the proposal — it creates a bill naming it — so whether a
+    member has answered one is that bill's own existence, read through this area's own lookup.
+    """
+    household_id, member_id, account_id = await a_household_with_an_account(database)
+    async with committed(database) as connection:
+        candidate = await add_candidate(connection, household_id, account_id)
+        await add_bill(connection, household_id, member_id, candidate_id=candidate)
+
+    crossed = await the_bills(database, household_id=household_id)
+
+    assert [one.is_confirmed for one in crossed.candidates] == [True]
+
+
+@pytest.mark.anyio
+async def test_INS_R19_the_detection_day_is_the_households_own_day(
+    database: TestDatabase,
+) -> None:
+    """`INS-R19`, `SPD-R05`: 60 days are counted from a day, so an instant crosses as a day.
+
+    The run that first saw this candidate ran at 03:00 UTC, which is 22:00 the day before in New
+    York — `INS-R19`'s sixtieth day is the household's, not the instant's, or a finding would appear
+    a day early for everyone west of Greenwich.
+    """
+    household_id, _, account_id = await a_household_with_an_account(database)
+    async with committed(database) as connection:
+        await add_candidate(
+            connection,
+            household_id,
+            account_id,
+            first_seen_at=datetime(2026, 12, 5, 3, 0, tzinfo=UTC),
+            last_seen_at=datetime(2026, 12, 5, 3, 0, tzinfo=UTC),
+        )
+
+    crossed = await the_bills(database, household_id=household_id)
+    utc_days = await the_bills(database, household_id=household_id, zone="UTC")
+
+    assert [one.detected_on for one in crossed.candidates] == [date(2026, 12, 4)]
+    assert [one.detected_on for one in utc_days.candidates] == [date(2026, 12, 5)]
+
+
+@pytest.mark.anyio
+async def test_INS_R19_and_BIL_R08_a_row_detection_ignores_is_not_a_group_row(
+    database: TestDatabase,
+) -> None:
+    """`INS-R19`, `BIL-R08`: the flag a group refuses a row for is read where the row is.
+
+    A transfer's end and a row marked "leave out of reports" take no part in detection, so they are
+    not among the rows a group is made of — which keeps the evidence of a finding the same rows the
+    candidate was found among.
+    """
+    household_id, _, account_id = await a_household_with_an_account(database)
+    async with committed(database) as connection:
+        kept = await add_transaction(
+            connection, household_id, account_id, description="NETFLIX INC"
+        )
+        await add_transaction(
+            connection,
+            household_id,
+            account_id,
+            description="NETFLIX INC",
+            excluded_from_reports=True,
+        )
+        await add_candidate(connection, household_id, account_id)
+
+    crossed = await the_bills(database, household_id=household_id)
+
+    assert [one.transaction_id for one in crossed.candidates[0].transactions] == [kept]
+
+
+@pytest.mark.anyio
+async def test_INS_R19_the_group_is_one_merchant_and_one_account(
+    database: TestDatabase,
+) -> None:
+    """`INS-R19`, `BIL-R01`: another merchant's rows are another group's, not this one's evidence.
+
+    A group is one merchant and one account, so a row of another merchant is another candidate's own
+    evidence and nothing this one's finding rests on.
+    """
+    household_id, _, account_id = await a_household_with_an_account(database)
+    async with committed(database) as connection:
+        mine = await add_transaction(
+            connection, household_id, account_id, description="NETFLIX INC"
+        )
+        await add_transaction(connection, household_id, account_id, description="SPOTIFY AB")
+        await add_candidate(connection, household_id, account_id)
+
+    crossed = await the_bills(database, household_id=household_id)
+
+    assert [one.transaction_id for one in crossed.candidates[0].transactions] == [mine]
+
+
+@pytest.mark.anyio
+async def test_INS_R19_and_BIL_R12_a_dismissed_candidate_is_a_row_that_is_not_there(
+    database: TestDatabase,
+) -> None:
+    """`INS-R19`, `BIL-R12`, `INS-S22`: a dismissal removes the proposal, so nothing crosses.
+
+    There is no flag to read and no row to leave out — a dismissed group has no candidate at all,
+    which is why the rule's "no member has confirmed or dismissed" needs nothing of the read but its
+    absence. `INS-S22`'s dismissed half is that absence.
+    """
+    household_id, _, account_id = await a_household_with_an_account(database)
+    async with committed(database) as connection:
+        await add_transaction(connection, household_id, account_id, description="NETFLIX INC")
+        await add_candidate(connection, household_id, account_id)
+        await connection.execute(
+            sa.delete(tables.bill_candidates).where(
+                tables.bill_candidates.c.household_id == household_id
+            )
+        )
+
+    crossed = await the_bills(database, household_id=household_id)
+
+    assert crossed.candidates == ()
+
+
+@pytest.mark.anyio
+async def test_INS_R19_two_candidates_cross_in_the_areas_own_order(
+    database: TestDatabase,
+) -> None:
+    """`INS-R19`, `SPD-R36`: the candidates by merchant, so two runs over one household agree."""
+    household_id, _, account_id = await a_household_with_an_account(database)
+    async with committed(database) as connection:
+        await add_candidate(connection, household_id, account_id, merchant="SPOTIFY AB")
+        await add_candidate(connection, household_id, account_id, merchant="NETFLIX INC")
+
+    crossed = await the_bills(database, household_id=household_id)
+
+    assert [one.label for one in crossed.candidates] == ["NETFLIX INC", "SPOTIFY AB"]

@@ -17,14 +17,15 @@ from __future__ import annotations
 
 from spendle.bills.application.insights import ReadTheBillsForTheInsights
 from spendle.shared.domain.billing import BillsAsRead
+from spendle.shared.domain.timezone import Zone
 
 
 class BillsForTheInsights:
-    """`INS-R07`, `INS-R15`: the household's bills and their price history, as a rule reads them."""
+    """`INS-R07`, `INS-R15`, `INS-R19`: this area's rows, as a rule reads them."""
 
     def __init__(self, *, read: ReadTheBillsForTheInsights) -> None:
         self._read = read
 
-    async def all_for_the_insights(self, *, household_id: str) -> BillsAsRead:
-        """`INS-R07`, `INS-R15`, `INS-R21`: every bill a rule may read, and the prices of each."""
-        return await self._read(household_id=household_id)
+    async def all_for_the_insights(self, *, household_id: str, zone: Zone) -> BillsAsRead:
+        """`INS-R07`, `INS-R15`, `INS-R18`, `INS-R19`: the rows a rule may read, and the rest."""
+        return await self._read(household_id=household_id, zone=zone)

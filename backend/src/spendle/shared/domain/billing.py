@@ -113,16 +113,63 @@ class DueDateAsRead:
 
 
 @dataclass(frozen=True)
+class SpendingAsRead:
+    """`INS-R19`: one transaction as one row of a group detection found (`BIL-R01`).
+
+    The row this area groups by: its id, the merchant the group is named by (`ACC-R24`), the day it
+    posted and its signed amount. A group row is the accounts area's, read here through the adapter
+    detection reads them through, so a candidate's evidence is the same rows the candidate was found
+    among rather than a second reading of them.
+    """
+
+    transaction_id: str
+    #: `ACC-R24`, `BIL-R01`: the normalized merchant, which is what names the group and its rows.
+    label: str
+    posted_date: date
+    amount_minor: int
+
+
+@dataclass(frozen=True)
+class CandidateAsRead:
+    """`INS-R19`, `BIL-R07`: one proposal of a repeating charge, as the rules read it.
+
+    The merchant, the group's most recent amount and how many times a year the cadence falls due are
+    the candidate's own three facts, and `detected_on` is the day of the first run that found it —
+    the row's `first_seen_at` as a day in the household's own zone (`SPD-R05`), because `INS-R19`
+    counts sixty days back from a day and not from an instant. `transactions` are the group's rows,
+    which `INS-R19` makes the finding's evidence.
+
+    `is_confirmed` is the one member's answer that leaves a row to read: `BIL-R11` makes a
+    confirmation create a bill naming the candidate rather than removing it, so the fact is read
+    from that bill's own existence. A dismissal is not a fact any rule reads, because `BIL-R12`
+    removes the proposal outright — a dismissed group has no candidate here at all.
+    """
+
+    candidate_id: str
+    #: `ACC-R24`, `BIL-R14`: the normalized merchant, which is what names the group to a member.
+    label: str
+    #: `BIL-R14`: the group's most recent amount, signed as every amount is (`SPD-R01`).
+    amount_minor: int
+    #: `BIL-R02`, `BIL-R04`: how many times the cadence it matched falls due in a year.
+    times_a_year: int
+    detected_on: date
+    is_confirmed: bool
+    transactions: tuple[SpendingAsRead, ...] = ()
+
+
+@dataclass(frozen=True)
 class BillsAsRead:
-    """`INS-R07`: the household's bills, their price history and their due dates, as one answer.
+    """`INS-R07`: the household's bills, their history and their proposals, as one answer.
 
     The bills are the household's own confirmed and unconfirmed ones, oldest first; the prices are
-    every entry of every one of those bills, each bill's own history in its own order; and the due
-    dates are the dates of those same bills, each bill's own schedule by date. One answer rather
-    than three calls because the three are one reading — a price and a date belong to a bill, and a
-    read that fetched them apart could answer with either for a bill it left out.
+    every entry of every one of those bills, each bill's own history in its own order; the due dates
+    are the dates of those same bills, each bill's own schedule by date; and the candidates are the
+    proposals detection left, by merchant. One answer rather than four calls because the four are
+    one reading — a price, a date and a proposal are one household's rows, and a read that fetched
+    them apart could answer with a price or a date for a bill it left out.
     """
 
     bills: tuple[BillAsRead, ...] = ()
     prices: tuple[PriceAsRecorded, ...] = ()
     due_dates: tuple[DueDateAsRead, ...] = ()
+    candidates: tuple[CandidateAsRead, ...] = ()

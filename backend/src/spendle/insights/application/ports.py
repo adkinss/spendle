@@ -22,11 +22,13 @@ here is rows a rule may count, and a rule has nothing left to decide about them.
 
 from __future__ import annotations
 
+from contextlib import AbstractAsyncContextManager
 from datetime import date
 from typing import Protocol, runtime_checkable
 
 from spendle.shared.domain.billing import BillsAsRead
 from spendle.shared.domain.categorisation import SiftedTransaction
+from spendle.shared.domain.timezone import Zone
 
 
 @runtime_checkable
@@ -60,8 +62,8 @@ class BillsReader(Protocol):
     and one for a price rather than four records that agree by hand.
     """
 
-    async def all_for_the_insights(self, *, household_id: str) -> BillsAsRead:
-        """`INS-R07`, `INS-R15`, `INS-R21`: every bill a rule may read, and the prices of each."""
+    async def all_for_the_insights(self, *, household_id: str, zone: Zone) -> BillsAsRead:
+        """`INS-R07`, `INS-R15`, `INS-R19`: the rows a rule may read, in the household's zone."""
         ...
 
 
@@ -82,4 +84,71 @@ class TheFeesCategory(Protocol):
         self, default_name: str, *, household_id: str
     ) -> tuple[str, str] | None:
         """`CAT-R37`: the category setup made under this name, or nothing."""
+        ...
+
+
+@runtime_checkable
+class TheHouseholdOfTheRun(Protocol):
+    """`INS-R07`, `SPD-R05`: which household a run is for, and the zone its days are its own.
+
+    `spendle.identity.adapters.insights.TheHouseholdForTheInsights` is what the composition root
+    hands in: this area's port, satisfied by the area that owns the row (`IDN-R01`). What crosses is
+    `(the household's id, the zone its days are its own)` — the id, because every other crossing is
+    asked for one household and this is where the run learns which, and the zone, because
+    `INS-R19`'s 60 days and `INS-R20`'s 90 are counted back from a day of the household's own
+    (`SPD-R05`) rather than from an instant.
+
+    An instance still to be set up answers nothing rather than a household made up by a read: there
+    is no household to read another area's rows for, and `IDN-R10` has the application answer with
+    setup in that state rather than with findings.
+    """
+
+    async def the_one(self) -> tuple[str, Zone] | None:
+        """`IDN-R01`: the household, as its id and its own zone, or nothing while unset up."""
+        ...
+
+
+@runtime_checkable
+class TheCategoriesOfTheHousehold(Protocol):
+    """`INS-R17`: the household's categories, as the id each row carries and the name it has.
+
+    `spendle.categories.adapters.insights.TheCategoriesForTheInsights` is what the composition
+    root hands in: this area's port, satisfied by the area that owns the rows (`CAT-R01`).
+    What crosses is `(the category's id, the name a member reads)` for every category of the
+    household — the id, because that is what a transaction carries (`CAT-R33`) and what a
+    finding is keyed by, and the name, because `INS-R17`'s sentence calls a category by it
+    (`CAT-R02`).
+
+    Which categories arrive is the household's own list rather than the ones with spending: a
+    transaction names a category by id, and this is what turns that id into a name a member
+    reads.
+    """
+
+    async def all_of_household(self, *, household_id: str) -> tuple[tuple[str, str], ...]:
+        """`CAT-R02`, `CAT-R11`: every category of this household, as `(id, name)`, or nothing."""
+        ...
+
+
+@runtime_checkable
+class Repositories(Protocol):
+    """Every repository one transaction hands over (`SPD-R26`)."""
+
+    #: `INS-R20`: the categories area's reader of `CAT-R37`'s record, built on this transaction's
+    #: own connection, so a run asks what the household's fees category is in the same reading it
+    #: reads everything else in.
+    fees_categories: TheFeesCategory
+
+
+@runtime_checkable
+class Database(Protocol):
+    """This area's database, as a series of transactions (`SPD-R26`).
+
+    The insights area owns two tables of its own (`0015`) and none of the rows a rule reads, so the
+    one thing a transaction hands over is another area's reader: the composition root gives
+    `spendle.categories.adapters.defaults.SqlSetupCategories` to the adapter that implements this,
+    exactly as it gives `SqlIncomeCategories` to the bills and forecast areas' databases.
+    """
+
+    def repositories(self) -> AbstractAsyncContextManager[Repositories]:
+        """The repositories of one transaction, which commits when the block ends well."""
         ...
