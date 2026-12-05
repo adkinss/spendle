@@ -1,4 +1,4 @@
-"""What a response tells a client about a panel: the wrapper of `D17`, with `DSH-R04` and `DSH-R22`.
+"""What a response tells a client about a panel, and about the month control: the wrapper of `D17`.
 
 The conventions are the parent spec's and the same ones every other area's facts follow: money
 crosses
@@ -26,10 +26,14 @@ running balance, the two halves of the chart, or the next thirty days.
 
 **`stale` and `partial` are words rather than prose, and the sentences are the screen's.** A client
 draws "These figures are stale. The last successful sync was …" from `stale`, the two instants and
-the
-age (`DSH-R22`), and the sentences of the approved `stale.html` from `partial` — which keeps a
-panel's
-wording in one place rather than two areas inventing a sentence each.
+the age (`DSH-R22`), and the sentences of the approved `stale.html` from `partial` — which keeps a
+panel's wording in one place rather than two areas inventing a sentence each.
+
+**And a tile says what kind of figure it is, in the same voice** (`DSH-R02`, `DSH-S03`): `kind` is
+`ACTUAL`, `ACTUAL_COMMITTED_PROJECTED` or `PROJECTION` on the three tiles and nothing on the four
+panels that are no tile, and the words under a tile are the screen's own (`spendle.dashboard.domain
+.panels.FigureKind`). The control is told the same way: which month is shown and the thirteen months
+it offers, as months rather than as a sentence about them.
 """
 
 from __future__ import annotations
@@ -37,6 +41,7 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 from spendle.dashboard.domain.freshness import Freshness
+from spendle.dashboard.domain.months import MonthControl
 from spendle.dashboard.domain.panels import (
     ChartFigures,
     Panel,
@@ -69,11 +74,17 @@ class FreshnessFacts(BaseModel):
 
 
 class MonthTotalsFacts(BaseModel):
-    """`CAT-R29`, `CAT-R31`: one month's spending and income, in minor units."""
+    """`CAT-R29`, `CAT-R31`: one month's spending and income, in minor units.
+
+    `spending_minor` is negative and `net_minor` is that figure added to the income, so the three
+    are one answer rather than a screen doing the subtraction (`SPD-R03`, `DSH-R02`) — and it is the
+    same reading as the accounts area's own month (`ACC-R38`).
+    """
 
     month: str
     spending_minor: int
     income_minor: int
+    net_minor: int
 
 
 class CategoryAmountFacts(BaseModel):
@@ -187,6 +198,7 @@ class PanelFacts(BaseModel):
 
     panel: str
     month: str | None
+    kind: str | None
     sources: list[str]
     figures: (
         MonthTotalsFacts
@@ -216,11 +228,12 @@ def _freshness_facts(freshness: Freshness) -> FreshnessFacts:
 
 
 def _month_totals_facts(one: MonthTotals) -> MonthTotalsFacts:
-    """`CAT-R29`, `CAT-R31`: a month's two sides, as the categories area answered them."""
+    """`CAT-R29`, `CAT-R31`, `DSH-R02`: a month's two sides and the net over them, as answered."""
     return MonthTotalsFacts(
         month=str(one.month),
         spending_minor=one.spending.minor_units,
         income_minor=one.income.minor_units,
+        net_minor=one.net.minor_units,
     )
 
 
@@ -360,9 +373,33 @@ def panel_facts(panel: Panel) -> PanelFacts:
     return PanelFacts(
         panel=panel.name.value,
         month=None if panel.month is None else str(panel.month),
+        kind=None if panel.kind is None else panel.kind.value,
         sources=list(panel.name.sources),
         figures=_the_figures(panel.figures),
         freshness=_freshness_facts(panel.freshness),
         stale=None if panel.stale is None else panel.stale.value,
         partial=[one.value for one in panel.partial],
+    )
+
+
+class MonthControlFacts(BaseModel):
+    """`DSH-R01`, `DSH-R02`: the month a screen is showing, and the thirteen months it may show.
+
+    `selected` is the month the request named or the current one, `current` is the month the
+    household is in — the two are the same until a member chooses another — and `offered` is the
+    control's own thirteen, oldest first, which `DSH-R02` makes the current month's twelve back and
+    never a month later than this one.
+    """
+
+    selected: str
+    current: str
+    offered: list[str]
+
+
+def month_control_facts(control: MonthControl) -> MonthControlFacts:
+    """`DSH-S02`: the control as the approved chips are drawn from it."""
+    return MonthControlFacts(
+        selected=str(control.selected),
+        current=str(control.current),
+        offered=[str(one) for one in control.offered],
     )

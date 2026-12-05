@@ -98,15 +98,76 @@ class PanelName(StrEnum):
         return self is not PanelName.BILLS
 
     @property
-    def is_about_a_month(self) -> bool:
-        """`DSH-R01`: whether the panel's figures are about the month a request selected."""
-        return self in (PanelName.INCOME, PanelName.SPEND, PanelName.CHART, PanelName.CATEGORIES)
+    def takes_a_month(self) -> bool:
+        """`DSH-R01`: whether a request may name a month for this panel.
+
+        Five of the seven panels can be about a month — the two the month's figures come from, the
+        chart, the categories and the per-pay-period cash flow, which answers a past month with that
+        month's own net (`DSH-R02`). The running balance and the next thirty days take no month at
+        all (`DSH-R27`, `BIL-R33`).
+        """
+        return self in (
+            PanelName.INCOME,
+            PanelName.SPEND,
+            PanelName.CASH_FLOW,
+            PanelName.CHART,
+            PanelName.CATEGORIES,
+        )
 
     @property
     def shows_a_projection(self) -> bool:
         """`DSH-R12`, `FCT-R18`: whether the panel can be short of the history a projection
         needs."""
         return self in (PanelName.SPEND, PanelName.CASH_FLOW, PanelName.BALANCE, PanelName.CHART)
+
+    def the_kind_of_figure_it_shows(self, *, for_a_month_already_lived: bool) -> FigureKind | None:
+        """`DSH-R02`, `DSH-S03`: what kind of figure this panel's tile carries, if it is a tile.
+
+        Three panels are the approved screen's three tiles, and the drawing tags each of them with
+        the kind of figure it holds: an **actual** month's income (`DSH-R13`), an actual plus
+        committed plus projected month of spending (`DSH-R14`, `FCT-R06`, `FCT-R08`, `FCT-R15`), and
+        the pay period in progress, which is a **projection** (`DSH-R24`, `DSH-S25`). A month that
+        has already been lived has no forecast part at all (`DSH-R02`, `SPD-R22`), so all three
+        tiles become that month's actuals — the third of them its net rather than a running balance
+        that begins today (`DSH-R27`).
+
+        The four panels that are no tile carry nothing, which is the drawing's own answer rather
+        than an omission: the chart labels the two halves of its series in its own legend
+        (`DSH-R17`, `DSH-R18`), the running balance is a line, and the bills and categories panels
+        hold dates and rows.
+        """
+        if self is PanelName.INCOME:
+            return FigureKind.ACTUAL
+        if self is PanelName.SPEND:
+            if for_a_month_already_lived:
+                return FigureKind.ACTUAL
+            return FigureKind.ACTUAL_COMMITTED_PROJECTED
+        if self is PanelName.CASH_FLOW:
+            if for_a_month_already_lived:
+                return FigureKind.ACTUAL
+            return FigureKind.PROJECTION
+        return None
+
+
+class FigureKind(StrEnum):
+    """`DSH-R02`, `DSH-S03`, `DSH-S25`: what kind of figure a tile carries, as a word a client
+    reads.
+
+    The three kinds the approved screen tags its tiles with, and no arithmetic rides on them: a
+    figure is the kind it is because of which figures it is made of, which the areas that computed
+    them already decided — an `ACTUAL` is the month's own rows (`FCT-R06`), an
+    `ACTUAL_COMMITTED_PROJECTED` is those rows plus what its bills commit plus what the household's
+    history suggests (`FCT-R08`, `FCT-R15`), and a `PROJECTION` is a running balance nobody has
+    lived yet (`FCT-R34`, `DSH-R27`).
+
+    A word rather than a sentence, for the reason `DSH-R22`'s stale reasons are words: the sentence
+    a tile says under it — "actual", "actual + committed + projected", "projection" — is the
+    screen's own (`SPD-R08`).
+    """
+
+    ACTUAL = "ACTUAL"
+    ACTUAL_COMMITTED_PROJECTED = "ACTUAL_COMMITTED_PROJECTED"
+    PROJECTION = "PROJECTION"
 
 
 class PartialReason(StrEnum):
@@ -177,6 +238,8 @@ class Panel:
     stale: StaleReason | None
     #: `DSH-R12`: why they are incomplete, which a panel says out loud.
     partial: tuple[PartialReason, ...]
+    #: `DSH-R02`, `DSH-S03`: what kind of figure the panel is, or nothing when it is no tile.
+    kind: FigureKind | None
 
 
 #: `DSH-R16`: how many months of actual spending the chart draws behind the month shown.

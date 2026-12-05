@@ -54,14 +54,27 @@ class MonthTotals:
     """`CAT-R29`, `CAT-R31`, `FCT-R06`: one month's spending and income, in minor units (`SPD-R01`).
 
     `spending` is negative — the amounts as `SPD-R03` signs them — so a reader renders it rather
-    than re-signing it (`SPD-R08`), and `income` is `CAT-R31`'s own side of the month, never netted
-    against it. The two are separate figures, and nothing here or in the answer they are read off
-    adds them together.
+    than re-signing it (`SPD-R08`), and `income` is `CAT-R31`'s own side of the month. The two are
+    separate figures, and `net` is the one place they are read together: `DSH-R02` asks a past
+    month's dashboard tile for "actual income less actual spending", and over a signed spending
+    figure that is one addition rather than a question about direction, so it is decided here
+    beside the two figures it is made of (`SPD-R36`).
     """
 
     month: YearMonth
     spending: Money
     income: Money
+
+    @property
+    def net(self) -> Money:
+        """`DSH-R02`: income added to spending, which is the month's net.
+
+        The same figure and the same reading as the accounts area's own month (`ACC-R38`,
+        `spendle.accounts.domain.reporting.MonthFigures.net`): `SPD-R03` keeps spending negative, so
+        the net is one addition, and it is the number a past month's Net tile shows without a screen
+        re-signing either side of it.
+        """
+        return self.income + self.spending
 
 
 @dataclass(frozen=True)

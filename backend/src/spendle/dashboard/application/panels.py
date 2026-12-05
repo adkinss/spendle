@@ -37,8 +37,24 @@ from spendle.dashboard.domain.panels import (
     the_months_behind_the_chart,
 )
 from spendle.shared.domain.clock import Clock
-from spendle.shared.domain.timezone import YearMonth, to_local
+from spendle.shared.domain.forecast_figures import MonthFigures
+from spendle.shared.domain.timezone import YearMonth, current_year_month
+from spendle.shared.domain.totals import MonthCategories, MonthTotals
 from spendle.shared.domain.viewer import Viewer
+
+
+def the_month_the_figures_are_about(figures: PanelFigures) -> YearMonth | None:
+    """`DSH-R01`: the month a panel's figures are about, where the record itself carries one.
+
+    Four of the shapes a panel answers in name the month they are about and three do not, so the
+    wrapper's month is read off the record rather than kept as a second list of which panels are
+    about a month: a past month's cash-flow panel answers with the categories area's own month
+    (`DSH-R02`) and is about it, while the period in progress, a running balance and the next thirty
+    days are about *now* whatever month is shown (`DSH-R27`, `BIL-R33`).
+    """
+    if isinstance(figures, MonthTotals | MonthCategories | MonthFigures | ChartFigures):
+        return figures.month
+    return None
 
 
 class ReadPanel:
@@ -72,33 +88,34 @@ class ReadPanel:
         """`DSH-R01`, `DSH-R04`: one panel, for one viewer, about one month.
 
         The month a request did not name is the one the household is in, read where the household is
-        (`DSH-R01`, `SPD-R06`); the freshness is measured at the instant this read is taken, so a
-        panel's age is the age it had when the read was taken and not a second reading of a clock;
-        and
-        the staleness is the panel's own, because a panel that draws the household's own dates
-        cannot
-        be stale (`DSH-R22`).
+        (`DSH-R01`, `SPD-R06`); a month *behind* that one has already been lived, which is what
+        makes the cash-flow panel answer with that month's net and every tile an actual (`DSH-R02`,
+        `DSH-S03`). The freshness is measured at the instant this read is taken, so a panel's age is
+        the age it had when the read was taken and not a second reading of a clock; and the
+        staleness is the panel's own, because a panel that draws the household's own dates cannot be
+        stale (`DSH-R22`).
         """
-        selected = month if month is not None else self._the_month_the_household_is_in(viewer)
+        current = current_year_month(self._clock, viewer.time_zone)
+        selected = month if month is not None else current
+        already_lived = selected < current
         freshness = the_freshness_of(
             await self._synced_data.synced_data(viewer=viewer), read_at=self._clock.now()
         )
-        figures, partial = await self._the_figures_for(name=name, viewer=viewer, month=selected)
+        figures, partial = await self._the_figures_for(
+            name=name, viewer=viewer, month=selected, already_lived=already_lived
+        )
         return Panel(
             name=name,
-            month=selected if name.is_about_a_month else None,
+            month=the_month_the_figures_are_about(figures),
             figures=figures,
             freshness=freshness,
             stale=the_staleness_of(freshness, rests_on_synced_data=name.rests_on_synced_data),
             partial=partial,
+            kind=name.the_kind_of_figure_it_shows(for_a_month_already_lived=already_lived),
         )
 
-    def _the_month_the_household_is_in(self, viewer: Viewer) -> YearMonth:
-        """`DSH-R01`, `SPD-R06`: the current month where the household is, not where UTC is."""
-        return YearMonth.from_date(to_local(self._clock.now(), viewer.time_zone).date())
-
     async def _the_figures_for(
-        self, *, name: PanelName, viewer: Viewer, month: YearMonth
+        self, *, name: PanelName, viewer: Viewer, month: YearMonth, already_lived: bool
     ) -> tuple[PanelFigures, tuple[PartialReason, ...]]:
         """`DSH-R13` to `R20`: the figures one panel is drawn from, and why they may be incomplete.
 
@@ -117,6 +134,10 @@ class ReadPanel:
         if name is PanelName.SPEND:
             return await self._the_months_spending(viewer=viewer, month=month)
         if name is PanelName.CASH_FLOW:
+            # A month already lived is a month's actuals (`DSH-R02`), read from the categories area
+            # like the two tiles beside it and never from a projection into a month nobody is in.
+            if already_lived:
+                return await self._month_totals.for_month(viewer=viewer, month=month), ()
             cash_flow = await self._cash_flow.cash_flow_figures(viewer=viewer)
             return cash_flow, self._the_history_partial(
                 cash_flow.has_enough_history_to_project_from

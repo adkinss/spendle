@@ -14,10 +14,20 @@ from typing import Any
 
 import httpx
 
+from spendle.dashboard.domain.months import MONTH_CONTROL_PATH
 from spendle.dashboard.domain.panels import PanelName
 
 #: `D17`: the seven panels, in the order the approved screen draws them.
 THE_SEVEN_PANELS = tuple(PanelName)
+
+
+async def read_the_month_control(
+    client: httpx.AsyncClient, *, month: str | None = None
+) -> httpx.Response:
+    """`DSH-R02`, `DSH-S02`: the control's own read — the month shown, and the months offered."""
+    if month is None:
+        return await client.get(MONTH_CONTROL_PATH)
+    return await client.get(MONTH_CONTROL_PATH, params={"month": month})
 
 
 async def read_panel(

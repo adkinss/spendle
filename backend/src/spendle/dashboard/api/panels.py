@@ -6,13 +6,13 @@ endpoint* fails or answers late, and one route each is the only shape in which a
 fails and times out on its own. Every one of them answers the same wrapper
 (`spendle.dashboard.api.facts`), so a client draws all seven from one shape.
 
-**A month is the one thing a request may name** (`DSH-R01`). The five panels that are about a month
-take `?month=2026-11` — the approved folder's own spelling — and a request that names none is
-answered
-about the month the household is in, worked out where the clock and the zone are. The two panels
-that
-are about *now* whatever month is shown take no month at all: the balance line is the forecast's own
-horizon (`DSH-R27`) and the next thirty days are counted from the clock (`BIL-R33`).
+**A month is the one thing a request may name** (`DSH-R01`). The five panels that can be about a
+month take `?month=2026-11` — the approved folder's own spelling — and a request that names none is
+answered about the month the household is in, worked out where the clock and the zone are. Those
+five are the month's income and spending, the categories, the chart, and the cash flow, which
+answers a month already lived with that month's net (`DSH-R02`). The two panels that are about *now*
+whatever month is shown take no month at all: the balance line is the forecast's own horizon
+(`DSH-R27`) and the next thirty days are counted from the clock (`BIL-R33`).
 
 **No role is asked and there is no write here.** Reading a panel is a Viewer's as much as an Owner's
 (`DSH-R11`), the seven routes resolve the viewer the identity area's rules give them (`IDN-R48`,
@@ -84,10 +84,13 @@ def panels_router(*, viewer_for: RequestViewer, read_panel: ReadPanel) -> APIRou
         return JSONResponse(panel_facts(panel).model_dump())
 
     @router.get(PanelName.CASH_FLOW.path, response_model=None)
-    async def the_cash_flow_panel(request: Request) -> Response:
-        """`DSH-R24`, `DSH-R25`, `DSH-S16`: the pay period in progress and its low point."""
+    async def the_cash_flow_panel(request: Request, month: str | None = Query(None)) -> Response:
+        """`DSH-R24`, `DSH-R25`, `DSH-S16`, `DSH-S03`: the period in progress, or a past month's
+        net."""
         viewer = await viewer_for(request)
-        panel = await read_panel(viewer=viewer, name=PanelName.CASH_FLOW)
+        panel = await read_panel(
+            viewer=viewer, name=PanelName.CASH_FLOW, month=the_month_a_request_asked_for(month)
+        )
         return JSONResponse(panel_facts(panel).model_dump())
 
     @router.get(PanelName.BALANCE.path, response_model=None)

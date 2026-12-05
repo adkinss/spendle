@@ -156,7 +156,9 @@ from spendle.categories.application.rules import (
     SetRuleState,
 )
 from spendle.categories.application.totals import ReadMonthlyTotals
+from spendle.dashboard.api.months import month_control_router
 from spendle.dashboard.api.panels import panels_router
+from spendle.dashboard.application.months import ReadMonthControl
 from spendle.dashboard.application.panels import ReadPanel
 from spendle.entrypoints.the_insights_engine import (
     readable_bills_for_the_insights,
@@ -747,6 +749,14 @@ def build(
                         last_sync=ReadTheLastSuccessfulSync(database=sync_database)
                     ),
                 ),
+            ),
+            # The month control (`008`, `DSH-R01`, `DSH-R02`): the month the screen shows and the
+            # thirteen it offers, which is a fact about the household's own calendar rather than a
+            # figure, so it has an address of its own rather than a place on seven wrappers. Slice
+            # 8.3 added it, together with a past month's actuals on the three tiles.
+            month_control_router(
+                viewer_for=viewer_for,
+                read_month_control=ReadMonthControl(clock=clock),
             ),
             # The insights area's routes (`007`), which are the Insights page's and the
             # dashboard's: the list with its window and its two filters (`INS-R26` to `INS-R29`,

@@ -322,6 +322,7 @@ async def test_DSH_S13_no_panel_shows_anything_of_an_account_the_viewer_may_not_
         "month": NOVEMBER,
         "spending_minor": -8000,
         "income_minor": 0,
+        "net_minor": -8000,
     }
 
 
@@ -332,11 +333,11 @@ async def test_every_panel_answers_the_one_wrapper_and_names_the_endpoint_it_rea
     """`D17`, `DSH-R04`, `DSH-R01`: one shape for seven panels, and the source each one names.
 
     Every panel answers the same fields, names the endpoints its figures came from and is about the
-    month a request asked for — except the two that are about now whatever month is shown, which
-    carry
-    no month at all rather than one they ignored. The categories panel carries the money no category
-    holds as its own figure (`CAT-R33`, `DSH-R20`), and the chart carries the six months of actual
-    spending `DSH-R16` draws beside the forecast's four.
+    month a request asked for — except the three that are about now whatever month is shown: the
+    running balance, the next thirty days and, for the month the household is in, the period in
+    progress. Those carry no month at all rather than one they ignored. The categories panel carries
+    the money no category holds as its own figure (`CAT-R33`, `DSH-R20`), and the chart carries the
+    six months of actual spending `DSH-R16` draws beside the forecast's four.
     """
     async with api.signed_in(app) as (reading, token):
         checking = await an_account(reading, token=token, name=CHECKING)
@@ -359,6 +360,7 @@ async def test_every_panel_answers_the_one_wrapper_and_names_the_endpoint_it_rea
         assert set(panel) == {
             "panel",
             "month",
+            "kind",
             "sources",
             "figures",
             "freshness",

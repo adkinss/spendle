@@ -121,12 +121,13 @@ def test_D17_the_seven_panels_have_a_route_and_a_source_each() -> None:
 
 
 def test_DSH_R22_only_the_bills_panel_is_free_of_a_synced_input() -> None:
-    """`DSH-R22`, `DSH-R01`: which panels rest on synced data, and which are about the month
-    shown."""
+    """`DSH-R22`, `DSH-R01`: which panels rest on synced data, and which a request may name a month
+    for."""
     assert [one.value for one in PanelName if not one.rests_on_synced_data] == ["bills"]
-    assert [one.value for one in PanelName if one.is_about_a_month] == [
+    assert [one.value for one in PanelName if one.takes_a_month] == [
         "income",
         "spend",
+        "cashflow",
         "chart",
         "categories",
     ]

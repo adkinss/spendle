@@ -2255,7 +2255,13 @@ section 3.7 and `FCT-R32` to `R38`, `008` withdrew `DSH-R15` and `R23` and gaine
   and the rule that nothing is said about an account the viewer may not read is built here. `DSH-S04`,
   `S13`, `S23`, `S24`. **Done on 2026-12-05**: `p8-8.2-green7 exit=0`, "13 passed", with the readings
   taken and the one requirement left partly built written out in section 7's note.
-- [ ] **8.3 The month control and past months.** `DSH-S01`, `S02`, `S03`.
+- [x] **8.3 The month control and past months.** `DSH-S01`, `S02`, `S03`: the control's own address
+  (`GET /api/dashboard/months`) carrying the month a screen is showing and the thirteen months it
+  offers, and what a past month does to the first three tiles — that month's own actuals, each saying
+  what kind of figure it is (`kind`), the third of them the month's net over `MonthTotals.net`. The
+  default month itself was built in 8.2, so `S01`'s test names it rather than earning it. **Done on
+  2026-12-05**: `p8-8.3-green4 exit=0`, "21 passed", with the readings taken and the two shape
+  assertions that grew written out in section 7's note.
 - [ ] **8.4 Panel independence, timeouts and performance.** `DSH-S05` to `S08`, including the 20,000
   transaction seed.
 - [ ] **8.5 The panels.** `DSH-S09` to `S28`, including the cash-flow panel, its period and account, and
@@ -11355,4 +11361,88 @@ p8-8.2-scen-dsh finished exit=1   DSH and FCT together: FCT reports nothing, so 
 **Next: slice 8.3, the month control and past months** (`DSH-S01`, `S02`, `S03`). The default the routes
 already take is `DSH-R01`'s; what is left is the thirteen months the control offers and what a past
 month does to the first three panels.
+
+---
+
+### Phase 8, slice 8.3 — the month control, and what a past month does to the three tiles
+
+The month a screen opens on was already the household's own month — slice 8.2 took `DSH-R01`'s default
+when it wrote the read — so this slice is the two facts around it: the thirteen months a control offers
+and the actuals a past month puts on the three tiles.
+
+**`DSH-S01`'s test passed the first time it ran, and that is said here rather than dressed up.** The
+default was built a slice early; what the test adds is the reading that it is the *zone's* month and not
+UTC's — half past midnight on 1 December in UTC is still November for a household in
+`America/New_York` — and a test that could only fail by asserting a wrong answer is a weak test, so the
+weakness is written down here instead of hidden. Every other test in this slice failed first for a
+missing module (`p8-8.3-red-pytest`).
+
+**Readings this slice took, each written where it is decided.**
+
+- **The control is an address of its own** — `GET /api/dashboard/months` — rather than a thirteenth
+  field on seven wrappers. `DSH-R01`'s selected month and `DSH-R02`'s thirteen months are facts about
+  the household's calendar and no panel owns them, so the control answers `{selected, current,
+  offered}` and the seven wrappers keep to panels' figures.
+- **The window is the current month's, not the shown month's** (`DSH-R02`, `DSH-S02`). A control whose
+  twelve months followed the shown month would offer November 2024 the moment a member stepped back to
+  November 2025, and the chips would walk backwards for ever; `DSH-S02`'s second half — select November
+  2025 and it is the oldest month offered — is only true this way.
+- **A month outside the window is still the month shown.** `DSH-R02` constrains what the control
+  *offers*, so a request that names a month the chips do not hold is answered with that month as
+  `selected` and the thirteen chips unchanged. Nothing refuses and nothing invents a month; this is a
+  reading rather than a requirement, and it is named so the user can overturn it.
+- **A past month's third tile is the month's net, and the net is the record's own figure.** `DSH-R02`
+  asks for "actual income less actual spending" under the heading Net, so the cash-flow panel answers a
+  month already lived with the categories area's own month — the very record the two tiles beside it
+  read, so the three tiles cannot disagree (`SPD-R36`) — and `MonthTotals.net` adds the two sides once.
+  The accounts area already reads a net that way (`ACC-R38`,
+  `spendle.accounts.domain.reporting.MonthFigures.net`), and the figure crosses as `net_minor` exactly
+  as it does there.
+- **A tile says what kind of figure it is, and the words are the screen's.** `DSH-S03`'s "each labelled
+  as an actual figure" crosses as `kind` — `ACTUAL`, `ACTUAL_COMMITTED_PROJECTED`, `PROJECTION` — and
+  the four panels that are no tile carry nothing, which is the approved `dashboard.html`'s own tagging
+  (decision 4 of its README: each *tile* carries the kind of figure it is). The headings the folder
+  draws — Income, Spend, Net, Forecasted Spend, Cash Flow — are the screen's, for the reason `stale`
+  and `partial` are words and the sentences are the screen's.
+- **A month a request does not name is the household's month, read once.** `ReadPanel` now takes it
+  from `spendle.shared.domain.timezone.current_year_month` rather than from a private method of its
+  own, so a panel's default and the control's `current` are one computation and cannot drift.
+
+**Two slice-8.2 tests changed, and it was the shape rather than the behaviour.** `DSH-S04`'s
+`test_every_panel_answers_the_one_wrapper_and_names_the_endpoint_it_read` asserted the wrapper's exact
+field set and one panel's exact figures; the spec now needs two more fields, so those two assertions
+grew with them. They were extended, not weakened, and no other test was touched. Beside them
+`PanelName.is_about_a_month` became `takes_a_month`, because the cash-flow route takes `?month=` as of
+this slice: the five panels that can be about a month are the month's two figures, the chart, the
+categories and the cash flow — and the wrapper's month is now read off whichever record the figures
+are, so a past month's cash-flow answer is about its month without a second list saying so.
+
+Runs, in order, quoted from the watcher's status files:
+
+```
+p8-8.3-red3       finished exit=1   ruff and format clean; mypy --strict naming the seven things the
+                                    tests want and the tree has not got — `domain.months` absent,
+                                    `FigureKind` absent, `PanelName.takes_a_month` absent,
+                                    `the_kind_of_figure_it_shows` absent, `MonthTotals.net` absent
+p8-8.3-red-pytest finished exit=2   "2 errors during collection", both "ModuleNotFoundError: No module
+                                    named 'spendle.dashboard.domain.months'" — a missing module, never
+                                    a typo in a test
+p8-8.3-green1     finished exit=1   nine lint errors of mine: six E501s and three F821s from an
+                                    `isinstance` naming three records the module had not imported
+p8-8.3-green2     finished exit=1   one E501 left, in the new class's docstring
+p8-8.3-green3     finished exit=1   ruff and mypy clean; `ruff format` wanted one signature back on
+                                    one line (97 characters, so it fits and E501 never complained)
+p8-8.3-green4     finished exit=0   ruff "All checks passed!", mypy --strict "Success: no issues found
+                                    in 560 source files", "21 passed in 8.62s"
+p8-8.3-scen       finished exit=1   DSH and FCT together: FCT reports nothing; DSH reports 21 unnamed —
+                                    S05-S12, S14-S22, S25-S28 — so `S01`, `S02` and `S03` are named
+                                    and no other scenario moved
+p8-8.3-structural finished exit=0   the four tests that see the whole tree — the layering rule, the
+                                    entrypoint's routes, the skeleton and the scripts: "56 passed in
+                                    11.17s", because a new area module and a new route are things those
+                                    tests can break from a distance
+```
+
+**Next: slice 8.4, panel independence, timeouts and performance** (`DSH-S05` to `S08`), including the
+20,000-transaction seed and `DSH-R06`'s ten seconds.
 
