@@ -1,11 +1,16 @@
-"""The documentation an operator is owed: `OPS-R04`, `OPS-R05` and `OPS-R01` (slice 9.1).
+"""The documentation an operator is owed: `OPS-R04`, `OPS-R05`, `OPS-R08` and `OPS-R01` (9.1, 9.2).
 
-Three requirements in `009-operations.md` have a documentation half — "the documentation SHALL
+Four requirements in `009-operations.md` have a documentation half — "the documentation SHALL
 explain how to put it behind a reverse proxy that terminates HTTPS" (`OPS-R04`), "the documentation
-SHALL state that a deployment reachable from the internet needs HTTPS" (`OPS-R05`), and the one
-command a clean checkout starts with (`OPS-R01`, `OPS-S01`). Phase 0 recorded them as this phase's
-to write (`PLAN.md` section 7, slice 0.4's note: "`OPS-R04`, `R05` and `R08` each have a
-documentation half ... which belongs with `docs/operations.md` in the operations phase, not here").
+SHALL state that a deployment reachable from the internet needs HTTPS" (`OPS-R05`), "a downgrade
+SHALL not be supported, and the documentation SHALL say so" (`OPS-R08`), and the one command a clean
+checkout starts with (`OPS-R01`, `OPS-S01`). Phase 0 recorded them as this phase's to write
+(`PLAN.md` section 7, slice 0.4's note: "`OPS-R04`, `R05` and `R08` each have a documentation half
+... which belongs with `docs/operations.md` in the operations phase, not here").
+
+`OPS-R08`'s half arrived with slice 9.2, which is the slice that built the migration step's record
+and the application's own refusal over a revision it does not expect; the three below arrived with
+9.1. The file's three other tests were not touched by it.
 
 A requirement about a document can only be held against the document, exactly as `test_headers.py`
 holds `docker/nginx.conf` to the headers the application sets and `test_compose.py` holds
@@ -69,3 +74,32 @@ def test_OPS_S05_the_runbook_says_an_internet_reachable_instance_needs_https() -
         "the runbook does not say what an internet-reachable deployment needs"
     )
     assert "needs https" in lowered or "use https" in lowered or "requires https" in lowered
+
+
+def test_OPS_R08_the_runbook_says_how_to_upgrade_and_that_a_downgrade_is_not_supported() -> None:
+    """`OPS-R08`: an upgrade is the three steps the requirement names, and a way back is not one.
+
+    "An upgrade SHALL be: pull the new pinned images, run the migration step, start. A downgrade
+    SHALL not be supported, and the documentation SHALL say so." Each assertion is the smallest fact
+    that would make that true of the runbook: that it has an upgrade at all, that pulling comes
+    before the migration step in it, that the step is named with the command an operator runs, and
+    that the word "downgrade" is there saying it is not supported. Nothing here quotes a paragraph,
+    so the prose can be improved without failing this.
+    """
+    written = OPERATIONS.read_text(encoding="utf-8")
+    lowered = written.lower()
+
+    assert "upgrading" in lowered or "upgrade" in lowered, "the runbook says nothing about upgrades"
+    assert "pull" in lowered, "the runbook does not say to pull the new pinned images"
+    assert "docker compose --profile app run --rm migrate" in written, (
+        "the runbook does not name the migration step an upgrade runs"
+    )
+    # The two in the order the requirement gives them, read from where this runbook's own words
+    # about upgrading begin — section 1 already says "the migration step" about the start, and a
+    # test that compared those two phrases would be comparing the wrong paragraph.
+    upgrade = lowered[lowered.index("upgrade") :]
+    assert upgrade.index("pull") < upgrade.index("docker compose --profile app run --rm migrate"), (
+        "the runbook runs the migration step before pulling the new images"
+    )
+    assert "downgrade" in lowered, "the runbook does not mention a downgrade"
+    assert "not supported" in lowered, "the runbook does not say a downgrade is not supported"

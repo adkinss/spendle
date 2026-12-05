@@ -1,9 +1,10 @@
 """`python -m spendle.entrypoints.worker`: the worker process (`OPS-R01`, `OPS-R12`).
 
 The process that runs what nobody clicks for. It reads the settings and refuses to start on one it
-cannot use, exactly as the API process does (`OPS-R02`), points the log at the container's own
-output (`OPS-R37`), and then runs the day's syncs (`SYN-R21`) — and goes on running them, because
-a job that ran once and stopped would never reach tomorrow's hour.
+cannot use, exactly as the API process does (`OPS-R02`), asks the same question about the schema
+before it works rather than after (`OPS-R06`), points the log at the container's own output
+(`OPS-R37`), and then runs the day's syncs (`SYN-R21`) — and goes on running them, because a job
+that ran once and stopped would never reach tomorrow's hour.
 
 
 **Two of the four jobs are here, and what is not is slice 9.3's.** `OPS-R12` names four jobs a
@@ -51,6 +52,7 @@ from spendle.categories.adapters.database import create_database as create_categ
 from spendle.categories.adapters.defaults import SqlSetupCategories
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.categories.adapters.starting import SqlStartingCategories
+from spendle.entrypoints.starting import refusal_to_start_over_the_schema
 from spendle.entrypoints.the_insights_engine import (
     readable_bills_for_the_insights,
     the_insights_engine,
@@ -200,12 +202,20 @@ def build_the_days_work(
 
 
 def main() -> int:
-    """Run the day's work and go on running it, or refuse to start (`OPS-R02`)."""
+    """Run the day's work and go on running it, or refuse to start (`OPS-R02`, `OPS-R06`)."""
     try:
         settings = read_settings(os.environ)
     except InvalidSetting as refusal:
         # The log is not configured yet, and a refusal must be readable: straight to stderr.
         print(f"spendle refuses to start: {refusal}", file=sys.stderr)
+        return REFUSED_TO_START
+
+    # `OPS-R06` is about the application, and the application is both processes: a worker that
+    # started over a schema it does not expect would fail every pass it ran, one job record at a
+    # time, where a refusal says what is wrong once and in the same words the API uses.
+    wrong_schema = refusal_to_start_over_the_schema(settings.database_url)
+    if wrong_schema is not None:
+        print(f"spendle refuses to start: {wrong_schema}", file=sys.stderr)
         return REFUSED_TO_START
 
     configure_logging(level=settings.log_level, secrets=settings.secrets())

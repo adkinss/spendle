@@ -5,9 +5,9 @@ and restored, and what an operator does by hand. Everything that can be automate
 what is here is the part that needs a real outside system, a real browser, a real decision — or a
 human who has to know something before they need it.
 
-Three of the sections below are required by a requirement rather than written for convenience:
-`OPS-R01`'s one command, `OPS-R04`'s reverse-proxy setup and `OPS-R05`'s HTTPS. Each says which one,
-and `backend/tests/unit/test_operations_docs.py` holds this file to them.
+Four of the sections below are required by a requirement rather than written for convenience:
+`OPS-R01`'s one command, `OPS-R08`'s upgrade path, `OPS-R04`'s reverse-proxy setup and `OPS-R05`'s
+HTTPS. Each says which one, and `backend/tests/unit/test_operations_docs.py` holds this file to them.
 
 ---
 
@@ -44,7 +44,64 @@ non-zero rather than running half-configured.
 
 ---
 
-## 2. Behind a reverse proxy, with HTTPS
+## 2. Upgrading it
+
+**An upgrade is three steps, and a downgrade is not one of them** (`OPS-R08`). The instance refuses
+to start against a schema that is not the one its image expects (`OPS-R06`), so the migration step
+below is not optional, and neither is the order.
+
+1. **Pull the new pinned images.** Get the new code, then rebuild Spendle's own images and pull the
+   pinned base images they are built from:
+
+   ```
+   git pull
+   docker compose --profile app build --pull
+   ```
+
+   Nothing here installs anything on the host (`OPS-R01`).
+
+2. **Run the migration step.**
+
+   ```
+   docker compose --profile app run --rm migrate
+   ```
+
+   It prints the database and the revision it is now at (`OPS-R07`), and it is safe to run again:
+   a migration already applied changes nothing (`OPS-S07`). Skipping this step leaves the API and
+   the worker refusing to start, each naming the two revisions they disagree about.
+
+3. **Start.**
+
+   ```
+   docker compose --profile app up -d
+   ```
+
+**Did it work?** `curl -s http://localhost:8080/readyz` answers
+`{"status":"ok","checks":{"database":"ok","schema":"ok"}}` on a ready instance — the `schema` part
+is the migration step's own result (`OPS-R09`). A `503` names the part that failed and carries
+nothing else: no household's data, no setting's value (`OPS-R10`, `OPS-R11`). *Why* a part failed is
+in the log, as it is for everything else here: `docker compose logs api worker`.
+
+**A downgrade is not supported.** Every revision in this repository refuses one, with a sentence
+saying what to do instead, so there is no command that steps a database back to an earlier schema,
+and `alembic downgrade` is not one to reach for. The way back from an upgrade is the dump a backup
+taken before it holds (`OPS-R18`): restore that, put the previous images back, and start. Plan an
+upgrade as something to go forward with deliberately rather than something to undo.
+
+**Where the time of each migration is recorded.** The step writes one row per revision the database
+has been brought to, holding the instant it first arrived there (`OPS-R07`):
+
+```
+docker compose --profile app exec postgres psql -U spendle -d spendle -c \
+  'SELECT revision, applied_at FROM migration_records ORDER BY applied_at'
+```
+
+The row a revision already has is never changed, which is what makes a second run of the step a
+no-op (`OPS-S07`).
+
+---
+
+## 3. Behind a reverse proxy, with HTTPS
 
 **By default the instance listens on the loopback address only** (`OPS-R04`): `API_BIND` unset is
 `127.0.0.1`, so nothing outside this machine can reach it. Serving a household over a network means
@@ -71,7 +128,7 @@ wrong value produces links that do not work rather than a refusal.
 
 ---
 
-## 3. An instance reachable from the internet needs HTTPS
+## 4. An instance reachable from the internet needs HTTPS
 
 **`APP_ENV=production`, a public address, and HTTPS in front. Do not expose Spendle over plain
 HTTP.** `OPS-R05` states it and it is worth repeating with the reason: the session cookie is only
@@ -85,7 +142,7 @@ misconfiguration, and nothing in the application will stop it.
 
 ---
 
-## 4. The manual check against the real SimpleFIN Bridge
+## 5. The manual check against the real SimpleFIN Bridge
 
 Run this once, on the machine that will hold the instance, after phase 3 is deployed and before the
 phase is called finished. It takes about ten minutes and it is the only check in this repository that

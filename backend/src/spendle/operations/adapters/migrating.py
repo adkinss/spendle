@@ -1,6 +1,6 @@
-"""The migration step against a real PostgreSQL: `OPS-R06` (`PLAN.md` slice 9.1).
+"""The migration step against a real PostgreSQL: `OPS-R06` and `OPS-R07` (`PLAN.md` 9.1, 9.2).
 
-Three things happen here, and each has one way of being done in this repository:
+Four things happen here, and each has one way of being done in this repository:
 
 - **The role is made by PostgreSQL's own quoting.** The name and the password are never spliced into
   a statement from Python: they are handed to the server with `set_config`, and the statements are
@@ -10,9 +10,15 @@ Three things happen here, and each has one way of being done in this repository:
 - **The migrations run through Alembic's own command**, in a worker thread: `migrations/env.py`
   starts an event loop with `asyncio.run`, which cannot be called from inside a running one. The
   test harness does the same thing for the same reason (`tests/support/database.py`).
+- **The revision is recorded the moment it is reached** (`OPS-R07`): one row in `migration_records`
+  per revision the database has been brought to, with `ON CONFLICT DO NOTHING`, so the time kept is
+  the time of the run that first arrived there and a second run of the step changes nothing. The
+  revision itself is Alembic's own, read back from `alembic_version` after the upgrade rather than
+  assumed, so the ledger says what really happened.
 - **`alembic.ini` is found rather than guessed.** An operator runs the command from the image's
   working directory, where the file and `migrations/` sit beside each other; a run from the source
-  tree finds them the same way, from this file's own location.
+  tree finds them the same way, from this file's own location. `expected_revision()` reads the head
+  of that chain, which is what the application holds a database to (`OPS-R06`).
 """
 
 from __future__ import annotations
@@ -20,10 +26,12 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -53,6 +61,25 @@ def alembic_ini() -> Path:
         return here
     # `src/spendle/operations/adapters/migrating.py` -> `backend/`.
     return Path(__file__).resolve().parents[4] / ALEMBIC_INI
+
+
+def configuration() -> Config:
+    """Alembic's configuration: the file, and the migration folder that sits beside it."""
+    ini = alembic_ini()
+    config = Config(str(ini))
+    config.set_main_option("script_location", str(ini.parent / MIGRATIONS_FOLDER))
+    return config
+
+
+def expected_revision() -> str:
+    """`OPS-R06`: the revision this version expects, which is the head of the chain it ships.
+
+    Read from the migrations in the image rather than written down as a constant: a constant would
+    be a second copy of the chain's head to keep in step, and the chain is the thing that knows. A
+    checkout and an image therefore expect different revisions without anybody maintaining a list,
+    which is exactly what an upgrade means.
+    """
+    return str(ScriptDirectory.from_config(configuration()).get_current_head())
 
 
 #: `OPS-R06`: the role `DATABASE_URL` names, created once and kept in step afterwards.
@@ -97,8 +124,22 @@ BEGIN
   -- The trail is append-only: the grants above give every right, and these two are taken back so
   -- that the application cannot rewrite history (`IDN-R52`).
   EXECUTE format('REVOKE UPDATE, DELETE ON audit_events FROM %I', wanted);
+  -- The ledger is the step's own (`OPS-R07`): the application may read which revision the schema is
+  -- at and may not write the record of it, for the reason it may not rewrite the trail.
+  EXECUTE format('REVOKE INSERT, UPDATE, DELETE ON migration_records FROM %I', wanted);
 END
 $$
+"""
+)
+
+#: `OPS-R07`: the revision the upgrade just left the database at, which is what is recorded.
+_THE_REVISION = text("SELECT version_num FROM alembic_version")
+#: `OPS-R07`: the record, and no second one for a revision already in it.
+_RECORD_THE_REVISION = text(
+    """
+INSERT INTO migration_records (revision, applied_at)
+VALUES (:revision, :applied_at)
+ON CONFLICT (revision) DO NOTHING
 """
 )
 
@@ -106,9 +147,8 @@ $$
 class PostgresMigrations:
     """`OPS-R06`: the migration step, run as the owner connection an operator configured."""
 
-    def __init__(self, *, owner_url: str, ini: Path | None = None) -> None:
+    def __init__(self, *, owner_url: str) -> None:
         self._owner_url = owner_url
-        self._ini = ini or alembic_ini()
 
     async def make_or_update_role(self, role: ApplicationRole) -> None:
         """Create `role`, or set its password again when it already exists."""
@@ -119,6 +159,21 @@ class PostgresMigrations:
     async def upgrade_to_head(self) -> None:
         """Run the migrations the application expects, off this event loop."""
         await asyncio.to_thread(self._upgrade)
+
+    async def record_the_revision(self, applied_at: datetime) -> str:
+        """`OPS-R07`: one row for the revision just reached, and nothing when it is there already.
+
+        The revision is read back out of `alembic_version` rather than assumed to be the head, so
+        the ledger holds what the database really is. `scalar_one` and not a guard for the empty
+        case: Alembic stamps that row as part of the upgrade above, so a database without one is a
+        database whose migrations failed, which is not a state to paper over here.
+        """
+        async with self._transaction() as connection:
+            revision = str((await connection.execute(_THE_REVISION)).scalar_one())
+            await connection.execute(
+                _RECORD_THE_REVISION, {"revision": revision, "applied_at": applied_at}
+            )
+        return revision
 
     async def grant_to(self, role: ApplicationRole) -> None:
         """Grant what the specs allow, including the tables a later revision will add."""
@@ -149,8 +204,13 @@ class PostgresMigrations:
             )
 
     def _upgrade(self) -> None:
-        """Alembic's own command, configured from the file beside the migrations."""
-        config = Config(str(self._ini))
-        config.set_main_option("script_location", str(self._ini.parent / MIGRATIONS_FOLDER))
+        """Alembic's own command, over the same configuration `expected_revision` reads.
+
+        One configuration for the two things this module does with Alembic — the upgrade, and the
+        head the application holds a database to — so the folder and the file can never be found two
+        different ways. It is the owner's address that goes in, because this is the connection that
+        owns the schema (`OPS-R06`).
+        """
+        config = configuration()
         config.set_main_option("sqlalchemy.url", self._owner_url)
         command.upgrade(config, REVISION)

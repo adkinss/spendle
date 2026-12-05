@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 from spendle.operations.domain.roles import ApplicationRole
@@ -20,10 +21,11 @@ class ReadinessProbe(Protocol):
 
 @runtime_checkable
 class MigratingDatabase(Protocol):
-    """What the migration step does to a database (`OPS-R06`).
+    """What the migration step does to a database (`OPS-R06`, `OPS-R07`).
 
-    Three calls in the order they have to happen: the role the application connects as, the
-    migrations themselves, and the grants that let that role use what the migrations made.
+    Four calls in the order they have to happen: the role the application connects as, the
+    migrations themselves, the record of the revision they reached, and the grants that let that
+    role use what the migrations made.
     """
 
     async def make_or_update_role(self, role: ApplicationRole) -> None:
@@ -32,6 +34,10 @@ class MigratingDatabase(Protocol):
 
     async def upgrade_to_head(self) -> None:
         """Run the migrations the application expects, as the owner (`OPS-R06`)."""
+        ...
+
+    async def record_the_revision(self, applied_at: datetime) -> str:
+        """`OPS-R07`: record the revision the database is now at, and when; answer that revision."""
         ...
 
     async def grant_to(self, role: ApplicationRole) -> None:

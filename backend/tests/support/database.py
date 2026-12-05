@@ -52,10 +52,15 @@ def test_service_url() -> str:
     return async_url(os.environ["TEST_DATABASE_URL"])
 
 
-def database_name(path: Path) -> str:
-    """The database of one test file on one worker: stable, short, and unlike every other's."""
+def database_name(path: Path, *, suffix: str = "") -> str:
+    """The database of one test file on one worker: stable, short, and unlike every other's.
+
+    `suffix` is how one file asks for a second database of its own: a test that needs a database the
+    file's own is not — one stopped at an older revision, for instance (`OPS-S06`) — names it here
+    rather than sharing a name with the file's.
+    """
     worker = os.environ.get(PYTEST_WORKER_SETTING, "solo")
-    digest = hashlib.sha256(f"{path}\0{worker}".encode()).hexdigest()[:16]
+    digest = hashlib.sha256(f"{path}\0{worker}\0{suffix}".encode()).hexdigest()[:16]
     name = f"{NAME_PREFIX}{digest}"
     if len(name) > 63:
         raise ValueError(f"the database name would be too long for PostgreSQL: {name}")
@@ -121,12 +126,17 @@ class TestDatabase:
             await engine.dispose()
 
 
-def create_test_database(path: Path) -> TestDatabase:
-    """Drop, make and migrate the database of the test file at `path`."""
-    name = database_name(path)
+def create_test_database(path: Path, *, revision: str = "head", suffix: str = "") -> TestDatabase:
+    """Drop, make and migrate the database of the test file at `path`.
+
+    `revision` is where the migrations stop, which is the head of the chain unless a test needs a
+    database that is genuinely out of date: `OPS-S06` is about the application meeting one, and the
+    only honest way to build it is to run the same migrations and stop one revision short.
+    """
+    name = database_name(path, suffix=suffix)
     asyncio.run(_recreate(name))
     url = database_url_for(name)
-    upgrade(url)
+    upgrade(url, revision)
     return TestDatabase(name=name, url=url)
 
 

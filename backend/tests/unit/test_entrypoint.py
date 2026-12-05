@@ -7,19 +7,15 @@ real application, with the settings read from a real environment mapping.
 
 from __future__ import annotations
 
-import os
-
 import httpx
 import pytest
 from starlette.types import ASGIApp
 
 from spendle.entrypoints import api, worker
 from spendle.operations.adapters.environment import read_settings
+from tests.support.database import TestDatabase
 from tests.support.environment import environment_with
 
-ASYNC_DATABASE_URL = os.environ["TEST_DATABASE_URL"].replace(
-    "postgresql://", "postgresql+asyncpg://", 1
-)
 UNREACHABLE_DATABASE_URL = "postgresql+asyncpg://spendle:spendle_test@127.0.0.1:1/spendle"
 
 
@@ -91,19 +87,38 @@ def test_OPS_S02_each_process_refuses_to_start_naming_the_setting_and_the_proble
 
 
 @pytest.mark.anyio
-async def test_OPS_R09_the_process_serves_the_health_routes_from_its_settings() -> None:
-    """The routes the container's healthcheck asks for answer on what this process builds."""
-    settings = read_settings(environment_with(DATABASE_URL=ASYNC_DATABASE_URL))
+async def test_OPS_R09_the_process_serves_the_health_routes_from_its_settings(
+    database: TestDatabase,
+) -> None:
+    """The routes the container's healthcheck asks for answer on what this process builds.
+
+    The database is one the migrations made, because slice 9.2 gave readiness the schema revision to
+    confirm as well (`OPS-R09`): over an unmigrated database the honest answer is a `503` naming the
+    schema, which is another test's subject. The claim here is the one it has always made — the
+    process serves these two routes, over the settings it read — and only the database it is made
+    with changed.
+    """
+    settings = read_settings(environment_with(DATABASE_URL=database.url))
     app = api.build(settings)
 
     assert (await get(app, "/healthz")).json() == {"status": "ok"}
-    assert (await get(app, "/readyz")).json() == {"status": "ok", "checks": {"database": "ok"}}
+    assert (await get(app, "/readyz")).json() == {
+        "status": "ok",
+        "checks": {"database": "ok", "schema": "ok"},
+    }
 
 
 @pytest.mark.anyio
 async def test_OPS_R11_the_process_reports_a_database_it_cannot_reach() -> None:
-    """A database that is not there is a failing check, not a process that refuses to start."""
+    """A database that is not there is a failing check, not a process that refuses to start.
+
+    Both parts fail, and that is one failure to act on rather than two: the database cannot be
+    reached, and a revision nobody can read is not one the schema probe vouches for. `OPS-R11` asks
+    that the failing part be named, and the database is.
+    """
     settings = read_settings(environment_with(DATABASE_URL=UNREACHABLE_DATABASE_URL))
     response = await get(api.build(settings), "/readyz")
+
     assert response.status_code == 503
-    assert response.json()["checks"] == {"database": "failed"}
+    assert response.json()["checks"]["database"] == "failed", "the database is not named"
+    assert response.json()["checks"]["schema"] == "failed"

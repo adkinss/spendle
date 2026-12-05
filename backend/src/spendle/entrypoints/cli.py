@@ -90,7 +90,7 @@ def main(argv: Sequence[str] | None = None, *, clock: Clock | None = None) -> in
 
     try:
         if arguments.command == "migrate":
-            return _migrate(read_migration_settings(os.environ))
+            return _migrate(read_migration_settings(os.environ), clock=clock or SystemClock())
         settings = read_settings(os.environ)
         return _recover(settings, arguments.login_name, clock=clock or SystemClock())
     except InvalidSetting as refusal:
@@ -122,14 +122,20 @@ def parser_for() -> Parser:
     return parser
 
 
-def _migrate(settings: MigrationSettings) -> int:
-    """`OPS-R06`: the schema and the application's role, or the one sentence that says why not."""
+def _migrate(settings: MigrationSettings, *, clock: Clock) -> int:
+    """`OPS-R06`: the schema and the application's role, or the one sentence that says why not.
+
+    The clock is the same seam as everywhere else (`FCT-R03`), and here it is what the step records
+    the time a migration was applied by (`OPS-R07`): the process hands in nothing and gets the
+    system clock, and a test hands in a fixed one.
+    """
     owner = connection_of(settings.database_owner_url, setting="DATABASE_OWNER_URL")
     application = connection_of(settings.database_url, setting="DATABASE_URL")
     step = RunTheMigrationStep(
         database=PostgresMigrations(owner_url=settings.database_owner_url),
         owner=owner,
         application=application,
+        clock=clock,
     )
     try:
         report = asyncio.run(step())
@@ -142,17 +148,19 @@ def _migrate(settings: MigrationSettings) -> int:
 def _show_migration(report: MigrationReport) -> None:
     """What the step did, in the two lines an operator needs to see.
 
-    A household that runs everything as one role gets the sentence saying so rather than silence:
-    "nothing was made" is a fact about the configuration, not a failure.
+    The revision is the first of them (`OPS-R07`): after an upgrade, "which schema is this database
+    at now" is the question an operator is holding, and `migration_records` is where the answer with
+    its time is kept. A household that runs everything as one role gets the sentence saying so
+    rather than silence: "nothing was made" is a fact about the configuration, not a failure.
     """
+    print(f"Migrated {report.database} to {report.revision}.")
     if report.role is None:
         print(
-            f"Migrated {report.database}: the application connects as the owner,"
-            " so no role was made"
+            "The application connects as the owner, so no role was made and no grants were changed."
         )
         return
-    print(f"Migrated {report.database}.")
     print(f"Role {report.role.name} may use the schema, and the audit trail is read-only.")
+    print("The record of this revision and its time is in migration_records.")
 
 
 def _recover(settings: Settings, login_name: str, *, clock: Clock) -> int:

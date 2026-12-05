@@ -160,6 +160,7 @@ from spendle.dashboard.api.months import month_control_router
 from spendle.dashboard.api.panels import panels_router
 from spendle.dashboard.application.months import ReadMonthControl
 from spendle.dashboard.application.panels import ReadPanel
+from spendle.entrypoints.starting import refusal_to_start_over_the_schema
 from spendle.entrypoints.the_insights_engine import (
     readable_bills_for_the_insights,
     the_categories_above_their_usual,
@@ -239,6 +240,7 @@ from spendle.insights.application.the_list import ReadTheList
 from spendle.operations.adapters.database import DatabaseProbe
 from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.operations.adapters.logging import configure_logging
+from spendle.operations.adapters.schema import SchemaProbe
 from spendle.operations.api.app import create_app
 from spendle.operations.api.headers import SecurityHeaders
 from spendle.shared.adapters.encryption import AesGcmCipher
@@ -295,6 +297,10 @@ def build(
     """
     configure_logging(level=settings.log_level, secrets=settings.secrets())
     probe = DatabaseProbe(settings.database_url)
+    # `OPS-R09`: readiness confirms two parts, so the schema's revision is a probe beside the
+    # database's rather than a second branch inside the same one (`PLAN.md` section 7, slice 0.4's
+    # "the check is a list of named probes so the schema probe is an added element").
+    schema = SchemaProbe(settings.database_url)
     clock = clock or SystemClock()
     # `CAT-R03`: setup writes the household's first categories, and the set is the categories
     # area's table, so this area's own writer is handed to the identity area's setup over its own
@@ -472,7 +478,7 @@ def build(
 
     return create_app(
         settings,
-        probes=[probe],
+        probes=[probe, schema],
         routers=[
             setup_router(
                 state=state,
@@ -791,6 +797,7 @@ def build(
         middleware=[Middleware(SetupGate, state=state)],
         lifespan=_dispose_when_stopped(
             probe,
+            schema,
             database,
             accounts_database,
             sync_database,
@@ -802,12 +809,20 @@ def build(
 
 
 def main() -> int:
-    """Serve the application, or refuse to start with the setting that is wrong (`OPS-R02`)."""
+    """Serve the application, or refuse — over a setting, or over the schema (`OPS-R02`, `R06`)."""
     try:
         settings = read_settings(os.environ)
     except InvalidSetting as refusal:
         # The log is not configured yet, and a refusal must be readable: straight to stderr.
         print(f"spendle refuses to start: {refusal}", file=sys.stderr)
+        return REFUSED_TO_START
+
+    # `OPS-R06`: the database is asked before anything is served, so an instance whose schema is not
+    # the one this image expects stops here rather than answering requests it cannot serve — and it
+    # names both revisions, which is the one thing an operator needs to choose the next step.
+    wrong_schema = refusal_to_start_over_the_schema(settings.database_url)
+    if wrong_schema is not None:
+        print(f"spendle refuses to start: {wrong_schema}", file=sys.stderr)
         return REFUSED_TO_START
 
     uvicorn.run(build(settings), host=settings.api_bind, port=API_PORT, log_config=None)
@@ -816,6 +831,7 @@ def main() -> int:
 
 def _dispose_when_stopped(
     probe: DatabaseProbe,
+    schema: SchemaProbe,
     database: SqlDatabase,
     accounts_database: AccountsDatabase,
     sync_database: SyncDatabase,
@@ -827,6 +843,7 @@ def _dispose_when_stopped(
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         yield
         await probe.dispose()
+        await schema.dispose()
         await database.dispose()
         await accounts_database.dispose()
         await sync_database.dispose()

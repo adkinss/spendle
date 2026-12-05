@@ -41,6 +41,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D20 | A backup's dump is made with `pg_dump` and restored with `pg_restore`, from a pinned `postgresql-client-16` installed into the backend image, so the result is a standard dump an operator can restore by hand. Chosen by the user on 2026-12-05 over writing the dump in Python and over a second Compose service | `OPS-R17`, `OPS-R23` to `OPS-R26` |
 | D21 | Detailed logging is the fifth household setting an Owner may change: on or off, off by default, read by the API and the worker, and recorded in the audit trail like the other four. Added by the user's approval of `docs/amendments/009-operations-log-detail.md` | `OPS-R32`, `OPS-R35`, `OPS-R38` |
 | D22 | The `ops-tools` service is built from a Dockerfile of its own and carries the Docker client pinned by version — `docker` and **both** of its plugins, the Compose and buildx ones, copied from `docker:29.10.1-cli` — because the operations tests start real stacks through the host's socket; without the buildx plugin Compose falls back to the classic builder, and the backend image's `RUN --mount=type=cache` cannot be built that way. Chosen by the user on 2026-12-05 over adding the Python Docker SDK | `OPS-S01`, `OPS-R26` |
+| D23 | The record `OPS-R07` asks for — a migration's revision **and the time it was applied** — is a table of its own, `migration_records`, created by revision `0018_migration_records`, which the step writes one row per revision the database is brought to (`ON CONFLICT DO NOTHING`, so a second run changes nothing). Chosen by the user on 2026-12-05 over DDL the step runs outside the chain, so every table still arrives by a revision; the application role is granted it like any other table and its `INSERT`, `UPDATE` and `DELETE` are taken back beside `audit_events`' | `OPS-R07`, `OPS-S07` |
 
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
 **Mocks are made per phase**, at the start of the phase that builds those screens (decision of
@@ -2351,13 +2352,20 @@ the migration step and the two health checks, which belong together because the 
   real stack, brought up by the one documented command), with the RED, the three tests that name
   slice 0.4's behaviour rather than earning it, my own mistakes and the one decision the user made
   for this slice all written out in section 7's note.
-- [ ] **9.2 Migrations, upgrades and health.** `OPS-S06` to `S09`: the migration step as a command of
+- [x] **9.2 Migrations, upgrades and health.** `OPS-S06` to `S09`: the migration step as a command of
   its own that runs before the application, and an application that refuses to start when the
   database's revision is not the one it expects, naming both; a migration recorded with its revision
   *and the time it was applied*, applying the same one twice changing nothing; the liveness and
   readiness checks, with readiness confirming the database and the schema revision and saying which
   part failed, and neither body carrying household data; and the upgrade documentation with the
-  statement that a downgrade is not supported.
+  statement that a downgrade is not supported. **Done on 2026-12-05**: `p9-9.2-green4 exit=0` (ruff
+  "All checks passed!", mypy --strict clean over 580 files, "22 passed in 1.42s"), `p9-9.2-green5
+  exit=0` ("45 passed in 1.04s" — every file the shared changes reach: health, the system-time rule,
+  the layering checker, compose, roles, and both migration files), `p9-9.2-ops1 exit=0` ("2 passed in
+  34.94s" — the real stack, whose instance now refuses to start against a schema it does not expect)
+  and `p9-9.2-scen exit=1` ("`OPS-S10` … `OPS-S31` has no test named after it", 22 of them, which is
+  slices 9.3 to 9.7's work and nobody else's). The **D23** decision, the RED, my own mistakes and the
+  one test that had to change are written out in section 7's note.
 - [ ] **9.3 The jobs.** `OPS-S10` to `S13`: the worker's four jobs, the lock that keeps one running at
   a time across two workers, a missed run caught up once within fifteen minutes of the next start
   rather than once per missed day, a failure recorded with its time, its name and its error, and every
@@ -12085,5 +12093,184 @@ a search for assignments of a known name in files it can decode, not a proof.
 **Next:** slice 9.2 — the migration as a step of its own with the revision it applied recorded, an
 application that refuses to start on a revision it does not expect, and the readiness check's schema
 probe (`OPS-S06` to `S09`).
+
+### Phase 9, slice 9.2 — the record of a migration, and the two processes' refusal
+
+**What was built.** `OPS-S06` to `S09`, and the documentation half of `OPS-R08`.
+
+- **`0018_migration_records`** (new revision): the ledger `OPS-R07` asks for — `revision` (the primary
+  key, 1 to 32 characters, which is the bound Alembic's own `version_num` has and which this
+  repository has hit twice), and `applied_at` (`timestamptz`, not null). Nothing keyed to a
+  household: a schema's revision is the instance's fact, as `alembic_version` is.
+- **`operations/domain/migrations.py`**: `the_refusal_for(applied, expected)`, which answers `None`
+  when the two match and otherwise the sentence naming both and the one command that settles it —
+  with a sentence of its own for a database whose revision is `None` because the migrations have
+  never run there.
+- **`operations/adapters/schema.py`**: `read_revision(url)` for a start (one connection, no pool) and
+  `SchemaProbe` for readiness (name `schema`, an engine it disposes), both over the same query, plus
+  `revision_on(engine)`. A revision that cannot be read is `None` and a failing probe, never a raise.
+- **`adapters/migrating.py`**: `configuration()` — one Alembic configuration for the two things this
+  module does with Alembic, the upgrade and the head it reads, so the file and the folder can never
+  be found two different ways — and `expected_revision()` (the head of the chain the image ships,
+  read rather than pinned), `record_the_revision(applied_at)` (the row, `ON CONFLICT DO NOTHING`, the
+  revision read back out of `alembic_version` after the upgrade rather than assumed), and the grant
+  block's second revoke: the application may read the ledger and may not write it.
+- **The port and the use case**: `MigratingDatabase.record_the_revision` is the fourth call, and
+  `RunTheMigrationStep` takes a `Clock` and records between the migrations and the grants;
+  `MigrationReport` gained the revision, which `spendle migrate` prints.
+- **`entrypoints/starting.py`**: `refusal_to_start_over_the_schema(database_url)`, the one question
+  both roots ask. `api.main` asks it before `uvicorn.run`, `worker.main` before `configure_logging`,
+  and each prints it the way it prints a bad setting, straight to stderr with a non-zero status.
+  `api.build` now hands readiness `[probe, schema]`, and the lifespan disposes both.
+- **`docs/operations.md` section 2, "Upgrading it"** — the three steps `OPS-R08` names (pull, the
+  migration step, start), what to read afterwards (`/readyz`, and that its `schema` part is the
+  migration's own result), the paragraph that a downgrade is not supported and what the way back is,
+  and where the time of each migration is recorded. The three sections after it were renumbered
+  rather than the upgrade being bolted on at the end.
+- **Tests.** `tests/unit/test_schema_revision.py` (the rule, the expected revision against Alembic's
+  own head, and an unreadable revision as `None`); `tests/integration/operations/` with `S06` (both
+  processes refuse over a database one revision behind, each naming both, with serving and the
+  worker's pass replaced by calls that fail the test), the other half of that (a database at the
+  expected revision does serve), `S07` (the command run twice at two pinned instants, one row, the
+  first run's time), `S08` (a real instance with a real member and account, both checks ok, and a
+  search of both bodies for the household's name, the member's login name, the account's name and
+  three settings' values), `R11` (a pending migration names the schema), `S09` (a database really
+  dropped under a running instance: 503 naming the database, liveness still 200); `test_operations_docs.py`
+  gained `OPS-R08`'s half; and `tests/support/database.py` gained `revision=` and `suffix=` so one
+  file can have a second database of its own, genuinely out of date.
+
+**The decision, and it was the user's (D23).** `OPS-R07` wants a migration recorded with its revision
+*and the time it was applied*, and `alembic_version` holds the revision only — a gap slice 1.2's note
+named in 1.2's own words ("the rest of `OPS-R06`/`R07` is Phase 9.2's") and slice 0.5's before it.
+Asked with three options, the user chose a **revision of its own** over DDL the step runs outside the
+chain, so that every table in this database still arrives by a revision, as the rule of this project
+says; the cost, stated when the choice was put and paid here, is that the application role is granted
+the ledger like any other table, which the grant block now takes back with a second `REVOKE` beside
+`audit_events`'. The row is one per revision the database is brought to rather than one per run,
+because that is what makes `OPS-S07`'s "one migration record exists" true and keeps a second run from
+adding anything — the time kept is the time of the run that first arrived there.
+
+**RED.** Two runs, because the first found only my own mistakes.
+
+```
+p9-9.2-red1  (slice gate) exit=1 — ruff: six E501s of mine in the new test files, so no test ran
+p9-9.2-red2  (slice gate) exit=1 — mypy: 8 errors, and these name what the slice is for:
+                                 "Module spendle.operations.adapters.migrating has no attribute
+                                 expected_revision" (in both test files), "Skipping analyzing
+                                 spendle.operations.adapters.schema: module is installed, but missing
+                                 library stubs or py.typed marker" and the same for
+                                 spendle.operations.domain.migrations — the two modules that did not
+                                 exist yet.
+```
+
+**My own mistakes, each found by a run rather than by reading.**
+
+- Six `E501`s in the first RED (101 and 102 characters, all of them prose I had just written), and
+  three more in the first GREEN: a 102-character signature in `schema.py`, the same in a use case's
+  docstring, and an `import os` left unused in `test_entrypoint.py` once the constant that used it
+  went away.
+- **`monkeypatch.setattr(api.uvicorn, "run", ...)`** — mypy: "Module spendle.entrypoints.api does not
+  explicitly export attribute uvicorn". The patch is now on the `uvicorn` module itself, imported by
+  the test, which is where `api.main` looks for `run` anyway.
+- **`anyio.to_thread.run_sync(migrate, clock=first)`** — `run_sync` takes no keyword arguments, which
+  mypy said plainly. It is `functools.partial` of a partial now.
+- **Two async tests with no `@pytest.mark.anyio`** — pytest answered "async def functions are not
+  natively supported", which is what a repository that marks every async test should hear.
+- **`drop_test_database` called from inside a running loop** — the support helper is synchronous and
+  starts an event loop of its own, so `OPS-S09`'s test now drops the database through a worker thread
+  (`RuntimeError: asyncio.run() cannot be called from a running event loop`).
+- **The name `refusal` reused for a second thing in `main`** — mypy: "Assignment to variable
+  `refusal` outside except: block" and the unreachable statement after it, because Python deletes the
+  exception name at the end of its handler. The variable is `wrong_schema` now.
+- **An assertion in the docs test compared the wrong two paragraphs.** It held the first `"pull"` to
+  come before the first `"migration step"`, and section 1 has said "the migration step" since 9.1 —
+  so the test would have failed over a runbook that was correct. It compares the two facts inside the
+  text from where the runbook's own words about upgrading begin, with the reason written beside it.
+  Found by reading my own assertion again, not by a run, and said here rather than quietly fixed.
+
+**The one test that had to change, and why it is not a test bent to pass.** `test_entrypoint.py`'s
+`test_OPS_R09_the_process_serves_the_health_routes_from_its_settings` built the process's app over the
+throwaway test service's own database — which no migration has ever touched. That was a true test
+until this slice: readiness now confirms the schema as well (`OPS-R09`), so the honest answer over an
+unmigrated database is a `503` naming the schema, and the test's claim ("the routes answer on what
+this process builds") needs a database the migrations made. It now takes the `database` fixture and
+asserts `{"database": "ok", "schema": "ok"}`; its sibling `test_OPS_R11_the_process_reports_a_database_it_cannot_reach`
+asserted the whole body was `{"database": "failed"}` and now asserts that the database **is** named,
+plus that the schema is named too — an unreadable revision is not one the check can vouch for. Both
+say in their docstrings what changed and why. No assertion was weakened: each still holds what it
+always held about the thing it is about.
+
+**Readings taken, and why.**
+
+- **The expected revision is read from the chain, not pinned as a constant.** "The one it expects"
+  is the head of the migrations the image ships, and `ScriptDirectory` is what knows that. A
+  constant would be a second copy to keep in step, and the failure mode is the worst kind: an
+  application that insists on yesterday's schema and refuses to start after a correct upgrade.
+- **Readiness got a second probe rather than a second branch.** Slice 0.4 said it would ("the check
+  is a list of named probes so the schema probe is an added element rather than a rewrite"), and the
+  body grew one key: `schema`. The `Readiness` value and the route did not change at all.
+- **The schema probe fails when it cannot read the revision, and `OPS-S09`'s body therefore names two
+  parts.** That is deliberate and it is written in both the adapter's docstring and the test: a
+  revision nobody can read is not one the check can vouch for, and answering `ok` there would be a
+  claim about a schema nobody looked at. `OPS-R11` asks that the failing part be named, and the
+  database is named; what a body may carry is still only the verdicts (`OPS-R10`), and *why* stays in
+  the log, where the redactor of `OPS-R37` can scrub it.
+- **Both processes ask the refusal question, and each asks it where it already refuses.** A worker is
+  a long-running process of the same application (`OPS-R01`), and one that started over a stale
+  schema would fail every pass it ran rather than say what was wrong once. The question is asked in
+  `main` rather than in `build`, because `build` is the composition root the tests and the stack both
+  use for an *app* — and because a bad setting already refuses there, so the two refusals print the
+  same sentence to the same place and answer the same status.
+- **The ledger's row is per revision, not per run.** `OPS-S07` says "one migration record exists"
+  after a second run; a row per run would make that false, and a row per revision makes "applying the
+  same migration twice changes nothing" a fact of the primary key rather than a discipline.
+- **The record is written between the migrations and the grants, and the revision is read back out of
+  `alembic_version`.** Between, because the record belongs to the migration and the grants belong to
+  the application's role; read back, because the ledger should say what the database *is* rather than
+  what this build hoped it would become (a `stamp` or a partial chain would show the difference).
+- **The runbook's upgrade section is section 2, not an appendix.** A runbook is read in the order an
+  operator acts, and "start it", "upgrade it", "put it behind a proxy" is that order. The three
+  sections after it were renumbered, and the file's own promise ("four of the sections below are
+  required by a requirement") was updated with them.
+- **`tests/support/database.py` gained two keywords rather than a second harness.** An out-of-date
+  database is one the same migrations stopped short of the head, and a stopped one is a database
+  really dropped: both need a database of the file's own, which `suffix=` names and `revision=`
+  builds. Two extra databases per run of that file is the cost, and it is the price of testing
+  `OPS-S06` and `OPS-S09` against real states rather than a port that refuses.
+- **`0018`'s check bound is 32 characters** because that is Alembic's own `varchar(32)` on
+  `version_num`, which this repository has now hit twice; a longer revision is one Alembic could
+  never have written down, so it is not one this table should hold either.
+
+**Runs, in order, quoted from the watcher's status files.**
+
+```
+p9-9.2-red1    exit=1  ruff: six E501s of mine in the new test files, so no test ran at all
+p9-9.2-red2    exit=1  mypy: "Found 8 errors in 2 files" — four naming what does not exist yet
+                       (`expected_revision` twice, and the two missing modules), four of mine
+                       (the `uvicorn` patch twice, and `run_sync`'s keyword twice)
+p9-9.2-green1  exit=1  ruff: "Found 3 errors" — a 102-character signature, a 102-character
+                       docstring, and an import left unused by the change above it
+p9-9.2-green2  exit=1  ruff clean; mypy: "Found 4 errors in 2 files" — the exception name reused in
+                       both roots, and the unreachable statements after it
+p9-9.2-green3  exit=1  ruff and mypy clean; "3 failed, 19 passed, 1 warning in 1.49s" — two async
+                       tests with no anyio marker, and a synchronous support helper called inside a
+                       running loop
+p9-9.2-green4  exit=0  "All checks passed!", "580 files already formatted", "Success: no issues
+                       found in 580 source files", "22 passed in 1.42s"
+p9-9.2-green5  exit=0  "45 passed in 1.04s" — every file the shared changes reach
+p9-9.2-green6  exit=0  "21 passed in 2.26s" — the two other files that read a health route, so that
+                       nothing which asks the process about its health was left unchecked
+p9-9.2-ops1    exit=0  "2 passed in 34.94s" — the real stack, whose instance now refuses to start
+                       against a schema it does not expect
+p9-9.2-green7  exit=0  "22 passed in 1.44s" — again after the last change to the migration adapter,
+                       which is the file the step and the start both run through
+p9-9.2-ops2    exit=0  "2 passed in 33.41s" — the stack again, which is the only place the grant
+                       block (and so the ledger's revoke) really runs
+p9-9.2-scen    exit=1  "OPS-S10" … "OPS-S31 has no test named after it", 22 of them: S01 to S09 are
+                       covered, and the rest are slices 9.3 to 9.7's, exactly as the slice list says
+```
+
+**Next:** slice 9.3 — the four jobs, the one-at-a-time lock across two workers, the missed run caught
+up once, and the failure record (`OPS-S10` to `S13`).
 
 
