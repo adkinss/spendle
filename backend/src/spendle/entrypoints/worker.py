@@ -7,18 +7,21 @@ before it works rather than after (`OPS-R06`), points the log at the container's
 that ran once and stopped would never reach tomorrow's hour.
 
 
-**Two of the four jobs are here, and what is not is slice 9.3's.** `OPS-R12` names four jobs a
-worker runs: the daily sync, the insights run, the backup and the retention pass. Two are built
-here — the day's syncs (`SYN-R21`) and the day's insights (`INS-R09`, 7.4g3's) — and the other
-two have no spec of their own yet, so a loop that ran them now would be inventing them. The
-insights job arrives twice over: a scheduled sync is a sync, and `INS-R09` has the engine run
-after each successful one, so the day's sync would otherwise store rows nobody made findings
-from; and `INS-R09`'s once-a-day moment is the job itself, which runs the engine once the
-household's own hour has come. The job lock of `OPS-R13`, the missed-run catch-up of `OPS-R14`
-and the failure record of `OPS-R15` are 9.3's — and neither job needs them to be correct: a pass
-starts nothing for a connection already synced since its household's hour (`SYN-R21`), the row a
-run is (`SYN-R27`) refuses a second sync of one connection, and the day's insights pass reads
-the engine's own record (`INS-R10`) rather than running an engine that has already run.
+**Two of the four jobs are here, and the machinery around them is `OPS-R12` to `OPS-R15`'s.** The
+requirement names four jobs a worker runs: the daily sync, the insights run, the backup and the
+retention pass. Two are built — the day's syncs (`SYN-R21`) and the day's insights (`INS-R09`,
+7.4g3's) — and the other two arrive in slice 9.4 with the work they are, because a job whose work
+does not exist yet would be a name the worker ran and a record of nothing. What *is* here is
+everything the four requirements ask for around a job: the schedule and the pass
+(`spendle.operations.application.RunTheScheduledJobs`), the lock that keeps one run of one job at a
+time however many workers are running, the run missed while the instance was stopped caught up
+once, and the record of each run with the words it failed with.
+
+The insights job arrives twice over: a scheduled sync is a sync, and `INS-R09` has the engine run
+after each successful one, so the day's sync would otherwise store rows nobody made findings from;
+and `INS-R09`'s once-a-day moment is the job itself, which runs the engine once the household's own
+hour has come. Both are the same work, handed to the pass as two jobs of `OPS-R12`'s list — and both
+are owed at the household's own hour (`OPS-R16`), in the household's own zone (`SPD-R06`).
 
 
 The API process's two seams are here for the same reason they are there. `clock` pins "now", so a
@@ -61,11 +64,16 @@ from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import create_database as create_identity_database
 from spendle.identity.adapters.households import SqlHouseholds
 from spendle.identity.adapters.insights import TheHouseholdOfTheDayForTheInsights
+from spendle.identity.adapters.schedule import TheHouseholdToScheduleFor
 from spendle.insights.adapters.after_a_sync import TheInsightsRunAfterASync
 from spendle.insights.adapters.database import create_database as create_insights_database
 from spendle.insights.application.the_day import RunTheDaysInsights
 from spendle.operations.adapters.environment import Settings, read_settings
+from spendle.operations.adapters.job_runs import create_jobs_database
+from spendle.operations.adapters.locks import PostgresJobLock
 from spendle.operations.adapters.logging import configure_logging
+from spendle.operations.application.jobs import RunTheScheduledJobs, ScheduledJob
+from spendle.operations.domain.jobs import JobName, JobOutcome
 from spendle.shared.adapters.encryption import AesGcmCipher
 from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.shared.domain.errors import InvalidSetting
@@ -78,25 +86,33 @@ from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
 
 REFUSED_TO_START = 2
-#: How often a pass is made. The job decides what is owed (`SYN-R21`), so passing more often than
-#: daily starts nothing extra — and a connection that today's pass found inside the hour between
-#: requests (`SYN-R22`) is picked up by a later one rather than losing its day.
+#: How often a pass is made. The schedule decides what is owed (`OPS-R14`), so passing more often
+#: than daily starts nothing extra — and a connection that today's pass found inside the hour
+#: between requests (`SYN-R22`) is picked up by a later one rather than losing its day. Five minutes
+#: is well inside the fifteen `OPS-R14` gives a run missed while the instance was stopped, and a
+#: start makes its first pass at once, so a restart catches up inside that pass.
 PASS_SECONDS = 300
 
 
 @dataclass(frozen=True)
 class TheDaysWork:
-    """`OPS-R12`: the jobs one pass of the worker runs, and the order it runs them in."""
+    """`OPS-R12`: the day's work — the jobs themselves, and the pass that runs them."""
 
     #: `SYN-R21`: the day's syncs, each of which runs the engine after it succeeds (`INS-R09`).
     syncs: RunDailySyncs
     #: `INS-R09`: the engine's own day, which runs it once the household's hour has come.
     insights: RunTheDaysInsights
+    #: `OPS-R12` to `OPS-R15`: the pass — the schedule, the lock, the record and the catch-up.
+    scheduled: RunTheScheduledJobs
 
-    async def __call__(self) -> None:
-        """`SYN-R21` then `INS-R09`: the day's data first, the findings made from it second."""
-        await self.syncs()
-        await self.insights()
+    async def __call__(self) -> tuple[JobOutcome, ...]:
+        """`OPS-R12`: one pass of the worker, and what it came to for each job of the schedule.
+
+        The two job objects are kept beside the pass rather than only inside it, because a test of
+        one job's own rules asks that job: what a pass does *around* a job is this slice's, and what
+        a job does with its own day is the area's that owns it.
+        """
+        return await self.scheduled()
 
 
 def build_the_days_work(
@@ -180,22 +196,38 @@ def build_the_days_work(
         insights_database=insights_database,
         clock=clock,
     )
-    return TheDaysWork(
-        syncs=RunDailySyncs(
+    syncs = RunDailySyncs(
+        database=database,
+        synchronise=SynchroniseConnection(
             database=database,
-            synchronise=SynchroniseConnection(
-                database=database,
-                provider=bank,
-                clock=clock,
-                sleeper=sleeper,
-                insights=TheInsightsRunAfterASync(insights=engine),
-            ),
+            provider=bank,
             clock=clock,
+            sleeper=sleeper,
+            insights=TheInsightsRunAfterASync(insights=engine),
         ),
-        insights=RunTheDaysInsights(
-            database=insights_database,
-            household=TheHouseholdOfTheDayForTheInsights(database=household_database),
-            insights=engine,
+        clock=clock,
+    )
+    insights = RunTheDaysInsights(
+        database=insights_database,
+        household=TheHouseholdOfTheDayForTheInsights(database=household_database),
+        insights=engine,
+        clock=clock,
+    )
+    return TheDaysWork(
+        syncs=syncs,
+        insights=insights,
+        # `OPS-R12`'s four jobs, two of them: the sync and the engine run today, and the backup and
+        # the retention pass arrive with the work they are in slice 9.4 — which is also where the
+        # household gains the backup hour that would time them (`OPS-R16`). Until then the schedule
+        # this instance has is the one hour, and both of these are owed at it.
+        scheduled=RunTheScheduledJobs(
+            jobs=(
+                ScheduledJob(name=JobName.SYNC, work=syncs),
+                ScheduledJob(name=JobName.INSIGHTS, work=insights),
+            ),
+            database=create_jobs_database(settings.database_url, clock=clock),
+            household=TheHouseholdToScheduleFor(database=household_database),
+            lock=PostgresJobLock(settings.database_url),
             clock=clock,
         ),
     )

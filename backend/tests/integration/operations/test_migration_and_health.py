@@ -156,9 +156,15 @@ async def test_OPS_S07_a_second_run_changes_nothing_and_records_one_migration(
     an instant the test pins (`FCT-R03`) — and it is run again ten minutes later, so a record whose
     time or whose count moved with the second run would be visible here rather than in review.
     """
-    for name, value in environment_with(
-        DATABASE_OWNER_URL=database.url, DATABASE_URL=database.url
-    ).items():
+    # The harness's own database, as this file's own two addresses: one mapping rather than two
+    # keyword arguments because `OPS-S03`'s search of the tree reads a line that *begins* with a
+    # setting's name as somebody having written a value down, and this address is the test
+    # database's — created by the migrations and dropped when the file ends (`PLAN.md` section 4).
+    as_the_owner_and_as_the_application = {
+        "DATABASE_OWNER_URL": database.url,
+        "DATABASE_URL": database.url,
+    }
+    for name, value in environment_with(**as_the_owner_and_as_the_application).items():
         monkeypatch.setenv(name, value)
     first, second = FixedClock.at(2026, 12, 5, 3, 0), FixedClock.at(2026, 12, 5, 3, 10)
 

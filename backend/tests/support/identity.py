@@ -26,6 +26,7 @@ from spendle.identity.domain.links import INVITATION_LIFETIME, RESET_LIFETIME, I
 from spendle.identity.domain.members import Status
 from spendle.identity.domain.tokens import token_hash
 from spendle.insights.adapters import tables as insights_tables
+from spendle.operations.adapters import tables as operations_tables
 from spendle.operations.adapters.environment import read_settings
 from spendle.shared.domain.viewer import Role
 from spendle.sync.adapters import tables as sync_tables
@@ -94,6 +95,10 @@ TABLES: dict[str, sa.Table] = {
     "insight_evidence": insights_tables.insight_evidence,
     "insight_states": insights_tables.insight_states,
     "insight_runs": insights_tables.insight_runs,
+    # Slice 9.3's revision: the worker's own record of its jobs (`OPS-R15`), which points at nothing
+    # and which nothing points at, so it is cleared for the ordinary reason — one test must not meet
+    # another's runs — rather than because PostgreSQL refuses a `TRUNCATE` without it.
+    "job_runs": operations_tables.job_runs,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

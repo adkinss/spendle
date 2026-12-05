@@ -127,6 +127,9 @@ BEGIN
   -- The ledger is the step's own (`OPS-R07`): the application may read which revision the schema is
   -- at and may not write the record of it, for the reason it may not rewrite the trail.
   EXECUTE format('REVOKE INSERT, UPDATE, DELETE ON migration_records FROM %I', wanted);
+  -- A job's record is the instance's history as well (`OPS-R15`): the application may read what its
+  -- own worker did and may not edit or delete it, for the reason the trail and the ledger are kept.
+  EXECUTE format('REVOKE UPDATE, DELETE ON job_runs FROM %I', wanted);
 END
 $$
 """

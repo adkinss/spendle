@@ -42,6 +42,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D21 | Detailed logging is the fifth household setting an Owner may change: on or off, off by default, read by the API and the worker, and recorded in the audit trail like the other four. Added by the user's approval of `docs/amendments/009-operations-log-detail.md` | `OPS-R32`, `OPS-R35`, `OPS-R38` |
 | D22 | The `ops-tools` service is built from a Dockerfile of its own and carries the Docker client pinned by version — `docker` and **both** of its plugins, the Compose and buildx ones, copied from `docker:29.10.1-cli` — because the operations tests start real stacks through the host's socket; without the buildx plugin Compose falls back to the classic builder, and the backend image's `RUN --mount=type=cache` cannot be built that way. Chosen by the user on 2026-12-05 over adding the Python Docker SDK | `OPS-S01`, `OPS-R26` |
 | D23 | The record `OPS-R07` asks for — a migration's revision **and the time it was applied** — is a table of its own, `migration_records`, created by revision `0018_migration_records`, which the step writes one row per revision the database is brought to (`ON CONFLICT DO NOTHING`, so a second run changes nothing). Chosen by the user on 2026-12-05 over DDL the step runs outside the chain, so every table still arrives by a revision; the application role is granted it like any other table and its `INSERT`, `UPDATE` and `DELETE` are taken back beside `audit_events`' | `OPS-R07`, `OPS-S07` |
+| D24 | Slice 9.3 builds `OPS-R12`'s machinery — the schedule, the one-at-a-time job lock, the catch-up and the failure record — over the two jobs whose work exists (the daily sync and the insights run); the backup and the retention pass are entries of the same schedule, and they arrive in slice 9.4 beside the dump and the retention policy they call, which is also where `OPS-S10`'s backup half is tested. Chosen by the user on 2026-12-05 over building the four-job worker now with those two jobs' work declared as ports 9.4 would implement, which would have recorded runs of jobs nothing could run | `OPS-R12` to `OPS-R16`, `OPS-S10` to `S13` |
 
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
 **Mocks are made per phase**, at the start of the phase that builds those screens (decision of
@@ -2366,10 +2367,21 @@ the migration step and the two health checks, which belong together because the 
   and `p9-9.2-scen exit=1` ("`OPS-S10` … `OPS-S31` has no test named after it", 22 of them, which is
   slices 9.3 to 9.7's work and nobody else's). The **D23** decision, the RED, my own mistakes and the
   one test that had to change are written out in section 7's note.
-- [ ] **9.3 The jobs.** `OPS-S10` to `S13`: the worker's four jobs, the lock that keeps one running at
-  a time across two workers, a missed run caught up once within fifteen minutes of the next start
-  rather than once per missed day, a failure recorded with its time, its name and its error, and every
-  job time computed in the household's own zone.
+- [x] **9.3 The jobs.** `OPS-S10` to `S13`: the lock that keeps one run of one job at a time across
+  two workers, a missed run caught up once within fifteen minutes of the next start rather than once
+  per missed day, a failure recorded with its time, its name and its error, and every job time
+  computed in the household's own zone. **The machinery is here and two of `OPS-R12`'s four jobs run
+  under it** — the daily sync and the insights run — because the backup and the retention pass are
+  the work of `OPS-R17` to `R22`, which is slice 9.4's: the user chose that split when it was put to
+  them, and **D24** records it. The schedule is built from a list, so those two entries join it in
+  9.4 without the machinery changing. **Done on 2026-12-05**: `p9-9.3-green4 exit=0` (ruff "All
+  checks passed!", mypy --strict clean over 590 files, "15 passed in 5.12s" — the three new test
+  files), `p9-9.3-green5 exit=1` (1013 passed and **one failure that was 9.2's**, found by running
+  wide: the credential search of `OPS-S03` over a line 9.2 wrote), `p9-9.3-green6 exit=0` ("56
+  passed in 6.49s" — with that repaired), `p9-9.3-ops1 exit=0` (the real stack, whose worker now runs
+  its jobs under the lock) and `p9-9.3-scen exit=1` ("`OPS-S14` … `OPS-S31` has no test named after
+  it", 18 of them: S01 to S13 are covered, and the rest are slices 9.4 to 9.7's). The scope decision,
+  the readings and every run are written out in section 7's note.
 - [ ] **9.4 Backup and retention.** `OPS-S14` to `S17`: a dump and a manifest naming the version, the
   revision, the time and the dump's SHA-256; on demand by a command and daily at the household's backup
   hour; the last fourteen kept and older ones deleted, never the newest; the credential only in its
@@ -12272,5 +12284,233 @@ p9-9.2-scen    exit=1  "OPS-S10" … "OPS-S31 has no test named after it", 22 of
 
 **Next:** slice 9.3 — the four jobs, the one-at-a-time lock across two workers, the missed run caught
 up once, and the failure record (`OPS-S10` to `S13`).
+
+
+### Phase 9, slice 9.3 — the worker's jobs, and the machinery around them
+
+**The decision that shaped this slice (D24), and it was the user's.** Slice 9.3 is "the worker's four
+jobs" (`OPS-R12`), and two of the four are the backup and the retention pass — whose *work* is
+`OPS-R17` to `R22`, which the plan gives to 9.4. Asked which way to resolve that, the user chose: the
+machinery over the two jobs that exist (the daily sync and the insights run), with the backup and the
+retention entries joining the schedule in 9.4 beside the dump and the retention policy they call, and
+`OPS-S10`'s backup half tested there. So `OPS-S11` to `S13` are covered whole by this slice, `OPS-S10`
+by its sync half, and `OPS-R12`'s four jobs are complete when 9.4 lands.
+
+The alternative the user did not take was to build the four-job worker now with the two missing jobs'
+work declared as ports 9.4 implements, which would have meant a pass that recorded runs of jobs it
+could not run. The schedule is a list for exactly this reason: `build_the_days_work` hands
+`RunTheScheduledJobs` two `ScheduledJob`s today, and 9.4 hands it four.
+
+**What was built.**
+
+- **`0019_job_runs`** — the record `OPS-R15` asks for: `id`, `job` (one of `OPS-R12`'s four names, and
+  nothing else), `started_at`, `finished_at`, and `failure` (nullable, and never blank), with
+  `finished_at >= started_at` and an index over `(job, started_at)` for the one read a pass makes.
+  Nothing is keyed to a household: a job is the instance's. The migration's docstring says why the
+  four names are written out here rather than imported — a migration is a snapshot — and nothing is
+  keyed to a household.
+- **`operations/domain/jobs.py`** — the four rules that need no database: `JobName` (the four names),
+  `NotRun` (the three reasons a job was not run), `JobRun` and `JobOutcome` (the record, and what a
+  pass came to), `the_reason_it_is_not_owed` (`OPS-R14`), `advisory_key_for` (`OPS-R13`),
+  `the_words_of_a_failure` (`OPS-R15`) and `THE_CATCH_UP_WINDOW` (the fifteen minutes `OPS-R14`
+  names).
+- **`operations/adapters/job_runs.py`** — `SqlJobRuns` (`record` and `the_last_run_at`, the two halves
+  of one fact, as the sync's and insights areas' run repositories have) over a poolless engine, and
+  the area's first database of its own (`SqlJobsDatabase`, `create_jobs_database`).
+- **`operations/adapters/locks.py`** — `PostgresJobLock`: `pg_try_advisory_lock` on a dedicated
+  poolless connection, held for as long as the job runs and released both explicitly and by the
+  connection going. `false` is an ordinary answer, because `OPS-R13` asks the second attempt to do
+  nothing rather than wait.
+- **`operations/adapters/tables.py`** — the area's tables as the application sees them: `job_runs`,
+  and `migration_records`, which slice 9.2 built and nothing declared (`tests/integration/operations/
+  test_schema.py` is where the two are held against the migrations that made them).
+- **`operations/application/jobs.py`** — `ScheduledJob` and `RunTheScheduledJobs`: one pass over the
+  jobs it is handed, in order, doing four things around each — the owed check (`OPS-R14`), the lock
+  (`OPS-R13`), the work (`OPS-R12`) and the record (`OPS-R15`).
+- **`operations/application/ports.py`** — five new ports: `JobWork`, `JobRuns`, `JobLock`,
+  `TheHouseholdToScheduleFor`, and the `Repositories`/`JobsDatabase` pair this area's transaction
+  shape needs.
+- **`identity/adapters/schedule.py`** — `TheHouseholdToScheduleFor`: the zone the jobs' times are
+  computed in and the hour they are computed from (`OPS-R16`), read from the household's own row
+  (`SPD-R06`, `SYN-R21`).
+- **`spendle/operations/adapters/migrating.py`** — a third right taken back: `REVOKE UPDATE, DELETE ON
+  job_runs`, beside the trail (`IDN-R52`) and the ledger (`OPS-R07`), because a record of what a
+  worker did is the instance's history and not the application's to edit.
+- **`entrypoints/worker.py`** — `TheDaysWork` gained `scheduled: RunTheScheduledJobs` and its `__call__`
+  is the pass; `build_the_days_work` builds the two entries, the jobs' database, the lock and the
+  household crossing; `PASS_SECONDS`'s comment now names `OPS-R14`'s window and why five minutes is
+  inside it.
+- **`docs/operations.md` section 3, "What runs by itself"** — the jobs, the hour they run at and in
+  whose zone, the lock, the catch-up, the record, the query an operator runs to read it, and that the
+  application may not delete those rows. Sections 4 to 6 renumbered.
+- **Tests**: `tests/unit/test_jobs.py` (the four rules, including the four lock keys written out as
+  golden values and the pass interval held against the window); `tests/integration/operations/
+  test_the_days_jobs.py` (the four scenarios over the real database and the fake bank);
+  `tests/integration/operations/test_schema.py` (the area's two tables); and
+  `tests/support/jobs.py` (the worker's own composition, a pass, and the rows it leaves).
+
+**RED, and it took five runs because the first four found only my own mistakes.**
+
+```
+p9-9.3-red1  exit=1  ruff: 32 E501s of mine across the three new test files, so no test ran at all
+p9-9.3-red2  exit=1  twelve more: E501s my rewrapping had itself introduced, three PT018s
+                     (assertions with `and` in them), and one line in the support module
+p9-9.3-red3  exit=1  two E501s left
+p9-9.3-red4  exit=1  one E501 left
+p9-9.3-red5  exit=1  ruff "All checks passed!", "584 files already formatted", and mypy: "Found 12
+                     errors in 4 files" — `spendle.operations.adapters.tables` and
+                     `spendle.operations.domain.jobs` do not exist, and `TheDaysWork.__call__`
+                     answers nothing, so a pass's outcomes have no type yet. This is the RED.
+```
+
+**My own mistakes, each found by a run rather than by reading.**
+
+- **32 E501s in the first RED and twelve more in the second, all of them prose I had just written** —
+  this repository wraps prose by hand, and `ruff format` does not.
+- Three assertions of the form `assert x is not None and y is None`, which `PT018` reads as two claims
+  in one: split into two.
+- In the third and fourth RED runs, my *fixes* were themselves over 100 characters, twice.
+- **50 E501s in the first GREEN**, across the seven new source files, plus one `I001` (the import block
+  of `application/jobs.py`).
+- One file `ruff format` wanted reformatted: a `CheckConstraint` call split over three lines that fits
+  on one.
+- **I made the same mistake again in this very note, and a run caught it.** The fenced block that
+  quotes the offending line began with the setting's name, and the search reads `PLAN.md` too
+  (`p9-9.3-green7`: "1 failed, 1013 passed in 101.59s", the one failure the same `OPS-S03` test). The
+  line is quoted with its file name in front of it now, exactly as the failure message prints it, so
+  no line of this file begins with a credential setting's name.
+- **Two assertions of mine were wrong, and a run found them.** `job_run_rows` orders by
+  `(started_at, job)`, and both jobs of one pass run at the *same* pinned instant, so the two rows come
+  back INSIGHTS-then-SYNC — alphabetically — while my assertions expected the order the schedule runs
+  them in. They are mappings now, with a comment saying that the order within one instant is not
+  something either scenario claims. (`p9-9.3-green3`: "2 failed, 13 passed in 5.11s".)
+
+**One failure that was not this slice's, found by running wide.** `p9-9.3-green5` ran the whole unit
+suite and three integration directories ("1 failed, 1013 passed in 102.27s"), and the failure was
+`tests/unit/test_settings.py::test_OPS_S03_no_committed_file_holds_a_credential_of_its_own`: the
+credential search of `OPS-S03` walks every file it can read, and it found this in the file slice 9.2
+wrote —
+
+```
+backend/tests/integration/operations/test_migration_and_health.py: DATABASE_OWNER_URL=database.url, DATABASE_URL=database.url
+```
+
+A line that *begins* with a setting's name is what that search reads as somebody having written a
+value down, and 9.2's `environment_with(DATABASE_OWNER_URL=…, DATABASE_URL=…)` call wraps exactly
+that way. No 9.2 run reached that file — its slice runs named only the files its changes touched — so
+it was found here, by the wide run, and repaired here rather than left: the two addresses are now one
+named mapping handed to the reader, with the reason written beside it. The search's assertion was not
+touched, and nothing was added to its exception table, which its own docstring says is meant to stay
+short.
+
+**Readings taken, and why.**
+
+- **The lock is PostgreSQL's advisory lock rather than a row, because a row would need a rule for the
+  worker that died holding it.** A timeout, or a column of who is holding what for a later worker to
+  judge, is a rule no requirement gives this application; an advisory lock is held by a *session*, so
+  the server releases it when the connection goes — whether the worker released it or the process was
+  killed — and the next pass takes the job as if the crash had never happened. The key is derived from
+  the job's name (hashed with this application's own prefix, first eight bytes, signed) rather than
+  kept in a table, because two processes have to compute the same number with nothing passed between
+  them; the four keys are pinned as golden values in the unit test, so a worker that computed a
+  different one fails a test rather than double-running a household's jobs.
+- **The day rule is stated a third time rather than shared.** The sync's and the insights rules are
+  about their own records — a connection's last attempt, the engine's runs — and this one is about the
+  *invocation*, which is the machinery's own fact. The machinery may not reach into another area's
+  domain (`PLAN.md` section 3), and what the three genuinely share is already shared: `today_at`.
+- **A job's own answer is ignored by the pass.** The sync's answer is the run it made (`SYN-R47`) and
+  the engine's is what its day came to (`INS-R09`), and each belongs to the area that made it. What
+  the record holds is that the job was invoked, when, and how it went — which is what keeps
+  `application/jobs.py` free of every job's domain, and the reason a third job costs an entry rather
+  than a change here.
+- **A failure is caught here, though the sync's own pass deliberately re-raises what it does not
+  know.** `SYN-R28` wants a pass that does not describe a broken household as healthy, and `OPS-R15`
+  wants the opposite for a job: recorded, and no stop. Both are quoted in the module, because a
+  reader who knows one will wonder about the other.
+- **One row per run, written when the run has ended, with both of its instants from the clock.** A job
+  running right now is a job with no row — `OPS-R13`'s lock is what says a run is in flight — and a
+  run that failed is still a run, so the row is written outside the `try`. A failure in *that* write
+  is not caught: a pass that cannot record what it did has nothing left to say.
+- **The record is the application's to read and not to change.** `UPDATE` and `DELETE` are taken back
+  from the application's role beside the trail (`IDN-R52`) and the ledger (`OPS-R07`), which is why
+  the runbook can tell an operator that nothing deletes these rows.
+- **`job_runs` holds `OPS-R12`'s four names from the migration, and its declaration is what the schema
+  test holds against it.** A migration is a snapshot, so the four are written out there rather than
+  imported; the table's SQLAlchemy declaration in `adapters/tables.py` is the application's view, and
+  the schema test is what keeps the two from drifting.
+- **`migration_records` gained its declaration here, a slice after it was built.** 9.2 made the table
+  in a migration and declared it nowhere, so nothing held its checks; the schema test is where an
+  area's tables are held against its migrations, and an undeclared table is one nothing checks.
+- **`OPS-S11`'s test holds the first worker's run inside its own retry wait.** The bank's dropped call
+  is `SYN-R42`'s and the wait is the sleeper seam, so the second pass really arrives while the first
+  is running: a test that let the first pass finish would pass with the lock deleted, which is the one
+  thing a test of a lock must not do.
+- **`OPS-S13`'s failing job is a real failure of real code**, not a job injected for the test: the
+  worker is run with a key that is not the one the connection was stored with, which is `SYN-R33`'s
+  re-attach state, and the sync job raises `CredentialUnreadable` out of its own read — before the
+  bank is called and before any run is written, which the test asserts by finding the run history
+  empty.
+- **The runbook gained a section with no requirement behind it, and its own introduction says so.**
+  `OPS-R12` to `R16` have no documentation half; what an operator reads about the worker is worth
+  having anyway, and the file's promise ("four of the sections below are required by a requirement")
+  is now true by its own words rather than by implication.
+- **`PASS_SECONDS` is held against `THE_CATCH_UP_WINDOW` by a unit test.** "Within fifteen minutes of
+  the next start" is a property of the code — a pass every five minutes, and the first pass at once —
+  rather than a sentence in a comment somebody can later make false.
+
+**Stated plainly, with the code.**
+
+- **Two of `OPS-R12`'s four jobs run under the machinery, and the other two are 9.4's** (D24). The
+  backup and the retention pass are `OPS-R17` to `R22`, which is 9.4's work; their entries join the
+  schedule there, beside the dump and the retention policy they call. `OPS-S10` is covered by its sync
+  half here, and by its backup half in 9.4.
+- **The household has one schedule hour today, and the schedule reads it for both jobs.** A backup
+  hour is not a column of the household's row yet: it arrives with the jobs that are timed by it
+  (9.4), and 9.7 is where `OPS-R32`'s settings expose it. Until then `TheHouseholdToScheduleFor`
+  answers the zone and the sync hour, and both entries are owed at it.
+- **Nothing serves `job_runs` over HTTP.** No requirement asks for a screen or a route of it — 9.8's
+  approved mocks have no jobs page — so an operator reads the row through the query in the runbook and
+  the failure through the worker's log, which is what `OPS-S13`'s "when the worker is read" means
+  here.
+
+**Runs, in order, quoted from the watcher's status files.**
+
+```
+p9-9.3-red1    exit=1  ruff: 32 E501s of mine, so no test ran at all
+p9-9.3-red2    exit=1  twelve more: E501s, three PT018s, one line in the support module
+p9-9.3-red3    exit=1  two E501s left
+p9-9.3-red4    exit=1  one E501 left
+p9-9.3-red5    exit=1  ruff clean; mypy: "Found 12 errors in 4 files" — the table and the domain
+                       module do not exist, and the pass answers nothing. The RED.
+p9-9.3-green1  exit=1  ruff: "Found 50 errors" — E501s across the new source files, one I001
+p9-9.3-green2  exit=1  ruff clean; ruff format --check: one CheckConstraint call that fits on one line
+p9-9.3-green3  exit=1  ruff, format and mypy clean; "2 failed, 13 passed in 5.11s" — two assertions
+                       of mine that assumed the schedule's order rather than the reader's
+p9-9.3-green4  exit=0  "All checks passed!", "590 files already formatted", "Success: no issues found
+                       in 590 source files", "15 passed in 5.12s"
+p9-9.3-green5  exit=1  "1 failed, 1013 passed in 102.27s" — the whole unit suite and three integration
+                       directories, and the one failure was 9.2's (the credential search above)
+p9-9.3-green6  exit=0  "56 passed in 6.49s" — the settings search, the operations directory and the
+                       new unit file, with that repaired and nothing weakened
+p9-9.3-ops1    exit=0  "2 passed in 36.09s" — the real stack, whose worker now runs its jobs under
+                       the lock and records them in the table the migration added
+p9-9.3-green7  exit=1  "1 failed, 1013 passed in 101.59s" — the wide run again, and the failure was
+                       mine: this note quoted the offending line so that it began with the setting's
+                       name, and `OPS-S03`'s search reads `PLAN.md` too
+p9-9.3-green8  exit=0  "60 passed in 6.56s" — the search, the docs tests, the operations directory and
+                       the new unit file, after that line was quoted with its file name in front
+p9-9.3-scen    exit=1  "OPS-S14" … "OPS-S31 has no test named after it", 18 of them: S01 to S13 are
+                       covered, and the rest are slices 9.4 to 9.7's, exactly as the slice list says
+p9-9.3-green9  exit=0  "35 passed in 0.71s" — the credential search once more, after this note's own
+                       runs block was written into it, since that search reads `PLAN.md` too
+```
+
+**Next:** slice 9.4, the backup and the retention pass — `OPS-S14` to `S17`: the dump and the manifest
+with the version, the revision, the time and the SHA-256; on demand by a command and daily at the
+household's backup hour; the last fourteen kept and older ones deleted, never the newest; the
+credential only in its encrypted form and the key nowhere in the backup, with the documentation
+saying where the key is kept; and a backup that cannot be written recorded as a failure that deletes
+nothing. It also adds the two remaining entries of `OPS-R12`'s schedule and the household's backup
+hour that times them, which is where `OPS-S10`'s backup half is tested (D24).
 
 

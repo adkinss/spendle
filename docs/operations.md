@@ -8,6 +8,8 @@ human who has to know something before they need it.
 Four of the sections below are required by a requirement rather than written for convenience:
 `OPS-R01`'s one command, `OPS-R08`'s upgrade path, `OPS-R04`'s reverse-proxy setup and `OPS-R05`'s
 HTTPS. Each says which one, and `backend/tests/unit/test_operations_docs.py` holds this file to them.
+The others — what runs by itself, and the manual check against the real Bridge — are here because an
+operator needs to read them, and no requirement asks for them.
 
 ---
 
@@ -101,7 +103,37 @@ no-op (`OPS-S07`).
 
 ---
 
-## 3. Behind a reverse proxy, with HTTPS
+## 3. What runs by itself
+
+The `worker` container runs the jobs nobody clicks for (`OPS-R12`), and it is the only container that
+does. Each job runs **once a day**, at the hour the household set (`OPS-R32`), in the household's own
+time zone (`SPD-R06`) — so an Owner changing that hour in the settings changes when the work happens,
+and nothing else does. Two jobs run today: the daily sync of every connection, and the insights run
+that reads what the sync stored. The backup and the retention pass are the other two of the four, and
+they arrive with the work they do.
+
+**One run of one job at a time, however many workers there are** (`OPS-R13`). Two `worker` containers
+are safe together: each takes that job's own lock in PostgreSQL before it runs it, and the one that
+does not get the lock does nothing at all rather than waiting or working twice.
+
+**A day missed while the instance was stopped is not lost** (`OPS-R14`). Nothing has to be started by
+hand: when the instance comes back, the first pass finds the job's last run older than the household's
+hour and runs it once — one run, not one for each hour the instance was down.
+
+**Every run is recorded, and so is every failure** (`OPS-R15`). `job_runs` holds a row per run, and a
+job that failed is a row carrying the words it failed with. The worker also logs that failure at
+`warning` with its stack trace — that is what `docker compose logs worker` is for — and goes on to the
+next job rather than stopping. Nothing deletes these rows: the application's role may read them and may
+not update or delete them.
+
+```
+docker compose --profile app exec postgres psql -U spendle -d spendle -c \
+  'SELECT job, started_at, finished_at, failure FROM job_runs ORDER BY started_at DESC LIMIT 20'
+```
+
+---
+
+## 4. Behind a reverse proxy, with HTTPS
 
 **By default the instance listens on the loopback address only** (`OPS-R04`): `API_BIND` unset is
 `127.0.0.1`, so nothing outside this machine can reach it. Serving a household over a network means
@@ -128,7 +160,7 @@ wrong value produces links that do not work rather than a refusal.
 
 ---
 
-## 4. An instance reachable from the internet needs HTTPS
+## 5. An instance reachable from the internet needs HTTPS
 
 **`APP_ENV=production`, a public address, and HTTPS in front. Do not expose Spendle over plain
 HTTP.** `OPS-R05` states it and it is worth repeating with the reason: the session cookie is only
@@ -142,7 +174,7 @@ misconfiguration, and nothing in the application will stop it.
 
 ---
 
-## 5. The manual check against the real SimpleFIN Bridge
+## 6. The manual check against the real SimpleFIN Bridge
 
 Run this once, on the machine that will hold the instance, after phase 3 is deployed and before the
 phase is called finished. It takes about ten minutes and it is the only check in this repository that

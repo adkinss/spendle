@@ -15,8 +15,9 @@ The order is the whole of this file's content, and each step is where it is for 
 4. **The grants last, because the tables have to exist.** `GRANT ... ON ALL TABLES` is a statement
    about what is there at the moment it runs; run before the migrations it would grant nothing, and
    the application would find a schema it cannot read. The default privileges cover the tables a
-   later revision adds. `audit_events` is then taken back off the list (`IDN-R52`), as the ledger
-   is, because neither is the application's to rewrite.
+   later revision adds. Three rights are then taken back: `audit_events` is append-only (`IDN-R52`),
+   the ledger is the step's own (`OPS-R07`), and the record of the worker's jobs is the instance's
+   history (`OPS-R15`) — none of the three is the application's to rewrite.
 
 Nothing here knows how any of that is done: the database is a port, and what it answers with is
 four method calls.

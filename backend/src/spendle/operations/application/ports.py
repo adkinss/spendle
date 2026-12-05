@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
+from spendle.operations.domain.jobs import JobName, JobRun
 from spendle.operations.domain.roles import ApplicationRole
+from spendle.shared.domain.timezone import Zone
 
 
 @runtime_checkable
@@ -42,4 +45,70 @@ class MigratingDatabase(Protocol):
 
     async def grant_to(self, role: ApplicationRole) -> None:
         """Give the role the rights the specs allow, and no others (`OPS-R06`, `IDN-R52`)."""
+        ...
+
+
+@runtime_checkable
+class JobWork(Protocol):
+    """`OPS-R12`: one job's work, which a pass runs and whose answer is that job's own.
+
+    The pass never reads the answer: a sync's is the run it made (`SYN-R47`) and the engine's is
+    what its day came to (`INS-R09`), and each belongs to the area that made it. What the machinery
+    owns is that the work was run, once, under the job's lock, and recorded.
+    """
+
+    async def __call__(self) -> object:
+        """Run the job."""
+        ...
+
+
+@runtime_checkable
+class JobRuns(Protocol):
+    """`OPS-R14`, `OPS-R15`: the record of each job's runs, as a pass reads it and writes it."""
+
+    async def record(self, run: JobRun) -> None:
+        """Write one run, with the words it failed with where it failed (`OPS-R15`)."""
+        ...
+
+    async def the_last_run_at(self, job: JobName) -> datetime | None:
+        """`OPS-R14`: when this job last ran, or nothing when it never has."""
+        ...
+
+
+@runtime_checkable
+class JobLock(Protocol):
+    """`OPS-R13`: one run of one job at a time, however many workers are running."""
+
+    def held(self, job: JobName) -> AbstractAsyncContextManager[bool]:
+        """Whether this attempt got the job, and the lock is held until the block ends.
+
+        A context manager rather than two calls, so a lock cannot be taken and forgotten:
+        PostgreSQL's own advisory lock goes when the connection that took it does, and the block is
+        what says how long that is.
+        """
+        ...
+
+
+@runtime_checkable
+class TheHouseholdToScheduleFor(Protocol):
+    """`OPS-R16`: the zone every job's time is computed in, and the hour it is computed from."""
+
+    async def the_one(self) -> tuple[Zone, int] | None:
+        """The household's own zone and its schedule hour, or nothing while it is unset up."""
+        ...
+
+
+@runtime_checkable
+class Repositories(Protocol):
+    """`OPS-R15`: the repositories one transaction of the jobs' database hands over."""
+
+    job_runs: JobRuns
+
+
+@runtime_checkable
+class JobsDatabase(Protocol):
+    """`OPS-R15`: the record's own database, as a series of transactions (`SPD-R26`)."""
+
+    def repositories(self) -> AbstractAsyncContextManager[Repositories]:
+        """The repositories of one transaction, which commits when the block ends well."""
         ...
