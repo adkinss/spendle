@@ -172,6 +172,26 @@ def test_check_sh_needs_a_spec_code_after_only() -> None:
     assert run("check.sh", "--only").returncode == 2
 
 
+def test_check_shs_pytest_step_leaves_the_docker_stack_tests_out() -> None:
+    """`PLAN.md` section 4: the plain run leaves the marker out, and `test-ops.sh` is what runs it.
+
+    The tests of `tests/docker_stack` start a real Compose stack and need the host's Docker socket,
+    which the toolchain container the gate runs in does not have — so the gate's own pytest step has
+    to say `not docker_stack`, and the step that *does* run them (`scripts/test-ops.sh`) runs in the
+    one container that is given the socket. Until slice 9.4 the step did not say it, and a full run
+    of the gate's pytest step errored at the setup of both of `OPS-S01`'s tests: the module's
+    fixture reached for a Docker daemon that is not there. `tests/docker_stack/__init__.py` promised
+    the marker was left out, so this holds the promise to the file that has to keep it.
+    """
+    written = (SCRIPTS / "check.sh").read_text(encoding="utf-8")
+
+    assert 'pytest -n auto -q -m "not docker_stack"' in written, (
+        "the gate's pytest step does not leave the docker_stack marker out"
+    )
+    ops = (SCRIPTS / "test-ops.sh").read_text(encoding="utf-8")
+    assert "docker_stack" in ops, "nothing runs the tests only a real stack can witness"
+
+
 def test_check_sh_rejects_no_specs_together_with_only() -> None:
     """A phase that implements no spec and a list of specs are two answers to one question."""
     assert run("check.sh", "--no-specs", "--only", "IDN").returncode == 2

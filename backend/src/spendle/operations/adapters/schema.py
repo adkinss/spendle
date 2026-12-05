@@ -1,8 +1,10 @@
 """The schema's revision: what a start refuses on and what readiness confirms (`OPS-R06`, `R09`).
 
-Two readers over the same one query, because there are two moments and they are different: a start
-asks once, before it serves anything or runs a pass, and readiness asks on every read while the
-process is up. Both want the same answer out of the same place.
+Three readers over the same one query, because there are three moments and they differ. A start asks
+once, before it serves anything or runs a pass; readiness asks on every read while the process is
+up; and a backup asks once, to write the revision into its manifest (`OPS-R17`). The first two want
+the same answer *and* the same silence about a database that is not answering; the third has nowhere
+to report a silence to, so it refuses.
 
 **Where the answer comes from.** `alembic_version` is Alembic's own record of the revision the
 database is at, and it is the only place the application can read it — the migration step of
@@ -28,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from spendle.operations.adapters.migrating import expected_revision
+from spendle.operations.domain.errors import TheRevisionCouldNotBeRead
 from spendle.operations.domain.migrations import the_refusal_for
 
 logger = logging.getLogger(__name__)
@@ -127,3 +130,32 @@ class SchemaProbe:
     async def dispose(self) -> None:
         """Close the engine when the application stops."""
         await self._engine.dispose()
+
+
+class TheRecordedRevision:
+    """`OPS-R17`: the revision a backup's manifest names, or a refusal.
+
+    The third moment of this file, and the one that cannot be silent: readiness *reports* a revision
+    it could not read (`OPS-R11`) and a manifest has nowhere to report to — it has to name one — so
+    a backup whose revision is unreadable is a backup that is not taken. The engine is poolless, as
+    every other reader here is: one connection, and nothing left open behind it.
+    """
+
+    def __init__(self, url: str, *, timeout: float = CONNECT_TIMEOUT_SECONDS) -> None:
+        self._url = url
+        self._timeout = timeout
+
+    async def the_one(self) -> str:
+        """`OPS-R17`: the revision the database at this address is at, or a refusal saying so."""
+        engine = create_async_engine(
+            self._url, poolclass=NullPool, connect_args={"timeout": self._timeout}
+        )
+        try:
+            revision = await revision_on(engine, timeout=self._timeout)
+        finally:
+            await engine.dispose()
+        if revision is None:
+            raise TheRevisionCouldNotBeRead(
+                "The schema revision could not be read, so this backup cannot name one."
+            )
+        return revision

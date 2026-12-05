@@ -41,6 +41,9 @@ class Settings(BaseModel):
     llm_base_url: str | None = None
     llm_model: str | None = None
     llm_daily_limit: int = 20
+    #: `OPS-R17`, D26: where a backup is written. The default is the path the worker's volume is
+    #: mounted at, so a container that is given nothing still writes its backup somewhere real.
+    backup_dir: str = "/backups"
 
     @classmethod
     def setting_names(cls) -> tuple[str, ...]:
@@ -114,6 +117,11 @@ class Settings(BaseModel):
     @classmethod
     def _api_bind(cls, value: str) -> str:
         return rules.check_bind_address(value, setting="API_BIND")
+
+    @field_validator("backup_dir", mode="before")
+    @classmethod
+    def _backup_dir(cls, value: str) -> str:
+        return rules.check_directory(value, setting="BACKUP_DIR")
 
     @field_validator("app_port", mode="before")
     @classmethod

@@ -103,3 +103,20 @@ def test_OPS_R08_the_runbook_says_how_to_upgrade_and_that_a_downgrade_is_not_sup
     )
     assert "downgrade" in lowered, "the runbook does not mention a downgrade"
     assert "not supported" in lowered, "the runbook does not say a downgrade is not supported"
+
+
+def test_OPS_R21_the_runbook_says_where_the_key_a_backup_does_not_hold_must_be_kept() -> None:
+    """`OPS-R21`, `OPS-S16`: the sentence an operator needs *before* they need it.
+
+    A backup deliberately holds no encryption key (`OPS-R20`), so it cannot restore a connection's
+    credential on its own — and the requirement asks the runbook to say so, to say what losing the
+    key costs (the connection has to be attached again, `SYN-R33`), and to say where the key should
+    be kept. Each assertion is the smallest fact that would make that true of the file.
+    """
+    written = OPERATIONS.read_text(encoding="utf-8")
+    lowered = written.lower()
+
+    assert "encryption" in lowered, "the runbook does not mention the encryption key"
+    assert "re-attach" in lowered, "the runbook does not say what losing the key forces"
+    assert "outside" in lowered, "the runbook does not say the key is kept outside the backup"
+    assert "password manager" in lowered, "the runbook does not say where to keep the key"

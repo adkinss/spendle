@@ -2,9 +2,10 @@
 
 Four things happen around each job, in this order, and the order is the design:
 
-1. **Whether it is owed** (`OPS-R14`): the household's own hour, in the household's own zone, read
-   against the record of this job's last run — `spendle.operations.domain.jobs` for the rule, and
-   the household crossing of `OPS-R16` for the hour and the zone.
+1. **Whether it is owed** (`OPS-R14`): the hour this job is timed by, in the household's own zone,
+   read against the record of this job's last run — `spendle.operations.domain.jobs` for the rule
+   and for which of the household's two hours times which job (`OPS-R16`), and the household
+   crossing for the hours themselves.
 2. **The lock** (`OPS-R13`): a job another worker is running is passed over with the reason, and the
    pass goes on to the next one. Nothing is waited for and nothing is run twice.
 3. **The work** (`OPS-R12`): whatever the job is, awaited.
@@ -45,6 +46,7 @@ from spendle.operations.domain.jobs import (
     JobOutcome,
     JobRun,
     NotRun,
+    TheHouseholdsHours,
     the_reason_it_is_not_owed,
     the_words_of_a_failure,
 )
@@ -93,15 +95,19 @@ class RunTheScheduledJobs:
         moment the stack is (`restart: unless-stopped`) and setup may not have happened yet.
         """
         now = self._clock.now()
-        household = await self._household.the_one()
-        if household is None:
+        answer = await self._household.the_one()
+        if answer is None:
             return ()
-        zone, hour = household
+        zone, sync_hour, backup_hour = answer
+        hours = TheHouseholdsHours(zone=zone, sync_hour=sync_hour, backup_hour=backup_hour)
 
         outcomes: list[JobOutcome] = []
         for job in self._jobs:
             reason = the_reason_it_is_not_owed(
-                now, zone=zone, hour=hour, last_run_at=await self._the_last_run_at(job.name)
+                now,
+                zone=hours.zone,
+                hour=hours.hour_of(job.name),
+                last_run_at=await self._the_last_run_at(job.name),
             )
             if reason is not None:
                 outcomes.append(JobOutcome(job=job.name, skipped=reason))

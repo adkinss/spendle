@@ -7,21 +7,21 @@ before it works rather than after (`OPS-R06`), points the log at the container's
 that ran once and stopped would never reach tomorrow's hour.
 
 
-**Two of the four jobs are here, and the machinery around them is `OPS-R12` to `OPS-R15`'s.** The
+**All four jobs are here, and the machinery around them is `OPS-R12` to `OPS-R15`'s.** The
 requirement names four jobs a worker runs: the daily sync, the insights run, the backup and the
-retention pass. Two are built — the day's syncs (`SYN-R21`) and the day's insights (`INS-R09`,
-7.4g3's) — and the other two arrive in slice 9.4 with the work they are, because a job whose work
-does not exist yet would be a name the worker ran and a record of nothing. What *is* here is
-everything the four requirements ask for around a job: the schedule and the pass
+retention pass. All four run here since slice 9.4 — the backup and the retention pass arrived with
+the work they are — and what is *around* each of them is the same: the schedule and the pass
 (`spendle.operations.application.RunTheScheduledJobs`), the lock that keeps one run of one job at a
 time however many workers are running, the run missed while the instance was stopped caught up
 once, and the record of each run with the words it failed with.
 
-The insights job arrives twice over: a scheduled sync is a sync, and `INS-R09` has the engine run
-after each successful one, so the day's sync would otherwise store rows nobody made findings from;
-and `INS-R09`'s once-a-day moment is the job itself, which runs the engine once the household's own
-hour has come. Both are the same work, handed to the pass as two jobs of `OPS-R12`'s list — and both
-are owed at the household's own hour (`OPS-R16`), in the household's own zone (`SPD-R06`).
+The jobs' times are the household's two hours (`OPS-R16`, `OPS-R32`): the sync and the insights run
+at the sync hour, and the backup and the retention pass at the backup hour. The insights job arrives
+twice over: a scheduled sync is a sync, and `INS-R09` has the engine run after each successful one,
+so the day's sync would otherwise store rows nobody made findings from; and `INS-R09`'s once-a-day
+moment is the job itself, which runs the engine once the household's own hour has come. Both are the
+same work, handed to the pass as two jobs of `OPS-R12`'s list — and every job's time is computed in
+the household's own zone (`SPD-R06`).
 
 
 The API process's two seams are here for the same reason they are there. `clock` pins "now", so a
@@ -56,6 +56,7 @@ from spendle.categories.adapters.defaults import SqlSetupCategories
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.entrypoints.starting import refusal_to_start_over_the_schema
+from spendle.entrypoints.the_backups import keep_the_last_fourteen, take_a_backup
 from spendle.entrypoints.the_insights_engine import (
     readable_bills_for_the_insights,
     the_insights_engine,
@@ -216,14 +217,17 @@ def build_the_days_work(
     return TheDaysWork(
         syncs=syncs,
         insights=insights,
-        # `OPS-R12`'s four jobs, two of them: the sync and the engine run today, and the backup and
-        # the retention pass arrive with the work they are in slice 9.4 — which is also where the
-        # household gains the backup hour that would time them (`OPS-R16`). Until then the schedule
-        # this instance has is the one hour, and both of these are owed at it.
+        # `OPS-R12`'s four jobs: the sync and the engine at the household's sync hour, and the
+        # backup and the retention pass at its backup hour (`OPS-R16`). The last two are the
+        # assembly the operator's own command uses (`spendle.entrypoints.the_backups`), so a backup
+        # taken by hand and one taken by the worker are the same backup — the same dump, the same
+        # manifest and the same directory.
         scheduled=RunTheScheduledJobs(
             jobs=(
                 ScheduledJob(name=JobName.SYNC, work=syncs),
                 ScheduledJob(name=JobName.INSIGHTS, work=insights),
+                ScheduledJob(name=JobName.BACKUP, work=take_a_backup(settings, clock=clock)),
+                ScheduledJob(name=JobName.RETENTION, work=keep_the_last_fourteen(settings)),
             ),
             database=create_jobs_database(settings.database_url, clock=clock),
             household=TheHouseholdToScheduleFor(database=household_database),

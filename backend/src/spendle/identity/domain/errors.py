@@ -77,6 +77,23 @@ class InvalidSyncHour(ValidationFailed):
         self.value = value
 
 
+class InvalidBackupHour(ValidationFailed):
+    """`OPS-R18`, `OPS-R32`: a backup hour that is not an hour of a day.
+
+    The sync hour's rule in the backup's own words (`InvalidSyncHour`), because the refusal names
+    the setting an operator goes and fixes, and a household has two hours rather than one.
+    """
+
+    code = "invalid_backup_hour"
+    field = "backup_hour"
+
+    def __init__(self, value: int) -> None:
+        super().__init__(
+            f"A backup hour is an hour of the day, from 0 to 23, and this one is {value}."
+        )
+        self.value = value
+
+
 class SetupRequired(Conflict):
     """A request refused because no household exists yet (`IDN-R01`)."""
 

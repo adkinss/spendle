@@ -1,16 +1,18 @@
 """The worker's jobs: `OPS-S10` to `S13`, over the real database (`009` section 4.3).
 
 The pass is the worker's own, driven the way the process drives it: `build_the_days_work` over the
-real schema, the real household settings and the fake bank of `003` section 4 over a real socket. So
-"one sync runs and one run record exists for it" is a fact about rows and about requests the fake
+real schema, the real household settings and the fake bank of `003` section 4 over a real socket.
+From slice 9.4 that is all four of `OPS-R12`'s jobs, the backup and retention among them. So "one
+sync runs and one run record exists for it" is a fact about rows and about requests the fake
 received, rather than about a double.
 
-Four things this file is careful about.
+Five things this file is careful about.
 
 - **The hour is the household's, not UTC's.** The sync hour is 06:00 in `America/New_York`, which is
   11:00 UTC in November: every test pins the clock to an instant and reads back what the household's
   own clock said. `OPS-S10`'s second test changes the hour through the route an Owner uses, because
-  the claim is that the *setting* decides when a job runs (`OPS-R16`).
+  the claim is that the *setting* decides when a job runs (`OPS-R16`), and its third is the backup's
+  own hour — `OPS-R32`'s second hour, which times the backup and the retention pass.
 - **Two workers are two compositions.** `OPS-S11` needs them to meet, so the first worker's run is
   held inside its retry wait while the second passes: the bank's dropped call is `SYN-R42`'s, and
   that wait is the sleeper seam. So the second pass arrives while the first is running rather than
@@ -22,7 +24,11 @@ Four things this file is careful about.
 - **A failing job really fails.** `OPS-S13` runs the worker with a key that is not the one the
   connection was stored with, which is `SYN-R33`'s re-attach case: the sync job raises
   `CredentialUnreadable` out of its own read, before anything is written, so the pass records it and
-  goes on to the other job.
+  goes on to the other three jobs.
+- **One hour for four jobs, except where the hours are the point.** The household these tests
+  arrange has a sync hour and a backup hour that are both 06:00, so what a pass comes to is the rule
+  rather than the calendar; `OPS-S10`'s backup test is the one that gives the two hours their own
+  values, and `jobs.a_pass` puts the backups a pass takes in a directory of the test's own.
 """
 
 from __future__ import annotations
@@ -30,6 +36,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 import pytest
@@ -119,8 +126,16 @@ def waits() -> RecordedWaits:
 
 @pytest.fixture
 def app(database: TestDatabase, clock: FixedClock) -> ASGIApp:
-    """The API process's app, which is how these tests arrange a household and a connection."""
-    return api.app_on(database, clock=clock, SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1")
+    """The API process's app, which is how these tests arrange a household and a connection.
+
+    The household starts with both of `OPS-R32`'s hours at 06:00, so the three tests that are about
+    the rule (`OPS-S11` to `S13`) have one moment to arrange rather than two. `OPS-S10`'s backup
+    test builds an app of its own, because the two hours being *different* is what that test is
+    about.
+    """
+    return api.app_on(
+        database, clock=clock, SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1", DEFAULT_BACKUP_HOUR="6"
+    )
 
 
 def an_answer_with(
@@ -182,7 +197,8 @@ async def test_OPS_S10_the_sync_runs_once_at_the_households_own_hour(
     The connection is claimed on the 27th, before the day's hour has come, and the pass is made at
     06:00 on the 28th — 11:00 UTC rather than 06:00 UTC, because the hour is the household's own
     (`SPD-R06`). The pass before the hour came and did nothing, which is the other half of the same
-    claim; at the hour both jobs ran, once each, and each left a record of its own.
+    claim; at the hour all four of `OPS-R12`'s jobs ran, once each, and each left a record of its
+    own.
     """
     with FakeBank() as bank:
         bank.account_set = an_answer_with((a_reported_row("t-1", "ACME STORE 12", "100.23"),))
@@ -202,21 +218,21 @@ async def test_OPS_S10_the_sync_runs_once_at_the_households_own_hour(
         runs = await sync.run_rows(database)
         records = await jobs.job_run_rows(database)
 
-    assert the_outcome(early, JobName.SYNC).skipped is NotRun.BEFORE_THE_HOUR
-    assert the_outcome(early, JobName.INSIGHTS).skipped is NotRun.BEFORE_THE_HOUR
-    assert [one.job for one in at_the_hour] == [JobName.SYNC, JobName.INSIGHTS]
+    assert {one.job: one.skipped for one in early} == dict.fromkeys(
+        list(JobName), NotRun.BEFORE_THE_HOUR
+    )
+    assert [one.job for one in at_the_hour] == list(JobName)
     synced = the_outcome(at_the_hour, JobName.SYNC).run
     assert synced is not None
     assert synced.failure is None, "the day's sync failed"
     assert synced.started_at == THE_HOUR
     assert [(row["outcome"], row["started_at"]) for row in runs] == [("SUCCEEDED", THE_HOUR)]
-    # Which jobs ran and how each went, as one fact rather than a sequence: both ran at the same
-    # instant, so the order the two rows come back in is not something this scenario claims.
-    assert {row["job"]: row["failure"] for row in records} == {
-        JobName.SYNC.value: None,
-        JobName.INSIGHTS.value: None,
-    }
-    assert [row["started_at"] for row in records] == [THE_HOUR, THE_HOUR]
+    # Which jobs ran and how each went, as one fact rather than a sequence: all four ran at the same
+    # instant, so the order the four rows come back in is not something this scenario claims.
+    assert {row["job"]: row["failure"] for row in records} == dict.fromkeys(
+        job.value for job in JobName
+    )
+    assert [row["started_at"] for row in records] == [THE_HOUR] * len(JobName)
     assert len(bank.requests) == reached + 1, "one run is one call to the bank"
 
 
@@ -272,8 +288,9 @@ async def test_OPS_S11_two_workers_at_the_hour_start_one_sync_and_leave_one_run_
 
     The first worker's run is held inside its own retry wait — `SYN-R42`'s dropped call — while the
     second worker passes, so the two are running at one time rather than one after the other. A test
-    that let the first finish would pass with the lock deleted. What the second leaves behind is
-    nothing at all: no call to the bank, no run row, no second record of a job already running.
+    that let the first finish would pass with the lock deleted. What the second leaves behind *for
+    that job* is nothing at all: no call to the bank, no run row, no second record of a job already
+    running.
     """
     with FakeBank() as bank:
         bank.account_set = an_answer_with((a_reported_row("t-1", "ACME STORE 12", "100.23"),))
@@ -370,7 +387,8 @@ async def test_OPS_S13_a_failing_job_is_recorded_and_the_other_job_still_runs(
     The worker is run with a key that is not the one the connection was stored with, which is the
     state `SYN-R33` describes: the sync's own read refuses, before the bank is called and before any
     run is written, and the pass records what happened — the job, the instant and the error's own
-    words — and runs the insights job in the same pass rather than stopping at the first failure.
+    words — and runs the other three jobs in the same pass rather than stopping at the first
+    failure.
     """
     with FakeBank() as bank:
         bank.account_set = an_answer_with((a_reported_row("t-1", "ACME STORE 12", "100.23"),))
@@ -401,5 +419,50 @@ async def test_OPS_S13_a_failing_job_is_recorded_and_the_other_job_still_runs(
     assert {row["job"]: row["failure"] is not None for row in records} == {
         JobName.SYNC.value: True,
         JobName.INSIGHTS.value: False,
+        JobName.BACKUP.value: False,
+        JobName.RETENTION.value: False,
     }
-    assert [row["started_at"] for row in records] == [THE_HOUR, THE_HOUR]
+    assert [row["started_at"] for row in records] == [THE_HOUR] * len(JobName)
+
+
+@pytest.mark.anyio
+async def test_OPS_S10_the_backup_runs_at_the_households_own_backup_hour(
+    database: TestDatabase, clock: FixedClock, waits: RecordedWaits, tmp_path: Path
+) -> None:
+    """`OPS-S10`, `OPS-R18`, `OPS-R32`: the backup's hour is its own, and the sync's is the sync's.
+
+    The household is set up with the instance's own defaults — the sync at 06:00 and the backup at
+    03:00, in `America/New_York` — so the two hours really are two. At 02:30 neither has come; at
+    03:00 the backup and the retention pass run and the sync has not; at 06:00 the two sync-side
+    jobs run while the backup has already had its day. One day, two hours, four jobs — one dump is
+    what says the backup ran once.
+    """
+    # 02:30, 03:00 and 06:00 where the household is: 07:30, 08:00 and 11:00 UTC in November.
+    two_thirty = datetime(2026, 11, 28, 7, 30, tzinfo=UTC)
+    three = datetime(2026, 11, 28, 8, 0, tzinfo=UTC)
+    # An app of this test's own: `DEFAULT_BACKUP_HOUR` is left at the example's 03:00, because two
+    # different hours are the whole of what this test is about.
+    app = api.app_on(database, clock=clock, SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1")
+    async with api.signed_in(app):
+        pass
+
+    clock.set(two_thirty)
+    early = await jobs.a_pass(database, clock=clock, sleeper=waits, backup_dir=tmp_path)
+    clock.set(three)
+    the_backups_hour = await jobs.a_pass(database, clock=clock, sleeper=waits, backup_dir=tmp_path)
+    clock.set(THE_HOUR)
+    the_syncs_hour = await jobs.a_pass(database, clock=clock, sleeper=waits, backup_dir=tmp_path)
+
+    assert the_outcome(early, JobName.BACKUP).skipped is NotRun.BEFORE_THE_HOUR
+    assert the_outcome(early, JobName.SYNC).skipped is NotRun.BEFORE_THE_HOUR
+    ran = {one.job for one in the_backups_hour if one.run is not None}
+    assert ran == {JobName.BACKUP, JobName.RETENTION}
+    assert the_outcome(the_backups_hour, JobName.SYNC).skipped is NotRun.BEFORE_THE_HOUR
+    taken = the_outcome(the_backups_hour, JobName.BACKUP).run
+    assert taken is not None
+    assert taken.started_at == three
+    assert the_outcome(the_syncs_hour, JobName.SYNC).run is not None
+    assert the_outcome(the_syncs_hour, JobName.INSIGHTS).run is not None
+    assert the_outcome(the_syncs_hour, JobName.BACKUP).skipped is NotRun.ALREADY_RUN_TODAY
+    assert [path.name for path in tmp_path.glob("*.dump")] != [], "the backup wrote no dump"
+    assert len(list(tmp_path.glob("*.dump"))) == 1, "the day's backup was taken twice"

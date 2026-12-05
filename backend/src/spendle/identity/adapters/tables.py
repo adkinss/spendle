@@ -30,7 +30,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 
 from spendle.identity.domain.credentials import LOGIN_NAME_MAX, LOGIN_NAME_MIN
-from spendle.identity.domain.households import CURRENCY
+from spendle.identity.domain.households import CURRENCY, DEFAULT_BACKUP_HOUR
 from spendle.identity.domain.links import (
     INVITATION_LIFETIME,
     RESET_LIFETIME,
@@ -91,10 +91,20 @@ households = sa.Table(
     # so that the migration can add it to a household that already exists without inventing a value
     # per row, and the check is the rule `IDN-R11` and `SYN-R21` write through.
     sa.Column("sync_hour", sa.Integer, nullable=False, server_default=sa.text("6")),
+    # `OPS-R18`, `OPS-R32`: the hour of the household's own day the daily backup runs at. The sync
+    # hour's own arrangement, for the same reasons: a server default, so the migration can add it to
+    # a household that already exists, and the check that keeps it to a day.
+    sa.Column(
+        "backup_hour",
+        sa.Integer,
+        nullable=False,
+        server_default=sa.text(str(DEFAULT_BACKUP_HOUR)),
+    ),
     sa.CheckConstraint("btrim(name) <> ''", name="name_is_not_blank"),
     sa.CheckConstraint("btrim(time_zone) <> ''", name="time_zone_is_not_blank"),
     sa.CheckConstraint(f"currency = '{CURRENCY}'", name="currency_is_usd"),
     sa.CheckConstraint("sync_hour BETWEEN 0 AND 23", name="sync_hour_is_an_hour_of_the_day"),
+    sa.CheckConstraint("backup_hour BETWEEN 0 AND 23", name="backup_hour_is_an_hour_of_the_day"),
     # `IDN-R01`, `IDN-R04`: one household per instance, which the database settles and the
     # application cannot be talked out of. An index on a constant expression admits exactly one row.
     sa.Index(ONE_HOUSEHOLD_INDEX, sa.literal_column("(true)"), unique=True),

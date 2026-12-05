@@ -5,11 +5,12 @@ and restored, and what an operator does by hand. Everything that can be automate
 what is here is the part that needs a real outside system, a real browser, a real decision — or a
 human who has to know something before they need it.
 
-Four of the sections below are required by a requirement rather than written for convenience:
-`OPS-R01`'s one command, `OPS-R08`'s upgrade path, `OPS-R04`'s reverse-proxy setup and `OPS-R05`'s
-HTTPS. Each says which one, and `backend/tests/unit/test_operations_docs.py` holds this file to them.
-The others — what runs by itself, and the manual check against the real Bridge — are here because an
-operator needs to read them, and no requirement asks for them.
+The sections below that are required by a requirement rather than written for convenience each say
+which one, and `backend/tests/unit/test_operations_docs.py` holds this file to them: `OPS-R01`'s one
+command, `OPS-R08`'s upgrade path, `OPS-R04`'s reverse-proxy setup, `OPS-R05`'s HTTPS and `OPS-R21`'s
+key kept outside a backup. The others — what runs by itself, how to take a backup, and the manual
+check against the real Bridge — are here because an operator needs to read them, and no requirement
+asks for them.
 
 ---
 
@@ -107,10 +108,10 @@ no-op (`OPS-S07`).
 
 The `worker` container runs the jobs nobody clicks for (`OPS-R12`), and it is the only container that
 does. Each job runs **once a day**, at the hour the household set (`OPS-R32`), in the household's own
-time zone (`SPD-R06`) — so an Owner changing that hour in the settings changes when the work happens,
-and nothing else does. Two jobs run today: the daily sync of every connection, and the insights run
-that reads what the sync stored. The backup and the retention pass are the other two of the four, and
-they arrive with the work they do.
+time zone (`SPD-R06`) — so an Owner changing an hour in the settings changes when the work happens, and
+nothing else does. Four jobs run: the daily sync of every connection and the insights run that reads
+what the sync stored, both at the household's **sync hour**; and the backup and the retention pass that
+prunes old backups, both at its **backup hour** (section 4).
 
 **One run of one job at a time, however many workers there are** (`OPS-R13`). Two `worker` containers
 are safe together: each takes that job's own lock in PostgreSQL before it runs it, and the one that
@@ -133,7 +134,58 @@ docker compose --profile app exec postgres psql -U spendle -d spendle -c \
 
 ---
 
-## 4. Behind a reverse proxy, with HTTPS
+## 4. Backing it up, and the key you must keep
+
+**A backup is two files, and the worker takes one a day** (`OPS-R18`). It runs at the household's own
+backup hour (section 3) into the `backups` volume, and an operator can take one at any time — the same
+backup, through the same code — with:
+
+```
+docker compose --profile app exec worker spendle backup
+```
+
+It writes a `<name>.dump`, the whole database as plain SQL, and a `<name>.manifest.json` naming the
+spendle version, the schema revision, the time it was taken and the dump's SHA-256 (`OPS-R17`). The
+command prints both names and the checksum, so a backup can be checked by hand:
+
+```
+docker compose --profile app exec worker sha256sum /backups/<name>.dump
+```
+
+**Where they live, and how to get one off the machine.** The files are in the `backups` volume, which
+survives `docker compose down` and does not survive `down -v`. Copying one out is `docker compose cp`,
+which works whether or not the container is running:
+
+```
+docker compose --profile app exec worker ls -l /backups
+docker compose --profile app cp worker:/backups/<name>.dump .
+docker compose --profile app cp worker:/backups/<name>.manifest.json .
+```
+
+**The last fourteen are kept** (`OPS-R19`). The retention pass runs straight after the backup,
+deletes the oldest beyond fourteen, and never the newest: that is a fortnight of daily backups, still
+one a day whatever the household's backup hour is. A file that is not a backup — a dump with no
+manifest, which is what a backup that failed part way leaves — is left where it is and named in the
+worker's log rather than deleted.
+
+**A backup holds no encryption key, and that is deliberate** (`OPS-R20`, `OPS-R21`). The SimpleFIN
+Access URL is in it only in the encrypted form the database stores it in, and `ENCRYPTION_KEY` is not
+in it at all. **The key is kept outside the backup: in your password manager, and in a copy of `.env`
+that is not on the machine running the instance.** Losing the key does not lose the household's data —
+the accounts, the transactions and every balance are all there — but it makes each connection's stored
+credential unreadable, so the connection is shown as **Needs re-attach** (`SYN-R33`) and its Access URL
+has to be attached again from the SimpleFIN Bridge. Nothing can recover it, which is why the key
+belongs somewhere other than the machine it encrypts.
+
+**A backup that cannot be written is recorded as a failure and deletes nothing** (`OPS-R22`). The
+worker writes the failed run to `job_runs` (`OPS-R15`) with the tool's own words in it, so
+`docker compose logs worker` and the query in section 3 both say what happened; and the retention pass
+that follows finds the same number of backups it found yesterday, because a backup that did not finish
+is not counted as one.
+
+---
+
+## 5. Behind a reverse proxy, with HTTPS
 
 **By default the instance listens on the loopback address only** (`OPS-R04`): `API_BIND` unset is
 `127.0.0.1`, so nothing outside this machine can reach it. Serving a household over a network means
@@ -160,7 +212,7 @@ wrong value produces links that do not work rather than a refusal.
 
 ---
 
-## 5. An instance reachable from the internet needs HTTPS
+## 6. An instance reachable from the internet needs HTTPS
 
 **`APP_ENV=production`, a public address, and HTTPS in front. Do not expose Spendle over plain
 HTTP.** `OPS-R05` states it and it is worth repeating with the reason: the session cookie is only
@@ -174,7 +226,7 @@ misconfiguration, and nothing in the application will stop it.
 
 ---
 
-## 6. The manual check against the real SimpleFIN Bridge
+## 7. The manual check against the real SimpleFIN Bridge
 
 Run this once, on the machine that will hold the instance, after phase 3 is deployed and before the
 phase is called finished. It takes about ten minutes and it is the only check in this repository that

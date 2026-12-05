@@ -6,6 +6,7 @@ from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
+from spendle.operations.domain.backups import Backup, TheManifest
 from spendle.operations.domain.jobs import JobName, JobRun
 from spendle.operations.domain.roles import ApplicationRole
 from spendle.shared.domain.timezone import Zone
@@ -91,10 +92,54 @@ class JobLock(Protocol):
 
 @runtime_checkable
 class TheHouseholdToScheduleFor(Protocol):
-    """`OPS-R16`: the zone every job's time is computed in, and the hour it is computed from."""
+    """`OPS-R16`: the household's zone, and the two hours its four jobs are computed from.
 
-    async def the_one(self) -> tuple[Zone, int] | None:
-        """The household's own zone and its schedule hour, or nothing while it is unset up."""
+    The values are plain ones and their order is in the answer's own name below, which is the shape
+    every crossing in this codebase has (`TheHouseholdOfTheDay` answers a date and a set of ids, and
+    `TheHouseholdForTheInsights` an id and a zone): no area hands another a record of its own.
+    """
+
+    async def the_one(self) -> tuple[Zone, int, int] | None:
+        """The household's zone, sync hour and backup hour — or nothing while it is unset up."""
+        ...
+
+
+@runtime_checkable
+class TheDumpOfTheDatabase(Protocol):
+    """`OPS-R17`: the database, as the dump a backup holds."""
+
+    async def taken(self) -> bytes:
+        """Take the dump, or refuse with what the tool said (`TheDumpCouldNotBeTaken`)."""
+        ...
+
+
+@runtime_checkable
+class TheBackupsOnDisk(Protocol):
+    """`OPS-R17`, `OPS-R19`: where backups live, as the backup and the retention pass read it."""
+
+    async def write(self, *, name: str, dump: bytes, manifest: TheManifest) -> None:
+        """Write one backup's two files, the manifest last (`OPS-R17`)."""
+        ...
+
+    async def the_backups(self) -> tuple[Backup, ...]:
+        """Every complete backup there is (`OPS-R17`): a dump and a manifest that reads."""
+        ...
+
+    async def what_is_not_a_backup(self) -> tuple[str, ...]:
+        """`OPS-R22`: the files left where a backup is not, which nothing deletes."""
+        ...
+
+    async def delete(self, name: str) -> None:
+        """Both files of one backup (`OPS-R19`)."""
+        ...
+
+
+@runtime_checkable
+class TheRecordedRevision(Protocol):
+    """`OPS-R17`: the schema revision a backup's manifest names."""
+
+    async def the_one(self) -> str:
+        """The revision the database is at, or a refusal where it cannot be read."""
         ...
 
 

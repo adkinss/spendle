@@ -99,6 +99,34 @@ class JobOutcome:
     skipped: NotRun | None = None
 
 
+@dataclass(frozen=True)
+class TheHouseholdsHours:
+    """`OPS-R16`: the household's zone, and the hour each of the four jobs is timed by.
+
+    `OPS-R32` names two hours rather than four, so where the two are mapped onto the jobs is a rule
+    and it is here: the sync and the insights run at the household's **sync hour** — the engine is
+    about the data a sync stores, so a run at the hour the data arrives is a run over the day it
+    belongs to — and the backup and the retention pass are timed by the **backup hour**, which is
+    the backup's own (`PLAN.md` section 7, slice 7.4g3's decision).
+    """
+
+    zone: Zone
+    sync_hour: int
+    backup_hour: int
+
+    def hour_of(self, job: JobName) -> int:
+        """`OPS-R16`: the hour this job's time is computed from, in this household's zone.
+
+        Every name in `JobName` is asked by `tests/unit/test_jobs.py`, so a job added without a
+        decision about which hour times it fails a test rather than quietly running at the backup's.
+        """
+        return self.sync_hour if job in TIMED_BY_THE_SYNC_HOUR else self.backup_hour
+
+
+#: `OPS-R32`, `OPS-R16`: the two jobs of the four that run at the household's sync hour.
+TIMED_BY_THE_SYNC_HOUR = (JobName.SYNC, JobName.INSIGHTS)
+
+
 def the_reason_it_is_not_owed(
     now: datetime, *, zone: Zone, hour: int, last_run_at: datetime | None
 ) -> NotRun | None:

@@ -98,7 +98,7 @@ run_step() {
     "ruff format --check") tool backend uv run ruff format --check . ;;
     "mypy --strict") tool backend uv run mypy --strict "${mypy_targets[@]}" ;;
     "test database up") ensure_test_database ;;
-    "pytest") tool backend uv run pytest -n auto -q ;;
+    "pytest") tool backend uv run pytest -n auto -q -m "not docker_stack" ;;
     "ops tests (Docker)") "$ROOT/scripts/test-ops.sh" ;;
     "tsc --noEmit") tool frontend pnpm tsc --noEmit ;;
     "vitest") tool frontend pnpm vitest run ;;

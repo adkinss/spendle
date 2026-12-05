@@ -32,12 +32,18 @@ prepare_cache
 # has its own package manager: the backend is a uv project, the frontend a pnpm one. Until slice 0.5
 # this ran `uv sync` for both, which the Node image answers with `exec: uv: not found`, so no
 # frontend command could run at all.
+#
+# The backend image is built rather than pulled since slice 9.4 (`docker/backend-tools.Dockerfile`,
+# D25), so every backend command builds it first: `run` would otherwise reuse an image built before a
+# change to that file, which is the stale-image trap `scripts/test-ops.sh` records for its own image.
+builds=()
 case "$target" in
   backend)
-    dc run --rm --no-deps -T backend-tools uv sync --frozen --quiet
+    builds=(--build)
+    dc run --rm --no-deps -T "${builds[@]}" backend-tools uv sync --frozen --quiet
     ;;
   frontend)
     dc run --rm --no-deps -T frontend-tools pnpm install --frozen-lockfile >/dev/null
     ;;
 esac
-dc run --rm --no-deps -T "${target}-tools" "$@"
+dc run --rm --no-deps -T ${builds[@]+"${builds[@]}"} "${target}-tools" "$@"

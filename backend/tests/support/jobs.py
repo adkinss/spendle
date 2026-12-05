@@ -10,10 +10,17 @@ Two things a caller can hand in, both seams the process itself has: the clock, s
 an instant a test chooses (`FCT-R03`), and the sleeper, so a run's retry waits are recorded rather
 than spent (`SYN-R42`). A test that needs two workers builds two of these: each is a composition of
 its own, with its own engines and its own lock, exactly as two processes are.
+
+**Where a pass puts the backup it takes** (`OPS-R17`, slice 9.4). `OPS-R12`'s schedule includes the
+backup and the retention pass, and a pass at the backup hour would otherwise write into `/backups` —
+the container's mount point, which no test process has. So `backup_dir` is a parameter, defaulting
+to a directory under the system's temporary one, and `BACKUP_DIR` is the setting it becomes.
 """
 
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
 from typing import Any
 
 import sqlalchemy as sa
@@ -26,17 +33,26 @@ from spendle.sync.application.retrying import Sleeper
 from tests.support import api
 from tests.support.database import TestDatabase
 
+#: Where a pass writes a backup unless a test names a directory of its own (`OPS-R17`, D26).
+A_TEST_BACKUP_DIRECTORY = Path(tempfile.gettempdir()) / "spendle-test-backups"
+
 
 def a_worker(
     database: TestDatabase,
     *,
     clock: Clock,
     sleeper: Sleeper | None = None,
+    backup_dir: Path | None = None,
     **environment: str,
 ) -> TheDaysWork:
     """`OPS-R12`: the day's work as the worker builds it, with the fake bank reachable."""
     return build_the_days_work(
-        api.settings_for(database, SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1", **environment),
+        api.settings_for(
+            database,
+            SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1",
+            BACKUP_DIR=str(backup_dir or A_TEST_BACKUP_DIRECTORY),
+            **environment,
+        ),
         clock=clock,
         sleeper=sleeper,
     )
@@ -47,10 +63,13 @@ async def a_pass(
     *,
     clock: Clock,
     sleeper: Sleeper | None = None,
+    backup_dir: Path | None = None,
     **environment: str,
 ) -> tuple[JobOutcome, ...]:
     """`OPS-R12` to `OPS-R15`: one pass of the worker, and what it came to for each job."""
-    return await a_worker(database, clock=clock, sleeper=sleeper, **environment)()
+    return await a_worker(
+        database, clock=clock, sleeper=sleeper, backup_dir=backup_dir, **environment
+    )()
 
 
 async def job_run_rows(database: TestDatabase) -> list[dict[str, Any]]:

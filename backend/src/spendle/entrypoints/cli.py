@@ -1,18 +1,21 @@
 """`spendle <command>`: the commands an operator runs from the container (`IDN-R32`, `OPS-R01`).
 
-Two subcommands: `migrate` — the step `docker-compose.yml` runs before the application starts, which
-makes the schema and the role the application connects as (`OPS-R06`) — and `recover`, `IDN-R32`'s
-way back into a household whose Owner cannot sign in. The backup commands are 9.4's and 9.5's, and
-they belong here rather than in a module of their own, because an operator meets one command line.
+Three subcommands: `migrate` — the step `docker-compose.yml` runs before the application starts,
+which makes the schema and the role the application connects as (`OPS-R06`) — `recover`, `IDN-R32`'s
+way back into a household whose Owner cannot sign in, and `backup`, which takes a backup on demand
+(`OPS-R18`). The restore is 9.5's, and it belongs here too rather than in a module of its own,
+because an operator meets one command line.
 
-Neither command needs a session or a password (`IDN-R33`), so neither is a route: they read their
-settings from the environment (`OPS-R02`), build an engine of their own, and print what they did. A
+Neither command needs a session or a password (`IDN-R33`), so none of them is a route: they read
+their settings from the environment (`OPS-R02`), build what they need, and print what they did. A
 refusal is printed to stderr and answered with a non-zero status, so a script around it can tell.
 
-**The two commands read different surfaces, and that is deliberate.** `recover` needs the whole of
+**The three commands read different surfaces, and that is deliberate.** `recover` needs the whole of
 the application's configuration, because it builds a database and signs a link; `migrate` needs two
 connections and nothing else, so it reads `MigrationSettings` — which keeps the session secret and
-the encryption key out of the migration container entirely.
+the encryption key out of the migration container entirely; and `backup` reads the whole surface
+because it runs in the worker's container, where a backup's destination is the mounted volume
+(`BACKUP_DIR`, D26). A dump decrypts nothing, so the key it is given is simply not used.
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ from collections.abc import Sequence
 from typing import NoReturn
 
 from spendle.categories.adapters.starting import SqlStartingCategories
+from spendle.entrypoints.the_backups import take_a_backup
 from spendle.identity.adapters.database import create_database
 from spendle.identity.application.recovery import RecoveredOwner, RecoverOwner
 from spendle.identity.domain.links import RESET_LIFETIME
@@ -35,6 +39,7 @@ from spendle.operations.adapters.environment import (
     read_settings,
 )
 from spendle.operations.adapters.migrating import PostgresMigrations
+from spendle.operations.application.backups import BackupReport
 from spendle.operations.application.migrating import MigrationReport, RunTheMigrationStep
 from spendle.operations.domain.roles import connection_of
 from spendle.shared.domain.clock import Clock, SystemClock
@@ -84,7 +89,7 @@ def main(argv: Sequence[str] | None = None, *, clock: Clock | None = None) -> in
     try:
         arguments = parser.parse_args(list(sys.argv[1:] if argv is None else argv))
         if arguments.command is None:
-            parser.error("a command is required: spendle migrate, or spendle recover <login name>")
+            parser.error("a command is required: spendle migrate, recover or backup")
     except UsageRefused:
         return REFUSED_USAGE
 
@@ -92,6 +97,8 @@ def main(argv: Sequence[str] | None = None, *, clock: Clock | None = None) -> in
         if arguments.command == "migrate":
             return _migrate(read_migration_settings(os.environ), clock=clock or SystemClock())
         settings = read_settings(os.environ)
+        if arguments.command == "backup":
+            return _backup(settings, clock=clock or SystemClock())
         return _recover(settings, arguments.login_name, clock=clock or SystemClock())
     except InvalidSetting as refusal:
         return _refused(str(refusal))
@@ -108,6 +115,15 @@ def parser_for() -> Parser:
             "Run the migrations as the owner role, and make sure the role `DATABASE_URL` names"
             " exists with the rights the application uses. It runs before the application starts"
             " and may be run again: a migration already applied changes nothing."
+        ),
+    )
+    commands.add_parser(
+        "backup",
+        help="write a full database dump and its manifest to BACKUP_DIR",
+        description=(
+            "Write a backup: a plain SQL dump of the whole database, and a manifest naming the"
+            " spendle version, the schema revision, the time and the dump's SHA-256. It is the"
+            " backup the worker takes daily, and the file a restore is made from."
         ),
     )
     recover = commands.add_parser(
@@ -161,6 +177,38 @@ def _show_migration(report: MigrationReport) -> None:
         return
     print(f"Role {report.role.name} may use the schema, and the audit trail is read-only.")
     print("The record of this revision and its time is in migration_records.")
+
+
+def _backup(settings: Settings, *, clock: Clock) -> int:
+    """`OPS-R18`: a backup now, or the one sentence that says why there is none.
+
+    The clock is handed in for the reason it is everywhere else (`FCT-R03`): it is what the manifest
+    names as the time the backup was taken, and a test pins it.
+    """
+    take = take_a_backup(settings, clock=clock)
+    try:
+        made = asyncio.run(take())
+    except SpendleError as refusal:
+        return _refused(str(refusal))
+    _show_backup(made, directory=settings.backup_dir)
+    return DONE
+
+
+def _show_backup(made: BackupReport, *, directory: str) -> None:
+    """`OPS-R17`: the two files, and the four facts an operator checks them by.
+
+    The name is printed twice — as the file's and as the dump's — because that is what somebody
+    copying a backup out of the container needs, and the checksum is printed last so that the line
+    an operator compares against `sha256sum` is the one they end on.
+    """
+    print(f"Backed up to {directory}:")
+    print(f"  {made.name}.dump")
+    print(f"  {made.name}.manifest.json")
+    print(
+        f"spendle {made.manifest.spendle_version}, schema {made.manifest.schema_revision},"
+        f" taken {made.manifest.taken_at.isoformat()}"
+    )
+    print(f"SHA-256 {made.manifest.sha256}")
 
 
 def _recover(settings: Settings, login_name: str, *, clock: Clock) -> int:

@@ -148,6 +148,19 @@ def check_time_zone(value: str, *, setting: str) -> str:
         raise InvalidSetting(setting, f"is not a known time zone: {value!r}") from exc
 
 
+def check_directory(value: str, *, setting: str) -> str:
+    """`OPS-R17`: an absolute path, because a relative one means a different place per process.
+
+    A backup written relative to whatever directory a process happened to start in is a backup
+    nobody can find afterwards, so the shape is refused at startup rather than resolved and
+    forgotten (`OPS-R02`, `OPS-R17`).
+    """
+    path = value.strip()
+    if not path.startswith("/"):
+        raise InvalidSetting(setting, "must be an absolute path, as in /backups")
+    return path
+
+
 def whole_number(value: str, *, setting: str) -> int:
     """Text that is a whole number written in full, `06` included (`.env.example`)."""
     text = value.strip()

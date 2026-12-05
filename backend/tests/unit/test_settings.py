@@ -232,3 +232,19 @@ def test_settings_an_hour_is_a_whole_number_from_a_padded_string() -> None:
     settings = read_settings(environment_with(DEFAULT_SYNC_HOUR="06", DEFAULT_BACKUP_HOUR="3"))
     assert settings.default_sync_hour == 6
     assert settings.default_backup_hour == 3
+
+
+def test_settings_the_backup_directory_is_where_the_process_writes() -> None:
+    """`OPS-R17`: an absolute path, because a relative one is a different place per process.
+
+    A backup that landed relative to whatever directory a process happened to start in would be a
+    backup nobody could find afterwards, so the reader refuses the shape rather than resolving it.
+    """
+    assert read_settings(example_environment()).backup_dir == "/backups"
+    assert read_settings(environment_with(BACKUP_DIR="/mnt/backups")).backup_dir == "/mnt/backups"
+
+    with pytest.raises(InvalidSetting) as refusal:
+        read_settings(environment_with(BACKUP_DIR="backups"))
+
+    assert refusal.value.setting == "BACKUP_DIR"
+    assert "absolute" in refusal.value.problem

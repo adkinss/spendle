@@ -4,11 +4,13 @@ A household is a singleton, and that is the schema's rule rather than this modul
 admitted by the index the migration makes (`tests/integration/identity/test_schema.py`). What is
 here
 is what a household is, checked as setup checks it: a name that says something, a display time
-zone a
-zone answers to, and the currency of this version, which setup has no say in (`IDN-R03`). The sync
-hour is `SYN-R21`'s and is a household setting like the zone: it is a *local* hour, so it belongs to
-the household's own day rather than to the instance's clock, and the field is checked here because
-this is where the household's fields are.
+zone a zone answers to, and the currency of this version, which setup has no say in (`IDN-R03`).
+
+**Two hours, both of them the household's own.** The sync hour is `SYN-R21`'s and the backup hour is
+`OPS-R18`'s (`OPS-R32`). Both are *local* hours, so they belong to the household's own day rather
+than to the instance's clock, and both are checked here because this is where the household's fields
+are. Which of the four jobs each hour times is not a fact about the row: that is
+`spendle.operations.domain.jobs.TheHouseholdsHours`, where the schedule is.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from spendle.identity.domain.errors import InvalidHouseholdName, InvalidSyncHour
+from spendle.identity.domain.errors import InvalidBackupHour, InvalidHouseholdName, InvalidSyncHour
 from spendle.shared.domain.timezone import parse_zone
 
 HOUSEHOLD_NAME_REQUIRED_PROBLEM = "A household name is required."
@@ -24,7 +26,9 @@ HOUSEHOLD_NAME_REQUIRED_PROBLEM = "A household name is required."
 CURRENCY = "USD"
 #: `SYN-R21`: the hour a household's daily sync runs at, which is `DEFAULT_SYNC_HOUR`'s own value.
 DEFAULT_SYNC_HOUR = 6
-#: `SYN-R21`: the hours of a day, which is the whole range a sync hour may be.
+#: `OPS-R18`: the hour a household's daily backup runs at, which is `DEFAULT_BACKUP_HOUR`'s value.
+DEFAULT_BACKUP_HOUR = 3
+#: `SYN-R21`, `OPS-R18`: the hours of a day, which is the whole range either hour may be.
 HOURS_IN_A_DAY = 24
 
 
@@ -39,6 +43,8 @@ class Household:
     created_at: datetime
     #: `SYN-R21`: the hour of the household's own day the daily sync runs at, set by an Owner.
     sync_hour: int = DEFAULT_SYNC_HOUR
+    #: `OPS-R18`, `OPS-R32`: the hour its daily backup runs at, set by an Owner the same way.
+    backup_hour: int = DEFAULT_BACKUP_HOUR
 
 
 def check_household_name(value: str) -> str:
@@ -67,6 +73,17 @@ def check_sync_hour(value: int) -> int:
     return value
 
 
+def check_backup_hour(value: int) -> int:
+    """`OPS-R18`, `OPS-R32`: an hour of the day, or the refusal naming the range.
+
+    The same rule as the sync hour's, in its own words: a household has two hours, and a refusal
+    that said "sync hour" about the backup's would send an operator to the wrong setting.
+    """
+    if not 0 <= value < HOURS_IN_A_DAY:
+        raise InvalidBackupHour(value)
+    return value
+
+
 def new_household(
     *,
     id: str,
@@ -74,12 +91,13 @@ def new_household(
     time_zone: str,
     now: datetime,
     sync_hour: int = DEFAULT_SYNC_HOUR,
+    backup_hour: int = DEFAULT_BACKUP_HOUR,
 ) -> Household:
-    """The household setup makes: USD, one display zone and one sync hour.
+    """The household setup makes: USD, one display zone and the two hours its jobs run at.
 
-    The sync hour comes from the instance's own default (`DEFAULT_SYNC_HOUR`) rather than from the
-    setup form: `SYN-R21` says an Owner sets it, and what setup has to do is give the household one
-    that works until they do.
+    Both hours come from the instance's own defaults (`DEFAULT_SYNC_HOUR`, `DEFAULT_BACKUP_HOUR`)
+    rather than from the setup form: `OPS-R32` says an Owner sets them, and what setup has to do is
+    give the household two that work until they do.
     """
     return Household(
         id=id,
@@ -88,4 +106,5 @@ def new_household(
         time_zone=check_household_time_zone(time_zone),
         created_at=now,
         sync_hour=check_sync_hour(sync_hour),
+        backup_hour=check_backup_hour(backup_hour),
     )

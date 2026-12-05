@@ -39,6 +39,7 @@ class SqlHouseholds:
             time_zone=str(row["time_zone"]),
             created_at=row["created_at"],
             sync_hour=int(row["sync_hour"]),
+            backup_hour=int(row["backup_hour"]),
         )
 
     async def add(self, household: Household) -> None:
@@ -57,6 +58,7 @@ class SqlHouseholds:
                     time_zone=household.time_zone,
                     created_at=household.created_at,
                     sync_hour=household.sync_hour,
+                    backup_hour=household.backup_hour,
                 )
             )
         except IntegrityError as refusal:

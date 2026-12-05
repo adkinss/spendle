@@ -43,6 +43,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D22 | The `ops-tools` service is built from a Dockerfile of its own and carries the Docker client pinned by version — `docker` and **both** of its plugins, the Compose and buildx ones, copied from `docker:29.10.1-cli` — because the operations tests start real stacks through the host's socket; without the buildx plugin Compose falls back to the classic builder, and the backend image's `RUN --mount=type=cache` cannot be built that way. Chosen by the user on 2026-12-05 over adding the Python Docker SDK | `OPS-S01`, `OPS-R26` |
 | D23 | The record `OPS-R07` asks for — a migration's revision **and the time it was applied** — is a table of its own, `migration_records`, created by revision `0018_migration_records`, which the step writes one row per revision the database is brought to (`ON CONFLICT DO NOTHING`, so a second run changes nothing). Chosen by the user on 2026-12-05 over DDL the step runs outside the chain, so every table still arrives by a revision; the application role is granted it like any other table and its `INSERT`, `UPDATE` and `DELETE` are taken back beside `audit_events`' | `OPS-R07`, `OPS-S07` |
 | D24 | Slice 9.3 builds `OPS-R12`'s machinery — the schedule, the one-at-a-time job lock, the catch-up and the failure record — over the two jobs whose work exists (the daily sync and the insights run); the backup and the retention pass are entries of the same schedule, and they arrive in slice 9.4 beside the dump and the retention policy they call, which is also where `OPS-S10`'s backup half is tested. Chosen by the user on 2026-12-05 over building the four-job worker now with those two jobs' work declared as ports 9.4 would implement, which would have recorded runs of jobs nothing could run | `OPS-R12` to `OPS-R16`, `OPS-S10` to `S13` |
+| D25 | The pinned `postgresql-client-16` a dump is taken with also goes into the **test toolchain image** — a new `docker/backend-tools.Dockerfile`, the same base and the same apt repository as the backend image — so the tests of `OPS-S14` to `S17` take a real dump in the container the slice gate runs pytest in, and the worker's four-job composition is still driven exactly as the process builds it. Chosen by the user on 2026-12-05 over putting those scenarios in the ops group, which would have left the integration suite driving a schedule (two jobs of four) that the process does not build, and over leaving `OPS-S14` and `OPS-S16` untested until 9.5's round trip. `scripts/tool.sh` builds that image on every backend command (`run` would otherwise reuse a stale one) | `OPS-S14`, `OPS-S16`, `OPS-R17`, D20 |
+| D26 | A backup lands in the Compose **named volume** `backups`, mounted at `/backups` in the worker and named by the `BACKUP_DIR` setting (default `/backups`, declared in `.env.example` as `OPS-R03` asks). A named volume because the backend image makes `/backups` belong to the unprivileged user the container runs as, which Docker gives a fresh volume, so nothing has to be `chown`'d on the host — and because the files outlive the container and an operator copies one off the machine with `docker compose cp`. Chosen over a bind mount of a host directory, which would have needed the operator to own it as uid 10001 | `OPS-R17`, `OPS-R18`, `OPS-R22` |
 
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
 **Mocks are made per phase**, at the start of the phase that builds those screens (decision of
@@ -2382,11 +2384,26 @@ the migration step and the two health checks, which belong together because the 
   its jobs under the lock) and `p9-9.3-scen exit=1` ("`OPS-S14` … `OPS-S31` has no test named after
   it", 18 of them: S01 to S13 are covered, and the rest are slices 9.4 to 9.7's). The scope decision,
   the readings and every run are written out in section 7's note.
-- [ ] **9.4 Backup and retention.** `OPS-S14` to `S17`: a dump and a manifest naming the version, the
+- [x] **9.4 Backup and retention.** `OPS-S14` to `S17`: a dump and a manifest naming the version, the
   revision, the time and the dump's SHA-256; on demand by a command and daily at the household's backup
   hour; the last fourteen kept and older ones deleted, never the newest; the credential only in its
   encrypted form and the encryption key nowhere in it, with the documentation saying where the key must
-  be kept; and a backup that cannot be written recorded as a failure that deletes nothing.
+  be kept; and a backup that cannot be written recorded as a failure that deletes nothing. **The
+  worker's schedule now holds all four of `OPS-R12`'s jobs** — D24 fulfilled, with the two entries
+  added beside the work they are — and the household gained the second of `OPS-R32`'s two hours, which
+  is what times them. **Done on 2026-12-05**: the toolchain image built (`p9-9.4-build exit=0`, 20
+  seconds), the slice gate green (`p9-9.4-green4 exit=0`: ruff "All checks passed!", "600 files already
+  formatted", mypy "Success: no issues found in 600 source files", "121 passed in 9.75s"), the whole
+  suite green (`p9-9.4-wide2 exit=0`: "1533 passed in 61.24s"), the real stack green (`p9-9.4-ops1
+  exit=0`: "2 passed in 49.65s", and its backend image now carries `pg_dump` 16.16 and a `/backups`
+  directory belonging to the user the worker runs as) and the scenario check naming `OPS-S18` first
+  (`p9-9.4-scen exit=1`: S01 to S17 are covered, and the rest are 9.5's to 9.7's). **A gap in the gate
+  itself was found by running the gate's own pytest step** (`p9-9.4-wide exit=1`: "1 failed, 1531
+  passed, 2 errors" — both errors at the setup of `OPS-S01`'s tests, which need a Docker socket the
+  toolchain container does not have): `scripts/check.sh` never passed `-m "not docker_stack"`, though
+  `tests/docker_stack/__init__.py` says the marker is left out. Repaired here, with a test holding it.
+  The **D25** and **D26** decisions, the RED, all of my own mistakes, the readings, and the one timing
+  flake (the dashboard budget, green on its own) are written out in section 7's note.
 - [ ] **9.5 Restore, with its Docker round-trip test.** `OPS-S18` to `S20`: the checksum and the
   revision checked before anything is written; a database that already holds rows refused unless it is
   told to replace them, with the member and transaction counts named; the migration step run afterwards
@@ -12512,5 +12529,221 @@ credential only in its encrypted form and the key nowhere in the backup, with th
 saying where the key is kept; and a backup that cannot be written recorded as a failure that deletes
 nothing. It also adds the two remaining entries of `OPS-R12`'s schedule and the household's backup
 hour that times them, which is where `OPS-S10`'s backup half is tested (D24).
+
+
+### Phase 9, slice 9.4 — the backup, the retention pass, and where a backup lands
+
+**The two decisions this slice turned on.** `OPS-R17` says a backup holds "a full database dump", and
+D20 had already settled *how* one is taken (`pg_dump`, from a pinned `postgresql-client-16` in the
+backend image) — but not where the tool has to be for a test to run it, and not where a backup lands.
+
+- **D25, and it was the user's.** The pinned client also goes into the **test toolchain image** (a new
+  `docker/backend-tools.Dockerfile`, the same base, the same apt repository), so the scenarios that
+  need a real dump are ordinary integration tests. The three options put to the user were: give the
+  integration toolchain the client; put those scenarios in the ops group against the real
+  `postgres-test`, leaving the integration suite driving a two-of-four schedule that the process does
+  not build; or ship the machinery now and let 9.5's round trip prove the dump, which would leave
+  `OPS-S14` and `OPS-S16` without a test until then. The user chose the first. Two consequences are
+  written down where they bite: `scripts/tool.sh` now passes `--build` for every backend command (the
+  image is built rather than pulled, and a `run` would reuse a stale one — the trap `scripts/test-ops.sh`
+  had already recorded for its own image), and `tests/unit/test_compose.py` holds *both* Dockerfiles to
+  installing the pinned client, so the two cannot drift apart silently.
+- **D26, which is mine and is stated here as such.** A backup lands in the Compose **named volume**
+  `backups`, mounted at `/backups` in the worker, named by a new `BACKUP_DIR` setting (default
+  `/backups`, declared in `.env.example` as `OPS-R03` requires). A named volume rather than a bind
+  mount for a reason that is about ownership: the backend image runs as uid 10001, and Docker gives a
+  *fresh* named volume the ownership of the image's directory — so the image's `mkdir -p /backups &&
+  chown spendle:spendle /backups` is what makes the destination writable, and an operator does not have
+  to `chown` a host directory to a uid they have never met. The files outlive the container and the
+  runbook tells an operator how to copy one off the machine (`docker compose cp`).
+
+**What was built.**
+
+- **`operations/domain/backups.py`** — `TheManifest` (`OPS-R17`: version, revision, time, SHA-256, as
+  JSON), `Backup`, `the_checksum_of`, `the_name_of_a_backup`, `the_ones_to_delete` (`OPS-R19`),
+  `the_address_a_tool_is_given` (`OPS-R37`), and `KEEPING = 14`.
+- **`operations/domain/errors.py`** (new module) — `TheDumpCouldNotBeTaken`,
+  `TheBackupCouldNotBeWritten` (`OPS-R22`), `TheRevisionCouldNotBeRead`. None is a browser's refusal:
+  the two surfaces that meet them are the command line (which prints the sentence and exits non-zero)
+  and the worker's record of a failed run (`OPS-R15`), which is what "recorded as a failure" means.
+- **`operations/adapters/backups.py`** — `TheBackupsInADirectory`: the pair of files one backup is,
+  written dump-first and manifest-last, so a manifest on disk is the marker that says a backup
+  finished.
+- **`operations/adapters/dumping.py`** — `PgDump` and `the_command_for`: a subprocess, plain SQL, no
+  owner, no ACLs, `--no-password`, and the password in the child's environment rather than in an
+  argument.
+- **`operations/adapters/version.py`** — `the_version_of_spendle`, which is the installed
+  distribution's version rather than a string in a module.
+- **`operations/adapters/schema.py`** — `TheRecordedRevision`, the third reader of the one query that
+  module is about: a manifest has nowhere to report a revision it could not read, so this one refuses.
+- **`operations/application/backups.py`** — `TakeABackup` and `KeepTheLastFourteen`, each the whole of
+  one of `OPS-R12`'s jobs.
+- **`entrypoints/the_backups.py`** — the assembly both roots use, so the command's backup and the
+  worker's job are the same backup.
+- **`entrypoints/worker.py`** — the schedule's four jobs, `TheDaysWork` unchanged in shape.
+- **`entrypoints/cli.py`** — `spendle backup` (`OPS-R18`).
+- **`identity/`** — `backup_hour` on the household (domain, errors, tables, adapter, setup), and
+  `TheHouseholdToScheduleFor` now answers three plain values.
+- **`operations/domain/jobs.py`** — `TheHouseholdsHours`, which is where "which hour times which job"
+  lives.
+- **`0020_a_household_backup_hour.py`**, `.env.example`, `docs/operations.md` (a new section 4, with
+  the sections after it renumbered), `docker/backend.Dockerfile`, `docker/backend-tools.Dockerfile`,
+  `docker-compose.yml`, `scripts/tool.sh`, `scripts/check.sh`, and the tests.
+
+**The RED, and it took three runs because the first two found only my own work.**
+
+```
+p9-9.4-red   exit=1  15 ruff errors, all mine: twelve E501s of prose I had just written, plus an
+                     unused import in tests/unit/test_backups.py
+p9-9.4-red2  exit=1  ruff "All checks passed!" and 13 E501s under `ruff format --check`: six of my
+                     files ended with the wrong number of blank lines, which the formatter fixed
+p9-9.4-red3  exit=1  ruff "All checks passed!", "593 files already formatted", and mypy: "Found 13
+                     errors in 5 files" — `spendle.operations.domain.backups`,
+                     `operations/adapters/backups`, `adapters.dumping`, `adapters.version` and
+                     `operations/domain.errors` do not exist, `Settings` has no `backup_dir` and
+                     `spendle.operations.domain.jobs` has no `TheHouseholdsHours`. This is the RED.
+```
+
+**My own mistakes, each found by a run rather than by reading.**
+
+- The 15 lint findings and the 13 formatter findings above, all in test files I had just written: this
+  repository wraps prose by hand at 100 columns and `ruff format` decides blank lines, and I got both
+  wrong. `ruff format` then rewrote six files, which is the only thing that formats anything here.
+- **13 more E501s in the source files** in the first GREEN run (`p9-9.4-green1 exit=1`), across
+  `the_backups.py`, `worker.py`, `schedule.py`, `adapters/backups.py`, `dumping.py`, `schema.py`,
+  `application/jobs.py` and `domain/backups.py` — every one of them a line of prose I had written a
+  character or two too long, in a file I was writing *because* the documentation of a decision is part
+  of the change.
+- **Two test faults of mine, and each was a test that could not have passed.** `p9-9.4-green2 exit=1`
+  ("2 failed, 119 passed"): the compose test asserting the `backups` volume used a regex that matched
+  nothing (`^volumes:\s*$` with `\s*` able to swallow the newline), so it claimed the file declared no
+  volume at all; and `OPS-S17`'s test passed `BACKUP_DIR` where the support helper already sets it, so
+  the call died with "got multiple values for keyword argument". `p9-9.4-green3 exit=1` ("1 failed, 120
+  passed"): with that fixed, `OPS-S17`'s pass answered nothing at all — the test had never set the
+  household up, and a pass with no household has nothing to schedule. Both are mine; neither was a
+  defect of the application, and the assertions were not weakened to get past them.
+- The first `.status` and `ruff format` invocation I made was **stopped by the shell** (`[1]+ Stopped`),
+  so the formatter never ran and the next check still said "4 files would be reformatted". I read the
+  check's output rather than the run's exit and re-ran it in a form that reported its own exit status.
+
+**A gap in the gate itself, found by running the gate's own pytest step, and repaired here.**
+`p9-9.4-wide exit=1` ran the whole suite the way `scripts/check.sh` runs it ("1 failed, 1531 passed, 2
+errors in 61.60s"), and the two errors were at the *setup* of both tests in
+`tests/docker_stack/test_the_instance_comes_up.py`: their module fixture reaches for a Docker daemon,
+and the toolchain container the gate runs pytest in has no socket. `tests/docker_stack/__init__.py`
+says in as many words that "the plain pytest run of the gate leaves that marker out" — and
+`scripts/check.sh` never passed `-m "not docker_stack"`, so it did not. No slice's targeted runs had
+ever collected those files, so nothing had noticed since the group arrived in 9.1, and the phase gate
+at 9.8 would have failed on it. The step now carries the filter and
+`tests/unit/test_scripts.py::test_check_shs_pytest_step_leaves_the_docker_stack_tests_out` holds the
+file to it (and holds `scripts/test-ops.sh` to running the marker). The one *failure* in that same run
+was `test_DSH_S08_the_dashboard_answers_a_year_of_history_inside_the_budget` — "the screen's seven
+panels took 3.29 seconds" against a two-second budget, under thirty parallel workers and a Docker
+build. It is a timing claim, so it was re-run on its own (`p9-9.4-perf exit=0`: "1 passed in 2.44s")
+and again in the whole suite with the marker filter in place (`p9-9.4-wide2 exit=0`: "1533 passed in
+61.24s"). It is recorded here rather than hidden: a budget asserted under a loaded machine flakes, and
+nothing about this slice made it slower.
+
+**Readings taken, and why.**
+
+- **The manifest is the marker that a backup finished.** `OPS-R22` says a backup that cannot be written
+  "SHALL NOT delete an older backup as if it had succeeded". Rather than a flag or a rule somebody has
+  to remember, the dump is written first and the manifest second, and *a backup is a dump with a
+  manifest*: a half-written pair is not counted by the retention rule, so the count is what it was and
+  nothing is deleted. `OPS-S17`'s test arranges exactly this — fourteen backups and a destination that
+  cannot be written, one short of the fifteen that would have pruned the oldest — so a rule that
+  deleted anything would be caught.
+- **The newest is excluded by construction, not by a check.** `the_ones_to_delete` sorts newest-first
+  and answers from the fourteenth position on, so the newest is not in the answer however many backups
+  there are; the test reads the newest's bytes back rather than counting files, because a rule that
+  deleted the wrong end of the list would leave fourteen files behind just as happily.
+- **`--format=plain`, `--no-owner`, `--no-acl`.** `OPS-R17` asks for a dump an operator could restore
+  by hand, and the restore of `OPS-R25` runs the migration step afterwards, which is what creates the
+  roles and the grants again — so an owner or a grant naming `spendle_app` in the dump would be a
+  statement about a role that may not exist yet. Being plain text is also what makes `OPS-S16`'s
+  inspection possible at all: the test reads the dump and looks for the Access URL and for the key.
+- **The password is not an argument.** The application's address carries the asyncpg driver (libpq
+  refuses it) and a password (which `ps` would show to every process on the machine). Both come off in
+  `the_address_a_tool_is_given`; `pg_dump` gets a libpq address on its command line and `PGPASSWORD` in
+  its environment, and `--no-password` means it never stops to ask a question no container could answer.
+- **A revision a manifest cannot read is a backup not taken.** The readiness probe *reports* a revision
+  it could not read (`OPS-R11`) and a start refuses; a manifest has nowhere to report to, so
+  `TheRecordedRevision` refuses, and the failure is the job's (`OPS-R15`) or the command's sentence.
+  The revision is read *before* the dump and the write after it, for the same reason: the cheap facts
+  first, the expensive one once they are in hand.
+- **Which hour times which job is a rule of the operations area.** `OPS-R32` names two hours, not four,
+  so `TheHouseholdsHours.hour_of` is where they are mapped onto the four jobs — the insights run keeps
+  the sync hour (`PLAN.md` section 7, 7.4g3's decision) and the backup and the retention pass take the
+  backup hour. The household crossing answers three plain values instead, the shape every crossing here
+  has (`TheHouseholdOfTheDay`, `TheHouseholdForTheInsights`): no area hands another a record of its own
+  domain. `tests/unit/test_jobs.py` asks every name in `JobName`, so a fifth job added without a
+  decision about its hour fails a test rather than quietly running at the backup's.
+- **The unit test counts backups; only the integration file reads a dump.** Retention needs backups that
+  *exist* and nothing more, so `tests/support/backups.py` writes real pairs through the real writer with
+  a tiny payload — and says so — while `OPS-S14` and `OPS-S16` take real dumps of a real database,
+  through the command an operator runs.
+- **`OPS-S16` asserts the credential is there, not only that the URL is not.** The ciphertext is read
+  out of the connection's row and found in the dump, the Access URL is not in it, the key is not in it,
+  and the connection's own id is — so the test cannot pass by dumping nothing at all.
+- **The command takes a backup; the pass prunes.** `OPS-R19` names the retention *pass*, which is one of
+  `OPS-R12`'s four jobs and runs daily at the household's backup hour. An operator who takes several
+  backups by hand in one afternoon is pruned at the next backup hour rather than by the command —
+  stated because it is a real behaviour somebody could be surprised by.
+- **`test_settings.py` gained the one rule `BACKUP_DIR` has** — an absolute path, because a relative one
+  is a different place for every process — and `.env.example` declares it, which the existing "every
+  setting consumed is declared" test holds.
+
+**Stated plainly, with the code.**
+
+- **The tests that take a real dump need the client in the image they run in** (D25). In a checkout that
+  has never built `docker/backend-tools.Dockerfile`, or on a machine whose build cannot reach
+  PostgreSQL's apt repository, those tests fail on the tool rather than on the code — which is why
+  `scripts/tool.sh` builds that image and why `tests/unit/test_compose.py` holds both Dockerfiles to
+  installing it.
+- **`OPS-S10`'s two halves are tested in two places, and the file says which is which.** The three
+  tests about the lock, the catch-up and the failure record give the household one hour — 06:00 for
+  both of `OPS-R32`'s settings — so that the rule is what they are about; the backup test builds an app
+  with `DEFAULT_BACKUP_HOUR` untouched, so 03:00 answers against the sync's 06:00. And `jobs.a_pass`
+  puts a pass's backups in a directory of the test's own (`/tmp`, since no test process has the
+  container's `/backups`), which is what lets those tests run a pass that includes the backup at all.
+- **Nothing prunes by hand and nothing restores yet.** The restore is 9.5's (`OPS-R23` to `R26`), with
+  the manifest's checksum and revision as its first two checks — which is why the manifest carries
+  exactly those facts and why the dump is text. `spendle backup` has no flag that prunes or verifies
+  beyond printing the checksum.
+
+Runs, in order, quoted from the watcher's status files:
+
+  p9-9.4-build   exit=0  the test toolchain image, built from the new Dockerfile: 20 seconds
+  p9-9.4-red     exit=1  ruff: 15 findings, all mine (twelve E501s and an unused import)
+  p9-9.4-red2    exit=1  ruff clean; `ruff format --check`: 6 files of mine to reformat
+  p9-9.4-red3    exit=1  ruff and format clean; mypy: "Found 13 errors in 5 files" naming the five
+                         missing modules, `Settings.backup_dir` and `TheHouseholdsHours`. The RED.
+  p9-9.4-green1  exit=1  ruff: "Found 13 errors" - E501s across the new source files
+  p9-9.4-green2  exit=1  ruff, format and mypy clean; "2 failed, 119 passed in 9.76s" - two tests of
+                         mine that could not have passed (the compose regex; BACKUP_DIR twice)
+  p9-9.4-green3  exit=1  "1 failed, 120 passed in 9.67s" - OPS-S17's pass answered nothing, because
+                         that test never set the household up
+  p9-9.4-green4  exit=0  "All checks passed!", "600 files already formatted", "Success: no issues found
+                         in 600 source files", "121 passed in 9.75s"
+  p9-9.4-wide    exit=1  "1 failed, 1531 passed, 2 errors in 61.60s" - the 2 errors were the
+                         docker_stack tests the gate's step never excluded, and the failure was the
+                         dashboard budget under load
+  p9-9.4-perf    exit=0  "1 passed in 2.44s" - that budget, on its own
+  p9-9.4-wide2   exit=0  "1533 passed in 61.24s" - the whole suite, with the gate's own marker filter
+  p9-9.4-ops1    exit=0  "2 passed in 49.65s" - the real stack, whose backend image was rebuilt with the
+                         client: `pg_dump` 16.16 and `/backups` owned by uid 10001, read back from the
+                         image after the run
+  p9-9.4-scen    exit=1  "009-operations.md: OPS-S18 has no test named after it" and thirteen more:
+                         S01 to S17 are covered, and the rest are slices 9.5 to 9.7's
+
+Next is slice 9.5: the restore (`OPS-S18` to `S20`) — the manifest's checksum and the schema revision
+checked before anything is written, a database that already holds rows refused unless it is told to
+replace them with the member and transaction counts named, the migration step run afterwards with the
+counts reported, and the round trip exercised against the real Docker setup (`OPS-R26`), comparing the
+restored data with the original row for row.
+
+
+
+
 
 

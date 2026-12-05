@@ -10,6 +10,23 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /app
 
+# The PostgreSQL client a backup's dump is taken with and a restore is written with (`OPS-R17`,
+# `OPS-R23`, **D20**): `pg_dump` and `pg_restore`, at the server's own major version, from
+# PostgreSQL's own repository — Debian bookworm carries client 15 and the server is 16, and a client
+# older than the server cannot dump it. `docker/backend-tools.Dockerfile` installs the same package
+# the same way, so the tests take a dump with the tool the worker uses.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends ca-certificates curl gnupg \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc -fsSL \
+        https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc]" \
+        "https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" \
+        > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install --yes --no-install-recommends postgresql-client-16 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Dependencies first, so this layer is cached until the lock file changes.
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -28,6 +45,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # the container writes (OPS-R17).
 RUN groupadd --system --gid 10001 spendle
 RUN useradd --system --uid 10001 --gid 10001 --no-create-home spendle
+
+# Where a backup lands (`OPS-R17`, **D26**). `docker-compose.yml` mounts the `backups` volume at this
+# path, and Docker gives a fresh named volume the ownership of the directory it covers — so making
+# the directory belong to the unprivileged user above is what lets the worker write into a volume
+# nobody had to chown on the host.
+RUN mkdir -p /backups && chown --recursive spendle:spendle /backups
+
 USER spendle
 
 ENV PATH="/app/.venv/bin:${PATH}"

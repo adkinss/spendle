@@ -381,6 +381,45 @@ async def test_IDN_R03_the_household_currency_is_usd_and_is_not_a_choice(
             await add_household(connection, currency="EUR")
 
 
+async def the_hours_of(database: TestDatabase) -> tuple[int, int]:
+    """The household's two hours, as the row holds them (`OPS-R32`)."""
+    async with database.connect() as connection:
+        found = await connection.execute(
+            sa.select(tables.households.c.sync_hour, tables.households.c.backup_hour)
+        )
+        row = found.one()
+        return (int(row[0]), int(row[1]))
+
+
+@pytest.mark.anyio
+async def test_OPS_R32_a_household_holds_two_hours_and_neither_is_outside_a_day(
+    database: TestDatabase,
+) -> None:
+    """`OPS-R32`, `OPS-R16`: the sync hour and the backup hour, each an hour of a day.
+
+    Both are timed in the household's own zone, so both are kept to 0 to 23: a stored 24 would be an
+    hour a job could only guess at. `sync_hour` arrived with slice 3.8's revision and `backup_hour`
+    with slice 9.4's, and this is the first test that holds either — so it holds both, and the
+    defaults each is given when a household is written without one.
+    """
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_household(connection, backup_hour=24)
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_household(connection, sync_hour=-1)
+    assert await count_of(database, "households") == 0, "a household that was refused got stored"
+
+    async with committed(database) as connection:
+        await add_household(connection, sync_hour=23, backup_hour=0)
+    assert await the_hours_of(database) == (23, 0)
+
+    async with committed(database) as connection:
+        await connection.execute(sa.delete(tables.households))
+        await add_household(connection)
+    assert await the_hours_of(database) == (6, 3), "a household's own default hours are not these"
+
+
 @pytest.mark.anyio
 async def test_IDN_R06_a_member_holds_every_fact_the_rule_names(database: TestDatabase) -> None:
     """`IDN-R06`: id, login name, display name, hash, role, status, household and creation time.

@@ -120,3 +120,49 @@ def test_every_application_service_is_given_every_setting_the_reader_requires() 
             continue
         missing = required - the_service_environment(block)
         assert not missing, f"{name} is not given {', '.join(sorted(missing))}"
+
+
+def test_the_worker_is_told_where_a_backup_goes_and_has_somewhere_to_write_it() -> None:
+    """`OPS-R17`, D26: the destination, and a volume mounted at it — two facts about one promise.
+
+    The worker is the container that takes the daily backup, and the backup has to outlive it: a
+    volume's mount point is what decides where a file lands inside the container, so a service told
+    `BACKUP_DIR=/backups` with no volume there would write a backup into a directory that goes away
+    with the container. The volume's name is the one the service mounts, and it is declared at the
+    bottom of the file, so Compose creates it rather than the file naming something that exists
+    nowhere.
+    """
+    worker = service_blocks()["worker"]
+    declared = re.search(r"^      BACKUP_DIR: (\S+)\s*$", worker, re.MULTILINE)
+    assert declared is not None, "the worker is not told where a backup goes"
+    where = declared.group(1)
+    mounted = re.search(r"^      - (\w+):(\S+)\s*$", worker, re.MULTILINE)
+    assert mounted is not None, "the worker mounts no volume for the backups it takes"
+    volume, mounted_at = mounted.group(1), mounted.group(2)
+
+    assert mounted_at == where, f"the worker is told {where} and mounts a volume at {mounted_at}"
+    assert mounted_at != "/", "the whole filesystem is not where a backup goes"
+    written = COMPOSE.read_text(encoding="utf-8")
+    declared_volumes = written[written.rindex("\nvolumes:") :]
+    assert re.search(rf"^  {volume}:\s*$", declared_volumes, re.MULTILINE), (
+        f"the `{volume}` volume the worker mounts is not declared, so Compose would not make it"
+    )
+
+
+def test_the_images_that_take_a_dump_install_the_pinned_postgresql_client() -> None:
+    """`OPS-R17`, D20, D25: `pg_dump` is in the image that runs it *and* in the one that tests it.
+
+    Two images, one promise. The backend image is what a deployment runs, so the client has to be
+    there or `spendle backup` cannot work at all; the toolchain image is where the tests of
+    `OPS-S14` and `OPS-S16` take a real dump, because a dump is the tool's output and there is
+    nothing to double. Both install it from PostgreSQL's own repository, at the server's major
+    version — Debian's own client is 15 and the server is 16, and a client older than the server
+    cannot dump it.
+    """
+    for dockerfile in ("backend.Dockerfile", "backend-tools.Dockerfile"):
+        written = (REPO_ROOT / "docker" / dockerfile).read_text(encoding="utf-8")
+        assert "postgresql-client-16" in written, f"{dockerfile} does not install the client"
+        assert "apt.postgresql.org" in written, f"{dockerfile} installs it from somewhere else"
+
+    backend = (REPO_ROOT / "docker" / "backend.Dockerfile").read_text(encoding="utf-8")
+    assert "/backups" in backend, "the backend image does not make the directory a backup lands in"

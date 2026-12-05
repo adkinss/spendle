@@ -1,0 +1,47 @@
+"""The refusals the operations area raises on purpose: `OPS-R17`, `OPS-R22`.
+
+Nothing here is answered to a browser. These are the facts an operator meets — a dump that could not
+be taken, a destination that will not take a backup, a revision that cannot be read — and the two
+surfaces that meet them are the command line, which prints the sentence and exits non-zero, and the
+worker, whose record of a job's failure is `OPS-R15`'s row. That is why `OPS-R22` says a backup that
+cannot be written is "recorded as a failure": the record is the job's, and the words are these.
+"""
+
+from __future__ import annotations
+
+from spendle.shared.domain.errors import SpendleError
+
+
+class TheDumpCouldNotBeTaken(SpendleError):
+    """`OPS-R17`: `pg_dump` refused, or could not be run at all.
+
+    What the tool said is the sentence, because that is what says why: a password that is not the
+    one the role has, a server that is not up, a database that is not there. Nothing has been
+    written when this is raised — the dump is taken before anything lands — so a failure here leaves
+    the directory exactly as it was (`OPS-R22`).
+    """
+
+    code = "dump_not_taken"
+
+
+class TheBackupCouldNotBeWritten(SpendleError):
+    """`OPS-R22`: the destination would not take the backup.
+
+    The sentence names the directory and what the operating system said, because that is what an
+    operator goes and looks at. Whether a file landed part-way is answered rather than guessed: the
+    manifest is written last, so a dump with no manifest is not a backup, and retention neither
+    counts it nor deletes an older one because of it.
+    """
+
+    code = "backup_not_written"
+
+
+class TheRevisionCouldNotBeRead(SpendleError):
+    """`OPS-R17`: the schema revision could not be read, so a manifest cannot name one.
+
+    The refusals the readiness check makes about the same query are a report rather than an error —
+    a part that failed (`OPS-R11`) — but a manifest has nowhere to report to: it has to name a
+    revision, so a backup whose revision is unreadable is a backup that is not taken.
+    """
+
+    code = "revision_unreadable"

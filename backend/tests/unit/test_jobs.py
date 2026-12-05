@@ -32,6 +32,7 @@ from spendle.operations.domain.jobs import (
     THE_CATCH_UP_WINDOW,
     JobName,
     NotRun,
+    TheHouseholdsHours,
     advisory_key_for,
     the_reason_it_is_not_owed,
     the_words_of_a_failure,
@@ -172,3 +173,27 @@ def test_the_pass_comes_oftener_than_the_window_a_missed_run_is_given() -> None:
 
     assert interval < THE_CATCH_UP_WINDOW
     assert interval * 3 <= THE_CATCH_UP_WINDOW
+
+
+def test_the_sync_hour_times_the_sync_and_the_insights_and_the_backup_hour_its_own() -> None:
+    """`OPS-R16`, `OPS-R32`: which of the household's two hours times which of the four jobs.
+
+    `OPS-R32` names two hours rather than four, so the assignment is the requirement's own: the
+    insights run is about the data a sync stores and keeps the sync hour, and the backup and the
+    retention pass are timed by the backup hour. It is asked of every name in the enum, so a job
+    added without a decision about its hour fails here rather than quietly running at the sync's.
+    """
+    hours = TheHouseholdsHours(zone=NEW_YORK, sync_hour=SYNC_HOUR, backup_hour=3)
+
+    assert hours.hour_of(JobName.SYNC) == SYNC_HOUR
+    assert hours.hour_of(JobName.INSIGHTS) == SYNC_HOUR
+    assert hours.hour_of(JobName.BACKUP) == 3
+    assert hours.hour_of(JobName.RETENTION) == 3
+    assert {job for job in JobName if hours.hour_of(job) == SYNC_HOUR} == {
+        JobName.SYNC,
+        JobName.INSIGHTS,
+    }
+    assert {job for job in JobName if hours.hour_of(job) != SYNC_HOUR} == {
+        JobName.BACKUP,
+        JobName.RETENTION,
+    }

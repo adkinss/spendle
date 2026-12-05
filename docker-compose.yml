@@ -125,8 +125,17 @@ services:
       DEFAULT_TIME_ZONE: ${DEFAULT_TIME_ZONE:-America/Chicago}
       DEFAULT_SYNC_HOUR: ${DEFAULT_SYNC_HOUR:-06}
       DEFAULT_BACKUP_HOUR: ${DEFAULT_BACKUP_HOUR:-03}
+      # Where a backup lands (OPS-R17, D26). Inside a container the mount point below is what
+      # decides it, so this is set here rather than interpolated from `.env`: the volume is mounted
+      # at `/backups`, and the setting says the same thing where the code reads it. The setting
+      # itself is for a process run outside Compose, and `.env.example` declares it (OPS-R03).
+      BACKUP_DIR: /backups
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SIMPLEFIN_ALLOW_LOCAL_ADDRESSES: ${SIMPLEFIN_ALLOW_LOCAL_ADDRESSES:-0}
+    volumes:
+      # The backups outlive the container and can be copied off the machine; the image makes the
+      # directory belong to the user the container runs as, so a fresh volume needs no host chown.
+      - backups:/backups
     depends_on:
       postgres:
         condition: service_healthy
@@ -144,7 +153,11 @@ services:
 
   backend-tools:
     <<: *tools
-    image: ghcr.io/astral-sh/uv:0.9.30-python3.13-bookworm-slim
+    # Built rather than pulled since slice 9.4: the same pinned base, plus the PostgreSQL client the
+    # backup tests take a real dump with (docker/backend-tools.Dockerfile, D25).
+    build:
+      context: .
+      dockerfile: docker/backend-tools.Dockerfile
     working_dir: /workspace/backend
     environment:
       HOME: /cache/home
@@ -202,4 +215,6 @@ services:
 
 volumes:
   postgres-data:
+  # `OPS-R17`: where the worker writes a backup, mounted at `BACKUP_DIR` in that service.
+  backups:
 
