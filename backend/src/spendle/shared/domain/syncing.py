@@ -28,6 +28,26 @@ from datetime import datetime
 
 
 @dataclass(frozen=True)
+class StoppedReporting:
+    """`SYN-R45`, `DSH-R12`: an account the source stopped naming, and the instant it last did.
+
+    Slice 8.5 added this to the record, because `DSH-R12` makes a panel say on itself when its
+    figures are incomplete *and* `SYN-R45` makes the mark a comparison rather than a state: an
+    account is "no longer reported" when a later answer that worked left it out, so the fact is the
+    two times the sync area already holds — the source's last word on the account, and the answer
+    that stopped naming it.
+
+    What crosses is the account the viewer may read and the instant; never the connection, never the
+    source's own id and never a credential, for the reason `states_that_cannot_refresh` carries
+    words rather than connections (`SPD-R24`). An account the viewer may not read is left out of the
+    read entirely (`ACC-R09`), so nothing here can hint that it exists.
+    """
+
+    account_id: str
+    last_reported_at: datetime
+
+
+@dataclass(frozen=True)
 class SyncedData:
     """`FCT-R30`, `SYN-R07`: the household's last successful sync, or nothing yet."""
 
@@ -35,3 +55,6 @@ class SyncedData:
     #: `SYN-R26`, `DSH-R12`: the states of the connections a sync cannot run for, which is why a
     #: panel's figures are not being refreshed — empty for a household that is syncing normally.
     states_that_cannot_refresh: tuple[str, ...] = ()
+    #: `SYN-R45`, `DSH-R12`: the accounts this viewer may read that a later successful answer left
+    #: out, and when the source last named each — empty for a source that is naming everything.
+    stopped_reporting: tuple[StoppedReporting, ...] = ()

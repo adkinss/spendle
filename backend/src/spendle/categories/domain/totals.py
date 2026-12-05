@@ -110,9 +110,14 @@ class MonthlyTotals:
         summed a second time, which is what `CAT-R34` and `SPD-R36` exist to prevent. What is
         narrowed away is the part a forecast's actual figures have no use for: every category's own
         entry, the uncategorized money (`CAT-R33`) and the accounts the figure could not be made of
-        (`CAT-R32`). What stays is the month and its two sides (`CAT-R29`, `CAT-R31`).
+        (`CAT-R32`). What stays is the month, its two sides (`CAT-R29`, `CAT-R31`) and the count
+        `CAT-R32` says the answer names — which slice 8.5 added to the record, because
+        `DSH-R13`'s comparison and `DSH-R21`'s empty panel both have to tell a month nothing
+        happened in from a month that really came to nothing (`SPD-R25`).
         """
-        return MonthTotals(month=self.month, spending=self.spending, income=self.income)
+        return MonthTotals(
+            month=self.month, counted=self.counted, spending=self.spending, income=self.income
+        )
 
     def as_month_categories(self) -> MonthCategories:
         """`FCT-R15`, `FCT-R18`: this month taken apart, as a reader outside this area names it.

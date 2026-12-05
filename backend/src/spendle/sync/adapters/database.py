@@ -37,6 +37,7 @@ from spendle.sync.application.ports import (
     Connections,
     Households,
     LinkedAccounts,
+    ReadableAccountIds,
     ReportedAccounts,
     Repositories,
     RuleCategories,
@@ -61,6 +62,10 @@ type Matcher = Callable[[AsyncConnection], BillMatching]
 #: How a transaction's connection becomes the reader of the household's own zone (`SYN-R23`): the
 #: identity area's, handed in here because the household is that area's row.
 type HouseholdReader = Callable[[AsyncConnection], Households]
+#: How a transaction's connection becomes the reader of who may read an account (`ACC-R09`,
+#: `SYN-R45`): the accounts area's own adapter, handed in here because visibility is that area's
+#: rule and this area has to make the mark inside one viewer's scope rather than narrow it later.
+type ReadableReader = Callable[[AsyncConnection], ReadableAccountIds]
 
 
 class SqlRepositories:
@@ -77,6 +82,7 @@ class SqlRepositories:
         households: Households,
         rules: RuleCategories,
         bill_matching: BillMatching,
+        readable_accounts: ReadableAccountIds,
     ) -> None:
         self.connections: Connections = SqlConnections(connection, cipher=cipher)
         self.reported: ReportedAccounts = SqlReportedAccounts(connection)
@@ -86,6 +92,7 @@ class SqlRepositories:
         self.households: Households = households
         self.rules: RuleCategories = rules
         self.bill_matching: BillMatching = bill_matching
+        self.readable_accounts: ReadableAccountIds = readable_accounts
         self.audit: AuditTrail = audit
 
 
@@ -103,6 +110,7 @@ class SqlDatabase:
         households: HouseholdReader,
         rules: RuleChooser,
         matching: Matcher,
+        readable: ReadableReader,
     ) -> None:
         self._engine = engine
         self._trail = trail
@@ -112,6 +120,7 @@ class SqlDatabase:
         self._households = households
         self._rules = rules
         self._matching = matching
+        self._readable = readable
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
@@ -126,6 +135,7 @@ class SqlDatabase:
                 households=self._households(connection),
                 rules=self._rules(connection),
                 bill_matching=self._matching(connection),
+                readable_accounts=self._readable(connection),
             )
 
     async def dispose(self) -> None:
@@ -143,13 +153,16 @@ def create_database(
     households: HouseholdReader,
     rules: RuleChooser,
     matching: Matcher,
+    readable: ReadableReader,
 ) -> SqlDatabase:
     """A database on `url`, writing the trail through `trail` and encrypting with `cipher`. `linked`
     and `synced` are the accounts area's writers, `households` the identity area's reader, `rules`
     the categories area's engine and `matching` the bills area's matcher, all handed in for the
     reason `trail` is: a mapping makes an account, a sync stores rows in that area's tables, the
     household's own zone is that area's row, what a rule gives a synced row is that area's answer
-    (`CAT-R16`), and what a stored row pays is that area's answer too (`BIL-R25`).
+    (`CAT-R16`), and what a stored row pays is that area's answer too (`BIL-R25`). `readable` is the
+    accounts area's reader of who may read an account, handed in for the same reason and since slice
+    8.5, which needs `SYN-R45`'s mark made inside one viewer's scope (`DSH-R12`).
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
@@ -160,4 +173,5 @@ def create_database(
         households=households,
         rules=rules,
         matching=matching,
+        readable=readable,
     )

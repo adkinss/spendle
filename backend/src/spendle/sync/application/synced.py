@@ -23,9 +23,10 @@ data was last written.
 
 from __future__ import annotations
 
-from spendle.shared.domain.syncing import SyncedData
+from spendle.shared.domain.syncing import StoppedReporting, SyncedData
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.ports import Database
+from spendle.sync.domain.mapping import is_no_longer_reported
 from spendle.sync.domain.states import may_run
 
 
@@ -47,13 +48,41 @@ class ReadTheLastSuccessfulSync:
         here through that rule's own `may_run` rather than by a second list of state names — and
         what crosses is the state word, so a member who may not read the connection is told why
         their figures are not being refreshed without being told what the connection is called.
+
+        **And `SYN-R45`'s mark is made here, inside the viewer's scope** (slice 8.5). An account a
+        later successful answer left out is "no longer reported" only by comparison — the source's
+        last word against the latest success — so it is decided by `spendle.sync.domain.mapping`'s
+        own rule over the rows, and then *narrowed*: an account this member may not read is dropped
+        before it can be named anywhere (`ACC-R09`, `ACC-R11`, `DSH-R12`). An account nobody mapped
+        or that a member chose to ignore names no Spendle account at all (`SYN-R15`, `SYN-R16`), so
+        it is not "missing from the figures" and is not marked.
         """
         async with self._database.repositories() as repositories:
             held = await repositories.connections.all_in(viewer.household_id)
+            readable = await repositories.readable_accounts.ids_of_the_accounts_the_member_may_read(
+                household_id=viewer.household_id, member_id=viewer.member_id
+            )
+            reported = [
+                one
+                for connection in held
+                for one in await repositories.reported.all_for(connection.id)
+            ]
         moments = [one.last_successful_sync_at for one in held if one.last_successful_sync_at]
+        last_success = max(moments) if moments else None
+        stopped: list[StoppedReporting] = []
+        for one in reported:
+            if one.spendle_account_id is None or one.spendle_account_id not in readable:
+                continue
+            if is_no_longer_reported(one, last_successful_sync_at=last_success):
+                stopped.append(
+                    StoppedReporting(
+                        account_id=one.spendle_account_id, last_reported_at=one.reported_at
+                    )
+                )
         return SyncedData(
-            last_successful_sync_at=max(moments) if moments else None,
+            last_successful_sync_at=last_success,
             states_that_cannot_refresh=tuple(
                 sorted({str(one.state) for one in held if not may_run(one.state)})
             ),
+            stopped_reporting=tuple(stopped),
         )

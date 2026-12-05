@@ -2272,8 +2272,19 @@ section 3.7 and `FCT-R32` to `R38`, `008` withdrew `DSH-R15` and `R23` and gaine
   here with real, fake-free tests. **Done on 2026-12-05**: `p8-8.4-green4 exit=0`, "8 passed in
   11.57s", with the reading, the one test of mine that was wrong and the cross-area difference the
   equality test surfaced all written out in section 7's note.
-- [ ] **8.5 The panels.** `DSH-S09` to `S28`, including the cash-flow panel, its period and account, and
-  the running-balance line.
+- [x] **8.5 The panels.** `DSH-S09` to `S28`, including the cash-flow panel, its period and account, and
+  the running-balance line. **Done on 2026-12-05, with six scenarios left to 8.6 by the user's decision
+  again**, asked for rather than taken: `S09`, `S10`, `S11` and `S18` cannot be held from an API at all
+  (a viewport 1280 and one 390 wide, a figure rendered with its symbol and its tabular digits, a state
+  carrying text as well as colour, and a legend, an axis and a pattern), and `S22`'s "says what to do
+  next" and `S26`'s "is the only place a surplus appears" are sentences about the drawing. The slice
+  built the two things the seven panels were missing — `DSH-R13`'s comparison of a month with the one
+  before it, and `DSH-R12`'s third reason (`SYN-R45`, which 8.2 deferred here by name) — **found a
+  third nobody had noticed** (`DSH-R20`'s "ordered largest first", which no panel did), and corrected
+  the mock folder's hand-drawn running balance. **Done on 2026-12-05**: `p8-8.5-green13 exit=0`, ruff
+  "All checks passed!", mypy --strict "Success: no issues found in 564 source files", "64 passed in
+  35.40s", with the readings, the five existing tests my grown shapes obliged, my own mistakes and the
+  reflow that broke my test file all written out in section 7's note.
 - [ ] **8.6 Dashboard UI.** **Then the full gate, a handoff and a stop.**
 
 *(The slices were renumbered on 2026-12-04: the pay-period projection became 8.1, so the seven routes
@@ -11551,7 +11562,161 @@ p8-8.4-scen       finished exit=1   DSH and FCT together: FCT reports nothing; D
 p8-8.4-structural finished exit=0   the four tests that see the whole tree: "56 passed in 11.11s"
 ```
 
-**Next: slice 8.5, the panels** (`DSH-S09` to `S28`), including the cash-flow panel with its period and
-account, the running-balance line, the third reason of `DSH-R12` (`SYN-R45`) that 8.2 deferred, and the
-mock folder's running-balance illustration corrected from 8.1's read.
+### Phase 8, slice 8.5 — the panels, the two facts they were missing, and one nobody had noticed
+
+**The slice's line named `DSH-S09` to `S28`; six of the nineteen went to 8.6, and that was the user's
+own decision, asked for rather than taken a second time.** Four of them are not holdable from an API at
+all: `DSH-S09` is two viewports 1280 and 390 pixels wide, `DSH-S10` is a figure *rendered* with its
+symbol, its separators, its two decimals and its tabular digits, `DSH-S11` is a state carrying text as
+well as colour, and `DSH-S18` is the chart's legend, its axis unit and range and the projection's
+pattern. No route can answer any of the four, and 8.6 is the Dashboard UI. The other two are *claims
+about the drawing*: `DSH-S22`'s "each panel says what to do next … rather than showing a zero" and
+`DSH-S26`'s "no panel shows a calendar month's net beside it". The `R26` half of `S26` that *is* an
+API's — that the third panel is the only place a shortfall appears on the wire — is held here in a test
+that does not name the scenario, because a test that claimed `S26` would be claiming the drawing too.
+Everything else the slice's line named is named by a test here: `S12`, `S14` to `S17`, `S19` to `S21`,
+`S25`, `S27` and `S28`.
+
+**What the panels were missing, found by writing the scenarios down rather than by reading the code.**
+Three things, and the third was in no note before this slice. **`DSH-R13`'s comparison** did not exist
+anywhere: the mock's income tile draws one line ("Comparison: Oct 2026 +$4,200.00, change −$4,200.00
+(−100.0%)") and no endpoint carried a change. **`DSH-R12`'s third reason** was deferred here by 8.2's
+own note: a panel saying its figures are missing an account a source stopped naming (`SYN-R45`),
+decided inside the *viewer's* scope so the mark can never be about an account the reader may not read.
+And **`DSH-R20`'s "ordered largest first"** was implemented nowhere: the categories area answers a
+month's rows in the category set's own order (`CAT-R31`) and the panel drew them that way — the first
+`DSH-S21` test written here failed on exactly that, with Dining ahead of Groceries, which is how the gap
+was found rather than guessed.
+
+**The comparison is the panel's own, and a screen could not have made it.** A month's totals are two
+figures and a net over them, with no count of the rows behind them, so a reader holding only those
+cannot tell a month that really came to nothing from a month nothing happened in — `SPD-R25`'s own
+distinction, and the reason this application sends an absent figure rather than a nought everywhere
+else. So the change crosses as `PanelFacts.comparison`: the month compared with, its income, the signed
+change and the percentage — and *nothing* on the six panels `DSH-R13` asks no comparison of, which is
+the shape `kind` already had, carried by three tiles and by no other panel. Two readings are recorded in
+`spendle.dashboard.domain.comparison`: the comparison exists when the month before *held rows* (`CAT-R29`'s
+count) and not otherwise, so "no previous month" is a fact rather than a nought read as one; and the
+percentage crosses in **tenths of one per cent**, as an integer, truncated towards zero — the one decimal
+the approved line draws, kept whole as `SPD-R01` keeps every figure. A month before that held rows and
+earned nothing has a change and **no** percentage, because there is no figure for it to be a share of.
+
+**`MonthTotals` grew the count, and `CAT-R32` is why it may.** The comparison's one read is the
+categories area's own month, one month back — and `CAT-R32` already makes that answer *name the count of
+transactions it covers*, the fact that tells an empty month from a month that came to nothing. The
+narrowed record every reader crosses carries it now (`spendle.shared.domain.totals`, filled in the one
+place `CAT-R34` narrows, `as_month_totals`), which is what lets `DSH-R13` decide whether to compare at
+all, and what will let `DSH-R21` decide in 8.6 whether to draw a nought or tell a reader to add an
+account. It is not a second sum: it is the count the categories area already computed, read off that one
+answer.
+
+**The third reason is the sync area's, made inside the viewer's scope, and it needed one new crossing.**
+`SyncedData` grew `stopped_reporting` — the accounts this viewer may read that a later successful answer
+left out, each with the instant the source last named it — and `ReadTheLastSuccessfulSync` computes it
+with `spendle.sync.domain.mapping`'s own `is_no_longer_reported` over the reported accounts and the
+latest success. Which accounts a member may read is `ACC-R09`'s rule and the accounts area's table, so the
+sync area declares a port for it (`ReadableAccountIds`, the same shape as the bills area's own
+`ReadableAccounts`) and the composition root hands in `SqlReadableAccounts` over the same transaction —
+so the mark is *made* inside the scope rather than narrowed after it, and an account the reader may not
+see cannot leak through a count, an id or an instant. A panel says it with a word
+(`PartialReason.A_SOURCE_STOPPED_REPORTING`) and carries the facts the `stale.html` sentence is written
+from (`PanelFacts.stopped_reporting`), which is how `stale` already travels beside `Freshness`. The bills
+panel says neither: it draws the household's own dates, which a sync cannot age (`DSH-R22`).
+
+**And `DSH-R20`'s order is the panel's, decided where its rows are assembled.** The categories area's
+rows cross unchanged — one for one and figure for figure — and only their order is the dashboard's
+(`with_the_spending_largest_first`, a stable sort by magnitude, so two categories that spent the same
+keep the set's own order between them). The income rows are left exactly as the area answered them:
+`DSH-R20` is about the month's *spending*, and a panel that ordered a side nobody draws would be
+arranging a figure for no reader.
+
+**The mock folder's running balance is corrected, and it was the last thing 8.1 left owed.** That note
+recorded the fault precisely: the panel drew a household going under by $64.20, $335.70, $503.60 and
+$671.50 across four months — about $167 a month — where a household spending $4,090 against $2,800 of
+income falls about $1,290 a month, and it left the correction to this slice. The panel now falls about
+$1,290 a period, which needed a deeper axis (−$4,000 rather than −$1,600) and pay-day marks that march
+down the plot rather than sitting level with one another, because each pay lifts the line less far back
+than the one before. `p8-8.5-mocks exit=0` re-rendered the folder, twenty-one screenshots as before, and
+its `README.md` carries the correction under "What the renders changed" — as the one entry there that was
+not a render fault but arithmetic the drawing disagreed with.
+
+**Five existing tests were obliged to change by the shapes this slice grew, and each one is a
+strengthening rather than a weakening, said out loud.** The wrapper now has two more fields, so 8.2's
+test that holds its exact key set names them; `MonthTotalsFacts` and the shared record now carry
+`counted`, so 8.2's `DSH-S13` income expectation and 8.3's past-month tiles state it; the unit test that
+builds a month record passes the count; and 8.4's equality helper no longer asserts that the categories
+panel's rows come back in the endpoint's order — they cannot, `DSH-R20` orders them — so it holds the two
+things that are still true and stronger together: the *rows* are the endpoint's own, keyed by their
+category so an invented, dropped or changed one shows, and their *magnitudes run largest first*. No
+assertion was dropped and none was loosened.
+
+**Four mistakes of mine, and one of my tools, all said out loud.** Three were arithmetic in my own new
+tests: `DSH-S15`'s three months were a hundred times too big and then ten times, which the run told me
+with "assert -400000 == -4000"; `DSH-S16`'s months were ten times too big, which showed as a low point of
+−2,652.10 instead of −60.10; and the stopped-reporting test called `api.signed_in` on a household a
+fixture had already set up, so it failed on a missing `csrf_token` rather than on anything about the
+code. Four expectations of mine about other areas' routes were simply wrong and were corrected against
+the code: the map route answers **200**, the bank's own fixture is in EUR as well as USD so the test had
+to bring its own two-account bank, a mapping answers `{"reported_account": …}` rather than
+`{"account": …}`, and a projecting panel says `TOO_LITTLE_HISTORY` *as well as* the new reason. **The
+tool is the one worth remembering:** to bring my own over-long prose lines under the 100-character limit
+I wrote a rewrap script — the same thing 8.2 did, and the same class of mistake — and its prefix rule
+treated *code* as prose, so it fused three paragraphs of `test_panel_figures.py` into nonsense
+(`figures = dashboard.the_figures(panel) assert panel["kind"] == …`). The run caught it as
+`invalid-syntax` at four lines, and I repaired the three regions by hand. The script is not in the
+repository, and the fix for that class of change is smaller anchors by hand.
+
+Runs, in order, quoted from the watcher's status files:
+
+```
+p8-8.5-red        finished exit=2   imports all resolve; the unit module will not collect —
+                                    ModuleNotFoundError: No module named
+                                    'spendle.dashboard.domain.comparison', which stopped the whole
+                                    run at 0.46s, so the integration half needed its own RED below
+p8-8.5-red2       finished exit=1   the integration module alone: "6 failed, 8 passed in 7.88s" —
+                                    two KeyError 'comparison' (the field DSH-R13 never had), my own
+                                    S15 arithmetic (-400000 == -4000), my own S16 low point
+                                    (-265210 == -6010), the categories order Dining-before-Groceries
+                                    (DSH-R20, found here), and my csrf_token mistake
+p8-8.5-green1     finished exit=1   26 ruff errors, all mine: 13 E501s at 101 or 102 characters,
+                                    one F821 (`replace` not imported), three F401s and eight PT018s
+p8-8.5-green2     finished exit=1   the rewrap's four invalid-syntax lines repaired by hand;
+                                    two E501s left, both introduced by the repairs
+p8-8.5-green3     finished exit=1   ruff "All checks passed!"; `ruff format` wanted two signatures
+                                    back on one line
+p8-8.5-green4     finished exit=1   format clean; three more single-line fits wanted
+p8-8.5-green5     finished exit=1   ruff, format and mypy reached; mypy: one arg-type, my own a_row
+                                    helper typed `category_id: str` and called with None
+p8-8.5-green6     finished exit=1   ruff "All checks passed!", mypy --strict "Success: no issues
+                                    found in 564 source files", "5 failed, 59 passed in 35.72s" —
+                                    every failure a shape expectation my grown records obliged
+p8-8.5-green7..12 finished exit=1   six runs of the last expectations and of my own test's figures,
+                                    one at a time: the basis statement's total, the fixture bank in
+                                    EUR, the map route's 200 and its `reported_account` key, and the
+                                    projecting panels' second partial reason
+p8-8.5-green13    finished exit=0   ruff "All checks passed!", mypy --strict "Success: no issues found
+                                    in 564 source files", "64 passed in 35.40s"
+p8-8.5-scen       finished exit=1   DSH and FCT together: FCT reports nothing; DSH reports eight
+                                    unnamed — S06, S07, S09, S10, S11, S18, S22, S26 — the six this
+                                    slice's own line left to 8.6 and the two whose claim is the
+                                    drawing, with no numbering gap and no dangling mention
+p8-8.5-structural finished exit=0   the four tests that see the whole tree: "56 passed in 11.14s"
+p8-8.5-mocks      finished exit=0   the folder re-rendered: twenty-one `Screenshot saved to:` lines,
+                                    as before, with the running balance's corrected figures
+p8-8.5-suite      finished exit=0   the whole backend suite, because this slice grew a record four
+                                    areas read and changed the sync database's own factory:
+                                    "1470 passed in 274.41s (0:04:34)"
+```
+
+**Next: slice 8.6, the Dashboard UI — and then the full gate, a handoff and a stop.** The screen itself,
+drawn from `docs/mocks/phase-08-dashboard/` and answering the eight scenarios still unnamed: `S09`
+(1280 and 390 pixels wide), `S10` (a figure rendered, `-$34.50`, tabular and signed), `S11` (a shortfall,
+a due-soon date and an above-usual category each carrying text), `S12`'s second half (a Viewer sees no
+control that changes anything — its seven-panel half is held here), `S18` (the chart's axis, legend and
+pattern), `S22` (each panel saying what to do next, which the `counted` this slice added now lets it tell
+from a nought), `S26` (what the drawing shows) and `S06` and `S07` (a panel whose endpoint fails, and one
+that answers after eleven seconds) — through the per-panel loading and error states
+`@tanstack/react-query` is already in the plan for, with `frontend/src/test/apiFake.ts` arranging the
+failing and late routes. The four `stale.html` sentences are the screen's to write from the words and
+facts the panels now carry.
 

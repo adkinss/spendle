@@ -108,6 +108,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             households=SqlHouseholds,
             rules=SqlRuleCategories,
             matching=SqlBillMatching,
+            readable=SqlReadableAccounts,
         )
         clock = FixedClock(now)
         actual = ReadActualFigures(

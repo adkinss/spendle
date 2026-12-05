@@ -15,6 +15,13 @@ resource an Owner's, but `SPD-R24` makes the freshness of synced data every memb
 requires a panel to say when its figures cannot be refreshed — so what crosses is a state word,
 never a
 name, an account or a credential.
+
+**And since slice 8.5 the third fact of `DSH-R12` crosses here too** (`SYN-R45`): the accounts a
+later successful answer left out are decided by the sync area's own use case — inside the asking
+member's scope, because which accounts a member may read is `ACC-R09`'s rule and the mark may not be
+about an account the reader cannot see — and this class hands that one record on unchanged. Nothing
+is narrowed here: the read is `DSH-R03`'s whole answer, and what each of the seven panels says about
+it is the dashboard's own (`DSH-R12`, `DSH-R22`).
 """
 
 from __future__ import annotations

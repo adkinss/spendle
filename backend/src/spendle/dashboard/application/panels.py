@@ -26,6 +26,7 @@ from spendle.dashboard.application.ports import (
     SyncedDataReader,
     UpcomingReader,
 )
+from spendle.dashboard.domain.comparison import Comparison, the_comparison_of
 from spendle.dashboard.domain.freshness import the_freshness_of, the_staleness_of
 from spendle.dashboard.domain.panels import (
     ChartFigures,
@@ -35,9 +36,11 @@ from spendle.dashboard.domain.panels import (
     PartialReason,
     UpcomingFigures,
     the_months_behind_the_chart,
+    with_the_spending_largest_first,
 )
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.forecast_figures import MonthFigures
+from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth, current_year_month
 from spendle.shared.domain.totals import MonthCategories, MonthTotals
 from spendle.shared.domain.viewer import Viewer
@@ -98,12 +101,23 @@ class ReadPanel:
         current = current_year_month(self._clock, viewer.time_zone)
         selected = month if month is not None else current
         already_lived = selected < current
-        freshness = the_freshness_of(
-            await self._synced_data.synced_data(viewer=viewer), read_at=self._clock.now()
-        )
+        synced = await self._synced_data.synced_data(viewer=viewer)
+        freshness = the_freshness_of(synced, read_at=self._clock.now())
         figures, partial = await self._the_figures_for(
             name=name, viewer=viewer, month=selected, already_lived=already_lived
         )
+        # `DSH-R12`, `SYN-R45`: a panel whose figures are missing an account a source stopped naming
+        # says so on itself, and carries the account and the instant the sentence needs. Only a
+        # panel that rests on synced data can be short of a synced account, which is why the bills
+        # panel — drawing the household's own dates — says nothing about one (`DSH-R22`).
+        stopped = synced.stopped_reporting if name.rests_on_synced_data else ()
+        if stopped:
+            partial = (PartialReason.A_SOURCE_STOPPED_REPORTING, *partial)
+        comparison = None
+        if name is PanelName.INCOME and isinstance(figures, MonthTotals):
+            comparison = await self._the_comparison(
+                viewer=viewer, income=figures.income, month=selected
+            )
         return Panel(
             name=name,
             month=the_month_the_figures_are_about(figures),
@@ -112,7 +126,23 @@ class ReadPanel:
             stale=the_staleness_of(freshness, rests_on_synced_data=name.rests_on_synced_data),
             partial=partial,
             kind=name.the_kind_of_figure_it_shows(for_a_month_already_lived=already_lived),
+            comparison=comparison,
+            stopped_reporting=stopped,
         )
+
+    async def _the_comparison(
+        self, *, viewer: Viewer, income: Money, month: YearMonth
+    ) -> Comparison | None:
+        """`DSH-R13`: the month's income against the month before it, or nothing to compare with.
+
+        One read of the categories area's own month, one month back (`CAT-R34`), which carries both
+        the income the line names and the count `CAT-R32` makes every answer name — so whether there
+        is a month to compare with is that month's own fact (`CAT-R29`) rather than a nought read as
+        one (`SPD-R25`). The month before the shown one is the previous *complete* month whichever
+        month is shown, because no month later than the current one is ever offered (`DSH-R02`).
+        """
+        the_month_before = await self._month_totals.for_month(viewer=viewer, month=month.previous())
+        return the_comparison_of(income=income, the_month_before=the_month_before)
 
     async def _the_figures_for(
         self, *, name: PanelName, viewer: Viewer, month: YearMonth, already_lived: bool
@@ -126,9 +156,11 @@ class ReadPanel:
         if name is PanelName.INCOME:
             return await self._month_totals.for_month(viewer=viewer, month=month), ()
         if name is PanelName.CATEGORIES:
-            return await self._category_totals.per_category_for_month(
-                viewer=viewer, month=month
-            ), ()
+            # `DSH-R20`: the rows the categories area computed, ordered largest first as the
+            # approved panel draws them — the same rows, figure for figure, and only their order is
+            # the panel's own.
+            held = await self._category_totals.per_category_for_month(viewer=viewer, month=month)
+            return with_the_spending_largest_first(held), ()
         if name is PanelName.BILLS:
             return UpcomingFigures(bills=await self._upcoming.upcoming(viewer=viewer)), ()
         if name is PanelName.SPEND:

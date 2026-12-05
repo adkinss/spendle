@@ -336,6 +336,7 @@ async def test_DSH_S13_no_panel_shows_anything_of_an_account_the_viewer_may_not_
     assert dashboard.the_figures(sams[PanelName.SPEND])["spending_actual_minor"] == -8000 - 12345
     assert dashboard.the_figures(robins[PanelName.INCOME]) == {
         "month": NOVEMBER,
+        "counted": 1,
         "spending_minor": -8000,
         "income_minor": 0,
         "net_minor": -8000,
@@ -382,6 +383,8 @@ async def test_every_panel_answers_the_one_wrapper_and_names_the_endpoint_it_rea
             "freshness",
             "stale",
             "partial",
+            "comparison",
+            "stopped_reporting",
         }, name
         assert panel["panel"] == name.value, name
         assert panel["sources"] == list(name.sources), name
@@ -507,13 +510,15 @@ def a_month_of_the_forecast(month: str, *, of: dict[str, Any]) -> dict[str, Any]
 def a_month_of_the_categories_endpoint(month: str, *, of: dict[str, Any]) -> dict[str, Any]:
     """`CAT-R29` to `CAT-R33`: one month of the categories endpoint's answer, as a tile reads it.
 
-    The endpoint's own two sides are the figures, and the net is `DSH-R02`'s reading of them —
-    actual income less actual spending, which over a spending figure `SPD-R03` keeps negative is one
-    addition. The money no category holds is in neither side (`CAT-R33`), so it is left out here
-    exactly as the endpoint leaves it out of the two figures it answers with.
+    The endpoint's own two sides are the figures, the count is `CAT-R32`'s own, and the net is
+    `DSH-R02`'s reading of them — actual income less actual spending, which over a spending figure
+    `SPD-R03` keeps negative is one addition. The money no category holds is in neither side
+    (`CAT-R33`), so it is left out here exactly as the endpoint leaves it out of the two figures it
+    answers with.
     """
     return {
         "month": month,
+        "counted": of["counted"],
         "spending_minor": of["spending_minor"],
         "income_minor": of["income_minor"],
         "net_minor": of["income_minor"] + of["spending_minor"],
@@ -578,13 +583,22 @@ def every_panel_equals_the_endpoint_that_owns_it(
         month, of=totals
     )
 
-    # `DSH-R20`, `CAT-R29`, `CAT-R33`: the month taken apart, category by category and in the set's
-    # own order, with what no category holds beside the rows.
+    # `DSH-R20`, `CAT-R29`, `CAT-R33`: the month taken apart, category by category, with what no
+    # category holds beside the rows. The rows are the endpoint's own, one for one and figure for
+    # figure — held keyed by their category, so a panel that invented, dropped or changed one comes
+    # out as a difference — and their *order* is the panel's own: `DSH-R20`'s largest first, held as
+    # the magnitudes running down from the largest rather than by sorting them again here.
     categories_panel = dashboard.the_figures(panels[PanelName.CATEGORIES])
     assert categories_panel["month"] == month
     assert categories_panel["counted"] == totals["counted"]
     assert categories_panel["uncategorized_minor"] == totals["uncategorized"]["amount_minor"]
-    assert categories_panel["spending"] == the_category_rows(totals, kind="EXPENSE")
+    spending_rows = the_category_rows(totals, kind="EXPENSE")
+    assert {one["category_id"]: one for one in categories_panel["spending"]} == {
+        one["category_id"]: one for one in spending_rows
+    }, "the same rows the endpoint answered, figure for figure"
+    assert [abs(one["amount_minor"]) for one in categories_panel["spending"]] == sorted(
+        (abs(one["amount_minor"]) for one in spending_rows), reverse=True
+    ), "largest first (`DSH-R20`)"
     assert categories_panel["income"] == the_category_rows(totals, kind="INCOME")
 
     # `DSH-R14`, `FCT-R26`: the month's five figures, actual, committed and projected, each as the

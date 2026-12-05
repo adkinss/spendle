@@ -370,6 +370,7 @@ async def the_last_sync(database: TestDatabase) -> AsyncIterator[LastSyncForTheI
         households=SqlHouseholds,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        readable=SqlReadableAccounts,
     )
     try:
         yield LastSyncForTheInsights(last_sync=ReadTheLastSuccessfulSync(database=synced))

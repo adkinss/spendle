@@ -239,37 +239,40 @@
             </div>
             <div class="chart chart--balance">
               <svg viewBox="0 0 1400 120" role="img"
-                   aria-label="Running balance on Everyday Checking, one point a day from 15 November 2026 to 25 February 2027. It falls to −64.20 on 24 November, the day before the salary is paid, and to −335.70 by 24 December, −503.60 by 24 January and −671.50 by 24 February: each month goes under before the 25th brings the pay in.">
+                   aria-label="Running balance on Everyday Checking, one point a day from 15 November 2026 to 25 February 2027. It starts at 402.30, falls to −64.20 on 24 November, the day before the salary is paid, and then goes about 1,290.00 lower every month: −1,354.20 by 24 December, −2,644.20 by 24 January and −3,934.20 by 24 February, each pay on the 25th lifting the line but not back above the one before.">
                 <line class="chart__grid" x1="110" y1="10" x2="1370" y2="10" />
-                <line class="chart__zero" x1="110" y1="72.7" x2="1370" y2="72.7" />
+                <line class="chart__zero" x1="110" y1="51.8" x2="1370" y2="51.8" />
                 <line class="chart__grid" x1="110" y1="104" x2="1370" y2="104" />
                 <text x="100" y="16" text-anchor="end">$3,200</text>
-                <text x="100" y="78.7" text-anchor="end">$0</text>
-                <text x="100" y="110" text-anchor="end">&minus;$1,600</text>
+                <text x="100" y="57.8" text-anchor="end">$0</text>
+                <text x="100" y="110" text-anchor="end">&minus;$4,000</text>
 
                 <line class="chart__today" x1="110" y1="10" x2="110" y2="104" />
                 <text class="chart__divide-label" x="116" y="54">today</text>
 
-                <!-- One point a day, through every bill and every pay day (`FCT-R32`, `FCT-R34`). -->
+                <!-- One point a day, through every bill and every pay day (`FCT-R32`, `FCT-R34`):
+                     402.30 on the 15th, the low of each pay period on the 24th, and the pay that
+                     lifts it on the 25th — each period's low about 1,290.00 below the last, which is
+                     what a household spending 4,090.00 a month against 2,800.00 of income does. -->
                 <polyline class="chart__line"
-                  points="110,65.5 158.8,69.8 195.4,71.2 219.8,73.9 232,19.8 268.6,24.9 305.2,59.5 354,63.3 524.8,75.1 561.4,77.7 585.8,79.2 598,25.2 659,28.9 683.4,62.7 732.2,66.6 903,78.4 939.6,81.0 964,82.5 976.2,28.5 1025,31.5 1061.6,66.0 1110.4,69.9 1281.2,81.7 1317.8,84.3 1342.2,85.8 1354.4,31.7" />
+                  points="110,46.6 158.8,47.5 195.4,49.1 219.8,52.6 232,16.1 268.6,17.9 305.2,21.8 354,30.9 524.8,58.3 561.4,64.9 585.8,69.5 598,32.9 659,34.8 683.4,38.1 732.2,46.6 903,74.0 939.6,81.8 964,86.3 976.2,49.8 1025,51.8 1061.6,57.0 1110.4,68.8 1281.2,94.9 1317.8,100.1 1342.2,103.2 1354.4,66.6" />
 
-                <circle class="chart__payday" cx="232" cy="19.8" r="5" />
-                <circle class="chart__payday" cx="598" cy="25.2" r="5" />
-                <circle class="chart__payday" cx="976.2" cy="28.5" r="5" />
-                <circle class="chart__payday" cx="1340" cy="31.7" r="5" />
+                <circle class="chart__payday" cx="232" cy="16.1" r="5" />
+                <circle class="chart__payday" cx="598" cy="32.9" r="5" />
+                <circle class="chart__payday" cx="976.2" cy="49.8" r="5" />
+                <circle class="chart__payday" cx="1354.4" cy="66.6" r="5" />
 
                 <text class="chart__period" x="232" y="116" text-anchor="middle">25 Nov 2026</text>
                 <text class="chart__period" x="598" y="116" text-anchor="middle">25 Dec 2026</text>
                 <text class="chart__period" x="976" y="116" text-anchor="middle">25 Jan 2027</text>
-                <text class="chart__period" x="1330" y="116" text-anchor="middle">25 Feb 2027</text>
+                <text class="chart__period" x="1340" y="116" text-anchor="middle">25 Feb 2027</text>
               </svg>
             </div>
             <div class="legend legend--balance">
               <span class="legend__item"><span class="legend__swatch legend__swatch--balance"></span> Running balance, projected</span>
               <span class="legend__item"><span class="legend__swatch legend__swatch--payday"></span> Pay day, the 25th</span>
               <span class="legend__item"><span class="legend__swatch legend__swatch--zero"></span> Nought: under it is the shortfall</span>
-              <span class="legend__note">From /panels/balance &middot; one point a day (`FCT-R34`) &middot; US dollars, &minus;$1,600 to $3,200</span>
+              <span class="legend__note">From /panels/balance &middot; one point a day (`FCT-R34`) &middot; US dollars, &minus;$4,000 to $3,200</span>
             </div>
           </section>
           </div>

@@ -98,6 +98,7 @@ def test_DSH_R02_a_months_net_is_its_income_added_to_its_signed_spending() -> No
     -$3,180.00, net +$1,020.00."""
     october = MonthTotals(
         month=YearMonth(2026, 10),
+        counted=3,
         spending=Money.from_minor(-318_000),
         income=Money.from_minor(420_000),
     )

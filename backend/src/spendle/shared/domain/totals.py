@@ -59,9 +59,17 @@ class MonthTotals:
     month's dashboard tile for "actual income less actual spending", and over a signed spending
     figure that is one addition rather than a question about direction, so it is decided here
     beside the two figures it is made of (`SPD-R36`).
+
+    **And the count comes with them, added in slice 8.5.** `CAT-R32` makes the answer name the count
+    of transactions a month's figures cover, and it is the fact that tells a month nothing happened
+    in from a month that really came to nothing (`SPD-R25`) — which `DSH-R13`'s comparison needs to
+    know before it compares a month with anything, and which `DSH-R21` needs before a panel draws a
+    nought where the reader should be told to add an account. It is the count the categories area
+    already computed, read off that one answer rather than counted again.
     """
 
     month: YearMonth
+    counted: int
     spending: Money
     income: Money
 

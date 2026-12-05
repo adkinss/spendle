@@ -36,15 +36,17 @@ month at all rather than one they ignored.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
+from spendle.dashboard.domain.comparison import Comparison
 from spendle.dashboard.domain.freshness import Freshness, StaleReason
 from spendle.shared.domain.forecast_figures import (
     BalanceFigures,
     CashFlowFigures,
     MonthFigures,
 )
+from spendle.shared.domain.syncing import StoppedReporting
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.totals import MonthCategories, MonthTotals
 from spendle.shared.domain.upcoming import UpcomingBill
@@ -175,19 +177,19 @@ class PartialReason(StrEnum):
 
     `TOO_LITTLE_HISTORY` is `FCT-R18`'s own fact — the projection had fewer than the three complete
     months `FCT-R15` models from — decided by the forecast area and reported here rather than
-    derived a
-    second time.
+    derived a second time.
 
-    **One of the mock's four reasons is not here yet, and it is named rather than left to be
-    found.**
-    `DSH-R12` also makes a panel say when an account the source stopped reporting is what is missing
-    (`SYN-R45`) — the mark is the sync area's, computed against the last successful answer
-    (`spendle.sync.domain.mapping`) and read today only by the Owner's own connections screen
-    (`SYN-R01`). Reading it in a *viewer's* scope is a crossing of its own and belongs to slice 8.5,
-    which draws the four reasons of the approved `stale.html`; nothing here claims it is done.
+    **And the third of the mock's four reasons is `A_SOURCE_STOPPED_REPORTING`** (`SYN-R45`), which
+    slice 8.5 added: an account a later answer that worked left out is not a state anybody stored,
+    but the comparison of the source's last word with its last successful answer
+    (`spendle.sync.domain.mapping`), so the sync area decides it — in the *viewer's* own scope, so
+    the mark can never be about an account the viewer may not read (`DSH-R12`, `SPD-R12`). The word
+    travels here and the account and the instant the sentence needs travel beside the panel in
+    `Panel.stopped_reporting`, exactly as `stale`'s word travels with `Freshness`'s instants.
     """
 
     TOO_LITTLE_HISTORY = "TOO_LITTLE_HISTORY"
+    A_SOURCE_STOPPED_REPORTING = "A_SOURCE_STOPPED_REPORTING"
 
 
 @dataclass(frozen=True)
@@ -240,6 +242,12 @@ class Panel:
     partial: tuple[PartialReason, ...]
     #: `DSH-R02`, `DSH-S03`: what kind of figure the panel is, or nothing when it is no tile.
     kind: FigureKind | None
+    #: `DSH-R13`: the month before and this month's change from it, on the income panel alone — the
+    #: six other panels answer with nothing here, because `DSH-R13` asks for no comparison of them.
+    comparison: Comparison | None = None
+    #: `DSH-R12`, `SYN-R45`: which accounts a stopped source left out and when it last named each —
+    #: the facts the `stale.html` sentence is written from, and empty on a whole panel.
+    stopped_reporting: tuple[StoppedReporting, ...] = ()
 
 
 #: `DSH-R16`: how many months of actual spending the chart draws behind the month shown.
@@ -263,3 +271,28 @@ def the_months_behind_the_chart(month: YearMonth) -> tuple[YearMonth, ...]:
         month = month.previous()
         months.append(month)
     return tuple(reversed(months))
+
+
+def with_the_spending_largest_first(held: MonthCategories) -> MonthCategories:
+    """`DSH-R20`: one month taken apart, with its spending rows ordered largest first.
+
+    The categories area answers a month's figures in the category set's own order (`CAT-R31`), which
+    is the order a member's set is read in and the order that area's own endpoint returns — while
+    `DSH-R20` draws the panel's rows largest first. Ordering the rows the area computed is not an
+    arithmetic and invents no figure: the same rows cross, one for one and figure for figure, and
+    only their order is the panel's own. It is decided here rather than in the screen so a client
+    draws the answer as it arrives, which is the same reason `Panel.kind` is a word the screen does
+    not work out for itself.
+
+    The order is by the magnitude of each row's amount, descending, and it is a stable sort, so two
+    categories that spent the same keep the set's own order between them rather than swapping from
+    one read to the next. The income rows are left exactly as the area answered them: `DSH-R20` is
+    about the month's *spending* per category, and a panel that ordered a side nobody draws would be
+    arranging a figure for no reader.
+    """
+    return replace(
+        held,
+        spending=tuple(
+            sorted(held.spending, key=lambda one: abs(one.amount.minor_units), reverse=True)
+        ),
+    )

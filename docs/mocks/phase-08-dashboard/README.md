@@ -91,7 +91,7 @@ at the same clock:
 | Monthly Income | +$0.00, against October's +$4,200.00 — a change of −$4,200.00 (−100.0%) | `CAT-R31`'s income. Nothing is posted yet: the salary falls on the 25th |
 | Forecasted Spend | −$3,932.96 — −$812.47 spent, −$1,968.49 committed, −$1,152.00 projected | `FCT-R06`, `FCT-R08`, `FCT-R15` |
 | Cash Flow | **−$64.20 shortfall on 24 November 2026** — the low point of the running balance over the pay period 25 October to 24 November, read on the 15th, before the 25 November pay of +$2,800.00. It starts at $402.30, and the two bills due before the pay (−$64.50 on the 19th, −$18.00 on the 22nd) with ten days of projected spending (−$384.00, at $38.40 a day out of November's remaining $614.40) take it under | `FCT-R32`&ndash;`R35`, `DSH-R24`, `DSH-R25` |
-| The running balance | One point a day on Everyday Checking, 15 November 2026 to 25 February 2027, sent under nought before every pay: −$64.20 by 24 Nov, −$335.70 by 24 Dec, −$503.60 by 24 Jan, −$671.50 by 24 Feb, with the pay days of 25 Nov, 25 Dec, 25 Jan and 25 Feb marked | `FCT-R32`, `FCT-R34`, `FCT-R35`, `DSH-R27` |
+| The running balance | One point a day on Everyday Checking, 15 November 2026 to 25 February 2027, sent further under nought before every pay: −$64.20 by 24 Nov, then about $1,290.00 lower each period — −$1,354.20 by 24 Dec, −$2,644.20 by 24 Jan, −$3,934.20 by 24 Feb — with the pay days of 25 Nov, 25 Dec, 25 Jan and 25 Feb marked, each lifting the line less far back than the one before | `FCT-R32`, `FCT-R34`, `FCT-R35`, `DSH-R27` |
 | The chart | May–October 2026 actual: −$2,840.00, −$2,615.00, −$2,980.00, −$3,240.00, −$2,760.00, −$3,180.00. November 2026 to February 2027 forecast: −$3,932.96, −$4,090.49, −$4,224.49, −$4,150.49 | `CAT-R34` for history, `FCT-R26` for the horizon |
 | Upcoming Bills | 5 due: Broadband −$64.50 (19 Nov), Netflix −$18.00 (22 Nov), Car insurance −$142.00 (28 Nov), Rent −$1,650.00 (1 Dec), Gym −$45.00 (5 Dec) | `BIL-R33`, `BIL-R34` |
 | Categorized Spending | Groceries −$286.14, Dining −$148.90, Shopping −$112.43, Transport −$96.00, Utilities −$74.00, Fees &amp; charges −$15.00, Uncategorized −$80.00 | `CAT-R29`, `CAT-R33` |
@@ -215,6 +215,18 @@ this folder is rendered before it is approved, and why it took six renders rathe
   `shortfall.html` and `past-month.html`, the label was also on `empty.html` and `viewer.html` (twice),
   and `viewer.html`'s guarantee table still read "the six panels" while `stale.html` still said
   "Savings". All are corrected, and the list is here because the prediction was wrong.
+
+**One more, on 2026-12-05, and it was not a render fault but arithmetic the drawing disagreed with
+(slice 8.5):**
+
+- **The running balance fell by about 167.00 a month, which no household spending 4,090.00 against
+  2,800.00 of income does.** Slice 8.1 found it and recorded it here rather than fixing it, because the
+  panel's *shape* is `DSH-R27`'s work and the figures drawn were the folder's own illustration. It is
+  corrected now: the line falls about 1,290.00 a period — −1,354.20 by 24 December, −2,644.20 by 24
+  January and −3,934.20 by 24 February — which needs a deeper axis (−$4,000 rather than −$1,600) and
+  pay-day marks that march down the plot rather than sitting level with one another, because each pay
+  lifts the line less far back than the one before. Nothing else in the folder changed, and the render
+  that reflects it is `p8-8.5-mocks`.
 
 ## What is deliberately not here
 

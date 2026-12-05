@@ -150,6 +150,30 @@ class Connections(Protocol):
 
 
 @runtime_checkable
+class ReadableAccountIds(Protocol):
+    """`ACC-R09`, `ACC-R11`, `SYN-R45`, `DSH-R12`: which of the household's accounts a member may
+    read.
+
+    Slice 8.5 added this crossing, because `DSH-R12` makes a panel say when its synced figures are
+    missing an account a source stopped naming — and saying it about an account the reader may not
+    read is exactly what `DSH-R11` and `SPD-R12` forbid, so the mark has to be made *inside* the
+    viewer's own scope rather than narrowed afterwards. Which accounts a member may read is the
+    accounts area's rule and its table, and an area does not reach for another's (`PLAN.md` §3), so
+    it arrives here as a port — the same shape, and for the same reason, as
+    `spendle.bills.application.ports.ReadableAccounts`, which that area asks the same question of.
+    The composition root hands in the accounts area's own adapter
+    (`spendle.accounts.adapters.scope`) over this transaction's connection, so the ids and the rows
+    they are judged against are read in one transaction and at one instant.
+    """
+
+    async def ids_of_the_accounts_the_member_may_read(
+        self, *, household_id: str, member_id: str
+    ) -> frozenset[str]:
+        """`ACC-R09`, `ACC-R11`: the ids of this household's accounts this member may read."""
+        ...
+
+
+@runtime_checkable
 class ReportedAccounts(Protocol):
     """`SYN-R14` to `SYN-R20`: what the source reported, and what the Owner decided about each one.
     One repository for both halves, because they are one row: `record` writes down the four facts
@@ -487,6 +511,9 @@ class Repositories(Protocol):
     #: `BIL-R25`: the dates a row this run stored may have paid, handed in the same way and for
     #: the same reason — a bill is the bills area's row.
     bill_matching: BillMatching
+    #: `SYN-R45`, `DSH-R12`: which of this household's accounts the asking member may read, handed
+    #: in the same way and for the same reason — visibility is the accounts area's rule.
+    readable_accounts: ReadableAccountIds
     audit: AuditTrail
 
 

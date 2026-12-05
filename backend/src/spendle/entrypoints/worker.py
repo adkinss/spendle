@@ -129,6 +129,7 @@ def build_the_days_work(
         households=SqlHouseholds,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        readable=SqlReadableAccounts,
     )
     bank = SimpleFinProvider(allow_local_addresses=settings.simplefin_allow_local_addresses)
     # The insights area's engine (`007`, `INS-R09`): the five databases it reads through, each built

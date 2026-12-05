@@ -334,6 +334,7 @@ def build(
         households=SqlHouseholds,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        readable=SqlReadableAccounts,
     )
     # The categories area's own transaction, with the five readers and writers that are not this
     # area's tables: the trail every act appends to (`CAT-R10`), the rows a delete moves and the

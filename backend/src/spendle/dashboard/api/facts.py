@@ -12,8 +12,8 @@ screen (`SPD-R08`).
 
 **One wrapper, seven sets of figures, and the figures are the owning area's own.** Every panel
 answers
-`{panel, month, sources, figures, freshness, stale, partial}`: the panel's name, the month its
-figures
+`{panel, month, kind, sources, figures, freshness, stale, partial, comparison, stopped_reporting}`:
+the panel's name, the month its figures
 are about (nothing for the two panels that are about now), the endpoint the figures came from
 (`DSH-R04`), the figures themselves, the freshness of the synced input with the states that are
 holding
@@ -40,6 +40,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
+from spendle.dashboard.domain.comparison import Comparison
 from spendle.dashboard.domain.freshness import Freshness
 from spendle.dashboard.domain.months import MonthControl
 from spendle.dashboard.domain.panels import (
@@ -53,6 +54,7 @@ from spendle.shared.domain.forecast_figures import (
     CashFlowFigures,
     MonthFigures,
 )
+from spendle.shared.domain.syncing import StoppedReporting
 from spendle.shared.domain.totals import CategoryAmount, MonthCategories, MonthTotals
 
 
@@ -78,10 +80,13 @@ class MonthTotalsFacts(BaseModel):
 
     `spending_minor` is negative and `net_minor` is that figure added to the income, so the three
     are one answer rather than a screen doing the subtraction (`SPD-R03`, `DSH-R02`) — and it is the
-    same reading as the accounts area's own month (`ACC-R38`).
+    same reading as the accounts area's own month (`ACC-R38`). `counted` is `CAT-R32`'s count of the
+    rows the figures cover, which is how a screen tells a month nothing happened in from a month
+    that really came to nothing (`SPD-R25`, `DSH-R21`).
     """
 
     month: str
+    counted: int
     spending_minor: int
     income_minor: int
     net_minor: int
@@ -193,6 +198,34 @@ class UpcomingFacts(BaseModel):
     bills: list[UpcomingBillFacts]
 
 
+class ComparisonFacts(BaseModel):
+    """`DSH-R13`, `DSH-S14`: the month before, its income, the change and the percentage.
+
+    Four facts, so the screen draws its comparison line without working anything out: which month it
+    compared with, that month's own income, this month's signed change from it and the change as
+    tenths of one per cent — which is nothing where the month before earned nothing to be a share of
+    (`SPD-R25`). A panel with nothing to compare with sends nothing here, not noughts.
+    """
+
+    month: str
+    income_minor: int
+    change_minor: int
+    in_tenths_of_a_percent: int | None
+
+
+class StoppedReportingFacts(BaseModel):
+    """`DSH-R12`, `SYN-R45`: an account a stopped source left out, and when it last named it.
+
+    The account crosses as its id, because a name belongs to the accounts area and a screen draws it
+    from the endpoint it already reads — and only accounts this viewer may read reach the answer at
+    all (`ACC-R09`), so nothing here can hint that another account exists (`DSH-R11`, `SPD-R12`).
+    The instant is the source's last word on the account, which is what the sentence names.
+    """
+
+    account_id: str
+    last_reported_at: str
+
+
 class PanelFacts(BaseModel):
     """`D17`, `DSH-R04`: the one wrapper every panel answers in."""
 
@@ -212,6 +245,13 @@ class PanelFacts(BaseModel):
     freshness: FreshnessFacts
     stale: str | None
     partial: list[str]
+    #: `DSH-R13`: the month before and this month's change from it, on the income panel alone, and
+    #: nothing on the six panels `DSH-R13` asks no comparison of.
+    comparison: ComparisonFacts | None
+    #: `DSH-R12`, `SYN-R45`: the accounts a stopped source left out — the facts behind the
+    #: `A_SOURCE_STOPPED_REPORTING` word of `partial` — and empty on a panel whose figures are
+    #: whole.
+    stopped_reporting: list[StoppedReportingFacts]
 
 
 def _freshness_facts(freshness: Freshness) -> FreshnessFacts:
@@ -231,6 +271,7 @@ def _month_totals_facts(one: MonthTotals) -> MonthTotalsFacts:
     """`CAT-R29`, `CAT-R31`, `DSH-R02`: a month's two sides and the net over them, as answered."""
     return MonthTotalsFacts(
         month=str(one.month),
+        counted=one.counted,
         spending_minor=one.spending.minor_units,
         income_minor=one.income.minor_units,
         net_minor=one.net.minor_units,
@@ -379,6 +420,25 @@ def panel_facts(panel: Panel) -> PanelFacts:
         freshness=_freshness_facts(panel.freshness),
         stale=None if panel.stale is None else panel.stale.value,
         partial=[one.value for one in panel.partial],
+        comparison=None if panel.comparison is None else _comparison_facts(panel.comparison),
+        stopped_reporting=[_stopped_reporting_facts(one) for one in panel.stopped_reporting],
+    )
+
+
+def _comparison_facts(one: Comparison) -> ComparisonFacts:
+    """`DSH-R13`: the comparison as the approved line draws it, each figure the record's own."""
+    return ComparisonFacts(
+        month=str(one.month),
+        income_minor=one.income.minor_units,
+        change_minor=one.change.minor_units,
+        in_tenths_of_a_percent=one.in_tenths_of_a_percent,
+    )
+
+
+def _stopped_reporting_facts(one: StoppedReporting) -> StoppedReportingFacts:
+    """`DSH-R12`: one account a stopped source left out, as the sentence names it."""
+    return StoppedReportingFacts(
+        account_id=one.account_id, last_reported_at=one.last_reported_at.isoformat()
     )
 
 
