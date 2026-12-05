@@ -121,22 +121,38 @@ def the_months_a_projection_is_modelled_from(horizon: Horizon) -> tuple[YearMont
     return tuple(reversed(months))
 
 
-def the_days_of_a_month(amount: Money, *, month: YearMonth) -> tuple[Money, ...]:
-    """`FCT-R23`: a month's amount as its days, one whole number of minor units each.
+def spread_over_the_days(amount: Money, *, days: int) -> tuple[Money, ...]:
+    """`FCT-R23`: an amount as so many days, one whole number of minor units each.
 
-    Each of the month's days carries the same amount, and the minor units left over go to the last
-    day — so the days of a month always sum to exactly the amount they are a month of, and part of a
-    month can be added up without a minor unit appearing or disappearing (`SPD-R01`). The division
-    is of the amount's magnitude, so a month of spending and a month of income are read the same way
-    round, and the sign of every part is the amount's own (`SPD-R03`).
+    Each day carries the same amount, and the minor units left over go to the last day — so the days
+    of a span always sum to exactly the amount they are a span of, and part of it can be added up
+    without a minor unit appearing or disappearing (`SPD-R01`). The division is of the amount's
+    magnitude, so a month of spending and a month of income are read the same way round, and the
+    sign of every part is the amount's own (`SPD-R03`). A span with no days in it carries nothing,
+    which is what a month whose days have all gone comes to (`FCT-R16`).
+
+    It is a count of days rather than a month because two rules need it: `FCT-R16` spreads a month
+    over its own days, and `FCT-R34` spreads the month in progress over the days it has *left*, one
+    figure a day (`spendle.forecast.domain.cashflow`). One arithmetic read twice is how two figures
+    come to disagree about a day.
     """
-    days = month.days_in_month
+    if days <= 0:
+        return ()
     whole, leftover = divmod(abs(amount.minor_units), days)
     each = Money.from_minor(whole)
     last = Money.from_minor(whole + leftover)
     if amount.is_negative:
         each, last = -each, -last
     return (each,) * (days - 1) + (last,)
+
+
+def the_days_of_a_month(amount: Money, *, month: YearMonth) -> tuple[Money, ...]:
+    """`FCT-R23`: a month's amount as its days, one whole number of minor units each.
+
+    The month's own length decides how many parts there are, so a leap February and a January are
+    read the same way round and neither is special (`SPD-R01`).
+    """
+    return spread_over_the_days(amount, days=month.days_in_month)
 
 
 def the_share_that_remains(amount: Money, *, period: Period) -> Money:

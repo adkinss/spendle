@@ -18,11 +18,17 @@ from datetime import UTC, datetime
 
 import httpx
 
+from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.forecast import (
+    DepositRowsForTheForecast,
+    StartingBalancesForTheForecast,
+)
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
 from spendle.accounts.adapters.matchable import SqlMatchableTransactions
 from spendle.accounts.adapters.recurring import SqlRecurringTransactions
 from spendle.accounts.adapters.scope import SqlReadableAccounts
 from spendle.accounts.adapters.synced import SqlSyncedRows
+from spendle.accounts.application.forecast import ReadDepositRows, ReadStartingBalances
 from spendle.bills.adapters.database import create_database as create_bills_database
 from spendle.bills.adapters.forecast import (
     CommittedOccurrencesForTheForecast,
@@ -33,10 +39,12 @@ from spendle.bills.application.forecast import ReadCommittedOccurrences, ReadExp
 from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.categories.adapters.forecast import (
     CategoryMonthTotalsForTheForecast,
+    IncomeCategoryIdsForTheForecast,
     MonthTotalsForTheForecast,
 )
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.forecast.application.actual import ReadActualFigures
+from spendle.forecast.application.cashflow import ReadCashFlow
 from spendle.forecast.application.committed import ReadCommittedAmounts
 from spendle.forecast.application.forecast import ReadForecast
 from spendle.forecast.application.projected import ReadProjectedAmounts
@@ -63,6 +71,7 @@ class Acts:
     read_actual: ReadActualFigures
     read_committed: ReadCommittedAmounts
     read_projected: ReadProjectedAmounts
+    read_cash_flow: ReadCashFlow
     read_forecast: ReadForecast
 
 
@@ -118,11 +127,34 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
                 expected=ReadExpectedOccurrences(database=bills)
             ),
         )
+        # `FCT-R32` to `FCT-R37`: the income rows a schedule is read from, the accounts a balance
+        # starts from and the income categories that mark a row as one — the accounts and categories
+        # areas' own reads, over their own wired databases, exactly as the composition root hands
+        # them, so nothing the running balance is made of is doubled here.
+        accounts_database = create_accounts_database(
+            database.url,
+            trail=SqlAuditTrail,
+            rules=SqlRuleCategories,
+            matching=SqlBillMatching,
+        )
+        cash_flow = ReadCashFlow(
+            clock=clock,
+            projected=projected,
+            committed=committed,
+            deposits=DepositRowsForTheForecast(
+                deposits=ReadDepositRows(database=accounts_database)
+            ),
+            income_categories=IncomeCategoryIdsForTheForecast(categories=category_acts.read),
+            starting_balances=StartingBalancesForTheForecast(
+                starting_balances=ReadStartingBalances(database=accounts_database, clock=clock)
+            ),
+        )
         try:
             yield Acts(
                 read_actual=actual,
                 read_committed=committed,
                 read_projected=projected,
+                read_cash_flow=cash_flow,
                 read_forecast=ReadForecast(
                     clock=clock,
                     actual=actual,
@@ -134,6 +166,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
                 ),
             )
         finally:
+            await accounts_database.dispose()
             await sync_database.dispose()
             await bills.dispose()
 

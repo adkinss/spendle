@@ -23,13 +23,23 @@ projection is modelled from (`FCT-R15`, `FCT-R18`).
 forecast to state how fresh its synced input is, and the times a connection's calls left on it are
 `SYN-R07`'s rows — so `SyncedDataReader` is this area's port satisfied by that area's own read, and
 what crosses is `spendle.shared.domain.syncing.SyncedData`.
+
+**And section 3.7's projection adds three more, two of them the accounts area's.** A running balance
+starts from an account's current balance (`ACC-R14`, `ACC-R15`) and is credited on the dates the
+household is paid, so `StartingBalancesReader` and `DepositRowsReader` are the crossings those two
+facts come over, and `IncomeCategoriesReader` is the categories area's own answer about which rows
+are income rows at all (`CAT-R01`, `FCT-R19`). Each of the three is answered in the viewer's own
+scope, because `FCT-R37` makes the schedule, the periods and every day of a line cover exactly the
+accounts the viewer may read — and say nothing about any other.
 """
 
 from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
+from spendle.shared.domain.accounts import StartingBalance
 from spendle.shared.domain.commitments import CommittedOccurrence
+from spendle.shared.domain.recurrence import RecurringRow
 from spendle.shared.domain.syncing import SyncedData
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.totals import MonthCategories, MonthTotals
@@ -134,4 +144,58 @@ class SyncedDataReader(Protocol):
 
     async def the_last_successful_sync(self, *, viewer: Viewer) -> SyncedData:
         """`SYN-R07`, `FCT-R30`: the household's most recent success, or nothing at all."""
+        ...
+
+
+@runtime_checkable
+class DepositRowsReader(Protocol):
+    """`FCT-R32`: the rows a pay schedule is read from, which the accounts area answers.
+
+    `spendle.accounts.adapters.forecast.DepositRowsForTheForecast` is what the composition root
+    hands in: this area's port, satisfied by the area that owns the rows, over its own read — the
+    same arrangement `CommittedOccurrencesReader` has. What crosses is
+    `spendle.shared.domain.recurrence`'s record, which is the one a repeating payment crosses as
+    (`BIL-R01`), because a household's income is a repeating payment read the other way round. The
+    viewer is part of the question rather than something a caller passes ids for, because which
+    accounts a row sits on is `ACC-R09`'s and `ACC-R11`'s rule — and `FCT-R37` reads a schedule in
+    exactly the viewer's own scope.
+
+    What is *not* asked here is which rows make a schedule: the income mark (`FCT-R19`), the two
+    flags, the cadence and the anchor are `FCT-R32`'s own reading
+    (`spendle.forecast.domain.schedule`), taken over the rows this answers with.
+    """
+
+    async def deposit_rows(self, *, viewer: Viewer) -> list[RecurringRow]:
+        """`FCT-R32`: the household's live rows of money arriving, in this viewer's own scope."""
+        ...
+
+
+@runtime_checkable
+class IncomeCategoriesReader(Protocol):
+    """`FCT-R32` with `FCT-R19`: which of the household's categories are the income kind's.
+
+    The categories area's own answer about its own column (`CAT-R01`), read through this port so
+    "taken from the transactions in the `INCOME` categories" is decided by this area rather than by
+    a second reading of what "income" means, written into another area's query.
+    """
+
+    async def income_category_ids(self, *, viewer: Viewer) -> frozenset[str]:
+        """`CAT-R01`, `CAT-R03`: the ids of this household's `INCOME` categories."""
+        ...
+
+
+@runtime_checkable
+class StartingBalancesReader(Protocol):
+    """`FCT-R34`: the balance each account a viewer may read starts from — the accounts' answer.
+
+    `spendle.accounts.adapters.forecast.StartingBalancesForTheForecast` is what the composition root
+    hands in, over `ACC-R14` and `ACC-R15` — the two rules a current balance is one of — and
+    `ACC-R16`'s times with them. What crosses is `spendle.shared.domain.accounts.StartingBalance`,
+    whose balance may be nothing at all: an account no source has ever reported a balance for is
+    carried rather than counted as nought, because a nought is a figure somebody reported
+    (`FCT-R25`).
+    """
+
+    async def starting_balances(self, *, viewer: Viewer) -> list[StartingBalance]:
+        """`ACC-R14`, `ACC-R15`: one record per account the viewer may read, in the area's order."""
         ...

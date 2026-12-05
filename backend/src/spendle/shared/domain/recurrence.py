@@ -1,9 +1,12 @@
-"""One transaction as detection reads it: `BIL-R01`, `BIL-R06`, `BIL-R08`.
+"""One transaction as a repeating payment is read: `BIL-R01`, `BIL-R06`, `BIL-R08`, `FCT-R32`.
 
 Detection is the bills area's, and the rows it runs over are the accounts area's `transactions`
 table — so the record those rows come back as is one both areas can name, and neither reaches into
 the other's layers for it (`PLAN.md` section 3), exactly as `spendle.shared.domain.categorisation`
-is for the categories area's three readers.
+is for the categories area's three readers. The forecast reads the same record for the same job on
+the other side of the ledger (`FCT-R32`): a household's income is a repeating payment like any
+other, read by the spacing of its own dates, so the facts a group is keyed and spaced by cross here
+once rather than twice.
 
 Four facts are the whole of what detection needs. The **merchant** is the first and it is
 `ACC-R24`'s normalized one — uppercased, punctuation stripped, whitespace collapsed — rather than

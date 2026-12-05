@@ -19,6 +19,13 @@ date and the amount, and said the record would grow by the category when the rul
 arrived: a projection subtracts a category's committed amount from that category's own average, so
 the category a bill sits on crosses the boundary with the date. It is nothing for a bill a member
 tracks without one, which is why it may be absent (`BIL-R10`).
+
+**And an account for the same reason, one slice later.** `FCT-R34` carries one account's balance
+forward a day at a time, so a bill lands in *its own* account's line on its own due date — and
+`FCT-R36` is the other half of that: a bill with no account is placed in no line at all, and the
+answer says how many were left out. `BIL-R01`'s account is optional, so the field is too, and the
+difference between "no account" and "an account the viewer may not read" is kept: the second never
+reaches this record at all, because the bills area's read is already scoped (`BIL-R36`, `FCT-R14`).
 """
 
 from __future__ import annotations
@@ -46,3 +53,6 @@ class CommittedOccurrence:
     occurrence_id: str
     due_date: date
     amount: Money
+    #: `BIL-R01`, `FCT-R34`: the account the money leaves, or nothing for a bill that names none —
+    #: which is the case `FCT-R36` says is placed in no account's line and is counted instead.
+    account_id: str | None = None

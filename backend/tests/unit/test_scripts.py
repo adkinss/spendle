@@ -374,7 +374,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    assert total == 354, f"the specs define 354 scenarios; the checker counted {total}"
+    assert total == 364, f"the specs define 364 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         "IDN": 49,
@@ -384,9 +384,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # (`docs/amendments/004-the-name-setup-recorded.md`).
         "CAT": 31,
         "BIL": 37,
-        "FCT": 28,
+        # 34 and 28 after the user's amendment of 2026-12-04 grew section 3.7 of `006` by six
+        # scenarios and the dashboard by four (`docs/amendments/008-dashboard-pay-period-cash-flow.md`).
+        "FCT": 34,
         "INS": 34,
-        "DSH": 24,
+        "DSH": 28,
         "OPS": 31,
         "LLM": 22,
     }

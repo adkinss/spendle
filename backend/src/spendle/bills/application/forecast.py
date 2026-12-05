@@ -111,7 +111,12 @@ async def _the_dates_that_count(
 
 
 def _as_a_date_that_crosses(occurrence: Occurrence, *, bill: Bill) -> CommittedOccurrence:
-    """One date as the record both areas name (`FCT-R13`), carrying the bill's own facts with it."""
+    """One date as the record both areas name (`FCT-R13`), carrying the bill's own facts with it.
+
+    The account crosses with the date because `FCT-R34` places a bill in *its own* account's daily
+    line, and it may be nothing at all (`BIL-R01`): `FCT-R36` says such a bill is in no line and is
+    counted instead, so an absent account is carried rather than filled in with somebody else's.
+    """
     return CommittedOccurrence(
         bill_id=occurrence.bill_id,
         description=bill.description,
@@ -119,4 +124,5 @@ def _as_a_date_that_crosses(occurrence: Occurrence, *, bill: Bill) -> CommittedO
         occurrence_id=occurrence.id,
         due_date=occurrence.due_date,
         amount=Money.from_minor(occurrence.expected_amount_minor),
+        account_id=bill.account_id,
     )

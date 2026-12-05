@@ -13,11 +13,20 @@ database, and what these classes add is the narrowing — the whole answer a cat
 drawn from, reduced to the facts `FCT-R06` and `FCT-R15` turn on. That is why the composition root
 builds them once, around a database, rather than handing in a connection: there is no statement here
 to run.
+**The third crossing is the same narrowing the other way (`FCT-R32`).** A pay schedule is read from
+the rows on the household's `INCOME` categories, and which categories those are is this area's own
+column (`CAT-R01`) — so `IncomeCategoryIdsForTheForecast` answers with ids rather than with rows,
+and the forecast reads its own rows against them. It is the sibling of
+`spendle.categories.adapters.income`, which answers the same question for the bills area over a
+connection, and it is written the same way: the kind is read from this area's own repository rather
+than by a query in another area's code.
 """
 
 from __future__ import annotations
 
+from spendle.categories.application.categories import ReadCategories
 from spendle.categories.application.totals import ReadMonthlyTotals
+from spendle.categories.domain.categories import CategoryKind
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.totals import MonthCategories, MonthTotals
 from spendle.shared.domain.viewer import Viewer
@@ -55,3 +64,25 @@ class CategoryMonthTotalsForTheForecast:
         history by — rather than a month made of another member's money.
         """
         return (await self._totals(viewer=viewer, month=month)).as_month_categories()
+
+
+class IncomeCategoryIdsForTheForecast:
+    """`FCT-R32`, `FCT-R19`: the ids of the household's `INCOME` categories, which are this area's.
+
+    A pay schedule is read from the rows that sit on one of these (`CAT-R01`), so what the forecast
+    needs is the *set* and not the categories: a set is what a row's own category is looked up in,
+    and it is empty for a household with none, which is the answer a household set up before `004`'s
+    default set would give. The read is `ReadCategories`, so the household's own names and kinds
+    come off this area's repository rather than from a second query written in another area's code.
+    """
+
+    def __init__(self, *, categories: ReadCategories) -> None:
+        self._categories = categories
+
+    async def income_category_ids(self, *, viewer: Viewer) -> frozenset[str]:
+        """`CAT-R01`, `CAT-R03`: every category of this household whose kind is `INCOME`."""
+        return frozenset(
+            one.id
+            for one in await self._categories(viewer=viewer)
+            if one.kind is CategoryKind.INCOME
+        )

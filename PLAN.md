@@ -252,19 +252,16 @@ gate can pass honestly, and Phase 2's gate (`--only ACC IDN`) cannot drop it. Li
 test already names fails the check, so the list cannot outlive its reason.
 
 ```
-FCT-S29 DSH the pay-period projection behind the dashboard's third panel is phase 8's work, not phase 6's (amendment of 2026-12-04, D18)
-FCT-S30 DSH as FCT-S29
-FCT-S31 DSH as FCT-S29
-FCT-S32 DSH as FCT-S29
-FCT-S33 DSH as FCT-S29
-FCT-S34 DSH as FCT-S29
+(none: no scenario is deferred today)
 ```
 
-*(Phase 1 had deferred four scenarios to phase 2 — `IDN-S12`, `IDN-S42`, `IDN-S44` and `IDN-S45` — and
-phase 2 closed all four: they are named by
-`backend/tests/integration/accounts/test_identity_deferrals.py`, whose own RED run was
-`scripts/check-scenarios.sh ACC IDN` reporting exactly those four as unnamed. The six above were added
-on 2026-12-04, when the dashboard's third panel grew the pay-period projection of `006` section 3.7.)*
+*(The block is empty as of phase 8's slice 8.1, which named all six of the scenarios phase 6 had
+deferred to this phase — `FCT-S29` to `S34` — in
+`backend/tests/integration/forecast/test_cashflow.py`. Before them, phase 1 had deferred four
+scenarios to phase 2 — `IDN-S12`, `IDN-S42`, `IDN-S44` and `IDN-S45` — and phase 2 closed all four
+in `backend/tests/integration/accounts/test_identity_deferrals.py`, whose own RED run was exactly
+those four reported as unnamed. A deferral cannot outlive its reason: the check fails while a
+scenario both has a test and is still listed here.)*
 
 **`scripts/check-slice.sh <test paths...>` — the slice gate.** Lints, format-checks and type-checks
 only the changed files, then runs only the named test files. It is the check a slice uses while the
@@ -2242,11 +2239,12 @@ section 3.7 and `FCT-R32` to `R38`, `008` withdrew `DSH-R15` and `R23` and gaine
 `DSH-S16` was rewritten and `DSH-S25` to `S28` added, decisions **D11** and **D17** were amended and
 **D18** and **D19** added. The folder's third panel and its running-balance panel are redrawn to match
 **before slice 8.1 starts**; nothing else in the folder changes.
-- [ ] **8.1 The pay-period projection.** `FCT-S29` to `S34`: the pay schedule read from the household's
+- [x] **8.1 The pay-period projection.** `FCT-S29` to `S34`: the pay schedule read from the household's
   own income history, the pay periods, the running balance day by day — with the daily spread of the
   month's projection that keeps the parts summing exactly — and each period's low point. A forecast-area
   slice, because the arithmetic and its guarantees are `006`'s, and the tests are the six deferred
-  scenarios arriving home.
+  scenarios arriving home. **Done on 2026-12-04**: `p8-8.1-green13 exit=0`, "15 passed", with the
+  readings taken written out in section 7's note.
 - [ ] **8.2 The seven panel routes.** One route per panel — `income`, `spend`, `cashflow`, `balance`,
   `chart`, `bills`, `categories` — each returning the same wrapper: the panel's figures, the endpoint
   they came from, the freshness of the synced input, whether it is stale and, when it is, why it is
@@ -11197,4 +11195,72 @@ pages parsed for well-formedness and every one reporting no unbalanced or mismat
 and redrawn, so the build can begin: the RED run first, for `FCT-S29` to `S34`, recorded here before any
 code is written.
 
+
+
+### Phase 8, slice 8.1 — the pay-period projection, and its RED run
+
+**The work list is `FCT-S29` to `S34`**, the six scenarios the amendment of 2026-12-04 deferred to
+this phase. **RED, recorded before a line of code was written** — the run, quoted from the watcher's
+status file and the log it left behind:
+
+```
+p8-8.1-red   finished name=p8-8.1-red exit=2 seconds=10 lines=26 bytes=1585
+             ModuleNotFoundError: No module named 'spendle.forecast.domain.cashflow'
+             ERROR tests/integration/forecast/test_cashflow.py
+             !!! Interrupted: 1 error during collection !!!
+```
+
+That is the right reason to fail: the module the six tests are about does not exist yet, so nothing
+about the answer was asserted. The tests are
+`backend/tests/integration/forecast/test_cashflow.py`, over the real database, with the bills made by
+the bills area's own acts and the balances the accounts area's own `ACC-R14`/`ACC-R15` arithmetic —
+and the support wiring they need is `tests/support/forecast.py`'s new `read_cash_flow`.
+
+**GREEN, and the slice is done.** The six scenarios arrived home, and two unit files cover the
+readings they do not reach (`tests/unit/forecast/test_schedule.py`,
+`tests/unit/forecast/test_cashflow.py`). The runs, quoted from the watcher's status files:
+
+```
+p8-8.1-green13  finished exit=0   ruff clean, 533 files formatted, mypy --strict clean,
+                                  "15 passed in 2.41s" — the six scenarios and the nine unit tests
+p8-8.1-areas    finished exit=1   1131 passed, 3 failed — all three in tests/unit/test_scripts.py,
+                                  and none of them about this slice: see the note below
+```
+
+**Two things the wider run found, both older than this slice, both fixed here.** The scenario counts
+`tests/unit/test_scripts.py` holds were left at 354 by the amendment of 2026-12-04, which grew the
+specs by ten scenarios (FCT 28 to 34, DSH 24 to 28) — the counts are updated and the reason is
+written in the test. And the amendment's six deferrals in section 5's list outlived their reason the
+moment slice 8.1 named all six, which the coverage check refuses: **the block is empty again**, as
+phase 1's four left it. That is a gap in the previous turn's handoff — the amendment changed `/specs`
+without running the suite that guards them — and it is recorded rather than quietly repaired.
+
+**What the code is, in one line each.** `spendle.forecast.domain.schedule` reads the anchor and the
+cadence off the household's own income rows (`R32`) and lays out the periods (`R33`);
+`spendle.forecast.domain.cashflow` carries each account's balance day by day and takes each period's
+low point (`R34`, `R35`); `spendle.forecast.application.cashflow.ReadCashFlow` composes them from the
+very acts `ReadForecast` already calls, so a panel's line and the Forecast page's figures are one
+computation (`R31`); and four crossings are new — the rows a schedule is read from
+(`DepositRowsReader`), the income categories that mark one (`IncomeCategoriesReader`, the categories
+area), and the balance each line starts from (`StartingBalancesReader`, the accounts area), with
+`CommittedOccurrence` grown by the account a bill leaves (`R34`, `R36`).
+
+**The readings this slice took, all four written into
+`spendle.forecast.domain.cashflow`'s own docstring and all four covered by the unit tests:** the days
+are the ones that remain, so today's movements are not counted twice; an overdue unpaid bill comes
+off the first day the line has, because `FCT-R11` counts it in the current month; a month the
+schedule holds no income date in carries its projected income forward to the next date the line
+covers; and a period that holds no day of the horizon has no low point. Five more are in
+`spendle.forecast.domain.schedule`: the group key, which group is the household's, where the anchor
+falls, that the five cadences are `BIL-R02`'s written out here rather than imported, and that a
+monthly family keeps the largest day its rows show.
+
+**The mocks are unchanged by this slice.** The third panel and the running-balance panel of
+`docs/mocks/phase-08-dashboard/` were drawn from the amendment, and the figures this slice computes
+are the ones they draw: the *shape* is `DSH-R24` to `R28`'s, which is slice 8.5's work. One figure
+in the folder does not come out of this arithmetic and is named here rather than left to be found:
+its running-balance panel shows the household going under by $64.20, $335.70, $503.60 and $671.50
+across four months, which is a hand-drawn sequence — a household spending $4,090 a month against
+$2,800 of income falls by about $1,290 a month, not $167 — so that panel's later months are the
+folder's illustration rather than this read's answer, and the folder is corrected when 8.5 draws it.
 

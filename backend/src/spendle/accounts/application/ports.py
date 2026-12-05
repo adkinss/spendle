@@ -126,6 +126,17 @@ class Transactions(Protocol):
         """The account's live transactions, newest posted first (`ACC-R35`, `ACC-R20`)."""
         ...
 
+    async def live_deposits_of_household(self, household_id: str) -> list[Transaction]:
+        """`FCT-R32`: the household's live rows of money arriving, oldest first, each with its link.
+
+        One of two household-wide reads this repository has, and the mirror of the expense one
+        beside it: a row is a deposit when its amount is positive, which is the sign a pay is read
+        by, and nought never reaches a transaction at all (`ACC-R19`, `ACC-R26`). The household
+        rather than a member, because which rows a member may read is `ACC-R09`'s and `ACC-R11`'s
+        rule and is applied where the read is served (`FCT-R37`).
+        """
+        ...
+
     async def find_by_id(
         self, transaction_id: str, *, household_id: str, deleted: bool = False
     ) -> Transaction | None:

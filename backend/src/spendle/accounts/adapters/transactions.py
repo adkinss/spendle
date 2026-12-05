@@ -227,6 +227,27 @@ class SqlTransactions:
         )
         return [_transaction(row) for row in found.mappings()]
 
+    async def live_deposits_of_household(self, household_id: str) -> list[Transaction]:
+        """`FCT-R32`: the household's live rows of money arriving, oldest first, each with its link.
+
+        The read a pay schedule is made of, and the mirror of `live_expenses_of_household`: a row is
+        a deposit when its amount is positive, which is the sign `FCT-R32` reads a pay by — nought
+        never reaches a transaction at all (`ACC-R19`, `ACC-R26`), so there is no third case between
+        them. The household is the scope rather than a member for the same reason as above: which
+        rows a member may read is `ACC-R09`'s and `ACC-R11`'s rule, applied where the read is served
+        (`FCT-R37`).
+        """
+        found = await self._connection.execute(
+            _the_rows_with_their_link(
+                matching=[
+                    tables.transactions.c.household_id == household_id,
+                    tables.transactions.c.deleted_at.is_(None),
+                    tables.transactions.c.amount_minor > 0,
+                ]
+            ).order_by(tables.transactions.c.posted_date, tables.transactions.c.id)
+        )
+        return [_transaction(row) for row in found.mappings()]
+
     async def live_rows_between(
         self, household_id: str, *, since: date, until: date
     ) -> list[Transaction]:
