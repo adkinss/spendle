@@ -385,7 +385,8 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         "CAT": 31,
         "BIL": 37,
         # 34 and 28 after the user's amendment of 2026-12-04 grew section 3.7 of `006` by six
-        # scenarios and the dashboard by four (`docs/amendments/008-dashboard-pay-period-cash-flow.md`).
+        # scenarios and the dashboard by four
+        # (`docs/amendments/008-dashboard-pay-period-cash-flow.md`).
         "FCT": 34,
         "INS": 34,
         "DSH": 28,

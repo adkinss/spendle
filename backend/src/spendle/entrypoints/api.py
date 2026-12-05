@@ -21,6 +21,10 @@ from spendle.accounts.adapters.csv_file import CsvFiles as TheCsvFiles
 from spendle.accounts.adapters.csv_writer import CsvWriter as TheCsvWriter
 from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.forecast import (
+    DepositRowsForTheForecast,
+    StartingBalancesForTheForecast,
+)
 from spendle.accounts.adapters.insights import ReadableTransactionsForTheInsights
 from spendle.accounts.adapters.known import SqlKnownAccounts
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
@@ -51,6 +55,7 @@ from spendle.accounts.application.accounts import (
     RevokeGrant,
 )
 from spendle.accounts.application.exporting import ExportTransactionsCsv
+from spendle.accounts.application.forecast import ReadDepositRows, ReadStartingBalances
 from spendle.accounts.application.importing import (
     ImportCsvTransactions,
     ImportOfxTransactions,
@@ -76,6 +81,7 @@ from spendle.accounts.application.transfers import (
     ReadTransferSuggestions,
     RemoveTransferLink,
 )
+from spendle.bills.adapters.dashboard import TheUpcomingForTheDashboard
 from spendle.bills.adapters.database import SqlDatabase as BillsDatabase
 from spendle.bills.adapters.database import create_database as create_bills_database
 from spendle.bills.adapters.forecast import (
@@ -119,6 +125,7 @@ from spendle.categories.adapters.database import create_database as create_categ
 from spendle.categories.adapters.defaults import SqlSetupCategories
 from spendle.categories.adapters.forecast import (
     CategoryMonthTotalsForTheForecast,
+    IncomeCategoryIdsForTheForecast,
     MonthTotalsForTheForecast,
 )
 from spendle.categories.adapters.income import SqlIncomeCategories
@@ -149,12 +156,16 @@ from spendle.categories.application.rules import (
     SetRuleState,
 )
 from spendle.categories.application.totals import ReadMonthlyTotals
+from spendle.dashboard.api.panels import panels_router
+from spendle.dashboard.application.panels import ReadPanel
 from spendle.entrypoints.the_insights_engine import (
     readable_bills_for_the_insights,
     the_insights_engine,
 )
+from spendle.forecast.adapters.dashboard import TheForecastForTheDashboard
 from spendle.forecast.api.forecast import forecast_router
 from spendle.forecast.application.actual import ReadActualFigures
+from spendle.forecast.application.cashflow import ReadCashFlow
 from spendle.forecast.application.committed import ReadCommittedAmounts
 from spendle.forecast.application.forecast import ReadForecast
 from spendle.forecast.application.projected import ReadProjectedAmounts
@@ -230,6 +241,7 @@ from spendle.shared.adapters.encryption import AesGcmCipher
 from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.shared.domain.errors import InvalidSetting
 from spendle.shared.domain.viewer import Viewer
+from spendle.sync.adapters.dashboard import TheSyncedDataForTheDashboard
 from spendle.sync.adapters.database import SqlDatabase as SyncDatabase
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.forecast import LastSyncForTheForecast
@@ -403,6 +415,55 @@ def build(
         """
         asking = await asking_for(request, who=who, writes=writes)
         return asking.viewer
+
+    # The forecast area's own acts, built once and handed to both routes that read them (`FCT-R31`).
+    # `ReadForecast` is `006` section 3.6's one answer and `ReadCashFlow` is section 3.7's; the
+    # dashboard's panels read them through the forecast area's own adapter, and this route serves
+    # the answer on the wire — so a panel's figure and the forecast endpoint's figure are one
+    # computation rather than two that agree today (`FCT-R26`, `FCT-R31`, `SPD-R36`). The parts the
+    # two share are the same objects, which makes the running balance the same arithmetic the
+    # periods are made of rather than a fifth one beside them.
+    the_actual_read = ReadActualFigures(
+        clock=clock,
+        month_totals=MonthTotalsForTheForecast(totals=monthly_totals),
+    )
+    the_committed_read = ReadCommittedAmounts(
+        clock=clock,
+        committed_occurrences=CommittedOccurrencesForTheForecast(
+            committed=ReadCommittedOccurrences(database=bills_database)
+        ),
+    )
+    the_projected_read = ReadProjectedAmounts(
+        clock=clock,
+        category_totals=CategoryMonthTotalsForTheForecast(totals=monthly_totals),
+        expected_occurrences=ExpectedOccurrencesForTheForecast(
+            expected=ReadExpectedOccurrences(database=bills_database)
+        ),
+    )
+    the_forecast_read = ReadForecast(
+        clock=clock,
+        actual=the_actual_read,
+        committed=the_committed_read,
+        projected=the_projected_read,
+        synced_data=LastSyncForTheForecast(
+            last_sync=ReadTheLastSuccessfulSync(database=sync_database)
+        ),
+    )
+    the_cash_flow_read = ReadCashFlow(
+        clock=clock,
+        projected=the_projected_read,
+        committed=the_committed_read,
+        deposits=DepositRowsForTheForecast(deposits=ReadDepositRows(database=accounts_database)),
+        income_categories=IncomeCategoryIdsForTheForecast(
+            categories=ReadCategories(database=categories_database)
+        ),
+        starting_balances=StartingBalancesForTheForecast(
+            starting_balances=ReadStartingBalances(database=accounts_database, clock=clock)
+        ),
+    )
+    the_forecast_for_the_dashboard = TheForecastForTheDashboard(
+        forecast=the_forecast_read, cash_flow=the_cash_flow_read
+    )
 
     return create_app(
         settings,
@@ -657,26 +718,32 @@ def build(
             # about the schema rather than about this file.
             forecast_router(
                 viewer_for=viewer_for,
-                read_forecast=ReadForecast(
+                read_forecast=the_forecast_read,
+                read_cash_flow=the_cash_flow_read,
+            ),
+            # The dashboard's seven panel routes (`008`, decision `D17`): one address per panel,
+            # each answering the same wrapper — its figures, the endpoint they came from, the
+            # freshness of the synced input, whether it is stale and, when it is, why it is partial
+            # — so a panel really loads, fails and times out on its own (`DSH-S06`, `DSH-S07`). No
+            # figure is invented here: every read behind these ports is the owning area's own use
+            # case over its own database, and the two categories crossings are the very objects the
+            # forecast route is handed, so a panel's month and the categories endpoint's month are
+            # one computation (`CAT-R34`, `SPD-R36`). The upstream areas' adapters satisfy the ports
+            # — the forecast's two acts, the bills area's own upcoming read and the sync area's
+            # freshness — which is the arrangement every crossing here uses (`PLAN.md` section 3).
+            panels_router(
+                viewer_for=viewer_for,
+                read_panel=ReadPanel(
                     clock=clock,
-                    actual=ReadActualFigures(
-                        clock=clock,
-                        month_totals=MonthTotalsForTheForecast(totals=monthly_totals),
+                    month_totals=MonthTotalsForTheForecast(totals=monthly_totals),
+                    category_totals=CategoryMonthTotalsForTheForecast(totals=monthly_totals),
+                    month_figures=the_forecast_for_the_dashboard,
+                    cash_flow=the_forecast_for_the_dashboard,
+                    balance=the_forecast_for_the_dashboard,
+                    upcoming=TheUpcomingForTheDashboard(
+                        upcoming=ReadUpcoming(database=bills_database, clock=clock)
                     ),
-                    committed=ReadCommittedAmounts(
-                        clock=clock,
-                        committed_occurrences=CommittedOccurrencesForTheForecast(
-                            committed=ReadCommittedOccurrences(database=bills_database)
-                        ),
-                    ),
-                    projected=ReadProjectedAmounts(
-                        clock=clock,
-                        category_totals=CategoryMonthTotalsForTheForecast(totals=monthly_totals),
-                        expected_occurrences=ExpectedOccurrencesForTheForecast(
-                            expected=ReadExpectedOccurrences(database=bills_database)
-                        ),
-                    ),
-                    synced_data=LastSyncForTheForecast(
+                    synced_data=TheSyncedDataForTheDashboard(
                         last_sync=ReadTheLastSuccessfulSync(database=sync_database)
                     ),
                 ),

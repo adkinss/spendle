@@ -26,6 +26,15 @@ applies both (`CAT-R30`), so nothing here carries a flag saying so — and neith
 committed amount from that category's own average, so a projection needs the figures category by
 category as well as the two sides — and `MonthCategories` is that view of the one computation, taken
 by the area that computed it, rather than a second sum of someone else's.
+
+**And the money no category holds rides beside the rows (`CAT-R33`).** Slice 8.2 added it, because
+the
+dashboard's Categorized Spending panel draws uncategorized spending as its own row rather than
+folding
+it into a category (`DSH-R20`) and the categories area computes that figure in one place. It is not
+inside `spending` and never was: `CAT-R33` reports it separately so an incomplete categorisation is
+visible where the figure is read, and a reader that wants the month's whole spend adds it
+deliberately.
 """
 
 from __future__ import annotations
@@ -34,6 +43,10 @@ from dataclasses import dataclass
 
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth
+
+#: `SPD-R01`: the figure a month with nothing uncategorized holds, named once because a dataclass
+#: default may not be a call (`RUF009`).
+NOTHING = Money.from_minor(0)
 
 
 @dataclass(frozen=True)
@@ -84,3 +97,6 @@ class MonthCategories:
     counted: int
     spending: tuple[CategoryAmount, ...]
     income: tuple[CategoryAmount, ...]
+    #: `CAT-R33`, `DSH-R20`: the money this month that no category holds, carried on its own so a
+    #: reader draws it as a row of its own rather than inside a figure that does not name it.
+    uncategorized: Money = NOTHING

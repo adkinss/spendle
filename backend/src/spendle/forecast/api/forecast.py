@@ -19,13 +19,19 @@ from fastapi.responses import JSONResponse, Response
 
 from spendle.forecast.api.facts import forecast_facts
 from spendle.forecast.api.viewer import RequestViewer
+from spendle.forecast.application.cashflow import ReadCashFlow
 from spendle.forecast.application.forecast import ReadForecast
 
 #: `FCT-R31`: the one address the Forecast page, the dashboard's panels and any caller all read.
 FORECAST_PATH = "/api/forecast"
 
 
-def forecast_router(*, viewer_for: RequestViewer, read_forecast: ReadForecast) -> APIRouter:
+def forecast_router(
+    *,
+    viewer_for: RequestViewer,
+    read_forecast: ReadForecast,
+    read_cash_flow: ReadCashFlow,
+) -> APIRouter:
     """The router over the one answer this area returns (`FCT-R26`)."""
     router = APIRouter()
 
@@ -36,9 +42,19 @@ def forecast_router(*, viewer_for: RequestViewer, read_forecast: ReadForecast) -
         The viewer is resolved first, so the figures are the ones that viewer may read (`FCT-R14`)
         and the zone the days are counted in is theirs (`FCT-R02`, `SPD-R06`); the answer comes from
         `ReadForecast`, which is the act every caller is handed, and nothing is added to it here.
+
+        **Section 3.7's half is read too, and was added by slice 8.2.** `FCT-R31` returns a forecast
+        to the dashboard, the Forecast page and any API caller from one computation, and `DSH-R04`
+        makes a panel's figure equal what the endpoint that owns it returns — so the pay schedule,
+        the periods and every account's running balance cross in this same answer, as the two acts
+        this area already has. The Forecast page draws only the periods; the dashboard's Cash Flow
+        and Running Balance panels draw the rest, from these figures and no others (`SPD-R36`).
         """
         viewer = await viewer_for(request)
         answer = await read_forecast(viewer=viewer)
-        return JSONResponse(forecast_facts(answer, time_zone=viewer.time_zone).model_dump())
+        cash_flow = await read_cash_flow(viewer=viewer)
+        return JSONResponse(
+            forecast_facts(answer, time_zone=viewer.time_zone, cash_flow=cash_flow).model_dump()
+        )
 
     return router

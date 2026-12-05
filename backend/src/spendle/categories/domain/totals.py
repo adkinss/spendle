@@ -134,6 +134,10 @@ class MonthlyTotals:
                 CategoryAmount(category_id=one.category_id, name=one.name, amount=one.amount)
                 for one in self.of_kind(CategoryKind.INCOME)
             ),
+            # `CAT-R33`: the money no category holds crosses with the rows, because the dashboard's
+            # Categorized Spending panel draws it as a row of its own (`DSH-R20`) and this is the
+            # area that computed it.
+            uncategorized=self.uncategorized.amount,
         )
 
 

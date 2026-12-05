@@ -26,6 +26,7 @@ from __future__ import annotations
 from spendle.shared.domain.syncing import SyncedData
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.ports import Database
+from spendle.sync.domain.states import may_run
 
 
 class ReadTheLastSuccessfulSync:
@@ -40,8 +41,19 @@ class ReadTheLastSuccessfulSync:
         One read and no write, which is what a forecast is (`FCT-R24`) and what a read of findings
         is (`INS-R01`): the times are `SYN-R07`'s own and are read where they were written rather
         than kept anywhere for this to find.
+
+        **The states come from the same rows and are words rather than connections** (`DSH-R12`,
+        slice 8.2). `SYN-R26` is the rule about which states a run does not call the bank for, read
+        here through that rule's own `may_run` rather than by a second list of state names — and
+        what crosses is the state word, so a member who may not read the connection is told why
+        their figures are not being refreshed without being told what the connection is called.
         """
         async with self._database.repositories() as repositories:
             held = await repositories.connections.all_in(viewer.household_id)
         moments = [one.last_successful_sync_at for one in held if one.last_successful_sync_at]
-        return SyncedData(last_successful_sync_at=max(moments) if moments else None)
+        return SyncedData(
+            last_successful_sync_at=max(moments) if moments else None,
+            states_that_cannot_refresh=tuple(
+                sorted({str(one.state) for one in held if not may_run(one.state)})
+            ),
+        )

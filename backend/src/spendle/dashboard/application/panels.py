@@ -1,0 +1,178 @@
+"""The dashboard's reads: one act that answers any panel, from the area that owns its figures.
+
+A panel is assembled rather than computed (`DSH-R04`, `SPD-R36`): each read below asks the owning
+area's own act for its own answer, in the viewer's own scope, and adds the two things that are the
+dashboard's — how fresh the synced input behind the panel is (`DSH-R22`) and whether the figures are
+incomplete for this viewer because a projection lacked the history to model from (`DSH-R12`,
+`FCT-R18`). Nothing is added up here, and no figure is invented to fill a panel that has none.
+
+**A month behind the horizon is answered with actuals, never with a projection.** `DSH-R02` makes a
+past month show its actual figures and `SPD-R22` forbids presenting one as a forecast, so the Spend
+panel asked for a past month reads the categories area's own figures for it rather than looking for
+a
+projection no rule would draw. Which heading and which words that figure is drawn under is the
+panel's
+(`DSH-R02`, slice 8.5); what crosses here is the figure itself.
+"""
+
+from __future__ import annotations
+
+from spendle.dashboard.application.ports import (
+    BalanceReader,
+    CashFlowReader,
+    CategoryMonthTotalsReader,
+    MonthFiguresReader,
+    MonthTotalsReader,
+    SyncedDataReader,
+    UpcomingReader,
+)
+from spendle.dashboard.domain.freshness import the_freshness_of, the_staleness_of
+from spendle.dashboard.domain.panels import (
+    ChartFigures,
+    Panel,
+    PanelFigures,
+    PanelName,
+    PartialReason,
+    UpcomingFigures,
+    the_months_behind_the_chart,
+)
+from spendle.shared.domain.clock import Clock
+from spendle.shared.domain.timezone import YearMonth, to_local
+from spendle.shared.domain.viewer import Viewer
+
+
+class ReadPanel:
+    """`DSH-R04` to `DSH-R22`: one panel's answer, from one read of the areas that hold its
+    figures."""
+
+    def __init__(
+        self,
+        *,
+        clock: Clock,
+        month_totals: MonthTotalsReader,
+        category_totals: CategoryMonthTotalsReader,
+        month_figures: MonthFiguresReader,
+        cash_flow: CashFlowReader,
+        balance: BalanceReader,
+        upcoming: UpcomingReader,
+        synced_data: SyncedDataReader,
+    ) -> None:
+        self._clock = clock
+        self._month_totals = month_totals
+        self._category_totals = category_totals
+        self._month_figures = month_figures
+        self._cash_flow = cash_flow
+        self._balance = balance
+        self._upcoming = upcoming
+        self._synced_data = synced_data
+
+    async def __call__(
+        self, *, viewer: Viewer, name: PanelName, month: YearMonth | None = None
+    ) -> Panel:
+        """`DSH-R01`, `DSH-R04`: one panel, for one viewer, about one month.
+
+        The month a request did not name is the one the household is in, read where the household is
+        (`DSH-R01`, `SPD-R06`); the freshness is measured at the instant this read is taken, so a
+        panel's age is the age it had when the read was taken and not a second reading of a clock;
+        and
+        the staleness is the panel's own, because a panel that draws the household's own dates
+        cannot
+        be stale (`DSH-R22`).
+        """
+        selected = month if month is not None else self._the_month_the_household_is_in(viewer)
+        freshness = the_freshness_of(
+            await self._synced_data.synced_data(viewer=viewer), read_at=self._clock.now()
+        )
+        figures, partial = await self._the_figures_for(name=name, viewer=viewer, month=selected)
+        return Panel(
+            name=name,
+            month=selected if name.is_about_a_month else None,
+            figures=figures,
+            freshness=freshness,
+            stale=the_staleness_of(freshness, rests_on_synced_data=name.rests_on_synced_data),
+            partial=partial,
+        )
+
+    def _the_month_the_household_is_in(self, viewer: Viewer) -> YearMonth:
+        """`DSH-R01`, `SPD-R06`: the current month where the household is, not where UTC is."""
+        return YearMonth.from_date(to_local(self._clock.now(), viewer.time_zone).date())
+
+    async def _the_figures_for(
+        self, *, name: PanelName, viewer: Viewer, month: YearMonth
+    ) -> tuple[PanelFigures, tuple[PartialReason, ...]]:
+        """`DSH-R13` to `R20`: the figures one panel is drawn from, and why they may be incomplete.
+
+        Each branch asks the area that owns the figure, and no branch reads a figure another branch
+        needed: a panel that shows a bill's own dates never reads a balance, so a failure in the
+        forecast's read cannot reach it (`DSH-R05`).
+        """
+        if name is PanelName.INCOME:
+            return await self._month_totals.for_month(viewer=viewer, month=month), ()
+        if name is PanelName.CATEGORIES:
+            return await self._category_totals.per_category_for_month(
+                viewer=viewer, month=month
+            ), ()
+        if name is PanelName.BILLS:
+            return UpcomingFigures(bills=await self._upcoming.upcoming(viewer=viewer)), ()
+        if name is PanelName.SPEND:
+            return await self._the_months_spending(viewer=viewer, month=month)
+        if name is PanelName.CASH_FLOW:
+            cash_flow = await self._cash_flow.cash_flow_figures(viewer=viewer)
+            return cash_flow, self._the_history_partial(
+                cash_flow.has_enough_history_to_project_from
+            )
+        if name is PanelName.BALANCE:
+            balance = await self._balance.balance_figures(viewer=viewer)
+            return balance, self._the_history_partial(balance.has_enough_history_to_project_from)
+        return await self._the_chart(viewer=viewer, month=month)
+
+    async def _the_months_spending(
+        self, *, viewer: Viewer, month: YearMonth
+    ) -> tuple[PanelFigures, tuple[PartialReason, ...]]:
+        """`DSH-R14`, `DSH-R02`: one month's spending, as the forecast has it or as its own actuals.
+
+        A month of the horizon answers with the five figures `FCT-R26` returned for it, and the
+        projection's own history decides whether the panel is incomplete (`FCT-R18`). A month behind
+        the horizon is not a forecast at all (`FCT-R05`, `SPD-R22`), so it is answered with the
+        categories area's figures for that month — the actual spending `DSH-R02` puts under the
+        heading Spend — and never with a figure projected into a month already lived.
+        """
+        for one in await self._month_figures.month_figures(viewer=viewer):
+            if one.month == month:
+                return one, self._the_history_partial(one.has_enough_history_to_project_from)
+        return await self._month_totals.for_month(viewer=viewer, month=month), ()
+
+    async def _the_chart(
+        self, *, viewer: Viewer, month: YearMonth
+    ) -> tuple[PanelFigures, tuple[PartialReason, ...]]:
+        """`DSH-R16`: six months of actual spending, and the forecast's own months beside them.
+
+        The history months are read one by one from the categories area's one computation of a month
+        (`CAT-R34`), in the window `the_months_behind_the_chart` names, and the forecast months are
+        the horizon's own — the two halves `DSH-R16` asks for, neither drawn into a series here. The
+        chart's projected half is incomplete when the projection lacked its three months, whichever
+        month of the horizon a client draws.
+        """
+        history = tuple(
+            [
+                await self._month_totals.for_month(viewer=viewer, month=one)
+                for one in the_months_behind_the_chart(month)
+            ]
+        )
+        forecast = await self._month_figures.month_figures(viewer=viewer)
+        return (
+            ChartFigures(month=month, history=history, forecast=forecast),
+            self._the_history_partial(
+                all(one.has_enough_history_to_project_from for one in forecast)
+            ),
+        )
+
+    def _the_history_partial(self, is_enough: bool) -> tuple[PartialReason, ...]:
+        """`DSH-R12`, `FCT-R18`: the one reason a projected panel says it is incomplete.
+
+        The fact is the forecast area's and arrives already decided, so this only names it in the
+        vocabulary a client reads.
+        """
+        if is_enough:
+            return ()
+        return (PartialReason.TOO_LITTLE_HISTORY,)

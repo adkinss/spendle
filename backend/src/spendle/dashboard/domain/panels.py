@@ -1,0 +1,202 @@
+"""The seven panels, and the one wrapper each of their routes answers in: `DSH-R04`, `R05`, `R12`.
+
+`DSH-R04` makes every figure a panel shows come from the endpoint that owns it, and decision **D17**
+makes that one route per panel — `income`, `spend`, `cashflow`, `balance`, `chart`, `bills`,
+`categories` — each answering the same wrapper: the panel's figures, the endpoint they came from,
+the
+freshness of the synced input, whether it is stale and, when it is, why it is partial. Seven rather
+than one combined answer because `DSH-S06` and `S07` speak of *a panel whose endpoint* fails or
+answers
+late, and one route each is the only shape in which a panel really loads, fails and times out alone.
+
+**The sources are named as the addresses a client already reads** (`DSH-R04`): the categories area's
+`GET /api/categories/totals` is `CAT-R34`'s one computation of a month, `GET /api/forecast` is the
+forecast's one answer (`FCT-R26`, `FCT-R31`) with the running balance this phase added to it (`R32`
+to
+`R38`), and `GET /api/bills/upcoming` is `BIL-R33`'s next thirty days. The chart is the one panel
+whose
+figures come from two of them, which is why the field is a list and not a single address: its
+history is
+the categories area's monthly totals (`CAT-R34`) and its forecast months are the forecast's own
+(`FCT-R26`).
+
+**Every panel but one rests on synced data.** A bill's due dates are the household's own rows and a
+sync
+cannot age them, so the Upcoming Bills panel has nothing to be stale about (`DSH-R22`); the other
+six
+draw money a bank reported and go stale with it.
+
+**And the wrapper is careful about a month.** `DSH-R01` makes the screen open on the current month
+in
+the household's own zone, so a route that is asked for no month answers about that one — while the
+panels that are about *now* whatever month is shown (the balance line and the next thirty days)
+carry no
+month at all rather than one they ignored.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+from spendle.dashboard.domain.freshness import Freshness, StaleReason
+from spendle.shared.domain.forecast_figures import (
+    BalanceFigures,
+    CashFlowFigures,
+    MonthFigures,
+)
+from spendle.shared.domain.timezone import YearMonth
+from spendle.shared.domain.totals import MonthCategories, MonthTotals
+from spendle.shared.domain.upcoming import UpcomingBill
+
+#: `D17`, `DSH-R04`: the addresses every panel's figures come from, named once.
+CATEGORY_TOTALS_PATH = "/api/categories/totals"
+FORECAST_PATH = "/api/forecast"
+UPCOMING_BILLS_PATH = "/api/bills/upcoming"
+#: `D17`: the address each panel hangs under, one route per panel.
+PANELS_PATH = "/api/dashboard/panels"
+
+
+class PanelName(StrEnum):
+    """`DSH-R13` to `DSH-R20`, `D17`: the seven panels, named as their routes are."""
+
+    INCOME = "income"
+    SPEND = "spend"
+    CASH_FLOW = "cashflow"
+    BALANCE = "balance"
+    CHART = "chart"
+    BILLS = "bills"
+    CATEGORIES = "categories"
+
+    @property
+    def path(self) -> str:
+        """`D17`: this panel's own route, which no other panel's failure can blank."""
+        return f"{PANELS_PATH}/{self.value}"
+
+    @property
+    def sources(self) -> tuple[str, ...]:
+        """`DSH-R04`: the endpoint the figures came from, named as a client can read it.
+
+        The chart reads two, because six months of actual spending are the categories area's and the
+        forecast months are the forecast's (`DSH-R16`); every other panel reads one.
+        """
+        if self is PanelName.CHART:
+            return (CATEGORY_TOTALS_PATH, FORECAST_PATH)
+        if self is PanelName.BILLS:
+            return (UPCOMING_BILLS_PATH,)
+        if self in (PanelName.SPEND, PanelName.CASH_FLOW, PanelName.BALANCE):
+            return (FORECAST_PATH,)
+        return (CATEGORY_TOTALS_PATH,)
+
+    @property
+    def rests_on_synced_data(self) -> bool:
+        """`DSH-R22`: whether a stale sync makes this panel's figures stale.
+
+        A bill's own due dates are not synced data, so the panel that draws them is never stale; the
+        other six are made of what a bank reported.
+        """
+        return self is not PanelName.BILLS
+
+    @property
+    def is_about_a_month(self) -> bool:
+        """`DSH-R01`: whether the panel's figures are about the month a request selected."""
+        return self in (PanelName.INCOME, PanelName.SPEND, PanelName.CHART, PanelName.CATEGORIES)
+
+    @property
+    def shows_a_projection(self) -> bool:
+        """`DSH-R12`, `FCT-R18`: whether the panel can be short of the history a projection
+        needs."""
+        return self in (PanelName.SPEND, PanelName.CASH_FLOW, PanelName.BALANCE, PanelName.CHART)
+
+
+class PartialReason(StrEnum):
+    """`DSH-R12`: why a panel's figures are incomplete for this viewer, as a word a client reads.
+
+    `TOO_LITTLE_HISTORY` is `FCT-R18`'s own fact — the projection had fewer than the three complete
+    months `FCT-R15` models from — decided by the forecast area and reported here rather than
+    derived a
+    second time.
+
+    **One of the mock's four reasons is not here yet, and it is named rather than left to be
+    found.**
+    `DSH-R12` also makes a panel say when an account the source stopped reporting is what is missing
+    (`SYN-R45`) — the mark is the sync area's, computed against the last successful answer
+    (`spendle.sync.domain.mapping`) and read today only by the Owner's own connections screen
+    (`SYN-R01`). Reading it in a *viewer's* scope is a crossing of its own and belongs to slice 8.5,
+    which draws the four reasons of the approved `stale.html`; nothing here claims it is done.
+    """
+
+    TOO_LITTLE_HISTORY = "TOO_LITTLE_HISTORY"
+
+
+@dataclass(frozen=True)
+class ChartFigures:
+    """`DSH-R16`: the months of actual spending behind the shown month, and the forecast's own.
+
+    `history` is the six months before the shown month, each as the categories area answered it
+    (`CAT-R34`), and `forecast` is the horizon's own months (`FCT-R26`) — the two halves of one
+    chart,
+    kept as the areas answered them rather than drawn into a series here.
+    """
+
+    month: YearMonth
+    history: tuple[MonthTotals, ...]
+    forecast: tuple[MonthFigures, ...]
+
+
+@dataclass(frozen=True)
+class UpcomingFigures:
+    """`DSH-R19`, `BIL-R33`: the next thirty days, each date with the bill that holds it."""
+
+    bills: tuple[UpcomingBill, ...]
+
+
+#: `D17`: the figures a panel serves — always the owning area's own record, never a shape invented
+#: here.
+PanelFigures = (
+    MonthTotals
+    | MonthCategories
+    | MonthFigures
+    | CashFlowFigures
+    | BalanceFigures
+    | ChartFigures
+    | UpcomingFigures
+)
+
+
+@dataclass(frozen=True)
+class Panel:
+    """`DSH-R04`, `R05`, `R12`: one panel's answer — its figures, their source and its state."""
+
+    name: PanelName
+    #: `DSH-R01`: the month the figures are about, or nothing for a panel that is about now.
+    month: YearMonth | None
+    figures: PanelFigures
+    freshness: Freshness
+    #: `DSH-R22`, `DSH-R12`: why the figures are stale, or nothing when they are not.
+    stale: StaleReason | None
+    #: `DSH-R12`: why they are incomplete, which a panel says out loud.
+    partial: tuple[PartialReason, ...]
+
+
+#: `DSH-R16`: how many months of actual spending the chart draws behind the month shown.
+MONTHS_OF_HISTORY_ON_THE_CHART = 6
+
+
+def the_months_behind_the_chart(month: YearMonth) -> tuple[YearMonth, ...]:
+    """`DSH-R16`: the six complete months before the shown month, oldest first.
+
+    "6 months before the selected month" is the requirement's own window, read as the six complete
+    months that end the month before it — so a shown month is never counted twice, once as history
+    and
+    once as a forecast, which is what the approved folder draws for November and for a past month
+    alike. Whether the shown month is then drawn as an actual or as the forecast's first month is
+    the
+    panel's decision (`DSH-R02`), and it has the month itself for it.
+    """
+    months: list[YearMonth] = []
+    month = month
+    for _ in range(MONTHS_OF_HISTORY_ON_THE_CHART):
+        month = month.previous()
+        months.append(month)
+    return tuple(reversed(months))

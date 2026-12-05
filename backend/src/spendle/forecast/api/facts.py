@@ -35,10 +35,12 @@ from collections.abc import Sequence
 from pydantic import BaseModel
 
 from spendle.forecast.domain.basis import BasisStatement
+from spendle.forecast.domain.cashflow import AccountCashFlow, CashFlow, PeriodLowPoint
 from spendle.forecast.domain.figures import LabelledAmount
 from spendle.forecast.domain.forecast import Forecast, PeriodFigures
 from spendle.forecast.domain.freshness import Freshness
 from spendle.forecast.domain.projected import CategoryProjection
+from spendle.forecast.domain.schedule import PaySchedule
 
 
 class FigureFacts(BaseModel):
@@ -135,6 +137,11 @@ class ForecastFacts(BaseModel):
     `time_zone` is the household's own, which is what the days in progress are measured in
     (`SPD-R06`), and `currency` the one currency `SPD-R07` gives a household, taken from the figures
     themselves so an answer cannot name a currency its own amounts are not in.
+
+    `cash_flow` is section 3.7's half, added by slice 8.2 with the dashboard that reads it: the same
+    answer's pay schedule, periods and running balance, so the endpoint that owns a panel's figure
+    really returns it (`DSH-R04`, `FCT-R31`). It is absent only where a caller asks for a forecast
+    without it — the Forecast page of phase 6 does not read it — and never nought.
     """
 
     reference_month: str
@@ -144,6 +151,7 @@ class ForecastFacts(BaseModel):
     periods: list[PeriodFacts]
     basis: BasisFacts
     freshness: FreshnessFacts
+    cash_flow: CashFlowFacts | None = None
 
 
 def _figure(one: LabelledAmount) -> FigureFacts:
@@ -231,13 +239,144 @@ def _freshness_facts(freshness: Freshness) -> FreshnessFacts:
     )
 
 
-def forecast_facts(answer: Forecast, *, time_zone: str) -> ForecastFacts:
+class RunningBalanceDayFacts(BaseModel):
+    """`FCT-R34`: one day of one account's balance, after that day's own movements."""
+
+    on: str
+    balance_minor: int
+
+
+class LowPointFacts(BaseModel):
+    """`FCT-R35`: one pay period's smallest balance, the day it falls on and its own period."""
+
+    period_opens_on: str
+    period_last_day: str
+    is_in_progress: bool
+    on: str
+    amount_minor: int
+    is_shortfall: bool
+
+
+class AccountLineFacts(BaseModel):
+    """`FCT-R34`, `DSH-R24`: one account's running balance, and the balance it starts from."""
+
+    account_id: str
+    name: str
+    starts_from_minor: int | None
+    days: list[RunningBalanceDayFacts]
+    low_points: list[LowPointFacts]
+
+
+class PayScheduleFacts(BaseModel):
+    """`FCT-R32`: the anchor and the cadence the household's income is read to arrive on."""
+
+    account_id: str
+    cadence: str
+    anchor: str
+    next_income_date: str
+    day: int | None
+
+
+class PayPeriodFacts(BaseModel):
+    """`FCT-R33`: one pay period, which is a span of days rather than a month."""
+
+    opens_on: str
+    last_day: str
+    is_in_progress: bool
+
+
+class CashFlowFacts(BaseModel):
+    """`FCT-R32` to `FCT-R38`: the pay schedule, the periods and every account's own line.
+
+    `has_a_pay_schedule` is the fact `DSH-R28` turns on: a household whose history holds no regular
+    income has no schedule and no periods, which is said rather than answered with a calendar month.
+    """
+
+    has_a_pay_schedule: bool
+    schedule: PayScheduleFacts | None
+    periods: list[PayPeriodFacts]
+    accounts: list[AccountLineFacts]
+    bills_without_an_account: int
+    starts_on: str
+    ends_on: str
+
+
+def _schedule_facts(schedule: PaySchedule) -> PayScheduleFacts:
+    """`FCT-R32`: the schedule as the answer read it, anchor and cadence included."""
+    return PayScheduleFacts(
+        account_id=schedule.account_id,
+        cadence=schedule.cadence.value,
+        anchor=schedule.anchor.isoformat(),
+        next_income_date=schedule.next_income_date.isoformat(),
+        day=schedule.day,
+    )
+
+
+def _low_point_facts(one: PeriodLowPoint) -> LowPointFacts:
+    """`FCT-R35`: one period's low point, with the dates it is measured over."""
+    return LowPointFacts(
+        period_opens_on=one.period.first_day.isoformat(),
+        period_last_day=one.period.last_day.isoformat(),
+        is_in_progress=one.period.is_in_progress,
+        on=one.on.isoformat(),
+        amount_minor=one.amount.minor_units,
+        is_shortfall=one.is_shortfall,
+    )
+
+
+def _line_facts(line: AccountCashFlow) -> AccountLineFacts:
+    """`FCT-R34`: one account's days and low points, in the order the answer walked them."""
+    return AccountLineFacts(
+        account_id=line.account_id,
+        name=line.name,
+        starts_from_minor=None if line.starts_from is None else line.starts_from.minor_units,
+        days=[
+            RunningBalanceDayFacts(on=one.on.isoformat(), balance_minor=one.balance.minor_units)
+            for one in line.days
+        ],
+        low_points=[_low_point_facts(one) for one in line.low_points],
+    )
+
+
+def cash_flow_facts(answer: CashFlow) -> CashFlowFacts:
+    """`FCT-R32` to `FCT-R38`: section 3.7's answer, as a client is told about it.
+
+    It is the forecast's own answer and crosses in the same response, because a panel's figures and
+    the endpoint that owns them must be one computation (`DSH-R04`, `FCT-R31`, `SPD-R36`) — so the
+    dashboard's Cash Flow and Running Balance panels read these very numbers rather than a second
+    arithmetic of their own.
+    """
+    return CashFlowFacts(
+        has_a_pay_schedule=answer.schedule is not None,
+        schedule=None if answer.schedule is None else _schedule_facts(answer.schedule),
+        periods=[
+            PayPeriodFacts(
+                opens_on=one.first_day.isoformat(),
+                last_day=one.last_day.isoformat(),
+                is_in_progress=one.is_in_progress,
+            )
+            for one in answer.periods
+        ],
+        accounts=[_line_facts(one) for one in answer.accounts],
+        bills_without_an_account=answer.bills_without_an_account,
+        starts_on=answer.starts_on.isoformat(),
+        ends_on=answer.ends_on.isoformat(),
+    )
+
+
+def forecast_facts(
+    answer: Forecast, *, time_zone: str, cash_flow: CashFlow | None = None
+) -> ForecastFacts:
     """`FCT-R26` to `FCT-R31`: one read of a forecast, as a client is told about it.
 
     `time_zone` is the viewer's own, which is the household's (`SPD-R07`), and it is the one fact
     here the answer does not carry: the horizon was worked out in it (`FCT-R02`) and every figure is
     in it, but a period is a month rather than an instant, so the zone a client is told about is the
     one the request was answered in.
+
+    `cash_flow` is section 3.7's records, carried whole when a caller has them (`FCT-R32` to `R38`)
+    and left out when it has not: the route that serves the answer reads them, because
+    `DSH-R04` makes a panel's figure equal what the endpoint that owns it returns.
     """
     return ForecastFacts(
         reference_month=str(answer.horizon.reference_month),
@@ -247,4 +386,5 @@ def forecast_facts(answer: Forecast, *, time_zone: str) -> ForecastFacts:
         periods=[_period_facts(one) for one in answer.periods],
         basis=_basis_facts(answer.basis),
         freshness=_freshness_facts(answer.freshness),
+        cash_flow=None if cash_flow is None else cash_flow_facts(cash_flow),
     )

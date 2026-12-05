@@ -105,6 +105,11 @@ class AccountCashFlow:
     name: str
     days: tuple[RunningBalanceDay, ...]
     low_points: tuple[PeriodLowPoint, ...]
+    #: `DSH-R24`: the balance the line starts from — the account's own at the reference date
+    #: (`ACC-R14`, `ACC-R15`) — or nothing when no source has reported one. Slice 8.2 added it
+    #: because the dashboard's Cash Flow panel names the balance the period starts from, and the
+    #: first day of `days` is already the day after it.
+    starts_from: Money | None = None
 
     @property
     def has_no_balance(self) -> bool:
@@ -145,6 +150,9 @@ class CashFlow:
     bills_without_an_account: int
     starts_on: date
     ends_on: date
+    #: `FCT-R15`, `FCT-R18`, `DSH-R12`: the months the projections were modelled from, carried so a
+    #: panel says "too little history" without reading the projection again. Slice 8.2 added it.
+    months_averaged: tuple[YearMonth, ...] = ()
 
     @property
     def is_short(self) -> bool:
@@ -222,6 +230,7 @@ def the_cash_flow(
         bills_without_an_account=bills_without_an_account,
         starts_on=days[0],
         ends_on=days[-1],
+        months_averaged=projected[0].months_used if projected else (),
     )
 
 
@@ -256,6 +265,7 @@ def _the_line(
         name=starting.name,
         days=tuple(walked),
         low_points=_the_low_points(walked, periods=periods),
+        starts_from=starting.balance,
     )
 
 
