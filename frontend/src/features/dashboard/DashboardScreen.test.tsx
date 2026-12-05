@@ -1,0 +1,313 @@
+/**
+ * The dashboard: the eight scenarios slice 8.6 owns, driven through the real screen.
+ *
+ * `docs/mocks/phase-08-dashboard/` is the reference for every pixel here, and what these tests prove
+ * is what no capture can: that **one panel's failure is that panel's alone** and the other six keep
+ * their figures (`DSH-S06`); that a panel which has not answered in ten seconds *says so* rather than
+ * drawing a nought (`DSH-S07`); that the screen stacks rather than shrinking and every panel is a
+ * named region a screener can read (`DSH-S09`); that a figure is drawn with its symbol, its two
+ * decimals, its sign and tabular digits, and that a delta carries its plus (`DSH-S10`); that a
+ * shortfall, a due-soon bill and a category past the household's usual each carry words as well as
+ * colour (`DSH-S11`); that the chart states its unit and its range, names its series, hatches its
+ * projection and offers every figure as text (`DSH-S18`); that a household with nothing in it is told
+ * what to do rather than shown a nought (`DSH-S22`); and that the third panel is the only place a
+ * surplus or a shortfall appears, with no panel showing a calendar month's net beside it (`DSH-S26`).
+ *
+ * The answers are the API's own shapes, arranged in `test/dashboard`; `stubApi` refuses any route a
+ * test did not name, so a screen calling the wrong address fails here rather than passing by accident.
+ */
+import { act, fireEvent, screen, within } from "@testing-library/react";
+
+import { stubApi, type Reply } from "../../test/apiFake";
+import {
+  THE_ACCOUNTS,
+  THE_CONTROL,
+  THE_VIEWER,
+  theEmptyHousehold,
+  theSevenPanels,
+} from "../../test/dashboard";
+import { mountScreen } from "../../test/mount";
+import { DashboardScreen } from "./DashboardScreen";
+import { asCashFlow } from "./figures";
+
+const NO_ACCOUNTS = { accounts: [] };
+
+/** Every route the screen reads, with whatever a test wants to change about one of them. */
+function theApi(
+  panels = theSevenPanels(),
+  accounts: { accounts: typeof THE_ACCOUNTS.accounts } = THE_ACCOUNTS,
+  overrides: Record<string, Reply> = {},
+): Record<string, Reply> {
+  const routes: Record<string, Reply> = {
+    "GET /dashboard/months": { body: THE_CONTROL },
+    "GET /accounts": { body: accounts },
+    "GET /me": { body: THE_VIEWER },
+  };
+  for (const [name, panel] of Object.entries(panels)) {
+    routes[`GET /dashboard/panels/${name}`] = { body: panel };
+  }
+  return { ...routes, ...overrides };
+}
+
+function openTheScreen(
+  panels = theSevenPanels(),
+  accounts: { accounts: typeof THE_ACCOUNTS.accounts } = THE_ACCOUNTS,
+  overrides: Record<string, Reply> = {},
+): ReturnType<typeof mountScreen> {
+  stubApi(theApi(panels, accounts, overrides));
+  return mountScreen(<DashboardScreen />, { route: "/", at: "/" });
+}
+
+/** The one panel a heading names, found as a region rather than by its text. */
+function thePanel(heading: string): HTMLElement {
+  return screen.getByRole("region", { name: heading });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe("the dashboard", () => {
+  it("DSH-S06 one panel's failure shows in that panel and the other six keep their figures", async () => {
+    openTheScreen(theSevenPanels(), THE_ACCOUNTS, {
+      "GET /dashboard/panels/spend": {
+        status: 500,
+        body: { error: { code: "forecast_failed", message: "the forecast route answered 500" } },
+      },
+    });
+
+    // The failed panel says so, names itself as the one that failed, and offers to try again.
+    const spend = thePanel("Forecasted Spend");
+    expect(await within(spend).findByText("This panel failed")).toBeDefined();
+    expect(within(spend).getByText(/the forecast route answered 500/)).toBeDefined();
+    expect(within(spend).getByRole("button", { name: "Try the spend panel again" })).toBeDefined();
+
+    // And the other six are drawing their figures: the tiles, the chart, the line, the bills, the rows.
+    expect(within(thePanel("Monthly Income")).getByText("$0.00")).toBeDefined();
+    expect(within(thePanel("Cash Flow")).getByText("-$64.20 shortfall")).toBeDefined();
+    // The chart draws sizes rather than signed amounts (`DSH-R17`), and November's three kinds of
+    // spending come to $3,932.96.
+    expect(within(thePanel("Spends & Forecast")).getByText("$3,932.96")).toBeDefined();
+    expect(within(thePanel("Running Balance")).getByRole("img")).toBeDefined();
+    expect(within(thePanel("Upcoming Bills")).getByText("Broadband")).toBeDefined();
+    expect(within(thePanel("Categorized Spending")).getByText("Groceries")).toBeDefined();
+  });
+
+  it("DSH-S07 a panel that answers after eleven seconds gives up and says so", async () => {
+    vi.useFakeTimers();
+    openTheScreen(theSevenPanels(), THE_ACCOUNTS, {
+      "GET /dashboard/panels/chart": {
+        afterMs: 11_000,
+        then: { body: theSevenPanels().chart },
+      },
+    });
+
+    // `DSH-R06`: the loading state holds the size the figures will take, so the screen cannot jump.
+    const chart = thePanel("Spends & Forecast");
+    expect(within(chart).getByText("Loading the chart panel")).toBeDefined();
+    const skeleton = chart.querySelector(".skeleton");
+    expect(skeleton?.parentElement?.className).toContain("h-64");
+
+    // Eleven seconds later the bound has passed, and the panel says the wait it had rather than a
+    // nought: the give-up is a state of its own, not the endpoint's refusal (`DSH-R05`, `DSH-R06`).
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(11_000);
+    });
+    expect(within(chart).getByText("Gave up after 10 seconds")).toBeDefined();
+    // The same words are in the panel's own sentence and in the failure it was given, so both are
+    // read rather than one being assumed (`DSH-R05`'s failure is a state of its own).
+    expect(within(chart).getAllByText(/stopped waiting/).length).toBeGreaterThan(1);
+    // And nothing was drawn as a nought in its place (`SPD-R25`).
+    expect(within(chart).queryByText("$0.00")).toBeNull();
+  });
+
+  it("DSH-S09 every panel is a named region, and the screen stacks rather than shrinking", async () => {
+    const { container } = openTheScreen();
+    await screen.findByText("Groceries");
+
+    // Every one of the seven is a labelled region, which is what a screener reads a panel by — and
+    // what the narrow captures of the approved folder draw at 390 pixels wide.
+    for (const heading of [
+      "Monthly Income",
+      "Forecasted Spend",
+      "Cash Flow",
+      "Spends & Forecast",
+      "Running Balance",
+      "Upcoming Bills",
+      "Categorized Spending",
+    ]) {
+      expect(thePanel(heading)).toBeDefined();
+    }
+
+    // Nothing is pinned to a width: the tiles stack to one column below `md`, the two columns of the
+    // page become one below `xl`, and the column that holds a table is `min-w-0`, so a wide table
+    // cannot set the width of the page (the same reading `AppShell.test.tsx` holds the shell by).
+    const tiles = screen.getByRole("region", { name: "The month in three figures" });
+    expect(tiles.className).toContain("md:grid-cols-3");
+    expect(container.innerHTML).toContain("xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]");
+    expect(container.querySelectorAll(".min-w-0").length).toBeGreaterThan(3);
+  });
+
+  it("DSH-S10 a figure carries its symbol, two decimals, its sign, and tabular digits", async () => {
+    const panels = theSevenPanels();
+    const cashFlow = asCashFlow(panels.cashflow);
+    expect(cashFlow).not.toBeNull();
+    openTheScreen(
+      {
+        ...panels,
+        income: {
+          ...panels.income,
+          comparison: {
+            month: "2026-10",
+            income_minor: 100_000,
+            change_minor: 10_000,
+            in_tenths_of_a_percent: 111,
+          },
+        },
+        cashflow: {
+          ...panels.cashflow,
+          figures: { ...(cashFlow ?? {}), low_point_minor: -3_450, is_shortfall: true } as never,
+        },
+      },
+      THE_ACCOUNTS,
+    );
+    await screen.findByText("Groceries");
+
+    // `DSH-R09`, `SPD-R08`: a figure of -3450 minor units reads "-$34.50", in a tabular figure.
+    const figure = within(thePanel("Cash Flow")).getByText("-$34.50 shortfall");
+    expect(figure.className).toContain("money");
+    // Two decimals, the separators and the sign, on a row as well as on a tile.
+    expect(within(thePanel("Categorized Spending")).getByText("-$286.14").className).toContain(
+      "money",
+    );
+    // And a positive delta carries its plus, with its per-cent written out beside it (`DSH-R13`).
+    expect(within(thePanel("Monthly Income")).getByText(/change \+\$100\.00/)).toBeDefined();
+    expect(within(thePanel("Monthly Income")).getByText(/\(\+11\.1%\)/)).toBeDefined();
+  });
+
+  it("DSH-S11 a shortfall, a due-soon bill and a category past its usual each carry words", async () => {
+    openTheScreen();
+    await screen.findByText("Groceries");
+
+    // Each of the three states the approved `shortfall.html` draws is readable without its colour.
+    expect(within(thePanel("Cash Flow")).getByText(/-\$64\.20 shortfall/)).toBeDefined();
+    expect(within(thePanel("Upcoming Bills")).getByText(/Due soon/)).toBeDefined();
+    expect(
+      within(thePanel("Categorized Spending")).getByText(
+        /over its usual \(\$300\.00 a month, 33% above\)/,
+      ),
+    ).toBeDefined();
+
+    // And the mark is on the row it belongs to, not on every row: another category carries none.
+    const groceries = within(thePanel("Categorized Spending"))
+      .getByText("Groceries")
+      .closest("li");
+    expect(groceries?.textContent).not.toContain("over its usual");
+  });
+
+  it("DSH-S18 the chart states its unit and range, names its series, and offers its figures as text", async () => {
+    const { container } = openTheScreen();
+    await screen.findByText("Groceries");
+
+    const chart = thePanel("Spends & Forecast");
+    // `DSH-R17`: the unit and the range, in the panel's head and again under the chart.
+    expect(within(chart).getByText("6 history months, then 4 forecast")).toBeDefined();
+    expect(within(chart).getByText(/US dollars, \$0 to \$/)).toBeDefined();
+
+    // `DSH-R18`: every series named, and the projection hatched as well as coloured.
+    for (const named of [
+      "Actual — spent",
+      "Committed — a bill falls due",
+      "Projected — from your history, hatched",
+    ]) {
+      expect(within(chart).getByText(named)).toBeDefined();
+    }
+    const hatched = container.querySelectorAll('[style*="repeating-linear-gradient"]');
+    expect(hatched.length).toBeGreaterThan(1);
+
+    // And every figure the chart draws is available as text, so it reads without the picture at all.
+    expect(within(chart).getByText("May 2026: $2,840.00")).toBeDefined();
+    expect(within(chart).getByText(/November 2026: \$3,932\.96/)).toBeDefined();
+  });
+
+  it("DSH-S22 a household with nothing in it is told what to do rather than shown a nought", async () => {
+    const { container } = openTheScreen(theEmptyHousehold(), NO_ACCOUNTS);
+    await screen.findByText(/Import a file or connect a bank/);
+
+    // Every one of the seven says what to do next, and none of them draws a nought (`SPD-R25`).
+    for (const heading of [
+      "Monthly Income",
+      "Forecasted Spend",
+      "Cash Flow",
+      "Spends & Forecast",
+      "Running Balance",
+      "Upcoming Bills",
+      "Categorized Spending",
+    ]) {
+      expect(within(thePanel(heading)).getByText(/Add |Import |Connect |Nothing is due/)).toBeDefined();
+    }
+    expect(container.textContent).not.toContain("$0.00");
+
+    // `DSH-R28`: and the third panel says no pay schedule could be read, rather than inventing one.
+    expect(within(thePanel("Cash Flow")).getByText(/no pay schedule can be read/i)).toBeDefined();
+  });
+
+  it("DSH-S26 the third panel is the only place a surplus or a shortfall appears", async () => {
+    const panels = theSevenPanels();
+    // `DSH-R02`: a month already lived answers the third panel with that month's own net, so this
+    // test answers October the way the API does rather than with November's figures again.
+    const { container } = openTheScreen(panels, THE_ACCOUNTS, {
+      // The control answers the month it was asked for, as the API does (`DSH-R01`).
+      "GET /dashboard/months": (call) => ({
+        body: { ...THE_CONTROL, selected: call.query.get("month") ?? THE_CONTROL.selected },
+      }),
+      "GET /dashboard/panels/cashflow": (call) =>
+        call.query.get("month") === "2026-10"
+          ? {
+              body: {
+                ...panels.cashflow,
+                month: "2026-10",
+                kind: "ACTUAL",
+                figures: {
+                  month: "2026-10",
+                  counted: 31,
+                  spending_minor: -318_000,
+                  income_minor: 420_000,
+                  net_minor: 102_000,
+                },
+              },
+            }
+          : { body: panels.cashflow },
+    });
+    await screen.findByText("Groceries");
+
+    // One shortfall *figure* on the screen, and it is in the third tile: the amount, its sign and the
+    // word together, drawn once. (The balance panel's legend says what falling under nought means —
+    // it draws no figure of a surplus or a shortfall, which is what `DSH-R26` is about.)
+    const shortfalls = screen.getAllByText(/-\$64\.20 shortfall/);
+    expect(shortfalls).toHaveLength(1);
+    expect(within(thePanel("Cash Flow")).getAllByText(/-\$64\.20 shortfall/)).toHaveLength(1);
+
+    // And no other panel shows a calendar month's net beside it (`DSH-R02`, `DSH-R26`).
+    for (const heading of [
+      "Monthly Income",
+      "Forecasted Spend",
+      "Spends & Forecast",
+      "Running Balance",
+      "Upcoming Bills",
+      "Categorized Spending",
+    ]) {
+      expect(within(thePanel(heading)).queryByText("Net")).toBeNull();
+    }
+    expect(container.textContent).not.toContain("surplus");
+
+    // With a month already lived the third tile is that month's Net — and still the only place a
+    // surplus or a shortfall is drawn (`DSH-R02`, `DSH-S03`).
+    fireEvent.click(screen.getByRole("button", { name: /October 2026/ }));
+    const october = await screen.findByRole("region", { name: "Net" });
+    expect(screen.queryByRole("region", { name: "Cash Flow" })).toBeNull();
+    expect(within(october).getByText("+$1,020.00")).toBeDefined();
+    expect(screen.queryAllByText(/-\$64\.20 shortfall/)).toHaveLength(0);
+  });
+});

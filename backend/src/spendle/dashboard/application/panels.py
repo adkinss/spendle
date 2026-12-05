@@ -18,6 +18,7 @@ panel's
 from __future__ import annotations
 
 from spendle.dashboard.application.ports import (
+    AboveUsualReader,
     BalanceReader,
     CashFlowReader,
     CategoryMonthTotalsReader,
@@ -38,6 +39,7 @@ from spendle.dashboard.domain.panels import (
     the_months_behind_the_chart,
     with_the_spending_largest_first,
 )
+from spendle.shared.domain.above_usual import AboveItsUsual
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.forecast_figures import MonthFigures
 from spendle.shared.domain.money import Money
@@ -75,6 +77,7 @@ class ReadPanel:
         balance: BalanceReader,
         upcoming: UpcomingReader,
         synced_data: SyncedDataReader,
+        above_usual: AboveUsualReader,
     ) -> None:
         self._clock = clock
         self._month_totals = month_totals
@@ -84,6 +87,7 @@ class ReadPanel:
         self._balance = balance
         self._upcoming = upcoming
         self._synced_data = synced_data
+        self._above_usual = above_usual
 
     async def __call__(
         self, *, viewer: Viewer, name: PanelName, month: YearMonth | None = None
@@ -118,6 +122,14 @@ class ReadPanel:
             comparison = await self._the_comparison(
                 viewer=viewer, income=figures.income, month=selected
             )
+        # `DSH-R10`, `INS-R17`: the one fact a panel is told rather than computing. It is asked for
+        # only where it means something: the categories panel draws category rows, and `INS-R17`
+        # reads *this month to the day*, so a month the household has already lived — or one it has
+        # not reached — is left to the rule's silence rather than given a reading it does not make
+        # (`DSH-R02`, `SPD-R22`).
+        over_usual: tuple[AboveItsUsual, ...] = ()
+        if name is PanelName.CATEGORIES and selected == current:
+            over_usual = await self._above_usual(viewer=viewer)
         return Panel(
             name=name,
             month=the_month_the_figures_are_about(figures),
@@ -128,6 +140,7 @@ class ReadPanel:
             kind=name.the_kind_of_figure_it_shows(for_a_month_already_lived=already_lived),
             comparison=comparison,
             stopped_reporting=stopped,
+            over_usual=over_usual,
         )
 
     async def _the_comparison(

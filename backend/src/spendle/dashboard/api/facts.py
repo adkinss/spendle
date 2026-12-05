@@ -49,6 +49,7 @@ from spendle.dashboard.domain.panels import (
     PanelFigures,
     UpcomingFigures,
 )
+from spendle.shared.domain.above_usual import AboveItsUsual
 from spendle.shared.domain.forecast_figures import (
     BalanceFigures,
     CashFlowFigures,
@@ -226,6 +227,21 @@ class StoppedReportingFacts(BaseModel):
     last_reported_at: str
 
 
+class AboveItsUsualFacts(BaseModel):
+    """`INS-R17`, `DSH-R10`, `DSH-R20`: a category row past the household's own usual.
+
+    The category crosses as its id, because that is what a row of this panel is keyed by and what
+    the screen marks its own row with — the name is already in that row, and a second one here
+    could disagree with it. The three figures are the rule's own: the baseline it averaged, how
+    far past it the month has gone and that distance as a whole per cent of the baseline.
+    """
+
+    category_id: str
+    usual_minor: int
+    excess_minor: int
+    in_whole_percent: int
+
+
 class PanelFacts(BaseModel):
     """`D17`, `DSH-R04`: the one wrapper every panel answers in."""
 
@@ -252,6 +268,10 @@ class PanelFacts(BaseModel):
     #: `A_SOURCE_STOPPED_REPORTING` word of `partial` — and empty on a panel whose figures are
     #: whole.
     stopped_reporting: list[StoppedReportingFacts]
+    #: `DSH-R10`, `DSH-R20`, `INS-R17`: the panel's own rows that are past the household's usual,
+    #: each with the baseline it is above — empty on the six panels that draw no category, and on
+    #: the seventh whenever no row is above its usual or the month is not the one in progress.
+    over_usual: list[AboveItsUsualFacts]
 
 
 def _freshness_facts(freshness: Freshness) -> FreshnessFacts:
@@ -422,6 +442,7 @@ def panel_facts(panel: Panel) -> PanelFacts:
         partial=[one.value for one in panel.partial],
         comparison=None if panel.comparison is None else _comparison_facts(panel.comparison),
         stopped_reporting=[_stopped_reporting_facts(one) for one in panel.stopped_reporting],
+        over_usual=[_above_its_usual_facts(one) for one in panel.over_usual],
     )
 
 
@@ -439,6 +460,16 @@ def _stopped_reporting_facts(one: StoppedReporting) -> StoppedReportingFacts:
     """`DSH-R12`: one account a stopped source left out, as the sentence names it."""
     return StoppedReportingFacts(
         account_id=one.account_id, last_reported_at=one.last_reported_at.isoformat()
+    )
+
+
+def _above_its_usual_facts(one: AboveItsUsual) -> AboveItsUsualFacts:
+    """`INS-R17`, `DSH-R10`: one category past its usual, each figure the rule's own."""
+    return AboveItsUsualFacts(
+        category_id=one.category_id,
+        usual_minor=one.usual.minor_units,
+        excess_minor=one.excess.minor_units,
+        in_whole_percent=one.in_whole_percent,
     )
 
 

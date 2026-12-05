@@ -41,6 +41,7 @@ from enum import StrEnum
 
 from spendle.dashboard.domain.comparison import Comparison
 from spendle.dashboard.domain.freshness import Freshness, StaleReason
+from spendle.shared.domain.above_usual import AboveItsUsual
 from spendle.shared.domain.forecast_figures import (
     BalanceFigures,
     CashFlowFigures,
@@ -55,6 +56,11 @@ from spendle.shared.domain.upcoming import UpcomingBill
 CATEGORY_TOTALS_PATH = "/api/categories/totals"
 FORECAST_PATH = "/api/forecast"
 UPCOMING_BILLS_PATH = "/api/bills/upcoming"
+#: `DSH-R10`, `INS-R17`: the address of the area that owns the one fact a panel is *told* rather
+#: than computing — whether a category is above the household's own usual. Written here, not
+#: imported, because an area does not reach into another's layers (`PLAN.md` section 3), which is
+#: why the three above are written here too.
+INSIGHTS_PATH = "/api/insights"
 #: `D17`: the address each panel hangs under, one route per panel.
 PANELS_PATH = "/api/dashboard/panels"
 
@@ -88,6 +94,11 @@ class PanelName(StrEnum):
             return (UPCOMING_BILLS_PATH,)
         if self in (PanelName.SPEND, PanelName.CASH_FLOW, PanelName.BALANCE):
             return (FORECAST_PATH,)
+        if self is PanelName.CATEGORIES:
+            # `DSH-R10`, `INS-R17`: the one panel that draws a fact its own rows do not carry — the
+            # mark on a category past the household's usual — names the area that owns it beside the
+            # area the rows came from, so a reader can find both.
+            return (CATEGORY_TOTALS_PATH, INSIGHTS_PATH)
         return (CATEGORY_TOTALS_PATH,)
 
     @property
@@ -248,6 +259,11 @@ class Panel:
     #: `DSH-R12`, `SYN-R45`: which accounts a stopped source left out and when it last named each —
     #: the facts the `stale.html` sentence is written from, and empty on a whole panel.
     stopped_reporting: tuple[StoppedReporting, ...] = ()
+    #: `DSH-R10`, `DSH-R20`: the rows of this panel that are past the household's own usual, each
+    #: with the baseline it is above — the one fact a panel is *told* rather than computing, since
+    #: `INS-R17` owns the rule. Empty on the six panels that draw no category row, on a month the
+    #: household has already lived, and wherever no row is above its usual.
+    over_usual: tuple[AboveItsUsual, ...] = ()
 
 
 #: `DSH-R16`: how many months of actual spending the chart draws behind the month shown.

@@ -87,12 +87,24 @@ class RowsOfTheHousehold:
     def __init__(self, rows: Sequence[SiftedTransaction] = ()) -> None:
         self.given = tuple(rows)
         self.asked: list[tuple[str, date, date]] = []
+        #: `INS-R07`: the members the read named, which for a run is always nothing.
+        self.members_asked: list[str | None] = []
 
     async def __call__(
-        self, *, household_id: str, since: date, until: date
+        self,
+        *,
+        household_id: str,
+        since: date,
+        until: date,
+        member_id: str | None = None,
     ) -> list[SiftedTransaction]:
-        """Every row this file arranged, whatever span the read names."""
+        """Every row this file arranged, whatever span the read names.
+
+        A run asks for the household's own rows and names no member (`INS-R07`), so the member is
+        recorded rather than acted on: what this file proves is the days the read asks for.
+        """
         self.asked.append((household_id, since, until))
+        self.members_asked.append(member_id)
         return list(self.given)
 
 

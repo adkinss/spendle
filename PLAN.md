@@ -2285,7 +2285,19 @@ section 3.7 and `FCT-R32` to `R38`, `008` withdrew `DSH-R15` and `R23` and gaine
   "All checks passed!", mypy --strict "Success: no issues found in 564 source files", "64 passed in
   35.40s", with the readings, the five existing tests my grown shapes obliged, my own mistakes and the
   reflow that broke my test file all written out in section 7's note.
-- [ ] **8.6 Dashboard UI.** **Then the full gate, a handoff and a stop.**
+- [x] **8.6 Dashboard UI.** The screen itself, and the eight scenarios 8.4 and 8.5 left here: `S06`,
+  `S07`, `S09`, `S10`, `S11`, `S18`, `S22`, `S26`. **Done on 2026-12-05, and it took one decision from
+  the user before it could start**: `S11`'s third state — a category above its own usual, which the
+  approved `shortfall.html` draws on a Categorized Spending row — cannot be drawn from the seven
+  panels' answers, because the fact is `INS-R17`'s and the categories area's month carries no baseline
+  at all. The user chose the first of four options put to them: **the fact joins the categories panel's
+  own answer**, computed by the insights area's own rule behind a port, which is the shape 8.5 used for
+  `stopped_reporting`. The slice built that, and then the screen from the approved folder. **Done on
+  2026-12-05**: `p8-8.6-phase3 exit=0`, `GATE PASSED` — ruff "All checks passed!", mypy --strict
+  "Success: no issues found in 585 source files", "1472 passed in 61.55s", 45 frontend files and 261
+  tests, `tsc --noEmit` clean, "311 scenario tests, every spec covered" — with the readings, the one
+  test the grown `sources` obliged, the two mock corrections and my own mistakes all written out in
+  section 7's note.
 
 *(The slices were renumbered on 2026-12-04: the pay-period projection became 8.1, so the seven routes
 moved from 8.1 to 8.2 and each later slice moved with them. Nothing was started under the old
@@ -11719,4 +11731,144 @@ that answers after eleven seconds) — through the per-panel loading and error s
 `@tanstack/react-query` is already in the plan for, with `frontend/src/test/apiFake.ts` arranging the
 failing and late routes. The four `stale.html` sentences are the screen's to write from the words and
 facts the panels now carry.
+
+
+---
+
+### Phase 8, slice 8.6 — the screen, and the one fact a panel had to be told
+
+**What was asked, and the one decision it needed.** The slice's line was `S06`, `S07`, `S09`, `S10`,
+`S11`, `S18`, `S22` and `S26` — everything 8.4 and 8.5 left here — and the first thing it found was
+that one of them could not be built as drawn: **`S11`'s third state, a category above its own usual**,
+which the approved `shortfall.html` marks against a Categorized Spending row. The fact is `INS-R17`'s,
+it lives in the insights area, and the categories area's own month carries no baseline at all (I
+checked: `MonthCategories` is `spending`, `income` and `uncategorized`, and the panel's `counted` is
+`CAT-R32`'s). So the mark could not be drawn from any of the seven answers, and rather than choose, the
+user was asked, with four options. They chose the first: **the fact joins the categories panel's own
+answer**, computed by `INS-R17`'s own rule in the insights area behind a new port. That is the shape
+8.5 used for `stopped_reporting` — a fact another area owns, crossing to the panel that draws it, with
+the scope made where the scope's rule lives.
+
+**The fact, and the four things it took to carry it.** `PastTheUsual` and `the_above_usual_of` are now
+the rule's own decision, made public so a second reader calls it rather than writing a second copy of
+its two thresholds; `spendle.shared.domain.above_usual`'s `AboveItsUsual` is the record both areas
+name; `spendle.insights.application.above_usual` is the read, taking the day from the clock in the
+household's zone exactly as `ReadTheSurvey` does and grouping rows with the survey's own
+`the_category_rows`; and `AboveUsualForTheDashboard` is the adapter the composition root hands in. Two
+things about it are worth naming. **The month is the one in progress**, because `INS-R17` reads *this
+month to the day* and nothing else — so the panel is asked only when the month it is about is that one,
+and a month already lived is left to the rule's silence rather than given a reading it does not make.
+And **the rows are read in the viewer's scope**: the insights area's own port
+(`SiftedTransactionsReader`) gained an optional `member_id`, applied inside the accounts area's own use
+case through `visible_accounts`, the function that area's other reads already apply it with. So a
+baseline built from an account a member may not read is not built at all — `DSH-R11`'s rule, made where
+it lives rather than narrowed after the fact.
+
+**The screen.** One route (the shell's index, which the dashboard has had since phase 0), reading ten
+things: the seven panels, the month control, the household's accounts — for the names a bill and a
+stopped source cross as ids, and for whether there is anything to show at all — and the viewer, for the
+zone an instant is written in. Every panel has its own query and its own frame, so one endpoint being
+down leaves the other six drawing (`DSH-R05`); the frame owns the four states, and `readPanel` owns
+`DSH-R06`'s ten-second bound, a `setTimeout` race that throws `PanelGaveUp`, which the panel says in its
+own words rather than drawing a nought. The month control is the folder's row of chips, with the month
+the household is in carrying its word; a past month renames the second and third tiles **Spend** and
+**Net** and turns all three into that month's actuals (`DSH-R02`). And **what phase 6 drew for the same
+chart and phase 8 draws are now one component**: `components/ui/chart` holds the scale, the axis, the
+legend and the hatch, which is what the folder's README said the application would have.
+
+**The folder was corrected in two places, and re-rendered.** One is a consequence of the wire: **the
+running balance's pay-day marks are gone, and so is the legend entry that explained them** — the panel's
+own answer carries the days (`FCT-R34`) and a flag saying whether a schedule was read at all, while the
+schedule itself is the forecast area's reading (`FCT-R32`) that no panel hands over; a screen that
+marked the days it guessed from the line's own rises would be computing a pay schedule, which decision
+**D18** says this phase reads rather than configures. The plot's two ends are named instead, which is
+what `DSH-R25` asks a panel to say. The other is the same kind of thing seen from the drawing's side:
+**three panel heads no longer print the address they read** — the source of a figure is the answer's own
+`sources` field, and a panel's head says what the panel is. Both are recorded under the folder's "What
+the renders changed", and the render that reflects them is `p8-8.6-mocks`, `exit=0`, twenty-one
+screenshots.
+
+**One existing test was obliged to change, and it grew rather than shrank.** `DSH-R10`'s mark made the
+categories panel name a second source, so the dashboard's own unit test of the seven panels' routes and
+sources now expects `(CATEGORY_TOTALS_PATH, INSIGHTS_PATH)`, with the reason written beside it — the
+same class of change as the five 8.5's grown records obliged. The frontend's shell test changed for the
+other reason: its placeholder named `/` as the last destination still answering "not built yet", and
+8.6 was built from that folder, so the claim is corrected rather than hidden (`NotBuiltYet` itself is
+still the answer at `/settings/household`, and the settings screens' own test holds that). And
+`test/apiFake.ts` gained a rule rather than a stub: a reply may be `{afterMs, then}`, so a panel's
+ten-second bound is proved by a test driving a fake clock and a genuinely late answer.
+
+**Six mistakes of mine, each found by a run rather than by reading.** `postedWords` was imported from
+the dashboard's wording module but never re-exported, which every cash-flow tile failed on. Three
+assertions were double-escaped (`/-\\$64\\.20 shortfall/` is a regex for a literal backslash), so they
+read as "the text is not there". The chart drew its magnitudes with `money`, whose explicit sign puts a
+plus on every bar and on the axis, and the fix — a magnitude renderer, because a chart's scale is a size
+and not money that moved — was found by a failing assertion, not by looking; the balance panel's axis
+mixed the two the same way. I wrote a `theY` for that scale inside a helper that also computed an unused
+index and added `0 * at` to the result, and replaced it before it ran. And one `describe` block's closing
+`});` went missing when I appended the last test, which stopped the whole file with `Expected } but
+found EOF`.
+
+**What 8.6 could not do, said with what it did.** The pay-day marks above are the one thing the approved
+folder draws that the built screen does not, and the reason is the wire rather than the screen.
+Everything else the folder draws is drawn: the seven panels and their states, the thirteen months, the
+comparison, the shortfall with its day and its period and its account, the category rows largest first
+with the mark on the one past the household's usual, the sentences a panel says when it is stale or
+incomplete, the "what to do next" of a household with nothing in it, and the four states a read can be
+in — loading in its own size, failed, given up after ten seconds, and fine.
+
+Runs, in order, quoted from the watcher's status files:
+
+```
+p8-8.6-red        finished exit=4   "file or directory not found:
+                                    tests/integration/dashboard/test_panels.py" - the toolchain
+                                    works from backend/, and my path was repository-relative
+p8-8.6-red2       finished exit=2   ImportError: cannot import name 'INSIGHTS_PATH' from
+                                    'spendle.dashboard.domain.panels' - the RED for the right
+                                    reason, which stopped the whole module
+p8-8.6-green1     finished exit=1   21 ruff errors: E501s across my new prose, one un-sorted
+                                    import block
+p8-8.6-green2     finished exit=1   three mypy errors: an un-annotated tuple in panels.py, and
+                                    two doubles of SiftedTransactionsReader that had not grown the
+                                    member their port now names
+p8-8.6-green3     finished exit=0   ruff "All checks passed!", mypy --strict "Success: no issues
+                                    found in 567 source files", "188 passed in 25.13s" - the
+                                    backend half, RED to GREEN
+p8-8.6-front1     finished exit=1   the test file would not parse: "Expected } but found EOF",
+                                    from the describe I had not closed
+p8-8.6-front2     finished exit=1   "(0 , __vite_ssr_import_2__.postedWords) is not a function" -
+                                    imported from the wording module and never re-exported
+p8-8.6-front3     finished exit=1   8 tests, 5 failed: three double-escaped regexes, a chart
+                                    signing its own magnitudes, and two readings that were not the
+                                    requirement's
+p8-8.6-front4     finished exit=1   3 failed, all mine: the fourth double escape, a stale
+                                    expectation, and "Netflix" matching a query for a net
+p8-8.6-front5     finished exit=1   2 failed: the usual drawn with a sign, and a month control
+                                    whose stub answered November whatever it was asked
+p8-8.6-front6     finished exit=0   "Tests 8 passed (8)" - the eight scenarios of this slice,
+                                    through the real screen
+p8-8.6-front-all  finished exit=1   tsc: five errors of mine (an unused helper, an unused fixture
+                                    and three null-versus-undefined slips)
+p8-8.6-front-all4 finished exit=0   tsc clean, "Test Files 45 passed (45)", "Tests 261 passed
+                                    (261)" over the whole frontend
+p8-8.6-scen       finished exit=1   the whole-spec run names phase 10's `LLM-S18` to `S22` as
+                                    unnamed, which is correct: that phase is not built
+p8-8.6-scen-dsh   finished exit=0   "311 scenario tests, every spec covered" for `DSH`, which is
+                                    how the eight unnamed scenarios of 8.5 became named
+p8-8.6-mocks      finished exit=0   the folder re-rendered: twenty-one screenshots, with the
+                                    balance line's marks gone and its two ends named
+p8-8.6-phase      finished exit=1   one test failed: the dashboard's own unit test of the seven
+                                    panels' sources, which 8.6's grown shape obliged
+p8-8.6-phase2     finished exit=1   ruff: three E501s in the note I had just written beside that
+                                    assertion
+p8-8.6-phase3     finished exit=0   the full phase gate, `scripts/check.sh --only DSH FCT`: ruff
+                                    "All checks passed!", "Success: no issues found in 585 source
+                                    files", "1472 passed in 61.55s", the operations tests, tsc,
+                                    "Test Files 45 passed (45)" and "Tests 261 passed (261)", the
+                                    compose config, "311 scenario tests, every spec covered", and
+                                    "GATE PASSED"
+```
+
+**Next: phase 9, operations** — `009-operations.md`'s 31 scenarios, whose mocks come first and stop for
+the user's approval. Version 1's last screens are that phase's and phase 10's.
 

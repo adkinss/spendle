@@ -40,6 +40,7 @@ from starlette.types import ASGIApp
 from spendle.dashboard.domain.panels import (
     CATEGORY_TOTALS_PATH,
     FORECAST_PATH,
+    INSIGHTS_PATH,
     UPCOMING_BILLS_PATH,
     PanelName,
 )
@@ -343,6 +344,158 @@ async def test_DSH_S13_no_panel_shows_anything_of_an_account_the_viewer_may_not_
     }
 
 
+# ----------------------------------------------------------------------------------------------
+# `DSH-R10`, `DSH-S11`, `INS-R17`: the one mark a panel is told about rather than counting itself.
+# ----------------------------------------------------------------------------------------------
+
+
+async def a_month_in_one_category(
+    client: httpx.AsyncClient,
+    *,
+    token: str,
+    account_id: str,
+    category_id: str,
+    amount: str,
+    on: str,
+) -> None:
+    """One transaction in one named category, written the way a member writes one (`ACC-R19`)."""
+    written = await accounts.create_transaction(
+        client,
+        token=token,
+        account_id=account_id,
+        posted_date=on,
+        amount=amount,
+        description="WHOLE FOODS",
+        category_id=category_id,
+    )
+    assert written.status_code == 201, written.text
+
+
+async def a_baseline_and_a_month_past_it(
+    client: httpx.AsyncClient, *, token: str, account_id: str, category_id: str, this_month: str
+) -> None:
+    """`INS-R17`: three complete months at a hundred, and the month shown well past all three.
+
+    The amounts are on the fifth of each month, so every one of them is inside the slices the rule
+    reads — each complete month from the 1st to the day of the read, which for this clock is the
+    15th. A hundred a month for three months is a baseline of a hundred; three hundred by the 15th
+    is two hundred above it, which clears both of the rule's bars (25 per cent and $50).
+    """
+    for on in ("2026-08-05", "2026-09-05", "2026-10-05"):
+        await a_month_in_one_category(
+            client,
+            token=token,
+            account_id=account_id,
+            category_id=category_id,
+            amount="-100.00",
+            on=on,
+        )
+    await a_month_in_one_category(
+        client,
+        token=token,
+        account_id=account_id,
+        category_id=category_id,
+        amount=this_month,
+        on="2026-11-05",
+    )
+
+
+@pytest.mark.anyio
+async def test_DSH_R10_the_categories_panel_is_told_a_category_is_above_its_usual(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`DSH-R10`, `DSH-S11`, `INS-R17`: the mark the screen draws, and the usual it is above.
+
+    The approved `shortfall.html` draws *over its usual* against a row of Categorized Spending, so
+    the panel has to be told which of its rows the household's own three-month baseline is past — a
+    fact `INS-R17` computes, in the insights area, and no other area holds (`DSH-R20` names no
+    baseline, and the categories area's own month carries none).
+
+    The mark is the panel's own and the row is not: the row is the categories area's answer, figure
+    for figure (`DSH-R04`, `CAT-R29`), and this is a fact *about* that row rather than a second
+    amount inside it. And a month the household has already lived carries no mark at all, because
+    `INS-R17` reads **this month to the day** — a past month is not past its usual in any sense the
+    rule can answer, and marking one would be inventing a reading (`SPD-R22`, `DSH-R02`).
+    """
+    async with api.signed_in(app) as (client, token):
+        account_id = await an_account(client, token=token, name=CHECKING)
+        groceries = await the_category(client, GROCERIES)
+        await a_baseline_and_a_month_past_it(
+            client, token=token, account_id=account_id, category_id=groceries, this_month="-300.00"
+        )
+        this_month = (
+            await dashboard.read_panel(client, PanelName.CATEGORIES, month=NOVEMBER)
+        ).json()
+        already_lived = (
+            await dashboard.read_panel(client, PanelName.CATEGORIES, month="2026-10")
+        ).json()
+
+    assert [one["category_id"] for one in this_month["over_usual"]] == [groceries], (
+        "the panel was told about no row, or about a row the rule found nothing to say of"
+    )
+    marked = this_month["over_usual"][0]
+    assert marked["usual_minor"] == -10_000, "the mark does not name the usual it is above"
+    assert marked["excess_minor"] == 20_000, "the mark does not say how far above it is"
+    assert marked["in_whole_percent"] == 200, "the mark does not say how far above, in per cent"
+    assert already_lived["over_usual"] == [], "a month already lived was marked as above its usual"
+
+    row = next(
+        one
+        for one in dashboard.the_figures(this_month)["spending"]
+        if one["category_id"] == groceries
+    )
+    assert row["amount_minor"] == -30_000, "the row is not the categories area's own figure"
+
+
+@pytest.mark.anyio
+async def test_DSH_R11_a_private_account_cannot_make_a_category_above_its_usual(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`DSH-R11`, `DSH-S13`, `INS-R17`: the baseline is the viewer's own accounts and nothing else.
+
+    Sam spends a hundred a month on Groceries in the account both members share, and five thousand
+    in November in an account only he may read. If that money reached either side of the rule,
+    Robin's Groceries would be thousands above a hundred a month and the panel would mark it — a
+    mark made of money Robin may not see (`ACC-R09`, `SPD-R12`), and worse than a wrong figure,
+    because a mark names the category the money was spent in.
+
+    Sam's own panel is marked, because the account is his; Robin's is not marked at all, and nothing
+    in his answer names the account, its spending or the fact that it exists (`DSH-S13`).
+    """
+    async with api.signed_in(app) as (sam, token):
+        shared = await an_account(sam, token=token, name=CHECKING)
+        private = await an_account(sam, token=token, name=RAINY_DAY, visibility="PRIVATE")
+        groceries = await the_category(sam, GROCERIES)
+        await a_baseline_and_a_month_past_it(
+            sam, token=token, account_id=shared, category_id=groceries, this_month="-100.00"
+        )
+        await a_month_in_one_category(
+            sam,
+            token=token,
+            account_id=private,
+            category_id=groceries,
+            amount="-5000.00",
+            on="2026-11-06",
+        )
+        sams = (await dashboard.read_panel(sam, PanelName.CATEGORIES, month=NOVEMBER)).json()
+
+    await identity.add_member(
+        database, login_name="robin", created_at=forecast.NOW, role=Role.VIEWER
+    )
+    async with api.joined(app, login_name="robin") as (robin, _token):
+        robins = (await dashboard.read_panel(robin, PanelName.CATEGORIES, month=NOVEMBER)).json()
+
+    assert [one["category_id"] for one in sams["over_usual"]] == [groceries], (
+        "sam's own account is not in his own figures"
+    )
+    assert robins["over_usual"] == [], (
+        "a category is above its usual for a member who may not read the account it is above in"
+    )
+    told = json.dumps(robins)
+    assert private not in told, "an account robin may not read is named somewhere"
+    assert RAINY_DAY not in told, "an account robin may not read is named somewhere"
+
+
 @pytest.mark.anyio
 async def test_every_panel_answers_the_one_wrapper_and_names_the_endpoint_it_read(
     database: TestDatabase, app: ASGIApp
@@ -385,6 +538,7 @@ async def test_every_panel_answers_the_one_wrapper_and_names_the_endpoint_it_rea
             "partial",
             "comparison",
             "stopped_reporting",
+            "over_usual",
         }, name
         assert panel["panel"] == name.value, name
         assert panel["sources"] == list(name.sources), name
@@ -671,10 +825,14 @@ def every_panel_equals_the_endpoint_that_owns_it(
         for one in upcoming["entries"]
     ]
 
-    # `DSH-R04`: and every panel named as its source one of the three endpoints this read beside it.
-    the_three = {CATEGORY_TOTALS_PATH, FORECAST_PATH, UPCOMING_BILLS_PATH}
+    # `DSH-R04`: and every panel named as its source one of the four endpoints this read beside it:
+    # the three that own a figure, and the insights area's own address, where the one fact a panel
+    # is told rather than computing — that a category is above the household's usual — comes from
+    # (`INS-R17`).
+    the_four = {CATEGORY_TOTALS_PATH, FORECAST_PATH, UPCOMING_BILLS_PATH, INSIGHTS_PATH}
     for name, panel in panels.items():
-        assert set(panel["sources"]) <= the_three, name
+        assert set(panel["sources"]) <= the_four, name
+    assert panels[PanelName.CATEGORIES]["sources"] == [CATEGORY_TOTALS_PATH, INSIGHTS_PATH]
 
 
 @pytest.mark.anyio

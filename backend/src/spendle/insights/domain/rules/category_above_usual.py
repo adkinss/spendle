@@ -34,6 +34,7 @@ which `INS-R17` leaves unsaid.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from spendle.insights.domain.insight import (
     Confidence,
@@ -77,12 +78,38 @@ class CategoryAboveUsual:
         return findings
 
 
-def _the_finding(*, row: CategoryRow) -> Finding | None:
-    """`INS-R17`: one category's month as a finding, or nothing when either bar is not cleared.
+@dataclass(frozen=True)
+class PastTheUsual:
+    """`INS-R17`: one category's month past the household's own usual, as the rule worked it out.
 
-    A category with no complete month behind it has no average to be above (`average_of` refuses an
-    empty set rather than inventing a nought), and a month that did not spend at least 5000 above
-    its usual by at least 25 per cent is not a finding at all.
+    The rule's own working-out, in the terms its sentence is written in: what the month has spent,
+    the baseline it is above, the excess, how many months that baseline averaged and the excess as
+    a whole per cent of it. It exists so the decision is taken in one place — this record is what
+    `the_above_usual_of` answers and what the finding is built from — and it is no other area's
+    value: what crosses to the dashboard is `spendle.shared.domain.above_usual`'s record.
+    """
+
+    spent: Figure
+    usual: Figure
+    excess: Figure
+    months: int
+    percent: int
+
+
+def the_above_usual_of(*, row: CategoryRow) -> PastTheUsual | None:
+    """`INS-R17`: one category's month past the household's own usual, or nothing at all.
+
+    The rule's whole decision on one row, and the only place either of its bars is applied: the
+    month's rows totalled, the complete months behind it averaged, the excess and the per cent taken
+    from them, and both of `INS-R17`'s thresholds — 25 per cent and 5000 minor units — required. A
+    category with no complete month behind it has no average to be above (`average_of` refuses an
+    empty set rather than inventing a nought), and a category with no row this month has nothing to
+    measure.
+
+    **It is public because a second reader needs the same decision.** The dashboard's Categorized
+    Spending panel is told which of its rows are past the household's usual (`DSH-R10`, `DSH-R20`),
+    and that answer is this one — so the read that serves it calls this rather than writing a second
+    copy of the thresholds, which would be two rules that could disagree.
     """
     if not row.transactions or not row.baseline_months:
         return None
@@ -92,13 +119,27 @@ def _the_finding(*, row: CategoryRow) -> Finding | None:
     percent = _the_percent_of(excess=excess, usual=usual)
     if excess.amount.minor_units < ABOVE_MINOR or percent < ABOVE_PERCENT:
         return None
-    return _the_raised(
-        row=row,
+    return PastTheUsual(
         spent=spent,
         usual=usual,
         excess=excess,
         months=len(row.baseline_months),
         percent=percent,
+    )
+
+
+def _the_finding(*, row: CategoryRow) -> Finding | None:
+    """`INS-R17`: one category's month as a finding, or nothing when either bar is not cleared."""
+    held = the_above_usual_of(row=row)
+    if held is None:
+        return None
+    return _the_raised(
+        row=row,
+        spent=held.spent,
+        usual=held.usual,
+        excess=held.excess,
+        months=held.months,
+        percent=held.percent,
     )
 
 

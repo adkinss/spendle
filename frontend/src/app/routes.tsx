@@ -12,12 +12,13 @@ import type { RouteObject } from "react-router";
 
 import { moneyRoutes } from "../features/accounts/routes";
 import { billsRoutes } from "../features/bills/routes";
+import { dashboardRoutes } from "../features/dashboard/routes";
 import { forecastRoutes } from "../features/forecast/routes";
 import { settingsRoutes } from "../features/identity/routes";
 import { insightsRoutes } from "../features/insights/routes";
 import { AppShell } from "./AppShell";
 import { screenRoute } from "./screenRoute";
-import { NotBuiltYet, NotFound } from "./states";
+import { NotFound } from "./states";
 
 export { screenRoute };
 
@@ -54,18 +55,12 @@ export const NAV: Destination[] = [
  * table that already imports it should keep working.
  */
 
-/** A destination whose screen is not built yet, said in one place so every route says it the same way. */
-function screen(destination: Destination, index = false): RouteObject {
-  const path = destination.path.replace(/^\//, "");
-  return screenRoute(path, <NotBuiltYet label={destination.label} />, index);
-}
-
 export const shellRoutes: RouteObject[] = [
   {
     path: "/",
     element: <AppShell />,
     children: [
-      screen(DESTINATIONS.dashboard, true),
+      dashboardRoutes,
       moneyRoutes,
       billsRoutes,
       forecastRoutes,

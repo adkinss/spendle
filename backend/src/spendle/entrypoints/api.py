@@ -162,6 +162,7 @@ from spendle.dashboard.application.months import ReadMonthControl
 from spendle.dashboard.application.panels import ReadPanel
 from spendle.entrypoints.the_insights_engine import (
     readable_bills_for_the_insights,
+    the_categories_above_their_usual,
     the_insights_engine,
 )
 from spendle.forecast.adapters.dashboard import TheForecastForTheDashboard
@@ -222,6 +223,7 @@ from spendle.identity.application.setup import SetUpHousehold
 from spendle.identity.application.sign_in import SignIn
 from spendle.identity.application.sign_out import SignOut
 from spendle.identity.application.who_is_asking import WhoIsAsking
+from spendle.insights.adapters.above_usual import AboveUsualForTheDashboard
 from spendle.insights.adapters.after_a_sync import TheInsightsRunAfterASync
 from spendle.insights.adapters.after_an_import import TheInsightsRunAfterAnImport
 from spendle.insights.adapters.database import SqlDatabase as InsightsDatabase
@@ -748,6 +750,18 @@ def build(
                     ),
                     synced_data=TheSyncedDataForTheDashboard(
                         last_sync=ReadTheLastSuccessfulSync(database=sync_database)
+                    ),
+                    # `DSH-R10`, `INS-R17`: the one fact a panel is told rather than computing —
+                    # whether a category of the month in progress is past the household's own
+                    # usual. The rule is the insights area's, so its own read answers it, and what
+                    # crosses back is `spendle.shared.domain.above_usual`'s record.
+                    above_usual=AboveUsualForTheDashboard(
+                        above_usual=the_categories_above_their_usual(
+                            household_database=database,
+                            accounts_database=accounts_database,
+                            categories_database=categories_database,
+                            clock=clock,
+                        )
                     ),
                 ),
             ),

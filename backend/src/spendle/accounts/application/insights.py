@@ -27,6 +27,7 @@ from spendle.accounts.application.ports import Database
 from spendle.accounts.domain.reporting import counted_in_figures
 from spendle.accounts.domain.splits import SplitPart
 from spendle.accounts.domain.transactions import Transaction
+from spendle.accounts.domain.visibility import visible_accounts
 from spendle.shared.domain.categorisation import CountedPart, SiftedTransaction
 
 
@@ -37,7 +38,12 @@ class ReadSiftedTransactions:
         self._database = database
 
     async def __call__(
-        self, *, household_id: str, since: date, until: date
+        self,
+        *,
+        household_id: str,
+        since: date,
+        until: date,
+        member_id: str | None = None,
     ) -> list[SiftedTransaction]:
         """`INS-R17`, `INS-R21`: every row posted between these two days that a figure is made
         of.
@@ -45,12 +51,29 @@ class ReadSiftedTransactions:
         The household is part of the read rather than a filter afterwards, so another
         household's rows cannot be named; the order is the repository's own — the day and then
         the id — so one span answers in one order whoever asks (`SPD-R36`).
+
+        A member named narrows the rows to the accounts that member may read, which is
+        `ACC-R09`'s and `ACC-R11`'s rule read through `visible_accounts` — the same function this
+        area's other reads apply it with — rather than written again here. Two readers of one
+        household therefore get two sets of rows out of one query, and a row nobody may read is
+        not in either answer (`SPD-R12`). No member is named for the run of `INS-R07`, whose
+        findings are the household's own fact.
         """
         async with self._database.repositories() as repositories:
             rows = await repositories.transactions.live_rows_between(
                 household_id, since=since, until=until
             )
             counted = [row for row in rows if counted_in_figures(row)]
+            if member_id is not None:
+                readable = {
+                    one.id
+                    for one in visible_accounts(
+                        await repositories.accounts.all_in(household_id),
+                        viewer_member_id=member_id,
+                        grants_by_account=await repositories.grants.by_account(household_id),
+                    )
+                }
+                counted = [row for row in counted if row.account_id in readable]
             parts = await repositories.splits.all_for_many([row.id for row in counted])
         return [_sifted(row, parts=parts.get(row.id, ())) for row in counted]
 

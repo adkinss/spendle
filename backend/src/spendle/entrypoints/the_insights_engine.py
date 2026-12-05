@@ -36,6 +36,7 @@ from spendle.categories.adapters.insights import TheCategoriesForTheInsights
 from spendle.identity.adapters.database import SqlDatabase as IdentityDatabase
 from spendle.identity.adapters.insights import TheHouseholdForTheInsights
 from spendle.insights.adapters.database import SqlDatabase as InsightsDatabase
+from spendle.insights.application.above_usual import ReadTheCategoriesAboveTheirUsual
 from spendle.insights.application.ports import ReadableBills
 from spendle.insights.application.run import RunTheInsights
 from spendle.insights.application.survey import ReadTheSurvey
@@ -74,6 +75,32 @@ def the_insights_engine(
             clock=clock,
         ),
         database=insights_database,
+        clock=clock,
+    )
+
+
+def the_categories_above_their_usual(
+    *,
+    household_database: IdentityDatabase,
+    accounts_database: AccountsDatabase,
+    categories_database: CategoriesDatabase,
+    clock: Clock,
+) -> ReadTheCategoriesAboveTheirUsual:
+    """`INS-R17`, `DSH-R20`: the read behind the one fact a dashboard panel is told.
+
+    Not part of a run and not a route of this area's: the dashboard's Categorized Spending panel
+    draws a mark against a row past the household's own usual (`DSH-R10`), so `api.py` hands this
+    read to `AboveUsualForTheDashboard` — this area's answer to the dashboard's own port. It is
+    assembled here rather than inline in `api.py` for the reason the run's survey is: the four
+    crossings are the same ones built the same way, and a second assembly of them in one root would
+    be a second place they could drift.
+    """
+    return ReadTheCategoriesAboveTheirUsual(
+        household=TheHouseholdForTheInsights(database=household_database),
+        transactions=SiftedTransactionsForTheInsights(
+            sifted=ReadSiftedTransactions(database=accounts_database)
+        ),
+        categories=TheCategoriesForTheInsights(database=categories_database),
         clock=clock,
     )
 

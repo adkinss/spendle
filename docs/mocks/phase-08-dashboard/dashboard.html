@@ -235,7 +235,7 @@
           <section class="panel" aria-labelledby="balance-title">
             <div class="panel__head">
               <h2 class="panel__title" id="balance-title">Running Balance</h2>
-              <span class="panel__count">Everyday Checking &middot; 15 Nov 2026 to 25 Feb 2027 &middot; pay period 25 Oct &ndash; 24 Nov &middot; /panels/balance</span>
+              <span class="panel__count">Everyday Checking &middot; 15 Nov 2026 to 25 Feb 2027 &middot; pay period 25 Oct &ndash; 24 Nov</span>
             </div>
             <div class="chart chart--balance">
               <svg viewBox="0 0 1400 120" role="img"
@@ -257,20 +257,18 @@
                 <polyline class="chart__line"
                   points="110,46.6 158.8,47.5 195.4,49.1 219.8,52.6 232,16.1 268.6,17.9 305.2,21.8 354,30.9 524.8,58.3 561.4,64.9 585.8,69.5 598,32.9 659,34.8 683.4,38.1 732.2,46.6 903,74.0 939.6,81.8 964,86.3 976.2,49.8 1025,51.8 1061.6,57.0 1110.4,68.8 1281.2,94.9 1317.8,100.1 1342.2,103.2 1354.4,66.6" />
 
-                <circle class="chart__payday" cx="232" cy="16.1" r="5" />
-                <circle class="chart__payday" cx="598" cy="32.9" r="5" />
-                <circle class="chart__payday" cx="976.2" cy="49.8" r="5" />
-                <circle class="chart__payday" cx="1354.4" cy="66.6" r="5" />
+                <!-- No pay-day mark is drawn here, and slice 8.6 is why: the line's own answer carries
+                     the days and nothing else (`FCT-R34`), the schedule behind them is the forecast
+                     area's reading (`FCT-R32`), and a screen that marked the days it guessed from the
+                     line's own rises would be computing a pay schedule of its own. The span's two
+                     ends are named instead, which is what the panel's own legend says. -->
 
-                <text class="chart__period" x="232" y="116" text-anchor="middle">25 Nov 2026</text>
-                <text class="chart__period" x="598" y="116" text-anchor="middle">25 Dec 2026</text>
-                <text class="chart__period" x="976" y="116" text-anchor="middle">25 Jan 2027</text>
-                <text class="chart__period" x="1340" y="116" text-anchor="middle">25 Feb 2027</text>
+                <text class="chart__period" x="110" y="116" text-anchor="start">15 Nov 2026</text>
+                <text class="chart__period" x="1370" y="116" text-anchor="end">25 Feb 2027</text>
               </svg>
             </div>
             <div class="legend legend--balance">
               <span class="legend__item"><span class="legend__swatch legend__swatch--balance"></span> Running balance, projected</span>
-              <span class="legend__item"><span class="legend__swatch legend__swatch--payday"></span> Pay day, the 25th</span>
               <span class="legend__item"><span class="legend__swatch legend__swatch--zero"></span> Nought: under it is the shortfall</span>
               <span class="legend__note">From /panels/balance &middot; one point a day (`FCT-R34`) &middot; US dollars, &minus;$4,000 to $3,200</span>
             </div>
@@ -281,7 +279,7 @@
             <section class="panel" aria-labelledby="bills-title">
               <div class="panel__head">
                 <h2 class="panel__title" id="bills-title">Upcoming Bills</h2>
-                <span class="panel__count">5 due &middot; <a class="panel__link" href="#">All bills</a> &middot; /panels/bills</span>
+                <span class="panel__count">5 due in the next 30 days &middot; <a class="panel__link" href="#">All bills</a></span>
               </div>
               <ul class="bills">
                 <li class="bill">
@@ -315,7 +313,7 @@
             <section class="panel" aria-labelledby="cats-title">
               <div class="panel__head">
                 <h2 class="panel__title" id="cats-title">Categorized Spending</h2>
-                <span class="panel__count">November 2026 &middot; /panels/categories</span>
+                <span class="panel__count">November 2026</span>
               </div>
               <ul class="cats">
                 <li class="cat">

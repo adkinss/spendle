@@ -37,10 +37,22 @@ class SiftedTransactionsForTheInsights:
         self._sifted = sifted
 
     async def __call__(
-        self, *, household_id: str, since: date, until: date
+        self,
+        *,
+        household_id: str,
+        since: date,
+        until: date,
+        member_id: str | None = None,
     ) -> list[SiftedTransaction]:
-        """`INS-R17`, `INS-R21`: every row posted inside these two days a rule may count."""
-        return await self._sifted(household_id=household_id, since=since, until=until)
+        """`INS-R17`, `INS-R21`: every row posted inside these two days a rule may count.
+
+        A member crosses unchanged: what they may read is `ACC-R09`'s rule, applied inside this
+        area's own use case (`spendle.accounts.application.insights`), so nothing about who may see
+        what is decided here.
+        """
+        return await self._sifted(
+            household_id=household_id, since=since, until=until, member_id=member_id
+        )
 
 
 class ReadableTransactionsForTheInsights:

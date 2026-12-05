@@ -17,32 +17,18 @@
 import type { JSX } from "react";
 
 import type { PeriodFacts } from "../../lib/api/forecast";
+import {
+  AxisColumn,
+  HATCH,
+  Legend,
+  LegendItem,
+  LegendSwatch,
+  niceTop,
+} from "../../components/ui/chart";
 import { figureOf, magnitudeOf, money, monthWords, shortMonthWords } from "./wording";
 
 /** The height of the plot itself: the labels and the month names sit outside it, so the axis is true. */
 const PLOT = "16rem";
-
-/** The hatch a projected amount is drawn with, which is what tells it apart from the solid two. */
-const HATCH = {
-  backgroundColor: "var(--color-surface-high)",
-  backgroundImage:
-    "repeating-linear-gradient(45deg, var(--color-chart-1) 0, var(--color-chart-1) 3px, transparent 3px, transparent 8px)",
-};
-
-/** A round number at or above an amount, so the axis reads in round figures. */
-function niceTop(amount: number): number {
-  if (amount <= 0) {
-    return 1;
-  }
-  const magnitude = 10 ** Math.floor(Math.log10(amount));
-  for (const step of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) {
-    const candidate = step * magnitude;
-    if (candidate >= amount) {
-      return candidate;
-    }
-  }
-  return 10 * magnitude;
-}
 
 /** One part's height as a share of the bar it is stacked in, so the stack always comes to the whole. */
 function shareOf(part: number, whole: number): string {
@@ -65,15 +51,7 @@ export function SpendingChart({ periods }: { periods: PeriodFacts[] }): JSX.Elem
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-3">
-        <div
-          className="money flex w-16 flex-col justify-between text-right text-xs text-text-muted"
-          style={{ height: PLOT }}
-          aria-hidden="true"
-        >
-          {[top, (top * 3) / 4, top / 2, top / 4, 0].map((line) => (
-            <span key={line}>{money(line)}</span>
-          ))}
-        </div>
+        <AxisColumn top={top} height={PLOT} label={money} />
         <div className="min-w-0 flex-1">
           <div
             className="flex items-stretch gap-6 border-b border-line-strong"
@@ -129,20 +107,17 @@ export function SpendingChart({ periods }: { periods: PeriodFacts[] }): JSX.Elem
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-6 border-t border-line pt-4 text-sm">
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3 w-4 rounded-sm border border-chart-2 bg-chart-2" aria-hidden="true" />
+      <Legend>
+        <LegendItem swatch={<LegendSwatch className="border-chart-2 bg-chart-2" />}>
           Actual — already spent
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3 w-4 rounded-sm border border-chart-1 bg-chart-1" aria-hidden="true" />
+        </LegendItem>
+        <LegendItem swatch={<LegendSwatch className="border-chart-1 bg-chart-1" />}>
           Committed — a confirmed bill falls due
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3 w-4 rounded-sm border border-chart-1" style={HATCH} aria-hidden="true" />
+        </LegendItem>
+        <LegendItem swatch={<LegendSwatch className="border-chart-1" hatched />}>
           Projected — from your own history
-        </span>
-      </div>
+        </LegendItem>
+      </Legend>
     </div>
   );
 }

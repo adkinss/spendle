@@ -228,6 +228,24 @@ this folder is rendered before it is approved, and why it took six renders rathe
   lifts the line less far back than the one before. Nothing else in the folder changed, and the render
   that reflects it is `p8-8.5-mocks`.
 
+**Two more, on 2026-12-05, and neither was a render fault (slice 8.6, the UI built from this folder):**
+
+- **The running balance's pay-day marks are gone, and so is the legend entry that explained them.**
+  The built panel draws the line and nothing on it, because that is all the answer carries: the
+  balance panel's figures are the days (`FCT-R34`) and a flag saying whether a pay schedule was read
+  at all, and the schedule itself is the forecast area's own reading (`FCT-R32`) which no panel hands
+  over. A screen that put a mark on the days it guessed from the line's own rises would be computing a
+  pay schedule of its own — the one thing decision **D18** says this phase reads rather than configures.
+  The plot's two ends are named instead, which is what `DSH-R25` asks a panel to say, and the drawing
+  now matches the build. Nothing else about the panel changed: the line, its own axis, the dashed
+  nought and the legend's remaining entries are as approved.
+- **Three panel heads no longer print the address they read.** The balance line's head, the bills
+  panel's and the categories panel's each ended with the route behind them (`· /panels/balance`,
+  `· /panels/bills`, `· /panels/categories`); the built screen names none, because a panel's head says
+  what the panel is and what it covers rather than the address a client asked — and the source of a
+  figure is the answer's own `sources` field, which no reader is shown. The addresses stay in the
+  chart's note below, where this folder puts the workings as notes rather than as heads.
+
 ## What is deliberately not here
 
 - **No budgets, no targets and no "over budget".** Version 1 has no budgets (`000` section 5, `D9`);

@@ -78,9 +78,18 @@ class RowsOfTheHousehold:
         self.given = tuple(rows)
 
     async def __call__(
-        self, *, household_id: str, since: date, until: date
+        self,
+        *,
+        household_id: str,
+        since: date,
+        until: date,
+        member_id: str | None = None,
     ) -> list[SiftedTransaction]:
-        """Every row this file arranged, whatever span the read names."""
+        """Every row this file arranged, whatever span the read names.
+
+        The member is taken and not used: a run reads the household's own data (`INS-R07`), so the
+        only caller of this double names no member at all.
+        """
         return list(self.given)
 
 

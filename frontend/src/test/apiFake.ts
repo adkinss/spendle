@@ -25,7 +25,21 @@ export type Answer = {
   body?: unknown;
 };
 
-export type Reply = Answer | ((call: ApiCall) => Answer);
+/**
+ * An answer that is late, in milliseconds: what a panel's ten-second bound is tested against.
+ *
+ * `DSH-S07` is about a panel whose endpoint answers after eleven seconds, so a test has to be able to
+ * make one late. `setTimeout` is the browser's own, so a test driving a fake clock waits the delay
+ * exactly as a reader would.
+ */
+export type Withheld = { afterMs: number; then: Answer };
+
+export type Reply = Answer | Withheld | ((call: ApiCall) => Answer | Withheld);
+
+/** Whether a reply is one that waits before it answers. */
+function isLate(reply: Answer | Withheld): reply is Withheld {
+  return "afterMs" in reply;
+}
 
 function readInit(init: RequestInit): Omit<ApiCall, "method" | "path" | "query"> {
   const body = init.body;
@@ -62,7 +76,7 @@ export function stubApi(routes: Record<string, Reply>): { calls: ApiCall[] } {
     };
     calls.push(call);
     const reply = routes[`${method} ${call.path}`] ?? routes[`* ${call.path}`];
-    const answer: Answer =
+    const held: Answer | Withheld =
       reply === undefined
         ? {
             status: 404,
@@ -71,12 +85,19 @@ export function stubApi(routes: Record<string, Reply>): { calls: ApiCall[] } {
         : typeof reply === "function"
           ? reply(call)
           : reply;
-    return Promise.resolve(
+    const answered = (answer: Answer): Response =>
       new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
         status: answer.status ?? 200,
         headers: { "content-type": "application/json" },
-      }),
-    );
+      });
+    if (isLate(held)) {
+      return new Promise<Response>((resolve) => {
+        setTimeout(() => {
+          resolve(answered(held.then));
+        }, held.afterMs);
+      });
+    }
+    return Promise.resolve(answered(held));
   };
   vi.stubGlobal("fetch", fetchMock);
   return { calls };

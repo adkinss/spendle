@@ -52,9 +52,22 @@ class SiftedTransactionsReader(Protocol):
     """
 
     async def __call__(
-        self, *, household_id: str, since: date, until: date
+        self,
+        *,
+        household_id: str,
+        since: date,
+        until: date,
+        member_id: str | None = None,
     ) -> list[SiftedTransaction]:
-        """`INS-R17`, `INS-R21`: every row posted inside these two days a figure is made of."""
+        """`INS-R17`, `INS-R21`: every row posted inside these two days a figure is made of.
+
+        `member_id` narrows the read to the accounts that member may read (`ACC-R09`, `ACC-R11`),
+        which is what a figure shown to *one* member needs: a dashboard panel is the reader's own
+        (`DSH-R11`, `SPD-R12`), so the rows behind a baseline it draws are theirs too. A run passes
+        none, because `INS-R07` has the rules read the household's data once — and a finding is a
+        fact about the household rather than about whoever reads it, with `INS-R13` narrowing the
+        *evidence* a member is shown rather than the analysis behind it.
+        """
         ...
 
 

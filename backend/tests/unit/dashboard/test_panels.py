@@ -25,6 +25,7 @@ from spendle.dashboard.domain.freshness import (
 from spendle.dashboard.domain.panels import (
     CATEGORY_TOTALS_PATH,
     FORECAST_PATH,
+    INSIGHTS_PATH,
     MONTHS_OF_HISTORY_ON_THE_CHART,
     PANELS_PATH,
     UPCOMING_BILLS_PATH,
@@ -117,7 +118,11 @@ def test_D17_the_seven_panels_have_a_route_and_a_source_each() -> None:
     assert PanelName.BALANCE.sources == (FORECAST_PATH,)
     assert PanelName.CHART.sources == (CATEGORY_TOTALS_PATH, FORECAST_PATH)
     assert PanelName.BILLS.sources == (UPCOMING_BILLS_PATH,)
-    assert PanelName.CATEGORIES.sources == (CATEGORY_TOTALS_PATH,)
+    # Slice 8.6 grew this one, and the growth is the requirement's: `DSH-R10` and `DSH-R20` draw a
+    # mark against a category past the household's own usual, `INS-R17` owns the rule that decides
+    # it, and the categories area's month carries no baseline at all — so the panel that draws the
+    # mark names the area it was told about, beside the area its rows came from.
+    assert PanelName.CATEGORIES.sources == (CATEGORY_TOTALS_PATH, INSIGHTS_PATH)
 
 
 def test_DSH_R22_only_the_bills_panel_is_free_of_a_synced_input() -> None:

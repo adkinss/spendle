@@ -121,7 +121,7 @@ class ReadTheSurvey:
             bills=tuple(_the_bill(one) for one in bills.bills),
             prices=tuple(_the_price(one) for one in bills.prices),
             payments=_the_payments(bills),
-            categories=_the_categories(
+            categories=the_category_rows(
                 rows=rows, named_by=dict(named_by), months=months[:-1], read_on=read_on
             ),
             windows=tuple(_the_window(one) for one in bills.due_dates),
@@ -285,7 +285,7 @@ def _the_spending_rows(one: SiftedTransaction) -> tuple[tuple[str, SpendingRow],
     )
 
 
-def _the_categories(
+def the_category_rows(
     *,
     rows: list[SiftedTransaction],
     named_by: dict[str, str],
@@ -298,6 +298,10 @@ def _the_categories(
     whose month is above its usual, and there is nothing to measure where nothing was spent. A
     category with rows only in its baselines is a row all the same — the rule drops it, because a
     month with no spending is not above anything.
+
+    Public because a second read of this area needs the same grouping rather than its own: the
+    dashboard's panel is served by `spendle.insights.application.above_usual`, which reads the same
+    rows over the same spans and must see the same rows `INS-R17` would (`DSH-R10`, `DSH-R20`).
     """
     grouped: dict[str, list[SpendingRow]] = {one: [] for one in named_by}
     for row in rows:

@@ -52,13 +52,16 @@ describe("the app shell", () => {
     ).toBeNull();
   });
 
-  it("names the brand and the screen, and says the screen is not built yet", () => {
-    // Slice 7.5 built the Insights screen, so this test's placeholder is the last destination still to
-    // come: a phase 0 fact that a later phase's landing makes false is corrected here, not hidden.
+  it("names the brand and the screen it is on, now that the last destination is built", () => {
+    // Slice 8.6 built the dashboard, which was the last of the six destinations still answering with
+    // `NotBuiltYet` here — so the placeholder this test used to read is gone from `/`, and the claim
+    // is corrected rather than hidden (a phase 0 fact a later phase's landing makes false). The state
+    // itself is still the answer at `/settings/household`, and the settings screens' own test holds
+    // that. This screen's panels need no answer to be named: the heading is the shell's to draw.
     show(["/"]);
     expect(screen.getByText("Spendle")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dashboard");
-    expect(screen.getByText("This screen is not built yet")).toBeTruthy();
+    expect(screen.queryByText("This screen is not built yet")).toBeNull();
     // The destination is shown twice — in the header and in the rail — and both are marked current.
     const shown = screen.getAllByRole("link", { name: "Dashboard" });
     expect(shown.length).toBeGreaterThan(1);

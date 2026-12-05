@@ -32,6 +32,7 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
+from spendle.shared.domain.above_usual import AboveItsUsual
 from spendle.shared.domain.forecast_figures import (
     BalanceFigures,
     CashFlowFigures,
@@ -99,6 +100,27 @@ class UpcomingReader(Protocol):
 
     async def upcoming(self, *, viewer: Viewer) -> tuple[UpcomingBill, ...]:
         """`BIL-R33`: the dates nobody has settled in the next thirty days, in date order."""
+        ...
+
+
+@runtime_checkable
+class AboveUsualReader(Protocol):
+    """`INS-R17`, `DSH-R20`, `DSH-R10`: the one fact a panel is told rather than computing.
+
+    `spendle.insights.adapters.above_usual.AboveUsualForTheDashboard` is what the composition root
+    hands in: this area's port, satisfied by the area that owns the rule (`INS-R17`), because the
+    categories area's month carries no baseline and a panel that invented one would be a second copy
+    of a rule (`SPD-R36`). What crosses is `spendle.shared.domain.above_usual`'s record.
+
+    **No month is asked for, and that is the rule's own reading.** `INS-R17` decides whether a
+    category's month is past the household's usual by reading *this month to the day* and the three
+    complete months behind it, so the answer is about the month in progress — which is why this is
+    asked only when the month a panel is about is that one, and a month already lived is left to the
+    rule's silence rather than given a reading it does not make (`DSH-R02`, `SPD-R22`).
+    """
+
+    async def __call__(self, *, viewer: Viewer) -> tuple[AboveItsUsual, ...]:
+        """`INS-R17`: every category of this month past the usual, in this viewer's own scope."""
         ...
 
 
