@@ -4,6 +4,10 @@
 
 - **Code:** `DSH`
 - **Status:** draft for the user's approval, 2026-11-28.
+- **Amended:** 2026-12-04 by the user's approval of
+  `docs/amendments/008-dashboard-pay-period-cash-flow.md`, which withdrew `DSH-R15` and `R23`, added
+  `DSH-R24` to `R28`, rewrote `DSH-S16` and added `DSH-S25` to `S28`, and turned the third panel from
+  a calendar month's *Potential Savings* into the current pay period's *Cash Flow*.
 - **Owns:** the dashboard's panels, the figures each one shows and where each figure comes from, the
   month control, the freshness display, and the states every panel must have.
 
@@ -19,7 +23,7 @@ it (accounts, transactions, bills, forecast, insights) and defines no figure of 
 comes from another specification, and the dashboard's job is to show it in the arrangement of
 `docs/mocks/mock.jpg`.
 
-**In scope:** the month control, the six panels of section 3.2, the freshness display, the comparison
+**In scope:** the month control, the seven panels of section 3.2, the freshness display, the comparison
 with the previous month, and the loading, empty, error and partial states.
 
 **Excluded from version 1, and named here so no one builds them by accident:**
@@ -53,7 +57,7 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   SHALL NOT offer a future month; future months belong to the chart and to the Forecast page
   (`FCT-R01`). When the selected month is in the past, the first three panels SHALL show that month's
   actual figures and SHALL say they are actuals: **Monthly Income** as income, **Forecasted Spend**
-  as actual spending under the heading **Spend**, and **Potential Savings** as actual income less
+  as actual spending under the heading **Spend**, and **Cash Flow** as actual income less
   actual spending under the heading **Net**. The chart SHALL still show the forecast months, and no
   panel SHALL present a past month as a forecast (`SPD-R22`).
 - **DSH-R03** The screen SHALL show when the data was last synced, in words and with its age, and SHALL
@@ -73,7 +77,7 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   an explicit sign, in tabular figures (`SPD-R08`).
 - **DSH-R10** No panel SHALL encode a state in color alone: every positive, negative, due-soon or
   over-usual state SHALL carry text as well (`SPD-R34`).
-- **DSH-R11** Every member SHALL see every panel of the six, each showing only the accounts that member
+- **DSH-R11** Every member SHALL see every panel of the seven, each showing only the accounts that member
   may read (`ACC-R12`), and a `VIEWER` SHALL see the same screen with no control that changes
   anything (`IDN-R12`).
 - **DSH-R12** A panel SHALL say on the panel itself, and not only in a tooltip, when what it shows is
@@ -89,10 +93,15 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **DSH-R14** The **Forecasted Spend** panel SHALL show the selected month's total spending as actual
   plus committed plus projected (`FCT-R06`, `FCT-R08`, `FCT-R15`), and SHALL show the forecast's basis
   statement (`FCT-R28`).
-- **DSH-R15** The **Potential Savings** panel SHALL show the selected month's projected surplus:
+- ~~**DSH-R15** The **Potential Savings** panel SHALL show the selected month's projected surplus:
   forecasted income less forecasted spend, each from `FCT-R26`, labelled as a projection and with an
   explicit sign. A negative result SHALL be shown as a shortfall, with a minus sign and the word
-  "shortfall", not by color alone (`SPD-R22`, `DSH-R10`).
+  "shortfall", not by color alone (`SPD-R22`, `DSH-R10`).~~
+  **Withdrawn on 2026-12-04**, with the panel it described, by the user's approval of
+  `docs/amendments/008-dashboard-pay-period-cash-flow.md`; the third panel is now `DSH-R24` to `R28` and
+  the projection behind it is `FCT-R32` to `R38`. It asked a calendar month's net to answer *will the
+  money run out before the income arrives?*, and a household paid every second Friday can be 1,600
+  overdrawn on the 20th in a month that closes 640 up.
 - **DSH-R16** The **Spends & Forecast** panel SHALL draw 6 months before the selected month as actual
   spending, and the selected month plus the rest of the horizon as forecast, with actual, committed
   and projected amounts drawn distinctly and named in a legend (`SPD-R22`).
@@ -111,8 +120,31 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   an account, connect a bank, or import a file — rather than show a zero (`SPD-R25`).
 - **DSH-R22** A panel whose synced input is older than 48 hours SHALL say that its figures are stale
   and name the last sync (`SPD-R24`).
-- **DSH-R23** The **Potential Savings** panel SHALL state that its figure is a projection of income
-  less spend, and SHALL NOT describe it as money saved (`SPD-R23`).
+- ~~**DSH-R23** The **Potential Savings** panel SHALL state that its figure is a projection of income
+  less spend, and SHALL NOT describe it as money saved (`SPD-R23`).~~
+  **Withdrawn on 2026-12-04** with `DSH-R15`. The half of it worth keeping is kept, in `DSH-R24`: the
+  figure is a projection from stored data, and it is still never described as money saved.
+
+- **DSH-R24** The dashboard's third panel, **Cash Flow**, SHALL show the **pay period in progress**: its
+  low point, the date it falls on and the balance the period started from, read from `FCT-R33` and
+  `FCT-R35`, labelled as a projection and with an explicit sign. A low point below zero SHALL be shown as
+  a **shortfall**, with a minus sign and the word "shortfall", and not by color alone (`SPD-R22`,
+  `DSH-R10`). The figure SHALL be a projection from stored data and SHALL NOT be described as money
+  saved (`SPD-R23`).
+- **DSH-R25** The panel SHALL name the pay period it covers — its first day, its last day and the next
+  pay day — and SHALL name the account whose running balance it draws, so a figure is never shown
+  without saying what it is over (`ACC-R17`, `SPD-R24`).
+- **DSH-R26** The **Potential Savings** panel as `DSH-R15` and `R23` read before this amendment SHALL be
+  replaced by this panel: one panel, one surplus or shortfall, so the screen never shows two figures that
+  disagree about whether the household is short (`SPD-R36`).
+- **DSH-R27** The dashboard SHALL draw the **running balance** over the horizon as a line in a panel of
+  its own, with its own axis and its own legend entry, because a balance is not a magnitude of spending
+  and the two SHALL NOT share one axis (`SPD-R22`, `FCT-R34`). When the selected month is in the past
+  the panel SHALL say that a projection begins today and draw no line, rather than drawing history as a
+  forecast (`FCT-R05`, `DSH-R02`).
+- **DSH-R28** When no pay schedule can be read from the household's history (`FCT-R32`), the panel SHALL
+  say so rather than invent a period or fall back on the calendar month, and SHALL still show what it
+  does know: the account's balance and its committed bills (`SPD-R25`).
 
 
 ---
@@ -147,7 +179,7 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **DSH-S11** *(R10)* GIVEN a panel in a shortfall, a due-soon entry and a category above its usual,
   WHEN the screen is rendered, THEN each state carries text as well as color.
 - **DSH-S12** *(R11)* GIVEN a `VIEWER` and a Member who may see different accounts, WHEN each opens the
-  dashboard, THEN both see the six panels, each showing only the accounts they may read, and the
+  dashboard, THEN both see the seven panels, each showing only the accounts they may read, and the
   Viewer sees no control that changes anything.
 - **DSH-S13** *(R12)* GIVEN `sam`'s private account carrying spending and another member who may not
   read it, WHEN that member reads the dashboard, THEN no panel shows that spending or claims anything
@@ -160,10 +192,16 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   comparison; GIVEN no October data, THEN it shows +50000 and no comparison.
 - **DSH-S15** *(R14)* GIVEN actual -8000, committed -1599 and projected -2140 in November, WHEN the
   Forecasted Spend panel is read, THEN it shows -11739 and the forecast's basis statement.
-- **DSH-S16** *(R15, R23)* GIVEN November forecasted income of +50000 and forecasted spend of -40000,
-  WHEN the Potential Savings panel is read, THEN it shows +10000, labelled as a projection of income
-  less spend and not as money saved; GIVEN spend greater than income, THEN it shows a shortfall with a
-  minus sign and the word "shortfall".
+- **DSH-S16** *(R24)* GIVEN the household of `FCT-S29` read at the fixed clock of `DSH-S01`, its pay
+  period in progress opening at 310.40, bills of 64.50 due 2026-11-19 and 18.00 due 2026-11-22, and
+  November's remaining variable spending of 384.00 over the 16 days that remain, WHEN the Cash Flow
+  panel is read, THEN it shows the low point of −60.10 on 2026-11-26, with a minus sign and the word
+  "shortfall", labelled a projection of a running balance and not as money saved. *(Rewritten on
+  2026-12-04 by the same amendment that withdrew `DSH-R15`; it read: "GIVEN November forecasted income
+  of +50000 and forecasted spend of -40000, WHEN the Potential Savings panel is read, THEN it shows
+  +10000, labelled as a projection of income less spend and not as money saved; GIVEN spend greater than
+  income, THEN it shows a shortfall with a minus sign and the word 'shortfall'." No test has been written
+  from either wording — phase 8 had not started — so nothing is being changed to make a test pass.)*
 - **DSH-S17** *(R16)* GIVEN the fixed clock of `DSH-S01`, WHEN the chart is read, THEN it holds 6
   actual months from May to October 2026 and 4 forecast months from November 2026 to February 2027.
 - **DSH-S18** *(R17, R18)* GIVEN the chart, WHEN it is rendered, THEN its axis unit and range are
@@ -185,3 +223,21 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   refresh, WHEN the dashboard is read, THEN that panel says its figures are stale and names the last
   sync, the other panels are unaffected, and nothing about any account the viewer may not read
   appears anywhere.
+
+### 4.3 The pay-period cash flow
+
+*(Added on 2026-12-04 by the amendment that withdrew `DSH-R15`.)*
+
+- **DSH-S25** *(R24, R25)* GIVEN the household of `FCT-S29` read at the fixed clock of `DSH-S01`, WHEN
+  the Cash Flow panel is read, THEN it names the period from 2026-11-13 to 2026-11-26, the next pay day
+  of 2026-11-27, and the account whose running balance it draws, and its figure is labelled a
+  projection.
+- **DSH-S26** *(R26)* GIVEN the dashboard, WHEN its panels are read, THEN the third panel is the only
+  place a surplus or a shortfall appears, and no panel shows a calendar month's net beside it.
+- **DSH-S27** *(R27)* GIVEN the dashboard, WHEN the running-balance panel is read, THEN it draws one
+  line over the horizon with its own axis and its own legend entry, and every point of that line is the
+  day the forecast returned (`FCT-R34`); GIVEN a month in the past is selected, THEN the panel says a
+  projection begins today and draws no line.
+- **DSH-S28** *(R28)* GIVEN a household whose history holds no regular income, WHEN the dashboard is
+  read, THEN the third panel says no pay schedule could be found, and it still shows the account's
+  balance and the bills committed before the next thirty days are out.

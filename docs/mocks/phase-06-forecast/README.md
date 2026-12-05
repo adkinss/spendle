@@ -118,7 +118,9 @@ this folder is rendered before it is approved:
 - **No budgets, no progress ring, no "over budget" and no monthly-progress tile.** Version 1 has no
   budgets (`000` section 5, `D9`); the mock's own *Progress to Plan* and *Monthly Progress* are not
   built, and a forecast is measured against the household's history instead.
-- **No savings target or "potential savings" tile.** That is the dashboard's (`DSH-R15`, phase 8).
+- **No savings target or "potential savings" tile.** That is the dashboard's (`DSH-R24` since the
+  amendment of 2026-12-04, `DSH-R15` before it — the dashboard's third panel is now a pay period's
+  *Cash Flow* low point, not a calendar month's surplus).
 - **No past months on the chart.** `FCT-R05`; the dashboard owns history, and drawing it here would
   put a month in a forecast that the spec excludes.
 - **No insight, dashboard or narration panel.** Phases 7 to 10 own those.

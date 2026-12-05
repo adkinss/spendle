@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — dashboard, the states a panel can be in</title>
+    <!--
+      The dashboard → the four states `DSH-R10` names (`DSH-S11`): a positive change, a negative one, a
+      bill due soon and a category above its usual. Every one of them is drawn with its words as well
+      as its colour, because a state a reader cannot read without colour is not a state that was
+      communicated (`SPD-R34`).
+
+      One thing to approve here, and it is the page's point: **over its usual** is drawn against a row
+      of Categorized Spending, which means that panel is told about a category whose month is above the
+      household's own three-month baseline — a fact `INS-R17` already computes. `DSH-R10` lists the
+      state, and no other panel of `008` could carry it. The README's fourth open question asks whether
+      the dashboard should read the insights area for that mark, or leave the sentence to the Insights
+      screen.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M9 12h6M9 16h4" /></svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8" /><path d="M16 7h4v4" /></svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V5M19 20v-7" /></svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="2.5" /><circle cx="15" cy="17" r="2.5" /></svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="dash-head">
+          <div>
+            <h1 class="page__title">The states a panel is in</h1>
+            <p class="page__subtitle">
+              Four states, each drawn with the words that say what it is: a change for the better, a
+              month running short, a bill falling due, and a category above the household&rsquo;s own
+              usual. Colour is never the only carrier (`DSH-R10`, `SPD-R34`).
+            </p>
+          </div>
+          <div class="month-control">
+            <span class="month-control__label" id="month-label">Month</span>
+            <button class="month-select" aria-haspopup="listbox" aria-labelledby="month-label">
+              November 2026 <span class="month-select__caret">&#9662;</span>
+            </button>
+          </div>
+        </div>
+
+        <section class="tiles" aria-label="November 2026 in three figures">
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Monthly Income</span>
+              <span class="tag tag--actual">actual</span>
+            </div>
+            <p class="tile__figure money">+$0.00</p>
+            <p class="tile__change">
+              Comparison: Oct 2026 <span class="money money--positive">+$4,200.00</span>, change
+              <span class="money">&minus;$4,200.00</span> (<span class="money">&minus;100.0%</span>)
+            </p>
+            <p class="tile__foot">The salary falls on the 25th, so nothing has been posted yet.</p>
+          </article>
+
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Forecasted Spend</span>
+              <span class="tag tag--projection">actual + committed + projected</span>
+            </div>
+            <p class="tile__figure money">&minus;$3,932.96</p>
+            <p class="tile__change">
+              <span class="money">&minus;$812.47</span> spent, <span class="money">&minus;$1,968.49</span>
+              committed, <span class="money">&minus;$1,152.00</span> projected
+            </p>
+            <p class="tile__foot">The three kinds are always named, never summed silently (`SPD-R22`).</p>
+          </article>
+
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Cash Flow</span>
+              <span class="tag tag--projection">projection</span>
+            </div>
+            <p class="tile__figure money tile__figure--shortfall">&minus;$64.20 shortfall</p>
+            <p class="tile__change">
+              Low point on 24 Nov 2026 &middot; pay period 25 Oct &ndash; 24 Nov &middot; next pay
+              25 Nov &middot; Everyday Checking, from <span class="money">$402.30</span> today
+            </p>
+            <p class="tile__foot">
+              A low point below nought is a shortfall, said with the word and the sign rather than left
+              to a colour, and the period it is measured over is named (`DSH-R24`, `DSH-R25`,
+              `DSH-R10`).
+            </p>
+          </article>
+        </section>
+
+        <section class="panel" aria-labelledby="states-title">
+          <h2 class="panel__title" id="states-title">The same four sentences, with the colour taken away</h2>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">State</th>
+                  <th scope="col">Where it is drawn</th>
+                  <th scope="col">What it reads as without colour</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="pill">for the better</span></td>
+                  <td>
+                    <span class="cell__name">Monthly Income, when a month is up on the last</span>
+                    <span class="cell__sub">the comparison line carries it, spelled out</span>
+                  </td>
+                  <td class="money money--positive">+$1,050.00 &mdash; +25.0%</td>
+                </tr>
+                <tr>
+                  <td><span class="pill pill--alert">shortfall</span></td>
+                  <td>
+                    <span class="cell__name">Cash Flow, when the balance goes under before the pay</span>
+                    <span class="cell__sub">the word sits beside the figure, and the day it happens on</span>
+                  </td>
+                  <td class="money">&minus;$64.20 shortfall &middot; 24 November 2026</td>
+                </tr>
+                <tr>
+                  <td><span class="pill pill--due">due soon</span></td>
+                  <td>
+                    <span class="cell__name">Upcoming Bills, for a date inside seven days</span>
+                    <span class="cell__sub">the state word leads, then the date and the days left</span>
+                  </td>
+                  <td>Due soon &middot; 19 November 2026 (4 days)</td>
+                </tr>
+                <tr>
+                  <td><span class="pill pill--over">over its usual</span></td>
+                  <td>
+                    <span class="cell__name">Categorized Spending, for a category above its own baseline</span>
+                    <span class="cell__sub">the mark sits against the row, and the figure is the row&rsquo;s own</span>
+                  </td>
+                  <td>Shopping &minus;$112.43 &middot; over its usual ($300.00 a month)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note-line">
+            A panel that is in no state carries no mark, so a mark means something: the other rows on
+            Categorized Spending and every other bill on Upcoming Bills are drawn plainly
+            (`SPD-R25`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
+

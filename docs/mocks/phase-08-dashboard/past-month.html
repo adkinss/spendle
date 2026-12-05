@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — dashboard, a past month</title>
+    <!--
+      The dashboard → a past month (`DSH-R02`, `DSH-R03`). The control offers the current month and
+      the twelve before it and nothing later, and when a past month is selected the first three
+      panels become that month's actuals — **Income**, **Spend** and **Net** — each labelled an
+      actual figure, while the chart keeps drawing the forecast months.
+
+      Two things to approve here. First, the three headings change with the month: a past month has
+      no forecast part, so the panels say Income, Spend and Net — the third of them the month's actual
+      net (`DSH-R02`), because a running balance is a projection and begins today (`DSH-R27`).
+      Second, the chart is eleven months wide on this screen — six of history, the
+      month being shown, and the four forecast months — because `DSH-R02` keeps the forecast months
+      drawn and never presents a past month as a forecast. See the README's second open question.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item rail__item--active" aria-current="page" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M9 12h6M9 16h4" /></svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8" /><path d="M16 7h4v4" /></svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V5M19 20v-7" /></svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="2.5" /><circle cx="15" cy="17" r="2.5" /></svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="dash-head">
+          <div>
+            <h1 class="page__title">Dashboard</h1>
+            <p class="page__subtitle">
+              October 2026 &mdash; a month that is over, so nothing here is a forecast. The control
+              offers this month and the twelve before it and no later one (`DSH-R02`).
+            </p>
+            <p class="freshness">
+              Last successful sync <strong>Saturday 14 November 2026, 19:00</strong> &mdash; 20 hours
+              ago.
+            </p>
+          </div>
+          <div class="month-control">
+            <span class="month-control__label" id="month-label">Month</span>
+            <button class="month-select" aria-haspopup="listbox" aria-expanded="true" aria-labelledby="month-label">
+              October 2026 <span class="month-select__caret">&#9652;</span>
+            </button>
+          </div>
+        </div>
+
+        <ul class="month-menu" role="listbox" aria-label="The months the control offers">
+          <li class="month-menu__item month-menu__item--current" role="option" aria-selected="false">
+            Nov 2026 <span class="month-menu__note">current</span>
+          </li>
+          <li class="month-menu__item month-menu__item--shown" role="option" aria-selected="true">
+            Oct 2026 <span class="month-menu__note">shown</span>
+          </li>
+          <li class="month-menu__item" role="option">Sep 2026</li>
+          <li class="month-menu__item" role="option">Aug 2026</li>
+          <li class="month-menu__item" role="option">Jul 2026</li>
+          <li class="month-menu__item" role="option">Jun 2026</li>
+          <li class="month-menu__item" role="option">May 2026</li>
+          <li class="month-menu__item" role="option">Apr 2026</li>
+          <li class="month-menu__item" role="option">Mar 2026</li>
+          <li class="month-menu__item" role="option">Feb 2026</li>
+          <li class="month-menu__item" role="option">Jan 2026</li>
+          <li class="month-menu__item" role="option">Dec 2025</li>
+          <li class="month-menu__item" role="option">
+            Nov 2025 <span class="month-menu__note">oldest</span>
+          </li>
+        </ul>
+
+        <section class="tiles" aria-label="October 2026 in three figures">
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Income</span>
+              <span class="tag tag--actual">actual</span>
+            </div>
+            <p class="tile__figure money money--positive">+$4,200.00</p>
+            <p class="tile__change">
+              Comparison: Sep 2026 <span class="money money--positive">+$4,150.00</span>, change
+              <span class="money money--positive">+$50.00</span> (<span class="money money--positive">+1.2%</span>)
+            </p>
+          </article>
+
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Spend</span>
+              <span class="tag tag--actual">actual</span>
+            </div>
+            <p class="tile__figure money">&minus;$3,180.00</p>
+            <p class="tile__change">
+              Whole month, every row counted once, and the same figure the Transactions screen totals
+              for October (`ACC-R38`).
+            </p>
+          </article>
+
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Net</span>
+              <span class="tag tag--actual">actual</span>
+            </div>
+            <p class="tile__figure money money--positive">+$1,020.00</p>
+            <p class="tile__change">
+              Income <span class="money money--positive">+$4,200.00</span> less spending
+              <span class="money">&minus;$3,180.00</span>
+            </p>
+          </article>
+        </section>
+
+        <p class="sources">
+          Sources: <strong>/panels/income</strong>, <strong>/panels/spend</strong> and
+          <strong>/panels/cashflow</strong> for 2026-10 &mdash; a past month has nothing committed or
+          projected, so two panels are renamed <strong>Spend</strong> and <strong>Net</strong>
+          (`DSH-R02`); the running balance draws no line for a past month, because a projection begins
+          today (`DSH-R27`).
+        </p>
+
+        <div class="dash">
+          <section class="panel" aria-labelledby="chart-title">
+            <div class="panel__head">
+              <h2 class="panel__title" id="chart-title">Spends &amp; Forecast</h2>
+              <span class="panel__count">Unit: US dollars &middot; axis $0 to $4,800</span>
+            </div>
+            <p class="caption">
+              Six history months, then the month shown, then four forecast months.
+            </p>
+            <div class="chart">
+              <svg viewBox="0 0 1040 200" role="img"
+                   aria-label="Spending by month. April to October 2026 is actual spending, October 2026 being the month shown; November 2026 to February 2027 is forecast, each month split into committed and projected amounts.">
+                <defs>
+                  <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width="8" height="8" fill="var(--surface-high)" />
+                    <line x1="0" y1="0" x2="0" y2="8" stroke="var(--chart-1)" stroke-width="3" />
+                  </pattern>
+                </defs>
+
+                <line class="chart__grid" x1="70" y1="10" x2="1020" y2="10" />
+                <line class="chart__grid" x1="70" y1="50" x2="1020" y2="50" />
+                <line class="chart__grid" x1="70" y1="90" x2="1020" y2="90" />
+                <line class="chart__grid" x1="70" y1="130" x2="1020" y2="130" />
+                <line class="chart__axis" x1="70" y1="170" x2="1020" y2="170" />
+                <text x="60" y="14" text-anchor="end">$4,800</text>
+                <text x="60" y="54" text-anchor="end">$3,600</text>
+                <text x="60" y="94" text-anchor="end">$2,400</text>
+                <text x="60" y="134" text-anchor="end">$1,200</text>
+                <text x="60" y="174" text-anchor="end">$0</text>
+
+                <line class="chart__divide" x1="674.5" y1="10" x2="674.5" y2="170" />
+                <text class="chart__divide-label" x="669.5" y="7" text-anchor="end">actual</text>
+                <text class="chart__divide-label" x="679.5" y="7">forecast</text>
+
+                <!-- April to September 2026: history before the month shown -->
+                <rect class="chart__bar--actual" x="85.2" y="80.3" width="56" height="89.7" />
+                <rect class="chart__bar--actual" x="171.5" y="75.3" width="56" height="94.7" />
+                <rect class="chart__bar--actual" x="257.9" y="82.8" width="56" height="87.2" />
+                <rect class="chart__bar--actual" x="344.3" y="70.7" width="56" height="99.3" />
+                <rect class="chart__bar--actual" x="430.6" y="62.0" width="56" height="108.0" />
+                <rect class="chart__bar--actual" x="517.0" y="78.0" width="56" height="92.0" />
+
+                <!-- October 2026, the month shown: an actual month, outlined -->
+                <rect class="chart__bar--actual" x="603.4" y="64.0" width="56" height="106.0" />
+                <rect class="chart__now" x="599.4" y="58.0" width="64" height="112.0" rx="4" />
+                <text class="chart__value" x="631.4" y="50" text-anchor="middle">$3,180.00</text>
+
+                <!-- November 2026: actual + committed + projected -->
+                <rect class="chart__bar--actual" x="689.7" y="142.9" width="56" height="27.1" />
+                <rect class="chart__bar--committed" x="689.7" y="77.3" width="56" height="65.6" />
+                <rect class="chart__bar--projected" x="689.7" y="38.9" width="56" height="38.4" />
+                <text class="chart__value" x="717.7" y="31" text-anchor="middle">$3,932.96</text>
+
+
+                <!-- December 2026 -->
+                <rect class="chart__bar--committed" x="776.1" y="105.7" width="56" height="64.3" />
+                <rect class="chart__bar--projected" x="776.1" y="33.7" width="56" height="72.0" />
+                <text class="chart__value" x="804.1" y="26" text-anchor="middle">$4,090.49</text>
+
+                <!-- January 2027 -->
+                <rect class="chart__bar--committed" x="862.5" y="101.2" width="56" height="68.8" />
+                <rect class="chart__bar--projected" x="862.5" y="29.2" width="56" height="72.0" />
+                <text class="chart__value" x="890.5" y="22" text-anchor="middle">$4,224.49</text>
+
+                <!-- February 2027 -->
+                <rect class="chart__bar--committed" x="948.8" y="103.7" width="56" height="66.3" />
+                <rect class="chart__bar--projected" x="948.8" y="31.7" width="56" height="72.0" />
+                <text class="chart__value" x="976.8" y="24" text-anchor="middle">$4,150.49</text>
+
+                <text class="chart__period" x="113.2" y="184" text-anchor="middle">Apr</text>
+                <text class="chart__period" x="199.5" y="184" text-anchor="middle">May</text>
+                <text class="chart__period" x="285.9" y="184" text-anchor="middle">Jun</text>
+                <text class="chart__period" x="372.3" y="184" text-anchor="middle">Jul</text>
+                <text class="chart__period" x="458.6" y="184" text-anchor="middle">Aug</text>
+                <text class="chart__period" x="545.0" y="184" text-anchor="middle">Sep</text>
+                <text class="chart__period" x="631.4" y="184" text-anchor="middle">Oct</text>
+                <text class="chart__period" x="717.7" y="184" text-anchor="middle">Nov</text>
+                <text class="chart__period" x="804.1" y="184" text-anchor="middle">Dec</text>
+                <text class="chart__period" x="890.5" y="184" text-anchor="middle">Jan</text>
+                <text class="chart__period" x="976.8" y="184" text-anchor="middle">Feb</text>
+                <text x="113.2" y="196" text-anchor="middle">2026</text>
+                <text x="631.4" y="196" text-anchor="middle">month shown</text>
+                <text x="890.5" y="196" text-anchor="middle">2027</text>
+              </svg>
+            </div>
+            <div class="legend">
+              <span class="legend__item"><span class="legend__swatch legend__swatch--actual"></span> Actual &mdash; spent</span>
+              <span class="legend__item"><span class="legend__swatch legend__swatch--committed"></span> Committed &mdash; a bill falls due</span>
+              <span class="legend__item"><span class="legend__swatch legend__swatch--projected"></span> Projected &mdash; from your history, hatched</span>
+              <span class="legend__note">US dollars &middot; $0 to $4,800</span>
+            </div>
+            <p class="note-line">
+              The month shown is an actual, drawn solid and outlined; the four months after it are the
+              forecast, so no past month is presented as one (`DSH-R02`).
+            </p>
+          </section>
+
+
+          <div class="dash__side">
+            <section class="panel" aria-labelledby="bills-title">
+              <div class="panel__head">
+                <h2 class="panel__title" id="bills-title">Upcoming Bills</h2>
+                <span class="panel__count">5 due &middot; <a class="panel__link" href="#">All bills</a> &middot; /panels/bills</span>
+              </div>
+              <ul class="bills">
+                <li class="bill">
+                  <span class="bill__name">Broadband</span>
+                  <span class="bill__amount money">&minus;$64.50</span>
+                  <span class="bill__meta">Due soon &middot; 19 Nov 2026 &middot; Everyday Checking</span>
+                </li>
+                <li class="bill">
+                  <span class="bill__name">Netflix</span>
+                  <span class="bill__amount money">&minus;$18.00</span>
+                  <span class="bill__meta">Upcoming &middot; 22 Nov 2026 &middot; Everyday Checking</span>
+                </li>
+                <li class="bill">
+                  <span class="bill__name">Car insurance</span>
+                  <span class="bill__amount money">&minus;$142.00</span>
+                  <span class="bill__meta">Upcoming &middot; 28 Nov 2026 &middot; Everyday Checking</span>
+                </li>
+                <li class="bill">
+                  <span class="bill__name">Rent</span>
+                  <span class="bill__amount money">&minus;$1,650.00</span>
+                  <span class="bill__meta">Upcoming &middot; 1 Dec 2026 &middot; Everyday Checking</span>
+                </li>
+                <li class="bill">
+                  <span class="bill__name">Gym</span>
+                  <span class="bill__amount money">&minus;$45.00</span>
+                  <span class="bill__meta">Upcoming &middot; 5 Dec 2026 &middot; Everyday Checking</span>
+                </li>
+              </ul>
+            </section>
+
+            <section class="panel" aria-labelledby="cats-title">
+              <div class="panel__head">
+                <h2 class="panel__title" id="cats-title">Categorized Spending</h2>
+                <span class="panel__count">October 2026 &middot; /panels/categories</span>
+              </div>
+              <ul class="cats">
+                <li class="cat">
+                  <span class="cat__dot" style="background: var(--chart-2)"></span>
+                  <span class="cat__name">Groceries</span>
+                  <span class="cat__amount money">&minus;$742.60</span>
+                </li>
+                <li class="cat">
+                  <span class="cat__dot" style="background: var(--chart-5)"></span>
+                  <span class="cat__name">Transport</span>
+                  <span class="cat__amount money">&minus;$615.00</span>
+                </li>
+                <li class="cat">
+                  <span class="cat__dot" style="background: var(--chart-6)"></span>
+                  <span class="cat__name">Dining</span>
+                  <span class="cat__amount money">&minus;$508.40</span>
+                </li>
+                <li class="cat">
+                  <span class="cat__dot" style="background: var(--chart-3)"></span>
+                  <span class="cat__name">Shopping</span>
+                  <span class="cat__amount money">&minus;$438.00</span>
+                </li>
+                <li class="cat">
+                  <span class="cat__dot" style="background: var(--chart-7)"></span>
+                  <span class="cat__name">Utilities</span>
+                  <span class="cat__amount money">&minus;$356.00</span>
+                </li>
+                <li class="cat">
+                  <span class="cat__dot" style="background: var(--chart-8)"></span>
+                  <span class="cat__name">Fees &amp; charges</span>
+                  <span class="cat__amount money">&minus;$30.00</span>
+                </li>
+                <li class="cat cat--uncategorized">
+                  <span class="cat__dot" style="background: var(--line-strong)"></span>
+                  <span class="cat__name">Uncategorized</span>
+                  <span class="cat__amount money">&minus;$490.00</span>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
+

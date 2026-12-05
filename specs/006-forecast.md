@@ -4,9 +4,13 @@
 
 - **Code:** `FCT`
 - **Status:** draft for the user's approval, 2026-11-28.
+- **Amended:** 2026-12-04 by the user's approval of
+  `docs/amendments/008-dashboard-pay-period-cash-flow.md`, which added section 3.7 and `FCT-S29` to
+  `S34`. The dashboard's third panel needed a projection of the household's own pay periods rather
+  than a calendar month's net, and the arithmetic belongs here rather than in `008`.
 - **Owns:** how far ahead the forecast looks, what counts as actual, committed and projected, how the
-  variable part is modelled, what the forecast says about its own basis, and the guarantees that make
-  it reproducible.
+  variable part is modelled, the household's pay periods and the running balance over the horizon, what
+  the forecast says about its own basis, and the guarantees that make it reproducible.
 
 ---
 
@@ -23,13 +27,22 @@ investment projections, currency conversion, and any projection beyond 4 months.
 
 ## 2. Definitions
 
-Terms keep the meanings given in `specs/000-vision.md` section 2. Four more are used here:
+Terms keep the meanings given in `specs/000-vision.md` section 2. Seven more are used here:
 
 - **Horizon** — the current month and the next 3 months: 4 periods, of which the current one is
   partly done.
 - **Actual** — spending or income that has already happened, from stored transactions.
 - **Committed** — an amount expected because a confirmed bill falls due in the period (`005`).
 - **Projected** — an amount modelled from the household's own history, neither real nor committed.
+- **Pay schedule** — the anchor date and the cadence the household's income is read to arrive on, taken
+  from its own `INCOME` transactions (`FCT-R32`). It is a property of how the household is paid, not a
+  setting anyone edits.
+- **Pay period** — the span from one income date of that schedule to the day before the next, so a
+  period may cross a month boundary, and a household paid every second Friday has 26 of them a year.
+- **Running balance** — one account's balance carried forward day by day over the horizon: from its
+  current balance, less each committed bill on its due date, less each month's projected spending
+  spread over that month's days, plus each projected income on its own date (`FCT-R34`). Its smallest
+  value within a period is that period's **low point** (`FCT-R35`).
 
 The three kinds are never added together silently: every figure the forecast returns is labelled with
 its kind (`SPD-R22`).
@@ -127,6 +140,42 @@ its kind (`SPD-R22`).
 - **FCT-R31** A forecast SHALL be returned to the dashboard, the Forecast page and any API caller from
   one computation, so the three can never show different figures (`SPD-R36`).
 
+### 3.7 The pay periods and the running balance
+
+*(Added on 2026-12-04 by the user's approval of
+`docs/amendments/008-dashboard-pay-period-cash-flow.md`. The dashboard's third panel asked a calendar
+month's net to answer "will the money run out before the income arrives?", and a household paid every
+second Friday can be 1,600 overdrawn on the 20th in a month that closes 640 up; the worked example is
+in the amendment.)*
+
+- **FCT-R32** A forecast SHALL read the household's **pay schedule** from its own income history: an
+  anchor date and a cadence, taken from the transactions in the `INCOME` categories (`FCT-R19`) on the
+  principle `BIL-R01` uses for a repeating charge, and SHALL name the anchor and the cadence in its
+  answer. The schedule SHALL be computed and never configured, so a household that changes how it is
+  paid is followed without a setting being edited.
+- **FCT-R33** A forecast SHALL return the **pay periods** its horizon covers: for each, its first day,
+  its last day and the income date that opens it, and whether it is the one in progress. A period SHALL
+  NOT be assumed to begin on the first of a month.
+- **FCT-R34** A forecast SHALL return, for each account the viewer may read, a **running balance** over
+  the horizon: one balance for every day, being the account's current balance at the reference date of
+  `R03` (`ACC-R14`, `ACC-R15`), less each committed bill on its own due date (`FCT-R08`, `BIL-R18`),
+  less each month's projected spending — for the month in progress the amount `R16` scales to the days
+  that remain, spread over those days — with `R23`'s leftover rule applied a day at a time, plus each
+  projected income on its own date, from the schedule of `R32`.
+- **FCT-R35** A forecast SHALL return each period's **low point**: the smallest balance the running
+  balance of `R34` reaches within that period, and the date it falls on. For the period in progress the
+  low point SHALL be read over the days that remain, because the days already gone are history
+  (`FCT-R05`). A low point below zero SHALL be reported as a **shortfall**.
+- **FCT-R36** A bill with no account (`BIL-R01`'s account is optional) SHALL NOT be placed in any
+  account's running balance, and the answer SHALL name how many bills were left out for that reason, so
+  a line is never quietly short of money (`SPD-R25`).
+- **FCT-R37** The schedule, the periods, the running balance and the low points SHALL cover exactly the
+  accounts the viewer may read, and SHALL say nothing about an account they may not (`FCT-R14`,
+  `SPD-R12`).
+- **FCT-R38** The whole of `R32` to `R37` SHALL be deterministic (`FCT-R22`) and read-only
+  (`FCT-R24`): the same stored data, the same settings and the same reference date SHALL give an
+  identical day-by-day balance, and nothing stored SHALL be changed by reading it.
+
 
 ---
 
@@ -220,3 +269,34 @@ its kind (`SPD-R22`).
   every amount in the statement equals the figure it describes.
 - **FCT-S28** *(R30)* GIVEN a last successful sync 20 hours before the fixed clock, WHEN the forecast
   is read, THEN it names that sync and its age.
+
+### 4.7 The pay periods and the running balance
+
+*(Added on 2026-12-04 with section 3.7. Three things were wrong in the amendment and are corrected
+here: with an anchor of Friday 13 November 2026 and a clock of 15 November, the period in progress is
+13 to 26 November rather than one opening on the 20th; a low point keeps falling after a bill lands,
+because the month's spending goes on being spread, so it falls on the period's last day and not on the
+bill's date; and the amount spread is the one `FCT-R16` scales to the days that remain, over those
+days, so `FCT-S31`'s figures are 23.00 a day over 16 days rather than a monthly average over a month
+already part spent.)*
+
+- **FCT-S29** *(R32)* GIVEN salary rows every second Friday, the last on Friday 2026-11-13, WHEN the
+  forecast is read, THEN the schedule names Friday 2026-11-13 and a fortnightly cadence, and the next
+  income date is 2026-11-27.
+- **FCT-S30** *(R33)* GIVEN the schedule of `FCT-S29` and the fixed clock of `FCT-S01`, WHEN the pay
+  periods are read, THEN the period in progress runs from 2026-11-13 to 2026-11-26 and is marked as in
+  progress, the next runs from 2026-11-27 to 2026-12-10, and no period begins on the first of a month.
+- **FCT-S31** *(R34, R38)* GIVEN a manual checking account holding 2,000.00 at the fixed clock of
+  `FCT-S01`, a confirmed bill of 1,650.00 due 2026-11-24, and November's variable spending projected at
+  368.00 over the 16 days that remain, WHEN the running balance is read, THEN 15 November is 1,977.00,
+  23 November is 1,793.00 and 24 November is 120.00, every figure is a whole number of minor units, the
+  16 days sum to exactly 368.00, and reading it twice gives identical balances.
+- **FCT-S32** *(R35)* GIVEN the account of `FCT-S31` with bills of 2,400.00 due 2026-11-24 rather than
+  1,650.00, WHEN the low point is read, THEN it is −676.00 on 2026-11-26 — the last day of the period
+  and the day before the next pay of 2026-11-27 — and it is reported as a shortfall naming that date.
+- **FCT-S33** *(R36)* GIVEN three confirmed bills, one of which carries no account, WHEN the running
+  balance is read, THEN two bills are in it and the answer names one bill left out for having no
+  account.
+- **FCT-S34** *(R37)* GIVEN `sam`'s private account carrying spending, WHEN another member reads the
+  running balance, THEN no day of it includes that account and nothing in the answer hints that it
+  exists; WHEN `sam` reads it, THEN the account's own days are there.

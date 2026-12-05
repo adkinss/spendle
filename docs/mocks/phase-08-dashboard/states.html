@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — dashboard, loading, an error and a timeout</title>
+    <!--
+      The dashboard → the three ways a panel can be waiting or broken (`DSH-R05`, `DSH-R06`,
+      `DSH-S06`, `DSH-S07`). Every panel loads and fails on its own: one endpoint being down shows an
+      error in that panel and leaves the other six drawing their figures, because a screen that
+      blanks itself has turned one failure into seven (`SPD-R27`).
+
+      Three things to approve here. First, a loading panel holds the size its figures will take, so
+      the screen does not jump when they arrive. Second, a panel that is still waiting after ten
+      seconds becomes an error, and says so in its own words. Third, the failure is named — which
+      panel, and that nothing was changed — rather than replaced by a nought (`SPD-R25`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M9 12h6M9 16h4" /></svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8" /><path d="M16 7h4v4" /></svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V5M19 20v-7" /></svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="2.5" /><circle cx="15" cy="17" r="2.5" /></svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="dash-head">
+          <div>
+            <h1 class="page__title">While a panel loads, and when one breaks</h1>
+            <p class="page__subtitle">
+              Four panels, four states: one waiting, one that failed, one that waited ten seconds and
+              gave up, and one that is simply fine (`DSH-R05`, `DSH-R06`, `SPD-R27`).
+            </p>
+          </div>
+          <div class="month-control">
+            <span class="month-control__label" id="month-label">Month</span>
+            <button class="month-select" aria-haspopup="listbox" aria-labelledby="month-label">
+              November 2026 <span class="month-select__caret">&#9662;</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel" aria-labelledby="loading-title">
+            <div class="panel__head">
+              <h2 class="panel__title" id="loading-title">Loading, in the size the figures will take</h2>
+              <span class="panel__count">waiting 2 seconds</span>
+            </div>
+            <div class="stack">
+              <div class="skeleton skeleton--line" style="width: 9rem"></div>
+              <div class="skeleton skeleton--tile"></div>
+              <div class="skeleton skeleton--line" style="width: 14rem"></div>
+            </div>
+            <p class="note-line">
+              A loading panel is the shape of what is coming rather than a spinner &mdash; the label,
+              the figure and the line beneath it &mdash; so the screen cannot jump when the answer
+              arrives (`DSH-R06`).
+            </p>
+          </section>
+
+          <section class="panel panel--error" aria-labelledby="error-title">
+            <div class="panel__head">
+              <h2 class="panel__title" id="error-title">Forecasted Spend</h2>
+              <span class="pill pill--alert">failed</span>
+            </div>
+            <p class="panel__error">
+              This panel&rsquo;s figures could not be read. Nothing was changed, and no figure is being
+              guessed.
+            </p>
+            <div class="state-block state-block--alert">
+              <span>
+                <strong>The read failed.</strong> The forecast&rsquo;s own route answered with an
+                error, which is recorded. The other five panels are unaffected: each reads its own
+                route (`DSH-R05`).
+              </span>
+            </div>
+            <p class="panel__foot">
+              <span class="panel__link">Try this panel again</span> &mdash; and every panel carries the
+              same one, because every panel can fail alone.
+            </p>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel" aria-labelledby="ok-title">
+            <div class="panel__head">
+              <h2 class="panel__title" id="ok-title">Upcoming Bills</h2>
+              <span class="panel__count">3 shown of 5 due in the next 30 days</span>
+            </div>
+            <ul class="bills">
+              <li class="bill">
+                <span class="bill__name">Broadband</span>
+                <span class="bill__amount money">&minus;$64.50</span>
+                <span class="bill__meta">Due soon &middot; 19 Nov 2026 &middot; Everyday Checking</span>
+              </li>
+              <li class="bill">
+                <span class="bill__name">Netflix</span>
+                <span class="bill__amount money">&minus;$18.00</span>
+                <span class="bill__meta">Upcoming &middot; 22 Nov 2026 &middot; Everyday Checking</span>
+              </li>
+              <li class="bill">
+                <span class="bill__name">Rent</span>
+                <span class="bill__amount money">&minus;$1,650.00</span>
+                <span class="bill__meta">Upcoming &middot; 1 Dec 2026 &middot; Everyday Checking</span>
+              </li>
+            </ul>
+            <p class="note-line">
+              This panel is beside a failed one and does not know it: the two were read separately, so
+              one endpoint being down leaves the other&rsquo;s figures as they were (`DSH-R05`).
+            </p>
+          </section>
+
+          <section class="panel panel--error" aria-labelledby="late-title">
+            <div class="panel__head">
+              <h2 class="panel__title" id="late-title">Spends &amp; Forecast</h2>
+              <span class="pill pill--alert">gave up after 10 seconds</span>
+            </div>
+            <p class="panel__error">
+              This panel waited ten seconds and then stopped waiting. It shows what a broken panel
+              shows, with the wait it had as the reason (`DSH-R06`, `DSH-S07`).
+            </p>
+            <div class="state-block state-block--alert">
+              <span>
+                <strong>No answer in 10 seconds.</strong> The request was given up on, so nothing is
+                half-drawn: a panel that has not answered has no figure, and the screen says that
+                rather than drawing a nought (`DSH-R06`, `SPD-R25`).
+              </span>
+            </div>
+            <p class="panel__foot">
+              The chart&rsquo;s history and the forecast months come from one route, so both are
+              missing together here rather than one of them being drawn while the other waits.
+            </p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
+

@@ -126,12 +126,17 @@ can be added later. Facts gathered from `https://www.simplefin.org/protocol.html
 
 ## 4. Design language, from the supplied mock
 
+> **Later decision, 2026-12-04:** that third tile became the current pay period's *Cash Flow* — the
+> low point of the running balance before the next pay lands — by the user's approval of
+> `docs/amendments/008-dashboard-pay-period-cash-flow.md`. A calendar month's net cannot show a
+> household running short before a pay arrives inside the month: it can close 640 up and still be 1,600
+> overdrawn on the 20th (`DSH-R24`, `FCT-R32` to `FCT-R38`).
+>
 > **Later decisions, 2026-11-28:** version 1 builds **no** *Progress to Plan* panel (the 70% ring and
 > the `-$34.50 Over Budget` alert) and **no** *Monthly Progress* tile, because version 1 has no
-> budgets; `specs/008-dashboard.md` lists both, and budgets, as out of scope. The *Potential Savings*
-> tile shows this month's projected surplus, forecast income less forecast spend, labelled as a
-> projection (`specs/008-dashboard.md`). The subscription alert that the *Progress to Plan* panel
-> carried is covered by the bills and insights specs instead. This section keeps the mock's full
+> budgets; `specs/008-dashboard.md` lists both, and budgets, as out of scope. The subscription alert
+> that the *Progress to Plan* panel carried is covered by the bills and insights specs instead. This
+> section keeps the mock's full
 > palette and anatomy as the design reference.
 
 `docs/mocks/mock.jpg` is both the dashboard target and a palette sheet. Tokens, taken from it:

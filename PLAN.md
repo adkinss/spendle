@@ -29,12 +29,15 @@ change to the spec or to this plan, and needs the user's approval first.
 | D8 | Every figure covers exactly the accounts the viewer may read, and says nothing about any other | `CAT-R35`, `FCT-R14`, `DSH-R11` |
 | D9 | No budgets, envelopes or spending targets in version 1; the mock's *Monthly Progress* and *Progress to Plan* are not built | `000` section 5 |
 | D10 | Forecast horizon: the current month plus 3; variable spending is each category's 3-month average less its committed part | `FCT-R01`, `FCT-R15` |
-| D11 | *Potential Savings* shows projected surplus, income less spend, labelled as a projection | `DSH-R15` |
+| D11 | The dashboard's third panel is *Cash Flow*: the current pay period's low point — the smallest projected running balance before the next pay lands — and not a calendar month's net. Amended on 2026-12-04 by the user's approval of `docs/amendments/008-dashboard-pay-period-cash-flow.md`; it read *Potential Savings shows projected surplus, income less spend, labelled as a projection* | `DSH-R24` to `DSH-R28`, `FCT-R32` to `FCT-R38` |
 | D12 | Insights are deterministic rules with evidence; every rule is separately tested | `INS-R06` |
 | D13 | AI narration is off by default, uses any OpenAI-style endpoint, and sends summary figures only | `LLM-R01`, `LLM-R06`, `LLM-R12` |
 | D14 | Toolchain: Python 3.13, Node 22, PostgreSQL 16, pinned in images; nothing installed on the host | `OPS-R01` |
 | D15 | Money is displayed with a symbol, thousands separators, two decimals and an explicit sign | `SPD-R08` |
 | D16 | Dark theme first from the tokens of `docs/research/discovery.md`, with a light theme from the same tokens | `SPD-R35` |
+| D17 | The dashboard's panels are one route each — `income`, `spend`, `cashflow`, `balance`, `chart`, `bills`, `categories` — each returning the same wrapper (its source, its freshness, whether it is stale, why it is partial), chosen by the user on 2026-12-04 and made seven by that day's amendment | `DSH-R04`, `DSH-R05`, `DSH-R06`, `DSH-R27` |
+| D18 | The household's pay schedule is read from its own income history — an anchor date and a cadence — and never configured; a member who is paid differently corrects it in phase 9's settings | `FCT-R32`, amendment of 2026-12-04 |
+| D19 | The running balance covers one account at a time, and "too much out of the bank" is the line crossing zero: there is no floor, because a floor is a spending target and version 1 has none | `FCT-R34`, `FCT-R35`, `000` section 5, D9 |
 
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
 **Mocks are made per phase**, at the start of the phase that builds those screens (decision of
@@ -249,10 +252,19 @@ gate can pass honestly, and Phase 2's gate (`--only ACC IDN`) cannot drop it. Li
 test already names fails the check, so the list cannot outlive its reason.
 
 ```
-(none — phase 2 closed all four of the ones it was given: `IDN-S12`, `IDN-S42`, `IDN-S44` and
-`IDN-S45` are named by `backend/tests/integration/accounts/test_identity_deferrals.py`, whose own
-RED run was `scripts/check-scenarios.sh ACC IDN` reporting exactly those four as unnamed)
+FCT-S29 DSH the pay-period projection behind the dashboard's third panel is phase 8's work, not phase 6's (amendment of 2026-12-04, D18)
+FCT-S30 DSH as FCT-S29
+FCT-S31 DSH as FCT-S29
+FCT-S32 DSH as FCT-S29
+FCT-S33 DSH as FCT-S29
+FCT-S34 DSH as FCT-S29
 ```
+
+*(Phase 1 had deferred four scenarios to phase 2 — `IDN-S12`, `IDN-S42`, `IDN-S44` and `IDN-S45` — and
+phase 2 closed all four: they are named by
+`backend/tests/integration/accounts/test_identity_deferrals.py`, whose own RED run was
+`scripts/check-scenarios.sh ACC IDN` reporting exactly those four as unnamed. The six above were added
+on 2026-12-04, when the dashboard's third panel grew the pay-period projection of `006` section 3.7.)*
 
 **`scripts/check-slice.sh <test paths...>` — the slice gate.** Lints, format-checks and type-checks
 only the changed files, then runs only the named test files. It is the check a slice uses while the
@@ -2215,17 +2227,51 @@ came (`.clinerules` section 7).
   has no sub-slice left: all 34 scenarios of `007` were proven by 7.1 to 7.5, and this gate is the phase's.
 
 ### Phase 8 — Dashboard `[ ]`
-Spec: `008-dashboard.md`, all 24 scenarios.
-Mocks: `docs/mocks/phase-08-dashboard/` — the dashboard from `docs/mocks/mock.jpg`, with its loading,
-empty, error, partial, stale and shortfall states, at 1440x900 and at a narrow width. **Stop for
-approval.**
-- [ ] **8.1 The combined panel endpoint.** One answer per panel, each naming its source, its freshness
-  and whether it is stale. `DSH-S03`, `S04`.
-- [ ] **8.2 The month control and past months.** `DSH-S01`, `S02`, `S03`.
-- [ ] **8.3 Panel independence, timeouts and performance.** `DSH-S05` to `S08`, including the 20,000
+Spec: `008-dashboard.md`, all 28 scenarios, and the seven new ones of `006` section 3.7 (`FCT-S29` to
+`S34`, deferred to this phase on 2026-12-04).
+Mocks: `docs/mocks/phase-08-dashboard/` — seven pages: the dashboard from `docs/mocks/mock.jpg`, a
+past month with the thirteen months the control offers, the four states a panel can be in, loading and
+failure, a household with nothing in it, stale and partial figures, and who reads what. Drawn and
+rendered on 2026-12-04: seven pages, twenty-one images, thirteen decisions and seven questions, all in
+the folder's own `README.md`, whose render finished `exit=0`. **Reviewed the same day: approved except
+for its third panel**, which asked for a change of intent — the shortfall aligned to the household's
+**pay periods** rather than full months, so the screen shows when spending takes too much out of the
+bank before the income arrives. **Settled the same day**: the user approved
+`docs/amendments/008-dashboard-pay-period-cash-flow.md` with all seven recommendations, so `006` gained
+section 3.7 and `FCT-R32` to `R38`, `008` withdrew `DSH-R15` and `R23` and gained `DSH-R24` to `R28`,
+`DSH-S16` was rewritten and `DSH-S25` to `S28` added, decisions **D11** and **D17** were amended and
+**D18** and **D19** added. The folder's third panel and its running-balance panel are redrawn to match
+**before slice 8.1 starts**; nothing else in the folder changes.
+- [ ] **8.1 The pay-period projection.** `FCT-S29` to `S34`: the pay schedule read from the household's
+  own income history, the pay periods, the running balance day by day — with the daily spread of the
+  month's projection that keeps the parts summing exactly — and each period's low point. A forecast-area
+  slice, because the arithmetic and its guarantees are `006`'s, and the tests are the six deferred
+  scenarios arriving home.
+- [ ] **8.2 The seven panel routes.** One route per panel — `income`, `spend`, `cashflow`, `balance`,
+  `chart`, `bills`, `categories` — each returning the same wrapper: the panel's figures, the endpoint
+  they came from, the freshness of the synced input, whether it is stale and, when it is, why it is
+  partial. Seven routes rather than one combined answer (decision **D17**, the user's choice of
+  2026-12-04, made seven when the running balance gained its own panel), because `DSH-S06` and `S07`
+  speak of *a panel whose endpoint* fails or answers late, and one route each is what lets a panel
+  really load, fail and time out on its own. Make no figure up: each route reads the area that owns it,
+  and the rule that nothing is said about an account the viewer may not read is built here. `DSH-S04`,
+  `S13`, `S23`, `S24`.
+- [ ] **8.3 The month control and past months.** `DSH-S01`, `S02`, `S03`.
+- [ ] **8.4 Panel independence, timeouts and performance.** `DSH-S05` to `S08`, including the 20,000
   transaction seed.
-- [ ] **8.4 The six panels.** `DSH-S09` to `S24`.
-- [ ] **8.5 Dashboard UI.** **Then the full gate, a handoff and a stop.**
+- [ ] **8.5 The panels.** `DSH-S09` to `S28`, including the cash-flow panel, its period and account, and
+  the running-balance line.
+- [ ] **8.6 Dashboard UI.** **Then the full gate, a handoff and a stop.**
+
+*(The slices were renumbered on 2026-12-04: the pay-period projection became 8.1, so the seven routes
+moved from 8.1 to 8.2 and each later slice moved with them. Nothing was started under the old
+numbering.)*
+
+**The mocks come before all of it.** `docs/mocks/phase-08-dashboard/` is drawn and rendered, and
+listed with the spec ids each page shows, **before any dashboard code or dashboard UI test is
+written** (`.clinerules` section 7, `PLAN.md` section 5 step 2); the user approves that folder, or
+sends it back, and the build follows it. That folder has now been through the loop once — approved
+with its third panel sent back, amended, and redrawn — and the redraw is what slice 8.1 waits on.
 
 ### Phase 9 — Operations `[ ]`
 Spec: `009-operations.md`, all 31 scenarios.
@@ -11042,4 +11088,113 @@ categories grouped by id with their three baseline months (a month with nothing 
 the baseline is an average of three), the candidates, and the fees row over the 90 days `BANK_FEES`
 recomputes. Then the `Insights` port with its SQL adapter, the four `INS-R09` triggers, the composition
 root wiring, and the full `scripts/check.sh` gate.
+
+
+### Phase 8 mocks — the dashboard, drawn, rendered, and its third panel sent back
+
+Drawn on 2026-12-04 and rendered through the watcher, never by hand:
+
+```
+setsid nohup scripts/watched-run.sh p8-mocks -- scripts/render-mocks.sh docs/mocks/phase-08-dashboard > /dev/null 2>&1 &
+```
+
+whose verdict in `/tmp/p8-mocks.status` was
+`finished name=p8-mocks exit=0 seconds=20 lines=160 bytes=16757`, and whose log holds twenty-one
+`Screenshot saved to:` lines: seven pages, each as the page at 1440x900, inside a browser-window frame
+and at a phone width. All seven pages were also parsed for well-formedness before the render, and each
+reported no unbalanced or mismatched tag.
+
+**Seven faults were found by looking at the PNGs rather than by reading the source**, which is the whole
+reason this folder is rendered before it is approved, and which is why it took five renders: the chart
+below the fold on the dashboard page; every bill's amount drawn on the left of its name; the past-month
+page's month control pushing the tiles and the chart off the page; `states.html`, `empty.html` and
+`stale.html` each overflowing by a panel or a line; the chart's legend wrapping onto a second line; two
+panel headings wrapping for the same reason; and two literal `**Spend**` and `**Net**` marker pairs that
+had found their way into rendered prose. Each fix is recorded in the folder's README under "What the
+renders changed".
+
+**Reviewed the same day and approved except for its third panel.** The user's answer to the folder's
+first question is a change of intent rather than a drawing fault — the shortfall should align to **pay
+periods** rather than full months, and the app should show when spending takes too much out of the bank
+before the income arrives. That answer produced the amendment below; the user approved it the same day,
+the folder was redrawn and re-rendered, and the next note is where that is recorded.
+
+### Phase 8, the amendment of 2026-12-04 — the pay-period cash flow, landed in `006`, `008` and the plan
+
+**What was decided.** The user's answer to the mock folder's first question was "yes to
+recommendations" on `docs/amendments/008-dashboard-pay-period-cash-flow.md`, so its seven
+recommendations stand: the pay schedule is **read from the household's own income history** and shown,
+never configured, with a correction left to phase 9's settings; the running balance covers **one account
+at a time**; "too much out of the bank" is **the line crossing zero**, with no floor, because a floor is
+a spending target (`000` section 5, D9); the third panel **replaces** *Potential Savings*; the balance
+gets **its own panel and its own axis**; **phase 8 builds it**; and a household with **no regular income
+is told so** rather than shown an invented period.
+
+**What was written.**
+
+- `specs/006-forecast.md` — a new **section 3.7** (`FCT-R32` to `R38`) and **section 4.7** (`FCT-S29`
+  to `S34`), three definitions (pay schedule, pay period, running balance), the header's amendment line,
+  and the "Owns" line extended. R34 now says the month in progress contributes the amount `FCT-R16`
+  scales to the days that remain, spread over those days, with `R23`'s leftover rule applied a day at a
+  time; R35 says a period in progress is read over the days that remain.
+- `specs/008-dashboard.md` — `DSH-R15` and `DSH-R23` **withdrawn in place** with their old words quoted
+  and the reason beside them; `DSH-R24` to `R28` added; `DSH-S16` **rewritten** to the new panel (its old
+  wording quoted in the note); `DSH-S25` to `S28` added; and `R02`, `R11` and `S12` moved from six panels
+  to seven. No scenario was renumbered, which the coverage check's gap rule would have caught.
+- `PLAN.md` — **D11** rewritten as the pay-period low point, **D17** made seven routes with their names,
+  and **D18** (schedule read, not configured) and **D19** (one account, zero is the signal, no floor)
+  added. Phase 8's spec line now reads 28 `DSH` scenarios plus the seven `FCT` ones, the slices were
+  renamed (the projection became **8.1**, the routes moved to **8.2**, each later slice with them), and
+  section 5's deferral list gained the six `FCT` scenarios pointed at `DSH`.
+- Two cross-references that pointed at the withdrawn `DSH-R15` were corrected: phase 6's mock README,
+  and `docs/research/discovery.md`, which now carries the 2026-12-04 decision above its 2026-11-28 one.
+
+**Three corrections to my own amendment, said out loud.** The amendment was a proposal, and three of its
+figures did not survive being written into the spec: with an anchor of Friday 13 November 2026 read at a
+clock of 15 November, the period in progress is **13 to 26 November**, not one opening on the 20th; a low
+point **keeps falling after a bill lands**, because the month's spending goes on being spread, so it falls
+on the period's last day rather than on the bill's date; and the amount spread is the one `FCT-R16` scales
+to the days that remain, **over those days** — so `FCT-S31`'s figures are 23.00 a day over 16 days rather
+than a monthly average over a month already part spent. `FCT-S31`, `FCT-S32` and `DSH-S16` carry the
+corrected arithmetic, and section 4.7's own note records all three.
+
+**The verification, both runs through the watcher.**
+
+```
+setsid nohup scripts/watched-run.sh p8-scen-fct -- scripts/check-scenarios.sh FCT > /dev/null 2>&1 &
+setsid nohup scripts/watched-run.sh p8-scen-dsh -- scripts/check-scenarios.sh DSH > /dev/null 2>&1 &
+```
+
+`/tmp/p8-scen-fct.status` is `finished name=p8-scen-fct exit=0 seconds=10 lines=8 bytes=580`, whose last
+line is:
+
+```
+scenario coverage: 277 scenario tests, every spec covered; 6 deferred (FCT-S29 is deferred to DSH;
+FCT-S30 is deferred to DSH; FCT-S31 is deferred to DSH; FCT-S32 is deferred to DSH; FCT-S33 is
+deferred to DSH; FCT-S34 is deferred to DSH)
+```
+
+That run passing is the proof that the new numbering is contiguous in both specs and that the deferral
+list points at something real. The second run, `finished name=p8-scen-dsh exit=1 seconds=10 lines=35`,
+names exactly **28** scenarios — `DSH-S01` to `DSH-S28`, every one of them — with no numbering gap, no
+"named by a test but not defined" and no mention left dangling. That failure is the phase's work list, not
+a fault: phase 8 has not started, and the unrestricted `check.sh` is expected to fail on the later phases'
+uncovered specs by design.
+
+**The mocks, redrawn and re-rendered.** The amendment predicted three pages would carry the old panel;
+five did (`dashboard.html`, `shortfall.html`, `empty.html`, `viewer.html`, `past-month.html`) and a sixth
+named it in prose (`stale.html`). All were brought to the new panel: the third tile is *Cash Flow* with its
+low point, its period, the next pay day and its account; the running balance is drawn under the chart as
+its own panel with its own axis, its own legend entry, its pay-day marks and nought dashed; `viewer.html`
+now says seven panels; `stale.html`'s list of what a stale sync touches names the balance line. Five
+renders were needed (`p8-mocks2` to `p8-mocks6`) for four faults — the new legend below the fold three
+times, the balance chart's axis labels clipped, its text too small to read at the panel's width, and the
+leftover "six panels" wording — and the final render is
+`finished name=p8-mocks7 exit=0 seconds=30 lines=182 bytes=18517`, twenty-one screenshots, with all seven
+pages parsed for well-formedness and every one reporting no unbalanced or mismatched tag.
+
+**Next: slice 8.1 — the pay-period projection — starting from its failing test.** The folder is approved
+and redrawn, so the build can begin: the RED run first, for `FCT-S29` to `S34`, recorded here before any
+code is written.
+
 

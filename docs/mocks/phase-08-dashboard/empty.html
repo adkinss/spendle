@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — dashboard, a household with nothing in it yet</title>
+    <!--
+      The dashboard → a household with no account and no transaction (`DSH-R21`, `DSH-S22`). Every
+      panel says what to do next — add an account, connect a bank, import a file — rather than showing
+      a nought, because a nought is a figure and there is no figure (`SPD-R25`).
+
+      Two things to approve here. First, the freshness line says no sync has ever succeeded rather than
+      naming an age it does not have (`DSH-R03`, `FCT-R25`). Second, Upcoming Bills says nothing is
+      due rather than drawing an empty box (`DSH-R19`, `DSH-S20`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M9 12h6M9 16h4" /></svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8" /><path d="M16 7h4v4" /></svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V5M19 20v-7" /></svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="2.5" /><circle cx="15" cy="17" r="2.5" /></svg>
+        </span>
+      </nav>
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="dash-head">
+          <div>
+            <h1 class="page__title">Dashboard</h1>
+            <p class="page__subtitle">
+              A household that has just been set up: no account, no transaction, nothing ever synced.
+              Every panel says what to do next rather than showing a nought, because a nought is a
+              figure and there is no figure (`DSH-R21`, `SPD-R25`).
+            </p>
+          </div>
+          <div class="month-control">
+            <span class="month-control__label" id="month-label">Month</span>
+            <button class="month-select" aria-haspopup="listbox" aria-labelledby="month-label">
+              November 2026 <span class="month-select__caret">&#9662;</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="freshness">
+          <strong>No sync has ever succeeded.</strong> Nothing has been synced for this household yet,
+          so there is no age to name and none is invented (`DSH-R03`, `FCT-R25`).
+        </p>
+
+        <section class="tiles" aria-label="The month in three figures">
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Monthly Income</span>
+              <span class="tag tag--actual">no figure yet</span>
+            </div>
+            <p class="empty">
+              <strong>Add an account or connect a bank</strong> and this month&rsquo;s income will be
+              totalled here. There is nothing to show until money has somewhere to be recorded
+              (`DSH-R21`).
+            </p>
+            <p class="tile__foot">
+              Income comes from `CAT-R31`, which counts transactions (`DSH-R13`).
+            </p>
+          </article>
+
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Forecasted Spend</span>
+              <span class="tag tag--projection">no figure yet</span>
+            </div>
+            <p class="empty">
+              <strong>Connect a bank or import a file</strong> and spending will be shown here, split
+              into what has been spent, what a bill commits and what your history projects.
+            </p>
+            <p class="tile__foot">
+              With no history there is nothing to project from (`FCT-R18`).
+            </p>
+          </article>
+
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Cash Flow</span>
+              <span class="tag tag--projection">no figure yet</span>
+            </div>
+            <p class="empty">
+              <strong>Import a file or connect an account.</strong> Then this panel will show the low
+              point of the running balance over each pay period. No pay schedule can be read from this
+              history yet, so none is invented for it (`DSH-R28`).
+            </p>
+            <p class="tile__foot">
+              It carries no shortfall and no surplus, because neither has been worked out
+              (`DSH-R21`).
+            </p>
+          </article>
+        </section>
+
+        <div class="grid-2">
+          <section class="panel" aria-labelledby="chart-title">
+            <div class="panel__head">
+              <h2 class="panel__title" id="chart-title">Spends &amp; Forecast</h2>
+              <span class="panel__count">0 of 6 history months have figures</span>
+            </div>
+            <p class="empty">
+              <strong>Import a file or connect a bank</strong> and six months of history will be drawn
+              here beside the forecast. Nothing is drawn until there is something to draw
+              (`DSH-R21`).
+            </p>
+            <p class="note-line">
+              The chart is empty, not zero: six months with no spending in them and six months with no
+              data at all would look identical if a nought were drawn (`SPD-R25`).
+            </p>
+          </section>
+
+          <section class="panel" aria-labelledby="bills-title">
+            <div class="panel__head">
+              <h2 class="panel__title" id="bills-title">Upcoming Bills</h2>
+              <span class="panel__count">0 due in the next 30 days</span>
+            </div>
+            <p class="empty">
+              <strong>Nothing is due in the next 30 days.</strong> No bill has been set up, so none
+              falls due and the panel says so rather than showing an empty box (`DSH-R19`,
+              `DSH-S20`).
+            </p>
+            <p class="panel__foot">
+              <a class="panel__link" href="#">Bills and the ones we have spotted</a> &mdash; the
+              Bills screen is where a recurring charge is confirmed or a bill added by hand
+              (`BIL-R01`).
+            </p>
+          </section>
+        </div>
+
+        <section class="panel" aria-labelledby="cats-title">
+          <div class="panel__head">
+            <h2 class="panel__title" id="cats-title">Categorized Spending</h2>
+            <span class="panel__count">November 2026</span>
+          </div>
+          <p class="empty">
+            <strong>Add an account or import a file</strong> and this month&rsquo;s spending will be
+            shown category by category, largest first, with uncategorized spending as its own row
+            (`CAT-R33`, `DSH-R20`).
+          </p>
+          <p class="panel__foot">
+            The fourteen categories setup created are already here; what is missing is the spending to
+            put in them (`CAT-R29`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
+
