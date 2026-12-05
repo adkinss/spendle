@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — household settings</title>
+    <!--
+      Settings → Household (`specs/009-operations.md`). The settings a household has, and who may
+      change them.
+
+      Four things to approve here. First, **five settings an Owner may change** (`OPS-R32`): the
+      household name, the display time zone, the daily sync hour, the backup hour and detailed
+      logging. Every one of them is on the page for every member (`OPS-R35`), and the currency is
+      shown as a fixed value rather than as a field, because `IDN-R03` fixes it at USD and a value a
+      request could send is a value something could accept. Second, **detailed logging is the fifth**,
+      which is the amendment of 2026-12-05 (`docs/amendments/009-operations-log-detail.md`): `OPS-R38`
+      says an Owner may turn it on, `OPS-R35` said only four settings could change, and the count
+      moved rather than the switch. Third, **a Member or a Viewer reads the same five settings with no
+      control on them**, and the refusal either meets is drawn beside them. Fourth, **each change is a
+      record** (`OPS-R34`), drawn on the right as the audit row an Owner will find, with the old value
+      and the new one.
+
+      The time zone is the one setting whose change this page does not finish: `OPS-R33` wants what
+      will move shown first and the change confirmed on its own, and `time-zone.html` is that step.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="operations.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Household</h1>
+          <p class="page__subtitle">
+            The settings this household runs by. Every member sees them; only an active Owner may
+            change them, and every change is written down.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item subnav__item--active" aria-current="page">Household</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <div class="grid-split">
+          <div class="stack">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Household settings</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Five settings, and the whole of what an Owner may change about this instance. The
+                currency is fixed at USD for this version and is not a field.
+              </p>
+
+              <div class="setting">
+                <div>
+                  <div class="setting__name">Household name</div>
+                  <p class="field__hint">
+                    What the screens and the printed links call this household.
+                  </p>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setting-name">Name</label>
+                  <input class="input" id="setting-name" type="text" value="Rivera Household" />
+                </div>
+              </div>
+
+              <div class="setting">
+                <div>
+                  <div class="setting__name">Display time zone</div>
+                  <p class="field__hint">
+                    Every date a member reads, every month boundary and every job time is this zone's.
+                    Changing it moves dates that have already happened, so it is shown and confirmed
+                    on its own before it takes effect.
+                  </p>
+                </div>
+                <div class="field">
+                  <span class="field__label">Time zone</span>
+                  <span class="setting__value" id="setting-zone">America/New_York</span>
+                  <span class="field__hint">Eastern Time (US) &middot; UTC&minus;05:00</span>
+                  <div class="form__actions" style="margin-top: var(--space-2)">
+                    <button class="button button--small" type="button">Change time zone&hellip;</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting">
+                <div>
+                  <div class="setting__name">Daily sync hour</div>
+                  <p class="field__hint">
+                    The hour of the household's own day the bank connection is read. A day whose hour
+                    has passed is caught up once, not once for every day missed.
+                  </p>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setting-sync">Hour of the day</label>
+                  <select class="select" id="setting-sync">
+                    <option>Midnight</option>
+                    <option selected>06:00</option>
+                    <option>07:00</option>
+                    <option>08:00</option>
+                    <option>09:00</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting">
+                <div>
+                  <div class="setting__name">Backup hour</div>
+                  <p class="field__hint">
+                    The hour the daily backup runs, in the same zone. The last fourteen are kept and
+                    the oldest of them is deleted by the retention pass.
+                  </p>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setting-backup">Hour of the day</label>
+                  <select class="select" id="setting-backup">
+                    <option>Midnight</option>
+                    <option>01:00</option>
+                    <option>02:00</option>
+                    <option selected>03:00</option>
+                    <option>04:00</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting">
+                <div>
+                  <div class="setting__name">Detailed logging</div>
+                  <p class="field__hint">
+                    Off by default. Turned on for debugging, the log carries the figures it otherwise
+                    leaves out &mdash; amounts, descriptions and account names. A credential is
+                    redacted at every level, and this change is a record like the others.
+                  </p>
+                </div>
+                <div class="field">
+                  <span class="field__label">Detail in the log</span>
+                  <span class="switch" id="setting-detail">
+                    <span class="switch__track"><span class="switch__knob"></span></span>
+                    <span>Off &mdash; normal level</span>
+                  </span>
+                  <span class="field__hint">
+                    Turning this on is written to the audit trail with the member who did it.
+                  </span>
+                </div>
+              </div>
+
+              <div class="setting">
+                <div>
+                  <div class="setting__name">Currency</div>
+                  <p class="field__hint">
+                    Fixed at USD for this version. It is drawn here so nothing changes quietly; no
+                    request can set it.
+                  </p>
+                </div>
+                <div class="field">
+                  <span class="field__label">Currency</span>
+                  <span class="fixed-value">
+                    <span class="setting__value">USD &mdash; US Dollar</span>
+                    <span class="pill">Not changeable</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="form__actions">
+                <button class="button button--primary" type="button">Save changes</button>
+                <button class="button" type="button">Discard</button>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+                As a Member or a Viewer sees it
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Alex is a Member. The same five settings are on the page, the currency included, and
+                nothing here can be changed: a submission from a Member or a Viewer is refused by role.
+              </p>
+
+              <div class="setting">
+                <div><div class="setting__name">Household name</div></div>
+                <div class="field">
+                  <span class="setting__readonly setting__value">Rivera Household</span>
+                </div>
+              </div>
+              <div class="setting">
+                <div><div class="setting__name">Display time zone</div></div>
+                <div class="field">
+                  <span class="setting__readonly setting__value">America/New_York</span>
+                </div>
+              </div>
+              <div class="setting">
+                <div><div class="setting__name">Daily sync hour</div></div>
+                <div class="field">
+                  <span class="setting__readonly setting__value">06:00</span>
+                </div>
+              </div>
+              <div class="setting">
+                <div><div class="setting__name">Backup hour</div></div>
+                <div class="field">
+                  <span class="setting__readonly setting__value">03:00</span>
+                </div>
+              </div>
+              <div class="setting">
+                <div><div class="setting__name">Detailed logging</div></div>
+                <div class="field">
+                  <span class="setting__readonly">
+                    <span class="pill">Off</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="banner banner--alert" style="margin-top: var(--space-4)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7.5v6M12 16.5h.01" />
+                </svg>
+                <div>
+                  <p class="banner__title">Only an Owner changes these</p>
+                  <p class="banner__body">
+                    Your role is Member, and changing household settings is an Owner's. You can read
+                    every value on this page.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title">What a change leaves behind</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Every settings change is one record in the audit trail, naming the member, the setting,
+                the old value and the new one.
+              </p>
+              <div class="table-scroll">
+                <table class="identity-table identity-table--log">
+                  <thead>
+                    <tr>
+                      <th scope="col">When</th>
+                      <th scope="col">Who</th>
+                      <th scope="col">What changed</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>15 Nov 2026<br /><span class="cell__sub">09:41</span></td>
+                      <td><span class="cell__name">Sam Rivera</span><span class="cell__sub">Owner</span></td>
+                      <td>
+                        Daily sync hour
+                        <span class="change">
+                          <span class="change__from">05:00</span>
+                          <span class="change__to">06:00</span>
+                        </span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>2 Nov 2026<br /><span class="cell__sub">20:15</span></td>
+                      <td><span class="cell__name">Sam Rivera</span><span class="cell__sub">Owner</span></td>
+                      <td>
+                        Detailed logging
+                        <span class="change">
+                          <span class="change__from">Off</span>
+                          <span class="change__to">On</span>
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title">Where the backups go</h2>
+              <p class="field__hint">
+                The daily backup writes a dump and a manifest to the host directory the instance is
+                configured with, keeping the last fourteen. The dump holds the bank credential only as
+                the cipher text Spendle wrote; <strong>the encryption key is not in it</strong>, and
+                losing that key means re-attaching the connection rather than restoring the backup.
+              </p>
+              <div class="form__actions">
+                <button class="button" type="button">Back up now</button>
+              </div>
+            </section>
+
+            <p class="note">
+              Changing the time zone is the one setting that asks twice: the next page is the list of
+              what will move, and it is confirmed there rather than here.
+            </p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

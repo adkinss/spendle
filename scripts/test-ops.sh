@@ -13,7 +13,12 @@ if [[ -d "$ROOT/backend/tests/docker_stack" ]]; then
   # The modules are independent: each starts a stack of its own, under a project name of its own,
   # and publishes no port. So they run across processes, one file to a process, which keeps the
   # stack fixture built once per file (PLAN.md section 4).
-  dc --profile tools run --rm --no-deps -T ops-tools \
+  # `--build` is not decoration: this service's image carries the Docker client the tests drive
+  # Compose with (docker/ops.Dockerfile), and `run` would otherwise reuse an image built before a
+  # change to that file — which happened once, and the failure it caused looked like a missing
+  # plugin rather than a stale image. BuildKit caches the copy, so this costs a second when nothing
+  # has changed.
+  dc --profile tools run --rm --no-deps -T --build ops-tools \
     uv run pytest -n 4 --dist loadfile --max-worker-restart 0 -m docker_stack \
     tests/docker_stack "$@"
 else

@@ -1,28 +1,105 @@
 # Operations
 
-What an operator of a Spendle instance does by hand, and what each check proves. Everything that can
-be automated is in `scripts/`; what is here is the part that needs a real outside system, a real
-browser or a real decision.
+The runbook of a Spendle instance (`specs/009-operations.md`): how it is started, upgraded, backed up
+and restored, and what an operator does by hand. Everything that can be automated is in `scripts/`;
+what is here is the part that needs a real outside system, a real browser, a real decision — or a
+human who has to know something before they need it.
 
-Phase 9 (`specs/009-operations.md`) grows this file into the whole of the runbook. What phase 3 adds
-is the first section, because a fake cannot prove the real configuration: the tests reach
-`tests/support/simplefin_fake/`, which is a real HTTPS server on a loopback address, and no test can
-prove that the SimpleFIN Bridge itself answers Spendle — a certificate chain, a subscription in good
-standing and an Access URL that really works are all the outside world's facts.
+Three of the sections below are required by a requirement rather than written for convenience:
+`OPS-R01`'s one command, `OPS-R04`'s reverse-proxy setup and `OPS-R05`'s HTTPS. Each says which one,
+and `backend/tests/unit/test_operations_docs.py` holds this file to them.
 
 ---
 
-## 1. The manual check against the real SimpleFIN Bridge
+## 1. Starting it: one command
+
+A clean checkout comes up with this and nothing else (`OPS-R01`, `OPS-S01`):
+
+```
+docker compose --profile app up -d
+```
+
+Copy `.env.example` to `.env` first and edit the copy: the dummies in it are valid shapes, so the
+instance starts on them, and the two secrets in it are the ones to replace (`OPS-R03`). Then open
+**http://localhost:8080** — the setup page — and make the household's first Owner.
+
+**Nothing is installed on the host.** Every part of the instance is a container built from an image
+pinned by version: the database, the API, the worker, the web server, and the toolchain the tests
+run in. Docker and Docker Compose are all a machine needs (`SPD-R32`, `OPS-R01`).
+
+**What `--profile app` means.** Without it Compose starts only the throwaway test database; the
+`app` profile is what brings up `postgres`, the migration step, the API, the worker and the web
+server.
+
+**What happens in what order.** `postgres` becomes healthy, then `migrate` runs — it makes the schema
+and the role `DATABASE_URL` names, and it is safe to run again — then `api` and `worker` start, and
+`web` serves the browser's side and proxies `/api` to the API.
+
+**Reading what happened.** `docker compose logs api worker` is where a refusal is: a setting that is
+missing or unusable stops the process with a sentence naming it (`OPS-R02`), and the container exits
+non-zero rather than running half-configured.
+
+**Stopping it.** `docker compose --profile app down` stops the instance and keeps the data volume;
+`down -v` removes the data as well, which is a decision rather than a step.
+
+---
+
+## 2. Behind a reverse proxy, with HTTPS
+
+**By default the instance listens on the loopback address only** (`OPS-R04`): `API_BIND` unset is
+`127.0.0.1`, so nothing outside this machine can reach it. Serving a household over a network means
+putting a reverse proxy in front of it, and that proxy terminates HTTPS.
+
+The instance ships one (`docker/nginx.conf`), inside the `web` container, and it publishes its port
+on the loopback address: reach it through your own proxy, or publish its port on an address of your
+choosing. Your proxy passes three headers on, and the third is the one that matters here:
+
+```
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+**`X-Forwarded-Proto` is how the application knows a request arrived over HTTPS.** `IDN-R39` makes
+the session cookie `Secure` when, and only when, the request was secure — so a proxy that drops that
+header produces an instance whose cookies are not marked `Secure`, and the browser will then send
+them over a plain connection. The shipped `nginx.conf` sets it; a replacement must too.
+
+**Set `APP_BASE_URL` to the address the household uses**, with no path — `https://spendle.example`.
+It is what the invite and reset links an Owner copies are built from (`IDN-R19`, `IDN-R27`), so a
+wrong value produces links that do not work rather than a refusal.
+
+---
+
+## 3. An instance reachable from the internet needs HTTPS
+
+**`APP_ENV=production`, a public address, and HTTPS in front. Do not expose Spendle over plain
+HTTP.** `OPS-R05` states it and it is worth repeating with the reason: the session cookie is only
+marked `Secure` when the request arrived over HTTPS (`IDN-R39`), so over plain HTTP a session token
+travels in the clear and a network on the path can read it. There is no second protection — Spendle
+has no separate token the browser keeps away from the wire.
+
+`APP_ENV=development` is the exception, and it is for one machine: it allows plain HTTP and a
+loopback address. An instance set to `development` while reachable from elsewhere is a
+misconfiguration, and nothing in the application will stop it.
+
+---
+
+## 4. The manual check against the real SimpleFIN Bridge
 
 Run this once, on the machine that will hold the instance, after phase 3 is deployed and before the
 phase is called finished. It takes about ten minutes and it is the only check in this repository that
-touches a system nobody controls (`SYN-R05`).
+touches a system nobody controls (`SYN-R05`). It is also the section phase 3 wrote, because a fake
+cannot prove the real configuration: the tests reach `tests/support/simplefin_fake/`, which is a real
+HTTPS server on a loopback address, and no test can prove that the SimpleFIN Bridge itself answers
+Spendle — a certificate chain, a subscription in good standing and an Access URL that really works are
+all the outside world's facts.
 
 **What it needs.** A SimpleFIN Bridge account whose subscription is current, and the bridge's own
 site open in a browser. Nothing here is automated, and no credential is ever written down.
 
-1. **The instance starts, and refuses to start without its key.** `docker compose up -d` and read
-   `docker compose logs api worker`. The API logs its bind address and the worker logs that the day's
+1. **The instance starts, and refuses to start without its key.** `docker compose --profile app up -d`
+   (section 1) and read `docker compose logs api worker`. The API logs its bind address and the day's
    job is running. Then unset `ENCRYPTION_KEY` and start again: the process must refuse to start and
    name the setting (`SYN-R10`, `OPS-R02`). Put it back.
 2. **Sign in as the Owner and open Settings → Connections.** The item is the second one, and a

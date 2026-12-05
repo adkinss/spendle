@@ -125,14 +125,17 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 ### 3.8 Household settings
 
 - **OPS-R32** The household settings SHALL be the household name, the display time zone, the daily sync
-  hour and the backup hour, and only an `ACTIVE` Owner SHALL be able to change them (`IDN-R11`).
+  hour, the backup hour and detailed logging (`OPS-R38`), and only an `ACTIVE` Owner SHALL be able to
+  change them (`IDN-R11`). *(Amended on 2026-12-05 by
+  `docs/amendments/009-operations-log-detail.md`: detailed logging is the fifth, and `R35` is the
+  requirement that owns the list.)*
 - **OPS-R33** Changing the time zone SHALL show what will change before it is saved: that month
   boundaries, job times and the days-remaining figures move (`SPD-R06`), and SHALL require a
   confirmation separate from the edit.
 - **OPS-R34** Every settings change SHALL be recorded in the audit trail with the acting member, the
   old value and the new value (`IDN-R51`).
-- **OPS-R35** The settings SHALL be readable by every member, and only the four of `OPS-R32` SHALL be
-  changeable, so no hidden setting can change behaviour without a record.
+- **OPS-R35** The settings SHALL be readable by every member, and only the settings of `OPS-R32` SHALL
+  be changeable, so no hidden setting can change behaviour without a record.
 
 ### 3.9 The audit view, logs and headers
 
@@ -230,8 +233,8 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 ### 4.6 Settings, the audit view, logs and headers
 
 - **OPS-S25** *(R32)* GIVEN an Owner, a Member and a Viewer, WHEN each reads the settings, THEN all
-  three see the four settings, and WHEN the Member and the Viewer attempt a change, THEN each is
-  refused by role.
+  three see the settings, and WHEN the Member and the Viewer attempt a change, THEN each is refused by
+  role.
 - **OPS-S26** *(R33)* GIVEN a household in `America/New_York`, WHEN the time zone is changed, THEN what
   will change is shown first and the change is not saved until it is confirmed separately.
 - **OPS-S27** *(R34)* GIVEN a settings change from 06:00 to 07:00, WHEN the audit trail is read, THEN

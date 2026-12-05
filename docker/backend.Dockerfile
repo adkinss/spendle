@@ -17,6 +17,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY backend/src ./src
 COPY backend/migrations ./migrations
+# Alembic's own configuration, which the migration step reads for the migration folder's location
+# (`OPS-R06`, `operations/adapters/migrating.py`). It names no database: the address comes from the
+# step's own setting, so a password is never in a committed file.
+COPY backend/alembic.ini ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 

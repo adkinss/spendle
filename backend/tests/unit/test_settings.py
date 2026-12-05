@@ -16,7 +16,12 @@ import pytest
 
 from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.shared.domain.errors import InvalidSetting
-from tests.support.environment import EXAMPLE_ENV, environment_with, example_environment
+from tests.support.environment import (
+    EXAMPLE_ENV,
+    REPO_ROOT,
+    environment_with,
+    example_environment,
+)
 
 WRONG_VALUES: list[tuple[str, str | None, str]] = [
     # The setting, what it is set to (None removes it), and what the refusal must say.
@@ -55,6 +60,84 @@ def test_settings_the_example_environment_passes_the_same_validation() -> None:
     assert settings.default_sync_hour == 6
     assert settings.default_backup_hour == 3
     assert settings.llm_daily_limit == 20
+
+
+#: `OPS-R03`, `SYN-R10`: the settings whose value is a credential. A committed file may pass one
+#: through from the environment or take it from a command, and may not hold a value of its own.
+CREDENTIAL_SETTINGS = (
+    "SESSION_SECRET",
+    "ENCRYPTION_KEY",
+    "POSTGRES_PASSWORD",
+    "DATABASE_URL",
+    "DATABASE_OWNER_URL",
+)
+#: A local environment file (ignored by `.gitignore`) and the directories that hold no source.
+_NOT_COMMITTED = {".git", ".cache", ".venv", "node_modules", ".pnpm-store", "dist", "__pycache__"}
+#: The values this repository commits on purpose, keyed by the file and the setting they are in and
+#: holding the reason each one is not a credential. The key is the pair rather than the value alone,
+#: so an exception cannot be borrowed by a file it was not written for, and adding one is a visible
+#: act with a sentence to justify it — which is the point: this table is the whole list, and it is
+#: meant to stay short.
+NOT_CREDENTIALS: dict[tuple[str, str], str] = {
+    # The throwaway test database of `docker-compose.yml`: it publishes no port, keeps its data in
+    # memory and is the one service the phase gate starts (`PLAN.md` section 4).
+    ("docker-compose.yml", "POSTGRES_PASSWORD"): "spendle_test",
+    # A test's own dummy, long enough to pass `IDN-R40`, which the log must scrub (`OPS-R37`).
+    ("backend/tests/unit/test_logging.py", "SESSION_SECRET"): (
+        "a-dummy-session-secret-that-is-long-enough-to-pass"
+    ),
+}
+_ASSIGNED = {
+    name: re.compile(rf"^\s*{name}\s*[=:]\s*(?P<value>.+?)\s*$", re.MULTILINE)
+    for name in CREDENTIAL_SETTINGS
+}
+
+
+def test_OPS_S03_no_committed_file_holds_a_credential_of_its_own() -> None:
+    """`OPS-S03`, `SYN-S12`: a search of the tree finds the example's dummies and nothing real.
+
+    `OPS-R03` says no secret is committed, and the only honest way to hold that is to look: every
+    file the repository would commit is walked, and a line that assigns one of the credential
+    settings must carry one of the three things that are not a secret — the dummy `.env.example`
+    declares, an interpolation from the environment (`${VAR}`), or a command that makes one
+    (`$(openssl ...)`). Anything else is a value somebody pasted in, and it fails here rather than
+    in a backup somebody else reads (`OPS-R20`) — unless it is one of the two the table above names
+    and justifies.
+
+    **What this is not.** It is a search, not a proof: it reads assignments of a known name in files
+    it can decode as text, so a secret spliced into a longer string, or one held in a file that is
+    not text, is outside it. What it does catch is the way a secret actually gets committed — pasted
+    into a configuration file — and `docs/operations.md`, which tells an operator how to make each
+    one, is the file most likely to be written with a real value by accident.
+    """
+    example = example_environment()
+    offenders: list[str] = []
+    for path in sorted(REPO_ROOT.rglob("*")):
+        if not path.is_file() or _NOT_COMMITTED & set(path.parts):
+            continue
+        if path.name.startswith(".env") and path.name != ".env.example":
+            continue
+        try:
+            written = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            # A PNG, or another file that is not text: it cannot declare a setting.
+            continue
+        relative = str(path.relative_to(REPO_ROOT))
+        for name, pattern in _ASSIGNED.items():
+            for found in pattern.finditer(written):
+                value = found.group("value").strip().strip("\"'")
+                if value in ("", example[name]) or _is_passed_through(value):
+                    continue
+                if NOT_CREDENTIALS.get((relative, name)) == value:
+                    continue
+                offenders.append(f"{relative}: {name}={value}")
+
+    assert not offenders, "a credential is written down in the tree:\n" + "\n".join(offenders)
+
+
+def _is_passed_through(value: str) -> bool:
+    """Whether a value is taken from the environment or made by a command, rather than written."""
+    return (value.startswith("${") and value.endswith("}")) or "$(" in value
 
 
 def test_OPS_R03_every_setting_consumed_is_declared_in_the_example_with_a_description() -> None:

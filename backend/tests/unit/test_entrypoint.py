@@ -13,7 +13,7 @@ import httpx
 import pytest
 from starlette.types import ASGIApp
 
-from spendle.entrypoints import api
+from spendle.entrypoints import api, worker
 from spendle.operations.adapters.environment import read_settings
 from tests.support.environment import environment_with
 
@@ -42,6 +42,52 @@ def test_OPS_R02_the_process_refuses_to_start_and_names_the_setting(
     refusal = capsys.readouterr().err
     assert "ENCRYPTION_KEY" in refusal
     assert "refuses to start" in refusal
+
+
+#: `OPS-S02`: the three settings the scenario names, each as the scenario gives it — a key that is
+#: missing, a secret of the wrong length, and a database address with no password in it.
+REFUSED_STARTS: list[tuple[str, dict[str, str | None], str]] = [
+    ("ENCRYPTION_KEY", {"ENCRYPTION_KEY": None}, "required"),
+    ("SESSION_SECRET", {"SESSION_SECRET": "too-short"}, "at least 32 bytes"),
+    (
+        "DATABASE_URL",
+        {"DATABASE_URL": "postgresql+asyncpg://spendle@postgres:5432/spendle"},
+        "password",
+    ),
+]
+
+
+@pytest.mark.parametrize(("setting", "change", "problem"), REFUSED_STARTS)
+def test_OPS_S02_each_process_refuses_to_start_naming_the_setting_and_the_problem(
+    setting: str,
+    change: dict[str, str | None],
+    problem: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`OPS-S02`: the API and the worker each stop, saying which setting and what is wrong.
+
+    Both entrypoints are driven, because both read the whole surface before doing anything: a
+    container that started the worker with a bad `SESSION_SECRET` would be as broken as the API, and
+    the two are the two long-running processes of `OPS-R01`. What the refusal must carry is the
+    setting's name and the problem — not a validation stack an operator cannot act on.
+
+    The reader and its rules are slice 0.4's (`OPS-R02`); this test is the scenario's, holding all
+    three of its cases against both processes in one place, and the slice's note says so.
+    """
+    for setting_name, given in environment_with(**change).items():
+        monkeypatch.setenv(setting_name, given)
+    # The names the change removes, rather than sets: a value of `None` in the table above.
+    for unset in (name for name, value in change.items() if value is None):
+        monkeypatch.delenv(unset, raising=False)
+
+    assert api.main() == api.REFUSED_TO_START
+    assert worker.main() == worker.REFUSED_TO_START
+
+    refusal = capsys.readouterr().err
+    assert refusal.count("refuses to start") == 2, "each process says why it stopped"
+    assert refusal.count(setting) == 2, "each refusal names the setting"
+    assert problem in refusal, "each refusal says what is wrong with it"
 
 
 @pytest.mark.anyio

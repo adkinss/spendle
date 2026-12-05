@@ -36,8 +36,11 @@ change to the spec or to this plan, and needs the user's approval first.
 | D15 | Money is displayed with a symbol, thousands separators, two decimals and an explicit sign | `SPD-R08` |
 | D16 | Dark theme first from the tokens of `docs/research/discovery.md`, with a light theme from the same tokens | `SPD-R35` |
 | D17 | The dashboard's panels are one route each — `income`, `spend`, `cashflow`, `balance`, `chart`, `bills`, `categories` — each returning the same wrapper (its source, its freshness, whether it is stale, why it is partial), chosen by the user on 2026-12-04 and made seven by that day's amendment | `DSH-R04`, `DSH-R05`, `DSH-R06`, `DSH-R27` |
-| D18 | The household's pay schedule is read from its own income history — an anchor date and a cadence — and never configured; a member who is paid differently corrects it in phase 9's settings | `FCT-R32`, amendment of 2026-12-04 |
+| D18 | The household's pay schedule is read from its own income history — an anchor date and a cadence — and never configured, so the schedule follows the household. *(Corrected on 2026-12-05: this row used to end "a member who is paid differently corrects it in phase 9's settings", and no such setting exists — `FCT-R32` says "computed and never configured", and `OPS-R32` lists five settings of which it is not one. The specification wins, and phase 9 builds no correction screen.)* | `FCT-R32`, amendment of 2026-12-04 |
 | D19 | The running balance covers one account at a time, and "too much out of the bank" is the line crossing zero: there is no floor, because a floor is a spending target and version 1 has none | `FCT-R34`, `FCT-R35`, `000` section 5, D9 |
+| D20 | A backup's dump is made with `pg_dump` and restored with `pg_restore`, from a pinned `postgresql-client-16` installed into the backend image, so the result is a standard dump an operator can restore by hand. Chosen by the user on 2026-12-05 over writing the dump in Python and over a second Compose service | `OPS-R17`, `OPS-R23` to `OPS-R26` |
+| D21 | Detailed logging is the fifth household setting an Owner may change: on or off, off by default, read by the API and the worker, and recorded in the audit trail like the other four. Added by the user's approval of `docs/amendments/009-operations-log-detail.md` | `OPS-R32`, `OPS-R35`, `OPS-R38` |
+| D22 | The `ops-tools` service is built from a Dockerfile of its own and carries the Docker client pinned by version — `docker` and **both** of its plugins, the Compose and buildx ones, copied from `docker:29.10.1-cli` — because the operations tests start real stacks through the host's socket; without the buildx plugin Compose falls back to the classic builder, and the backend image's `RUN --mount=type=cache` cannot be built that way. Chosen by the user on 2026-12-05 over adding the Python Docker SDK | `OPS-S01`, `OPS-R26` |
 
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
 **Mocks are made per phase**, at the start of the phase that builds those screens (decision of
@@ -60,6 +63,7 @@ approval first (`.clinerules` section 2).
 | `sqlalchemy[asyncio]` | Database access |
 | `asyncpg` | The PostgreSQL driver |
 | `alembic` | Migrations (`OPS-R06`) |
+| `postgresql-client-16` | `pg_dump` and `pg_restore` for the backup and the restore, installed into the image from the PostgreSQL apt repository at the server's own version (`OPS-R17`, `OPS-R23`, **D20**) |
 | `argon2-cffi` | Argon2id password hashing (`IDN-R17`) |
 | `cryptography` | Encrypting the SimpleFIN credential and the AI key (`SYN-R09`, `LLM-R08`) |
 | `httpx` | The SimpleFIN client, the AI provider client, and the test client (`SYN-R04`, `LLM-R11`) |
@@ -103,6 +107,12 @@ approval first (`.clinerules` section 2).
 **Pinned toolchain images:** `ghcr.io/astral-sh/uv:0.9.30-python3.13-bookworm-slim` for the backend,
 `node:22.23.3-bookworm-slim` for the frontend, and `postgres:16.15-bookworm` for the database. The
 exact versions land in `uv.lock` and `pnpm-lock.yaml` in Phase 0.
+
+**Two more the operations phase added, both pinned and both approved by the user on 2026-12-05:**
+`postgresql-client-16` in the backend image, so the backup and the restore call `pg_dump` and
+`pg_restore` (**D20**); and the Docker client, with its Compose and buildx plugins, in the
+`ops-tools` image, so the operations tests can start a real stack (**D22**). Neither is installed on
+the host.
 
 
 ---
@@ -2313,15 +2323,70 @@ with its third panel sent back, amended, and redrawn — and the redraw is what 
 Spec: `009-operations.md`, all 31 scenarios.
 Mocks: `docs/mocks/phase-09-operations/` — Settings, Audit view, Export, Connection states. **Stop for
 approval.**
-- [ ] **9.1 Startup validation and health.** `OPS-S01` to `S09`.
-- [ ] **9.2 Migrations and upgrades.** `OPS-S06`, `S07`, `S08`, and the version check.
-- [ ] **9.3 The jobs.** `OPS-S10` to `S13`.
-- [ ] **9.4 Backup and retention.** `OPS-S14` to `S17`.
-- [ ] **9.5 Restore, with its Docker round-trip test.** `OPS-S18` to `S20`.
-- [ ] **9.6 Export.** `OPS-S21` to `S24`.
-- [ ] **9.7 Settings, the audit view, log masking and headers.** `OPS-S25` to `S31`, and
-  `docs/operations.md`.
-- [ ] **9.8 Operations UI.** **Then the full gate, a handoff and a stop.**
+
+**The folder is drawn and rendered, and it is waiting for the user's review**: `p9-mocks2 exit=0`,
+six pages and eighteen PNGs, listed with the spec ids each page shows in the folder's `README.md`,
+which also puts six questions to the review. Two of them were answered *before* a page could be
+drawn, because a page could not be drawn honestly without them: how a dump is made (**D20**, the
+pinned `postgresql-client-16`) and whether detailed logging is a household setting (**D21**, and
+`docs/amendments/009-operations-log-detail.md`, approved the same day and landed in `specs/009`).
+Nothing of this phase is built until the folder is approved or corrected.
+
+*(The slice ranges were corrected on 2026-12-05, before any of them was started: `9.1`'s "`S01` to
+`S09`" and `9.2`'s own list both claimed `S06` to `S08`, so each scenario was in two slices and the
+health half of 9.2 was in neither. `S01` to `S05` are startup and configuration, and `S06` to `S09` are
+the migration step and the two health checks, which belong together because the readiness check of
+`S08` and `S09` reads the schema revision `S06` is about.)*
+
+- [x] **9.1 Starting and configuring it.** `OPS-S01` to `S05`: one documented command from a clean
+  checkout, on the loopback address, installing nothing on the host; every setting read from the
+  environment and validated at startup with a message naming the setting and the problem;
+  `.env.example` holding every one of them with a valid dummy and a description, and no secret
+  committed; the loopback default and the reverse-proxy documentation; and the session cookie `Secure`
+  only over HTTPS. **Two gaps a clean checkout met, and both are closed here**: the `migrate` service
+  ran `spendle migrate`, which no command line defined, and `DATABASE_URL` named the application role
+  `spendle_app`, which nothing created and granted. **Done on 2026-12-05**: `p9-9.1-green9 exit=0`
+  (ruff "All checks passed!", "574 files already formatted", mypy --strict "Success: no issues found
+  in 574 source files", "93 passed in 11.65s") and `p9-9.1-ops5 exit=0` ("2 passed in 30.15s" — the
+  real stack, brought up by the one documented command), with the RED, the three tests that name
+  slice 0.4's behaviour rather than earning it, my own mistakes and the one decision the user made
+  for this slice all written out in section 7's note.
+- [ ] **9.2 Migrations, upgrades and health.** `OPS-S06` to `S09`: the migration step as a command of
+  its own that runs before the application, and an application that refuses to start when the
+  database's revision is not the one it expects, naming both; a migration recorded with its revision
+  *and the time it was applied*, applying the same one twice changing nothing; the liveness and
+  readiness checks, with readiness confirming the database and the schema revision and saying which
+  part failed, and neither body carrying household data; and the upgrade documentation with the
+  statement that a downgrade is not supported.
+- [ ] **9.3 The jobs.** `OPS-S10` to `S13`: the worker's four jobs, the lock that keeps one running at
+  a time across two workers, a missed run caught up once within fifteen minutes of the next start
+  rather than once per missed day, a failure recorded with its time, its name and its error, and every
+  job time computed in the household's own zone.
+- [ ] **9.4 Backup and retention.** `OPS-S14` to `S17`: a dump and a manifest naming the version, the
+  revision, the time and the dump's SHA-256; on demand by a command and daily at the household's backup
+  hour; the last fourteen kept and older ones deleted, never the newest; the credential only in its
+  encrypted form and the encryption key nowhere in it, with the documentation saying where the key must
+  be kept; and a backup that cannot be written recorded as a failure that deletes nothing.
+- [ ] **9.5 Restore, with its Docker round-trip test.** `OPS-S18` to `S20`: the checksum and the
+  revision checked before anything is written; a database that already holds rows refused unless it is
+  told to replace them, with the member and transaction counts named; the migration step run afterwards
+  and the restored counts reported; and the round trip exercised against the real Docker setup,
+  comparing the restored data with the original.
+- [ ] **9.6 Export.** `OPS-S21` to `S24`: the ZIP of ten CSVs a member may download for everything they
+  may read, holding no row of an account they may not; an Owner's export additionally holding the
+  member list without hashes or tokens, the settings and the audit trail; a README describing each
+  file's columns; and the same rows in the same order twice over.
+- [ ] **9.7 Settings, the audit view, log masking and headers.** `OPS-S25` to `S31`: the settings
+  readable by every member and changed only by an active Owner, with the time zone's change shown
+  before it is saved and confirmed separately; every change recorded with the acting member and the old
+  and new values; the audit trail paged and filtered by act, member and date, read-only, and refused to
+  a Member; logs redacted at the normal level and the household's own detail switch raising it without
+  leaking a credential; the security headers on every browser response; and `docs/operations.md`
+  holding the runbook the requirements point at.
+- [ ] **9.8 Operations UI.** The screens of the approved `docs/mocks/phase-09-operations/` folder — the
+  settings page, the time-zone change with its own confirmation, the audit view's filters and pages,
+  the export control, and the connection state a restore onto a different key leaves. **Then the full
+  gate, a handoff and a stop.**
 
 ### Phase 10 — Optional AI narration `[ ]`
 Spec: `010-ai-insights.md`, all 22 scenarios.
@@ -11871,4 +11936,154 @@ p8-8.6-phase3     finished exit=0   the full phase gate, `scripts/check.sh --onl
 
 **Next: phase 9, operations** — `009-operations.md`'s 31 scenarios, whose mocks come first and stop for
 the user's approval. Version 1's last screens are that phase's and phase 10's.
+
+**Approved the same day**, and then slice 9.1 — see the note below.
+
+---
+
+### Phase 9, slice 9.1 — the one command, and the two roles behind it
+
+**What the slice is.** `OPS-S01` to `S05`: the five scenarios about bringing an instance up and
+configuring it. Four of the five are about facts the repository already had (the setting rules of
+slice 0.4, the cookie of phase 1) and one is about a fact it did not: **a clean checkout could not come
+up at all**. `docker-compose.yml`'s `migrate` service ran `spendle migrate`, which no command line
+defined, and `DATABASE_URL` named the application role `spendle_app`, which nothing created, granted or
+even mentioned outside `.env` — so the API would have refused every connection. That is what this slice
+closes, and it is why `OPS-S01`'s test is a real stack rather than a configuration check.
+
+**The decision the user made for this slice.** The operations tests run in the `ops-tools` container
+with the host's Docker socket mounted, and `scripts/test-ops.sh` had always said they "need the Docker
+client and the host's socket" — but the image had neither the client nor the Python SDK, so no test
+could start a stack. Asked with three options, the user chose **a pinned Docker CLI in a built
+`ops-tools` image** over adding the SDK: **D22**, and `docker/ops.Dockerfile`. The client and its
+Compose plugin are copied from `docker:29.10.1-cli`; the **buildx** plugin is copied with them because
+Compose needs it to use BuildKit, and the backend image's `RUN --mount=type=cache` cannot be built
+without BuildKit. That last sentence was learned from a run, not from reading (see below).
+
+**What was built.**
+
+- **`spendle migrate`** (`entrypoints/cli.py`), the command Compose already called: the schema and the
+  role, in the one order that works — role, migrations, grants. The role has to exist before anything
+  connects; the grants have to come after the migrations, because `GRANT ... ON ALL TABLES` is a
+  statement about what exists when it runs.
+- **The step's own settings reader** (`MigrationSettings`, `read_migration_settings`): two connections
+  and nothing else. The whole surface would have put the session secret and the encryption key into the
+  migration container for a step that signs nobody in and reads nothing encrypted; a new
+  `test_compose.py` test reads the required names out of that model and holds the `migrate` service to
+  them, so a setting added to the command cannot be forgotten by the file.
+- **The decision, the port and the adapter** — `operations/domain/roles.py` (which role, if any, is a
+  pure function of the two addresses), `operations/application/migrating.py` (the order, over a port),
+  `operations/adapters/migrating.py` (PostgreSQL and Alembic). **The server quotes, not Python**: the
+  name and the password are handed over with `set_config` and the statements are built inside a `DO`
+  block with `format('%I')` and `format('%L')`, so no statement in this slice is an f-string and a
+  password with a quote in it is a password. The grants end with `REVOKE UPDATE, DELETE ON
+  audit_events`, because `IDN-R52` makes the trail append-only and a blanket `GRANT` would otherwise
+  let the application rewrite it.
+- **`docs/operations.md`** grew the three sections the requirements ask for: the one command
+  (`OPS-R01`), the reverse-proxy setup with the `X-Forwarded-Proto` explanation (`OPS-R04`), and the
+  statement that an internet-reachable deployment needs HTTPS (`OPS-R05`). The SimpleFIN manual check
+  became section 4, and its first step now names the profile.
+- **`docker/backend.Dockerfile`** copies `alembic.ini`, which the migration step reads for the
+  migration folder's location and which the image had never needed before.
+
+**RED.** Four runs, and the first of them was my own faults caught by the gate before any test ran.
+
+```
+p9-9.1-red    (slice gate) exit=1 — ruff: six of my own faults (a 103-character comment, an unused
+                              unpacked name, an assertion the linter wants broken up, two long lines,
+                              and a precedence warning in a helper)
+p9-9.1-red3   (slice gate) exit=1 — mypy: "Module spendle.operations.adapters.environment has no
+                              attribute MigrationSettings" — THE RED that counts: the module the
+                              slice writes
+p9-9.1-red-docs (the tests) exit=1 — three failures, each the missing documentation:
+                              "docs/operations.md does not name `docker compose --profile app up -d`"
+                              "the runbook does not describe the reverse-proxy setup"
+                              "the runbook does not say what an internet-reachable deployment needs"
+p9-9.1-red-ops (the stack)  exit=1 — "FileNotFoundError: [Errno 2] No such file or directory:
+                              'docker'", both S01 tests, which is the missing client the user's
+                              answer then supplied
+```
+
+**GREEN.**
+
+```
+p9-9.1-green9 (slice gate) exit=0 — ruff "All checks passed!", "574 files already formatted",
+                              mypy --strict "Success: no issues found in 574 source files",
+                              "93 passed in 11.65s"
+p9-9.1-cli    (slice gate) exit=0 — the CLI's own tests with the new dispatcher: "11 passed in 0.27s"
+p9-9.1-ops5   (the stack)  exit=0 — "2 passed in 30.15s"
+p9-9.1-scen   (coverage)   exit=1 — "OPS-S06 … OPS-S31 has no test named after it", 26 of them,
+                              which is exactly what slices 9.2 to 9.8 are for; S01 to S05 are covered
+```
+
+**Three of the five scenario tests name behaviour an earlier slice built, and that is said here rather
+than dressed up.** `OPS-S02`'s refusal of a bad setting is slice 0.4's reader and its rules — what the
+scenario test adds is that the API *and* the worker are both driven, where the old test drove one of
+them; `OPS-S03`'s "every setting is declared with a dummy and a description" is `test_OPS_R03_...`'s,
+and the scenario test adds the other half of the requirement, the search of the tree for a credential;
+`OPS-S05`'s cookie is `IDN-S36`'s and `test_IDN_R39_...`'s already, twice over, so this slice writes
+**no** third test for it and its `OPS-S05` test is the runbook's sentence. The first slice of a phase
+is where the scenarios earlier phases happen to have satisfied land, and 8.3's note set the precedent
+for saying so.
+
+**The new search in `OPS-S03` found two things, and both are exceptions with reasons rather than
+bugs.** The walk reported `docker-compose.yml: POSTGRES_PASSWORD=spendle_test` (the throwaway test
+database, which publishes no port and keeps its data in memory) and a dummy `SESSION_SECRET` in
+`tests/unit/test_logging.py` (a value a test *must* hold to prove the log scrubs it). Rather than
+loosen the rule, both are named in that test's `NOT_CREDENTIALS` table, keyed by file *and* setting, so
+a third is a visible act with a sentence beside it. The test says in its own docstring what it is not:
+a search for assignments of a known name in files it can decode, not a proof.
+
+**My own mistakes, each found by a run.**
+
+- **Six lint faults** in the first RED run, listed above. The `E501`s are the cost of writing prose in
+  a repository that holds every line to 100 characters; the ruff rules (`PT018`, `RUF021`, `RUF059`)
+  are the ones that make an assertion a set of assertions and a precedence explicit.
+- **The ops image carried only the Compose plugin**, so Compose fell back to the classic builder and
+  the backend image would not build: *"buildx Docker CLI plugin not found"*, then *"the --mount option
+  requires BuildKit"*. The buildx plugin is copied too now, and both messages are quoted in the
+  Dockerfile beside the line that copies it.
+- **`test-ops.sh` reused an image built before that fix**, which made the next failure look like a
+  missing plugin when it was a stale image. `run` now takes `--build`, so the ops image can no longer
+  lag its Dockerfile, and the comment says why.
+- **The stack test reached for `127.0.0.1` from inside a container.** The published port is on the
+  *host's* loopback, which is the whole of `OPS-R04`, so the request is now made by a throwaway
+  container on the host's network — the same request a browser on that machine makes, through the
+  published port, nginx and the API in turn, using the image the stack has just built.
+- **Three more of mine in the assertion that reads the published ports**: `config` was asked without
+  `--profile app`, so the `web` service was not in the answer at all and "nothing is published" was
+  reported for a stack that publishes; and then a `KeyError: 'ports'` from the four services that
+  publish nothing, which is the common case. Both fixed, with the reasons beside them.
+- **`S105`/`S106` on a constant's name.** A variable called `..._PASSWORD` or `..._SECRET` is read as a
+  credential written into the source — even when its value is the *name of a PostgreSQL setting* that
+  holds one, which is all those constants ever hold. They are named for where the value is parked
+  rather than for what it is, with the reason written beside them, and the test's dummy is a module
+  constant rather than a literal in a keyword argument.
+
+**Readings taken, and why.**
+
+- **The role's password is set on every run, not only on creation.** `CREATE ROLE` would fail the
+  second time an operator ran `migrate`; `ALTER ROLE ... WITH LOGIN PASSWORD` keeps the stored role in
+  step with `.env`, and the `IF EXISTS` decides which of the two runs. Re-running the step is
+  something the runbook tells an operator they may do.
+- **The step reads two settings, and the compose file gives it exactly those two.** `DATABASE_URL` was
+  added to the `migrate` service in the same change: the step creates that role, so it has to know its
+  name and password, and the alternative — passing the session secret and the key along as well —
+  would widen a container's environment for no use at all.
+- **The Alembic configuration is found, not configured.** `alembic.ini` is read from the working
+  directory (the image's `/app`, where the backend Dockerfile now copies it) or from the source tree,
+  so an operator's run and a test's run take the same path.
+- **The audit trail's grant is taken back explicitly** rather than left to the trigger revision 0001
+  puts on the table. `IDN-R52` is a rule about the application's own role as much as about a route, and
+  the two guards are independent: the trigger catches a statement, the revoke catches the grant.
+- **The three documentation facts are tested by reading the file**, as `test_headers.py` reads
+  `nginx.conf` and `test_compose.py` reads `docker-compose.yml`. Each assertion is the smallest thing
+  that would make the requirement true — the command quoted exactly, the words "reverse proxy",
+  `X-Forwarded-Proto` and `nginx`, and one of the three ways of saying "needs HTTPS" — so improving the
+  prose does not fail the test.
+
+**Next:** slice 9.2 — the migration as a step of its own with the revision it applied recorded, an
+application that refuses to start on a revision it does not expect, and the readiness check's schema
+probe (`OPS-S06` to `S09`).
+
 

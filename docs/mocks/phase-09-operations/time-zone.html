@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — changing the time zone</title>
+    <!--
+      Settings → Household, the second half of a time zone change (`OPS-R33`). The setting is the only
+      one whose change is not finished on the settings page: Spendle shows what will move **first**,
+      and the change is not saved until it is confirmed here, separately.
+
+      What is shown is exactly the three things `OPS-R33` names — month boundaries, job times and the
+      days-remaining figures — each with its old value and its new one, and then the two consequences
+      an Owner needs before agreeing: dates already stored keep their UTC instant but are read a day
+      differently near midnight, and the change is written to the audit trail with this member and
+      both values. The dialog sits over the page it came from, because it is a step of that page
+      rather than a screen of its own.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="operations.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Household</h1>
+          <p class="page__subtitle">
+            The settings this household runs by. Every member sees them; only an active Owner may
+            change them, and every change is written down.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item subnav__item--active" aria-current="page">Household</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+      </main>
+    </div>
+
+    <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="zone-dialog-title">
+      <div class="dialog">
+        <h2 class="dialog__title" id="zone-dialog-title">Change the display time zone?</h2>
+        <p class="field__hint" style="font-size: var(--text-sm)">
+          From <strong>America/New_York</strong> (Eastern Time, UTC&minus;05:00) to
+          <strong>America/Chicago</strong> (Central Time, UTC&minus;06:00). Nothing has been saved
+          yet. These are the three things that move, and each is shown as it is now and as it would
+          be.
+        </p>
+
+        <div class="will-change">
+          <div class="will-change__row">
+            <span>Month boundaries &mdash; a transaction at 00:30 on 1 December</span>
+            <span class="setting__value">01 Dec 2026 &middot; November's</span>
+            <span class="will-change__to">30 Nov 2026 &middot; November's</span>
+          </div>
+          <div class="will-change__row">
+            <span>And one that stays where it is &mdash; 23:30 on 30 November</span>
+            <span class="setting__value">30 Nov 2026 &middot; November's</span>
+            <span class="will-change__to">30 Nov 2026 &middot; November's</span>
+          </div>
+          <div class="will-change__row">
+            <span>Daily sync hour &mdash; 06:00 in the household's own zone</span>
+            <span class="setting__value">06:00 ET &middot; 11:00 UTC</span>
+            <span class="will-change__to">06:00 CT &middot; 12:00 UTC</span>
+          </div>
+          <div class="will-change__row">
+            <span>Backup hour &mdash; 03:00 in the household's own zone</span>
+            <span class="setting__value">03:00 ET &middot; 08:00 UTC</span>
+            <span class="will-change__to">03:00 CT &middot; 09:00 UTC</span>
+          </div>
+          <div class="will-change__row">
+            <span>
+              Days remaining in November, read at 00:30 on 16 November
+              <span class="cell__sub">
+                A day is difference in the household's own zone, so the count moves at the boundary
+              </span>
+            </span>
+            <span class="setting__value">15 days</span>
+            <span class="will-change__to">16 days</span>
+          </div>
+          <div class="will-change__row">
+            <span>Which month the dashboard opens on, read at 00:15 on 1 December</span>
+            <span class="setting__value">December 2026</span>
+            <span class="will-change__to">November 2026</span>
+          </div>
+        </div>
+
+        <div class="banner" style="margin-top: var(--space-4)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7.5v6M12 16.5h.01" />
+          </svg>
+          <div>
+            <p class="banner__title">What this does not do</p>
+            <p class="banner__body">
+              It changes no stored instant, and it re-reads nothing from the bank. A date already
+              stored keeps its moment in time and is displayed in the new zone; a transaction posted
+              within an hour of midnight may therefore move to the day before or after in every list,
+              month boundary and forecast that covers it.
+            </p>
+          </div>
+        </div>
+
+        <p class="field__hint" style="margin-top: var(--space-4)">
+          Confirming writes one audit record naming you, the setting, America/New_York and
+          America/Chicago.
+        </p>
+
+        <div class="dialog__actions">
+          <button class="button" type="button">Keep America/New_York</button>
+          <button class="button button--primary" type="button">Change to America/Chicago</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -57,7 +57,10 @@ services:
 
   migrate:
     # The migration step runs before the application starts, and the application refuses to start
-    # when the schema revision is not the one it expects (OPS-R06).
+    # when the schema revision is not the one it expects (OPS-R06). It creates the role DATABASE_URL
+    # names, which is why it is given the application's address as well as the owner's: those two
+    # are the whole of what `spendle migrate` reads, and reading less is what keeps the session
+    # secret and the encryption key out of this container entirely (MigrationSettings).
     build:
       context: .
       dockerfile: docker/backend.Dockerfile
@@ -66,6 +69,7 @@ services:
     command: ["python", "-m", "spendle.entrypoints.cli", "migrate"]
     environment:
       DATABASE_OWNER_URL: ${DATABASE_OWNER_URL:?set DATABASE_OWNER_URL in .env}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
       APP_ENV: ${APP_ENV:-development}
     depends_on:
       postgres:
@@ -169,11 +173,14 @@ services:
       CI: "true"
 
   ops-tools:
-    # Runs only the tests that need a real stack, such as the backup and restore round trip
-    # (OPS-R26). It is the one service that gets the socket of the host's Docker, so the application
-    # never starts it (PLAN.md section 5).
+    # Runs only the tests that need a real stack: the one command of OPS-S01, the job lock of
+    # OPS-R13, and the backup and restore round trip of OPS-R26. It is the one service that gets the
+    # socket of the host's Docker, so the application never starts it (PLAN.md section 5), and it
+    # carries the Docker client those tests drive Compose with (docker/ops.Dockerfile).
     <<: *tools
-    image: ghcr.io/astral-sh/uv:0.9.30-python3.13-bookworm-slim
+    build:
+      context: .
+      dockerfile: docker/ops.Dockerfile
     working_dir: /workspace/backend
     group_add:
       - "${DOCKER_GID:-999}"

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — settings and export, in every state</title>
+    <!--
+      The four states the operations screens can be in, drawn once each so nothing is discovered while
+      it is built.
+
+      They are the states every read in this application has (`SPD-R25`, `SPD-R27`), and each is drawn
+      in the words the screen will use rather than as a placeholder:
+
+      1. **Loading** — the shape of what is coming, in that shape's own size, so nothing jumps when it
+         arrives. The settings page is a list of rows, so the skeleton is rows.
+      2. **Nothing to show** — a household with no account yet may still read its settings, and an
+         export with no account has nothing to put in a file. It says what to do next rather than
+         offering a ZIP of nothing.
+      3. **A failed read** — the settings or the trail did not arrive. The failure is contained, named,
+         and the rest of the page keeps working; a retry is offered.
+      4. **Refused by role** — a Member or a Viewer asking for what an Owner owns. This is not a
+         failure: the refusal is the answer, it names the role, and it carries nothing of the data.
+
+      And below them, the one thing this phase does **not** put on a screen: the four jobs and the
+      backup are a worker and commands, and the pages that show them are already approved — Run
+      history for the syncs, and the audit trail for the rest. The household page's *Back up now*
+      asks the worker for one; the schedule itself is not a form.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="operations.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+      <main class="main">
+        <div>
+          <h1 class="page__title">Settings and export, in every state</h1>
+          <p class="page__subtitle">
+            The four states the screens of this phase can be in, and the one thing that has no screen.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item subnav__item--active" aria-current="page">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <div class="grid-2">
+          <section class="panel">
+            <h2 class="panel__title">Loading</h2>
+            <p class="field__hint" style="margin-bottom: var(--space-4)">
+              The rows arrive in the shape they will have, at the size they will have it.
+            </p>
+            <div class="stack" style="gap: var(--space-3)">
+              <span class="skeleton skeleton--line" style="width: 40%"></span>
+              <span class="skeleton skeleton--line" style="width: 70%"></span>
+              <span class="skeleton skeleton--line" style="width: 55%"></span>
+              <span class="skeleton skeleton--line" style="width: 62%"></span>
+              <span class="skeleton skeleton--line" style="width: 35%"></span>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title">Nothing to show</h2>
+            <p class="field__hint">
+              A household with no account yet: its settings are real and readable, and its export has
+              nothing to put in a file. It says what to do next rather than offering a ZIP of nothing.
+            </p>
+            <div class="placeholder" style="margin-top: var(--space-4)">
+              <p class="placeholder__title">There is nothing to export yet</p>
+              <p class="field__hint">
+                Export offers what you may read. Add an account, or attach a bank connection, and the
+                files appear here.
+              </p>
+              <div class="row" style="justify-content: center; margin-top: var(--space-4)">
+                <button class="button button--small" type="button">Add an account</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title">A failed read</h2>
+            <p class="field__hint" style="margin-bottom: var(--space-4)">
+              Contained, named, and the rest of the page keeps working. Nothing is invented to fill the
+              gap.
+            </p>
+            <div class="banner banner--alert">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7.5v6M12 16.5h.01" />
+              </svg>
+              <div>
+                <p class="banner__title">The settings did not load</p>
+                <p class="banner__body">
+                  The request failed before it answered. Nothing on this screen has changed.
+                </p>
+                <div class="row" style="margin-top: var(--space-3)">
+                  <button class="button button--small" type="button">Try again</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title">Refused by role</h2>
+            <p class="field__hint" style="margin-bottom: var(--space-4)">
+              Not a failure: the refusal is the answer, and it carries nothing of what it refused.
+            </p>
+            <div class="banner banner--alert">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7.5v6M12 16.5h.01" />
+              </svg>
+              <div>
+                <p class="banner__title">Only an Owner changes household settings</p>
+                <p class="banner__body">
+                  Your role is Viewer. You can read every setting on this page.
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+            The four jobs, and where each one is seen
+          </h2>
+          <p class="field__hint" style="margin-bottom: var(--space-4)">
+            No screen schedules a job and no screen runs one: the worker does, at the household's own
+            hours. Each job's outcome is read somewhere a member already looks.
+          </p>
+          <div class="table-scroll">
+            <table class="identity-table identity-table--log">
+              <thead>
+                <tr>
+                  <th scope="col">Job</th>
+                  <th scope="col">When</th>
+                  <th scope="col">Where its outcome is read</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="cell__name">The daily sync</span></td>
+                  <td>the sync hour, in the household's zone</td>
+                  <td>Settings &rarr; Connections &rarr; Run history</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">The insights run</span></td>
+                  <td>after each successful sync, and once a day</td>
+                  <td>Insights, and the run's own record</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">The backup</span></td>
+                  <td>the backup hour, in the same zone</td>
+                  <td>The audit trail, and the host's backup directory</td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">The retention pass</span></td>
+                  <td>after a backup that succeeded</td>
+                  <td>The audit trail, and the backup directory</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-4)">
+            A job that fails is recorded with its time, its name and its error, and the worker goes on
+            running the others. A job whose hour passed while the instance was stopped runs once
+            &mdash; within fifteen minutes of the next start &mdash; rather than once for every day
+            missed.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
+

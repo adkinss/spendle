@@ -160,6 +160,68 @@ def read_settings(env: Mapping[str, str]) -> Settings:
         raise InvalidSetting(setting, "did not pass validation") from refusal
 
 
+class MigrationSettings(BaseModel):
+    """The settings the migration step reads, which is a smaller surface than the application's.
+
+    `OPS-R06` runs the step as the owner role, before the application starts, and it needs exactly
+    two things: the connection to migrate with, and the application's own address, whose role and
+    password the step creates and grants (`operations/domain/roles.py`). Reading the whole surface
+    would put the session secret and the encryption key into the migration container for nothing —
+    the step signs nothing in and reads nothing encrypted — so it reads what it uses and is given
+    what it reads (`tests/unit/test_compose.py` holds the two files to that).
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    database_owner_url: str
+    database_url: str
+
+    @classmethod
+    def setting_names(cls) -> tuple[str, ...]:
+        """Every setting this reader consumes, named as the environment declares it."""
+        return tuple(name.upper() for name in cls.model_fields)
+
+    @classmethod
+    def required_setting_names(cls) -> tuple[str, ...]:
+        """The settings with no default, which the step cannot do without (`OPS-R02`)."""
+        return tuple(
+            name.upper() for name, field in cls.model_fields.items() if field.is_required()
+        )
+
+    @field_validator("database_owner_url", mode="before")
+    @classmethod
+    def _database_owner_url(cls, value: str) -> str:
+        return rules.check_database_url(value, setting="DATABASE_OWNER_URL")
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _database_url_for_the_step(cls, value: str) -> str:
+        return rules.check_database_url(value, setting="DATABASE_URL")
+
+
+def read_migration_settings(env: Mapping[str, str]) -> MigrationSettings:
+    """The two settings the migration step reads, validated (`OPS-R02`, `OPS-R06`).
+
+    The same shape as `read_settings`, for the same reason: a missing or unusable setting stops the
+    step with a sentence naming it, rather than a connection error an operator has to interpret.
+    """
+    given = {
+        field: text for field in MigrationSettings.model_fields if (text := env.get(field.upper()))
+    }
+    missing = [
+        field.upper()
+        for field, details in MigrationSettings.model_fields.items()
+        if details.is_required() and field not in given
+    ]
+    if missing:
+        raise InvalidSetting(_named(missing), _problem(missing))
+    try:
+        return MigrationSettings.model_validate(given)
+    except ValidationError as refusal:
+        setting = str(refusal.errors()[0]["loc"][0]).upper()
+        raise InvalidSetting(setting, "did not pass validation") from refusal
+
+
 def _named(missing: Sequence[str]) -> str:
     if len(missing) == 1:
         return missing[0]

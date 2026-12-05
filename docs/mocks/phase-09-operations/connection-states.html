@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — connection states after a restore</title>
+    <!--
+      Settings → Connections, drawn for the one state this phase can create (`OPS-R20`, `OPS-R21`).
+
+      A backup holds the bank credential **only as the cipher text Spendle wrote**, and it holds the
+      encryption key nowhere: `OPS-R20` and `SYN-R09`. That is deliberate, and this page is what
+      follows from it. Restore the backup onto an instance whose `ENCRYPTION_KEY` is a different key
+      — a new machine, or a key that was lost — and the connection's stored value cannot be read.
+      Spendle does not guess and does not silently re-sync: the connection's state becomes **Needs
+      re-attach**, its sentence says why, and the fix is a fresh setup token (`SYN-R33`), which the
+      page offers.
+
+      Three things to approve here. First, the state a lost key leaves, named and explained on the
+      connection it belongs to, with the fix beside it. Second, **the key is not in the backup and is
+      not recoverable from it**, which is the sentence an Owner needs before they lose it &mdash;
+      `OPS-R21` asks the documentation to say where to keep it, and the page repeats the short form
+      rather than keeping it in the runbook alone. Third, the other states for comparison, so the
+      difference between "the bank refused us" and "we cannot read our own record" is visible.
+
+      A restore does not only change one connection: every connection this household has comes back
+      unreadable together, because they were all encrypted with the key that is now gone.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="operations.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Connections</h1>
+          <p class="page__subtitle">
+            The bank links this household reads from, and what each one is doing. This page is drawn
+            for the state a restore leaves when the encryption key is not the one the backup was
+            written with.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <div class="grid-split">
+          <div class="stack">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+                Old Credit Union
+              </h2>
+              <div class="banner banner--alert">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7.5v6M12 16.5h.01" />
+                </svg>
+                <div>
+                  <p class="banner__title">Needs re-attach &mdash; the stored credential cannot be read</p>
+                  <p class="banner__body">
+                    This connection's Access URL is held encrypted, and the value stored with it cannot
+                    be opened with this instance's encryption key. That happens when a backup is
+                    restored somewhere the key is different &mdash; a new machine, or a key that was
+                    lost and replaced. Nothing can be read from the connection, and nothing is guessed:
+                    attach it again with a fresh setup token.
+                  </p>
+                </div>
+              </div>
+
+              <div class="state-grid" style="margin-top: var(--space-4)">
+                <div class="state-card">
+                  <span class="state-card__name">What is kept</span>
+                  <p class="field__hint">
+                    Every account, every transaction, every balance snapshot and every bill this
+                    connection fed. A restore brings the household's data back whole; only the way back
+                    into the bank is lost.
+                  </p>
+                </div>
+                <div class="state-card">
+                  <span class="state-card__name">What is needed</span>
+                  <p class="field__hint">
+                    A setup token from the SimpleFIN Bridge, claimed at Settings &rarr; Connections. The
+                    accounts the bridge reports are mapped to the accounts that already exist, so the
+                    history stays with them rather than starting over.
+                  </p>
+                </div>
+              </div>
+
+              <div class="form__actions">
+                <button class="button button--primary" type="button">Re-attach with a new token</button>
+                <button class="button" type="button">Disconnect</button>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+                The other states, for comparison
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                The states differ in who can fix them: the bank's answers are the bank's, and a record
+                Spendle cannot read is Spendle's own. The pill carries the word, so a colour is never
+                the only difference.
+              </p>
+              <div class="state-grid">
+                <div class="state-card">
+                  <span class="state-card__name"><span class="pill pill--positive">Active</span></span>
+                  <p class="field__hint">
+                    The credential reads, the bridge answers and the last sync succeeded. Nothing to do.
+                  </p>
+                </div>
+                <div class="state-card">
+                  <span class="state-card__name"><span class="pill pill--alert">Payment due</span></span>
+                  <p class="field__hint">
+                    The bridge answered <code>402</code>: its own subscription has lapsed. The
+                    credential is fine and Spendle can do nothing about it &mdash; renew at the bridge.
+                  </p>
+                </div>
+                <div class="state-card state-card--alert">
+                  <span class="state-card__name"><span class="pill pill--alert">Needs re-attach</span></span>
+                  <p class="field__hint">
+                    Either the bridge refused the credential with <code>403</code> &mdash; a revoked
+                    token &mdash; or, as on this page, the stored value cannot be read at all. Both are
+                    fixed by a new token.
+                  </p>
+                </div>
+                <div class="state-card">
+                  <span class="state-card__name">Disconnected</span>
+                  <p class="field__hint">
+                    An Owner removed it deliberately. The credential is gone from the instance, and the
+                    accounts and their history stay exactly where they are.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title">Where the key lives</h2>
+              <p class="field__hint">
+                <strong>The encryption key is not in the backup, and cannot be recovered from it.</strong>
+                A backup holds the bank credential only in the form Spendle wrote, so that a backup in
+                the wrong hands is not a bank credential &mdash; and that means the key has to be kept
+                somewhere of its own. Keep it with the other secrets the instance needs
+                (<code>SESSION_SECRET</code> included), in a password manager or on a keyring, away
+                from the backups it opens.
+              </p>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                Losing it costs the connection, not the data: what the bank fed is still here, and a
+                fresh setup token puts the connection back. <code>docs/operations.md</code> has the
+                whole of this under <em>Where to keep the key</em>.
+              </p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title">A backup and a restore, as they happen</h2>
+              <ul class="export-files" style="grid-template-columns: minmax(0, 1fr)">
+                <li><span>Daily at the backup hour</span><span class="setting__value">03:00</span></li>
+                <li><span>Kept</span><span class="setting__value">the last 14</span></li>
+                <li><span>In the backup</span><span class="setting__value">dump + manifest</span></li>
+                <li><span>The manifest's checksum</span><span class="setting__value">SHA-256</span></li>
+                <li><span>Checked before a restore writes</span><span class="pill pill--positive">Yes</span></li>
+              </ul>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                A restore into a database that already holds data is refused unless it is told to
+                replace it, and the refusal names what it found &mdash; members and transactions &mdash;
+                so nobody overwrites a household by accident.
+              </p>
+            </section>
+
+            <p class="note">
+              This page is one connection. After a restore onto a different key, every connection the
+              household has reads exactly like this one, and each is fixed the same way.
+            </p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

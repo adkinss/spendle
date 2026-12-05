@@ -15,15 +15,20 @@ from __future__ import annotations
 
 import re
 
-from spendle.operations.adapters.environment import Settings
+from spendle.operations.adapters.environment import MigrationSettings, Settings
 from tests.support.environment import REPO_ROOT
 
 COMPOSE = REPO_ROOT / "docker-compose.yml"
 #: The two entrypoints that read the settings and hold the instance up: the API, and the worker.
 APPLICATION_MODULES = ("spendle.entrypoints.api", "spendle.entrypoints.worker")
+#: The command line the migration step runs, which is the third thing this file reads the settings
+#: for (`OPS-R06`): it reads a smaller surface than the application, and it must be given it.
+MIGRATION_MODULE = "spendle.entrypoints.cli"
 #: A service begins at two spaces; a setting of a service's `environment:` at six.
 _SERVICE = re.compile(r"^  ([a-z][a-z0-9-]*):\s*$", re.MULTILINE)
 _SETTING = re.compile(r"^      ([A-Z][A-Z0-9_]*):", re.MULTILINE)
+#: An image line, which is the only other way a service gets its contents (`OPS-R01`).
+_IMAGE = re.compile(r"^\s*image:\s*(\S+)\s*$", re.MULTILINE)
 
 
 def service_blocks() -> dict[str, str]:
@@ -59,6 +64,45 @@ def test_the_services_that_run_the_application_are_the_ones_this_file_checks() -
     }
 
     assert run_the_application == {"api", "worker"}
+
+
+def test_every_image_the_stack_runs_is_pinned() -> None:
+    """`OPS-R01`, `D14`: nothing the instance runs floats on a tag that would move under it.
+
+    A tag like `latest` would change what a household is running without a line of this repository
+    changing, which is the opposite of the version an operator reads before upgrading (`OPS-R08`).
+    Every image is named with a version, or by a digest, and a service that is built instead of
+    pulled is named by `build:` and checked by its own Dockerfile's base images.
+    """
+    images = _IMAGE.findall(COMPOSE.read_text(encoding="utf-8"))
+
+    assert images, "the stack names no image at all, which cannot be right"
+    for image in images:
+        _name, _, tag = image.rpartition(":")
+        assert tag, f"{image} names no tag at all, which is `latest` by another name"
+        assert tag != "latest", f"{image} floats on `latest`"
+        assert "/" not in tag, f"{image} is named by something other than a version"
+
+
+def test_the_migration_step_is_given_the_settings_its_command_reads() -> None:
+    """`OPS-R06`, `OPS-S01`: the step that makes the schema can read its own two settings.
+
+    `spendle migrate` reads a smaller surface than the application — the owner connection to migrate
+    with, and the application's own address, whose role and password it creates and grants — and the
+    settings are read out of the model rather than typed here, so a setting added to that command
+    cannot be forgotten by this file.
+    """
+    running_the_cli = {
+        name for name, block in service_blocks().items() if MIGRATION_MODULE in block
+    }
+    assert running_the_cli == {"migrate"}, (
+        f"the services running the command line are {running_the_cli}, not one"
+    )
+
+    required = set(MigrationSettings.required_setting_names())
+    block = service_blocks()["migrate"]
+    missing = required - the_service_environment(block)
+    assert not missing, f"migrate is not given {', '.join(sorted(missing))}"
 
 
 def test_every_application_service_is_given_every_setting_the_reader_requires() -> None:

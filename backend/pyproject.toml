@@ -88,3 +88,9 @@ testpaths = ["tests"]
 timeout = 60
 timeout_method = "thread"
 addopts = "-ra"
+markers = [
+    # `tests/docker_stack`: the tests that start a real Compose stack. They need the Docker client
+    # and the host's socket, so only scripts/test-ops.sh runs them (`PLAN.md` section 4), and the
+    # plain pytest run of the gate leaves them out.
+    "docker_stack: needs a real Compose stack and the host's Docker socket",
+]
