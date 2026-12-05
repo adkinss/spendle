@@ -973,6 +973,19 @@ async def add_transaction(
     return transaction_id
 
 
+async def count_of_transactions(database: TestDatabase) -> int:
+    """`DSH-R07`: how many rows the transactions table holds, counted by the database.
+
+    Counted rather than taken from what a seed returned, because what a performance test asks
+    of its own arrangement is whether the rows are there: a seed that wrote nothing would make
+    a budget measured over it a budget over an empty household.
+    """
+    async with database.connect() as connection:
+        counted = sa.select(sa.func.count()).select_from(tables.transactions)
+        found = await connection.execute(counted)
+        return int(found.scalar_one())
+
+
 async def link_transfer(
     database: TestDatabase,
     *,

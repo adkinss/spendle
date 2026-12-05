@@ -2262,8 +2262,16 @@ section 3.7 and `FCT-R32` to `R38`, `008` withdrew `DSH-R15` and `R23` and gaine
   default month itself was built in 8.2, so `S01`'s test names it rather than earning it. **Done on
   2026-12-05**: `p8-8.3-green4 exit=0`, "21 passed", with the readings taken and the two shape
   assertions that grew written out in section 7's note.
-- [ ] **8.4 Panel independence, timeouts and performance.** `DSH-S05` to `S08`, including the 20,000
-  transaction seed.
+- [x] **8.4 Panel independence, timeouts and performance.** `DSH-S05` to `S08`, including the 20,000
+  transaction seed. **Done on 2026-12-05, with `S06` and `S07` moved to 8.6 by the user's own
+  decision**, asked for rather than taken: `DSH-R06`'s ten seconds and both error states are the
+  screen's, through the per-panel loading and error states `PLAN.md` section 2 already names
+  `@tanstack/react-query` for, so the backend needs nothing for them beyond decision **D17**'s one
+  route per panel. `S05` (every figure equal to the endpoint that owns it, held for two viewers) and
+  `S08` (twelve months and twenty thousand rows answered inside `DSH-R07`'s two seconds) are proven
+  here with real, fake-free tests. **Done on 2026-12-05**: `p8-8.4-green4 exit=0`, "8 passed in
+  11.57s", with the reading, the one test of mine that was wrong and the cross-area difference the
+  equality test surfaced all written out in section 7's note.
 - [ ] **8.5 The panels.** `DSH-S09` to `S28`, including the cash-flow panel, its period and account, and
   the running-balance line.
 - [ ] **8.6 Dashboard UI.** **Then the full gate, a handoff and a stop.**
@@ -11443,6 +11451,107 @@ p8-8.3-structural finished exit=0   the four tests that see the whole tree — t
                                     tests can break from a distance
 ```
 
-**Next: slice 8.4, panel independence, timeouts and performance** (`DSH-S05` to `S08`), including the
-20,000-transaction seed and `DSH-R06`'s ten seconds.
+**Next: slice 8.4, panel independence, timeouts and performance** (`DSH-S05` to `S08`) — whose note is
+the one below, and which proved two of its four scenarios here and moved `S06` and `S07` to 8.6 by the
+user's decision rather than arranging a fourth fake.
+
+### Phase 8, slice 8.4 — the figures that come from somewhere else, and the year they arrive in
+
+**The slice's own plan line named `DSH-S05` to `S08`; two of the four went to 8.6, and that was the
+user's decision, asked for rather than taken.** `DSH-S06` ("one panel whose endpoint fails") and
+`DSH-S07` ("a panel whose endpoint answers after 11 seconds") both need a broken or late panel, and
+`PLAN.md` section 4 allows exactly three fakes — the bank, the model provider and the clock — with any
+other needing the user's approval first. There is no fake-free way to break one panel: every table one
+panel reads is read by others (the bills table is read by the bills panel *and* by the forecast behind
+Spend, Cash Flow, Running Balance and the chart), so no table lock, no revoked privilege and no
+`ALTER TABLE` can fail exactly one route. Section 2's own dependency table had already answered the
+question, though: `@tanstack/react-query` is listed for "per-panel loading and error states
+(`DSH-R05`)" — so `DSH-R06`'s ten seconds and both error states are the *screen's*, and the frontend
+already has the way to arrange a failing route (`frontend/src/test/apiFake.ts`, which
+`TransactionsScreen.test.tsx` uses for `SPD-R27` at `status: 500`). The user chose that reading: 8.4
+proves `S05` and `S08` with real, fake-free tests, and `S06` and `S07` are proven in 8.6 with
+`apiFake`. **The backend needs nothing for them**: one route per panel (decision **D17**, slice 8.2) is
+what makes a panel load, fail and be read on its own, and a request that fails is a failure of that
+request alone.
+
+**`DSH-S05` is held as equality, panel by panel.** A household with both sides of a month, a row no
+category holds, a bill due in the next thirty days, four pays a fortnight apart, a starting balance and
+a real sync: then each of the seven panels is read on its own route and the endpoint its own `sources`
+name is read beside it, and every figure the panel carries is asserted *equal* to that endpoint's
+answer for the same month — the month's two sides and the net over them, the month taken apart category
+by category with the money no category holds beside it, the five figures of the month's spend, the
+chart's six history months and its forecast months, the period in progress with its low point and the
+account it is drawn on, the running balance day by day, and the next thirty days each with its bill and
+its state. Nothing is added up in the test except the net, which `DSH-R02` defines as income less
+spending. The second half runs the whole comparison again for a **second viewer**: "the same month and
+the same viewer" is the requirement's phrase, so robin's figures are compared with the endpoints read
+by robin, and the private account's November spending is in sam's month and in nothing robin was
+answered (`DSH-R11`, `ACC-R09`).
+
+**A cross-area difference the equality test surfaced, named here rather than left for a member to
+find.** `CAT-R33` leaves the money no category holds out of both sides of the categories area's month,
+while the accounts area's own month (`ACC-R23`, `GET /api/months/{month}`) sums every counted negative
+row whatever category it holds — so for a household with uncategorized spending the dashboard's Spend
+and Net tiles are the categorised month's figures and the Transactions screen's month is the whole
+month's. Both are deliberate readings of their own specs (`CAT-R33` says a reader who wants the month's
+whole spend adds it deliberately; `ACC-R23` counts the rows a list holds), and neither is a mistake in
+this slice's work — but they are two numbers for one household and one month, and an amendment may be
+wanted. **Nothing was changed here**: `DSH-R04` compares a panel with the endpoint that *owns* it, and
+that is what the test holds.
+
+**`DSH-S08` is measured at the size the scenario names.** Twelve months of rows and twenty thousand
+transactions are written straight into the accounts area's own table in batches of two thousand — two
+pays a month on the household's income category, which is the shape `FCT-R32` reads a schedule from,
+and charges on an expense category filling the rest — because `DSH-R07` is about how long a *read*
+takes over a household of that size, and twenty thousand requests would measure the filling instead.
+The seven routes are then gathered in one go, which is what a browser's seven fetches are, and the
+budget is asserted over their togetherness: a screen that renders in two seconds by waiting for one
+panel at a time has not rendered in two seconds. The assertion passed. **What is not on record is the
+number itself**: a passing assertion prints nothing, so all the run shows is `p8-8.4-green4 exit=0` with
+"8 passed in 11.57s" for the whole file — migrations, setup, the twenty-thousand-row seed and both
+scenarios included — and a diagnostic run can produce the figure if it is wanted. What proves the
+budget was not met hollowly is asserted after it in the same test: six history months each carrying
+spending and a pay, a running balance with days to draw, a month taken apart, and the rows counted in
+the table by the database rather than taken from what the seed said it wrote.
+
+**The RED, and the one test of mine that was wrong — both said out loud.** This slice's production code
+was written in 8.2, so its first run could not fail for a missing module: the failures were (1)
+twenty-six `E501`s and two `ruff format` rewrites in my own new tests and support, (2) one mypy
+`no-any-return` from a list I had not annotated, and (3) **a wrong assertion of mine** — the chart's
+history months are the *reduced* `MonthTotals` (`{month, spending_minor, income_minor, net_minor}`) and
+carry no `counted`, so `assert all(one["counted"] > 0 ...)` raised `KeyError`, a failure about my
+expectation rather than about the application. The fix asserts the two sides that record does carry; no
+assertion about the code was weakened, and the budget assertion in that same run had already passed.
+The seed support was written in the same turn as the test, so there is no recorded "the seed does not
+exist" RED either — this slice's RED is weaker than 8.1's and 8.3's and I am not presenting it as the
+same thing.
+
+**One count in the spec is stale, and it is the user's to amend.** `DSH-S06` says the other *five*
+panels keep their figures; decision **D17** made seven panels when the running balance gained one of
+its own, so six others do. What the scenario means — every panel that did not fail — is unchanged, and
+`DSH-R05` is what it is derived from, but the word "five" is 8.2's count and not this slice's to edit.
+
+Runs, in order, quoted from the watcher's status files:
+
+```
+p8-8.4-red        finished exit=1   ruff check: 26 E501s of mine, every one a line 101 or 102
+                                    characters long, in the two test files and the two support modules
+p8-8.4-green1     finished exit=1   ruff clean; `ruff format` wanted four rewrites — two lines that
+                                    fit on one line, and one trailing blank line
+p8-8.4-green2     finished exit=1   ruff and format clean; mypy --strict: one error, "Returning Any
+                                    from function declared to return dict[str, Any] | None"
+p8-8.4-green3     finished exit=1   the gate green through mypy in 561 files; "1 failed, 7 passed in
+                                    11.57s" — the failure my own KeyError above, the seven passing
+                                    tests including `DSH-S05` complete
+p8-8.4-green4     finished exit=0   ruff "All checks passed!", mypy --strict "Success: no issues found
+                                    in 561 source files", "8 passed in 11.57s"
+p8-8.4-scen       finished exit=1   DSH and FCT together: FCT reports nothing; DSH reports 19 unnamed —
+                                    S06, S07, S09-S12, S14-S22, S25-S28 — so `S05` and `S08` are named
+                                    and no other scenario moved
+p8-8.4-structural finished exit=0   the four tests that see the whole tree: "56 passed in 11.11s"
+```
+
+**Next: slice 8.5, the panels** (`DSH-S09` to `S28`), including the cash-flow panel with its period and
+account, the running-balance line, the third reason of `DSH-R12` (`SYN-R45`) that 8.2 deferred, and the
+mock folder's running-balance illustration corrected from 8.1's read.
 

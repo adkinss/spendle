@@ -30,23 +30,39 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import timedelta
+from datetime import date, timedelta
+from typing import Any
 
 import httpx
 import pytest
 from starlette.types import ASGIApp
 
-from spendle.dashboard.domain.panels import CATEGORY_TOTALS_PATH, FORECAST_PATH, PanelName
+from spendle.dashboard.domain.panels import (
+    CATEGORY_TOTALS_PATH,
+    FORECAST_PATH,
+    UPCOMING_BILLS_PATH,
+    PanelName,
+)
+from spendle.forecast.domain.projected import MONTHS_A_PROJECTION_IS_MODELLED_FROM
 from spendle.shared.domain.viewer import Role
-from tests.support import accounts, api, categories, dashboard, forecast, identity, sync
+from tests.support import accounts, api, bills, categories, dashboard, forecast, identity, sync
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 from tests.support.simplefin_fake import FakeBank
 
 GROCERIES = "Groceries"
+SALARY = "Salary"
 CHECKING = "Everyday Checking"
 RAINY_DAY = "Rainy Day"
+BROADBAND = "Broadband"
 NOVEMBER = "2026-11"
+#: `BIL-R13`: the bill `DSH-S05` reads a figure for, and the date it falls due on: the 20th of the
+#: month the household is in, which is inside `BIL-R33`'s thirty days.
+THE_BILL_DUE = "2026-11-20"
+THE_BILL_AMOUNT = "-64.50"
+#: `FCT-R32`: four pays a fortnight apart, which is the three rows `BIL-R04` needs to read a
+#: fortnightly cadence and the anchor the period in progress is measured from.
+THE_PAY_DAYS = ["2026-09-25", "2026-10-09", "2026-10-23", "2026-11-06"]
 #: `FCT-R01`: the four months a forecast read at this clock covers.
 THE_HORIZON = ["2026-11", "2026-12", "2027-01", "2027-02"]
 #: `DSH-R16`: the six months of history the approved chart draws behind November.
@@ -391,3 +407,344 @@ async def test_every_panel_answers_the_one_wrapper_and_names_the_endpoint_it_rea
     # this month spent in is found by name rather than by being the only one there.
     groceries = next(one for one in categories_panel["spending"] if one["name"] == GROCERIES)
     assert groceries["amount_minor"] == -8000
+
+
+# ----------------------------------------------------------------------------------------------
+# `DSH-S05`: every panel's figures, held against the endpoint that owns them.
+# ----------------------------------------------------------------------------------------------
+
+
+async def a_pay_arriving(
+    client: httpx.AsyncClient, *, token: str, account_id: str, amount: str, on: str
+) -> None:
+    """`FCT-R32`: one pay in the account, which is what a household's schedule is read from."""
+    written = await accounts.create_transaction(
+        client,
+        token=token,
+        account_id=account_id,
+        posted_date=on,
+        amount=amount,
+        description="NORTHFIELD PAYROLL",
+        category_id=await the_category(client, SALARY),
+    )
+    assert written.status_code == 201, written.text
+
+
+async def a_bill_due_soon(client: httpx.AsyncClient, *, token: str, account_id: str) -> None:
+    """`BIL-R13`: one bill with a date inside `BIL-R33`'s thirty days, as a member makes one."""
+    made = await bills.add_bill(
+        client,
+        token=token,
+        description=BROADBAND,
+        expected_amount=THE_BILL_AMOUNT,
+        cadence="MONTHLY",
+        next_due_date=THE_BILL_DUE,
+        account_id=account_id,
+    )
+    assert made.status_code == 201, made.text
+
+
+async def the_panels_and_the_endpoints_they_name(
+    client: httpx.AsyncClient, *, month: str
+) -> tuple[
+    dict[PanelName, dict[str, Any]],
+    dict[str, Any],
+    dict[str, Any],
+    dict[str, Any],
+    dict[str, dict[str, Any]],
+]:
+    """`DSH-R04`, `DSH-S05`: the seven panels, and the three endpoints they name, for one viewer.
+
+    The endpoints are read by the same caller that read the panels, which is what "the same viewer"
+    means: a panel and its endpoint are two answers to one question and this reader asks both. The
+    chart's six history months are read from the categories endpoint one month at a time, because
+    those six months are that endpoint's own answer (`DSH-R16`) — and the months are taken from the
+    panel's own history rather than worked out here, so the test cannot ask about a month the panel
+    did not draw.
+    """
+    panels = await dashboard.read_every_panel(client, month=month)
+    totals = await categories.read_totals(client, month=month)
+    assert totals.status_code == 200, totals.text
+    forecast_answer = await forecast.read_forecast(client)
+    assert forecast_answer.status_code == 200, forecast_answer.text
+    upcoming = await bills.read_upcoming(client)
+    assert upcoming.status_code == 200, upcoming.text
+    history: dict[str, dict[str, Any]] = {}
+    for one in dashboard.the_figures(panels[PanelName.CHART])["history"]:
+        read = await categories.read_totals(client, month=one["month"])
+        assert read.status_code == 200, read.text
+        history[one["month"]] = read.json()
+    return panels, totals.json(), forecast_answer.json(), upcoming.json(), history
+
+
+def the_figure(held: list[dict[str, Any]], kind: str) -> int | None:
+    """`FCT-R26`: one side's figure of one kind, or nothing at all when that side has none of it."""
+    return next((one["amount_minor"] for one in held if one["kind"] == kind), None)
+
+
+def a_month_of_the_forecast(month: str, *, of: dict[str, Any]) -> dict[str, Any]:
+    """`DSH-R14`, `FCT-R26`: one month of the forecast endpoint's answer, as a panel carries it.
+
+    The mapping is the requirement's own and nothing is summed: an actual is the `ACTUAL` figure of
+    its side, the committed and projected figures are theirs, and whether there was history to
+    project from is `FCT-R15`'s three months read off the months the answer says it modelled from
+    (`FCT-R18`, `DSH-R12`).
+    """
+    period = next(one for one in of["periods"] if one["month"] == month)
+    return {
+        "month": month,
+        "income_actual_minor": the_figure(period["income"], "ACTUAL"),
+        "income_projected_minor": the_figure(period["income"], "PROJECTED"),
+        "spending_actual_minor": the_figure(period["spending"], "ACTUAL"),
+        "spending_committed_minor": the_figure(period["spending"], "COMMITTED"),
+        "spending_projected_minor": the_figure(period["spending"], "PROJECTED"),
+        "has_enough_history_to_project_from": (
+            len(period["months_averaged"]) == MONTHS_A_PROJECTION_IS_MODELLED_FROM
+        ),
+    }
+
+
+def a_month_of_the_categories_endpoint(month: str, *, of: dict[str, Any]) -> dict[str, Any]:
+    """`CAT-R29` to `CAT-R33`: one month of the categories endpoint's answer, as a tile reads it.
+
+    The endpoint's own two sides are the figures, and the net is `DSH-R02`'s reading of them —
+    actual income less actual spending, which over a spending figure `SPD-R03` keeps negative is one
+    addition. The money no category holds is in neither side (`CAT-R33`), so it is left out here
+    exactly as the endpoint leaves it out of the two figures it answers with.
+    """
+    return {
+        "month": month,
+        "spending_minor": of["spending_minor"],
+        "income_minor": of["income_minor"],
+        "net_minor": of["income_minor"] + of["spending_minor"],
+    }
+
+
+def the_category_rows(of: dict[str, Any], *, kind: str) -> list[dict[str, Any]]:
+    """`CAT-R29`, `CAT-R31`: one side of a month, category by category, in the set's own order."""
+    return [
+        {
+            "category_id": one["category_id"],
+            "name": one["name"],
+            "amount_minor": one["amount_minor"],
+        }
+        for one in of["categories"]
+        if one["kind"] == kind
+    ]
+
+
+def the_line_the_panel_named(
+    figures: dict[str, Any], *, of: dict[str, Any]
+) -> dict[str, Any] | None:
+    """`DSH-R25`, `FCT-R34`: the account line a panel drew, found by the id the panel itself named.
+
+    Found rather than worked out, because *which* account a household's periods are about is
+    `FCT-R34`'s own reading and not this test's: what is held is that the panel named an account
+    the endpoint really answered a line for, and that every figure about that account is its line's.
+    """
+    if figures["account_id"] is None:
+        return None
+    lines: list[dict[str, Any]] = of["accounts"]
+    assert any(one["account_id"] == figures["account_id"] for one in lines), (
+        "the panel draws an account the forecast endpoint answered no line for"
+    )
+    return next(one for one in lines if one["account_id"] == figures["account_id"])
+
+
+def every_panel_equals_the_endpoint_that_owns_it(
+    panels: dict[PanelName, dict[str, Any]],
+    *,
+    month: str,
+    totals: dict[str, Any],
+    forecast_answer: dict[str, Any],
+    upcoming: dict[str, Any],
+    history: dict[str, dict[str, Any]],
+) -> None:
+    """`DSH-S05`, `DSH-R04`: the seven panels' figures, each against the endpoint that owns them.
+
+    Every assertion here is an equality rather than a sum, and the endpoint read beside a panel is
+    the one the panel itself names as its source (`DSH-R04`) — so a panel that worked a figure out
+    for itself, read another month, or answered over a viewer's other accounts comes out as a
+    difference rather than as a rounding the test tolerates.
+
+    One fact a panel carries is not held here: `has_enough_history_to_project_from` on the cash-flow
+    and running-balance panels — `DSH-R12`'s reason for calling a projection short of history
+    rather than a figure the endpoint's own `cash_flow` half states — the partial assertions of
+    `test_every_panel_answers_the_one_wrapper_and_names_the_endpoint_it_read` hold that one.
+    """
+    # `DSH-R13`, `CAT-R31`: the month's two sides and the net over them, from the area that computed
+    # them — and the money no category holds is in neither of the two (`CAT-R33`).
+    assert panels[PanelName.INCOME]["figures"] == a_month_of_the_categories_endpoint(
+        month, of=totals
+    )
+
+    # `DSH-R20`, `CAT-R29`, `CAT-R33`: the month taken apart, category by category and in the set's
+    # own order, with what no category holds beside the rows.
+    categories_panel = dashboard.the_figures(panels[PanelName.CATEGORIES])
+    assert categories_panel["month"] == month
+    assert categories_panel["counted"] == totals["counted"]
+    assert categories_panel["uncategorized_minor"] == totals["uncategorized"]["amount_minor"]
+    assert categories_panel["spending"] == the_category_rows(totals, kind="EXPENSE")
+    assert categories_panel["income"] == the_category_rows(totals, kind="INCOME")
+
+    # `DSH-R14`, `FCT-R26`: the month's five figures, actual, committed and projected, each as the
+    # forecast endpoint answered it for that month.
+    assert panels[PanelName.SPEND]["figures"] == a_month_of_the_forecast(month, of=forecast_answer)
+
+    # `DSH-R16`: the chart's two halves — six months of actual spending behind the month shown, and
+    # the forecast's own months — each month the answer of the endpoint the panel names.
+    chart = dashboard.the_figures(panels[PanelName.CHART])
+    assert chart["history"] == [
+        a_month_of_the_categories_endpoint(one["month"], of=history[one["month"]])
+        for one in chart["history"]
+    ]
+    assert chart["forecast"] == [
+        a_month_of_the_forecast(one, of=forecast_answer) for one in forecast_answer["months"]
+    ]
+
+    # `DSH-R24`, `DSH-R25`, `FCT-R33`, `FCT-R35`: the period in progress, its low point, the balance
+    # the period starts from and the account it is drawn on, every one the forecast's own figure.
+    cash_flow = forecast_answer["cash_flow"]
+    assert cash_flow is not None, "the endpoint serves the dashboard with no cash-flow half"
+    figures = dashboard.the_figures(panels[PanelName.CASH_FLOW])
+    assert figures["has_a_pay_schedule"] == cash_flow["has_a_pay_schedule"]
+    assert figures["bills_without_an_account"] == cash_flow["bills_without_an_account"]
+    in_progress = next((one for one in cash_flow["periods"] if one["is_in_progress"]), None)
+    assert figures["period_first_day"] == (None if in_progress is None else in_progress["opens_on"])
+    assert figures["period_last_day"] == (None if in_progress is None else in_progress["last_day"])
+    schedule = cash_flow["schedule"]
+    assert figures["next_pay_day"] == (None if schedule is None else schedule["next_income_date"])
+    line = the_line_the_panel_named(figures, of=cash_flow)
+    assert figures["account_name"] == (None if line is None else line["name"])
+    assert figures["balance_it_starts_from_minor"] == (
+        None if line is None else line["starts_from_minor"]
+    )
+    low_point = (
+        None
+        if line is None
+        else next((one for one in line["low_points"] if one["is_in_progress"]), None)
+    )
+    assert figures["low_point_on"] == (None if low_point is None else low_point["on"])
+    assert figures["low_point_minor"] == (None if low_point is None else low_point["amount_minor"])
+    assert figures["is_shortfall"] == (low_point is not None and low_point["is_shortfall"])
+
+    # `DSH-R27`, `FCT-R34`: the running balance, day for day, over the span the answer walked — and
+    # an account no source reported a balance for draws no line rather than a line of noughts
+    # (`FCT-R25`).
+    balance = dashboard.the_figures(panels[PanelName.BALANCE])
+    balance_line = the_line_the_panel_named(balance, of=cash_flow)
+    assert balance["account_id"] == (None if balance_line is None else balance_line["account_id"])
+    assert balance["account_name"] == (None if balance_line is None else balance_line["name"])
+    days = [] if balance_line is None else balance_line["days"]
+    assert balance["days"] == days
+    assert balance["has_no_balance"] == (not days)
+    assert balance["starts_on"] == (cash_flow["starts_on"] if days else None)
+    assert balance["ends_on"] == (cash_flow["ends_on"] if days else None)
+
+    # `DSH-R19`, `BIL-R33`: the next thirty days, each date with its bill and the state
+    # that date is in — read off the one read the bills area answered, in its own date order.
+    assert panels[PanelName.BILLS]["figures"]["bills"] == [
+        {
+            "bill_id": one["bill"]["id"],
+            "description": one["bill"]["description"],
+            "occurrence_id": one["occurrence"]["id"],
+            "due_date": one["occurrence"]["due_date"],
+            "amount_minor": one["occurrence"]["expected_amount_minor"],
+            "state": one["occurrence"]["state"],
+            "state_text": one["occurrence"]["text"],
+            "account_id": one["bill"]["account_id"],
+        }
+        for one in upcoming["entries"]
+    ]
+
+    # `DSH-R04`: and every panel named as its source one of the three endpoints this read beside it.
+    the_three = {CATEGORY_TOTALS_PATH, FORECAST_PATH, UPCOMING_BILLS_PATH}
+    for name, panel in panels.items():
+        assert set(panel["sources"]) <= the_three, name
+
+
+@pytest.mark.anyio
+async def test_DSH_S05_every_panels_figures_equal_the_endpoint_that_owns_them(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`DSH-S05`, `DSH-R04`, `SPD-R36`: one computation per figure, held panel by panel.
+
+    A household with both sides of a month, a row no category holds, a bill due inside the next
+    thirty days, four pays a fortnight apart and a real sync — so no panel is empty and
+    the comparison has something to hold. Each panel is then read on its own route and the endpoint
+    its own `sources` name is read beside it, for the same month, and every figure the panel carries
+    is asserted *equal* to what that endpoint answered for it.
+
+    The second half is the same comparison for a member who may read fewer accounts. "The same month
+    and the same viewer" is the requirement's phrase, so a viewer's figures are compared with the
+    endpoints read *by that viewer*: robin's month is sam's month less the private account's
+    spending, on both sides of the comparison (`DSH-R11`, `ACC-R09`).
+    """
+    with FakeBank() as bank:
+        async with api.signed_in(app) as (sam, token):
+            checking = await an_account(sam, token=token, name=CHECKING)
+            private = await an_account(sam, token=token, name=RAINY_DAY, visibility="PRIVATE")
+            await a_month_of_spending(
+                sam, token=token, account_id=checking, amount="-80.00", on="2026-11-05"
+            )
+            await a_month_of_spending(
+                sam, token=token, account_id=private, amount="-123.45", on="2026-11-06"
+            )
+            uncategorized = await accounts.create_transaction(
+                sam,
+                token=token,
+                account_id=checking,
+                posted_date="2026-11-07",
+                amount="-40.00",
+                description="CORNER SHOP",
+            )
+            assert uncategorized.status_code == 201, uncategorized.text
+            for on in THE_PAY_DAYS:
+                await a_pay_arriving(sam, token=token, account_id=checking, amount="2100.00", on=on)
+            await a_bill_due_soon(sam, token=token, account_id=checking)
+            # `ACC-R14`: the balance the running-balance panel draws from, on the day the household
+            # is in — an account no source reported a balance for is a panel with no line at all
+            # (`FCT-R25`), which would make two of these comparisons empty ones.
+            await accounts.add_snapshot(
+                database,
+                account_id=checking,
+                balance_minor=250_000,
+                balance_date=date(2026, 11, 14),
+            )
+            await a_synced_household(sam, token=token, bank=bank)
+
+    async with api.joined(app) as (reading, _token):
+        (
+            panels,
+            totals,
+            forecast_answer,
+            upcoming,
+            history,
+        ) = await the_panels_and_the_endpoints_they_name(reading, month=NOVEMBER)
+
+    every_panel_equals_the_endpoint_that_owns_it(
+        panels,
+        month=NOVEMBER,
+        totals=totals,
+        forecast_answer=forecast_answer,
+        upcoming=upcoming,
+        history=history,
+    )
+
+    await identity.add_member(
+        database, login_name="robin", created_at=forecast.NOW, role=Role.VIEWER
+    )
+    async with api.joined(app, login_name="robin") as (robin, _token):
+        robins = await the_panels_and_the_endpoints_they_name(robin, month=NOVEMBER)
+
+    every_panel_equals_the_endpoint_that_owns_it(
+        robins[0],
+        month=NOVEMBER,
+        totals=robins[1],
+        forecast_answer=robins[2],
+        upcoming=robins[3],
+        history=robins[4],
+    )
+    # `DSH-R11`, `ACC-R09`: the scope was the viewer's on both sides — the private
+    # account's November spending is in sam's month and in nothing robin was answered.
+    assert totals["spending_minor"] == robins[1]["spending_minor"] - 12_345
