@@ -4,8 +4,14 @@
  * An audit record carries a kind and its details, not a sentence (`identity/api/facts.py`), so the
  * sentence belongs to the screen that renders it — which is here. Each phrase names the act and, in
  * the member's own zone, when it happened (`SPD-R06`).
+ *
+ * The one kind whose sentence is built rather than listed is `settings_changed` (`OPS-R34`): what it
+ * carries is a list of movements, so the sentence names the setting that moved, and the two values are
+ * drawn beside it by `features/operations/ChangeChips.tsx`.
  */
 import type { AuditRecordFacts, MemberFacts, Role, Status } from "../../lib/api/identity";
+import { settingChanges, settingWords } from "../operations/wording";
+
 
 export const ROLE_WORDS: Record<Role, string> = {
   OWNER: "Owner",
@@ -35,6 +41,15 @@ export function moment(instant: string, timeZone: string): string {
 export function actWords(event: AuditRecordFacts, timeZone: string): string {
   const who = event.member === null ? "Spendle" : event.member.display_name;
   const at = moment(event.at, timeZone);
+  if (event.kind === "settings_changed") {
+    // `OPS-R34`, `OPS-S27`: the sentence names the setting, and the chips beside it carry both values.
+    const changes = settingChanges(event);
+    const only = changes.length === 1 ? changes[0] : undefined;
+    if (only !== undefined) {
+      return `${who} changed ${settingWords(only.setting)} · ${at}`;
+    }
+    return `${who} changed ${String(changes.length)} settings · ${at}`;
+  }
   const said: Record<string, string> = {
     setup: `${who} set up the household`,
     sign_in: `${who} signed in`,
@@ -56,6 +71,8 @@ export function actWords(event: AuditRecordFacts, timeZone: string): string {
 
 /** The kinds the filter offers, in the order a member is most likely to look for them. */
 export const ACT_KINDS: { kind: string; words: string }[] = [
+  // `OPS-R34`, `OPS-R35`: the acts of the household's own settings, which phase 9 added to the trail.
+  { kind: "settings_changed", words: "Settings changed" },
   { kind: "sign_in", words: "Sign-ins" },
   { kind: "sign_in_failed", words: "Failed sign-ins" },
   { kind: "sign_in_lockout", words: "Lockouts" },

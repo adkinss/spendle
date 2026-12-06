@@ -47,6 +47,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D26 | A backup lands in the Compose **named volume** `backups`, mounted at `/backups` in the worker and named by the `BACKUP_DIR` setting (default `/backups`, declared in `.env.example` as `OPS-R03` asks). A named volume because the backend image makes `/backups` belong to the unprivileged user the container runs as, which Docker gives a fresh volume, so nothing has to be `chown`'d on the host — and because the files outlive the container and an operator copies one off the machine with `docker compose cp`. Chosen over a bind mount of a host directory, which would have needed the operator to own it as uid 10001 | `OPS-R17`, `OPS-R18`, `OPS-R22` |
 | D27 | **A backup's dump stays plain text and a restore replays it with `psql`**, amending D20's second half. Slice 9.4 chose `pg_dump --format=plain` because `OPS-R17` asks for a dump "an operator can restore by hand" and `OPS-S16` inspects the file — a text dump is read, searched and compared with `sha256sum` — and a text dump is what `psql` reads: `pg_restore` takes the custom and tar formats and refuses a text one. `psql` comes from the very same pinned `postgresql-client-16` D20 installs for `pg_dump`, so nothing about the toolchain changes, and D20's substance — a pinned client in the backend image, a standard dump, a restore by hand — is what this keeps. Chosen by the user on 2026-12-05 over `pg_restore` as D20's words had it, which would have meant taking custom-format dumps and reopening slice 9.4's `OPS-S16` test and runbook, and over adding `--clean --if-exists` to the dump so it drops what it replaces itself (still `psql`, but a dump that deletes things when replayed, and 9.4's artifacts changed again). The restore therefore empties `public` and replays the dump in **one** `psql --single-transaction`, so a dump that fails half way leaves the database as it was; it runs in the migration step's container, which is the one service given `DATABASE_OWNER_URL`, and that service mounts the `backups` volume read-only so a dump in it can be named | `OPS-R23`, `OPS-R24`, `OPS-R25`, `OPS-R17`, `OPS-S18` to `S20` |
 | D28 | **Everything a run or the suite writes outside the repository goes under the project's own directory**, `/tmp/Spendle`: the watcher's `<name>.log`, `<name>.status` and `<name>.exit`, and the directory a test pass takes its throwaway backups in. One directory per project, so two projects being tested on the same machine at the same time never read each other's verdict files or overwrite each other's files — which is what happened while every run wrote `<name>.log` and `<name>.status` straight into `/tmp`, where two projects' runs of the same name (`gate`, `red`, `green`) are the same two files. Chosen by the user on 2026-12-05, amending section 5's sentence and the watcher rule of the Cline settings | section 5, D26 |
+| D29 | **The phase gate runs `DSH-S08`'s budget test on its own, with xdist off, and leaves the file out of the parallel run.** The test measures *cost* — seven panel reads over twenty thousand transactions, gathered the way a browser gathers them, against `DSH-R07`'s two seconds — and a cost measured beside the eight workers `-n auto` starts is the machine's load as much as the application's speed: it read 2.3 to 2.5 seconds from the gate and passes on its own, so phase 9's gate was red on it for four slices while nothing about the dashboard was wrong. Fixing the *measurement* rather than the test keeps the requirement's number (`DSH-R07`) and the seed (`DSH-S08`'s twenty thousand rows) exactly as the specification and the phase 8 mock set them, and the gate's step list grows a `dashboard budget (serial)` step between `pytest` and the ops tests. Chosen by the user on 2026-12-05 over leaving it as a known flake (which would have meant a phase whose `GATE PASSED` line cannot be produced on this machine) and over amending the budget or the seed (a specification change made to fit a busy machine, which is the wrong way round). `tests/unit/test_scripts.py` holds both halves — the parallel step ignores the file, and the serial step runs it | `DSH-R07`, `DSH-S08`, section 5 |
 
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
 **Mocks are made per phase**, at the start of the phase that builds those screens (decision of
@@ -237,13 +238,21 @@ scripts/tool.sh backend  uv run ruff check .
 scripts/tool.sh backend  uv run ruff format --check .
 scripts/tool.sh backend  uv run mypy --strict <the directories that exist>
 docker compose up -d --wait postgres-test
-scripts/tool.sh backend  uv run pytest -n auto -q
+scripts/tool.sh backend  uv run pytest -n auto -q --ignore=tests/integration/dashboard/test_performance.py
+scripts/tool.sh backend  uv run pytest -q -n0 tests/integration/dashboard/test_performance.py
 scripts/test-ops.sh
 scripts/tool.sh frontend pnpm tsc --noEmit
 scripts/tool.sh frontend pnpm vitest run
 docker compose config -q
 scripts/check-scenarios.sh <the phase's spec codes, or --no-specs for phase 0>
 ```
+
+The parallel step leaves `test_performance.py` out and the step after it runs that file alone, with
+xdist off (`-n0`), because `DSH-S08` is a measurement of cost rather than of behaviour: taken beside
+the workers `-n auto` starts, it measures the machine's load as much as the application's speed, and
+phase 9's gate was red on it for four slices while nothing about the dashboard was wrong — green on its
+own every time. The two steps are a pair, and `tests/unit/test_scripts.py` holds them to each other: the
+parallel one must not run the file, and one must (**D29**).
 
 The phase's spec codes, for the gate of its last slice:
 
@@ -2328,7 +2337,7 @@ written** (`.clinerules` section 7, `PLAN.md` section 5 step 2); the user approv
 sends it back, and the build follows it. That folder has now been through the loop once — approved
 with its third panel sent back, amended, and redrawn — and the redraw is what slice 8.1 waits on.
 
-### Phase 9 — Operations `[ ]`
+### Phase 9 — Operations `[x]`
 Spec: `009-operations.md`, all 31 scenarios.
 Mocks: `docs/mocks/phase-09-operations/` — Settings, Audit view, Export, Connection states. **Stop for
 approval.**
@@ -2454,10 +2463,22 @@ the migration step and the two health checks, which belong together because the 
   ruff/format/mypy clean over 648 files, "1 failed, 1574 passed" — the one failure the dashboard budget
   under load, green alone as `p9-9.7-perf2`: "1 passed in 2.63s"), and phase 9's scenario coverage
   complete (`p9-9.7-scen exit=0`: "every spec covered").
-- [ ] **9.8 Operations UI.** The screens of the approved `docs/mocks/phase-09-operations/` folder — the
+- [x] **9.8 Operations UI.** The screens of the approved `docs/mocks/phase-09-operations/` folder — the
   settings page, the time-zone change with its own confirmation, the audit view's filters and pages,
   the export control, and the connection state a restore onto a different key leaves. **Then the full
-  gate, a handoff and a stop.**
+  gate, a handoff and a stop.** **Done on 2026-12-05**: the slice gate green (`p9-9.8-green4 exit=0`:
+  ruff clean, mypy clean, "3 passed" for the drift test beside "26 passed (26)" over 5 frontend files),
+  the frontend type-checked and built (`p9-9.8-tsc3 exit=0`, `p9-9.8-build exit=0`: "✓ built in 216ms"),
+  the whole frontend suite green (`p9-9.8-vitest exit=0`: "48 passed (48)" files, "274 passed (274)"
+  tests), the scenario check green (`p9-9.8-scen exit=0`: "342 scenario tests, every spec covered"), and
+  **phase 9's gate green: `p9-9.8-gate3 exit=0` — GATE PASSED** ("649 files already formatted", mypy
+  "Success: no issues found in 649 source files", "1578 passed in 60.55s", the budget alone "1 passed in
+  2.46s", the ops tests "3 passed in 58.56s", vitest 48 files and 274 tests, compose config quiet,
+  "342 scenario tests, every spec covered"). The dashboard-budget flake that had reddened 9.4 to 9.7's
+  gates was fixed at its cause by the user's decision — **D29**, a `dashboard budget (serial)` step of
+  its own — so the number `DSH-R07` asks for is measured with no other worker running. See section 7's
+  note for the RED, the seven mistakes of mine, the deviation from the mock's *Back up now* button (no
+  route asks for a backup; `OPS-R18` makes it a command and a job), and what phase 10 has next.
 
 ### Phase 10 — Optional AI narration `[ ]`
 Spec: `010-ai-insights.md`, all 22 scenarios.
@@ -13440,4 +13461,139 @@ checklist item is ticked**; the phase's own `GATE PASSED` belongs to 9.8, which 
 phase 9, and what 9.7 has instead is its slice gate (`p9-9.7-green5`, `p9-9.7-docs-green`), the full
 battery (`p9-9.7-gate4`, whose one failure is the flake above and whose perf file is green alone) and
 the phase's scenario coverage. **Nothing is committed**: the change set is the user's to commit.
+
+### Phase 9, slice 9.8 — the operations UI, and phase 9's full gate
+
+**What was built, and it is everything the approved sheets draw.**
+
+- **Settings → Household** (`OPS-R32` to `OPS-R35`, `OPS-R38`), replacing the phase 0 placeholder that
+  had stood at `/settings/household` since the shell was written. Five settings with an active Owner's
+  controls on them — the name, the time zone, the daily sync hour, the backup hour and the detailed
+  logging switch — and, for a Member or a Viewer, the same five values as text with the refusal beside
+  them naming their own role. **The currency is drawn and is not a field** (`IDN-R03`): `USD — US
+  Dollar` with a *Not changeable* pill, because a value a request could send is a value something
+  could accept. The right-hand column is what an Owner needs while they change things: the trail's own
+  `settings_changed` acts, newest first, each drawn as the old value struck through beside the new one,
+  and where the backups go.
+- **The time zone's two steps** (`OPS-R33`, `OPS-S26`). `Change time zone…` opens a dialog over the
+  page; picking a zone reads `/api/household/time-zone-preview?time_zone=…`, which writes nothing, and
+  the rows it answers — month boundaries, the two job hours, the days-remaining figure, and the case
+  that does **not** move — are drawn as *now* beside *would be*. Only the confirmation writes, and the
+  write carries `confirm_time_zone_change: true`. A dialog dismissed changes nothing.
+- **The audit view's dates and pages** (`OPS-R36`, `OPS-S28`), which closes a defect: the route has
+  required `limit` and `offset` since 9.7, and the screen was sending neither, so an Owner's trail read
+  was being refused `422`. The screen now names its own window (20 to a page, which is the approved
+  sheet's "page 1 of 10" over 200 records), adds the From and To fields as the household's own days
+  (`SPD-R06`), keeps the page it has while the next one is fetched (`keepPreviousData`, the pattern the
+  transactions list already uses, so the pager does not vanish mid-read), and draws a settings change as
+  **05:00 → 06:00**. The page offers four filters and a pager and nothing else (`IDN-R52`).
+- **Settings → Export** (`OPS-R27` to `OPS-R31`, question 2 of the approved sheet): the ten files every
+  member's export holds and the README, the three an Owner's export adds marked *Owners only*, the five
+  things no export ever holds, and one link — `/api/export` — because the archive is the browser's to
+  save. A Member's list is eleven items and does not name the other three at all, rather than showing
+  them greyed out.
+- **Export sits between Household and Connections** for every member, which is the sheet's second
+  question answered as drawn; Connections stays the one section a Member does not see (`SYN-R01`).
+- **`features/operations/`** is the new area: `HouseholdScreen`, `TimeZoneChangeDialog`,
+  `ExportScreen`, `ChangeChips`, `wording.ts`, `routes.tsx`, mounted under identity's settings route
+  exactly as `features/connections/` and `features/categories/` are. `zoneNames.ts` moved from
+  `features/identity/` to `src/lib/`, because two areas now ask which zones the browser knows.
+- **The phase 0 placeholder is gone with the last screen it spoke for** (`app/states.tsx`): every
+  destination is a real screen, and leaving a "not built yet" state in the tree would invite the next
+  reader to think otherwise. `app/routes.tsx` and `AppShell.test.tsx`'s comment were corrected to say
+  so.
+
+**The runs, all through the watcher.**
+
+```
+p9-9.8-red       exit=1  the right reasons, all of them: "Failed to resolve import \"./HouseholdScreen\""
+                         and "./ExportScreen" (2 files); the sub-nav with no Export; the trail read with
+                         no window ("expected null to be '20'"); and a settings change drawn as "An act
+                         was recorded: settings_changed". "5 failed | 4 passed (9)"
+p9-9.8-green     exit=1  "5 failed | 12 passed (17)" — four timing mistakes of mine and one fixture that
+                         had not caught up: a role-dependent element read before /me answered (three
+                         times) and a write that began before the preview had arrived
+p9-9.8-green2    exit=1  "2 failed | 16 passed (18)" — the last two of those
+p9-9.8-green3    exit=0  "18 passed (18)"
+p9-9.8-green4    exit=0  ruff clean, mypy clean, "3 passed" (the drift test) beside "26 passed (26)" over
+                         5 frontend files
+p9-9.8-docred    exit=1  two E501s of mine in the new backend test
+p9-9.8-mutation  exit=1  "2 failed, 1 passed" — renaming one file in the page's list failed the drift
+                         test at once, which is the proof it can fail
+p9-9.8-tsc2      exit=1  "'only' is possibly undefined" — my own narrowing, in the sentence builder
+p9-9.8-tsc3      exit=0  the frontend type check, silent
+p9-9.8-build     exit=0  "✓ built in 216ms"
+p9-9.8-vitest    exit=0  "48 passed (48)" test files, "274 passed (274)" tests
+p9-9.8-scen      exit=0  "scenario coverage: 342 scenario tests, every spec covered"
+p9-9.8-gate      exit=1  "1 failed, 1577 passed" — the dashboard budget, with the rest of the battery
+                         never reached
+p9-9.8-gate2     exit=1  the same single failure again
+p9-9.8-perf      exit=0  the same file alone: "1 passed in 2.50s"
+p9-9.8-gatered2  exit=1  the gate fix's own RED: "2 failed, 42 passed" — the parallel step ran the timing
+                         file, and nothing ran it alone
+p9-9.8-gategreen exit=1  my first attempt at reading a wrapped command as one command
+p9-9.8-gategreen2 exit=1 the second attempt at the same thing
+p9-9.8-gategreen3 exit=1 one E501 of mine
+p9-9.8-gategreen4 exit=0 "44 passed in 10.90s", mypy "Success: no issues found in 627 source files"
+p9-9.8-gate3     exit=0  GATE PASSED — "649 files already formatted", mypy "649 source files", the
+                         parallel run "1578 passed in 60.55s", the budget alone "1 passed in 2.46s",
+                         the ops tests "3 passed in 58.56s", vitest "48 files / 274 tests", compose
+                         quiet, "342 scenario tests, every spec covered"
+```
+
+**The flake, and the fix the user chose (D29).** `test_DSH_S08` failed in **two** full-battery runs
+(`p9-9.8-gate`, `p9-9.8-gate2`) and in every gate of phases 9.4 to 9.7 before them: seven panel reads
+over twenty thousand transactions, against `DSH-R07`'s two seconds, measured while `pytest -n auto` had
+its workers on the same database — 2.3 to 2.5 seconds there, and green on its own every time
+(`p9-9.8-perf`: "1 passed in 2.50s"). Nothing about the dashboard was ever wrong; the *measurement* was
+the problem, because a number taken beside eight other workers is the machine's load as much as the
+application's speed. **The user chose to fix the measurement rather than the test**, and the gate now
+runs that file in a step of its own — `dashboard budget (serial)`, between `pytest` and the ops tests,
+with `-n0` (xdist off outright, so a later `addopts` cannot quietly parallelise it) — while the parallel
+step leaves the file out with `--ignore=`. The requirement's number and the scenario's seed are
+untouched: nothing was widened to fit a busy machine, which is the wrong way round. Two halves, and
+`test_check_sh_runs_the_timing_test_on_its_own_and_only_there` holds both — the parallel step must not
+run the file, and one must — so the pair cannot come apart. The gate's step list went from ten steps to
+eleven, and section 5's block and the `--steps` test moved with it.
+
+**Seven mistakes of mine, said out loud.**
+- Three tests read a **role-dependent element before `/me` had answered**: the export page was counted
+  before it knew the reader was an Owner, the sub-navigation before it knew the role, and a Member's
+  page was looked for while the read was still in flight. Each now waits for the thing the role decides,
+  which is a stronger claim than waiting for the paint.
+- The household page's "what a change leaves behind" test waited on a *heading* rather than the records,
+  so it read the empty state; it now waits for the two rows themselves.
+- Its next assertion matched `Sam Rivera` twice (both rows are his) and then `Detailed logging` twice
+  (the switch's label and the chip); both are now scoped to the panel's own list items, which is where
+  the claim belongs.
+- `readAudit`'s own API test called the module the old way (`readAudit()`, then filters without a
+  window) — the route has required one since 9.7 — so it now names the window, covers a filter left
+  empty not being sent at all, and adds the two dates; the fixture `src/test/dashboard.ts` and
+  `SettingsScreens.test.tsx`'s trail answer gained the window and the totals the route answers.
+- The gate test's first two attempts tried to read a command wrapped with `\` as one command by regex;
+  the third flattens the file's whitespace first, which is the same thing without the guessing.
+
+**A deviation, stated plainly.** The mock's `household.html` draws a **Back up now** button "which asks
+the worker for one", and nothing in the application can answer it: `OPS-R18` makes a backup something a
+command takes and a job runs, and no route asks for one — the decision 9.3 recorded ("Nothing serves
+`job_runs` over HTTP"). So the panel says where the backups go and how one is taken, and the screen has
+no button that would do nothing. The mock's sentence about the audit trail was corrected the same way:
+a backup is recorded as a **job run** and read from the runbook's query, not as an act in the trail, so
+the page says what is true rather than what the sheet assumed.
+
+**One thing a reviewer should know.** Nothing here is drawn from the `job_runs` table over HTTP
+(`OPS-R12` to `R16` are witnessed by the worker's own tests and the runbook), and the four states the
+sheet's `states.html` reviews — loading, nothing to show, a failed read, a refusal by role — are states
+of this phase's screens rather than screens of their own: the household page draws all four, and
+`states.html` remains a review sheet for comparing them.
+
+**What is left.** Nothing of phase 9, and its gate is green: `scripts/check.sh --only OPS` printed
+**GATE PASSED** at `p9-9.8-gate3`, and again at `p9-9.8-gate4` — run once more on the tree with this
+note and the checklist in it, so the line is about the tree as it stands: "649 files already formatted",
+mypy "649 source files", the parallel run "1578 passed in 60.80s", the budget alone "1 passed in 2.41s",
+the ops tests "3 passed in 55.78s", vitest 48 files and 274 tests, compose quiet, "342 scenario tests,
+every spec covered". Phase 10 is the optional AI narration — mocks first, its own approval, then slices
+10.1 to 10.6 — and version 1 is complete at the end of 10.6. **Nothing is committed**: the change set is
+the user's to commit.
+
 

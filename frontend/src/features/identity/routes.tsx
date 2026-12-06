@@ -13,9 +13,10 @@
 import type { RouteObject } from "react-router";
 
 import { screenRoute } from "../../app/screenRoute";
-import { NotBuiltYet, RouteError } from "../../app/states";
+import { RouteError } from "../../app/states";
 import { categoriesRoutes } from "../categories/routes";
 import { connectionsRoutes } from "../connections/routes";
+import { operationsRoutes } from "../operations/routes";
 import { AuditScreen } from "./AuditScreen";
 import { JoinScreen, NewPasswordScreen } from "./LinkScreens";
 import { MembersScreen } from "./MembersScreen";
@@ -45,9 +46,9 @@ export const settingsRoutes: RouteObject = {
     screenRoute("members", <MembersScreen />),
     screenRoute("profile", <ProfileScreen />),
     screenRoute("audit", <AuditScreen />),
-    // Phase 9 draws the household's own settings; the section is named now so the sub-navigation is
-    // complete from the first screen (decision 1 of the phase 1 mock sheet).
-    screenRoute("household", <NotBuiltYet label="Household" />),
+    // Phase 9 draws the household's own settings and the export (`OPS-R27` to `OPS-R35`); the two
+    // sections were named here from the first screen so the sub-navigation was complete.
+    ...operationsRoutes,
     // The connection area's screens are the sync area's (`003`), and they hang here because Settings
     // is where the approved phase 3 mock puts them: they are drawn under this layout's own
     // sub-navigation, and `SettingsLayout` is what draws it.

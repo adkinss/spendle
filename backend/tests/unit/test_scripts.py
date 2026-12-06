@@ -23,6 +23,7 @@ from tests.support.scenarios import main
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = REPO_ROOT / "scripts"
+TESTS = REPO_ROOT / "backend" / "tests"
 SUPPORT = REPO_ROOT / "backend" / "tests" / "support"
 FIXTURE_RENDERER = SUPPORT / "render_fixture.py"
 # Where the watcher writes a run's files: one directory per project, so two projects being tested at
@@ -37,6 +38,7 @@ GATE_STEPS = [
     "mypy --strict",
     "test database up",
     "pytest",
+    "dashboard budget (serial)",
     "ops tests (Docker)",
     "tsc --noEmit",
     "vitest",
@@ -215,6 +217,37 @@ def test_check_shs_pytest_step_leaves_the_docker_stack_tests_out() -> None:
     )
     ops = (SCRIPTS / "test-ops.sh").read_text(encoding="utf-8")
     assert "docker_stack" in ops, "nothing runs the tests only a real stack can witness"
+
+
+def test_check_sh_runs_the_timing_test_on_its_own_and_only_there() -> None:
+    """`DSH-S08` is a timing measurement, and one taken beside eight workers is not one.
+
+    Everything else in the suite is a question about behaviour, and behaviour does not change when
+    another test is running. This one is a question about *cost*: seven panel reads over twenty
+    thousand transactions, gathered the way a browser gathers them, against `DSH-R07`'s two seconds.
+    Run under `pytest -n auto` it measures the machine's load as much as the application — it read
+    2.3 to 2.5 seconds from a loaded gate and passes on its own — so phase 9's gate was red for four
+    slices on a test whose code was never wrong (the flake 9.4, 9.5, 9.6 and 9.7's notes each
+    record, and **D29** of 2026-12-05 chose this way out of it).
+
+    So the gate's parallel step leaves the file out, and a step of its own runs it with no other
+    worker — which is the only way its number means what `DSH-R07` says it means. Two halves, both
+    checked here: the parallel step must not run it, and something must.
+    """
+    written = (SCRIPTS / "check.sh").read_text(encoding="utf-8")
+    # A command broken across lines with `\` is one command written with its whitespace flattened,
+    # so it is read that way: what is checked is the command, not how it is laid out.
+    flattened = re.sub(r"\s+", " ", written.replace("\\\n", " "))
+    alone = 'pytest -q -n0 -m "not docker_stack" tests/integration/dashboard/test_performance.py'
+
+    assert "--ignore=tests/integration/dashboard/test_performance.py" in flattened, (
+        "the parallel step still runs the timing test, where its number counts the other workers"
+    )
+    assert alone in flattened, (
+        "no step runs the timing test on its own, so the gate would stop testing it"
+    )
+    # A step that names a file which moved would pass by running nothing, so the file is read too.
+    assert (TESTS / "integration" / "dashboard" / "test_performance.py").is_file()
 
 
 def test_check_sh_rejects_no_specs_together_with_only() -> None:

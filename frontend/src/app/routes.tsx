@@ -2,12 +2,13 @@
  * The route skeleton: the destinations of `docs/research/discovery.md` section 4, approved in
  * `docs/mocks/phase-00-foundation/shell-dark.html`.
  *
- * Phase 0 builds the skeleton and not the screens, so every destination answers with the one state
- * that is true today (`NotBuiltYet`), and an unknown path answers with the not-found state instead of
- * blanking the shell. Each screen replaces its own entry as its phase lands (`PLAN.md` section 1),
- * and an area that outgrows one entry — settings, which holds four screens — brings its own subtree
- * from `features/<area>/routes.tsx`.
+ * Phase 0 built the skeleton and not the screens. Every destination is a screen now — phase 9 was the
+ * last — so an entry is replaced by its area's own subtree as its phase lands (`PLAN.md` section 1),
+ * and an area with more than one screen brings its own route table: `features/<area>/routes.tsx`, as
+ * settings, the money area and the connection area each do. An unknown path answers with the
+ * not-found state rather than blanking the shell.
  */
+
 import type { RouteObject } from "react-router";
 
 import { moneyRoutes } from "../features/accounts/routes";

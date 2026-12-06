@@ -2,12 +2,15 @@
  * Settings, and the screens inside it.
  *
  * The rail's settings entry opens more than one screen, so Settings carries a sub-navigation with
- * Household, Connections, Members, Profile & sessions and Audit trail — the order and the items the
- * approved phase 3 mock sheet draws (its decision 1), with Household first because it is the
- * household's own screen rather than one about the people in it. Connections is the one item an
- * Owner alone has (`SYN-R01`, `SYN-R48`), and the section you are on is marked by a bar as well as
- * a colour (`SPD-R34`).
+ * Household, Export, Connections, Categories, Members, Profile & sessions and Audit trail — the order
+ * and the items the approved phase 3 mock sheet draws (its decision 1) down to Export, which the
+ * phase 9 sheet puts between Household and Connections (question 2 of
+ * `docs/mocks/phase-09-operations/README.md`) and which was added to the list where it belongs.
+ * Household is first because it is the household's own screen rather than one about the people in it.
+ * Connections is the one item an Owner alone has (`SYN-R01`, `SYN-R48`), and the section you are on is
+ * marked by a bar as well as a colour (`SPD-R34`).
  */
+
 import type { JSX } from "react";
 import { Outlet } from "react-router";
 
@@ -16,6 +19,10 @@ import { useViewer } from "./useViewer";
 
 export const SETTINGS_SECTIONS = [
   { path: "/settings/household", label: "Household" },
+  // Question 2 of `docs/mocks/phase-09-operations/README.md`: Export sits between Household and
+  // Connections because it is the one settings page a Viewer uses, and because a member looking for
+  // their data should not have to open the household's settings to find it (`OPS-R27`).
+  { path: "/settings/export", label: "Export" },
   { path: "/settings/connections", label: "Connections" },
   // Decision 1 of `docs/mocks/phase-04-categories/README.md`: a category is household configuration
   // every member reads (`CAT-R11`), and the rules that assign one hang under it as a second level.
@@ -26,13 +33,15 @@ export const SETTINGS_SECTIONS = [
 ] as const;
 
 /**
- * What a Member and a Viewer see: the same four items the phase 1 mock drew, and no Connections.
+ * What a Member and a Viewer see: the same items the phase 1 mock drew, and no Connections.
  *
  * `SYN-R01` makes every act on a connection an Owner's, and `SYN-R48` says the runs of one are an
  * Owner's to read — so the item is not drawn for a role that would be refused the moment they
  * opened it (decision 11 of the phase 3 mock sheet). What a Member still reads is the accounts and
- * transactions a connection brings in, which is the accounts area's own screen.
+ * transactions a connection brings in, which is the accounts area's own screen. Export stays on the
+ * list: `OPS-R27` gives every member their own data.
  */
+
 export const MEMBER_SETTINGS_SECTIONS = SETTINGS_SECTIONS.filter(
   (section) => section.label !== "Connections",
 );

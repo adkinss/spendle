@@ -22,8 +22,13 @@ export type HouseholdFacts = {
   time_zone: string;
   /** `SYN-R21`: the hour of the household's own day the daily sync runs at. */
   sync_hour: number;
+  /** `OPS-R18`, `OPS-R32`: the hour of the household's own day the daily backup runs at. */
+  backup_hour: number;
+  /** `OPS-R38`, `OPS-R32`: whether the log carries the extra detail, an Owner's own switch. */
+  detailed_logging: boolean;
   created_at: string;
 };
+
 
 export type MemberFacts = {
   id: string;
@@ -223,19 +228,49 @@ export const fulfilResetRequest = (
 ): Promise<MadeResetFacts> =>
   apiRequest(`reset-requests/${encodeURIComponent(requestId)}/link`, write("POST", undefined, token));
 
-/* The audit trail, which only an active Owner may read (`IDN-R51` to `IDN-R53`). */
-export const readAudit = (
-  filters: { kind?: string; member?: string } = {},
-): Promise<{ events: AuditRecordFacts[] }> => {
-  const query = new URLSearchParams();
-  if (filters.kind !== undefined) {
-    query.set("kind", filters.kind);
-  }
-  if (filters.member !== undefined) {
-    query.set("member", filters.member);
-  }
-  const suffix = query.size === 0 ? "" : `?${query.toString()}`;
-  return apiRequest(`audit${suffix}`);
+/* The audit trail, which only an active Owner may read (`IDN-R51` to `IDN-R53`), paged and filtered
+   by `OPS-R36`. The window is the caller's: no requirement sets a page size, so `limit` and `offset`
+   are required here exactly as they are on the route, and a screen that named neither could not be
+   answered. */
+export type AuditFilters = {
+  /** `OPS-R36`: the kind of act, or every kind. */
+  kind?: string;
+  /** `OPS-R36`: the member behind the act, or every member. */
+  member?: string;
+  /** `OPS-R36`: the household's own first day, as `YYYY-MM-DD` (`SPD-R06`). */
+  since?: string;
+  /** `OPS-R36`: the household's own last day, and the whole of it. */
+  until?: string;
+  limit: number;
+  offset: number;
 };
+
+/** `IDN-R51`, `OPS-R36`: one page of the trail, and the window and total it was read with. */
+export type AuditTrailFacts = {
+  events: AuditRecordFacts[];
+  limit: number;
+  offset: number;
+  total: number;
+  has_more: boolean;
+};
+
+export const readAudit = (filters: AuditFilters): Promise<AuditTrailFacts> => {
+  const query = new URLSearchParams({
+    limit: String(filters.limit),
+    offset: String(filters.offset),
+  });
+  for (const [name, value] of [
+    ["kind", filters.kind],
+    ["member", filters.member],
+    ["since", filters.since],
+    ["until", filters.until],
+  ] as const) {
+    if (value !== undefined && value !== "") {
+      query.set(name, value);
+    }
+  }
+  return apiRequest(`audit?${query.toString()}`);
+};
+
 
 

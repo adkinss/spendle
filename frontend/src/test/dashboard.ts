@@ -64,6 +64,10 @@ export const THE_VIEWER: ViewerFacts = {
     currency: "USD",
     time_zone: "America/New_York",
     sync_hour: 3,
+    // `OPS-R32`: a household has two hours and the logging switch, so a fixture that answers `/me`
+    // or `/household` carries all three (`tests/support/api.py` names the same five).
+    backup_hour: 2,
+    detailed_logging: false,
     created_at: "2026-01-01T00:00:00+00:00",
   },
   member: {

@@ -72,12 +72,20 @@ tool() { "$ROOT/scripts/tool.sh" "$@"; }
 
 # The steps of the gate, in the order of PLAN.md section 5. `--steps` prints exactly this list, and
 # tests/unit/test_scripts.py holds it against the plan.
+#
+# `dashboard budget (serial)` is a step of its own rather than part of `pytest` because `DSH-S08` is a
+# measurement of cost: seven panel reads over twenty thousand transactions, against a two-second
+# budget. Measured beside the workers `-n auto` starts it reads their load as much as the
+# application's speed — 2.3 to 2.5 seconds on this machine — so the parallel step leaves the file out
+# (`--ignore=`) and this one runs it alone, which is the only way its number means what `DSH-R07` says
+# it means (**D29**).
 step_names=(
   "ruff check"
   "ruff format --check"
   "mypy --strict"
   "test database up"
   "pytest"
+  "dashboard budget (serial)"
   "ops tests (Docker)"
   "tsc --noEmit"
   "vitest"
@@ -98,7 +106,17 @@ run_step() {
     "ruff format --check") tool backend uv run ruff format --check . ;;
     "mypy --strict") tool backend uv run mypy --strict "${mypy_targets[@]}" ;;
     "test database up") ensure_test_database ;;
-    "pytest") tool backend uv run pytest -n auto -q -m "not docker_stack" ;;
+    "pytest")
+      # The timing test is left out here and run on its own by the next step (**D29**).
+      tool backend uv run pytest -n auto -q -m "not docker_stack" \
+        --ignore=tests/integration/dashboard/test_performance.py
+      ;;
+    "dashboard budget (serial)")
+      # `DSH-R07`'s budget, measured with no other worker running: `-n0` is xdist switched off
+      # outright, so an `addopts` added later cannot quietly parallelise this one.
+      tool backend uv run pytest -q -n0 -m "not docker_stack" \
+        tests/integration/dashboard/test_performance.py
+      ;;
     "ops tests (Docker)") "$ROOT/scripts/test-ops.sh" ;;
     "tsc --noEmit") tool frontend pnpm tsc --noEmit ;;
     "vitest") tool frontend pnpm vitest run ;;

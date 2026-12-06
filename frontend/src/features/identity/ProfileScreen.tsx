@@ -23,7 +23,7 @@ import {
 import { Banner, Button, Field, Note, Panel, inputClass } from "../../components/ui/primitives";
 import { moment } from "./wording";
 import { useViewer, zoneOf } from "./useViewer";
-import { zoneNames } from "./zoneNames";
+import { zoneNames } from "../../lib/zoneNames";
 
 const OWN_ZONE = "__household__";
 

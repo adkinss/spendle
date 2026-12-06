@@ -113,6 +113,8 @@ function filtersSent(query: URLSearchParams | undefined): string[] {
 }
 
 describe("the audit trail screen", () => {
+  // `OPS-R36`: the read is paged, so the answer carries the window and the total (`IDN-R51`). The
+  // fixture names the same four facts the route answers, because the screen reads them.
   const EVENTS = {
     events: [
       {
@@ -130,7 +132,12 @@ describe("the audit trail screen", () => {
         member: SAM,
       },
     ],
+    limit: 20,
+    offset: 0,
+    total: 200,
+    has_more: true,
   };
+
 
   it("IDN-R51 IDN-S47 reads each act as a sentence with the member and the time", async () => {
     const api = stubApi({
@@ -193,8 +200,95 @@ describe("the audit trail screen", () => {
         ),
       ).toBe(true);
     });
-    // The two selects are the ones the approved `audit.html` draws, and nothing else is sent.
+    // The two selects are the ones the approved `audit.html` draws, and the window is the caller's:
+    // `OPS-R36` asks the read to page, no requirement sets a page size, and the route requires one.
     const last = api.calls[api.calls.length - 1];
-    expect(filtersSent(last?.query).sort()).toEqual(["kind", "member"]);
+    expect(filtersSent(last?.query).sort()).toEqual(["kind", "limit", "member", "offset"]);
+  });
+
+  it("OPS-S28 OPS-R36 narrows the trail by the household's own days and pages through it", async () => {
+    const api = stubApi({
+      "GET /me": { body: VIEWER },
+      "GET /members": { body: { members: [SAM] } },
+      "GET /audit": (call) => ({
+        body: {
+          ...EVENTS,
+          offset: Number(call.query.get("offset")),
+          events: call.query.get("since") === null ? EVENTS.events : [EVENTS.events[1]],
+        },
+      }),
+    });
+    mountScreen(<AuditScreen />);
+
+    await screen.findByText(/Sam Rivera set up the household/);
+    // The screen names the window, and the first page is the first twenty records.
+    const first = api.calls.find((call) => call.path === "/audit");
+    expect(first?.query.get("limit")).toBe("20");
+    expect(first?.query.get("offset")).toBe("0");
+    expect(screen.getByText(/Page 1 of 10/)).toBeTruthy();
+    expect(screen.getByText(/2 rows of 200/)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-11-01" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => {
+      expect(
+        api.calls.some(
+          (call) =>
+            call.query.get("since") === "2026-11-01" && call.query.get("until") === "2026-11-15",
+        ),
+      ).toBe(true);
+    });
+    // A date is the household's own (`SPD-R06`), so what travels is a date rather than an instant.
+    expect(api.calls.some((call) => call.query.get("since") === "2026-11-01")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      expect(api.calls.some((call) => call.query.get("offset") === "20")).toBe(true);
+    });
+  });
+
+  it("OPS-R36 reads the trail and offers no way to change a record", async () => {
+    const api = stubApi({
+      "GET /me": { body: VIEWER },
+      "GET /members": { body: { members: [SAM] } },
+      "GET /audit": { body: EVENTS },
+    });
+    mountScreen(<AuditScreen />);
+
+    await screen.findByText(/Sam Rivera set up the household/);
+    // The whole page is filters and a pager: no control adds, edits or removes anything (`IDN-R52`).
+    const controls = screen.getAllByRole("button").map((each) => each.textContent);
+    expect(controls.sort()).toEqual(["Apply", "Clear", "Next", "Previous"]);
+    expect(api.calls.every((call) => call.method === "GET")).toBe(true);
+  });
+
+  it("OPS-S27 OPS-R34 draws a settings change as the old value beside the new one", async () => {
+    stubApi({
+      "GET /me": { body: VIEWER },
+      "GET /members": { body: { members: [SAM] } },
+      "GET /audit": {
+        body: {
+          events: [
+            {
+              id: "e-3",
+              kind: "settings_changed",
+              at: "2026-11-15T14:41:00+00:00",
+              details: { changes: [{ setting: "sync_hour", from: "05:00", to: "06:00" }] },
+              member: SAM,
+            },
+          ],
+          limit: 20,
+          offset: 0,
+          total: 1,
+          has_more: false,
+        },
+      },
+    });
+    mountScreen(<AuditScreen />);
+
+    await screen.findByText(/Sam Rivera changed the daily sync hour/);
+    expect(screen.getByText("05:00")).toBeTruthy();
+    expect(screen.getByText("06:00")).toBeTruthy();
   });
 });

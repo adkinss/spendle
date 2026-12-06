@@ -132,17 +132,24 @@ describe("the identity client", () => {
     expect(call()[0]).toBe("/api/invite-links/a%2Fb%20c/accept");
   });
 
-  it("reads a plain path for a read, and narrows the trail when a filter is given", async () => {
+  it("reads a plain path for a read, and names the trail's filters and its window", async () => {
     await readMe();
     expect(call()[0]).toBe("/api/me");
 
-    await readAudit();
-    expect(call(1)[0]).toBe("/api/audit");
+    // `OPS-R36`: the window is the caller's, and the route requires one — so the module always sends
+    // it, and the filters travel beside it.
+    await readAudit({ limit: 20, offset: 0 });
+    expect(call(1)[0]).toBe("/api/audit?limit=20&offset=0");
 
-    await readAudit({ kind: "role_change", member: "m-1" });
-    expect(call(2)[0]).toBe("/api/audit?kind=role_change&member=m-1");
+    await readAudit({ kind: "role_change", member: "m-1", limit: 20, offset: 0 });
+    expect(call(2)[0]).toBe("/api/audit?limit=20&offset=0&kind=role_change&member=m-1");
 
-    await readAudit({ kind: "sign_in_failed" });
-    expect(call(3)[0]).toBe("/api/audit?kind=sign_in_failed");
+    await readAudit({ kind: "sign_in_failed", limit: 20, offset: 40 });
+    expect(call(3)[0]).toBe("/api/audit?limit=20&offset=40&kind=sign_in_failed");
+
+    // A date is the household's own day and travels as a date rather than as an instant (`SPD-R06`),
+    // and a filter left empty is not sent at all.
+    await readAudit({ since: "2026-11-01", until: "2026-11-15", kind: "", limit: 20, offset: 0 });
+    expect(call(4)[0]).toBe("/api/audit?limit=20&offset=0&since=2026-11-01&until=2026-11-15");
   });
 });

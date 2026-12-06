@@ -1,9 +1,14 @@
 /**
- * The three states the shell itself owns, and the two messages it can show instead of a screen.
+ * The three states the shell itself owns, and the words it shows instead of a screen.
  *
  * Each is named in words as well as drawn, because a state is never carried by colour alone
  * (`SPD-R34`), and each keeps the shell around it working: a screen that fails does not blank the
  * navigation (`SPD-R27`). The approved drawings are `docs/mocks/phase-00-foundation/states.html`.
+ *
+ * The placeholder that stood here until phase 9 — "this screen is not built yet" — is gone with the
+ * last screen it spoke for: every destination of `app/routes.tsx` is now a screen, and the settings
+ * sections that were named ahead of their phases (`/settings/household`, `/settings/export`) were the
+ * last two. A path the application does not know still answers with `NotFound` rather than nothing.
  */
 import type { JSX } from "react";
 import { useRouteError } from "react-router";
@@ -24,26 +29,6 @@ export function RouteLoading(): JSX.Element {
         <div className="skeleton h-24" />
       </div>
       <div className="skeleton h-40" aria-hidden="true" />
-    </div>
-  );
-}
-
-/** What a route says before its own phase builds the screen (`SPD-R25`). */
-export function NotBuiltYet({ label }: { label: string }): JSX.Element {
-  return (
-    <div>
-      <h1 className="m-0 text-2xl font-semibold">{label}</h1>
-      <p className="mt-1 mb-6 text-sm text-text-muted">
-        The shell, the design tokens, both themes, the logo and the navigation exist now.
-      </p>
-      <div className="rounded-lg border border-dashed border-line-strong p-8 text-center text-text-muted">
-        <p className="mt-0 mb-1 font-semibold text-text">This screen is not built yet</p>
-        <p className="m-0">
-          It is added when the figures behind it exist, and every figure is read from the API. Nothing
-          is shown here before then, because no figure may be drawn that does not come from stored
-          data.
-        </p>
-      </div>
     </div>
   );
 }

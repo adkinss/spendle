@@ -1,0 +1,137 @@
+/**
+ * Settings → Export: everything a member may read, as one ZIP (`OPS-R27` to `OPS-R31`).
+ *
+ * The page is a list and a link, and both are claims. The list is `OPS-R27`'s ten files and `OPS-R30`'s
+ * README, named exactly as the archive names them, because what a member reads here is what they go
+ * looking for in the ZIP. `OPS-S23` is the half that differs by role: an Owner's page lists the three
+ * files an Owner's export adds — the members, the settings and the trail — and a Member's page does not
+ * name them at all, rather than showing them and refusing. `OPS-R30` is the panel that says what is
+ * never in any of it. The download itself is `OPS-R27`'s link to the API's one export route, which is
+ * why the control is a link: the browser saves the file, and no page holds a copy of it.
+ */
+import { screen, within } from "@testing-library/react";
+
+import { stubApi } from "../../test/apiFake";
+import { mountScreen } from "../../test/mount";
+import { ExportScreen } from "./ExportScreen";
+
+const SETTINGS = {
+  id: "h-1",
+  name: "Rivera Household",
+  currency: "USD",
+  time_zone: "America/New_York",
+  created_at: "2026-11-01T12:00:00+00:00",
+  sync_hour: 6,
+  backup_hour: 3,
+  detailed_logging: false,
+};
+
+const SAM = {
+  id: "m-1",
+  login_name: "sam",
+  display_name: "Sam Rivera",
+  role: "OWNER",
+  status: "ACTIVE",
+  created_at: "2026-11-01T12:00:00+00:00",
+};
+const ALEX = { ...SAM, id: "m-2", login_name: "alex", display_name: "Alex Chen", role: "MEMBER" };
+
+function viewerFor(member: typeof SAM): {
+  household: typeof SETTINGS;
+  member: typeof SAM;
+  time_zone: string;
+} {
+  return { household: SETTINGS, member, time_zone: SETTINGS.time_zone };
+}
+
+/** `OPS-R27`: the ten files every member's export holds, in the requirement's own order. */
+const EVERYONES_FILES = [
+  "accounts.csv",
+  "balance-snapshots.csv",
+  "transactions.csv",
+  "splits.csv",
+  "transfer-links.csv",
+  "categories.csv",
+  "rules.csv",
+  "bills.csv",
+  "bill-occurrences.csv",
+  "price-history.csv",
+];
+
+/** `OPS-R29`: the three an Owner's export adds. */
+const AN_OWNERS_FILES = ["members.csv", "settings.csv", "audit-trail.csv"];
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("the export screen", () => {
+  it("OPS-S21 OPS-R27 OPS-R30 names the ten files and the README, and downloads them as one ZIP", async () => {
+    stubApi({ "GET /me": { body: viewerFor(ALEX) } });
+    mountScreen(<ExportScreen />);
+
+    const panel = (await screen.findByRole("heading", { name: "Download your data" })).closest(
+      "section",
+    );
+    expect(panel).not.toBeNull();
+    for (const file of [...EVERYONES_FILES, "README.txt"]) {
+      expect(within(panel as HTMLElement).getByText(file)).toBeTruthy();
+    }
+    // One control, and it is a link: a download is the browser's to make (`ACC-R55`'s pattern).
+    const download = within(panel as HTMLElement).getByRole("link", { name: "Download the ZIP" });
+    expect(download.getAttribute("href")).toBe("/api/export");
+    // `OPS-R31`: the same data exports twice as the same rows in the same order.
+    expect(screen.getByText(/same rows in the same order/)).toBeTruthy();
+  });
+
+  it("OPS-S23 OPS-R29 lists the three files an Owner's export adds, marked as an Owner's", async () => {
+    stubApi({ "GET /me": { body: viewerFor(SAM) } });
+    mountScreen(<ExportScreen />);
+
+    await screen.findByRole("heading", { name: "Download your data" });
+    // The role arrives with `/me`, so the test waits for the page to know who is reading it before
+    // counting the rows an Owner alone is offered.
+    await screen.findByText(/Read as Sam Rivera/);
+    const marked = screen.getAllByText("Owners only");
+    expect(marked).toHaveLength(3);
+    for (const file of AN_OWNERS_FILES) {
+      expect(screen.getByText(file)).toBeTruthy();
+    }
+    expect(screen.getByText(/members\.csv/).closest("li")?.textContent).toContain("Owners only");
+    // The member list's own columns are chosen so no credential is in it (`OPS-R29`).
+    expect(screen.getByText(/nothing a person could sign in with/)).toBeTruthy();
+  });
+
+  it("OPS-R29 a Member's list is the eleven files they get, with nothing shown and refused", async () => {
+    stubApi({ "GET /me": { body: viewerFor(ALEX) } });
+    mountScreen(<ExportScreen />);
+
+    const panel = (await screen.findByRole("heading", { name: "Download your data" })).closest(
+      "section",
+    );
+    // The three files an Owner's export adds are not on the page at all, rather than greyed out: a
+    // Member's export must not read like an Owner's with three things missing.
+    expect(within(panel as HTMLElement).getAllByRole("listitem")).toHaveLength(
+      EVERYONES_FILES.length + 1,
+    );
+    for (const file of AN_OWNERS_FILES) {
+      expect(screen.queryByText(file)).toBeNull();
+    }
+    expect(screen.queryByText("Owners only")).toBeNull();
+  });
+
+  it("OPS-R30 says what is never in an export, whatever else it holds", async () => {
+    stubApi({ "GET /me": { body: viewerFor(SAM) } });
+    mountScreen(<ExportScreen />);
+
+    await screen.findByRole("heading", { name: "What is never in it" });
+    for (const never of [
+      "A password hash",
+      "A session token, or its hash",
+      "The SimpleFIN Access URL in clear",
+      "The encryption key",
+    ]) {
+      expect(screen.getByText(never)).toBeTruthy();
+    }
+  });
+});

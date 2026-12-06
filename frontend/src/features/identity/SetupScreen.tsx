@@ -26,7 +26,7 @@ import {
   inputClass,
 } from "../../components/ui/primitives";
 import { SETUP_LANDING } from "./routes";
-import { zoneNames } from "./zoneNames";
+import { zoneNames } from "../../lib/zoneNames";
 
 const DEFAULT_FIELDS: SetupSubmission = {
   household_name: "",

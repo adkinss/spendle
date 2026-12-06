@@ -54,10 +54,11 @@ describe("the app shell", () => {
 
   it("names the brand and the screen it is on, now that the last destination is built", () => {
     // Slice 8.6 built the dashboard, which was the last of the six destinations still answering with
-    // `NotBuiltYet` here — so the placeholder this test used to read is gone from `/`, and the claim
-    // is corrected rather than hidden (a phase 0 fact a later phase's landing makes false). The state
-    // itself is still the answer at `/settings/household`, and the settings screens' own test holds
-    // that. This screen's panels need no answer to be named: the heading is the shell's to draw.
+    // the phase 0 placeholder here, and slice 9.8 built `/settings/household`, which was the last
+    // route left holding it — so the placeholder is gone from the application altogether and the
+    // component itself was removed with it (`app/states.tsx`). The claim is corrected rather than
+    // hidden (a phase 0 fact a later phase's landing makes false): nothing anywhere answers with it
+    // now, and this screen's panels need no answer to be named — the heading is the shell's to draw.
     show(["/"]);
     expect(screen.getByText("Spendle")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dashboard");
