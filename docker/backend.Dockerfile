@@ -10,11 +10,13 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /app
 
-# The PostgreSQL client a backup's dump is taken with and a restore is written with (`OPS-R17`,
-# `OPS-R23`, **D20**): `pg_dump` and `pg_restore`, at the server's own major version, from
+# The PostgreSQL client a backup's dump is taken with and a restore is replayed by (`OPS-R17`,
+# `OPS-R23`, **D20**, **D27**): `pg_dump` and `psql`, at the server's own major version, from
 # PostgreSQL's own repository — Debian bookworm carries client 15 and the server is 16, and a client
-# older than the server cannot dump it. `docker/backend-tools.Dockerfile` installs the same package
-# the same way, so the tests take a dump with the tool the worker uses.
+# older than the server cannot dump it. `psql` rather than `pg_restore` because the dump is plain SQL
+# (D27): `pg_restore` refuses a text dump, and the same package's `psql` reads it — and can read it
+# by hand, which is what `OPS-R17` asks a backup to be good for. `docker/backend-tools.Dockerfile`
+# installs the same package the same way, so the tests take a dump with the tool the worker uses.
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends ca-certificates curl gnupg \
     && install -d /usr/share/postgresql-common/pgdg \

@@ -8,9 +8,9 @@ human who has to know something before they need it.
 The sections below that are required by a requirement rather than written for convenience each say
 which one, and `backend/tests/unit/test_operations_docs.py` holds this file to them: `OPS-R01`'s one
 command, `OPS-R08`'s upgrade path, `OPS-R04`'s reverse-proxy setup, `OPS-R05`'s HTTPS and `OPS-R21`'s
-key kept outside a backup. The others — what runs by itself, how to take a backup, and the manual
-check against the real Bridge — are here because an operator needs to read them, and no requirement
-asks for them.
+key kept outside a backup. The others — what runs by itself, how to take a backup, how to put one
+back, and the manual check against the real Bridge — are here because an operator needs to read them,
+and no requirement asks for them.
 
 ---
 
@@ -36,7 +36,9 @@ server.
 
 **What happens in what order.** `postgres` becomes healthy, then `migrate` runs — it makes the schema
 and the role `DATABASE_URL` names, and it is safe to run again — then `api` and `worker` start, and
-`web` serves the browser's side and proxies `/api` to the API.
+`web` serves the browser's side and proxies `/api` to the API. Compose enforces that order: the
+application's two processes wait for the migration step to finish rather than meeting a schema that
+is not there yet.
 
 **Reading what happened.** `docker compose logs api worker` is where a refusal is: a setting that is
 missing or unusable stops the process with a sentence naming it (`OPS-R02`), and the container exits
@@ -185,7 +187,59 @@ is not counted as one.
 
 ---
 
-## 5. Behind a reverse proxy, with HTTPS
+## 5. Restoring it
+
+**A restore is one command, and it checks before it writes** (`OPS-R23` to `OPS-R25`). It runs in the
+migration step's container, because emptying a schema and replaying a dump into it are the owner's
+acts — that is the one service given `DATABASE_OWNER_URL` — and that service mounts the `backups`
+volume read-only, so a dump the worker wrote can be named by its path:
+
+```
+docker compose --profile app run --rm migrate spendle restore /backups/<name>.dump
+```
+
+**What it refuses, and what an operator does about it.**
+
+- **A dump that is not its manifest's** (`OPS-R23`). Both digests are printed; a mismatch means the
+  file has changed since the backup was taken, and the copy that matters is the one the manifest was
+  written for. `sha256sum` on the host is the same check by hand.
+- **A schema revision this version does not know** (`OPS-R23`). The dump was written by a different
+  version of spendle — later, for every case worth refusing — and no migration in *this* image
+  reaches it. Put the version that took the backup back, and restore with that.
+- **A database that already holds data** (`OPS-R24`). The refusal names how many members and
+  transactions it found; `--replace` is what says writing over them is meant:
+
+  ```
+  docker compose --profile app run --rm migrate spendle restore /backups/<name>.dump --replace
+  ```
+
+**What it does when it writes.** The `public` schema is emptied and the dump is replayed into it in
+*one* transaction, so a dump that fails half way leaves the database exactly as it was. The migration
+step then runs (`OPS-R07`): it brings the restored data to the schema this version expects, records
+the revision and grants the application's role its rights. The command prints what it restored and
+the revision the schema is now at (`OPS-R25`).
+
+**Restart the instance afterwards.** The restore empties the schema under a running API, whose pooled
+connections are then looking at tables that were dropped and made again — so a deployment restores
+with the instance stopped, or restarts it:
+
+```
+docker compose --profile app up -d
+curl -s http://localhost:8080/readyz
+```
+
+`readyz` answering `{"status":"ok",...}` is the end of the round trip: it reads the schema, so it is
+only ok once the restored database is at the revision the images expect (`OPS-R09`).
+
+**The backup taken before an upgrade is the way back from one** (section 2). Restore that dump, put
+the previous images back, and start: this command's migration step is what makes the restored data
+the schema those images expect. The key is a separate matter and is not in the dump — if the restore
+runs on a machine whose `ENCRYPTION_KEY` is not the one the backup was taken with, every connection
+is shown as **Needs re-attach** (`OPS-R20`, `OPS-R21`), and the connections have to be attached again.
+
+---
+
+## 6. Behind a reverse proxy, with HTTPS
 
 **By default the instance listens on the loopback address only** (`OPS-R04`): `API_BIND` unset is
 `127.0.0.1`, so nothing outside this machine can reach it. Serving a household over a network means
@@ -212,7 +266,7 @@ wrong value produces links that do not work rather than a refusal.
 
 ---
 
-## 6. An instance reachable from the internet needs HTTPS
+## 7. An instance reachable from the internet needs HTTPS
 
 **`APP_ENV=production`, a public address, and HTTPS in front. Do not expose Spendle over plain
 HTTP.** `OPS-R05` states it and it is worth repeating with the reason: the session cookie is only
@@ -226,7 +280,7 @@ misconfiguration, and nothing in the application will stop it.
 
 ---
 
-## 7. The manual check against the real SimpleFIN Bridge
+## 8. The manual check against the real SimpleFIN Bridge
 
 Run this once, on the machine that will hold the instance, after phase 3 is deployed and before the
 phase is called finished. It takes about ten minutes and it is the only check in this repository that

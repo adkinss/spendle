@@ -45,6 +45,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D24 | Slice 9.3 builds `OPS-R12`'s machinery — the schedule, the one-at-a-time job lock, the catch-up and the failure record — over the two jobs whose work exists (the daily sync and the insights run); the backup and the retention pass are entries of the same schedule, and they arrive in slice 9.4 beside the dump and the retention policy they call, which is also where `OPS-S10`'s backup half is tested. Chosen by the user on 2026-12-05 over building the four-job worker now with those two jobs' work declared as ports 9.4 would implement, which would have recorded runs of jobs nothing could run | `OPS-R12` to `OPS-R16`, `OPS-S10` to `S13` |
 | D25 | The pinned `postgresql-client-16` a dump is taken with also goes into the **test toolchain image** — a new `docker/backend-tools.Dockerfile`, the same base and the same apt repository as the backend image — so the tests of `OPS-S14` to `S17` take a real dump in the container the slice gate runs pytest in, and the worker's four-job composition is still driven exactly as the process builds it. Chosen by the user on 2026-12-05 over putting those scenarios in the ops group, which would have left the integration suite driving a schedule (two jobs of four) that the process does not build, and over leaving `OPS-S14` and `OPS-S16` untested until 9.5's round trip. `scripts/tool.sh` builds that image on every backend command (`run` would otherwise reuse a stale one) | `OPS-S14`, `OPS-S16`, `OPS-R17`, D20 |
 | D26 | A backup lands in the Compose **named volume** `backups`, mounted at `/backups` in the worker and named by the `BACKUP_DIR` setting (default `/backups`, declared in `.env.example` as `OPS-R03` asks). A named volume because the backend image makes `/backups` belong to the unprivileged user the container runs as, which Docker gives a fresh volume, so nothing has to be `chown`'d on the host — and because the files outlive the container and an operator copies one off the machine with `docker compose cp`. Chosen over a bind mount of a host directory, which would have needed the operator to own it as uid 10001 | `OPS-R17`, `OPS-R18`, `OPS-R22` |
+| D27 | **A backup's dump stays plain text and a restore replays it with `psql`**, amending D20's second half. Slice 9.4 chose `pg_dump --format=plain` because `OPS-R17` asks for a dump "an operator can restore by hand" and `OPS-S16` inspects the file — a text dump is read, searched and compared with `sha256sum` — and a text dump is what `psql` reads: `pg_restore` takes the custom and tar formats and refuses a text one. `psql` comes from the very same pinned `postgresql-client-16` D20 installs for `pg_dump`, so nothing about the toolchain changes, and D20's substance — a pinned client in the backend image, a standard dump, a restore by hand — is what this keeps. Chosen by the user on 2026-12-05 over `pg_restore` as D20's words had it, which would have meant taking custom-format dumps and reopening slice 9.4's `OPS-S16` test and runbook, and over adding `--clean --if-exists` to the dump so it drops what it replaces itself (still `psql`, but a dump that deletes things when replayed, and 9.4's artifacts changed again). The restore therefore empties `public` and replays the dump in **one** `psql --single-transaction`, so a dump that fails half way leaves the database as it was; it runs in the migration step's container, which is the one service given `DATABASE_OWNER_URL`, and that service mounts the `backups` volume read-only so a dump in it can be named | `OPS-R23`, `OPS-R24`, `OPS-R25`, `OPS-R17`, `OPS-S18` to `S20` |
 
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
 **Mocks are made per phase**, at the start of the phase that builds those screens (decision of
@@ -2404,11 +2405,27 @@ the migration step and the two health checks, which belong together because the 
   `tests/docker_stack/__init__.py` says the marker is left out. Repaired here, with a test holding it.
   The **D25** and **D26** decisions, the RED, all of my own mistakes, the readings, and the one timing
   flake (the dashboard budget, green on its own) are written out in section 7's note.
-- [ ] **9.5 Restore, with its Docker round-trip test.** `OPS-S18` to `S20`: the checksum and the
+- [x] **9.5 Restore, with its Docker round-trip test.** `OPS-S18` to `S20`: the checksum and the
   revision checked before anything is written; a database that already holds rows refused unless it is
   told to replace them, with the member and transaction counts named; the migration step run afterwards
   and the restored counts reported; and the round trip exercised against the real Docker setup,
-  comparing the restored data with the original.
+  comparing the restored data with the original. **The user chose the tool on 2026-12-05** — the dump
+  stays plain text and `psql` replays it, amending D20's second half — which is **D27**, with the two
+  options not taken and the reason for each. **Done on 2026-12-05**: the slice gate green
+  (`p9-9.5-green5 exit=0`: ruff "All checks passed!", "608 files already formatted", mypy "Success: no
+  issues found in 608 source files", "26 passed in 2.26s", and again on the finished tree as
+  `p9-9.5-green6 exit=0`: "110 passed in 13.86s"), the whole suite on the finished tree (`p9-9.5-wide3`:
+  1 failure, which is the dashboard budget under load, and "1544 passed"), the real stack green
+  (`p9-9.5-ops4 exit=0`:
+  "3 passed in 51.93s", the `OPS-S20` round trip among them — the household by the published port, the
+  worker's backup, the restore over the same database, every row of six tables digest-equal and
+  `readyz` ok) and the scenario check naming `OPS-S21` first (`p9-9.5-scen-ops exit=1`: S01 to S20 are
+  covered, and the rest are 9.6's and 9.7's). **A defect in the stack was found by this slice's own
+  test**: the API and the worker waited on PostgreSQL alone, so a cold start raced the migration step
+  and leaned on `restart: unless-stopped` — the order the runbook has claimed since 9.1 was enforced
+  nowhere. They now wait for the step to complete, and section 1 says so. **D27**, the RED, all of my
+  own mistakes, the readings and the two failures that are not this slice's are written out in section
+  7's note.
 - [ ] **9.6 Export.** `OPS-S21` to `S24`: the ZIP of ten CSVs a member may download for everything they
   may read, holding no row of an account they may not; an Owner's export additionally holding the
   member list without hashes or tokens, the settings and the audit trail; a README describing each
@@ -12741,6 +12758,251 @@ checked before anything is written, a database that already holds rows refused u
 replace them with the member and transaction counts named, the migration step run afterwards with the
 counts reported, and the round trip exercised against the real Docker setup (`OPS-R26`), comparing the
 restored data with the original row for row.
+
+### Phase 9, slice 9.5 — the restore, and the round trip against the real stack
+
+`OPS-S18` to `S20`, `OPS-R23` to `OPS-R26`.
+
+**The decision this slice turned on was the user's, and it amended D20.** D20 (the user's, of
+2026-12-05) said a dump "is made with `pg_dump` and restored with `pg_restore`", but 9.4 shipped
+`--format=plain` — a text dump, which `pg_restore` *refuses*: it takes the custom and tar formats and
+answers a text one with "input file appears to be a text format dump. Please use psql." The tool for
+a text dump is `psql`, and it is in the very same pinned `postgresql-client-16` D20 installs. So the
+fork was put to the user, with three options: replay the text dump with `psql` and amend D20's second
+half; take custom-format dumps so `pg_restore` is what D20's words say, which would reopen 9.4's
+`OPS-S16` test (it reads the dump as *text* and looks for the encrypted credential in it), the
+runbook's read-it-and-`sha256sum`-it text and the committed dump artifacts; or keep the text dump and
+add `--clean --if-exists` to `pg_dump` so the dump drops what it replaces itself — still `psql`, but a
+dump that deletes things when replayed, and 9.4's artifacts changed again. **The user chose `psql`**,
+which is recorded as **D27** with those three options and the reason each other one was not taken.
+
+**But before the question, the fact was measured rather than assumed.** A plain PG16 dump was taken
+in the throwaway test database and read: it opens with `\restrict <token>` and closes with
+`\unrestrict` — psql's own meta-commands — it carries no `CREATE SCHEMA public`, and replaying it over
+a database that already has its tables fails on the first `CREATE TABLE` (`relation "t" already
+exists`, exit 3). And `psql -1` with a `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` preamble
+followed by the same dump on stdin, with `ON_ERROR_STOP=1` and the password in `PGPASSWORD`, loaded it
+and answered `count(*) from t` = 2. That is why the restore empties the schema and replays the dump in
+one transaction, and why `--single-transaction`, `--set=ON_ERROR_STOP=on` and `PGPASSWORD` are three
+of the command's own facts rather than choices made in the abstract.
+
+**What was built.**
+
+- **`operations/domain/restoring.py`** (new) — `WhatADatabaseHolds` (the two counts, and whether it
+  holds nothing at all), `the_refusal_for_a_dump` (`OPS-R23`: the checksum, then the revision, each
+  answering a sentence or nothing), `the_refusal_for_a_database_that_holds` (`OPS-R24`) and
+  `the_count_of`, which the refusal and the report both use so the number an operator refused on and
+  the number they read afterwards are the same words.
+- **`operations/domain/errors.py`** — `TheBackupCannotBeRead` (the path is not one backup's two
+  files), `TheRestoreWasRefused` (the checks, before anything is written) and `TheDumpCouldNotBeLoaded`
+  (what `psql` said).
+- **`operations/application/restoring.py`** (new) — `RestoreABackup` and `RestoreReport`: read, check,
+  count unless told to replace, load, run the migration step, count again. It *calls*
+  `RunTheMigrationStep` rather than reimplementing the step's order: `OPS-R25` says a restore "SHALL
+  run the migration step afterwards", and that step is 9.2's, whose four calls (role, migrations,
+  record, grants) a second copy here could only drift from.
+- **`operations/application/ports.py`** — `TheBackupOnDisk` (`read`), `TheDatabaseToLoad` (`loaded`)
+  and `TheCountsInTheDatabase` (`counted`).
+- **`operations/adapters/backups.py`** — `TheBackupAtAPath`: one backup read from the path an operator
+  typed, with the manifest looked for beside it, and a path that is not a `.dump` refused by name.
+- **`operations/adapters/loading.py`** (new) — `Psql` and `the_command_for(url)`: a subprocess, the
+  dump on its *input* (so nothing is written to a temporary file and no password is in an argument),
+  `--single-transaction`, `ON_ERROR_STOP=on`, and the schema emptied first.
+- **`operations/adapters/counts.py`** (new) — `TheCountsInTheDatabase`: `members` and `transactions`,
+  counted by the database, with `to_regclass` asked first so a database the migrations have never
+  touched answers zero rather than failing.
+- **`operations/adapters/migrating.py`** — `known_revisions()`, the head *and* its ancestors, read
+  from the chain rather than written down, which is what makes `OPS-R23`'s revision check meaningful:
+  a revision this image cannot reach from is one from another version of spendle.
+- **`entrypoints/the_restore.py`** (new) — the assembly, reading `MigrationSettings` (the same two
+  addresses the migration step reads) rather than the application's whole surface.
+- **`entrypoints/cli.py`** — `spendle restore <dump file> [--replace]`, printing the file, the counts
+  restored and the revision now reached; and the module's own account of which command reads which
+  settings surface, now four commands rather than three.
+- **`docker-compose.yml`** — the `backups` volume mounted read-only in `migrate` (where the owner's
+  address is), so a dump can be named by its path; and `api` and `worker` now wait for the migration
+  step to *complete* (`service_completed_successfully`) rather than for PostgreSQL alone, which is the
+  order the runbook had been claiming in prose.
+- **`docker/backend.Dockerfile`**, **`docs/operations.md`** (a new section 5, "Restoring it", with
+  sections 5 to 7 renumbered), **`.env.example`** (untouched: a restore reads no new setting, because
+  the dump is a *path* rather than a directory) and the tests.
+
+**The RED, and it took four runs because the first three found only my own work.**
+
+```
+p9-9.5-red    exit=1  21 E501s of prose I had just written, across the three new test files
+p9-9.5-red2   exit=1  1 E501 left; ruff otherwise clean
+p9-9.5-red3   exit=1  ruff "All checks passed!", and "4 files would be reformatted, 599 files already
+                      formatted" - the blank lines and line breaks `ruff format` decides
+p9-9.5-format exit=0  "4 files reformatted, 599 files left unchanged"
+p9-9.5-red4   exit=1  ruff, format and mypy clean of prose; mypy: "Found 6 errors in 3 files",
+                      naming `TheBackupAtAPath`, `adapters.loading`, `TheBackupCannotBeRead` and
+                      `domain.restoring` as missing, plus two faults of mine in the test files.
+                      This is the RED.
+```
+
+**My own mistakes, each found by a run rather than by reading.**
+
+- The 21 + 1 lint findings above, and then 22 more in the new *source* files (`p9-9.5-green1`) and 2
+  after that (`p9-9.5-green2`, in `counts.py` and `errors.py`): this repository wraps prose by hand at
+  100 columns, and I did not.
+- **Two formatter runs** (`p9-9.5-red3`, `p9-9.5-green3`): each time `ruff format --check` said "4
+  files would be reformatted", and each time the formatter's answer was the right one.
+- **Two faults of my own in the tests, which mypy found.** `json.loads(...)`'s `Any` returned from a
+  function declared `dict[str, str]`, and `tests.support.accounts.tables` — which that module imports
+  but does not re-export — reached for as though it were part of that module's surface.
+- **The `OPS-R25` test read a table the older database does not have** (`p9-9.5-green4`: "1 failed, 25
+  passed": `column households.backup_hour does not exist`). The dump has to come from a database one
+  revision back — that is what gives the migration step something to do — and a test that then reads
+  `households` through *this checkout's* tables asks that database for a column the head revision
+  adds. The fix was to write that database's rows directly, naming only columns the older revision
+  has, and to assert the restored household by the values the test itself wrote.
+- **The repository's own credential search caught my helper's shape** (`p9-9.5-wide`: `OPS-S03`
+  flagged `DATABASE_URL=database.url,` and `DATABASE_OWNER_URL=(owner or database).url,` as values
+  written into a file). The search reads an assignment at the *start of a line* as a pasted secret,
+  which is exactly what those two lines looked like. They are now passed as a mapping, which is honest
+  about what they are — a test's own two addresses handed to the reader — and the sentence is in the
+  helper's docstring.
+- **The stack's own script sent the wrong enum** (`p9-9.5-ops1`: "the account was not made", the API
+  answering `422 Unprocessable Content`): `AccountType`'s values are uppercase (`CHECKING`), and I
+  wrote `checking`.
+- **A global flag in the wrong place** (`p9-9.5-ops3`: `unknown flag: --profile`). `--profile` belongs
+  to `docker compose`, not to its `run` subcommand, so it has to come *before* `run`, and I had put it
+  after.
+- **One run named a test path the wrong way round** (`p9-9.5-perf`: "no tests ran in 0.01s", exit 4):
+  the toolchain container works from `backend/`, so a path handed to pytest there is `tests/...`, not
+  `backend/tests/...`.
+
+**A defect in the stack that this slice's own test surfaced, and repaired here.** `OPS-S20`'s fixture
+brings the instance up with `up -d --build --wait`, and one run failed it with "container
+spendle-ops-the-round-trip-api-1 is unhealthy" while `migrate`, `worker` and `web` were all healthy.
+Bringing the same stack up by hand and reading the API's log said why: the API **refuses to start**
+over a schema that is not the one its image expects (`OPS-R06`) — it logged `spendle refuses to start:
+the database records no schema revision, and this version expects 0020_a_household_backup_hour: run
+the migration step`, and `restart: unless-stopped` then brought it up again once the migration step
+had finished. So the order the runbook has claimed since 9.1 — "`postgres` becomes healthy, then
+`migrate` runs, then `api` and `worker` start" — was not enforced anywhere: both processes depended on
+PostgreSQL alone and raced the migration step, leaning on the restart policy. They now wait for it
+(`depends_on: migrate: condition: service_completed_successfully`), which is what the runbook says and
+what the round trip needs, and `docs/operations.md` section 1 says the order is enforced. Found by a
+run, not by reading, and it is the same class of finding as 9.4's excluded-marker gap in `check.sh`.
+
+**The one thing that failed twice and is not this slice's.** `test_DSH_S08` — the dashboard's seven
+panels inside a two-second budget — took 2.45 s and then 2.73 s under `-n auto` and thirty workers
+(3.29 s in 9.4's own run), and 2.21 s again on the finished tree; it passes alone
+(`p9-9.5-perf2 exit=0`: "1 passed in 3.02s"). One `pytest-xdist` worker also *crashed* while running
+an OFX import test (`worker 'gw4' crashed`), which passes alone (`p9-9.5-ofx exit=0`: "11 passed in
+51.50s"). Both are recorded rather than hidden: a budget asserted under a loaded machine flakes, a
+worker under thirty parallel processes can die, and nothing in this slice touches either area. Every
+other test in the suite passed on the finished tree (`p9-9.5-wide3`: "1 failed, 1544 passed").
+
+**Readings taken, and why.**
+
+- **Both checks run before the database is touched, and the checksum comes first.** The checksum is a
+  question about the *file* — a file whose bytes are not what its manifest says is not that backup at
+  all — and the revision is a question about *this image*: `known_revisions()` is the head and its
+  ancestors read from the chain, so a dump from a later spendle is refused rather than written and
+  left at a schema nothing here can read. Neither check needs a connection, which is the whole of
+  "before writing anything" (`OPS-R23`).
+- **The schema is emptied and the dump replayed in one transaction.** A plain dump carries no `DROP`
+  of its own, so replaying it over a schema with the same tables fails on the first `CREATE TABLE`
+  (measured: exit 3, `relation "t" already exists`), and a `public` schema the dump does not make has
+  to be made for it. `psql --single-transaction` is what makes the emptying and the load one act, so a
+  dump that fails half way leaves the database exactly as it was — the promise `OPS-R23` makes about
+  the checks, kept by the tool rather than by a rule in Python.
+- **The dump goes in on the tool's input, not through a file.** No temporary dump is written anywhere,
+  the argument list stays short enough to read, and the password travels in `PGPASSWORD` rather than in
+  an argument every process on the machine can see (`OPS-R37`).
+- **The counts are read after the migration step, not before the load.** `OPS-R25` says a restore
+  "SHALL report the counts it restored", and the counts that matter are the ones the restored database
+  holds when the command is done — read through the same adapter that answered the refusal, so the two
+  sentences are about the same two numbers.
+- **A database whose tables are not there holds nothing.** `OPS-R24` refuses a restore over *data*, so
+  a database the migrations have never touched is one a restore may write. `to_regclass` is asked
+  first, so that is an answer rather than an exception caught and decoded.
+- **What an operator names is the dump.** The manifest is looked for beside it (`OPS-R17`), so a path
+  that does not end in `.dump` is refused *by name*: a manifest read as though it were a dump would
+  fail the checksum check afterwards with a sentence about a file nobody chose.
+- **The step is called, not reimplemented.** `RunTheMigrationStep` is the four calls of 9.2 in their
+  order — role, migrations, record, grants — and a second copy here could only drift from it. The R25
+  test is built so this is visible: its dump comes from a database one revision *back*, so the
+  restored one reaches the head only because the step ran, and the head's `backup_hour` column is the
+  proof (reading it at all would fail without the step).
+- **The restore reads the migration step's two addresses, not the application's surface.** It runs in
+  the container given `DATABASE_OWNER_URL` because emptying a schema and replaying a dump are DDL, and
+  it is given no session secret and no key for the same reason `spendle migrate` is not.
+
+**Stated plainly, with the code.**
+
+- **A restore replaces.** It empties `public` before the dump is replayed, so anything in the target
+  database that the dump does not hold is gone. That is what `--replace` says, and what the counts
+  refusal warns an operator about; there is no merge and no partial restore.
+- **The instance must be restarted afterwards, and the runbook says so.** The restore empties the
+  schema under a running API whose pooled connections are holding tables that were dropped and made
+  again. `OPS-S20`'s round trip does the restart, and section 5 tells an operator to.
+- **The restore is a command, not a route.** There is no screen: an operator runs it in the migration
+  step's container, and the operations UI is 9.8's.
+- **The revision a dump is at is the one its *manifest* names**, checked against the chain this image
+  ships. A dump the image can reach the head from is accepted and brought forward; one it cannot (a
+  later spendle's) is refused.
+- **`.env.example` gained nothing this slice**, because the dump is a path rather than a directory: a
+  restore reads the migration step's two addresses and an argument, and no new setting.
+- **The frontend steps were not run.** Nothing under `frontend/` changed; the phase gate at 9.8 runs
+  `tsc` and `vitest` again.
+
+Runs, in order, quoted from the watcher's status files:
+
+  p9-9.5-red      exit=1  21 E501s, all mine, in the three new test files
+  p9-9.5-red2     exit=1  ruff clean; 1 E501 left
+  p9-9.5-red3     exit=1  ruff "All checks passed!"; "4 files would be reformatted"
+  p9-9.5-format   exit=0  "4 files reformatted, 599 files left unchanged"
+  p9-9.5-red4     exit=1  mypy: "Found 6 errors in 3 files", naming the four things that do not exist
+                          and two faults of mine in the tests. The RED.
+  p9-9.5-green1   exit=1  ruff: 22 E501s across the new source files
+  p9-9.5-green2   exit=1  ruff: 2 E501s left, in `counts.py` and `errors.py`
+  p9-9.5-green3   exit=1  ruff clean; "4 files would be reformatted"
+  p9-9.5-format2  exit=0  "4 files reformatted, 604 files left unchanged"
+  p9-9.5-green4   exit=1  "1 failed, 25 passed in 2.02s" - my R25 test read `households` through this
+                          checkout's tables from a database at the previous revision
+  p9-9.5-green5   exit=0  "All checks passed!", "608 files already formatted", "Success: no issues
+                          found in 608 source files", "26 passed in 2.26s" - the slice gate
+  p9-9.5-wide     exit=1  "2 failed, 1543 passed in 65.48s" - one mine (the credential search on my
+                          helper's lines) and the dashboard budget
+  p9-9.5-wide2    exit=1  "2 failed, 1543 passed in 72.01s" - the dashboard budget and an xdist worker
+                          crash
+  p9-9.5-perf     exit=4  "no tests ran" - a path named from the repository rather than from `backend/`
+  p9-9.5-perf2    exit=0  "1 passed in 3.02s" - that budget, on its own
+  p9-9.5-ofx      exit=0  "11 passed in 51.50s" - the OFX file the crashed worker was running
+  p9-9.5-scen     exit=1  every spec, unprefixed: OPS-S21 to S31 and phase 10's LLM scenarios - which
+                          says S18 to S20 are covered, and that phase 10's spec is deferred nowhere
+  p9-9.5-scen-ops exit=1  "009-operations.md: OPS-S21 has no test named after it" and ten more: S01 to
+                          S20 are covered, and the rest are 9.6's and 9.7's
+  p9-9.5-ops1     exit=1  "1 failed, 2 passed in 46.87s" - the stack came up and the household was
+                          made; the account was refused `422` because I wrote `checking` for `CHECKING`
+  p9-9.5-ops2     exit=1  "2 passed, 1 error in 37.74s" - the API unhealthy at `up --wait`, which is the
+                          race recorded above
+  p9-9.5-ops3     exit=1  "1 failed, 2 passed in 38.86s" - the stack came up, the worker took the
+                          backup, and the restore refused the command line: `unknown flag: --profile`
+  p9-9.5-ops4     exit=0  "3 passed in 51.93s" - the real stack, the round trip among them: the
+                          household made through the published port, the worker's backup, the restore
+                          over the same database, every row of the six tables digest-equal, and
+                          `readyz` ok afterwards
+  p9-9.5-green6   exit=0  "All checks passed!", "608 files already formatted", "Success: no issues
+                          found in 608 source files", "110 passed in 13.86s" - the slice gate again on
+                          the finished tree, the credential search of `OPS-S03` among the files, since
+                          it reads PLAN.md and this note is in it
+  p9-9.5-wide3    exit=1  "1 failed, 1544 passed in 73.42s" - the whole suite on the finished tree: the
+                          only failure is that same dashboard budget, "the screen's seven panels took
+                          2.21 seconds" against two seconds under thirty parallel workers, which is
+                          green on its own either side of these runs
+
+Next is slice 9.6: the export (`OPS-S21` to `S24`) — the ZIP of ten CSVs a member may download for
+everything they may read, holding no row of an account they may not; an Owner's export additionally
+holding the member list without hashes or tokens, the settings and the audit trail; a README
+describing each file's columns; and the same rows in the same order twice over.
+
+
+
 
 
 

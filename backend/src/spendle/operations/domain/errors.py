@@ -45,3 +45,40 @@ class TheRevisionCouldNotBeRead(SpendleError):
     """
 
     code = "revision_unreadable"
+
+
+class TheBackupCannotBeRead(SpendleError):
+    """`OPS-R23`: what an operator pointed the restore at is not one backup's two files.
+
+    The sentence names the path, or the manifest that should have been beside it, because the path
+    is what they typed. A backup is a pair (`OPS-R17`) and its manifest is looked for beside the
+    dump, so a path that is not a dump is refused as such: reading a manifest as though it were a
+    dump would fail the checksum check afterwards with a sentence about a file nobody chose.
+    """
+
+    code = "backup_unreadable"
+
+
+class TheRestoreWasRefused(SpendleError):
+    """`OPS-R23`, `OPS-R24`: the restore did not run, and nothing was written.
+
+    The sentence is the rule's own (`domain/restoring.py`), because the three checks answer three
+    different things an operator acts on — a dump that is not its manifest's, a revision from
+    another version of spendle, and a database that already holds data. What this refusal adds is
+    that it came before the database was touched.
+    """
+
+    code = "restore_refused"
+
+
+class TheDumpCouldNotBeLoaded(SpendleError):
+    """`OPS-R25`: `psql` refused the dump, or could not be run at all.
+
+    What the tool said is the sentence, because that is what says why: a statement the dump holds
+    and the schema does not allow, a server that is not up, a database that is not there. Nothing
+    has been written when this is raised — the emptying of the schema and the dump are one
+    transaction (D27) — so a failure here leaves the database exactly as it was, which is also what
+    `OPS-R23` promises about the checks.
+    """
+
+    code = "dump_not_loaded"

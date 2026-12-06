@@ -71,6 +71,13 @@ services:
       DATABASE_OWNER_URL: ${DATABASE_OWNER_URL:?set DATABASE_OWNER_URL in .env}
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
       APP_ENV: ${APP_ENV:-development}
+    volumes:
+      # `OPS-R25`: `spendle restore` runs here, because emptying a schema and replaying a dump into
+      # it are the owner's acts and this is the one service given the owner's address. The backup it
+      # replays is a file in the `backups` volume the worker writes (D26), so an operator can name
+      # `/backups/<name>.dump` — or point at a copy they carried here. Read-only: a restore reads a
+      # backup and never takes one.
+      - backups:/backups:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -100,6 +107,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # The migration step runs first, because the application refuses to start over a schema that is
+      # not the one its image expects (`OPS-R06`). Until slice 9.5 that order was only the runbook's
+      # prose: the API and the worker waited for PostgreSQL and nothing else, so a cold start raced
+      # the migration step and leaned on `restart: unless-stopped` to come up — which `OPS-S20`'s
+      # round trip met as a first `up --wait` that reported the API unhealthy.
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).status == 200 else 1)\""]
       interval: 10s
@@ -139,6 +153,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # The worker reads the schema at its own start for the reason the API does (`OPS-R06`), so it
+      # waits for the migration step too: the same order, one condition, and no race to lose.
+      migrate:
+        condition: service_completed_successfully
 
   web:
     build:

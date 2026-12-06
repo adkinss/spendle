@@ -82,6 +82,22 @@ def expected_revision() -> str:
     return str(ScriptDirectory.from_config(configuration()).get_current_head())
 
 
+def known_revisions() -> frozenset[str]:
+    """`OPS-R23`: every revision this image's chain holds, which a dump's revision has to be one of.
+
+    A restore replays a dump and then runs the migration step (`OPS-R25`), so a dump is usable when
+    the chain this image ships can take it forward to the head. A revision that is not in the chain
+    is one from another version of spendle — later, in every case worth refusing, because a restore
+    is how an instance goes *back* — and there is no path to the head from it here.
+
+    Read from the migrations rather than written down, for the reason `expected_revision` is: a list
+    in a module would be a second copy of the chain, and the chain is what knows. `walk_revisions`
+    answers the ancestors of the head, which is every revision this image can arrive from.
+    """
+    script = ScriptDirectory.from_config(configuration())
+    return frozenset(str(one.revision) for one in script.walk_revisions())
+
+
 #: `OPS-R06`: the role `DATABASE_URL` names, created once and kept in step afterwards.
 _MAKE_THE_ROLE = text(
     """

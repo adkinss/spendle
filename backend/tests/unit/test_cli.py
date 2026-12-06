@@ -45,3 +45,19 @@ def test_the_command_refuses_a_subcommand_it_does_not_have(
     refusal = capsys.readouterr().err
     assert "recovers" in refusal
     assert "recover" in refusal
+
+
+def test_OPS_R25_the_command_refuses_a_restore_with_no_dump(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`OPS-R25`: a restore names the backup it is made from, so calling it without one is usage.
+
+    The path is what decides which dump is replayed, and there is no guessing at the newest backup
+    from a command line that named none: an operator who typed no path gets a usage refusal rather
+    than a restore of whatever happened to be there.
+    """
+    assert cli.main(["restore"]) == cli.REFUSED_USAGE
+
+    refusal = capsys.readouterr().err
+    assert "restore" in refusal
+    assert "dump file" in refusal

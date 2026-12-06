@@ -26,7 +26,7 @@ from spendle.operations.domain.backups import (
     Backup,
     TheManifest,
 )
-from spendle.operations.domain.errors import TheBackupCouldNotBeWritten
+from spendle.operations.domain.errors import TheBackupCannotBeRead, TheBackupCouldNotBeWritten
 
 logger = logging.getLogger(__name__)
 
@@ -129,3 +129,49 @@ class TheBackupsInADirectory:
                 extra={"fields": {"manifest": str(manifest_path), "reason": str(refusal)}},
             )
             return None
+
+
+class TheBackupAtAPath:
+    """`OPS-R23`: the one backup a restore is pointed at, wherever on the filesystem it is.
+
+    A backup is a pair (`OPS-R17`) and the manifest is found *beside* the dump whose path the
+    operator typed, named after it. So the dump is what is typed, and this reader is deliberately
+    unforgiving about the alternative: a path that does not end in `.dump` is refused by name rather
+    than read as a dump, because a manifest read as one would fail the checksum check with a
+    sentence about a file nobody chose.
+
+    Nothing here is a *decision* about the dump: the bytes come back as they are and the manifest
+    beside them, and `domain/restoring.py` is what says whether they may be written.
+    """
+
+    def __init__(self, path: Path) -> None:
+        """The path an operator named, which is the dump's."""
+        self._path = path
+
+    @property
+    def manifest_path(self) -> Path:
+        """Where the manifest of this dump is: beside it, named after it (`OPS-R17`)."""
+        return self._path.with_name(f"{self._path.name.removesuffix(DUMP_SUFFIX)}{MANIFEST_SUFFIX}")
+
+    async def read(self) -> tuple[bytes, TheManifest]:
+        """The dump's own bytes and its manifest, or a refusal naming what is wrong."""
+        if not self._path.name.endswith(DUMP_SUFFIX):
+            raise TheBackupCannotBeRead(
+                f"{self._path} is not a dump: a backup's dump ends in {DUMP_SUFFIX}"
+            )
+        if not self._path.is_file() or not self.manifest_path.is_file():
+            raise TheBackupCannotBeRead(
+                f"{self._path} is not a backup: its manifest {self.manifest_path} is not beside it"
+            )
+        try:
+            manifest = TheManifest.from_json(self.manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, KeyError) as refusal:
+            raise TheBackupCannotBeRead(
+                f"the manifest {self.manifest_path} could not be read: {refusal}"
+            ) from refusal
+        try:
+            return self._path.read_bytes(), manifest
+        except OSError as refusal:
+            raise TheBackupCannotBeRead(
+                f"the dump {self._path} could not be read: {refusal}"
+            ) from refusal

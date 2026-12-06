@@ -149,6 +149,27 @@ def test_the_worker_is_told_where_a_backup_goes_and_has_somewhere_to_write_it() 
     )
 
 
+def test_the_migration_step_can_read_the_backups_a_restore_is_made_from() -> None:
+    """`OPS-R25`, `OPS-R26`, D26: the restore runs where the owner's address is, so the volume is
+    there.
+
+    `spendle restore` empties a schema and replays a dump into it, which are the owner's acts
+    (`OPS-R06`), so it runs in the container the migration step runs in — the one service given
+    `DATABASE_OWNER_URL`. The dump it replays is a backup, and a backup lives in the `backups`
+    volume the worker writes to (D26), so that volume is mounted there as well: a command given a
+    path inside a volume nobody mounted could not work at all. It is mounted read-only, because a
+    restore reads a backup and never takes one.
+    """
+    migrate = service_blocks()["migrate"]
+
+    mounted = re.search(r"^      - (backups):(\S+)\s*$", migrate, re.MULTILINE)
+
+    assert mounted is not None, "the migration step mounts no volume for the backups it restores"
+    assert mounted.group(2) == "/backups:ro", (
+        f"the backups are mounted at {mounted.group(2)}, which is not the path read-only"
+    )
+
+
 def test_the_images_that_take_a_dump_install_the_pinned_postgresql_client() -> None:
     """`OPS-R17`, D20, D25: `pg_dump` is in the image that runs it *and* in the one that tests it.
 

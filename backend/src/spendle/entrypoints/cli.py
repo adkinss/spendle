@@ -1,21 +1,24 @@
 """`spendle <command>`: the commands an operator runs from the container (`IDN-R32`, `OPS-R01`).
 
-Three subcommands: `migrate` — the step `docker-compose.yml` runs before the application starts,
+Four subcommands: `migrate` — the step `docker-compose.yml` runs before the application starts,
 which makes the schema and the role the application connects as (`OPS-R06`) — `recover`, `IDN-R32`'s
-way back into a household whose Owner cannot sign in, and `backup`, which takes a backup on demand
-(`OPS-R18`). The restore is 9.5's, and it belongs here too rather than in a module of its own,
-because an operator meets one command line.
+way back into a household whose Owner cannot sign in, `backup`, which takes a backup on demand
+(`OPS-R18`), and `restore`, which puts one back (`OPS-R25`). The four belong here rather than in
+modules of their own, because an operator meets one command line.
 
-Neither command needs a session or a password (`IDN-R33`), so none of them is a route: they read
-their settings from the environment (`OPS-R02`), build what they need, and print what they did. A
-refusal is printed to stderr and answered with a non-zero status, so a script around it can tell.
+None of them needs a session or a password (`IDN-R33`), so none of them is a route: they read their
+settings from the environment (`OPS-R02`), build what they need, and print what they did. A refusal
+is printed to stderr and answered with a non-zero status, so a script around it can tell.
 
-**The three commands read different surfaces, and that is deliberate.** `recover` needs the whole of
+**The four commands read different surfaces, and that is deliberate.** `recover` needs the whole of
 the application's configuration, because it builds a database and signs a link; `migrate` needs two
 connections and nothing else, so it reads `MigrationSettings` — which keeps the session secret and
-the encryption key out of the migration container entirely; and `backup` reads the whole surface
-because it runs in the worker's container, where a backup's destination is the mounted volume
-(`BACKUP_DIR`, D26). A dump decrypts nothing, so the key it is given is simply not used.
+the encryption key out of the migration container entirely; `backup` reads the whole surface because
+it runs in the worker's container, where a backup's destination is the mounted volume (`BACKUP_DIR`,
+D26); and `restore` reads `MigrationSettings` for the same reason `migrate` does — it runs in that
+container, and emptying a schema and replaying a dump into it are the owner's acts (`OPS-R06`). A
+dump decrypts nothing, so the key a backup is given is simply not used, and a restore is not given
+one at all.
 """
 
 from __future__ import annotations
@@ -25,10 +28,12 @@ import asyncio
 import os
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 from typing import NoReturn
 
 from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.entrypoints.the_backups import take_a_backup
+from spendle.entrypoints.the_restore import restore_a_backup
 from spendle.identity.adapters.database import create_database
 from spendle.identity.application.recovery import RecoveredOwner, RecoverOwner
 from spendle.identity.domain.links import RESET_LIFETIME
@@ -41,6 +46,8 @@ from spendle.operations.adapters.environment import (
 from spendle.operations.adapters.migrating import PostgresMigrations
 from spendle.operations.application.backups import BackupReport
 from spendle.operations.application.migrating import MigrationReport, RunTheMigrationStep
+from spendle.operations.application.restoring import RestoreReport
+from spendle.operations.domain.restoring import the_count_of
 from spendle.operations.domain.roles import connection_of
 from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.shared.domain.errors import InvalidSetting, SpendleError
@@ -96,6 +103,13 @@ def main(argv: Sequence[str] | None = None, *, clock: Clock | None = None) -> in
     try:
         if arguments.command == "migrate":
             return _migrate(read_migration_settings(os.environ), clock=clock or SystemClock())
+        if arguments.command == "restore":
+            return _restore(
+                read_migration_settings(os.environ),
+                arguments.dump,
+                replace=arguments.replace,
+                clock=clock or SystemClock(),
+            )
         settings = read_settings(os.environ)
         if arguments.command == "backup":
             return _backup(settings, clock=clock or SystemClock())
@@ -125,6 +139,27 @@ def parser_for() -> Parser:
             " spendle version, the schema revision, the time and the dump's SHA-256. It is the"
             " backup the worker takes daily, and the file a restore is made from."
         ),
+    )
+    restore = commands.add_parser(
+        "restore",
+        help="write a backup's dump over the database, after checking it",
+        description=(
+            "Restore a backup: its manifest and its checksum are checked, and its schema revision"
+            " has to be one this version of spendle knows. A database that already holds data is"
+            " refused unless --replace is given, and the migration step runs afterwards so the"
+            " restored data reaches the schema this version expects. It runs as the owner role,"
+            " which is why the migration step's container is where it is run from."
+        ),
+    )
+    restore.add_argument(
+        "dump",
+        metavar="dump file",
+        help="the path of a backup's dump, whose manifest is read from beside it",
+    )
+    restore.add_argument(
+        "--replace",
+        action="store_true",
+        help="write over the data the database already holds",
     )
     recover = commands.add_parser(
         "recover",
@@ -209,6 +244,37 @@ def _show_backup(made: BackupReport, *, directory: str) -> None:
         f" taken {made.manifest.taken_at.isoformat()}"
     )
     print(f"SHA-256 {made.manifest.sha256}")
+
+
+def _restore(settings: MigrationSettings, dump: str, *, replace: bool, clock: Clock) -> int:
+    """`OPS-R23` to `OPS-R25`: the restore, or the one sentence that says why there is none.
+
+    The two refusals an operator meets most are the ones the rules answer (`TheRestoreWasRefused`):
+    a dump that is not its manifest's, and a database that already holds data. Both come back as a
+    `SpendleError` with the sentence, so this is the same branch as every other refusal here.
+    """
+    restore = restore_a_backup(settings, path=Path(dump), clock=clock)
+    try:
+        report = asyncio.run(restore(replace=replace))
+    except SpendleError as refusal:
+        return _refused(str(refusal))
+    _show_restore(report)
+    return DONE
+
+
+def _show_restore(report: RestoreReport) -> None:
+    """`OPS-R25`: what was restored, in the three lines an operator needs to see.
+
+    The counts are the requirement's own wording — "SHALL report the counts it restored" — and they
+    are the counts of the database *after* the migration step ran, so they are what the application
+    will serve rather than what the file was. The revision is printed last because it is the fact
+    that says the round trip finished: the restore is over when the schema is the one this version
+    expects (`OPS-R06`).
+    """
+    print(f"Restored {report.source}.")
+    print(f"  {the_count_of(report.restored.members, 'member')}")
+    print(f"  {the_count_of(report.restored.transactions, 'transaction')}")
+    print(f"  schema revision {report.revision}")
 
 
 def _recover(settings: Settings, login_name: str, *, clock: Clock) -> int:

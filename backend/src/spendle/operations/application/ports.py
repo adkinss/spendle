@@ -8,6 +8,7 @@ from typing import Protocol, runtime_checkable
 
 from spendle.operations.domain.backups import Backup, TheManifest
 from spendle.operations.domain.jobs import JobName, JobRun
+from spendle.operations.domain.restoring import WhatADatabaseHolds
 from spendle.operations.domain.roles import ApplicationRole
 from spendle.shared.domain.timezone import Zone
 
@@ -140,6 +141,43 @@ class TheRecordedRevision(Protocol):
 
     async def the_one(self) -> str:
         """The revision the database is at, or a refusal where it cannot be read."""
+        ...
+
+
+@runtime_checkable
+class TheBackupOnDisk(Protocol):
+    """`OPS-R23`: the one backup a restore is pointed at, wherever on the filesystem it is."""
+
+    async def read(self) -> tuple[bytes, TheManifest]:
+        """The dump's own bytes and the manifest beside them, or a refusal naming the path.
+
+        The bytes rather than a parsed dump, because the checksum `OPS-R23` checks is a checksum *of
+        the bytes* (`domain/restoring.py`): anything that re-serialised a dump could pass a check
+        the file itself would fail.
+        """
+        ...
+
+
+@runtime_checkable
+class TheDatabaseToLoad(Protocol):
+    """`OPS-R25`: the database a dump is replayed into, which is the owner's act (`OPS-R06`)."""
+
+    async def loaded(self, dump: bytes) -> None:
+        """Empty the schema and replay the dump, the whole of it in one transaction (D27)."""
+        ...
+
+
+@runtime_checkable
+class TheCountsInTheDatabase(Protocol):
+    """`OPS-R24`, `OPS-R25`: the counts a restore refuses on, and reports afterwards."""
+
+    async def counted(self) -> WhatADatabaseHolds:
+        """The two counts, answered by the database itself.
+
+        `OPS-R24` reads them to refuse a database that holds data, and `OPS-R25` reads them again
+        after the migration step to report what was restored: the same two numbers, from the same
+        place, so the sentence an operator refused on and the report they read are the same facts.
+        """
         ...
 
 
