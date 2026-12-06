@@ -117,6 +117,7 @@ def downgrade() -> None:
         " migration step (`docs/operations.md`, `OPS-R08`)"
     )
 
+
 HOUSEHOLDS = "households"
 MEMBERS = "members"
 # What counts as blank, for the reason `0004` records: PostgreSQL's `btrim` trims spaces alone.

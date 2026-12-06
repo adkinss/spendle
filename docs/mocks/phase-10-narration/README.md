@@ -7,8 +7,8 @@ any UI test or UI code is written** (`.clinerules` section 7, `PLAN.md` section 
 **Drawn on 2026-12-06: five pages, fifteen images, five decisions and five questions.** The five
 decisions were put to the user with the plan for this phase and accepted with it; they are **D30** to
 **D34** in `PLAN.md`, and the one that changes a specification — how the payload carries a bill and an
-insight — is written out as `docs/amendments/010-narration-payload-text.md`, **awaiting the same
-review as this folder**. Five things remain for review, in the table below.
+insight — is written out as `docs/amendments/010-narration-payload-text.md`, **approved with this
+folder and landed in `specs/010`**. The five questions were answered as drawn, in the table below.
 
 ## How they are rendered
 
@@ -74,7 +74,7 @@ All five were put to the user with this phase's plan on 2026-12-06 and accepted 
 
 | The question | The answer, and why | What it changed |
 |---|---|---|
-| **A bill's name and an insight's sentence carry payee text, which the payload may not.** `LLM-R12` says to send a confirmed bill's name and an open insight's text; `LLM-R13` forbids a payee or a transaction description. A bill's name is prefilled from the merchant (`BIL-R14`) and the merchant is the normalised description (`ACC-R24`), and two rules open their sentence with that same merchant. | **Send neither.** A bill goes out as its category, its amount and its due date; an insight as its rule, its severity and its figures. | `docs/amendments/010-narration-payload-text.md` (**awaiting this review**), **D30**, and the body drawn on `preview.html`. |
+| **A bill's name and an insight's sentence carry payee text, which the payload may not.** `LLM-R12` says to send a confirmed bill's name and an open insight's text; `LLM-R13` forbids a payee or a transaction description. A bill's name is prefilled from the merchant (`BIL-R14`) and the merchant is the normalised description (`ACC-R24`), and two rules open their sentence with that same merchant. | **Send neither.** A bill goes out as its category, its amount and its due date; an insight as its rule, its severity and its figures. | `docs/amendments/010-narration-payload-text.md` (**approved and landed in `specs/010`**), **D30**, and the body drawn on `preview.html`. |
 | **Where do the four settings come from?** `.env.example` declares `LLM_BASE_URL`, `LLM_MODEL` and `LLM_DAILY_LIMIT` already; `LLM-R03` makes them settings an Owner changes. | **The environment's values are the defaults a new household starts with**, the way `DEFAULT_SYNC_HOUR` is; the stored settings are the real ones, the on/off switch lives only in the database, and these settings belong to `010` rather than widening `OPS-R35`'s five. | **D31**. The existing environment tests stand unchanged. |
 | **`LLM-S07`'s 31-second answer cannot fit the suite.** A 30-second deadline plus one retry is about a minute, and `backend/pyproject.toml` stops a test at 60 seconds — a limit the rules forbid raising to fit a test. | **The client's deadline and its one retry are its own constants**, held by a unit test; the integration test that meets a deadline passes a short one and the fake answers just after it. | **D32**. The scenario's "31 seconds" is read as *just beyond the deadline*. |
 | **Where does the summary card live?** `LLM-R21` says beside the figures it describes; `LLM-S07` says every other panel keeps working. | **On the dashboard**, under the three tiles, as a panel of its own with its own loading, failure and discarded states. | **D33**, and `summary.html`. |
@@ -100,6 +100,21 @@ All five were put to the user with this phase's plan on 2026-12-06 and accepted 
 | 4 | **Is *Ask for a new summary* the right control, and is the dashboard the right place for it?** A summary is asked for rather than pushed (`LLM-R17`), so the card carries one button. | Yes, on the card. It could equally live on Insights; the dashboard is where the figures it describes are. |
 | 5 | **Does a Viewer's card need anything an Owner's does not?** A Viewer asks for a summary of their own figures and reads it; nothing on the screen can change a figure. | No — the same card, and the same button. `summary.html` draws both side by side. |
 
-**This folder is waiting for approval.** Nothing is built from it yet: no UI test and no UI code for
-phase 10 exists, and none is written until this folder — and the amendment it rests on — is approved
-or corrected. Where a page and a spec differ, the spec wins and the page is corrected.
+**This folder is approved, and the screens are built from it.** The approval of 2026-12-06 answered
+the five questions above as drawn, and every page of the folder is now a screen: `settings.html` is
+`/settings/narration`, `preview.html` is the dialog that page opens, and `summary.html` and
+`states.html` are the card the dashboard draws under its three tiles (`D33`). The two places the built
+screens differ from these pages are named here rather than left to be found, and neither is a change
+to what a page shows:
+
+- **The switch on `settings.html` is drawn as its state in words, with the two acts as buttons.** A
+  switch that opened the preview dialog instead of saving would be a control that does not do what it
+  looks like it does (`LLM-R04` makes the preview the way in), and turning narration off is an
+  ordinary change of a setting (`LLM-R02`) rather than the same control's other end.
+- **The *Recent calls* panel carries the whole row** — the six columns of `calls.html` — rather than
+  the three columns `settings.html` summarises it into with a link to the full sheet. That follows this
+  folder's own answer to question 3: the records are a panel and not a screen, so there is no second
+  page for a link to point at, and `LLM-S19` reads all six facts.
+
+Where a page and a spec differ, the spec wins and the page is corrected; these two are pages differing
+from each other, and the built screen is the one that was reviewed with the phase's slice 10.6.

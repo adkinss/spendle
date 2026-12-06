@@ -2568,7 +2568,16 @@ unchanged. The folder is the UI's reference, so a screen and its test may be wri
   the import failure was recorded by a run of pytest on its own through the watcher, and that, the
   two defects in the search's own rule and the one ordering assertion the clock could not support
   are written out in section 7's note.
-- [ ] **10.6 Narration UI.** **Then the full gate, a handoff and a stop.** Version 1 is complete.
+- [x] **10.6 Narration UI.** The screens of the approved `docs/mocks/phase-10-narration/` folder:
+  `/settings/narration` with the four settings, the switch's two acts and the payload preview's dialog;
+  the *Recent calls* panel under them; and the summary card on the dashboard, with the states
+  `states.html` draws. **Done on 2026-12-06**: the slice gate green (`slice-10-6-green4 exit=0`:
+  "22 passed (22)" over the three new test files), the frontend type-checked (`slice-10-6-tsc3 exit=0`)
+  and the whole frontend suite green (`slice-10-6-vitest exit=0`: 51 files, "296 passed (296)"). **This
+  slice's RED failed for the right reason** — 21 of its 22 tests, with the section and the card not
+  existing at all — and the four type errors, the sixteen, then seven, then one test that the built
+  screens corrected are written out in section 7's note. **Then the full gate, a handoff and a stop.**
+  Version 1 is complete.
 
 ---
 
@@ -14283,6 +14292,104 @@ found in 675 source files", "952 passed in 52.95s".
 364 scenario tests, every spec covered" — where the run before this slice named exactly `LLM-S19`,
 `S20` and `S22` as the three without a test. Every scenario of `010` is now named by a test that ran
 green; the page halves of `S04`, `S07` and `S16` are the card's and the panel's, which is 10.6.
+
+### Phase 10, slice 10.6 — the narration UI, and phase 10's full gate
+
+**What was built.** The screens of the approved `docs/mocks/phase-10-narration/` folder, and with them
+the last of the phase: `frontend/src/features/narration/` holds `NarrationScreen.tsx` (Settings →
+Narration: the four settings, the two acts on the switch, the trail panel and the record),
+`PayloadPreviewDialog.tsx` (the payload as the text a call sends, with the two lists and the
+confirmation that carries its fingerprint), `CallRecordsPanel.tsx` (`calls.html` at full size),
+`SummaryCard.tsx` (the card the dashboard draws), `wording.ts` and `routes.tsx`, over
+`frontend/src/lib/api/narration.ts` — one function per route, six of them. `SettingsLayout` gained the
+section after Connections (the folder's own answer to question 1), `identity/routes.tsx` mounts it,
+`DashboardScreen` draws the card under the three tiles (`D33`), and the audit view's filter gained
+`narration_settings_changed` — the kind `IDN-R51` names "so the audit view's filter finds them" and
+which, until this slice, no filter offered.
+
+**What the card does not draw, and why.** `LLM-R01` makes narration off mean *nothing at all*: no card,
+no skeleton and no request. The card therefore reads the settings first and draws itself only once they
+say it is on — and a settings read that failed draws nothing either, because a refusal is not evidence
+that narration is on and a card drawn on one would be a claim about a provider nobody asked. `LLM-R09`
+falls out of the same reading: the card has its own two reads and its own failure, so `LLM-S07`'s page
+half is a card that says "Summary unavailable" while the seven panels keep their figures. One refusal
+is deliberately *not* a failure: `no_narration_yet` is `LLM-R17`'s ordinary "nobody has asked yet", and
+drawing it as an error would have hidden the button that asks — which the first failing run of
+`SummaryCard.test.tsx` caught.
+
+**The two places the built screens differ from the approved pages**, both recorded in the folder's
+`README.md` rather than left to be found. The switch of `settings.html` is drawn as its state in words
+with the two acts as buttons, because a switch that opened the preview dialog instead of saving would
+be a control that does not do what it looks like it does, and because turning narration off is an
+ordinary change of a setting (`LLM-R02`). And the *Recent calls* panel carries the whole row — the six
+columns of `calls.html` — rather than the three columns `settings.html` summarises it into with a link
+to the full sheet: the folder's own answer to question 3 is that the records are a panel and not a
+screen, so there is no second page for a link to point at, and `LLM-S19` reads all six facts.
+
+**The failing run, and a RED that finally failed for the right reason.** The three test files were
+written first — 22 tests, every one named after a scenario or a requirement — and the gate was started
+through the watcher before any screen existed:
+
+```
+/tmp/Spendle/slice-10-6-red.status:  finished name=slice-10-6-red exit=1 — 21 of 22 failed
+  TestingLibraryElementError: Unable to find role="heading" and name "Narration"
+  TestingLibraryElementError: Unable to find role="region" and name "AI-generated summary"
+```
+
+The one that passed is a negative assertion — narration off draws nothing — which is exactly why it
+passed with nothing built; it is a real test of `LLM-R01` now that there is a card that *could* be
+drawn. This is the first slice of the phase whose RED failed for the reason a RED should: a missing
+screen rather than a missing import behind a lint error.
+
+**Then four type errors, and then sixteen, seven and one test.** The type checker found what lint and
+vitest cannot: an unused constant in a test, an unused import, a `number | undefined` in a submission,
+and `moment` re-exported without being imported — `export { moment } from "…"` does not bring the name
+into the module's own scope. Then the screens met their tests, and each round was a real defect:
+
+- **`green exit=1`, "16 failed | 6 passed"** — every failure was a query made while a read was still in
+  flight: `findByRole` resolves as soon as a region exists, which is before its own read has answered.
+  The helpers now wait for the region's content — the card for its skeleton to go, the dialog for its
+  body, the panel for its first row — which is what a reader waits for too.
+- **`green2 exit=1`, "7 failed | 15 passed"** — the card drew "The summary could not be shown" for
+  `no_narration_yet` (the defect above, found by `LLM-S03` and `LLM-S18`), the instruction was drawn
+  but not *matched* by a multi-line string matcher, so the test now reads the block's own text as
+  `textContent` — the same assertion the body already had — the trail's "Off" appears twice, the
+  records panel has three rows belonging to Sam Rivera, and the confirmation test answered the
+  settings read with the *old* settings, so the page behind the dialog had nothing to say it worked.
+- **`green3 exit=1`, "1 failed | 21 passed"** — an instant written as `Nov 15, 2026, 3:00 PM` when the
+  application writes `15 Nov 2026, 15:00`: `accounts/wording.ts`'s `moment` is the one every screen
+  uses, and my expectation was the only thing wrong with it.
+
+**Then the slice's gate and the whole frontend suite.** `slice-10-6-green4 exit=0` — the three files
+green together, "Test Files 3 passed (3)", "Tests 22 passed (22)" — and `slice-10-6-vitest exit=0`, the
+whole frontend suite, "Test Files 51 passed (51)", "Tests 296 passed (296)" against phase 9's 48 files
+and 274 tests. Two existing tests were changed, both of them claims about the application that the
+phase has made true rather than tests bent to pass: `operations/routes.test.tsx` now expects Narration
+in the settings sub-navigation for every role, and the audit view's own kind list gained the narration's
+kind. The dashboard's own eight tests stand unchanged — which is itself evidence for `LLM-R01`: with
+narration off, the screen a household already had is the screen it gets.
+
+**And the phase's own gate.** `p10-10.6-gate exit=1`, and it is worth recording *why*: the first run
+stopped at `ruff format --check`, which is the one step of the full gate the slice gate never runs —
+`check-slice.sh` formats `src` and `tests` alone, so `backend/migrations/` is only ever checked by
+`check.sh`. What it found was real and predates this slice: `0023_narration_answers.py`, written in
+10.4, was missing the blank line before its module-level constants, and no run since 10.4 had looked.
+`ruff format` on that one file added the line (`p10-10.6-format exit=0`, "1 file reformatted") and the
+gate was run again:
+
+```
+p10-10.6-gate2:  finished name=p10-10.6-gate2 exit=0
+  ruff: "All checks passed!", "699 files already formatted", mypy "Success: no issues found in 699 source files"
+  pytest: "1650 passed in 60.21s"; the dashboard budget alone: "1 passed in 2.45s"
+  the operations tests: "3 passed in 60.64s"; vitest: 51 files, "296 passed (296)"
+  compose config quiet; "scenario coverage: 364 scenario tests, every spec covered"
+  GATE PASSED
+```
+
+**What is left.** Nothing: slice 10.6 was the last of phase 10 and the last of version 1. Every `LLM`
+scenario is named by a test that runs green, the mocks folder records the two places its pages and the
+built screens differ, and the change set is the phase's own — a handoff and a stop, with nothing
+committed until the user asks for it.
 
 **The mistakes of mine, and what each one cost.** The RED stopped at lint for the second slice in a
 row: two `F841`s and a docstring, before a single test was executed — and the lesson 10.4 wrote down

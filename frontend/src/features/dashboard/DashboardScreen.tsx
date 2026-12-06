@@ -15,11 +15,16 @@
  * **A household with nothing in it is told what to do rather than shown noughts** (`DSH-R21`,
  * `SPD-R25`): whether there is anything to show is the accounts area's own fact, read once here, and it
  * is also where the names of the accounts a bill or a stopped source names are found.
+ *
+ * **The narration's card is drawn between the tiles and the panels** (`LLM-R21`, `D33`): `010`'s one
+ * panel, which draws itself only when narration is on and reads its own two routes, so it replaces
+ * nothing here and a summary that fails takes nothing with it (`LLM-S07`'s page half).
  */
 import { useState, type JSX } from "react";
 
 import type { PanelFacts, PanelName } from "../../lib/api/dashboard";
 import { useViewer, zoneOf } from "../identity/useViewer";
+import { SummaryCard } from "../narration/SummaryCard";
 import { asBalance, asChart, asUpcoming } from "./figures";
 import { PanelFrame, type PanelState } from "./PanelFrame";
 import { RunningBalance } from "./RunningBalance";
@@ -131,6 +136,12 @@ export function DashboardScreen(): JSX.Element {
         names={names}
         timeZone={timeZone}
       />
+
+      {/* `LLM-R21`, `D33`: the summary card, under the three tiles and above the panels, so a summary
+          stands beside the figures it describes — and, when narration is off, nothing is drawn at all
+          (`LLM-R01`). It is a panel of its own with its own read, so a call that fails is contained in
+          it and every panel below keeps its figures (`LLM-R09`, `LLM-S07`). */}
+      <SummaryCard />
 
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">

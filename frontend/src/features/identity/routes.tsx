@@ -16,6 +16,7 @@ import { screenRoute } from "../../app/screenRoute";
 import { RouteError } from "../../app/states";
 import { categoriesRoutes } from "../categories/routes";
 import { connectionsRoutes } from "../connections/routes";
+import { narrationRoutes } from "../narration/routes";
 import { operationsRoutes } from "../operations/routes";
 import { AuditScreen } from "./AuditScreen";
 import { JoinScreen, NewPasswordScreen } from "./LinkScreens";
@@ -56,5 +57,8 @@ export const settingsRoutes: RouteObject = {
     // The same arrangement for `004`'s two screens, whose sub-navigation is their own layout
     // (decision 1 of the phase 4 mock sheet): Settings → Categories → The set | Rules.
     categoriesRoutes,
+    // And for `010`'s one screen, which is the last section the sub-navigation was waiting for:
+    // Settings → Narration, the four settings and the record each call leaves (`LLM-R03`, `LLM-R24`).
+    ...narrationRoutes,
   ],
 };

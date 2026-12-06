@@ -24,6 +24,10 @@ export const SETTINGS_SECTIONS = [
   // their data should not have to open the household's settings to find it (`OPS-R27`).
   { path: "/settings/export", label: "Export" },
   { path: "/settings/connections", label: "Connections" },
+  // Question 1 of `docs/mocks/phase-10-narration/README.md`: Narration sits after Connections, because
+  // those are the two things this instance talks to outside the household and this is the second of
+  // them (`LLM-R06`). Every member reads the page; only an Owner changes it (`LLM-R02`).
+  { path: "/settings/narration", label: "Narration" },
   // Decision 1 of `docs/mocks/phase-04-categories/README.md`: a category is household configuration
   // every member reads (`CAT-R11`), and the rules that assign one hang under it as a second level.
   { path: "/settings/categories", label: "Categories" },

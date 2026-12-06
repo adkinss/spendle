@@ -73,6 +73,9 @@ export function actWords(event: AuditRecordFacts, timeZone: string): string {
 export const ACT_KINDS: { kind: string; words: string }[] = [
   // `OPS-R34`, `OPS-R35`: the acts of the household's own settings, which phase 9 added to the trail.
   { kind: "settings_changed", words: "Settings changed" },
+  // `IDN-R51`, `LLM-R05`: the narration's own kind, which exists so this filter finds those changes and
+  // no other area's change is mistaken for one of them.
+  { kind: "narration_settings_changed", words: "Narration settings changed" },
   { kind: "sign_in", words: "Sign-ins" },
   { kind: "sign_in_failed", words: "Failed sign-ins" },
   { kind: "sign_in_lockout", words: "Lockouts" },

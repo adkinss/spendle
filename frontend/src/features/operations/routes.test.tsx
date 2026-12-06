@@ -43,9 +43,29 @@ describe("the settings sub-navigation", () => {
     for (const [who, expected] of [
       [
         SAM,
-        ["Household", "Export", "Connections", "Categories", "Members", "Profile & sessions", "Audit trail"],
+        [
+          "Household",
+          "Export",
+          "Connections",
+          "Narration",
+          "Categories",
+          "Members",
+          "Profile & sessions",
+          "Audit trail",
+        ],
       ],
-      [ALEX, ["Household", "Export", "Categories", "Members", "Profile & sessions", "Audit trail"]],
+      [
+        ALEX,
+        [
+          "Household",
+          "Export",
+          "Narration",
+          "Categories",
+          "Members",
+          "Profile & sessions",
+          "Audit trail",
+        ],
+      ],
     ] as const) {
       vi.unstubAllGlobals();
       stubApi({
