@@ -163,7 +163,10 @@ from spendle.dashboard.api.months import month_control_router
 from spendle.dashboard.api.panels import panels_router
 from spendle.dashboard.application.months import ReadMonthControl
 from spendle.dashboard.application.panels import ReadPanel
-from spendle.entrypoints.starting import refusal_to_start_over_the_schema
+from spendle.entrypoints.starting import (
+    follow_the_households_log_detail,
+    refusal_to_start_over_the_schema,
+)
 from spendle.entrypoints.the_insights_engine import (
     readable_bills_for_the_insights,
     the_categories_above_their_usual,
@@ -200,6 +203,7 @@ from spendle.identity.application.household_settings import (
     ChangeHouseholdSettings,
     PreviewTheTimeZoneChange,
     ReadTheHouseholdSettings,
+    ReadTheLogDetail,
 )
 from spendle.identity.application.instance import InstanceState
 from spendle.identity.application.invitations import (
@@ -853,6 +857,7 @@ def build(
             categories_database,
             bills_database,
             insights_database,
+            ReadTheLogDetail(database=database),
             detail,
         ),
     )
@@ -879,17 +884,6 @@ def main() -> int:
     return 0
 
 
-async def _the_households_log_detail(database: SqlDatabase) -> bool:
-    """`OPS-R38`: whether this household's logs carry the extra detail, read as a process starts.
-
-    A clean checkout has no household yet, so it answers `False` — `OPS-R37`'s normal level — rather
-    than refusing a process that has not had a chance to be set up.
-    """
-    async with database.repositories() as repositories:
-        household = await repositories.households.the_one()
-    return household is not None and household.detailed_logging
-
-
 def _dispose_when_stopped(
     probe: DatabaseProbe,
     schema: SchemaProbe,
@@ -899,6 +893,7 @@ def _dispose_when_stopped(
     categories_database: CategoriesDatabase,
     bills_database: BillsDatabase,
     insights_database: InsightsDatabase,
+    read_log_detail: ReadTheLogDetail,
     detail: LogDetail,
 ) -> Lifespan[FastAPI]:
     @asynccontextmanager
@@ -906,8 +901,10 @@ def _dispose_when_stopped(
         # `OPS-R38`: the level the household's own setting already has, read once as the process
         # starts, so an instance whose detailed logging is already on does not have to be toggled
         # off and on again to take effect. A clean checkout has no household yet, and `OPS-R37`'s
-        # normal level is what the switch keeps until setup has set one.
-        detail.follow(detailed=await _the_households_log_detail(database))
+        # normal level is what the switch keeps until setup has set one. The read itself is the
+        # identity area's use case, shared with the worker's own start
+        # (`spendle.entrypoints.starting`), so the two processes cannot start at two levels.
+        await follow_the_households_log_detail(read_log_detail=read_log_detail, detail=detail)
         yield
         await probe.dispose()
         await schema.dispose()

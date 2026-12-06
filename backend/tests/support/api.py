@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import date
 
 import httpx
 from starlette.types import ASGIApp
@@ -20,6 +21,7 @@ from starlette.types import ASGIApp
 from spendle.entrypoints.api import build
 from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.shared.domain.clock import Clock
+from spendle.shared.domain.log_detail import LogDetail
 from spendle.sync.application.retrying import Sleeper
 from tests.support.database import TestDatabase
 from tests.support.environment import environment_with
@@ -64,6 +66,7 @@ def app_on(
     *,
     clock: Clock | None = None,
     sleeper: Sleeper | None = None,
+    log_detail: LogDetail | None = None,
     **environment: str,
 ) -> ASGIApp:
     """The whole application, as the entrypoint builds it, pointed at this file's database.
@@ -76,8 +79,15 @@ def app_on(
     `sleeper` is the second seam beside the clock, and it is the same kind of thing (`SYN-R42`): the
     waits between a sync's retries are handed in as a callable, so a test records them instead of
     spending eleven seconds per case, and the process hands in nothing and waits for real.
+
+    `log_detail` is the third (`OPS-R38`): the process keeps one holder for the household's own
+    logging switch and hands the same one to the logging adapter and to the use case that writes the
+    setting, so a test that watches the switch move hands its own in here and reads the lines
+    through it.
     """
-    return build(settings_for(database, **environment), clock=clock, sleeper=sleeper)
+    return build(
+        settings_for(database, **environment), clock=clock, sleeper=sleeper, log_detail=log_detail
+    )
 
 
 @asynccontextmanager
@@ -333,17 +343,32 @@ async def reactivate(
     return await client.post(member_reactivation_path(member_id), headers=headers(token))
 
 
+#: The window `read_audit` asks for unless a test names its own. `OPS-R36` asks the read to page and
+#: `pagination.py` gives it no default, so the window is the caller's; these tests call a trail of
+#: one scenario, which is far inside a single page.
+A_TRAILS_PAGE = 200
+
+
 async def read_audit(
-    client: httpx.AsyncClient, *, kind: str | None = None, member: str | None = None
+    client: httpx.AsyncClient,
+    *,
+    kind: str | None = None,
+    member: str | None = None,
+    since: date | None = None,
+    until: date | None = None,
+    limit: int = A_TRAILS_PAGE,
+    offset: int = 0,
 ) -> httpx.Response:
     """`GET /api/audit`: the trail an active Owner reads, newest first (`IDN-R51`, `IDN-R53`).
 
-    The two filters are the two selects the approved `audit.html` draws: the kind of act, and the
-    member behind it. Each is left out by default, which is the whole trail.
+    The four filters are the approved `audit.html`'s: the kind of act, the member behind it, and the
+    two dates of its From and To fields (`OPS-R36`), each left out unless a test names it. The
+    window is named too, because the read has no page size of its own (`pagination.py`).
     """
-    asked = {
-        name: value for name, value in (("kind", kind), ("member", member)) if value is not None
-    }
+    asked: dict[str, str | int] = {"limit": limit, "offset": offset}
+    for name, value in (("kind", kind), ("member", member), ("since", since), ("until", until)):
+        if value is not None:
+            asked[name] = value.isoformat() if isinstance(value, date) else value
     return await client.get(AUDIT_PATH, params=asked)
 
 

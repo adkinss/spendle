@@ -56,7 +56,10 @@ from spendle.categories.adapters.defaults import SqlSetupCategories
 from spendle.categories.adapters.exporting import SqlTheCategoryFiles
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.categories.adapters.starting import SqlStartingCategories
-from spendle.entrypoints.starting import refusal_to_start_over_the_schema
+from spendle.entrypoints.starting import (
+    follow_the_households_log_detail,
+    refusal_to_start_over_the_schema,
+)
 from spendle.entrypoints.the_backups import keep_the_last_fourteen, take_a_backup
 from spendle.entrypoints.the_insights_engine import (
     readable_bills_for_the_insights,
@@ -68,6 +71,7 @@ from spendle.identity.adapters.exporting import SqlTheHouseholdFiles
 from spendle.identity.adapters.households import SqlHouseholds
 from spendle.identity.adapters.insights import TheHouseholdOfTheDayForTheInsights
 from spendle.identity.adapters.schedule import TheHouseholdToScheduleFor
+from spendle.identity.application.household_settings import ReadTheLogDetail
 from spendle.insights.adapters.after_a_sync import TheInsightsRunAfterASync
 from spendle.insights.adapters.database import create_database as create_insights_database
 from spendle.insights.application.the_day import RunTheDaysInsights
@@ -80,6 +84,7 @@ from spendle.operations.domain.jobs import JobName, JobOutcome
 from spendle.shared.adapters.encryption import AesGcmCipher
 from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.shared.domain.errors import InvalidSetting
+from spendle.shared.domain.log_detail import LogDetail
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.insights import LastSyncForTheInsights
 from spendle.sync.adapters.simplefin import SimpleFinProvider
@@ -99,7 +104,7 @@ PASS_SECONDS = 300
 
 @dataclass(frozen=True)
 class TheDaysWork:
-    """`OPS-R12`: the day's work — the jobs themselves, and the pass that runs them."""
+    """`OPS-R12`: the day's work — the jobs, the pass that runs them, and the log switch."""
 
     #: `SYN-R21`: the day's syncs, each of which runs the engine after it succeeds (`INS-R09`).
     syncs: RunDailySyncs
@@ -107,6 +112,21 @@ class TheDaysWork:
     insights: RunTheDaysInsights
     #: `OPS-R12` to `OPS-R15`: the pass — the schedule, the lock, the record and the catch-up.
     scheduled: RunTheScheduledJobs
+    #: `OPS-R38`: the household's own logging switch, which a start reads.
+    log_detail: ReadTheLogDetail
+    #: `OPS-R38`: the holder that switch moves, which the log this process writes reads per line.
+    detail: LogDetail
+
+    async def start(self) -> bool:
+        """`OPS-R38`: the act before the first pass — the household's own log level, read once.
+
+        It is here rather than inside the loop for two reasons: the loop never returns, so this is
+        the part of a start a test can ask, and it is the *whole* of what a start does about the
+        log, which keeps the switch in one place rather than one per pass.
+        """
+        return await follow_the_households_log_detail(
+            read_log_detail=self.log_detail, detail=self.detail
+        )
 
     async def __call__(self) -> tuple[JobOutcome, ...]:
         """`OPS-R12`: one pass of the worker, and what it came to for each job of the schedule.
@@ -119,7 +139,11 @@ class TheDaysWork:
 
 
 def build_the_days_work(
-    settings: Settings, *, clock: Clock | None = None, sleeper: Sleeper | None = None
+    settings: Settings,
+    *,
+    clock: Clock | None = None,
+    sleeper: Sleeper | None = None,
+    detail: LogDetail | None = None,
 ) -> TheDaysWork:
     """The day's work, built from `settings` — the worker's own composition root (`PLAN.md` §3).
 
@@ -239,6 +263,12 @@ def build_the_days_work(
             lock=PostgresJobLock(settings.database_url),
             clock=clock,
         ),
+        # `OPS-R38`: the switch, read over the identity area's own database — the household's row is
+        # that area's table, and this root is the only place that knows both the reader and the
+        # holder. The holder is handed in, because the process that configures the log is the one
+        # that keeps it (`main`), and a test may hand its own in to watch the switch move.
+        log_detail=ReadTheLogDetail(database=household_database),
+        detail=detail or LogDetail(),
     )
 
 
@@ -259,13 +289,18 @@ def main() -> int:
         print(f"spendle refuses to start: {wrong_schema}", file=sys.stderr)
         return REFUSED_TO_START
 
-    configure_logging(level=settings.log_level, secrets=settings.secrets())
-    asyncio.run(_pass_after_pass(build_the_days_work(settings)))
+    # `OPS-R37`, `OPS-R38`: the level this process writes at is `LOG_LEVEL` as a baseline and the
+    # household's own setting on top of it, and the holder is the one the pass below reads the
+    # setting into — the same arrangement the API process has, so the two write at one level.
+    detail = LogDetail()
+    configure_logging(level=settings.log_level, secrets=settings.secrets(), detail=detail)
+    asyncio.run(_pass_after_pass(build_the_days_work(settings, detail=detail)))
     return 0
 
 
 async def _pass_after_pass(work: TheDaysWork) -> None:
-    """One pass, then another, for as long as this process is up (`OPS-R12`)."""
+    """`OPS-R38`: the switch, then one pass after another, for as long as this process is up."""
+    await work.start()
     while True:
         await work()
         await asyncio.sleep(PASS_SECONDS)

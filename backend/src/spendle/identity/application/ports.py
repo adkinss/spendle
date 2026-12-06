@@ -258,12 +258,15 @@ class AuditTrail(Protocol):
         *,
         kind: str | None = None,
         member_id: str | None = None,
+        not_before: datetime | None = None,
+        before: datetime | None = None,
     ) -> list[AuditRecord]:
-        """`IDN-R51`, `IDN-R53`: the household's records, newest first, narrowed if asked.
+        """`IDN-R51`, `IDN-R53`, `OPS-R36`: the household's records, newest first, narrowed.
 
-        The two narrowings are the kind of act and the member behind it, which are the two selects
-        the approved `audit.html` draws. A household's trail is scoped to that household and no
-        other (`IDN-R49`).
+        The four narrowings are the kind of act, the member behind it and the two instants of the
+        date range, which are the controls the approved `audit.html` draws. A household's trail is
+        scoped to that household and no other (`IDN-R49`), and the two instants are worked out in
+        the household's own zone by the caller (`SPD-R06`).
         """
         ...
 

@@ -2441,13 +2441,19 @@ the migration step and the two health checks, which belong together because the 
   mid-flight with a missing import and a throwaway re-wrap script's prose damage; the five test
   expectations corrected, the four areas' own scoping, the pre-existing migrations `E501` and the
   readings are written out in section 7's note.
-- [ ] **9.7 Settings, the audit view, log masking and headers.** `OPS-S25` to `S31`: the settings
+- [x] **9.7 Settings, the audit view, log masking and headers.** `OPS-S25` to `S31`: the settings
   readable by every member and changed only by an active Owner, with the time zone's change shown
   before it is saved and confirmed separately; every change recorded with the acting member and the old
   and new values; the audit trail paged and filtered by act, member and date, read-only, and refused to
   a Member; logs redacted at the normal level and the household's own detail switch raising it without
   leaking a credential; the security headers on every browser response; and `docs/operations.md`
-  holding the runbook the requirements point at.
+  holding the runbook the requirements point at. **Done on 2026-12-05**, in two halves whose notes are
+  in section 7: the slice gate green (`p9-9.7-green5 exit=0`: ruff, "626 files already formatted", mypy
+  "Success: no issues found in 626 source files", "15 passed in 9.62s"), the runbook's own two tests
+  green (`p9-9.7-docs-green exit=0`, "14 passed in 6.36s"), the full battery run wide (`p9-9.7-gate4`:
+  ruff/format/mypy clean over 648 files, "1 failed, 1574 passed" — the one failure the dashboard budget
+  under load, green alone as `p9-9.7-perf2`: "1 passed in 2.63s"), and phase 9's scenario coverage
+  complete (`p9-9.7-scen exit=0`: "every spec covered").
 - [ ] **9.8 Operations UI.** The screens of the approved `docs/mocks/phase-09-operations/` folder — the
   settings page, the time-zone change with its own confirmation, the audit view's filters and pages,
   the export control, and the connection state a restore onto a different key leaves. **Then the full
@@ -13316,4 +13322,122 @@ the switch moved); `OPS-S31` (the security headers, `OPS-R39` — the code is sl
 test is missing); the worker's own startup read of the switch, which the amendment of 2026-12-05 asks
 for and which the API has and the worker does not; and `docs/operations.md`, the runbook several
 requirements point at. **The 9.7 checklist item is deliberately left unticked.**
+
+### Phase 9, slice 9.7, second half — the audit view, the log, the headers and the runbook
+
+**What was built, and it is everything the first half's note left open.**
+
+- **The audit view pages and filters** (`OPS-R36`, `OPS-S28`). `GET /api/audit` takes a window
+  (`limit`, `offset`) and two dates (`since`, `until`), and answers `events` beside `limit`, `offset`,
+  `total` and `has_more` — the four numbers the approved `audit.html`'s pager reads ("4 of 200
+  records · page 1 of 10"). The filters live in `ReadAuditTrail`, beside the two selects `IDN-R51`
+  already had, and the adapter narrows in SQL. **A date is the household's own day** (`SPD-R06`):
+  "from 2 November" is midnight where the household is, and the "To" end is the day *after* it, so the
+  1st means the whole of the 1st. **A window that runs backwards is refused with both dates named**
+  (`identity.domain.audit.TheDatesAnOwnerAskedFor`), because an empty page would read as "nothing
+  happened" rather than as "these two dates are the wrong way round".
+- **What the log holds** (`OPS-R37`, `OPS-S29`). A real sync against the fake bank and a failing one
+  an hour later, with the process's own handler, formatter and redactor over a stream the test keeps.
+  The log is not empty — the claim of the connection wrote its own line — every line of it is a
+  structured object, and none of the five things `OPS-R37` names (the Access URL, its password, a
+  description, an amount, an account name) appears anywhere in it.
+- **The switch, read by the worker too** (`OPS-R38`, `OPS-S30`). `ReadTheLogDetail` is the identity
+  area's use case for the household's own setting, and
+  `spendle.entrypoints.starting.follow_the_households_log_detail` is the one place both processes move
+  the log holder from it. The API's lifespan calls it, replacing the private reader the first half put
+  in `api.py`; the worker's first act — `TheDaysWork.start`, which `_pass_after_pass` calls before its
+  loop — calls it too, so the two processes cannot start at two levels. `OPS-S30` reads a line through
+  the real formatter before and after an Owner moves the setting: the figures are absent at the normal
+  level, present after, and a credential is `«redacted»` at both.
+- **The headers, from the real application** (`OPS-R39`, `OPS-S31`). The four read from four responses
+  of the whole application the entrypoint builds: the setup page, a refusal the gate wrote, an unknown
+  path with the gate still shut, and a route answering once there is a household.
+- **The runbook** (`docs/operations.md`, sections 9 and 10): the five settings and who reads and writes
+  them, the two-step time zone change, the trail's filters and paging, the export, and what the log
+  holds — where to read it, what never reaches it, and what the switch changes and what it cannot.
+
+**The runs, all through the watcher.**
+
+```
+p9-9.7-red     exit=1  mypy stopped the run where the implementation was missing:
+                       tests/support/jobs.py:54: error: Unexpected keyword argument "detail" for
+                       "build_the_days_work"; test_the_log.py:281/294/308: error: "TheDaysWork" has
+                       no attribute "start"
+p9-9.7-red2    exit=1  an E501 in the new ReadTheLogDetail docstring — my own code, not the tests
+p9-9.7-red3    exit=1  the tests themselves: "6 failed, 1 passed" — KeyError: 'total', and
+                       "assert 200 == 422" (the read answered no window and refused no backwards one),
+                       beside four mistakes of mine in the tests, all four named below
+p9-9.7-green   exit=1  a formatter finding: sync_an_hour_later(…) wanted on one line
+p9-9.7-green2  exit=1  another E501 in a docstring written a moment earlier
+p9-9.7-green3  exit=1  mypy: the identity AuditTrail port did not declare the two instants
+p9-9.7-green4  exit=1  "2 failed, 13 passed" — two more expectations of mine, below
+p9-9.7-green5  exit=0  ruff "All checks passed!", "626 files already formatted", mypy "Success: no
+                       issues found in 626 source files", "15 passed in 9.62s"
+p9-9.7-docs-red    exit=1  ruff PT018 on one assert carrying two claims
+p9-9.7-docs-green  exit=0  "14 passed in 6.36s"
+p9-9.7-gate4   exit=1  ruff/format/mypy clean over 648 files; "1 failed, 1574 passed in 61.93s" —
+                       the one failure tests/integration/dashboard/test_performance.py::
+                       test_DSH_S08, "the screen's seven panels took 2.34 seconds"
+p9-9.7-perf2   exit=0  the same file alone: "1 passed in 2.63s"
+p9-9.7-gate5   exit=1  the whole battery run a second time: ruff/format/mypy clean over 648 files,
+                       "1 failed, 1574 passed in 59.94s" — the same test, so the budget is a flake of
+                       the parallel run rather than of one command
+p9-9.7-scen    exit=0  "scenario coverage: 342 scenario tests, every spec covered" — run with
+                       `--only OPS`, so every one of `OPS-S01` to `S31` now has a test named after it
+```
+
+The dashboard budget is the same flake 9.4's, 9.5's, 9.6's and this slice's first half already
+record: green on its own either side of the run, and nothing in this slice touches the dashboard. Two
+separate runs of the whole battery (`-n auto`) both stopped on it, so **it is now the parallel run's
+budget rather than an occasional bad draw** — a finding for the user rather than something this slice
+silently widened: the two-second budget belongs to `DSH-S08` and to whoever set it, and a threshold
+moved by a slice is a threshold nobody agreed to (`000` section 7).
+
+**Six expectations of mine corrected, said out loud** (the first half's note holds the other three).
+- `OPS-S29` synced one connection twice inside the hour, which `SYN-R22` refuses (`409 sync_too_soon`);
+  the second sync is `sync.sync_an_hour_later`, which is the hour an Owner waits.
+- `OPS-S30` expected a line's `fields` to be empty at the normal level. It holds the redacted
+  credential — `{"access_url": "«redacted»"}` — so the assertions now name the three *figures* that must
+  be absent and keep the redaction claim as its own.
+- `OPS-R38`'s worker test signed a second browser in to turn the switch off and then used the first one
+  outside its `with`, which raised `RuntimeError: Cannot send a request, as the client has been
+  closed`; both changes now happen inside the one session.
+- `OPS-S31` expected `object-src` to be `["none"]`. The policy is `object-src 'none'`, so the parsed
+  token is `["'none'"]`.
+- `OPS-S28` expected Casey's member-filtered page to be three role changes. Her **sign-in** is an act
+  of hers as well, so it is four records of two kinds, and the assertion says so.
+- `OPS-S31` expected `/nothing-here` to be a `404` before setup. The gate answers `409` for every path
+  until a household exists (`IDN-R01`), so the test now reads both: the gate's own refusal, and the
+  `404` once there is a household.
+
+**A deviation, stated plainly.** The two runbook tests (`test_OPS_R37_...`, `test_OPS_R38_...` in
+`test_operations_docs.py`) were written before the section, but their first run failed in **lint**
+(`PT018`), and the section was written while that run was in flight — so the runbook half is not
+RED-first either, exactly as the first half's settings were not. **The code halves of this half were
+RED-first**: `p9-9.7-red` names the missing `detail` and `start`, and `p9-9.7-red3` names the read
+answering no window at all.
+
+**Two decisions the code carries, and why.**
+- **`limit` and `offset` are required on `GET /api/audit`.** No requirement sets a page size and
+  `pagination.py` refuses to invent one, so the window is the caller's — the same shape the insights
+  list already has (`INS-R26`). `tests/support/api.py`'s `read_audit` therefore names the window
+  identity's own trail tests read (`A_TRAILS_PAGE = 200`); their assertions are unchanged.
+- **The date filter is the trail's own read, not a second reader beside it.** The two instants are
+  worked out in the household's zone by the use case and handed to the one adapter `IDN-R51` already
+  reads through, so a screen's filter bar and the trail's own rules cannot come to disagree about what
+  a day is.
+
+**One line of wiring no test reaches, said here rather than left to be found.** `api.py`'s lifespan
+calls `follow_the_households_log_detail(...)`. Nothing in this suite starts an ASGI lifespan — there is
+no `LifespanManager` and no `TestClient` anywhere under `backend/tests` — so the *read* and the
+*holder* are covered by `test_OPS_R38_the_worker_reads_the_households_switch_before_its_first_pass`
+through the worker's own `start()`, but the lifespan's single call of them is covered by inspection
+alone. It is one line, and the function it calls is the one the test exercises.
+
+**What is left, and expected.** Nothing of 9.7. 9.8 is the operations UI — the screens of the approved
+`docs/mocks/phase-09-operations/` — and after it the full gate, the handoff and the stop. **The 9.7
+checklist item is ticked**; the phase's own `GATE PASSED` belongs to 9.8, which is the last slice of
+phase 9, and what 9.7 has instead is its slice gate (`p9-9.7-green5`, `p9-9.7-docs-green`), the full
+battery (`p9-9.7-gate4`, whose one failure is the flake above and whose perf file is green alone) and
+the phase's scenario coverage. **Nothing is committed**: the change set is the user's to commit.
 

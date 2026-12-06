@@ -52,12 +52,16 @@ class SqlAuditTrail:
         *,
         kind: str | None = None,
         member_id: str | None = None,
+        not_before: datetime | None = None,
+        before: datetime | None = None,
     ) -> list[AuditRecord]:
-        """`IDN-R51`, `IDN-R53`: the household's records, newest first, narrowed if asked.
+        """`IDN-R51`, `IDN-R53`, `OPS-R36`: the household's records, newest first, narrowed.
 
         The order is the instant and then the id, descending. Ids are version 7 and carry the
         instant they were made, so two acts recorded in one millisecond still have one order, and
-        the same read twice gives the same answer both times.
+        the same read twice gives the same answer both times. The two instants are the dates the
+        audit view's From and To fields are (`OPS-R36`), worked out in the household's own zone by
+        the caller: the lower end included, the upper end excluded.
         """
         found = await self._connection.execute(
             sa.select(tables.audit_events)
@@ -69,6 +73,8 @@ class SqlAuditTrail:
                     if member_id is None
                     else [tables.audit_events.c.acting_member_id == member_id]
                 ),
+                *([] if not_before is None else [tables.audit_events.c.at >= not_before]),
+                *([] if before is None else [tables.audit_events.c.at < before]),
             )
             .order_by(tables.audit_events.c.at.desc(), tables.audit_events.c.id.desc())
         )

@@ -30,6 +30,7 @@ from spendle.entrypoints.worker import TheDaysWork, build_the_days_work
 from spendle.operations.adapters import tables
 from spendle.operations.domain.jobs import JobOutcome
 from spendle.shared.domain.clock import Clock
+from spendle.shared.domain.log_detail import LogDetail
 from spendle.sync.application.retrying import Sleeper
 from tests.support import api
 from tests.support.database import TestDatabase
@@ -46,6 +47,7 @@ def a_worker(
     clock: Clock,
     sleeper: Sleeper | None = None,
     backup_dir: Path | None = None,
+    detail: LogDetail | None = None,
     **environment: str,
 ) -> TheDaysWork:
     """`OPS-R12`: the day's work as the worker builds it, with the fake bank reachable."""
@@ -58,6 +60,7 @@ def a_worker(
         ),
         clock=clock,
         sleeper=sleeper,
+        detail=detail,
     )
 
 
@@ -67,11 +70,12 @@ async def a_pass(
     clock: Clock,
     sleeper: Sleeper | None = None,
     backup_dir: Path | None = None,
+    detail: LogDetail | None = None,
     **environment: str,
 ) -> tuple[JobOutcome, ...]:
     """`OPS-R12` to `OPS-R15`: one pass of the worker, and what it came to for each job."""
     return await a_worker(
-        database, clock=clock, sleeper=sleeper, backup_dir=backup_dir, **environment
+        database, clock=clock, sleeper=sleeper, backup_dir=backup_dir, detail=detail, **environment
     )()
 
 

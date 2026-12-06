@@ -120,3 +120,39 @@ def test_OPS_R21_the_runbook_says_where_the_key_a_backup_does_not_hold_must_be_k
     assert "re-attach" in lowered, "the runbook does not say what losing the key forces"
     assert "outside" in lowered, "the runbook does not say the key is kept outside the backup"
     assert "password manager" in lowered, "the runbook does not say where to keep the key"
+
+
+def test_OPS_R37_the_runbook_says_where_the_log_is_read_and_what_never_reaches_it() -> None:
+    """`OPS-R37`, `OPS-S29`: the operator's half — where the log is, and what a line never holds.
+
+    `OPS-R37` is about the container's own output, so the runbook has to name the command that reads
+    it and the two kinds of thing a line never carries: a credential, at every level, and a
+    household's own figure at the normal one. Each assertion is the smallest fact that would make
+    that true of the file rather than a quotation of it.
+    """
+    written = OPERATIONS.read_text(encoding="utf-8")
+    lowered = written.lower()
+
+    assert "docker compose" in lowered, "the runbook never reads the log"
+    assert "logs" in lowered, "the runbook never reads the log"
+    assert "redact" in lowered, "the runbook does not say credentials are redacted"
+    for figure in ("amount", "description", "account name", "institution name"):
+        assert figure in lowered, f"the runbook does not name {figure}, which a line never carries"
+
+
+def test_OPS_R38_the_runbook_says_how_an_owner_raises_the_log_detail() -> None:
+    """`OPS-R38`, `OPS-S30`: the switch, that turning it on is recorded, and what it cannot undo.
+
+    A raise in detail is a household setting rather than an environment variable, so the runbook has
+    to say where an Owner turns it on and that the act is recorded in the trail — and, because a
+    debugging switch is exactly where a credential would leak, that the redaction is unchanged by
+    it.
+    """
+    written = OPERATIONS.read_text(encoding="utf-8")
+    lowered = written.lower()
+
+    assert "detailed logging" in lowered, "the runbook does not name the switch an Owner turns on"
+    assert "audit trail" in lowered, "the runbook does not say the change is recorded"
+    assert "still redacted" in lowered, (
+        "the runbook does not say credentials stay redacted once the detail is raised"
+    )

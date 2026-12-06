@@ -90,6 +90,27 @@ class PreviewTheTimeZoneChange:
         )
 
 
+class ReadTheLogDetail:
+    """`OPS-R38`: whether this household's log carries the extra detail, as a process starts.
+
+    Both processes ask it, in the same words, for the same reason: a worker that started at
+    `OPS-R37`'s normal level while the API wrote at the raised one would be two answers to one
+    household's setting. It is not a read a member makes — it is what a *process* is told as it
+    starts — so no role is checked here, and a household that does not exist yet answers
+    `OPS-R37`'s normal level rather than refusing a process that has not had the chance to be set
+    up.
+    """
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self) -> bool:
+        """The household's own switch, or `False` when there is no household yet."""
+        async with self._database.repositories() as repositories:
+            household = await repositories.households.the_one()
+        return household is not None and household.detailed_logging
+
+
 class ChangeHouseholdSettings:
     """`IDN-R11`, `OPS-R32` to `OPS-R38`: an Owner changes the settings, and the trail says so.
 

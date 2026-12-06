@@ -331,3 +331,82 @@ with `003`, the finding is an amendment under `docs/amendments/`, not a quiet ch
 **What it does not prove.** Nothing about a second aggregator (the port exists for one, and no
 provider but SimpleFIN is implemented), nothing about pending transactions (version 1 does not fetch
 them, `SYN-R25`), and nothing about a household with more than five connections (`SYN-R06`).
+
+---
+
+## 9. The household's own settings, the trail, the export, and what the log holds
+
+**The settings are five, every member reads them, and only an active Owner changes them**
+(`OPS-R32`, `OPS-R35`). *Settings → Household* holds the household name, the display time zone, the
+daily sync hour, the backup hour and the detailed-logging switch. A Member and a Viewer see the same
+five and are refused, by role, when they try to write one (`IDN-R11`, `IDN-R50`). The currency is not
+among them: `IDN-R03` fixes it at USD for this version, so no screen offers it.
+
+Two of the five decide *when* the instance works rather than how it looks: the sync hour and the
+backup hour are the hours section 3's jobs run at, in the household's own zone (`OPS-R16`), so
+changing one changes when the work happens and nothing else does.
+
+**Every change is recorded, and a change that moves nothing is not** (`OPS-R34`). *Settings → Audit
+trail* holds it, newest first, with the member behind the act and, for each setting that moved, its
+old value beside its new one. A submission that leaves every setting as it was writes no record at
+all, because a record of no change would read as one that happened.
+
+**Changing the display time zone takes two steps** (`OPS-R33`). The first shows what will move — the
+month boundaries, the two job times and the days-remaining figures, old value beside new — and the
+change is saved only when it is confirmed separately. It is not ceremony: a period boundary is the
+household's own midnight (`SPD-R06`), so a zone change moves which day a late-evening transaction
+falls in and how many days a month's figures are spread over.
+
+**The audit trail is paged and filtered, and it is read-only** (`OPS-R36`). Narrow it by act, by the
+member behind it and by a range of dates; page through the rest. Nothing anywhere in the application
+adds, edits or deletes a record: a record is what the use case that acted left behind (`IDN-R52`),
+and the application's own database role may not update or delete one.
+
+---
+
+## 10. The export, and what the log holds
+
+**Any member can take away everything they may read, as a ZIP of CSV files** (`OPS-R27`).
+*Settings → Export* is the one settings page a Viewer uses, and it is theirs to use: the archive
+holds exactly the rows that member may read and no row of an account they may not (`OPS-R28`). An
+Owner's export additionally holds the member list — without a password hash or a token hash — the
+household's settings and the audit trail (`OPS-R29`, `OPS-R30`). Exporting the same data twice
+produces the same rows in the same order (`OPS-R31`), and the README beside the CSVs describes every
+column.
+
+**The log is structured lines on the container's output, and it is read with `docker compose`**
+(`OPS-R37`):
+
+```
+docker compose --profile app logs api worker | tail -50
+docker compose --profile app logs -f worker
+```
+
+One JSON object per line, holding the time, the level, the logger, the message and whatever fields
+the line was given, written at `LOG_LEVEL` (`info` by default). **Every credential is redacted at
+every level**, and a connection string's password is scrubbed wherever it appears — in a message, in
+a field and in a stack trace — so a log can be pasted into a bug report without being read first.
+
+**At the normal level a line carries no transaction description, no amount, no account name and no
+institution name.** Those figures are the household's own data: they live in the database and in the
+member's own screens, and the log holds identifiers and counts instead. What a line does carry is
+enough to answer "did the job run, and what did it come to" — the run's counts, the job's name, the
+probe that failed.
+
+**Turning the detail up is a setting, not an environment variable** (`OPS-R38`). *Settings →
+Household*'s **detailed logging** switch raises the level for the whole instance: the household's own
+figures appear in the fields of the lines that were already being written, which is what makes it
+useful for diagnosing a sync against real data. Three things about it are worth knowing before it is
+turned on:
+
+- **The act is recorded** (`OPS-R34`): *Settings → Audit trail* shows who turned it on and when, so
+  a raise in detail is never invisible.
+- **Credentials stay redacted.** *Still redacted*, at the raised level as much as at the normal one:
+  the switch raises what a line may carry about a household's money, never what it may carry about a
+  credential.
+- **It takes effect on the next line, in both processes.** The API and the worker each read the
+  setting as they start and follow it when it changes — so a process that was already running writes
+  at the new level straight away, and no restart is needed either way.
+
+Turn it off again when the debugging is done. The level is the household's, so it is on for every
+member and every process until an Owner turns it off.

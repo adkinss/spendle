@@ -20,6 +20,7 @@ from spendle.identity.application.resets import ResetPage, ResetRequestAsSeen
 from spendle.identity.domain.households import Household
 from spendle.identity.domain.links import Invitation, InvitationState, ResetLink
 from spendle.identity.domain.members import Member
+from spendle.shared.domain.pagination import Page
 
 
 class HouseholdFacts(BaseModel):
@@ -121,9 +122,18 @@ class AuditRecordFacts(BaseModel):
 
 
 class AuditTrailFacts(BaseModel):
-    """`IDN-R51`, `IDN-R53`: the acts of a household, newest first."""
+    """`IDN-R51`, `IDN-R53`, `OPS-R36`: one page of a household's acts, and the window it came from.
+
+    The window and the total travel beside the rows, so a client draws its pager — "4 of 200
+    records, page 1 of 10", as the approved `audit.html` does — without counting what it holds and
+    without asking for a second page to find out whether there is one.
+    """
 
     events: list[AuditRecordFacts]
+    limit: int
+    offset: int
+    total: int
+    has_more: bool
 
 
 class InvitationFacts(BaseModel):
@@ -271,6 +281,17 @@ def audit_facts(entry: AuditEntry) -> AuditRecordFacts:
         at=instant(entry.record.at),
         details=dict(entry.record.details),
         member=None if entry.acting_member is None else member_facts(entry.acting_member),
+    )
+
+
+def the_trails_page_facts(page: Page[AuditEntry]) -> AuditTrailFacts:
+    """`IDN-R51`, `OPS-R36`: one page of the trail, with the window and the total beside it."""
+    return AuditTrailFacts(
+        events=[audit_facts(one) for one in page.items],
+        limit=page.limit,
+        offset=page.offset,
+        total=page.total,
+        has_more=page.has_more,
     )
 
 
