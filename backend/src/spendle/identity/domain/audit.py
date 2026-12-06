@@ -33,3 +33,8 @@ def require_an_owner_who_may_read(member: Member) -> None:
     """`IDN-R53`, `IDN-R50`: only an `ACTIVE` Owner reads the trail; the refusal names the role."""
     if not (member.is_active and member.role is Role.OWNER):
         raise Forbidden(f"a {member.role.value} may not read the audit trail", member.role)
+
+
+#: `OPS-R34`: the kind of act a change to any of `OPS-R32`'s five settings is recorded under, with
+#: the acting member and, for each setting that moved, its old value beside its new one.
+SETTINGS_CHANGED_KIND = "settings_changed"

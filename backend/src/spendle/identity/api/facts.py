@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from spendle.identity.application.acceptance import InvitePage
 from spendle.identity.application.audit import AuditEntry
+from spendle.identity.application.household_settings import TimeZonePreview
 from spendle.identity.application.own_sessions import OwnSession
 from spendle.identity.application.profile import OwnProfile
 from spendle.identity.application.resets import ResetPage, ResetRequestAsSeen
@@ -36,6 +37,12 @@ class HouseholdFacts(BaseModel):
     time_zone: str
     created_at: str
     sync_hour: int
+    #: `OPS-R18`, `OPS-R32`: the hour of the household's own day its daily backup runs at.
+    backup_hour: int
+    #: `OPS-R38`, `OPS-R32`, `OPS-R35`: whether the household's logs carry the extra detail. It is
+    #: answered to every member, so a Member can see that it is on even though only an Owner may
+    #: change it.
+    detailed_logging: bool
 
 
 class MemberFacts(BaseModel):
@@ -58,6 +65,8 @@ def household_facts(household: Household) -> HouseholdFacts:
         time_zone=household.time_zone,
         created_at=instant(household.created_at),
         sync_hour=household.sync_hour,
+        backup_hour=household.backup_hour,
+        detailed_logging=household.detailed_logging,
     )
 
 
@@ -214,6 +223,33 @@ class SessionsFacts(BaseModel):
     """`IDN-R43`: the sessions of the member asking, the one in use marked as such."""
 
     sessions: list[SessionFacts]
+
+
+class WhatMovesFacts(BaseModel):
+    """`OPS-R33`: one thing a display time zone change moves, as it is and as it would be."""
+
+    label: str
+    now: str
+    then: str
+
+
+class TimeZoneChangeFacts(BaseModel):
+    """`OPS-R33`: the rows an Owner reads before confirming, and nothing that has been saved."""
+
+    from_zone: str
+    to_zone: str
+    moves: list[WhatMovesFacts]
+
+
+def time_zone_change_facts(preview: TimeZonePreview) -> TimeZoneChangeFacts:
+    """`OPS-R33`: what a change would move, old value beside new, for the dialog to render."""
+    return TimeZoneChangeFacts(
+        from_zone=preview.from_zone,
+        to_zone=preview.to_zone,
+        moves=[
+            WhatMovesFacts(label=move.label, now=move.now, then=move.then) for move in preview.moves
+        ],
+    )
 
 
 def session_facts(held: OwnSession) -> SessionFacts:

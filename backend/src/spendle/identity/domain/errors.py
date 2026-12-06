@@ -300,3 +300,21 @@ class InvalidCurrentPassword(ValidationFailed):
 
     def __init__(self) -> None:
         super().__init__("That is not your current password.")
+
+
+class ConfirmationRequired(Conflict):
+    """`OPS-R33`: a display time zone change that was not confirmed on its own.
+
+    A kind of `Conflict` because the state is the problem rather than the value: the change is two
+    steps, the request reached the second without the first, and nothing has been written. The field
+    is the one the confirmation arrives in, so a form marks the control `OPS-R33` asks for.
+    """
+
+    code = "confirmation_required"
+    field = "confirm_time_zone_change"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Changing the display time zone has to be confirmed separately. What will move is shown"
+            " first, and the change is saved only when it is confirmed."
+        )

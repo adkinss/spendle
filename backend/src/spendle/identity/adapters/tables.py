@@ -30,7 +30,11 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 
 from spendle.identity.domain.credentials import LOGIN_NAME_MAX, LOGIN_NAME_MIN
-from spendle.identity.domain.households import CURRENCY, DEFAULT_BACKUP_HOUR
+from spendle.identity.domain.households import (
+    CURRENCY,
+    DEFAULT_BACKUP_HOUR,
+    DEFAULT_DETAILED_LOGGING,
+)
 from spendle.identity.domain.links import (
     INVITATION_LIFETIME,
     RESET_LIFETIME,
@@ -99,6 +103,15 @@ households = sa.Table(
         sa.Integer,
         nullable=False,
         server_default=sa.text(str(DEFAULT_BACKUP_HOUR)),
+    ),
+    # `OPS-R38`, `OPS-R32`: whether the household's logs carry the extra detail `OPS-R37` leaves
+    # out. Off is the normal level and the safe value, so the column has a server default of `false`
+    # and a household that already exists is given it rather than a raise.
+    sa.Column(
+        "detailed_logging",
+        sa.Boolean,
+        nullable=False,
+        server_default=sa.text(str(DEFAULT_DETAILED_LOGGING).lower()),
     ),
     sa.CheckConstraint("btrim(name) <> ''", name="name_is_not_blank"),
     sa.CheckConstraint("btrim(time_zone) <> ''", name="time_zone_is_not_blank"),

@@ -196,7 +196,11 @@ from spendle.identity.api.sign_in import sign_in_router
 from spendle.identity.api.sign_out import sign_out_router
 from spendle.identity.application.acceptance import AcceptInvitation, ReadInvitationLink
 from spendle.identity.application.audit import ReadAuditTrail
-from spendle.identity.application.household_settings import ChangeHouseholdSettings
+from spendle.identity.application.household_settings import (
+    ChangeHouseholdSettings,
+    PreviewTheTimeZoneChange,
+    ReadTheHouseholdSettings,
+)
 from spendle.identity.application.instance import InstanceState
 from spendle.identity.application.invitations import (
     CreateInvitation,
@@ -253,6 +257,7 @@ from spendle.operations.application.exporting import ExportTheHousehold
 from spendle.shared.adapters.encryption import AesGcmCipher
 from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.shared.domain.errors import InvalidSetting
+from spendle.shared.domain.log_detail import LogDetail
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.adapters.dashboard import TheSyncedDataForTheDashboard
 from spendle.sync.adapters.database import SqlDatabase as SyncDatabase
@@ -292,6 +297,7 @@ def build(
     *,
     clock: Clock | None = None,
     sleeper: Sleeper | None = None,
+    log_detail: LogDetail | None = None,
 ) -> SecurityHeaders:
     """Configure the log and build the application from `settings`, without serving it. This is the
     composition root of `PLAN.md` section 3: the only place that knows an area's adapters, its use
@@ -302,7 +308,12 @@ def build(
     clock. `sleeper` is the same kind of seam for `SYN-R42`'s retry waits, and the process waits
     for real: nothing is handed in and `retrying.wait_for` is what a sync calls between attempts.
     """
-    configure_logging(level=settings.log_level, secrets=settings.secrets())
+    # `OPS-R38`: the logging switch is the household's own setting rather than the container's, so
+    # the process keeps one holder for it, and this root hands the same one to the logging adapter
+    # and to the use case that writes the setting. The lifespan reads the setting once, at startup;
+    # a caller (a test) may hand its own in to watch the switch move.
+    detail = log_detail or LogDetail()
+    configure_logging(level=settings.log_level, secrets=settings.secrets(), detail=detail)
     probe = DatabaseProbe(settings.database_url)
     # `OPS-R09`: readiness confirms two parts, so the schema's revision is a probe beside the
     # database's rather than a second branch inside the same one (`PLAN.md` section 7, slice 0.4's
@@ -523,7 +534,14 @@ def build(
                 reactivate_member=ReactivateMember(database=database, clock=clock),
             ),
             audit_router(who=who, read_audit_trail=ReadAuditTrail(database=database)),
-            household_router(who=who, change_settings=ChangeHouseholdSettings(database=database)),
+            household_router(
+                who=who,
+                read_settings=ReadTheHouseholdSettings(),
+                preview_time_zone_change=PreviewTheTimeZoneChange(clock=clock),
+                change_settings=ChangeHouseholdSettings(
+                    database=database, clock=clock, detail=detail
+                ),
+            ),
             invites_router(
                 who=who,
                 create_invitation=CreateInvitation(database=database, clock=clock, secret=secret),
@@ -835,6 +853,7 @@ def build(
             categories_database,
             bills_database,
             insights_database,
+            detail,
         ),
     )
 
@@ -860,6 +879,17 @@ def main() -> int:
     return 0
 
 
+async def _the_households_log_detail(database: SqlDatabase) -> bool:
+    """`OPS-R38`: whether this household's logs carry the extra detail, read as a process starts.
+
+    A clean checkout has no household yet, so it answers `False` — `OPS-R37`'s normal level — rather
+    than refusing a process that has not had a chance to be set up.
+    """
+    async with database.repositories() as repositories:
+        household = await repositories.households.the_one()
+    return household is not None and household.detailed_logging
+
+
 def _dispose_when_stopped(
     probe: DatabaseProbe,
     schema: SchemaProbe,
@@ -869,9 +899,15 @@ def _dispose_when_stopped(
     categories_database: CategoriesDatabase,
     bills_database: BillsDatabase,
     insights_database: InsightsDatabase,
+    detail: LogDetail,
 ) -> Lifespan[FastAPI]:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        # `OPS-R38`: the level the household's own setting already has, read once as the process
+        # starts, so an instance whose detailed logging is already on does not have to be toggled
+        # off and on again to take effect. A clean checkout has no household yet, and `OPS-R37`'s
+        # normal level is what the switch keeps until setup has set one.
+        detail.follow(detailed=await _the_households_log_detail(database))
         yield
         await probe.dispose()
         await schema.dispose()

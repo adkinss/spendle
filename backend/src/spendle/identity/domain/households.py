@@ -11,6 +11,10 @@ zone a zone answers to, and the currency of this version, which setup has no say
 than to the instance's clock, and both are checked here because this is where the household's fields
 are. Which of the four jobs each hour times is not a fact about the row: that is
 `spendle.operations.domain.jobs.TheHouseholdsHours`, where the schedule is.
+
+**The fifth setting has no rule to check.** `OPS-R32`, amended on 2026-12-05, names detailed logging
+(`OPS-R38`) beside the two hours, and it is a flag rather than a value: a `bool` is already one of
+the two things it may be, so there is no `Invalid…` refusal for it here the way the hours have.
 """
 
 from __future__ import annotations
@@ -28,6 +32,9 @@ CURRENCY = "USD"
 DEFAULT_SYNC_HOUR = 6
 #: `OPS-R18`: the hour a household's daily backup runs at, which is `DEFAULT_BACKUP_HOUR`'s value.
 DEFAULT_BACKUP_HOUR = 3
+#: `OPS-R38`, `OPS-R32`: whether the household's logs carry the extra detail, which is off to begin
+#: with because `OPS-R37`'s normal level is the safe one and a raise is something an Owner chooses.
+DEFAULT_DETAILED_LOGGING = False
 #: `SYN-R21`, `OPS-R18`: the hours of a day, which is the whole range either hour may be.
 HOURS_IN_A_DAY = 24
 
@@ -45,6 +52,9 @@ class Household:
     sync_hour: int = DEFAULT_SYNC_HOUR
     #: `OPS-R18`, `OPS-R32`: the hour its daily backup runs at, set by an Owner the same way.
     backup_hour: int = DEFAULT_BACKUP_HOUR
+    #: `OPS-R38`, `OPS-R32`: whether its logs carry the household figures `OPS-R37`'s normal level
+    #: leaves out. Off by default; an Owner's switch, and every change to it is recorded.
+    detailed_logging: bool = DEFAULT_DETAILED_LOGGING
 
 
 def check_household_name(value: str) -> str:
@@ -107,4 +117,33 @@ def new_household(
         created_at=now,
         sync_hour=check_sync_hour(sync_hour),
         backup_hour=check_backup_hour(backup_hour),
+    )
+
+
+#: `OPS-R32`: the five settings, in the order the requirement names them. One list, so the settings
+#: a change may touch and the settings the trail names cannot drift apart — and so the count is
+#: stated once, which is what the amendment of 2026-12-05 asked for.
+SETTING_NAMES = ("name", "time_zone", "sync_hour", "backup_hour", "detailed_logging")
+
+
+@dataclass(frozen=True)
+class AChange:
+    """`OPS-R34`: one setting's old value and its new one, as the trail records them."""
+
+    setting: str
+    before: object
+    after: object
+
+
+def the_changes(before: Household, after: Household) -> tuple[AChange, ...]:
+    """`OPS-R34`: the settings whose value moved, old value beside new, in `OPS-R32`'s own order.
+
+    Only what moved: a submission that sends a name and a zone it did not change writes one record
+    naming nothing, which `OPS-R34` would read as a change that never happened. The order is the
+    requirement's, so two records of two changes read the same way.
+    """
+    return tuple(
+        AChange(setting=name, before=getattr(before, name), after=getattr(after, name))
+        for name in SETTING_NAMES
+        if getattr(before, name) != getattr(after, name)
     )

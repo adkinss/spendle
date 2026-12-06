@@ -21,6 +21,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import TextIO
 
+from spendle.shared.domain.log_detail import LogDetail
+
 REDACTED = "«redacted»"
 EXTRAS = "fields"
 
@@ -102,9 +104,9 @@ def _says_personal(name: str) -> bool:
 class Redactor:
     """What may be written: a credential never, a household figure only at detail (`OPS-R37`)."""
 
-    def __init__(self, *, secrets: Sequence[str] = (), detail: bool = False) -> None:
+    def __init__(self, *, secrets: Sequence[str] = (), detail: LogDetail | bool = False) -> None:
         self._secrets = tuple(secret for secret in secrets if secret)
-        self._detail = detail
+        self._detail = detail if isinstance(detail, LogDetail) else LogDetail(detailed=detail)
 
     def text(self, value: str) -> str:
         """A piece of text with every credential in it replaced, a connection string included."""
@@ -133,7 +135,7 @@ class Redactor:
             if _says_credential(lowered):
                 kept[name] = REDACTED
             elif _says_personal(lowered):
-                if self._detail:
+                if self._detail.detailed:
                     kept[name] = self.value(value)
             else:
                 kept[name] = self.value(value)
@@ -170,12 +172,14 @@ def configure_logging(
     *,
     stream: TextIO | None = None,
     secrets: Sequence[str] = (),
-    detail: bool = False,
+    detail: LogDetail | bool = False,
 ) -> logging.Handler:
     """Write structured lines at `level`, redacting `secrets`, and answer with the handler.
 
     The root handler is replaced rather than added to, so calling this twice (a test, or a
-    reconfiguration) never doubles the lines.
+    reconfiguration) never doubles the lines. `detail` is `OPS-R38`'s switch, and it is the
+    household's own: a `LogDetail` the process keeps, so that turning the setting on takes effect on
+    the next line, or a plain `bool` for a test that is about one line.
     """
     handler: logging.Handler = logging.StreamHandler(stream or sys.stdout)
     handler.setFormatter(JsonFormatter(Redactor(secrets=secrets, detail=detail)))

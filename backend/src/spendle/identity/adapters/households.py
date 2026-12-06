@@ -40,6 +40,7 @@ class SqlHouseholds:
             created_at=row["created_at"],
             sync_hour=int(row["sync_hour"]),
             backup_hour=int(row["backup_hour"]),
+            detailed_logging=bool(row["detailed_logging"]),
         )
 
     async def add(self, household: Household) -> None:
@@ -59,6 +60,7 @@ class SqlHouseholds:
                     created_at=household.created_at,
                     sync_hour=household.sync_hour,
                     backup_hour=household.backup_hour,
+                    detailed_logging=household.detailed_logging,
                 )
             )
         except IntegrityError as refusal:
@@ -67,9 +69,16 @@ class SqlHouseholds:
             raise
 
     async def change_settings(
-        self, household_id: str, *, name: str, time_zone: str, sync_hour: int
+        self,
+        household_id: str,
+        *,
+        name: str,
+        time_zone: str,
+        sync_hour: int,
+        backup_hour: int,
+        detailed_logging: bool,
     ) -> None:
-        """`IDN-R11`, `SYN-R21`: the name, the display zone and the hour the daily sync runs at.
+        """`IDN-R11`, `OPS-R32`: all five settings, which is everything an Owner may change.
 
         The currency is not among the columns written: `IDN-R03` fixes it at USD for this version,
         and the schema refuses anything else, so there is no path here that could change it.
@@ -77,7 +86,13 @@ class SqlHouseholds:
         await self._connection.execute(
             sa.update(tables.households)
             .where(tables.households.c.id == household_id)
-            .values(name=name, time_zone=time_zone, sync_hour=sync_hour)
+            .values(
+                name=name,
+                time_zone=time_zone,
+                sync_hour=sync_hour,
+                backup_hour=backup_hour,
+                detailed_logging=detailed_logging,
+            )
         )
 
     async def time_zone_of(self, household_id: str) -> str:

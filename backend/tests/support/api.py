@@ -354,17 +354,41 @@ async def change_household(
     time_zone: str,
     token: str | None,
     sync_hour: int | None = None,
+    backup_hour: int | None = None,
+    detailed_logging: bool | None = None,
+    confirm_time_zone_change: bool = False,
 ) -> httpx.Response:
     """`PATCH /api/household`: a household setting, which only an Owner changes (`IDN-R11`).
 
-    `sync_hour` is `SYN-R21`'s: the hour the daily sync runs, in the household's own zone. It is
-    left out of the body unless a test names it, so a test that is about the name or the zone does
-    not have to say what the hour is as well.
+    `sync_hour` is `SYN-R21`'s and `backup_hour` is `OPS-R18`'s: the hours the day's jobs run at, in
+    the household's own zone. `detailed_logging` is `OPS-R38`'s switch. Each is left out of the body
+    unless a test names it, so a test that is about one setting does not have to say what the others
+    are as well — which is what "additive" means here.
+
+    `confirm_time_zone_change` is `OPS-R33`'s second step, and it is sent only when a test asks for
+    it: a test about the two-step change has to be able to send a move *without* it.
     """
     body: dict[str, object] = {"name": name, "time_zone": time_zone}
-    if sync_hour is not None:
-        body["sync_hour"] = sync_hour
+    for setting, value in (
+        ("sync_hour", sync_hour),
+        ("backup_hour", backup_hour),
+        ("detailed_logging", detailed_logging),
+    ):
+        if value is not None:
+            body[setting] = value
+    if confirm_time_zone_change:
+        body["confirm_time_zone_change"] = True
     return await client.patch(HOUSEHOLD_PATH, json=body, headers=headers(token))
+
+
+async def read_household(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/household`: the five settings, which every member reads (`OPS-R35`)."""
+    return await client.get(HOUSEHOLD_PATH)
+
+
+async def preview_time_zone_change(client: httpx.AsyncClient, *, time_zone: str) -> httpx.Response:
+    """`GET /api/household/time-zone-preview`: what a zone change would move (`OPS-R33`)."""
+    return await client.get(f"{HOUSEHOLD_PATH}/time-zone-preview", params={"time_zone": time_zone})
 
 
 async def read_me(client: httpx.AsyncClient) -> httpx.Response:

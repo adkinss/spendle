@@ -34,12 +34,21 @@ class Households(Protocol):
         ...
 
     async def change_settings(
-        self, household_id: str, *, name: str, time_zone: str, sync_hour: int
+        self,
+        household_id: str,
+        *,
+        name: str,
+        time_zone: str,
+        sync_hour: int,
+        backup_hour: int,
+        detailed_logging: bool,
     ) -> None:
-        """Change the name, the time zone and the sync hour; the currency is fixed (`IDN-R03`).
+        """Change the five settings of `OPS-R32`; the currency is fixed (`IDN-R03`).
 
-        The sync hour is `SYN-R21`'s — the hour the household's daily sync runs at — and it is one
-        write with the other two because the three are one form.
+        All five go in one write because they are one form: the name and the display zone
+        (`IDN-R11`), the two hours the day's jobs run at (`SYN-R21`, `OPS-R18`) and the logging
+        switch (`OPS-R38`). What each was before is the use case's to remember, because only a
+        record (`OPS-R34`) needs the old value and the row does not.
         """
         ...
 

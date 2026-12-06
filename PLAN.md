@@ -13215,3 +13215,105 @@ notes already record.
 9.8's, drawn in the approved `docs/mocks/phase-09-operations/export.html`. 9.7 (settings, the audit
 view, log masking and headers) and 9.8 (the operations UI, then the full gate) remain.
 
+### Phase 9, slice 9.7, first half — the settings, and the trail that records them
+
+**What was built.** `OPS-R32` to `OPS-R35` and `OPS-R38`, lived as `OPS-S25` to `S27`:
+
+- **The five settings.** `OPS-R32`, amended on 2026-12-05, names detailed logging (`OPS-R38`) beside
+  the household name, the display time zone, the sync hour and the backup hour. Revision
+  `0021_a_household_log_detail` gives `households` the `detailed_logging` column, `NOT NULL` with a
+  server default of off, and `identity.domain.households.SETTING_NAMES` is the one list of the five —
+  so the count is stated once, which is what the amendment asked for.
+- **The read.** `GET /api/household` answers the settings to *every* signed-in member (`OPS-R35`),
+  with no role check on it: `IDN-R48` has already resolved the household for the request, so a second
+  read would be a second answer to a question already answered.
+- **The change.** `PATCH /api/household` writes all five, and every setting that moved is recorded in
+  the trail (`OPS-R34`) as one `settings_changed` act carrying the acting member and, per setting, its
+  old value beside its new one — inside the same transaction as the write, so an act and its record
+  commit together (`SPD-R26`). A submission that moves nothing writes nothing, because `OPS-R34` is
+  about changes and a record of no change would read as one that happened.
+- **The two-step change.** `OPS-R33`: `GET /api/household/time-zone-preview?time_zone=…` answers what
+  will move — the month boundaries, the two job times and the days remaining, old beside new — and a
+  `PATCH` that moves the zone is refused `409 confirmation_required` until the body carries
+  `confirm_time_zone_change`. The rows are worked out through `shared.domain.timezone`'s own
+  `today_at`, `month_bounds` and `days_remaining`, so the dialog is the arithmetic the application
+  runs on rather than a second version of it that agrees today (`SPD-R36`).
+- **The switch.** `shared/domain/log_detail.py`'s `LogDetail` is `OPS-R38`'s holder, in `shared`
+  rather than beside the adapter because two layers hold the same one and an application layer may not
+  reach into another area's adapters (`PLAN.md` section 3): the redactor asks it as it writes each
+  line, the settings use case turns it when an Owner changes the setting, and the API's lifespan reads
+  the household's setting once at startup.
+
+**Seven runs, all through the watcher.**
+
+```
+p9-9.7-settings   exit=1  ruff: 25 findings across the new and changed files (E501 ×20, I001, F821
+                          `detail` used before assignment, F401, W292 ×2)
+p9-9.7-settings2  exit=1  ruff clean; one E501 left
+p9-9.7-settings3  exit=1  ruff clean; ruff format: "4 files would be reformatted, 619 already formatted"
+p9-9.7-settings4  exit=1  ruff, format and mypy clean (623 files); pytest "2 failed, 2 passed" — and
+                          both failures were the migration step refusing to run at all:
+                          "value too long for type character varying(32)" on
+                          UPDATE alembic_version SET version_num='0021_a_household_detailed_logging'
+p9-9.7-settings5  exit=1  the renamed revision; "2 failed, 2 passed" for the two reasons below
+p9-9.7-settings6  exit=1  two E501s in a comment written a moment earlier
+p9-9.7-settings7  exit=0  ruff "All checks passed!", "623 files already formatted", mypy
+                          "Success: no issues found in 623 source files", "4 passed in 1.69s"
+```
+
+**The full battery, run wide.** `scripts/check.sh --no-specs` through the watcher, three runs:
+
+```
+p9-9.7-gate   exit=1  the phase gate lints `migrations/` as well as `src tests`, which the slice gate
+                      does not (9.6's note records the same blind spot): two E501s in the new
+                      revision's docstring
+p9-9.7-gate2  exit=1  ruff "All checks passed!", "645 files already formatted", mypy "Success: no
+                      issues found in 645 source files", pytest "2 failed, 1564 passed" — the
+                      dashboard budget below, and the stale `IDN-S01` expectation above
+p9-9.7-gate3  exit=1  "1 failed, 1565 passed in 60.19s (0:01:00)" — the one failure is
+                      tests/integration/dashboard/test_performance.py::test_DSH_S08, "the screen's
+                      seven panels took 2.33 seconds" against a two-second budget
+p9-9.7-perf   exit=0  the same file alone: "1 passed in 2.45s"
+```
+
+The dashboard budget is the flake 9.4's, 9.5's and 9.6's notes already record: green on its own
+either side of the run, and nothing in this half touches the dashboard. The gate stops at the first
+failure, so its later steps (the Docker ops tests, `tsc`, `vitest`, the Compose check) did not run;
+`--no-specs` is used because `OPS-S28` to `S31` are the rest of this slice and the coverage step
+would otherwise fail on them, as 9.3's to 9.6's notes record.
+
+**A real bug the database found, not a reader of the diff.** `alembic_version.version_num` is
+`varchar(32)`, and `0021_a_household_detailed_logging` is 33 characters, so the migration step stopped
+on its own bookkeeping row before any test could run. The revision is `0021_a_household_log_detail`
+(27) now, and the reason is written into the file so the next long name is not chosen the same way.
+
+**Three test expectations corrected, said out loud.**
+- The refusal to a `MEMBER` or a `VIEWER` names the *role* — "a MEMBER may not change membership or
+  roles" (`IDN-R50`) — and not the login name, which the test had asserted upper-cased.
+- `test_IDN_S01_only_setup_answers_while_no_household_exists` asserted that reading `/api/household`
+  was a `405` ("answers writes only, its screen being phase 9's", its own comment said). `OPS-R35`
+  makes the settings readable by every member, so slice 9.7 gives that path a `GET` and the read is
+  answered — the code is right and the expectation was stale, and the assertion and its comment are
+  updated to say why.
+- The month-boundary row is **one instant read where each zone is**: `1 Nov 2026, 00:00` in
+  `America/New_York` is `31 Oct 2026, 23:00` in `America/Chicago`, which is what the approved
+  `time-zone.html` draws. The first implementation computed a *different* boundary instant per zone,
+  so both rows read 00:00 and nothing appeared to move — a wrong implementation, found by the test,
+  not a wrong test.
+
+**A deviation from `.clinerules` section 4, stated plainly.** The tests and the implementation for
+this half were written in the same pass, so there is no clean red-then-green record for them: the
+first verdict (`p9-9.7-settings`) failed in **lint**, not for the right reason. What the writes above
+do buy is a real failing run against a real database (`p9-9.7-settings4` and `-5`) whose causes were
+then fixed in the code. The RED-first order was not followed for this half, and the half that remains
+will follow it.
+
+**What this half did not do, and what is therefore still open.** `OPS-S28` (the audit view's date
+filter and paging, `OPS-R36`); `OPS-S29` (a sync's log at the normal level, `OPS-R37`);
+`OPS-S30`'s second clause (the extra detail actually reaching a line once the switch is on — the
+setting, its record and the switch's wiring are in place, but no test yet reads a line written after
+the switch moved); `OPS-S31` (the security headers, `OPS-R39` — the code is slice 0.4's and only the
+test is missing); the worker's own startup read of the switch, which the amendment of 2026-12-05 asks
+for and which the API has and the worker does not; and `docs/operations.md`, the runbook several
+requirements point at. **The 9.7 checklist item is deliberately left unticked.**
+
