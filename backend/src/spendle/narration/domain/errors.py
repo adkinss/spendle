@@ -105,16 +105,29 @@ class PayloadPreviewNotConfirmed(Conflict):
     without carrying the preview's own fingerprint is refused with nothing written. It is a conflict
     rather than a validation failure, because nothing about the request is wrong: the step that has
     to come first has not happened.
+
+    **The second refusal is the body having moved.** `D34` has the server build the body again when
+    narration is turned on, so an Owner who confirmed a body whose figures have since changed is
+    refused with *that* said rather than with "see the preview" — the preview was seen, and what is
+    needed is to see the new one, which is why the two are one refusal with two sentences.
     """
 
     code = "payload_preview_not_confirmed"
     field = "enabled"
 
-    def __init__(self) -> None:
-        super().__init__(
-            "Turning narration on needs the payload preview first: see the exact body that would"
-            " be sent, then confirm it, and nothing has been sent until you do."
-        )
+    def __init__(self, *, the_body_has_moved: bool = False) -> None:
+        if the_body_has_moved:
+            sentence = (
+                "The figures have moved since that preview, so the body that would be sent is not"
+                " the one that was confirmed: see the new preview, and confirm that."
+            )
+        else:
+            sentence = (
+                "Turning narration on needs the payload preview first: see the exact body that"
+                " would be sent, then confirm it, and nothing has been sent until you do."
+            )
+        super().__init__(sentence)
+        self.the_body_has_moved = the_body_has_moved
 
 
 class DailyLimitReached(Conflict):

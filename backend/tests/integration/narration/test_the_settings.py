@@ -5,14 +5,12 @@ The routes are called, the stored row is read straight out of the table, and the
 points the environment at is the local fake of `LLM-R27` — so "no request has been made" is a fact
 about a real server rather than about a function nobody called (`PLAN.md` section 4).
 
-**Two things this file deliberately does not hold.** `LLM-S04`'s other half — turning narration on,
-carrying the fingerprint of the payload the Owner was shown — belongs to slice 10.3, because `D34`'s
-check builds the payload again and the payload is that slice's work; what is held here is that an
-Owner cannot turn it on *before* the preview. `LLM-S07`'s page half needs a narration to request
-(10.4) and a card to fail inside (10.6). And `LLM-S03`'s refusal has no route yet: the narration a
-limit is reached by is asked for in slice 10.4, so the rule is driven through its own use case over
-the real database, which is the same arrangement slice 9.3's job machinery had until 9.4 wired the
-jobs to it.
+**Two things this file deliberately does not hold.** `LLM-S07`'s page half needs a narration to
+request (10.4) and a card to fail inside (10.6). And `LLM-S03`'s refusal has no route yet: the
+narration a limit is reached by is asked for in slice 10.4, so the rule is driven through its own
+use case over the real database, which is the same arrangement slice 9.3's job machinery had until
+9.4 wired the jobs to it. Slice 10.3 completes `LLM-S04` here — the preview's fingerprint is what
+turns narration on — and that test now says so.
 """
 
 from __future__ import annotations
@@ -170,11 +168,13 @@ async def test_LLM_S02_a_member_and_a_viewer_are_refused_and_nothing_changes(
 async def test_LLM_S04_an_owner_cannot_turn_narration_on_before_the_preview(
     database: TestDatabase, app: ASGIApp
 ) -> None:
-    """`LLM-S04`, `LLM-R04`: the switch is not the way in, and a refusal writes nothing.
+    """`LLM-S04`, `LLM-R04`, `D34`: the switch is not the way in, and a refusal writes nothing.
 
-    The other half of this scenario — turning it on with the fingerprint of the payload the Owner
-    was shown — arrives with the preview itself in slice 10.3, because `D34` has the server build
-    the body again to check the fingerprint against, and building the body is that slice's work.
+    Both halves of the scenario are here, because both are about the same act: a request that turns
+    narration on without the preview's fingerprint is refused, and one that carries the fingerprint
+    of the body the Owner was shown turns it on. Slice 10.2 held the first half alone, because the
+    body the second half confirms is built by slice 10.3 — which is why the test names the scenario
+    it always named and now witnesses the whole of it.
     """
     async with api.signed_in(app) as (owner, owner_token):
         refused = await api.change_narration_settings(owner, token=owner_token, enabled=True)
@@ -186,6 +186,72 @@ async def test_LLM_S04_an_owner_cannot_turn_narration_on_before_the_preview(
         assert (await api.read_narration_settings(owner)).json()["enabled"] is False
         assert await narration.settings_row(database) is None
         assert await identity.audit_rows(database, SETTINGS_CHANGED_KIND) == []
+
+        # `LLM-R04`, `D34`: the preview answers with the body and its fingerprint, and the switch
+        # carrying that fingerprint back is the way in. The address and the model are saved first,
+        # because `LLM-R06` reaches a provider *through* both and the schema refuses a switch that
+        # is on with nothing to call — which is the settings screen's own order, too.
+        configured = await api.change_narration_settings(
+            owner,
+            token=owner_token,
+            base_url="https://api.example.com/v1",
+            model="example-small",
+        )
+        assert configured.status_code == 200, configured.text
+        preview = await api.read_narration_preview(owner)
+
+        assert preview.status_code == 200, preview.text
+        turned_on = await api.change_narration_settings(
+            owner,
+            token=owner_token,
+            enabled=True,
+            previewed_fingerprint=preview.json()["fingerprint"],
+        )
+
+        assert turned_on.status_code == 200, turned_on.text
+        assert turned_on.json()["enabled"] is True
+        stored = await narration.settings_row(database)
+        assert stored is not None
+        assert stored["enabled"] is True
+        # `LLM-R05`: the act is recorded once, with the switch's own before and after.
+        recorded = await identity.audit_rows(database, SETTINGS_CHANGED_KIND)
+        switched = [
+            change
+            for row in recorded
+            for change in row["details"]["changes"]
+            if change["setting"] == "enabled"
+        ]
+        assert switched == [{"setting": "enabled", "from": False, "to": True}]
+
+
+@pytest.mark.anyio
+async def test_a_body_that_has_moved_since_the_preview_is_refused_and_shown_again(
+    database: TestDatabase, app: ASGIApp, clock: FixedClock
+) -> None:
+    """`LLM-R04`, `D34`: the body is built again, and a fingerprint that no longer matches refuses.
+
+    A day is enough to move the body: `LLM-R15` makes the reference date part of it, so the
+    fingerprint an Owner confirmed yesterday is not the fingerprint of the body that would be sent
+    today — and what they are told is that the figures have moved, rather than that they never saw a
+    preview at all.
+    """
+    async with api.signed_in(app) as (owner, owner_token):
+        yesterday = (await api.read_narration_preview(owner)).json()["fingerprint"]
+
+    later = api.app_on(database, clock=FixedClock(NOW + timedelta(days=1)))
+    async with api.joined(later) as (owner, owner_token):
+        moved = await api.change_narration_settings(
+            owner, token=owner_token, enabled=True, previewed_fingerprint=yesterday
+        )
+
+        assert moved.status_code == 409
+        assert moved.json()["error"]["code"] == "payload_preview_not_confirmed"
+        assert "moved" in moved.json()["error"]["message"]
+        assert (await api.read_narration_settings(owner)).json()["enabled"] is False
+        assert await narration.settings_row(database) is None
+
+        # And the body it is shown again is a different body, which is why the old digest failed.
+        assert (await api.read_narration_preview(owner)).json()["fingerprint"] != yesterday
 
 
 @pytest.mark.anyio

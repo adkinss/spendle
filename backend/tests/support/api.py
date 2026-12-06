@@ -208,6 +208,10 @@ AUDIT_PATH = "/api/audit"
 # The route slice 10.2 adds: the narration's four settings, which every member reads and only an
 # active Owner changes (`LLM-R02`, `LLM-R03`).
 NARRATION_SETTINGS_PATH = "/api/narration/settings"
+# The route slice 10.3 adds: the payload preview, which is the exact body that would be sent, the
+# instruction sent with it and the fingerprint turning narration on has to carry back
+# (`LLM-R04`, `LLM-R12` to `LLM-R16`).
+NARRATION_PREVIEW_PATH = "/api/narration/preview"
 # A password that satisfies `IDN-R16` for a member setting one from a reset link (`IDN-S24`), and
 # which is neither the login name nor the display name of anybody these tests make.
 RESET_PASSWORD = "a-brand-new-passphrase"
@@ -430,6 +434,11 @@ async def change_narration_settings(
     """
     body = {name: value for name, value in settings.items() if value is not None}
     return await client.patch(NARRATION_SETTINGS_PATH, json=body, headers=headers(token))
+
+
+async def read_narration_preview(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/narration/preview`: the body that would be sent and its fingerprint (`LLM-R14`)."""
+    return await client.get(NARRATION_PREVIEW_PATH)
 
 
 async def preview_time_zone_change(client: httpx.AsyncClient, *, time_zone: str) -> httpx.Response:

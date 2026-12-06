@@ -28,9 +28,11 @@ each row, because it is one household's instant rather than one per finding.
 
 from __future__ import annotations
 
-from spendle.insights.application.ports import Database
-from spendle.insights.domain.insight import EvidenceKind
-from spendle.insights.domain.states import the_state_a_member_sees
+from datetime import datetime
+
+from spendle.insights.application.ports import Database, Repositories
+from spendle.insights.domain.insight import EvidenceKind, Insight
+from spendle.insights.domain.states import SeenInsight, State, the_state_a_member_sees
 from spendle.insights.domain.the_list import (
     NOTHING_ASKED_FOR,
     InsightFilters,
@@ -74,31 +76,10 @@ class ReadTheList:
         filters: InsightFilters = NOTHING_ASKED_FOR,
     ) -> TheList:
         """`INS-R26` to `INS-R29`: one page of the rows asked for, with the totals and counts."""
-        now = self._clock.now()
         async with self._database.repositories() as repositories:
-            held = await repositories.insights.known_of_household(viewer.household_id)
-            acts = await repositories.states.the_acts_of(
-                household_id=viewer.household_id, member_id=viewer.member_id
+            ordered = await the_rows_a_member_sees(
+                repositories, viewer=viewer, now=self._clock.now()
             )
-            synced = await repositories.last_sync.the_last_successful_sync(viewer=viewer)
-            in_reach = the_findings_in_reach(
-                held,
-                readable_transactions=await repositories.readable_transactions.among(
-                    the_references(held, EvidenceKind.TRANSACTION),
-                    household_id=viewer.household_id,
-                    member_id=viewer.member_id,
-                ),
-                readable_bills=await repositories.readable_bills.among(
-                    the_references(held, EvidenceKind.BILL),
-                    household_id=viewer.household_id,
-                    member_id=viewer.member_id,
-                ),
-            )
-        seen = [
-            the_state_a_member_sees(insight=one, act=acts.get(one.id), now=now, synced=synced)
-            for one in in_reach
-        ]
-        ordered = the_order_of(seen)
         looked_at = the_rows_a_member_asked_for(ordered, InsightFilters(state=filters.state))
         return TheList(
             page=paginate(
@@ -108,3 +89,65 @@ class ReadTheList:
             savings=the_savings_of(looked_at),
             per_rule=the_counts_per_rule(ordered),
         )
+
+
+class ReadTheOpenOnes:
+    """`INS-R12`, `INS-R23`, `LLM-R12`: every finding that is open for this member, unpaged.
+
+    The narration's payload carries each *open* insight (`LLM-R12`), and what "open" means is a
+    member's own view of a finding: one they have dismissed or snoozed is hidden from them while its
+    evidence is unchanged (`INS-R23`), so it is not something their summary may describe. The order
+    is the list's own (`INS-R27`), and the rows are the ones a page of that list would hold — the
+    same computation, read whole rather than through a window, so a summary and the Insights screen
+    cannot disagree about which findings a member has (`SPD-R36`).
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer) -> tuple[Insight, ...]:
+        """`INS-R22`: every open finding of this member's, alerts first."""
+        async with self._database.repositories() as repositories:
+            ordered = await the_rows_a_member_sees(
+                repositories, viewer=viewer, now=self._clock.now()
+            )
+        open_ones = the_rows_a_member_asked_for(ordered, InsightFilters(state=State.OPEN))
+        return tuple(one.insight for one in open_ones)
+
+
+async def the_rows_a_member_sees(
+    repositories: Repositories, *, viewer: Viewer, now: datetime
+) -> list[SeenInsight]:
+    """`INS-R13`, `INS-R23`, `INS-R27`: the findings this member may read, in the list's own order.
+
+    The whole of what a read of the list does before it pages or filters: the household's findings,
+    this member's own acts on them, the sync behind their data, and the reach `INS-R13` puts them
+    in. It is one function so the list a member reads and the insights a narration describes are one
+    computation rather than two that agree today (`SPD-R36`) — which is also why the reach is asked
+    of the two areas that own the rows rather than narrowed afterwards.
+    """
+    held = await repositories.insights.known_of_household(viewer.household_id)
+    acts = await repositories.states.the_acts_of(
+        household_id=viewer.household_id, member_id=viewer.member_id
+    )
+    synced = await repositories.last_sync.the_last_successful_sync(viewer=viewer)
+    in_reach = the_findings_in_reach(
+        held,
+        readable_transactions=await repositories.readable_transactions.among(
+            the_references(held, EvidenceKind.TRANSACTION),
+            household_id=viewer.household_id,
+            member_id=viewer.member_id,
+        ),
+        readable_bills=await repositories.readable_bills.among(
+            the_references(held, EvidenceKind.BILL),
+            household_id=viewer.household_id,
+            member_id=viewer.member_id,
+        ),
+    )
+    return the_order_of(
+        [
+            the_state_a_member_sees(insight=one, act=acts.get(one.id), now=now, synced=synced)
+            for one in in_reach
+        ]
+    )

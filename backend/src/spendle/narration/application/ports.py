@@ -1,16 +1,25 @@
-"""The port the narration asks a model provider through (`LLM-R06`, `LLM-R09`, `LLM-R11`).
+"""The port the narration asks a model provider through (`LLM-R06`, `LLM-R09`, `LLM-R11`), and the
+five reads the payload is built from (`LLM-R12`, `LLM-R14`).
 
-One method, and the client in `adapters/openai.py` is its only implementation: `LLM-R06` names a
-protocol rather than a service — any OpenAI-style chat completion endpoint, a public one or a
-local server — so this port is what a second protocol would implement, exactly as `BankProvider`
-is for the bank (`PLAN.md` §3). What crosses it is the two pieces of text that go out and the four
-facts that come back (`narration.domain.exchange`), so a use case names no JSON key, no header, no
-status code and no timeout: the deadline, the single retry, and the translation of everything that
-can go wrong on the wire are the adapter's (`LLM-R09`, `D32`).
+One method on the provider port, and the client in `adapters/openai.py` is its only implementation:
+`LLM-R06` names a protocol rather than a service — any OpenAI-style chat completion endpoint, a
+public one or a local server — so this port is what a second protocol would implement, exactly as
+`BankProvider` is for the bank (`PLAN.md` §3). What crosses it is the two pieces of text that go
+out and the four facts that come back (`narration.domain.exchange`), so a use case names no JSON
+key, no header, no status code and no timeout: the deadline, the single retry, and the translation
+of everything that can go wrong on the wire are the adapter's (`LLM-R09`, `D32`).
 
 The key is deliberately not a parameter here. It is one of the settings of `LLM-R03`, stored
 encrypted (`LLM-R08`), and it reaches the client when the client is built — by the composition root,
 from the settings — so no use case ever holds it (`SYN-R11`).
+
+**The five reads at the end are the payload's own** (`LLM-R12`, `LLM-R14`): the month's category
+totals, the forecast's months and the pay period, the next thirty days, the household's category
+names and the insights that are open for the member asking. Every one of them is a port for the
+reason the settings' two are: the figures are other areas' rows, so this area names no table of them
+and the composition root hands in the area that owns each read — the same objects the forecast route
+and the dashboard's panels are handed, so a figure an Owner approves and a figure a screen draws are
+one computation (`SPD-R36`).
 """
 
 from __future__ import annotations
@@ -22,6 +31,12 @@ from typing import Protocol, runtime_checkable
 
 from spendle.narration.domain.exchange import NarrationAnswer, NarrationRequest
 from spendle.narration.domain.settings import NarrationSettings
+from spendle.shared.domain.forecast_figures import CashFlowFigures, MonthFigures
+from spendle.shared.domain.summary import InsightForASummary
+from spendle.shared.domain.timezone import YearMonth
+from spendle.shared.domain.totals import MonthCategories
+from spendle.shared.domain.upcoming import UpcomingBill
+from spendle.shared.domain.viewer import Viewer
 
 
 @runtime_checkable
@@ -153,4 +168,65 @@ class Database(Protocol):
 
     def repositories(self) -> AbstractAsyncContextManager[Repositories]:
         """The repositories of one transaction, which commits when the block ends well."""
+        ...
+
+
+@runtime_checkable
+class TheMonthCategories(Protocol):
+    """`CAT-R29`, `CAT-R33`, `LLM-R12`: one month's figures, category by category.
+
+    The narration area owns no figure (`SPD-R36`), so the month's category totals arrive from the
+    area that computed them — the same read the forecast and the dashboard's panels are handed, so
+    the body an Owner approves and the panel beside it cannot be two readings of one month.
+    """
+
+    async def per_category_for_month(self, *, viewer: Viewer, month: YearMonth) -> MonthCategories:
+        """`CAT-R29`, `CAT-R33`: the month's figures per category, and the money no category
+        holds."""
+        ...
+
+
+@runtime_checkable
+class TheForecast(Protocol):
+    """`FCT-R26`, `FCT-R33`, `FCT-R35`, `LLM-R12`: the horizon's months and the period in
+    progress."""
+
+    async def month_figures(self, *, viewer: Viewer) -> tuple[MonthFigures, ...]:
+        """`FCT-R26`: every month of the horizon, each with the five figures it is made of."""
+        ...
+
+    async def cash_flow_figures(self, *, viewer: Viewer) -> CashFlowFigures:
+        """`FCT-R33`, `FCT-R35`: the pay period in progress and its low point."""
+        ...
+
+
+@runtime_checkable
+class TheUpcomingBills(Protocol):
+    """`BIL-R33`, `LLM-R12`: the next thirty days, each with the category its bill sits on."""
+
+    async def upcoming(self, *, viewer: Viewer) -> tuple[UpcomingBill, ...]:
+        """`BIL-R33`: the dates nobody has settled in the next thirty days, in date order."""
+        ...
+
+
+@runtime_checkable
+class TheCategoryNames(Protocol):
+    """`CAT-R02`, `CAT-R11`, `LLM-R12`: the household's categories, by the names a member reads.
+
+    A payload sends a bill's category as its name and never as the id the row is keyed by
+    (`LLM-R13`), so the ids are turned into names here rather than by the body's builder, which
+    would have to hold a second reading of the household's set to do it.
+    """
+
+    async def names_of(self, *, viewer: Viewer) -> Mapping[str, str]:
+        """`CAT-R11`: every category of the household, keyed by the id a row names it by."""
+        ...
+
+
+@runtime_checkable
+class TheOpenInsights(Protocol):
+    """`INS-R12`, `INS-R23`, `LLM-R12`: the insights that are open for the member asking."""
+
+    async def open_ones(self, *, viewer: Viewer) -> tuple[InsightForASummary, ...]:
+        """`INS-R22`, `LLM-R12`: each open insight as its rule, its severity and its figures."""
         ...

@@ -32,11 +32,12 @@ NARRATION_SETTINGS_PATH = "/api/narration/settings"
 
 
 class NarrationSettingsSubmission(BaseModel):
-    """`LLM-R03`: the four settings and the switch, every one of them optional.
+    """`LLM-R03`, `LLM-R04`: the four settings, the switch and the preview's fingerprint.
 
     Optional because the route is additive, and because two of the four are the API key and the
     switch: an empty key means "leave the saved one alone" (a form can never show it), and the
-    switch is refused when it asks for on (`LLM-R04`).
+    switch is accepted only when it carries the fingerprint of the body the Owner was shown
+    (`D34`).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -46,6 +47,10 @@ class NarrationSettingsSubmission(BaseModel):
     model: str | None = None
     api_key: str | None = None
     daily_limit: int | None = None
+    #: `LLM-R04`, `D34`: the SHA-256 the preview answered with, which turning narration on has to
+    #: carry back. It is not a setting and moves nothing on its own: it is what the switch is
+    #: checked against, so a request that turns narration off is not asked for one.
+    previewed_fingerprint: str | None = None
 
 
 def narration_settings_router(
@@ -76,6 +81,7 @@ def narration_settings_router(
             model=submission.model,
             api_key=submission.api_key,
             daily_limit=submission.daily_limit,
+            previewed_fingerprint=submission.previewed_fingerprint,
         )
         return JSONResponse(settings_facts(changed).model_dump())
 

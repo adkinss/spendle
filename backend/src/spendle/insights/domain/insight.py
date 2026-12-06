@@ -23,6 +23,7 @@ reading of the one question `007` leaves open on that.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -353,3 +354,27 @@ def the_evidence_fingerprint(evidence: Sequence[Evidence]) -> str:
     order has not changed the finding's evidence and does not move it.
     """
     return " ".join(sorted(one.fingerprint for one in evidence))
+
+
+#: `INS-R03`, `LLM-R12`: the shape one rendered amount has — `Money.format`'s symbol, its digits,
+#: its thousands separators and its two decimals. The symbol is what tells an amount from every
+#: other number a sentence prints: a date, a count in words or a per cent carries none.
+AN_AMOUNT_IN_A_SENTENCE = re.compile(r"\$[0-9][0-9,]*\.[0-9]{2}")
+
+
+def the_amounts_a_sentence_prints(sentence: str) -> tuple[Money, ...]:
+    """`INS-R03`, `LLM-R12`: every money amount a rendered sentence prints, in the order it does.
+
+    A sentence renders its rows and its figures through `Money.format` (`SPD-R08`), so the amounts
+    it names are exactly the text that rendering leaves — which is how a narration's payload can
+    carry the figures of an insight without the sentence's words, and the words are what `LLM-R13`
+    forbids (a bill's name and two rules' subjects are merchants).
+
+    **They are magnitudes, and that is the sentence's own reading.** `reads_as` prints a figure as
+    what was spent, never as a minus (`INS-R03`), so a price rise's two amounts come back as `15.99`
+    and `18.00`. A narration that names either of them is naming a figure the insight's own sentence
+    names, which is what `LLM-R19`'s check compares against.
+    """
+    return tuple(
+        Money.parse(found.group(0)) for found in AN_AMOUNT_IN_A_SENTENCE.finditer(sentence)
+    )

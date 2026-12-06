@@ -82,7 +82,6 @@ from spendle.accounts.application.transfers import (
     ReadTransferSuggestions,
     RemoveTransferLink,
 )
-from spendle.bills.adapters.dashboard import TheUpcomingForTheDashboard
 from spendle.bills.adapters.database import SqlDatabase as BillsDatabase
 from spendle.bills.adapters.database import create_database as create_bills_database
 from spendle.bills.adapters.exporting import SqlTheBillFiles, TheBillsAnExportHolds
@@ -91,6 +90,7 @@ from spendle.bills.adapters.forecast import (
     ExpectedOccurrencesForTheForecast,
 )
 from spendle.bills.adapters.matching import SqlBillMatching
+from spendle.bills.adapters.upcoming import TheUpcoming
 from spendle.bills.api.bills import bills_router
 from spendle.bills.api.candidates import candidates_router
 from spendle.bills.api.dismissals import dismissals_router
@@ -132,6 +132,7 @@ from spendle.categories.adapters.forecast import (
     MonthTotalsForTheForecast,
 )
 from spendle.categories.adapters.income import SqlIncomeCategories
+from spendle.categories.adapters.narration import CategoryNamesForTheNarration
 from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.categories.api.categories import categories_router
 from spendle.categories.api.queue import review_queue_router
@@ -241,6 +242,7 @@ from spendle.insights.adapters.after_a_sync import TheInsightsRunAfterASync
 from spendle.insights.adapters.after_an_import import TheInsightsRunAfterAnImport
 from spendle.insights.adapters.database import SqlDatabase as InsightsDatabase
 from spendle.insights.adapters.database import create_database as create_insights_database
+from spendle.insights.adapters.narration import TheOpenInsightsForTheNarration
 from spendle.insights.api.insights import insights_router
 from spendle.insights.application.on_demand import RunTheInsightsOnDemand
 from spendle.insights.application.states import (
@@ -248,11 +250,13 @@ from spendle.insights.application.states import (
     ReadOneInsight,
     SnoozeTheInsight,
 )
-from spendle.insights.application.the_list import ReadTheList
+from spendle.insights.application.the_list import ReadTheList, ReadTheOpenOnes
 from spendle.narration.adapters.database import SqlDatabase as NarrationDatabase
 from spendle.narration.adapters.database import create_database as create_narration_database
 from spendle.narration.adapters.hosts import SocketHostAddresses
+from spendle.narration.api.preview import narration_preview_router
 from spendle.narration.api.settings import narration_settings_router
+from spendle.narration.application.preview import PreviewThePayload
 from spendle.narration.application.settings import (
     ChangeTheNarrationSettings,
     ReadTheNarrationSettings,
@@ -528,6 +532,26 @@ def build(
         base_url=settings.llm_base_url or "",
         model=settings.llm_model or "",
         daily_limit=settings.llm_daily_limit,
+    )
+    # The payload's five reads (`010`, slice 10.3), each of them the area that owns the figure and
+    # each of them the very object another reader is handed: the categories area's one computation
+    # of a month (`CAT-R34`), the forecast's own answer and the pay period in progress (`FCT-R26`,
+    # `FCT-R33`), the bills area's next thirty days (`BIL-R33`), the household's category names
+    # (`CAT-R11`) and the insights that are open for the member asking (`INS-R12`). No figure is
+    # computed here — `LLM-R12` makes the payload one function's answer from summary figures — so
+    # what the body an Owner approves holds and what the panels and the endpoints beside it hold
+    # are one computation rather than several that agree today (`SPD-R36`).
+    the_payload_preview = PreviewThePayload(
+        clock=clock,
+        categories=CategoryMonthTotalsForTheForecast(totals=monthly_totals),
+        forecast=the_forecast_for_the_dashboard,
+        bills=TheUpcoming(upcoming=ReadUpcoming(database=bills_database, clock=clock)),
+        category_names=CategoryNamesForTheNarration(
+            categories=ReadCategories(database=categories_database)
+        ),
+        insights=TheOpenInsightsForTheNarration(
+            open_ones=ReadTheOpenOnes(database=insights_database, clock=clock)
+        ),
     )
 
     return create_app(
@@ -813,7 +837,7 @@ def build(
                     month_figures=the_forecast_for_the_dashboard,
                     cash_flow=the_forecast_for_the_dashboard,
                     balance=the_forecast_for_the_dashboard,
-                    upcoming=TheUpcomingForTheDashboard(
+                    upcoming=TheUpcoming(
                         upcoming=ReadUpcoming(database=bills_database, clock=clock)
                     ),
                     synced_data=TheSyncedDataForTheDashboard(
@@ -867,9 +891,17 @@ def build(
                     database=narration_database, defaults=narration_defaults
                 ),
                 change_settings=ChangeTheNarrationSettings(
-                    database=narration_database, hosts=SocketHostAddresses(), clock=clock
+                    database=narration_database,
+                    hosts=SocketHostAddresses(),
+                    clock=clock,
+                    preview=the_payload_preview,
                 ),
             ),
+            # The narration's payload preview (`010`, slice 10.3): the exact body that would be
+            # sent, the instruction sent with it and the fingerprint `D34` makes turning narration
+            # on carry back (`LLM-R04`, `LLM-R12` to `LLM-R16`). It is a read, so nothing is sent
+            # and nothing is written by asking for it.
+            narration_preview_router(viewer_for=viewer_for, preview=the_payload_preview),
             # The operations area's one route of this slice (`009`, slice 9.6): the export, as the
             # ZIP a member downloads for everything they may read (`OPS-R27`). The four areas'
             # answers arrive as their own adapters — each scoped by that area's own rule, so no

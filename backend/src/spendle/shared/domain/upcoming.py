@@ -49,3 +49,9 @@ class UpcomingBill:
     state_text: str
     #: `BIL-R10`, `BIL-R33`: the account the bill sits on, or nothing for a bill without one.
     account_id: str | None = None
+    #: `BIL-R10`, `LLM-R12`: the category the bill sits on, as the row is keyed by it, or nothing
+    #: for a bill without one. It is here for the narration, which sends a bill's category by its
+    #: *name* and may not send an id (`LLM-R13`), so the reader of this record is what turns the id
+    #: into the name — `spendle.categories.adapters.narration` answers with the household's own.
+    #: The dashboard's Upcoming Bills panel draws none of it (`DSH-R19`).
+    category_id: str | None = None
