@@ -27,6 +27,7 @@ import sqlalchemy as sa
 
 from spendle.accounts.adapters import tables
 from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.exporting import SqlTheAccountFiles
 from spendle.accounts.application.ports import Repositories
 from spendle.accounts.domain.accounts import (
     Account,
@@ -657,7 +658,11 @@ async def database_on(database: TestDatabase) -> AsyncIterator[Repositories]:
     so both ports are satisfied the way the application satisfies them.
     """
     made = create_accounts_database(
-        database.url, trail=SqlAuditTrail, rules=SqlRuleCategories, matching=SqlBillMatching
+        database.url,
+        trail=SqlAuditTrail,
+        rules=SqlRuleCategories,
+        matching=SqlBillMatching,
+        exporting=SqlTheAccountFiles,
     )
     try:
         async with made.repositories() as repositories:

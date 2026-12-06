@@ -38,8 +38,10 @@ from spendle.bills.domain.dismissals import Dismissal
 from spendle.bills.domain.occurrences import Occurrence
 from spendle.bills.domain.prices import PriceChange
 from spendle.bills.domain.unmatches import Unmatch
+from spendle.shared.domain.exporting import AFile
 from spendle.shared.domain.matching import MatchableRow
 from spendle.shared.domain.recurrence import RecurringRow
+from spendle.shared.domain.viewer import Viewer
 
 
 @runtime_checkable
@@ -342,6 +344,21 @@ class AuditTrail(Protocol):
 
 
 @runtime_checkable
+class Exporting(Protocol):
+    """`OPS-R27`, `BIL-R36`: this area's three files, scoped to the bills a member may read.
+
+    The scope is this area's own rule and it is answered here rather than by the caller: a bill
+    whose account is private is readable only by the members who may read that account, and a bill
+    on a shared one is everybody's — the same domain rule the area's lists are filtered by, so a
+    bill an export holds and a bill a list shows are one answer rather than two that agree by hand.
+    """
+
+    async def the_files(self, *, viewer: Viewer) -> tuple[AFile, ...]:
+        """`OPS-R27`: the bills this viewer may read, with their dates and their price history."""
+        ...
+
+
+@runtime_checkable
 class Repositories(Protocol):
     """Every repository one transaction hands over."""
 
@@ -367,6 +384,10 @@ class Repositories(Protocol):
     #: same reason — the kind is the categories area's column.
     income_categories: IncomeCategories
     audit: AuditTrail
+    #: `OPS-R27`: the three files this area contributes to an export, read inside this transaction
+    #: so that one export sees one database. Built with the accounts area's own reader of who may
+    #: read an account (`BIL-R36`), which this transaction already holds for its own lists.
+    exporting: Exporting
 
 
 @runtime_checkable

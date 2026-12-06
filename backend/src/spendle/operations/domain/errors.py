@@ -82,3 +82,34 @@ class TheDumpCouldNotBeLoaded(SpendleError):
     """
 
     code = "dump_not_loaded"
+
+
+class TheExportIsIncomplete(SpendleError):
+    """`OPS-R27`: the files handed to an export are not the ones an export holds.
+
+    This is a programming error rather than a member's: four areas each answer the files they own,
+    and an area that answered nine of ten — or a file nobody asked for — is a bug in that area, not
+    something a member can act on. It is raised rather than answered because a ZIP that is quietly
+    missing a file is a file a member would have to notice by hand, and the sentence names the file
+    that is wrong so the log says which area to look at.
+
+    A Member's export and an Owner's are two different sets (`OPS-R29`), so the expectation is
+    decided by the role asking: what is a gap for one is a leak for the other.
+    """
+
+    code = "export_incomplete"
+
+
+class TheExportWouldHoldACredential(SpendleError):
+    """`OPS-R29`, `OPS-R30`: a file's columns include one a person could sign in with.
+
+    The rule is the operations area's and the file is not: `OPS-R30` says an export SHALL NOT hold a
+    credential or a token hash, and it says so about *every* file, including the member list that
+    `OPS-R29` gives an Owner. So the check is made here, once, over every file of every export,
+    rather than left to four areas to remember — and it refuses before the archive is written, so
+    nothing leaves the instance with a hash in it.
+
+    The column is named in the sentence, because the answer to this is a column list somewhere.
+    """
+
+    code = "export_would_hold_a_credential"

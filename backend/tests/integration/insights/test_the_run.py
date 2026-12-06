@@ -32,11 +32,13 @@ from spendle.accounts.adapters.waiting import SqlWaitingTransactions
 from spendle.categories.adapters import tables as categories_tables
 from spendle.categories.adapters.database import create_database as categories_database
 from spendle.categories.adapters.defaults import SqlSetupCategories
+from spendle.categories.adapters.exporting import SqlTheCategoryFiles
 from spendle.categories.adapters.insights import TheCategoriesForTheInsights
 from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import create_database as identity_database
+from spendle.identity.adapters.exporting import SqlTheHouseholdFiles
 from spendle.identity.adapters.insights import TheHouseholdForTheInsights
 from spendle.insights.adapters import tables
 from spendle.insights.adapters.database import create_database as insights_database
@@ -130,6 +132,7 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
     held = identity_database(
         database.url,
         starting=lambda connection: SqlStartingCategories(connection, clock=FixedClock(NOW)),
+        exporting=SqlTheHouseholdFiles,
     )
     named = categories_database(
         database.url,
@@ -139,6 +142,7 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
         rule_transactions=SqlRuleCandidates,
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
+        exporting=SqlTheCategoryFiles,
     )
     async with the_last_sync(database) as last_sync:
         mine = insights_database(

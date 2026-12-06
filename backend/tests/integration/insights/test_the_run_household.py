@@ -33,6 +33,7 @@ import sqlalchemy as sa
 from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.identity.adapters import tables
 from spendle.identity.adapters.database import create_database
+from spendle.identity.adapters.exporting import SqlTheHouseholdFiles
 from spendle.identity.adapters.insights import TheHouseholdForTheInsights
 from tests.support import identity
 from tests.support.database import TestDatabase
@@ -61,6 +62,7 @@ async def the_read(database: TestDatabase) -> AsyncIterator[TheHouseholdForTheIn
     made = create_database(
         database.url,
         starting=lambda connection: SqlStartingCategories(connection, clock=FixedClock(NOW)),
+        exporting=SqlTheHouseholdFiles,
     )
     try:
         yield TheHouseholdForTheInsights(database=made)

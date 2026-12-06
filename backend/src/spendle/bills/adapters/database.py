@@ -38,6 +38,7 @@ from spendle.bills.application.ports import (
     Bills,
     Candidates,
     Dismissals,
+    Exporting,
     IncomeCategories,
     MatchableTransactions,
     Occurrences,
@@ -62,6 +63,10 @@ type IncomeReader = Callable[[AsyncConnection], IncomeCategories]
 #: `BIL-R36`: how a connection becomes the ids of the accounts a member may read. The accounts
 #: area's own adapter again, for the same reason: `ACC-R09` is its rule about its own table.
 type ReadableAccountsReader = Callable[[AsyncConnection], ReadableAccounts]
+#: `OPS-R27`: how a connection and the accounts area's own reader of who may read an account become
+#: this area's three files. Two arguments rather than one because the files are scoped by `BIL-R36`,
+#: which is answered by that reader rather than by this area.
+type ExportingWriter = Callable[[AsyncConnection, ReadableAccounts], Exporting]
 
 
 class SqlRepositories:
@@ -76,6 +81,7 @@ class SqlRepositories:
         matchable_transactions: MatchableTransactions,
         income_categories: IncomeCategories,
         readable_accounts: ReadableAccounts,
+        exporting: Exporting,
     ) -> None:
         # `BIL-R10`, `BIL-R07`, `BIL-R11`, `BIL-R16`, `BIL-R27`, `BIL-R34`: this area's own six
         # tables, so their stores are built here.
@@ -90,6 +96,8 @@ class SqlRepositories:
         self.income_categories: IncomeCategories = income_categories
         self.readable_accounts: ReadableAccounts = readable_accounts
         self.audit: AuditTrail = trail
+        # `OPS-R27`: the three files this area contributes to an export (`OPS-S21`, `OPS-S22`).
+        self.exporting: Exporting = exporting
 
 
 class SqlDatabase:
@@ -104,6 +112,7 @@ class SqlDatabase:
         matchable_transactions: MatchableReader,
         income_categories: IncomeReader,
         readable_accounts: ReadableAccountsReader,
+        exporting: ExportingWriter,
     ) -> None:
         self._engine = engine
         self._trail = trail
@@ -111,18 +120,21 @@ class SqlDatabase:
         self._matchable_transactions = matchable_transactions
         self._income_categories = income_categories
         self._readable_accounts = readable_accounts
+        self._exporting = exporting
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
         """The repositories of one transaction, committed when the block ends well."""
         async with self._engine.connect() as connection, connection.begin():
+            readable = self._readable_accounts(connection)
             yield SqlRepositories(
                 connection,
                 trail=self._trail(connection),
                 recurring=self._recurring(connection),
                 matchable_transactions=self._matchable_transactions(connection),
                 income_categories=self._income_categories(connection),
-                readable_accounts=self._readable_accounts(connection),
+                readable_accounts=readable,
+                exporting=self._exporting(connection, readable),
             )
 
     async def dispose(self) -> None:
@@ -138,16 +150,19 @@ def create_database(
     matchable_transactions: MatchableReader,
     income_categories: IncomeReader,
     readable_accounts: ReadableAccountsReader,
+    exporting: ExportingWriter,
 ) -> SqlDatabase:
     """A database on `url`: the trail, and the four readers of another area's own answers.
 
-    All five are handed in for the reason this module's docstring gives: the trail is the identity
-    area's table, and the rows detection groups, the rows matching reads, the ids of the income
-    categories and the ids of the accounts a member may read are the accounts and categories areas'
-    — and the composition root is the only layer allowed to know both sides. The engine is
-    poolless, for the reason `spendle.identity.adapters.database` records: an asyncpg connection
-    belongs to the event loop that made it, and the tests build an application per test, each in a
-    loop of its own.
+    All five of the first are handed in for the reason this module's docstring gives: the trail is
+    the identity area's table, and the rows detection groups, the rows matching reads, the ids of
+    the income categories and the ids of the accounts a member may read are the accounts and
+    categories areas' — and the composition root is the only layer allowed to know both sides.
+    `exporting` is this area's own adapter (`OPS-R27`), and it takes the readable accounts reader
+    as well as the connection because `BIL-R36` is answered by that reader. The engine is poolless,
+    for the reason `spendle.identity.adapters.database` records: an asyncpg connection belongs to
+    the event loop that made it, and the tests build an application per test, each in a loop of its
+    own.
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
@@ -156,4 +171,5 @@ def create_database(
         matchable_transactions=matchable_transactions,
         income_categories=income_categories,
         readable_accounts=readable_accounts,
+        exporting=exporting,
     )

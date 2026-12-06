@@ -49,6 +49,7 @@ from spendle.accounts.application.ports import (
     AuditTrail,
     BalanceSnapshots,
     BillMatching,
+    Exporting,
     Grants,
     Repositories,
     RuleCategories,
@@ -65,6 +66,10 @@ type RuleChooser = Callable[[AsyncConnection], RuleCategories]
 #: How a transaction's connection becomes the matcher a stored row is judged by (`BIL-R25`): the
 #: bills area's own adapter, handed in for the same reason — a bill is that area's record.
 type Matcher = Callable[[AsyncConnection], BillMatching]
+#: How a transaction's connection becomes `OPS-R27`'s five files. This area's own adapter rather
+#: than another area's, unlike the three above: an export of this area's tables is this area's read,
+#: and it is built per transaction so one export sees one consistent database.
+type ExportingReader = Callable[[AsyncConnection], Exporting]
 
 
 class SqlRepositories:
@@ -77,6 +82,7 @@ class SqlRepositories:
         audit: AuditTrail,
         rules: RuleCategories,
         bill_matching: BillMatching,
+        exporting: Exporting,
     ) -> None:
         self.accounts: Accounts = SqlAccounts(connection)
         self.grants: Grants = SqlGrants(connection)
@@ -87,6 +93,8 @@ class SqlRepositories:
         self.rules: RuleCategories = rules
         self.bill_matching: BillMatching = bill_matching
         self.audit: AuditTrail = audit
+        # `OPS-R27`: the five files this area contributes to an export (`OPS-S21`, `OPS-S22`).
+        self.exporting: Exporting = exporting
 
 
 class SqlDatabase:
@@ -99,11 +107,13 @@ class SqlDatabase:
         trail: TrailWriter,
         rules: RuleChooser,
         matching: Matcher,
+        exporting: ExportingReader,
     ) -> None:
         self._engine = engine
         self._trail = trail
         self._rules = rules
         self._matching = matching
+        self._exporting = exporting
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
@@ -114,6 +124,7 @@ class SqlDatabase:
                 audit=self._trail(connection),
                 rules=self._rules(connection),
                 bill_matching=self._matching(connection),
+                exporting=self._exporting(connection),
             )
 
     async def dispose(self) -> None:
@@ -122,15 +133,26 @@ class SqlDatabase:
 
 
 def create_database(
-    url: str, *, trail: TrailWriter, rules: RuleChooser, matching: Matcher
+    url: str,
+    *,
+    trail: TrailWriter,
+    rules: RuleChooser,
+    matching: Matcher,
+    exporting: ExportingReader,
 ) -> SqlDatabase:
-    """A database on `url`, writing the trail through `trail`, choosing categories with `rules`, and
-    matching stored rows with `matching`.
+    """A database on `url`, writing the trail through `trail`, choosing categories with `rules`,
+    matching stored rows with `matching`, and answering an export with `exporting`.
 
-    All three are handed in for the reason this module's docstring gives: the trail is the
+    The first three are handed in for the reason this module's docstring gives: the trail is the
     identity area's table, the rules are the categories area's and the bills are the bills area's,
-    and the composition root is the only layer allowed to know all three areas.
+    and the composition root is the only layer allowed to know all three areas. `exporting` is this
+    area's own read, handed in like the others so that the composition root builds every database
+    the same way.
     """
     return SqlDatabase(
-        create_async_engine(url, poolclass=NullPool), trail=trail, rules=rules, matching=matching
+        create_async_engine(url, poolclass=NullPool),
+        trail=trail,
+        rules=rules,
+        matching=matching,
+        exporting=exporting,
     )

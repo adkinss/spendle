@@ -35,7 +35,9 @@ from spendle.shared.domain.categorisation import (
     CountedTransaction,
     WaitingTransaction,
 )
+from spendle.shared.domain.exporting import AFile
 from spendle.shared.domain.timezone import YearMonth
+from spendle.shared.domain.viewer import Viewer
 
 
 @runtime_checkable
@@ -319,6 +321,23 @@ class Repositories(Protocol):
     #: same table again, read once, so a figure and the rows behind it are one reading.
     counted_transactions: CountedTransactions
     audit: AuditTrail
+    #: `OPS-R27`: the two files this area contributes to an export, read inside this transaction so
+    #: that one export sees one database.
+    exporting: Exporting
+
+
+@runtime_checkable
+class Exporting(Protocol):
+    """`OPS-R27`: this area's two files, which are the household's and so are every member's.
+
+    `CAT-R06` makes the categories and the rules one set per household that every member reads, so
+    there is no member to scope these rows to: the viewer is handed over for the same reason every
+    read here is scoped by a household, and no row is filtered.
+    """
+
+    async def the_files(self, *, viewer: Viewer) -> tuple[AFile, ...]:
+        """`OPS-R27`: the household's categories and its rules, each in its own order."""
+        ...
 
 
 @runtime_checkable

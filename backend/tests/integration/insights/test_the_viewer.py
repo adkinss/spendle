@@ -26,6 +26,7 @@ from datetime import date
 import pytest
 
 from spendle.accounts.adapters.database import create_database as accounts_database
+from spendle.accounts.adapters.exporting import SqlTheAccountFiles
 from spendle.accounts.application.transactions import EditTransaction
 from spendle.accounts.domain.transactions import TransactionChanges
 from spendle.bills.adapters.matching import SqlBillMatching
@@ -83,7 +84,11 @@ async def the_accounts_acts(database: TestDatabase) -> AsyncIterator[EditTransac
     than a narrower stand-in for it.
     """
     rows = accounts_database(
-        database.url, trail=SqlAuditTrail, rules=SqlRuleCategories, matching=SqlBillMatching
+        database.url,
+        trail=SqlAuditTrail,
+        rules=SqlRuleCategories,
+        matching=SqlBillMatching,
+        exporting=SqlTheAccountFiles,
     )
     try:
         yield EditTransaction(database=rows, clock=FixedClock(NOW))

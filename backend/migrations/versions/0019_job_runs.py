@@ -8,27 +8,28 @@ This is the schema's history, so it is a snapshot: it is never edited once it ha
 the few strings it needs are written out here rather than imported from the application.
 
 **Why this exists.** `OPS-R15` asks a failing job to be "recorded with its time, its name and its
-error", and the same record is what `OPS-R14` reads to know whether today's run of a job has happened:
-a job whose hour passed while the instance was stopped is owed one run, and the row of that run is
-what stops it happening again on the next pass. `OPS-S11` asks the other way round — two workers, one
-sync, one run record — so the row is also the evidence that the second attempt did nothing.
+error", and the same record is what `OPS-R14` reads to know whether today's run of a job has
+happened: a job whose hour passed while the instance was stopped is owed one run, and the row of
+that run is what stops it happening again on the next pass. `OPS-S11` asks the other way round —
+two workers, one sync, one run record — so the row is also the evidence that the second attempt
+did nothing.
 
 - `id`, uuid, the primary key, minted from the clock like every id in this application (`SPD-R05`).
 - `job`, text, one of the four names `OPS-R12` gives a worker's jobs. The four are written out here
   rather than read from the application, because a migration is a snapshot: the list the *record*
   accepts arrives with this revision, and a later slice that adds a job adds a revision with it.
-- `started_at` and `finished_at`, `timestamptz` and not null: the instants the worker read from its own
-  clock either side of the work, and a run may not end before it began.
-- `failure`, text, nullable: the words the job failed with, or nothing at all for a run that finished.
-  A blank is refused, because a reader has to be able to tell a failure from a run.
+- `started_at` and `finished_at`, `timestamptz` and not null: the instants the worker read from
+  its own clock either side of the work, and a run may not end before it began.
+- `failure`, text, nullable: the words the job failed with, or nothing at all for a run that
+  finished. A blank is refused, because a reader has to be able to tell a failure from a run.
 
-**The application may read this table and may not rewrite it.** The grants of the migration step give
-the application's role every right on every table and then take `UPDATE` and `DELETE` off this one,
-beside the trail (`IDN-R52`) and the ledger (`OPS-R07`): a record of what a worker did is the
+**The application may read this table and may not rewrite it.** The grants of the migration step
+give the application's role every right on every table and then take `UPDATE` and `DELETE` off this
+one, beside the trail (`IDN-R52`) and the ledger (`OPS-R07`): a record of what a worker did is the
 instance's history, and the application that is being observed is not the thing that edits it.
 
-Nothing is keyed to a household: a job is the instance's, run once for the one household the instance
-holds (`IDN-R04`), exactly as the schema's own revision is.
+Nothing is keyed to a household: a job is the instance's, run once for the one household the
+instance holds (`IDN-R04`), exactly as the schema's own revision is.
 
 A downgrade is refused (`OPS-R08`).
 """

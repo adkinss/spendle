@@ -5,14 +5,10 @@ rows, because every subject of this area is a finding that already exists: a rul
 something, the store's row, a member's act on it and the list it appears in all start from one
 household whose fees category has been charged.
 
-
-
 **The accounts crossing is the real one.** `SiftedTransactionsForTheInsights` over the accounts
 area's own `ReadSiftedTransactions`, reading rows written through the real metadata, so what a rule
 reads here is what the application's own read would hand it. Four databases are made, each by the
 real migrations and each with what the composition root hands it.
-
-
 
 **Why the charges start in September.** The read day is the 16th of December, so the ninety days
 `INS-R20` keeps are counted back from it and the three complete months behind it are September,
@@ -41,6 +37,7 @@ from spendle.accounts.adapters import tables as accounts_tables
 from spendle.accounts.adapters.candidates import SqlRuleCandidates
 from spendle.accounts.adapters.categorised import SqlCategorisedRows
 from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.exporting import SqlTheAccountFiles
 from spendle.accounts.adapters.insights import (
     ReadableTransactionsForTheInsights,
     SiftedTransactionsForTheInsights,
@@ -58,11 +55,13 @@ from spendle.categories.adapters import tables as categories_tables
 from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.categories.adapters.database import create_database as categories_database
 from spendle.categories.adapters.defaults import SqlSetupCategories
+from spendle.categories.adapters.exporting import SqlTheCategoryFiles
 from spendle.categories.adapters.insights import TheCategoriesForTheInsights
 from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import create_database as identity_database
+from spendle.identity.adapters.exporting import SqlTheHouseholdFiles
 from spendle.identity.adapters.households import SqlHouseholds
 from spendle.identity.adapters.insights import TheHouseholdForTheInsights
 from spendle.insights.adapters.database import create_database as insights_database
@@ -384,6 +383,7 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
     held = identity_database(
         database.url,
         starting=lambda connection: SqlStartingCategories(connection, clock=FixedClock(NOW)),
+        exporting=SqlTheHouseholdFiles,
     )
     named = categories_database(
         database.url,
@@ -393,9 +393,14 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
         rule_transactions=SqlRuleCandidates,
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
+        exporting=SqlTheCategoryFiles,
     )
     rows = create_accounts_database(
-        database.url, trail=SqlAuditTrail, rules=SqlRuleCategories, matching=SqlBillMatching
+        database.url,
+        trail=SqlAuditTrail,
+        rules=SqlRuleCategories,
+        matching=SqlBillMatching,
+        exporting=SqlTheAccountFiles,
     )
     async with the_last_sync(database) as last_sync:
         mine = insights_database(
@@ -525,12 +530,8 @@ def a_finding(
     written through the real store (`store_findings` below), so a row a test reads is one `save`
     wrote, and every fact on it is the engine's own vocabulary rather than a hardcoded string.
 
-
-
     The reference settles the deduplication key (`SPD-R19`), which is one per household: two
     findings of one test differ by it, as two findings of one run differ by what they found.
-
-
 
     Evidence defaults to one month row, because `INS-R02` refuses a finding without any and the
     table refuses a blank fingerprint with it. A month is the row `INS-R13` never has to judge: it

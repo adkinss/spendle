@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 import httpx
 
 from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.exporting import SqlTheAccountFiles
 from spendle.accounts.adapters.forecast import (
     DepositRowsForTheForecast,
     StartingBalancesForTheForecast,
@@ -30,6 +31,7 @@ from spendle.accounts.adapters.scope import SqlReadableAccounts
 from spendle.accounts.adapters.synced import SqlSyncedRows
 from spendle.accounts.application.forecast import ReadDepositRows, ReadStartingBalances
 from spendle.bills.adapters.database import create_database as create_bills_database
+from spendle.bills.adapters.exporting import SqlTheBillFiles
 from spendle.bills.adapters.forecast import (
     CommittedOccurrencesForTheForecast,
     ExpectedOccurrencesForTheForecast,
@@ -94,6 +96,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             matchable_transactions=SqlMatchableTransactions,
             income_categories=SqlIncomeCategories,
             readable_accounts=SqlReadableAccounts,
+            exporting=SqlTheBillFiles,
         )
         # `FCT-R30`: the freshness of the synced input is the sync area's own fact, so the read is
         # that area's use case over that area's database — built the way `entrypoints/api.py`
@@ -137,6 +140,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             trail=SqlAuditTrail,
             rules=SqlRuleCategories,
             matching=SqlBillMatching,
+            exporting=SqlTheAccountFiles,
         )
         cash_flow = ReadCashFlow(
             clock=clock,

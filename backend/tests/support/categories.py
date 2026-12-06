@@ -27,6 +27,7 @@ from spendle.accounts.adapters.totals import SqlCountedTransactions
 from spendle.accounts.adapters.waiting import SqlWaitingTransactions
 from spendle.categories.adapters import tables
 from spendle.categories.adapters.database import create_database
+from spendle.categories.adapters.exporting import SqlTheCategoryFiles
 from spendle.categories.application.applications import (
     ApplyRule,
     CreateRuleFromATransaction,
@@ -353,6 +354,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
         rule_transactions=SqlRuleCandidates,
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
+        exporting=SqlTheCategoryFiles,
     )
     clock = FixedClock(now)
     try:

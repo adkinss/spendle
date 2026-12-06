@@ -2430,10 +2430,17 @@ the migration step and the two health checks, which belong together because the 
   nowhere. They now wait for the step to complete, and section 1 says so. **D27**, the RED, all of my
   own mistakes, the readings and the two failures that are not this slice's are written out in section
   7's note.
-- [ ] **9.6 Export.** `OPS-S21` to `S24`: the ZIP of ten CSVs a member may download for everything they
+- [x] **9.6 Export.** `OPS-S21` to `S24`: the ZIP of ten CSVs a member may download for everything they
   may read, holding no row of an account they may not; an Owner's export additionally holding the
   member list without hashes or tokens, the settings and the audit trail; a README describing each
-  file's columns; and the same rows in the same order twice over.
+  file's columns; and the same rows in the same order twice over. **Done on 2026-12-05**: the slice
+  gate green (`p9-9.6-fix5 exit=0`: ruff "All checks passed!", "620 files already formatted", mypy
+  "Success: no issues found in 620 source files", "16 passed in 2.90s"), and the full battery run wide
+  (`p9-9.6-gate2`: ruff/format/mypy clean over 641 files, "1 failed, 1561 passed" — the one failure the
+  dashboard budget under load, green alone as `p9-9.6-perf`: "1 passed in 2.60s"). The slice was left
+  mid-flight with a missing import and a throwaway re-wrap script's prose damage; the five test
+  expectations corrected, the four areas' own scoping, the pre-existing migrations `E501` and the
+  readings are written out in section 7's note.
 - [ ] **9.7 Settings, the audit view, log masking and headers.** `OPS-S25` to `S31`: the settings
   readable by every member and changed only by an active Owner, with the time zone's change shown
   before it is saved and confirmed separately; every change recorded with the acting member and the old
@@ -13085,4 +13092,126 @@ second one's `await-run.sh` output was sent to, and nothing the suite wrote.
   numbered per run and per user by pytest itself, which is what keeps two concurrent runs apart; this
   rule is about the files *we* write. A checkout that wanted even that under the project's directory
   would add `--basetemp`, which also makes each run empty that directory first.
+
+### Phase 9, slice 9.6 — the export, the ten files, and the four areas that own them
+
+**What was built.** `OPS-R27` to `OPS-R31` as `OPS-S21` to `S24`, one `GET /api/export` answering a
+member's own data as a ZIP. Five new pieces, plus the four areas' own answers:
+
+- **`shared/domain/exporting.py`** — the one shape that crosses between areas: `AFile` (a name,
+  columns that carry their own descriptions, and rows already text), `TheReadme`, and `as_a_field`,
+  which decides once what a value looks like (`ACC-R54`'s rule: ISO dates, `true`/`false`, an empty
+  field for a fact a row has not got, an amount in minor units signed).
+- **`operations/domain/exporting.py`** — *what* an export holds: the ten files of `OPS-R27` in the
+  requirement's own order, the three `OPS-R29` adds for an Owner, the refusal when a file is missing
+  or a file nobody asked for appears, the refusal when a column could be signed in with (`OPS-R30`,
+  `NEVER_IN_AN_EXPORT`), the README written from the columns themselves, and the archive's name (the
+  household's own day, `SPD-R06`).
+- **`operations/adapters/archives.py`** — the `csv`/`zipfile` writer, and `OPS-R31`'s: every entry
+  carries a fixed 1980 instant, so two exports of one data are the same bytes.
+- **`operations/application/exporting.py`** and **`operations/api/exporting.py`** — the use case
+  (ask every area, check and order the answers, write the README, write the archive) and the route.
+
+**The four areas answer their own files through their own scoping**, `OPS-R28` made a fact about four
+areas rather than a check in one: `accounts/adapters/exporting.py` (five files through `ACC-R11`'s
+scope, with a transfer link only when *both* its sides are readable), `bills/adapters/exporting.py`
+(three through `BIL-R36`'s), `categories/adapters/exporting.py` (two, the household's and so every
+member's), and `identity/adapters/exporting.py` (the three an Owner's export adds, answering nothing
+to anybody else and selecting no `password_hash` or `login_key`). The composition roots wire all of it
+(`entrypoints/api.py`'s `build`, `cli.py`, `worker.py`).
+
+**The RED, before the code existed** — three runs, all through the watcher, all in `/tmp/Spendle`:
+
+```
+p9-9.6-red   exit=1  failed in lint, before pytest: "Found 12 errors." — E501 in the new tests
+p9-9.6-red2  exit=1  ruff clean; mypy refused: "module is installed, but missing library stubs or
+                     py.typed marker [import-untyped]", "Found 4 errors in 2 files"
+p9-9.6-red3  exit=2  failed for the right reason — "ModuleNotFoundError: No module named
+                     'spendle.operations.adapters.archives'" (and `spendle.operations.domain.exporting`),
+                     "2 errors in 0.13s". This is the RED.
+```
+
+**The gate, run and passed.** `scripts/check-slice.sh backend/tests/unit/test_exporting.py
+backend/tests/integration/operations/test_the_export.py` through the watcher, run `p9-9.6-fix5`:
+
+```
+/tmp/Spendle/p9-9.6-fix5.status:  finished name=p9-9.6-fix5 exit=0 seconds=20 ...
+log:  ruff check (src tests) ... All checks passed!
+      ruff format --check (src tests) ... 620 files already formatted
+      mypy --strict (src and tests) ... Success: no issues found in 620 source files
+      pytest ... 16 passed in 2.90s
+```
+
+**Nine runs, not one.** The slice was left mid-flight: the four session runs (`p9-9.6-green` to
+`p9-9.6-green4`) and my first four (`p9-9.6-fix1` to `p9-9.6-fix4`) all failed; `p9-9.6-fix5` is the
+first green. What each found, and what was fixed, is the rest of this note.
+
+**A throwaway re-wrap script had damaged the prose of every file the slice touched.** The session had
+run a script (`repair_prose.py`, still in `/tmp/Spendle`) to satisfy a docstring rule, and it inserted
+a blank line after the *second* line of every multi-line docstring — turning a summary-and-description
+into a summary, a blank and a *second* blank, and (where a summary wrapped onto two lines) putting a
+blank in the middle of a sentence. One word was dropped beside it (`bills/adapters/database.py` read
+"the accounts and areas'" where it meant "the accounts and categories areas'"). The redundant blanks
+were collapsed back and the word restored, across the files the slice touched. A few files had carried
+two blank lines between a docstring's paragraphs from an earlier hand; those are single blanks now,
+which is the style the rest of the tree uses. Nothing executable changed, and no claim was weakened.
+
+**The missing import.** `api.py` and `cli.py` passed `exporting=SqlTheHouseholdFiles` to the identity
+area's `create_database` without importing the name (ruff's `F821`). Both now import it, from
+`spendle.identity.adapters.exporting`.
+
+**Two mypy faults in the shared test-support modules.** `test_exporting.py` imported the two export
+refusals from `operations.domain.exporting` (which *uses* them) rather than `operations.domain.errors`
+(which *defines* them), so `--strict` refused the re-export (`attr-defined`). And
+`tests/support/insights.py` built the identity and categories databases without `exporting=`, which the
+new required keyword refuses (`call-arg`).
+
+**Five test expectations that were wrong, all corrected and all said out loud.**
+
+- `test_the_export.py`'s `arrange` asserted `split.status_code == 200`. `PUT
+  /api/transactions/{id}/splits` answers `201` (`ACC-R31`'s `CREATED`), which
+  `tests/integration/accounts/test_split_transactions.py` already held. Corrected to `201`.
+- `test_OPS_S21` read `the_rows_of(archive, "splits.csv")[1][3] == "-600"`. The split read orders by
+  amount (`SqlSplits.all_for_many`), so `-634` comes first. Corrected to assert the amounts in the
+  read's own order.
+- `test_OPS_S22` and `test_OPS_S23` opened `api.signed_in(app)` *after* `arrange` had already set the
+  instance up, so setup was attempted a second time and `open_setup` answered without a `csrf_token`
+  (`KeyError: 'csrf_token'`). Both now use `api.joined(app, login_name="sam")`.
+- `test_OPS_S23` expected `members.csv` in `["sam", "alex"]`. The read orders by creation and then by
+  login name, and setup's member and the arranged `alex` are made at one instant, so the order is
+  `["alex", "sam"]`. Corrected, with the reason written above the assertion.
+- `test_OPS_R30_a_column_a_person_could_sign_in_with_is_refused` built an *incomplete* Owner export
+  (its ten files and `members.csv`, but not `settings.csv` or `audit-trail.csv`), so
+  `the_files_in_the_order_of_the_requirement` refused it as incomplete before the credential column was
+  ever looked at. The arrangement is now the whole Owner set with the one bad column in it.
+
+**A pre-existing `E501` the slice gate cannot see.** The slice gate lints `src tests`; the phase gate
+lints `.`, which includes `migrations/`. Running the full battery found ten `E501` prose lines in
+`migrations/versions/0019_job_runs.py` (six) and `0020_a_household_backup_hour.py` (four), committed by
+slices 9.3 and 9.4 and never caught because only the slice gate had been run since. They are reflowed
+to the budget here — docstrings only, nothing executable — so the phase gate can reach its later steps.
+
+**The full battery, run wide, and the one failure that is not this slice's.** `scripts/check.sh
+--no-specs` through the watcher, run `p9-9.6-gate2`:
+
+```
+p9-9.6-gate2 exit=1  ruff "All checks passed!", "641 files already formatted", mypy --strict
+                     "Success: no issues found in 641 source files", pytest
+                     "1 failed, 1561 passed in 64.27s (0:01:04)" — the one failure is
+                     tests/integration/dashboard/test_performance.py::test_DSH_S08, "the screen's
+                     seven panels took 2.46 seconds" against a two-second budget
+p9-9.6-perf  exit=0  the same file alone: "1 passed in 2.60s"
+```
+
+The dashboard budget is the same flake 9.4's and 9.5's notes record: it is green on its own either
+side of the run and nothing in this slice touches the dashboard. The gate stops at the first failure,
+so its later steps (the Docker ops tests, `tsc`, `vitest`, the Compose check) did not run; the ops
+tests are due at 9.8's phase gate, and `test_cli.py`/`test_jobs.py`/`test_the_backup.py` among the
+1561 already drive the `cli.py` and `worker.py` composition at run time. `--no-specs` is used because
+`OPS-S25` to `S31` are 9.7's and the coverage step would otherwise fail on them, as 9.3's to 9.5's
+notes already record.
+
+**What is left, and expected.** Nothing of 9.6. The frontend has no export control yet — that is
+9.8's, drawn in the approved `docs/mocks/phase-09-operations/export.html`. 9.7 (settings, the audit
+view, log masking and headers) and 9.8 (the operations UI, then the full gate) remain.
 

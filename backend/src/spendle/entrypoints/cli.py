@@ -35,6 +35,7 @@ from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.entrypoints.the_backups import take_a_backup
 from spendle.entrypoints.the_restore import restore_a_backup
 from spendle.identity.adapters.database import create_database
+from spendle.identity.adapters.exporting import SqlTheHouseholdFiles
 from spendle.identity.application.recovery import RecoveredOwner, RecoverOwner
 from spendle.identity.domain.links import RESET_LIFETIME
 from spendle.operations.adapters.environment import (
@@ -289,6 +290,7 @@ async def _print_link(settings: Settings, login_name: str, *, clock: Clock) -> i
     database = create_database(
         settings.database_url,
         starting=lambda connection: SqlStartingCategories(connection, clock=clock),
+        exporting=SqlTheHouseholdFiles,
     )
     recover = RecoverOwner(
         database=database, clock=clock, secret=settings.session_secret.encode("utf-8")

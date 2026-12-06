@@ -44,6 +44,7 @@ from spendle.accounts.adapters.recurring import SqlRecurringTransactions
 from spendle.accounts.adapters.scope import SqlReadableAccounts
 from spendle.bills.adapters import tables
 from spendle.bills.adapters.database import create_database
+from spendle.bills.adapters.exporting import SqlTheBillFiles
 from spendle.bills.application.insights import ReadTheBillsForTheInsights
 from spendle.categories.adapters import tables as categories_tables
 from spendle.categories.adapters.income import SqlIncomeCategories
@@ -96,6 +97,7 @@ async def the_read(database: TestDatabase) -> AsyncIterator[ReadTheBillsForTheIn
         income_categories=SqlIncomeCategories,
         readable_accounts=SqlReadableAccounts,
         trail=SqlAuditTrail,
+        exporting=SqlTheBillFiles,
     )
     try:
         yield ReadTheBillsForTheInsights(database=made)

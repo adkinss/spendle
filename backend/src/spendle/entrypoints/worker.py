@@ -6,7 +6,6 @@ before it works rather than after (`OPS-R06`), points the log at the container's
 (`OPS-R37`), and then runs the day's syncs (`SYN-R21`) — and goes on running them, because a job
 that ran once and stopped would never reach tomorrow's hour.
 
-
 **All four jobs are here, and the machinery around them is `OPS-R12` to `OPS-R15`'s.** The
 requirement names four jobs a worker runs: the daily sync, the insights run, the backup and the
 retention pass. All four run here since slice 9.4 — the backup and the retention pass arrived with
@@ -23,7 +22,6 @@ moment is the job itself, which runs the engine once the household's own hour ha
 same work, handed to the pass as two jobs of `OPS-R12`'s list — and every job's time is computed in
 the household's own zone (`SPD-R06`).
 
-
 The API process's two seams are here for the same reason they are there. `clock` pins "now", so a
 test drives a pass at an instant of its own choosing (`FCT-R03`), and `sleeper` records the retry
 waits rather than spending them (`SYN-R42`).
@@ -39,6 +37,7 @@ from dataclasses import dataclass
 from spendle.accounts.adapters.candidates import SqlRuleCandidates
 from spendle.accounts.adapters.categorised import SqlCategorisedRows
 from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.exporting import SqlTheAccountFiles
 from spendle.accounts.adapters.insights import ReadableTransactionsForTheInsights
 from spendle.accounts.adapters.known import SqlKnownAccounts
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
@@ -49,10 +48,12 @@ from spendle.accounts.adapters.synced import SqlSyncedRows
 from spendle.accounts.adapters.totals import SqlCountedTransactions
 from spendle.accounts.adapters.waiting import SqlWaitingTransactions
 from spendle.bills.adapters.database import create_database as create_bills_database
+from spendle.bills.adapters.exporting import SqlTheBillFiles
 from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.categories.adapters.database import create_database as create_categories_database
 from spendle.categories.adapters.defaults import SqlSetupCategories
+from spendle.categories.adapters.exporting import SqlTheCategoryFiles
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.categories.adapters.starting import SqlStartingCategories
 from spendle.entrypoints.starting import refusal_to_start_over_the_schema
@@ -63,6 +64,7 @@ from spendle.entrypoints.the_insights_engine import (
 )
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import create_database as create_identity_database
+from spendle.identity.adapters.exporting import SqlTheHouseholdFiles
 from spendle.identity.adapters.households import SqlHouseholds
 from spendle.identity.adapters.insights import TheHouseholdOfTheDayForTheInsights
 from spendle.identity.adapters.schedule import TheHouseholdToScheduleFor
@@ -125,7 +127,6 @@ def build_the_days_work(
     is assembled with the same bank, the same cipher and the same trail the API process hands
     it, and the household is what scopes every read it makes.
 
-
     `INS-R09` is why both jobs are built together and why the six databases are built once. A
     scheduled sync is a sync, so the engine runs after it; a new day is also a moment of the
     engine's, so the day has a job of its own; and both need the same run over the same five
@@ -156,12 +157,14 @@ def build_the_days_work(
     household_database = create_identity_database(
         settings.database_url,
         starting=lambda connection: SqlStartingCategories(connection, clock=clock),
+        exporting=SqlTheHouseholdFiles,
     )
     accounts_database = create_accounts_database(
         settings.database_url,
         trail=SqlAuditTrail,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        exporting=SqlTheAccountFiles,
     )
     categories_database = create_categories_database(
         settings.database_url,
@@ -171,6 +174,7 @@ def build_the_days_work(
         rule_transactions=SqlRuleCandidates,
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
+        exporting=SqlTheCategoryFiles,
     )
     bills_database = create_bills_database(
         settings.database_url,
@@ -179,6 +183,7 @@ def build_the_days_work(
         matchable_transactions=SqlMatchableTransactions,
         income_categories=SqlIncomeCategories,
         readable_accounts=SqlReadableAccounts,
+        exporting=SqlTheBillFiles,
     )
     insights_database = create_insights_database(
         settings.database_url,

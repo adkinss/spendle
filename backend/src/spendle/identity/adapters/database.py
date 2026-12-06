@@ -27,6 +27,7 @@ from spendle.identity.adapters.sessions import SqlSessions
 from spendle.identity.adapters.sign_in_attempts import SqlSignInAttempts
 from spendle.identity.application.ports import (
     AuditTrail,
+    Exporting,
     Households,
     Invitations,
     Members,
@@ -40,6 +41,9 @@ from spendle.identity.application.ports import (
 #: How a transaction's connection becomes the writer of `CAT-R03`'s set: handed in by the
 #: composition root, which is the only layer allowed to know that the set is the categories area's.
 type StartingWriter = Callable[[AsyncConnection], StartingCategories]
+#: `OPS-R29`: how a transaction's connection becomes this area's three files. This area's own
+#: adapter, and built per transaction so that one export sees one database.
+type ExportingWriter = Callable[[AsyncConnection], Exporting]
 
 
 class SqlRepositories:
@@ -50,7 +54,13 @@ class SqlRepositories:
     eighth is `CAT-R03`'s set, which is the categories area's table and arrives as a port.
     """
 
-    def __init__(self, connection: AsyncConnection, *, starting: StartingCategories) -> None:
+    def __init__(
+        self,
+        connection: AsyncConnection,
+        *,
+        starting: StartingCategories,
+        exporting: Exporting,
+    ) -> None:
         self.households: Households = SqlHouseholds(connection)
         self.members: Members = SqlMembers(connection)
         self.sessions: Sessions = SqlSessions(connection)
@@ -59,31 +69,45 @@ class SqlRepositories:
         self.sign_in_attempts: SignInAttempts = SqlSignInAttempts(connection)
         self.starting: StartingCategories = starting
         self.audit: AuditTrail = SqlAuditTrail(connection)
+        # `OPS-R29`: the three files this area contributes to an Owner's export (`OPS-S23`).
+        self.exporting: Exporting = exporting
 
 
 class SqlDatabase:
     """The application's database: an engine, and a transaction per use case."""
 
-    def __init__(self, engine: AsyncEngine, *, starting: StartingWriter) -> None:
+    def __init__(
+        self, engine: AsyncEngine, *, starting: StartingWriter, exporting: ExportingWriter
+    ) -> None:
         self._engine = engine
         self._starting = starting
+        self._exporting = exporting
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
         """The repositories of one transaction, committed when the block ends well."""
         async with self._engine.connect() as connection, connection.begin():
-            yield SqlRepositories(connection, starting=self._starting(connection))
+            yield SqlRepositories(
+                connection,
+                starting=self._starting(connection),
+                exporting=self._exporting(connection),
+            )
 
     async def dispose(self) -> None:
         """Close the engine when the application stops."""
         await self._engine.dispose()
 
 
-def create_database(url: str, *, starting: StartingWriter) -> SqlDatabase:
+def create_database(
+    url: str, *, starting: StartingWriter, exporting: ExportingWriter
+) -> SqlDatabase:
     """A database on `url`, with no pool behind it (see this module's docstring).
 
     `starting` is the writer of `CAT-R03`'s set, handed in for the reason the other areas' writers
     are: the categories are `004`'s table, this area names none of it, and the composition root is
-    the only layer allowed to know both areas.
+    the only layer allowed to know both areas. `exporting` is this area's own adapter (`OPS-R29`),
+    handed in like the others so the composition root builds every database the same way.
     """
-    return SqlDatabase(create_async_engine(url, poolclass=NullPool), starting=starting)
+    return SqlDatabase(
+        create_async_engine(url, poolclass=NullPool), starting=starting, exporting=exporting
+    )

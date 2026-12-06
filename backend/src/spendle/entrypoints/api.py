@@ -21,6 +21,7 @@ from spendle.accounts.adapters.csv_file import CsvFiles as TheCsvFiles
 from spendle.accounts.adapters.csv_writer import CsvWriter as TheCsvWriter
 from spendle.accounts.adapters.database import SqlDatabase as AccountsDatabase
 from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.exporting import SqlTheAccountFiles, TheAccountsAnExportHolds
 from spendle.accounts.adapters.forecast import (
     DepositRowsForTheForecast,
     StartingBalancesForTheForecast,
@@ -84,6 +85,7 @@ from spendle.accounts.application.transfers import (
 from spendle.bills.adapters.dashboard import TheUpcomingForTheDashboard
 from spendle.bills.adapters.database import SqlDatabase as BillsDatabase
 from spendle.bills.adapters.database import create_database as create_bills_database
+from spendle.bills.adapters.exporting import SqlTheBillFiles, TheBillsAnExportHolds
 from spendle.bills.adapters.forecast import (
     CommittedOccurrencesForTheForecast,
     ExpectedOccurrencesForTheForecast,
@@ -123,6 +125,7 @@ from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.categories.adapters.database import SqlDatabase as CategoriesDatabase
 from spendle.categories.adapters.database import create_database as create_categories_database
 from spendle.categories.adapters.defaults import SqlSetupCategories
+from spendle.categories.adapters.exporting import SqlTheCategoryFiles, TheCategoriesAnExportHolds
 from spendle.categories.adapters.forecast import (
     CategoryMonthTotalsForTheForecast,
     IncomeCategoryIdsForTheForecast,
@@ -175,6 +178,7 @@ from spendle.forecast.application.forecast import ReadForecast
 from spendle.forecast.application.projected import ReadProjectedAmounts
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import SqlDatabase, create_database
+from spendle.identity.adapters.exporting import SqlTheHouseholdFiles, TheHouseholdAnExportHolds
 from spendle.identity.adapters.households import SqlHouseholds
 from spendle.identity.adapters.passwords import Argon2idHasher
 from spendle.identity.api.asking import asking_for
@@ -237,12 +241,15 @@ from spendle.insights.application.states import (
     SnoozeTheInsight,
 )
 from spendle.insights.application.the_list import ReadTheList
+from spendle.operations.adapters.archives import TheArchives
 from spendle.operations.adapters.database import DatabaseProbe
 from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.operations.adapters.logging import configure_logging
 from spendle.operations.adapters.schema import SchemaProbe
 from spendle.operations.api.app import create_app
+from spendle.operations.api.exporting import exporting_router
 from spendle.operations.api.headers import SecurityHeaders
+from spendle.operations.application.exporting import ExportTheHousehold
 from spendle.shared.adapters.encryption import AesGcmCipher
 from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.shared.domain.errors import InvalidSetting
@@ -308,6 +315,7 @@ def build(
     database = create_database(
         settings.database_url,
         starting=lambda connection: SqlStartingCategories(connection, clock=clock),
+        exporting=SqlTheHouseholdFiles,
     )
     sleeper = sleeper or wait_for
     secret = settings.session_secret.encode("utf-8")
@@ -324,6 +332,7 @@ def build(
         trail=SqlAuditTrail,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        exporting=SqlTheAccountFiles,
     )
     # The sync area's own transaction, its cipher, and the same trail (`SYN-R09`, `SYN-R12`): the
     # credential is encrypted with the instance's key and read back only to call the bank, and a
@@ -358,6 +367,7 @@ def build(
         rule_transactions=SqlRuleCandidates,
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
+        exporting=SqlTheCategoryFiles,
     )
     # `CAT-R34`'s one computation, built once and handed to every reader of it (`SPD-R36`): the
     # categories endpoint, and the forecast's actual figures and projections (`FCT-R06`, `FCT-R15`).
@@ -377,6 +387,7 @@ def build(
         matchable_transactions=SqlMatchableTransactions,
         income_categories=SqlIncomeCategories,
         readable_accounts=SqlReadableAccounts,
+        exporting=SqlTheBillFiles,
     )
     # One bank for every act that talks to it (`SYN-R03`'s test-only setting, off in every
     # deployment), so a claim and a validation reach the same client.
@@ -793,6 +804,25 @@ def build(
                 dismiss_the_insight=DismissTheInsight(database=insights_database, clock=clock),
                 snooze_the_insight=SnoozeTheInsight(database=insights_database, clock=clock),
                 run_the_insights_on_demand=RunTheInsightsOnDemand(insights=insights),
+            ),
+            # The operations area's one route of this slice (`009`, slice 9.6): the export, as the
+            # ZIP a member downloads for everything they may read (`OPS-R27`). The four areas'
+            # answers arrive as their own adapters — each scoped by that area's own rule, so no
+            # visibility rule is written twice (`OPS-R28`) — and the archive is the operations
+            # area's own writer, because a ZIP of CSVs is an operational file rather than any one
+            # area's.
+            exporting_router(
+                viewer_for=viewer_for,
+                export_the_household=ExportTheHousehold(
+                    areas=(
+                        TheAccountsAnExportHolds(database=accounts_database),
+                        TheCategoriesAnExportHolds(database=categories_database),
+                        TheBillsAnExportHolds(database=bills_database),
+                        TheHouseholdAnExportHolds(database=database),
+                    ),
+                    archives=TheArchives(),
+                    clock=clock,
+                ),
             ),
         ],
         middleware=[Middleware(SetupGate, state=state)],

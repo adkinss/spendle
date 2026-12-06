@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
@@ -10,7 +11,9 @@ from spendle.operations.domain.backups import Backup, TheManifest
 from spendle.operations.domain.jobs import JobName, JobRun
 from spendle.operations.domain.restoring import WhatADatabaseHolds
 from spendle.operations.domain.roles import ApplicationRole
+from spendle.shared.domain.exporting import AFile, AnEntry
 from spendle.shared.domain.timezone import Zone
+from spendle.shared.domain.viewer import Viewer
 
 
 @runtime_checkable
@@ -194,4 +197,41 @@ class JobsDatabase(Protocol):
 
     def repositories(self) -> AbstractAsyncContextManager[Repositories]:
         """The repositories of one transaction, which commits when the block ends well."""
+        ...
+
+
+@runtime_checkable
+class TheRowsAnAreaExports(Protocol):
+    """`OPS-R27`, `OPS-R28`: one area's own tables, as the CSV files an export holds.
+
+    Declared here and implemented by the area that owns the rows, which is the arrangement every
+    crossing in this codebase uses (`spendle.identity.adapters.schedule` is this area's own port
+    answered by the household's row): the provider's adapter satisfies this protocol without
+    importing it, and the composition root is the only layer that knows both sides.
+
+    **The area does its own scoping.** `OPS-R28` says an export holds exactly the rows the member
+    may read, and who may read what is each area's own rule — `ACC-R11`'s scope, `BIL-R36`'s bills —
+    so the viewer is handed over and the rows come back already scoped. This area never filters a
+    row: two copies of a visibility rule are two chances to disagree about who may see what
+    (`spendle.accounts.adapters.scope` says the same of the four readers it serves).
+    """
+
+    name: str
+
+    async def files_for(self, *, viewer: Viewer) -> tuple[AFile, ...]:
+        """The files this area contributes to one member's export (`OPS-R27`)."""
+        ...
+
+
+@runtime_checkable
+class TheArchiveOfFiles(Protocol):
+    """`OPS-R27`, `OPS-R31`: the files of an export, as the bytes of one ZIP.
+
+    A port rather than a call, because `PLAN.md` section 3 keeps the `csv` and `zipfile` modules out
+    of the application layer: the domain decides what each file holds, and the writer decides only
+    how text is quoted, encoded and compressed.
+    """
+
+    def write(self, *, entries: Sequence[AnEntry]) -> bytes:
+        """`OPS-R27`: the entries as a file a browser saves, in the order they were handed over."""
         ...

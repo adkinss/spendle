@@ -46,6 +46,7 @@ from spendle.categories.application.ports import (
     Categories,
     CategorisedRows,
     CountedTransactions,
+    Exporting,
     Repositories,
     Rules,
     RuleTransactions,
@@ -68,6 +69,10 @@ type WaitingReader = Callable[[AsyncConnection], WaitingTransactions]
 #: `CAT-R29`: how a connection becomes the rows a month's figures are made of, and the accounts they
 #: cannot be made of. That area's adapter once more, for the same reason.
 type CountedReader = Callable[[AsyncConnection], CountedTransactions]
+#: `OPS-R27`: how a connection becomes this area's two files. This area's own adapter, and built per
+#: transaction so one export sees one database — the categories and the rules are this area's own
+#: rows, and every member reads them (`CAT-R06`).
+type ExportingWriter = Callable[[AsyncConnection], Exporting]
 
 
 class SqlRepositories:
@@ -83,6 +88,7 @@ class SqlRepositories:
         rule_transactions: RuleTransactions,
         waiting_transactions: WaitingTransactions,
         counted_transactions: CountedTransactions,
+        exporting: Exporting,
     ) -> None:
         self.categories: Categories = SqlCategories(connection)
         self.rules: Rules = SqlRules(connection)
@@ -94,6 +100,8 @@ class SqlRepositories:
         # `CAT-R20`, `CAT-R21`: this area's own table, so its store is built here and not handed in.
         self.applications: Applications = SqlApplications(connection)
         self.audit: AuditTrail = audit
+        # `OPS-R27`: the two files this area contributes to an export (`OPS-S21`).
+        self.exporting: Exporting = exporting
 
 
 class SqlDatabase:
@@ -109,6 +117,7 @@ class SqlDatabase:
         rule_transactions: RuleRows,
         waiting_transactions: WaitingReader,
         counted_transactions: CountedReader,
+        exporting: ExportingWriter,
     ) -> None:
         self._engine = engine
         self._trail = trail
@@ -117,6 +126,7 @@ class SqlDatabase:
         self._rule_transactions = rule_transactions
         self._waiting_transactions = waiting_transactions
         self._counted_transactions = counted_transactions
+        self._exporting = exporting
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
@@ -130,6 +140,7 @@ class SqlDatabase:
                 rule_transactions=self._rule_transactions(connection),
                 waiting_transactions=self._waiting_transactions(connection),
                 counted_transactions=self._counted_transactions(connection),
+                exporting=self._exporting(connection),
             )
 
     async def dispose(self) -> None:
@@ -146,15 +157,18 @@ def create_database(
     rule_transactions: RuleRows,
     waiting_transactions: WaitingReader,
     counted_transactions: CountedReader,
+    exporting: ExportingWriter,
 ) -> SqlDatabase:
     """A database on `url`: the trail, the rows a delete moves, and the rows this area's reads want.
 
-    All six are handed in for the reason this module's docstring gives: the trail is the identity
-    area's table, the rows a delete moves are the accounts area's, and whether the household holds
-    the account a rule names (`CAT-R13`), the transactions an application runs over and writes
-    (`CAT-R23`), the transactions the review queue holds (`CAT-R24`) and the rows a month's figures
-    are made of (`CAT-R29`) are that area's reads and writes as well — and the composition root is
-    the only layer allowed to know both areas.
+    All six of the first are handed in for the reason this module's docstring gives: the trail is
+    the identity area's table, the rows a delete moves are the accounts area's, and whether the
+    household holds the account a rule names (`CAT-R13`), the transactions an application runs over
+    and writes (`CAT-R23`), the transactions the review queue holds (`CAT-R24`) and the rows a
+    month's figures are made of (`CAT-R29`) are that area's reads and writes as well — and the
+    composition root is the only layer allowed to know both areas. `exporting` is this area's own
+    adapter (`OPS-R27`), handed in like the rest so that the composition root builds every database
+    the same way.
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
@@ -164,4 +178,5 @@ def create_database(
         rule_transactions=rule_transactions,
         waiting_transactions=waiting_transactions,
         counted_transactions=counted_transactions,
+        exporting=exporting,
     )

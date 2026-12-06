@@ -33,6 +33,7 @@ from spendle.accounts.adapters.recurring import SqlRecurringTransactions
 from spendle.accounts.adapters.scope import SqlReadableAccounts
 from spendle.bills.adapters import tables
 from spendle.bills.adapters.database import create_database
+from spendle.bills.adapters.exporting import SqlTheBillFiles
 from spendle.bills.application.bills import (
     AddBill,
     ChangeBill,
@@ -309,6 +310,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
         matchable_transactions=SqlMatchableTransactions,
         readable_accounts=SqlReadableAccounts,
         trail=SqlAuditTrail,
+        exporting=SqlTheBillFiles,
     )
     clock = FixedClock(now)
     try:

@@ -35,6 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.accounts.adapters import tables as accounts_tables
 from spendle.accounts.adapters.database import create_database as create_accounts_database
+from spendle.accounts.adapters.exporting import SqlTheAccountFiles
 from spendle.accounts.application.insights import ReadSiftedTransactions
 from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.categories.adapters import tables as categories_tables
@@ -83,6 +84,7 @@ async def the_read(database: TestDatabase) -> AsyncIterator[ReadSiftedTransactio
         trail=SqlAuditTrail,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        exporting=SqlTheAccountFiles,
     )
     try:
         yield ReadSiftedTransactions(database=made)

@@ -13,7 +13,8 @@ from spendle.identity.domain.links import Invitation, ResetAsk, ResetLink, Reset
 from spendle.identity.domain.members import Member
 from spendle.identity.domain.sessions import Session
 from spendle.identity.domain.sign_in import SignInAttempt
-from spendle.shared.domain.viewer import Role
+from spendle.shared.domain.exporting import AFile
+from spendle.shared.domain.viewer import Role, Viewer
 
 
 @runtime_checkable
@@ -308,6 +309,24 @@ class Repositories(Protocol):
     sign_in_attempts: SignInAttempts
     starting: StartingCategories
     audit: AuditTrail
+    #: `OPS-R29`: the three files this area contributes to an Owner's export — the members without
+    #: anything to sign in with, the settings, and the trail. Read inside this transaction so one
+    #: export sees one database.
+    exporting: Exporting
+
+
+@runtime_checkable
+class Exporting(Protocol):
+    """`OPS-R29`, `OPS-R30`: this area's three files, which are an `OWNER`'s and nobody else's.
+
+    The adapter behind this answers no files at all to a member who is not an Owner rather than
+    refusing: a Member's export is ten files and complete, and `OPS-R29` is a rule about who may
+    *read* the member list (`IDN-R52`) that this area owns and the operations area asks about.
+    """
+
+    async def the_files(self, *, viewer: Viewer) -> tuple[AFile, ...]:
+        """`OPS-R29`: the member list without a hash or a token, the settings, and the trail."""
+        ...
 
 
 @runtime_checkable
