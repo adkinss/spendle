@@ -14,13 +14,15 @@ says that a call happened.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 
 import sqlalchemy as sa
+from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.narration.adapters import tables
-from spendle.narration.domain.calls import NarrationCall
+from spendle.narration.domain.calls import CallOutcome, NarrationCall, NarrationCallRow
 
 
 class SqlNarrationCalls:
@@ -66,3 +68,41 @@ class SqlNarrationCalls:
                 payload_fingerprint=call.payload_fingerprint,
             )
         )
+
+    async def recent_in(
+        self, household_id: str, *, since: datetime, limit: int
+    ) -> Sequence[NarrationCallRow]:
+        """`LLM-S19`, `LLM-R24`: the newest rows at or after `since`, up to `limit` of them.
+
+        One statement over the same table, and it reads the six facts and the member who asked —
+        which is every column the row has, because the two it may not hold (`LLM-R24`: the payload
+        and the narration) have no column at all.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.narration_calls)
+            .where(
+                tables.narration_calls.c.household_id == household_id,
+                tables.narration_calls.c.at >= since,
+            )
+            .order_by(tables.narration_calls.c.at.desc(), tables.narration_calls.c.id.desc())
+            .limit(limit)
+        )
+        return [_row(row) for row in found.mappings()]
+
+
+def _row(row: RowMapping) -> NarrationCallRow:
+    """One recorded call as the domain reads it (`LLM-R24`)."""
+    return NarrationCallRow(
+        call=NarrationCall(
+            at=row["at"],
+            model=str(row["model"]),
+            outcome=CallOutcome(str(row["outcome"])),
+            payload_fingerprint=str(row["payload_fingerprint"]),
+            prompt_tokens=None if row["prompt_tokens"] is None else int(row["prompt_tokens"]),
+            completion_tokens=(
+                None if row["completion_tokens"] is None else int(row["completion_tokens"])
+            ),
+            reason=None if row["reason"] is None else str(row["reason"]),
+        ),
+        member_id=str(row["member_id"]),
+    )

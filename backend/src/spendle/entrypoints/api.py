@@ -184,6 +184,7 @@ from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import SqlDatabase, create_database
 from spendle.identity.adapters.exporting import SqlTheHouseholdFiles, TheHouseholdAnExportHolds
 from spendle.identity.adapters.households import SqlHouseholds
+from spendle.identity.adapters.narration import TheMembersForTheNarration
 from spendle.identity.adapters.passwords import Argon2idHasher
 from spendle.identity.api.asking import asking_for
 from spendle.identity.api.audit import audit_router
@@ -256,9 +257,11 @@ from spendle.narration.adapters.database import create_database as create_narrat
 from spendle.narration.adapters.hosts import SocketHostAddresses
 from spendle.narration.adapters.openai import DEADLINE_SECONDS as NARRATION_DEADLINE
 from spendle.narration.adapters.openai import OpenAiClients
+from spendle.narration.api.calls import narration_calls_router
 from spendle.narration.api.narrating import narration_router
 from spendle.narration.api.preview import narration_preview_router
 from spendle.narration.api.settings import narration_settings_router
+from spendle.narration.application.calls import ReadTheCallRecords
 from spendle.narration.application.narrating import AskForANarration, ReadTheLastNarration
 from spendle.narration.application.preview import PreviewThePayload
 from spendle.narration.application.settings import (
@@ -535,6 +538,7 @@ def build(
         trail=SqlAuditTrail,
         cipher=AesGcmCipher(settings.encryption_key),
         households=SqlHouseholds,
+        members=TheMembersForTheNarration,
     )
     narration_defaults = NarrationDefaults(
         base_url=settings.llm_base_url or "",
@@ -934,6 +938,14 @@ def build(
                 viewer_for=viewer_for,
                 ask_for_one=ask_for_a_narration,
                 read_the_last=ReadTheLastNarration(database=narration_database),
+            ),
+            # The record each call leaves (`010`, slice 10.5): the panel an Owner reads, which is
+            # how a provider that invents figures becomes visible (`LLM-R20`, `LLM-R24`). It is a
+            # read, so it asks no provider and sends nothing; the member behind a row is resolved
+            # from the id the row holds, by the identity area's own reader of its members.
+            narration_calls_router(
+                viewer_for=viewer_for,
+                read_the_records=ReadTheCallRecords(database=narration_database, clock=clock),
             ),
             # The operations area's one route of this slice (`009`, slice 9.6): the export, as the
             # ZIP a member downloads for everything they may read (`OPS-R27`). The four areas'

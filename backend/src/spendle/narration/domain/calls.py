@@ -19,8 +19,20 @@ the payload itself or the narration, which is why neither is a field here.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
+
+from spendle.shared.domain.errors import Forbidden
+from spendle.shared.domain.viewer import Role, Viewer
+
+#: `calls.html`: the panel under the settings draws *Last 30 days*, so that is the window the read
+#: behind it answers over. An instant rather than a period, so nothing behind the port decides a
+#: window of its own — the same shape `LLM-R10`'s count is taken with.
+CALLS_WINDOW = timedelta(days=30)
+#: `calls.html`: the panel is a list rather than a pager, so the read answers the newest rows of the
+#: window and no more. A month at `LLM-R03`'s default limit of twenty a day is six hundred rows, and
+#: no screen draws that.
+THE_MOST_ROWS = 50
 
 
 class CallOutcome(StrEnum):
@@ -55,3 +67,31 @@ class NarrationCall:
     completion_tokens: int | None = None
     #: `LLM-R20`, `LLM-R25`: the sentence a discard or a failure came to. A kept call has none.
     reason: str | None = None
+
+
+@dataclass(frozen=True)
+class NarrationCallRow:
+    """`LLM-R24`: one recorded call, with the member who asked for it.
+
+    The member is deliberately not a field of `NarrationCall`: whether a call succeeded is not about
+    who asked. A *row* of the record is scoped by them all the same — `LLM-R24` records each call
+    with its member — so a read answers the pair, and the name a reader sees is resolved from the id
+    at the moment of reading.
+    """
+
+    call: NarrationCall
+    member_id: str
+
+
+def require_an_owner_who_may_read(viewer: Viewer) -> None:
+    """`LLM-R20`, `IDN-R50`: the record is the Owner's, refused before anything is read.
+
+    `LLM-R20` records a discard "so a provider that invents figures is visible to the Owner", and
+    the approved `calls.html` draws the list as the Owner's — so what a Member and a Viewer are told
+    is that they may not, before a row is fetched (`IDN-R50`). `LLM-S19` and `S20` say nothing about
+    who reads, which is why this is written down as the mock's decision rather than a rule's.
+    """
+    if viewer.role is not Role.OWNER:
+        raise Forbidden(
+            f"a {viewer.role.value} may not read the narration call records", viewer.role
+        )

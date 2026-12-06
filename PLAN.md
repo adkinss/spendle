@@ -2552,7 +2552,22 @@ unchanged. The folder is the UI's reference, so a screen and its test may be wri
   it stopped at 32 ruff errors of my own prose, so the missing modules were never reported by a run —
   and that, the nine `invalid-syntax` errors from two inserts landing inside a test, the real defect
   in the amount check and the three identity truncate lists are written out in section 7's note.
-- [ ] **10.5 Call records and the manual check note.** `LLM-S19`, `S20`, `S22`.
+- [x] **10.5 Call records and the manual check note.** `LLM-S19`, `S20`, `S22`. **Done on 2026-12-06**:
+  the read behind *Recent calls* (`GET /api/narration/calls`) — the newest calls of `calls.html`'s
+  thirty days (`CALLS_WINDOW`) up to `THE_MOST_ROWS` of them, each with the six facts `LLM-R24`
+  records and with neither the payload nor the narration, which the row's own shape is what makes
+  true — an active Owner's alone (`LLM-R20`), the member behind a row resolved from the id the row
+  holds by a new identity adapter (`identity/adapters/narration.py`, `TheMembersForTheNarration`),
+  and the manual check against a real provider written out as `docs/operations.md` section 11
+  (`LLM-R29`) with the gate's own promise about a real provider held by a search of the tree
+  (`LLM-R26`). The slice gate is green (`slice-10-5-green7 exit=0`: ruff clean, "675 files already
+  formatted", mypy "Success: no issues found in 675 source files", "15 passed in 9.87s") and the
+  widest run too (`slice-10-5-wide exit=0`: "1458 passed in 213.01s" over the whole unit suite and
+  eight areas), and `slice-10-5-scen exit=0` names every `LLM` scenario covered. **This slice's RED
+  stopped at lint as well** — two unused `FakeModel` bindings and ten `E501`s of my own prose — so
+  the import failure was recorded by a run of pytest on its own through the watcher, and that, the
+  two defects in the search's own rule and the one ordering assertion the clock could not support
+  are written out in section 7's note.
 - [ ] **10.6 Narration UI.** **Then the full gate, a handoff and a stop.** Version 1 is complete.
 
 ---
@@ -14165,4 +14180,122 @@ the panel an Owner reads the calls on, the reuse that leaves no row shown as suc
 documented manual step against a real provider. Slice 10.6 then draws the card and the states from
 the approved folder, which is where `LLM-S16`'s label and `LLM-S07`'s page half are — **the full
 gate, a handoff and a stop.**
+
+### Phase 10, slice 10.5 — the call records and the manual check note
+
+**What was built.** The read behind *Recent calls*, and the step no test may take.
+`GET /api/narration/calls` is the panel an Owner reads, `narration/application/calls.py` is
+`ReadTheCallRecords` — the one act, with the member behind each row resolved from the id the row
+holds — `narration/api/calls.py` is the route, and `narration/api/facts.py` gained the row and the
+page. `TheCalls` grew `recent_in` (a floor and a cap, both the caller's) and the narration's
+repositories grew a reader of the household's members, satisfied by a new identity adapter,
+`identity/adapters/narration.py`'s `TheMembersForTheNarration` — the crossing every area makes the
+same way, because a member is the identity area's row. `docs/operations.md` gained section 11, the
+manual check against a real model provider (`LLM-R29`), and
+`tests/unit/narration/test_the_manual_check.py` holds the gate to its own promise (`LLM-R26`) with a
+search of the tree that is shown reporting an address a suite could really call.
+
+**What a row is, and what it is not.** `LLM-S19`'s six facts — the time, the member, the model, the
+token counts, the outcome and a fingerprint of the body — beside the sentence a discard or a failure
+came to. The payload and the narration have no field, and the test asserts the row's own *shape*, so
+what makes `LLM-R24`'s "neither" true is the model rather than a writer remembering; the answer is
+also searched for the narration's words and the body's own figure. `LLM-S20`'s two outcomes are the
+pair the mock warns about: a reuse leaves **no row** (`LLM-R25`, held by counting the provider's
+requests) and a discard leaves one marked `DISCARDED` with the reason naming the amount that was not
+in the body.
+
+**Three readings the panel rests on, all of them `calls.html`'s.** *The list is the Owner's*
+(`LLM-R20` says a discard is recorded "so a provider that invents figures is visible to the Owner",
+and `LLM-S19`/`S20` say nothing about who reads), so `require_an_owner_who_may_read` refuses a
+Member and a Viewer before a row is fetched (`IDN-R50`) — held as the refusal it is. *The window is
+thirty days and the cap fifty rows* (`CALLS_WINDOW`, `THE_MOST_ROWS`), because the panel draws *Last
+30 days* and a list rather than a pager, and a month at the default limit would be six hundred rows.
+*And the member is resolved, never stored*: `LLM-R24` records an id, so the name and role a row
+reads come from the identity area at the moment of reading — the same arrangement the audit trail
+makes for the member behind an act, and the reason a member who renames themselves reads by their
+new name while the row they left is untouched.
+
+**The failing run, and a RED that reached pytest only because it was run on its own.** The tests
+were written first and the gate was started through the watcher, and it stopped at lint — twice,
+which is slice 10.4's mistake repeated:
+
+```
+/tmp/Spendle/slice-10-5-red.status:   finished name=slice-10-5-red exit=1  — 2 x F841
+/tmp/Spendle/slice-10-5-red2.status:  finished name=slice-10-5-red2 exit=1 — ruff format
+/tmp/Spendle/slice-10-5-red3.status:  finished name=slice-10-5-red3 exit=1 — mypy, 9 names
+```
+
+The two `F841`s were mine: two tests that arrange rows straight in the table had bound the fake and
+never used it, because they need no provider at all — the fix was to drop the fake from them, not to
+silence the warning. `red3` is the right reason in the wrong place: mypy named
+`CALLS_WINDOW`, `THE_MOST_ROWS` and `read_the_call_records` as missing, so the gate never reached
+pytest. The import failure is therefore recorded by a run of pytest alone through the watcher:
+
+```
+/tmp/Spendle/slice-10-5-red-pytest.status: finished name=slice-10-5-red-pytest exit=2 ...
+  tests/integration/narration/test_the_call_records.py:33: in <module>
+      from spendle.narration.domain.calls import CALLS_WINDOW, THE_MOST_ROWS
+  E   ImportError: cannot import name 'CALLS_WINDOW' from 'spendle.narration.domain.calls'
+  1 error in 0.10s
+```
+
+And the unit file, run alone the same way (`slice-10-5-red-unit exit=1`: "3 failed"), failed for its
+own two reasons — the runbook had no manual provider check, and the search reported five addresses
+that were not calls at all. That second failure is the first defect this slice's own checker had.
+
+**Every run of the gate after that, and what each one found.** `green exit=1`: ten `E501`s of my own
+prose, one of them a comment in the composition root. `green2 exit=1`: the same `E501`, because that
+run had already read the file before the fix landed — a run reports the tree it started with.
+`green3 exit=1`: `ruff format` wanting a chained `order_by` on one line. `green4 exit=1`: mypy, one
+error, and a real one — `tests/integration/narration/test_the_settings.py` builds the area's own
+database, so the new reader had to be handed in there too. `green5 exit=1`: "1 failed, 14 passed",
+and the failure was the fixture tree proving nothing: its first line wrote an address with no key
+beside it, so the search had nothing to find. `green6 exit=1`: "2 failed, 13 passed" — the second
+defect in the search's rule, `api.example.com` read as a public name because only the reserved name
+itself was in the list and not the names *under* it, and one assertion of mine the clock could not
+support: two calls made at the same instant have no "newest", so the order between them is the
+tie-break's and not the panel's. Then the gate:
+
+```
+/tmp/Spendle/slice-10-5-green7.status:  finished name=slice-10-5-green7 exit=0 seconds=30 ...
+log:                                     ruff check ... All checks passed!
+                                         ruff format --check ... 675 files already formatted
+                                         mypy --strict ... Success: no issues found in 675 files
+                                         pytest ... 15 passed in 9.87s
+```
+
+`15` is every test of the two new files and the settings file beside them: the five integration
+tests of this slice, the three unit tests of `LLM-S22`, and the seven 10.2 left. The widest run is
+the one that matters here, because the slice reaches the identity area (a new adapter), the
+operations area (a runbook section its documentation test reads) and the composition root:
+
+```
+/tmp/Spendle/slice-10-5-wide.status:   finished name=slice-10-5-wide exit=0 seconds=230 ...
+log:                                    ruff and mypy clean over 675 files,
+                                        "1458 passed in 213.01s (0:03:33)"
+```
+
+The last run is about the tree as it stands, this note included: `slice-10-5-final2 exit=0` over the
+whole unit suite and the narration's own integration files — ruff clean, mypy "Success: no issues
+found in 675 source files", "952 passed in 52.95s".
+
+**And the scenario check now names nothing missing.** `slice-10-5-scen exit=0` — "scenario coverage:
+364 scenario tests, every spec covered" — where the run before this slice named exactly `LLM-S19`,
+`S20` and `S22` as the three without a test. Every scenario of `010` is now named by a test that ran
+green; the page halves of `S04`, `S07` and `S16` are the card's and the panel's, which is 10.6.
+
+**The mistakes of mine, and what each one cost.** The RED stopped at lint for the second slice in a
+row: two `F841`s and a docstring, before a single test was executed — and the lesson 10.4 wrote down
+was that prose and unused bindings are worth a run each, so the next slice's tests are read for both
+before the gate is started. The search's own rule was wrong twice (the names under a reserved name,
+and the fixture that proved nothing), and the fixture test is what caught both, which is the reason
+`test_layering.py` keeps one. The `order_by` and the settings test's `create_database` call were
+found by the format and type steps rather than by me. And one assertion of mine — the order of two
+rows recorded in the same instant — asserted something the data does not determine; the fix was to
+hold who each row belongs to and what it came to, and to keep the order where the instants differ.
+
+**What is left.** Slice 10.6 — the UI: the summary card on the dashboard, the *Recent calls* panel
+under the settings, the six states, and the payload preview's dialog, drawn from the approved folder
+and tested in `vitest`, which is where `LLM-S16`'s label, `LLM-S07`'s page half and `LLM-S04`'s
+dialog live. Then **the full gate, a handoff and a stop**: version 1 is complete.
 

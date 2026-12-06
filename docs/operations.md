@@ -9,8 +9,8 @@ The sections below that are required by a requirement rather than written for co
 which one, and `backend/tests/unit/test_operations_docs.py` holds this file to them: `OPS-R01`'s one
 command, `OPS-R08`'s upgrade path, `OPS-R04`'s reverse-proxy setup, `OPS-R05`'s HTTPS and `OPS-R21`'s
 key kept outside a backup. The others — what runs by itself, how to take a backup, how to put one
-back, and the manual check against the real Bridge — are here because an operator needs to read them,
-and no requirement asks for them.
+back, and the manual check against the real Bridge, and the manual check against a real model
+provider — are here because an operator needs to read them, and no requirement asks for them.
 
 ---
 
@@ -410,3 +410,61 @@ turned on:
 
 Turn it off again when the debugging is done. The level is the household's, so it is on for every
 member and every process until an Owner turns it off.
+
+---
+
+## 11. The manual check against a real model provider
+
+Run this once, on the machine that will hold the instance, after phase 10 is deployed and before
+narration is called finished. It is the second check in this repository that touches a system nobody
+controls, and it is a manual step rather than a test (`LLM-R29`): the tests reach
+`tests/support/llm_fake/`, a standard-library server on a loopback address (`LLM-R27`), and **this
+step is never part of the automated gate** (`LLM-R26`) — nothing in the suite calls a service, and
+nothing here is called by the suite.
+
+What a fake cannot prove is that a real service answers Spendle: its own address shape, its own model
+names, its own refusals, its own token counts and its own willingness to invent a figure are all the
+outside world's facts. The fake answers the protocol as this repository read it (`LLM-R06`), and only
+a real call can contradict that reading.
+
+**What it needs.** An account with a provider that offers an OpenAI-style chat completion endpoint —
+a public service, or a model on this network such as Ollama or llama.cpp (`LLM-R06`) — and its base
+URL, its model name and its API key. Nothing here is automated, and the key is never written down:
+it is typed into the form and stored encrypted (`LLM-R08`), and no route ever returns it (`LLM-R05`).
+
+1. **See the payload before turning anything on.** *Settings → Narration*, signed in as an Owner: the
+   base URL, the model name and the key, then **See the payload** — and read the body.
+   - **Expect:** the month's category totals, the forecast's figures, the bills and the insights, and
+     no transaction description, payee, note, account name, institution name, member name or balance
+     (`LLM-R12`, `LLM-R13`).
+   - **A plain `http://` address is refused** unless it is on this network (`LLM-R07`); a public
+     service is reached over `https`.
+2. **Confirm it, and ask for a summary.** *Confirm and turn on*, then **Ask for a new summary** on
+   the dashboard. The card shows the words, the label *AI-generated summary*, the model that wrote it
+   and the time it was made (`LLM-R21`, `LLM-R22`).
+3. **Ask again, inside the day.** Press the button a second time.
+   - **Expect:** the same words and the same instant as the first answer, and **no new row** in
+     *Recent calls* — a reuse makes no call (`LLM-R18`, `LLM-R25`).
+4. **Read *Recent calls***, under the settings on the same page: one row per call that reached the
+   provider, with the time, the member who asked, the model, the token counts, the outcome and a
+   fingerprint of the payload (`LLM-R24`).
+   - **Expect:** no row holds the body that was sent or the summary that came back — a fingerprint is
+     what tells two requests apart, and it says nothing about the household's figures.
+   - **A discarded row is the one to look for.** If the model named an amount that was not in the
+     body, the narration was thrown away whole, the rule-based insights are what the page shows, and
+     the row says `DISCARDED` with the reason (`LLM-R19`, `LLM-R20`). A real model invents a figure
+     far more readily than the fake does, which is the whole reason the check exists.
+5. **Set the model name to one the provider does not have**, and ask for a summary again.
+   - **Expect:** "summary unavailable" within about a minute — the deadline and its single retry
+     (`LLM-R09`) — a `FAILED` row carrying the provider's own refusal as its reason, and every other
+     panel on the dashboard still working. Put the model name back.
+
+**What this proves that the tests cannot.** That the real service's address, model names and refusal
+shapes are what `010` assumed, that a real model's answer names only the figures it was given, and
+that the token counts a real service reports are the ones a row shows. If a step above disagrees with
+`010`, the finding is an amendment under `docs/amendments/`, not a quiet change to the code.
+
+**What it does not prove.** Nothing about a provider that is not OpenAI-style (`LLM-R06` names one
+protocol), nothing about a household with more than one model configured (version 1 has one), and
+nothing about the daily limit under a real month of use — the limit is a count of rows, and the
+tests hold it.

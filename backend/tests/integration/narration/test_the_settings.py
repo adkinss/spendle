@@ -23,6 +23,7 @@ from starlette.types import ASGIApp
 
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.households import SqlHouseholds
+from spendle.identity.adapters.narration import TheMembersForTheNarration
 from spendle.identity.domain.members import Status
 from spendle.narration.adapters.database import create_database as create_narration_database
 from spendle.narration.application.settings import RequireRoomForANarration
@@ -85,6 +86,7 @@ def the_limit_check(database: TestDatabase, *, clock: FixedClock) -> RequireRoom
             trail=SqlAuditTrail,
             cipher=AesGcmCipher(api.settings_for(database).encryption_key),
             households=SqlHouseholds,
+            members=TheMembersForTheNarration,
         ),
         clock=clock,
     )

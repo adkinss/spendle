@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
 
+from spendle.narration.application.calls import NarrationCallEntry, TheCallRecords
 from spendle.narration.application.preview import ThePayloadPreview
 from spendle.narration.domain.narrations import Narration
 from spendle.narration.domain.settings import NarrationSettings
@@ -119,4 +120,80 @@ def preview_facts(preview: ThePayloadPreview) -> PayloadPreviewFacts:
         instruction=preview.instruction,
         payload=preview.payload,
         fingerprint=preview.fingerprint,
+    )
+
+
+class WhoAskedFacts(BaseModel):
+    """`LLM-R24`: the member behind one row, as that member stands now."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    name: str
+    role: str
+
+
+class NarrationCallFacts(BaseModel):
+    """`LLM-R24`, `LLM-R25`: one recorded call, and never the payload or the narration.
+
+    There is no field for either, and that is the shape doing the work rather than a writer
+    remembering: `LLM-R24` says the record holds neither, so a row that cannot carry them makes
+    that true of every row. What it does hold is the six facts `LLM-S19` reads — the time, the
+    member, the model, the token counts, the outcome and a fingerprint of the body — beside the
+    sentence a discard or a failure came to.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: `LLM-R24`: when the call was made, in the household's own clock.
+    at: str
+    #: `LLM-R24`: who asked, by the name and role they stand under now.
+    member: WhoAskedFacts | None
+    model: str
+    #: `LLM-R24`: what the call cost, or nothing when the provider reported no usage at all.
+    prompt_tokens: int | None
+    completion_tokens: int | None
+    #: `LLM-R25`: `SUCCEEDED`, `DISCARDED` or `FAILED`.
+    outcome: str
+    #: `LLM-R19`, `LLM-R20`: why a discard was thrown away or a call failed, and nothing otherwise.
+    reason: str | None
+    #: `LLM-R24`: a fingerprint of the body, which reproduces it without keeping it.
+    payload_fingerprint: str
+
+
+class NarrationCallsFacts(BaseModel):
+    """`calls.html`: the rows the panel draws, and the window they were read over."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: The floor of the window, so a panel can say which days it is drawing rather than assume them.
+    since: str
+    calls: list[NarrationCallFacts]
+
+
+def call_record_facts(entry: NarrationCallEntry) -> NarrationCallFacts:
+    """One recorded call, as a row of the response body."""
+    return NarrationCallFacts(
+        at=entry.call.at.isoformat(),
+        member=(
+            None
+            if entry.member is None
+            else WhoAskedFacts(
+                id=entry.member_id, name=entry.member.name, role=entry.member.role.value
+            )
+        ),
+        model=entry.call.model,
+        prompt_tokens=entry.call.prompt_tokens,
+        completion_tokens=entry.call.completion_tokens,
+        outcome=entry.call.outcome.value,
+        reason=entry.call.reason,
+        payload_fingerprint=entry.call.payload_fingerprint,
+    )
+
+
+def call_records_facts(records: TheCallRecords) -> NarrationCallsFacts:
+    """The record as the panel reads it: the rows, newest first, and the window's own floor."""
+    return NarrationCallsFacts(
+        since=records.since.isoformat(),
+        calls=[call_record_facts(entry) for entry in records.calls],
     )

@@ -36,6 +36,7 @@ from spendle.narration.application.ports import (
     Households,
     Repositories,
     TheCalls,
+    TheHouseholdMembers,
     TheNarrations,
     TheSettings,
 )
@@ -46,6 +47,10 @@ type TrailWriter = Callable[[AsyncConnection], AuditTrail]
 #: How a transaction's connection becomes the reader of the household's own zone (`SPD-R06`): the
 #: identity area's adapter, handed in here because the household is that area's row.
 type HouseholdReader = Callable[[AsyncConnection], Households]
+#: How a transaction's connection becomes the reader of the household's members (`LLM-R24`): the
+#: identity area's adapter again, for the same reason — a member is that area's row, and the name a
+#: record is read with is resolved where the member is stored.
+type MemberReader = Callable[[AsyncConnection], TheHouseholdMembers]
 
 
 class SqlRepositories:
@@ -58,10 +63,12 @@ class SqlRepositories:
         cipher: CredentialCipher,
         audit: AuditTrail,
         households: Households,
+        members: TheHouseholdMembers,
     ) -> None:
         self.settings: TheSettings = SqlNarrationSettings(connection, cipher=cipher)
         self.calls: TheCalls = SqlNarrationCalls(connection)
         self.narrations: TheNarrations = SqlNarrations(connection)
+        self.members: TheHouseholdMembers = members
         self.households: Households = households
         self.audit: AuditTrail = audit
 
@@ -76,11 +83,13 @@ class SqlDatabase:
         trail: TrailWriter,
         cipher: CredentialCipher,
         households: HouseholdReader,
+        members: MemberReader,
     ) -> None:
         self._engine = engine
         self._trail = trail
         self._cipher = cipher
         self._households = households
+        self._members = members
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
@@ -91,6 +100,7 @@ class SqlDatabase:
                 cipher=self._cipher,
                 audit=self._trail(connection),
                 households=self._households(connection),
+                members=self._members(connection),
             )
 
     async def dispose(self) -> None:
@@ -99,17 +109,23 @@ class SqlDatabase:
 
 
 def create_database(
-    url: str, *, trail: TrailWriter, cipher: CredentialCipher, households: HouseholdReader
+    url: str,
+    *,
+    trail: TrailWriter,
+    cipher: CredentialCipher,
+    households: HouseholdReader,
+    members: MemberReader,
 ) -> SqlDatabase:
     """A database on `url`, with no pool behind it (see this module's docstring).
 
-    `trail` and `households` are the identity area's own adapters, handed in for the reason the sync
-    area's are: the trail is not this area's table and neither is the household, and the composition
-    root is the only layer allowed to know both areas.
+    `trail`, `households` and `members` are the identity area's own adapters, handed in for the
+    reason the sync area's are: the trail is not this area's table and neither is the household or
+    its members, and the composition root is the only layer allowed to know both areas.
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
         trail=trail,
         cipher=cipher,
         households=households,
+        members=members,
     )

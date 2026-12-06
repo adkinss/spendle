@@ -470,6 +470,16 @@ async def read_the_narration(client: httpx.AsyncClient) -> httpx.Response:
     return await client.get(NARRATION_PATH)
 
 
+#: The route slice 10.5 adds: the record each call leaves, which an active Owner reads (`LLM-R24`,
+#: `LLM-R20`).
+NARRATION_CALLS_PATH = "/api/narration/calls"
+
+
+async def read_the_call_records(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/narration/calls`: the calls this household made, which an Owner reads."""
+    return await client.get(NARRATION_CALLS_PATH)
+
+
 async def preview_time_zone_change(client: httpx.AsyncClient, *, time_zone: str) -> httpx.Response:
     """`GET /api/household/time-zone-preview`: what a zone change would move (`OPS-R33`)."""
     return await client.get(f"{HOUSEHOLD_PATH}/time-zone-preview", params={"time_zone": time_zone})

@@ -29,7 +29,7 @@ from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
-from spendle.narration.domain.calls import NarrationCall
+from spendle.narration.domain.calls import NarrationCall, NarrationCallRow
 from spendle.narration.domain.exchange import NarrationAnswer, NarrationRequest
 from spendle.narration.domain.narrations import Narration
 from spendle.narration.domain.settings import NarrationSettings
@@ -38,7 +38,7 @@ from spendle.shared.domain.summary import InsightForASummary
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.totals import MonthCategories
 from spendle.shared.domain.upcoming import UpcomingBill
-from spendle.shared.domain.viewer import Viewer
+from spendle.shared.domain.viewer import Role, Viewer
 
 
 @runtime_checkable
@@ -101,6 +101,17 @@ class TheCalls(Protocol):
         `since` is inclusive and `until` exclusive, and which instants those are is the caller's
         rule (`SPD-R06`): the day the limit counts is the household's own, so nothing behind this
         port decides a day boundary.
+        """
+        ...
+
+    async def recent_in(
+        self, household_id: str, *, since: datetime, limit: int
+    ) -> Sequence[NarrationCallRow]:
+        """`LLM-S19`, `LLM-R24`: the newest calls at or after `since`, up to `limit` of them.
+
+        `since` is a floor and `limit` is a cap, and both are the caller's — `CALLS_WINDOW` and
+        `THE_MOST_ROWS`, which is what `calls.html` draws — so nothing behind this port decides a
+        window or a page size. Newest first, and a row made in one instant is told apart by its id.
         """
         ...
 
@@ -217,12 +228,36 @@ class AuditTrail(Protocol):
 
 
 @runtime_checkable
+class TheHouseholdMembers(Protocol):
+    """`IDN-R48`, `LLM-R24`: the household's members, by the name and role a reader sees them by.
+
+    A port for the reason the household's zone is one: the members are the identity area's rows, so
+    this area names no table of them and the composition root hands in that area's own adapter. What
+    crosses is two things both areas already name — the name a member reads as, and `Role`, which is
+    `shared/domain`'s — so nothing here is handed a record of another area's domain (`PLAN.md` §3).
+
+    `LLM-R24` records a call with the member who asked *by id* and never as a copy of a name, which
+    is what keeps a row a fact about a call rather than about a person: the name is read here, at
+    the moment somebody reads the record, so a member who renames themselves reads by their new name
+    and the row they left is untouched.
+    """
+
+    async def named_in(self, household_id: str) -> Mapping[str, tuple[str, Role]]:
+        """Every member of the household, keyed by the id a record names the asker by.
+
+        Each value is the name a reader knows the member by and their role, in that order.
+        """
+        ...
+
+
+@runtime_checkable
 class Repositories(Protocol):
     """Every repository one transaction hands over."""
 
     settings: TheSettings
     calls: TheCalls
     narrations: TheNarrations
+    members: TheHouseholdMembers
     households: Households
     audit: AuditTrail
 
