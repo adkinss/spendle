@@ -46,6 +46,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D25 | The pinned `postgresql-client-16` a dump is taken with also goes into the **test toolchain image** — a new `docker/backend-tools.Dockerfile`, the same base and the same apt repository as the backend image — so the tests of `OPS-S14` to `S17` take a real dump in the container the slice gate runs pytest in, and the worker's four-job composition is still driven exactly as the process builds it. Chosen by the user on 2026-12-05 over putting those scenarios in the ops group, which would have left the integration suite driving a schedule (two jobs of four) that the process does not build, and over leaving `OPS-S14` and `OPS-S16` untested until 9.5's round trip. `scripts/tool.sh` builds that image on every backend command (`run` would otherwise reuse a stale one) | `OPS-S14`, `OPS-S16`, `OPS-R17`, D20 |
 | D26 | A backup lands in the Compose **named volume** `backups`, mounted at `/backups` in the worker and named by the `BACKUP_DIR` setting (default `/backups`, declared in `.env.example` as `OPS-R03` asks). A named volume because the backend image makes `/backups` belong to the unprivileged user the container runs as, which Docker gives a fresh volume, so nothing has to be `chown`'d on the host — and because the files outlive the container and an operator copies one off the machine with `docker compose cp`. Chosen over a bind mount of a host directory, which would have needed the operator to own it as uid 10001 | `OPS-R17`, `OPS-R18`, `OPS-R22` |
 | D27 | **A backup's dump stays plain text and a restore replays it with `psql`**, amending D20's second half. Slice 9.4 chose `pg_dump --format=plain` because `OPS-R17` asks for a dump "an operator can restore by hand" and `OPS-S16` inspects the file — a text dump is read, searched and compared with `sha256sum` — and a text dump is what `psql` reads: `pg_restore` takes the custom and tar formats and refuses a text one. `psql` comes from the very same pinned `postgresql-client-16` D20 installs for `pg_dump`, so nothing about the toolchain changes, and D20's substance — a pinned client in the backend image, a standard dump, a restore by hand — is what this keeps. Chosen by the user on 2026-12-05 over `pg_restore` as D20's words had it, which would have meant taking custom-format dumps and reopening slice 9.4's `OPS-S16` test and runbook, and over adding `--clean --if-exists` to the dump so it drops what it replaces itself (still `psql`, but a dump that deletes things when replayed, and 9.4's artifacts changed again). The restore therefore empties `public` and replays the dump in **one** `psql --single-transaction`, so a dump that fails half way leaves the database as it was; it runs in the migration step's container, which is the one service given `DATABASE_OWNER_URL`, and that service mounts the `backups` volume read-only so a dump in it can be named | `OPS-R23`, `OPS-R24`, `OPS-R25`, `OPS-R17`, `OPS-S18` to `S20` |
+| D28 | **Everything a run or the suite writes outside the repository goes under the project's own directory**, `/tmp/Spendle`: the watcher's `<name>.log`, `<name>.status` and `<name>.exit`, and the directory a test pass takes its throwaway backups in. One directory per project, so two projects being tested on the same machine at the same time never read each other's verdict files or overwrite each other's files — which is what happened while every run wrote `<name>.log` and `<name>.status` straight into `/tmp`, where two projects' runs of the same name (`gate`, `red`, `green`) are the same two files. Chosen by the user on 2026-12-05, amending section 5's sentence and the watcher rule of the Cline settings | section 5, D26 |
 
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
 **Mocks are made per phase**, at the start of the phase that builds those screens (decision of
@@ -288,8 +289,11 @@ is installed on the host (`OPS-R01`).
 **Every run goes through the watcher.** A long job is started once as
 `setsid nohup scripts/watched-run.sh <name> -- <command> > /dev/null 2>&1 &`, which polls every 10
 seconds and stops a job whose log's byte size has not grown for 300 seconds. The result is read with
-`scripts/await-run.sh <name>`, which follows `/tmp/<name>.status` every 10 seconds and exits with the
-job's code. A run is reported from the status file, never from a guess.
+`scripts/await-run.sh <name>`, which follows `/tmp/Spendle/<name>.status` every 10 seconds and exits
+with the job's code. A run is reported from the status file, never from a guess. A run's files live in
+one directory per project — `/tmp/Spendle`, with the suite's throwaway backups under it — so two
+projects being tested on the same machine at the same time never read each other's verdicts and never
+overwrite each other's files (**D28**).
 
 **Per-phase protocol.** For each phase:
 1. Re-read the phase's spec and list its scenarios.
@@ -2458,11 +2462,15 @@ card. **Stop for approval.**
 ## 7. Progress notes
 
 One entry per slice, written as it happens, holding:
-- the exact test command and the failing output quoted from `/tmp/<name>.status` and the log, before
-  the code existed;
+- the exact test command and the failing output quoted from `/tmp/Spendle/<name>.status` and the log,
+  before the code existed;
 - the gate command and its `GATE PASSED` line, or the slice gate's result;
 - any test that had to be corrected, with the reason, said out loud;
 - anything the slice could not finish and why.
+
+*(Notes written before 2026-12-05 quote a run's files from `/tmp/<name>.status` and the log beside it,
+which is where they were: **D28** of that day moved every run's files, and the suite's throwaway
+backups, under `/tmp/Spendle`.)*
 
 ### Phase 0, slice 0.1 — repository skeleton and toolchain
 
@@ -13001,11 +13009,80 @@ everything they may read, holding no row of an account they may not; an Owner's 
 holding the member list without hashes or tokens, the settings and the audit trail; a README
 describing each file's columns; and the same rows in the same order twice over.
 
+### Plan, 2026-12-05 — one run directory per project (`/tmp/Spendle`), asked for by the user
 
+**What changed, and why.** Every run wrote its files — `<name>.log` and `<name>.status` — straight
+into `/tmp`, and the suite's throwaway backups went to `/tmp/spendle-test-backups`. Two projects worked
+on and tested on the same machine at the same time therefore shared one flat namespace: a run named
+`gate`, `red` or `green` in another project is *the same two files*, so a verdict can be read from
+somebody else's run and a file can be overwritten under it while it is being read. The user asked for
+all of it to live under a directory of the project's own, which is **D28**: `/tmp/Spendle` holds the
+watcher's `<name>.log`, `<name>.status` and `<name>.exit`, and the directory a test pass takes its
+backups in (`/tmp/Spendle/test-backups`). Nothing of ours is written into `/tmp` itself any more. Files
+left by runs that happened before this change are still in `/tmp`; they are history, and they are read
+only to report what they already recorded.
 
+**Files.** `scripts/watched-run.sh` (the run directory, `mkdir -p` before the first write, and the log's
+own path in the line it closes with), `scripts/await-run.sh` (the same directory, and the stalled
+message naming the log to read), `backend/tests/support/jobs.py` (`A_TEST_BACKUP_DIRECTORY`), the tests
+that held the old paths — `backend/tests/unit/test_scripts.py`, which now reads them from
+`RUNS_DIR = Path("/tmp/Spendle")` and holds the rule itself — `.clinerules` (the watcher rules),
+`backend/pyproject.toml` (the comment beside the `S108` ignore, which is what lets a test name `/tmp`),
+and this plan (D28, section 5, section 7's note format).
 
+**The RED, before any script was touched** — the tests were pointed at the project's own directory, the
+usage was asserted to name it, and the suite's backup directory was asserted to be inside it:
 
+```
+p9-tmp-red     exit=1  ruff: one E501 of mine, in the new test's own docstring (101 > 100)
+p9-tmp-red2    exit=1  ruff clean; one more E501, in the same docstring
+p9-tmp-red3    exit=1  "5 failed, 38 passed in 12.83s": the three watcher tests could not find
+                       /tmp/Spendle/<name>.status or <name>.log (the script still wrote /tmp), the
+                       usage test found no /tmp/Spendle in either --help, and
+                       A_TEST_BACKUP_DIRECTORY was /tmp/spendle-test-backups, outside /tmp/Spendle.
+                       This is the RED.
+```
 
+**Two mistakes of mine, both caught by a run.** The docstring of the new test was 101 columns, and 101
+again after the first rewrap (`p9-tmp-red`, `p9-tmp-red2`); ruff is what found them. And the first two
+runs failed in lint, before pytest, so the third is what produced the failing tests — said out loud
+rather than presented as one clean RED.
 
+**Two GREEN runs, through the watcher — and the watcher is the first evidence.** These runs are the
+first written to the new directory; their verdicts were read from there:
 
+```
+p9-tmp-green   exit=0  "All checks passed!", "608 files already formatted", "Success: no issues found
+                       in 608 source files", "43 passed in 11.93s"
+p9-tmp-green2  exit=0  the same three checks, and "52 passed in 17.55s" — the tooling tests plus the
+                       two operations files that drive a pass, since `A_TEST_BACKUP_DIRECTORY` moved
+p9-tmp-green3  exit=0  the slice gate again, after this note's first half was written into this plan:
+                       "43 passed in 10.89s", the three checks green
+p9-tmp-green4  exit=0  the slice gate on the finished tree, over the tooling tests and the file that
+                       drives a pass at the backup hour: "49 passed in 15.90s", the three checks green
+```
+
+**The rule holds where it has to.** `/tmp` itself holds no verdict written since this change — the
+newest `*.status` there are another session's (`vitest.status` at 19:58 and `gate.status` at 19:57,
+which is the very collision this change is about, seen live on this machine), while every run of this
+change is in `/tmp/Spendle`. The container's `/tmp` is its own, so the tests' scratch and the runs on
+the host are separate directories: the host's `/tmp/Spendle` holds the two runs above, the file the
+second one's `await-run.sh` output was sent to, and nothing the suite wrote.
+
+**Stated plainly, with the code.**
+
+- **A run started before this change stays where it is.** Its files are still in `/tmp`, and they were
+  read from there to write this note; they are history, not evidence for the new rule.
+- **Only the directory moved.** The 10-second poll, the 300-second byte-size stall, the three verdicts
+  and the exit codes are untouched, and the tests that hold them pass unchanged.
+- **The full gate was not run for this change.** What was run is the slice gate over the tooling tests
+  and the two operations test files that drive a pass; the phase gate runs again at 9.6's end. The
+  frontend, the Compose check and the real-stack tests are not touched by a path.
+- **`.clinerules` and section 5 now say what the scripts do**, which is the point of changing them at
+  all: a rule that still named `/tmp/<name>.status` would have every future handoff reading the wrong
+  file, or reading another project's.
+- **pytest's own `tmp_path` is left alone, on purpose.** It lives in `/tmp/pytest-of-<user>/pytest-N`,
+  numbered per run and per user by pytest itself, which is what keeps two concurrent runs apart; this
+  rule is about the files *we* write. A checkout that wanted even that under the project's directory
+  would add `--basetemp`, which also makes each run empty that directory first.
 

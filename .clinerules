@@ -87,24 +87,32 @@
     `setsid nohup scripts/watched-run.sh <name> -- <command> > /dev/null 2>&1 &`, and they are never
     started again to "check" them. The watcher runs the job, follows it, and ends it when it is done
     or silent, so nobody sits and polls a log by hand.
+  - **Every run's files live in the project's own directory, `/tmp/Spendle`.** One directory per
+    project, so two projects being tested on the same machine at the same time never read each
+    other's verdicts or overwrite each other's files; nothing of ours is written straight into
+    `/tmp`. The same holds for the scratch a run leaves behind, such as the directory the suite's
+    throwaway backups go into. A run started before this rule existed is read from `/tmp` only to
+    report what it already did.
   - **The watcher polls every 10 seconds and stops only a silent job.** `scripts/watched-run.sh`
-    writes the job's output to `/tmp/<name>.log` and a one-line verdict to `/tmp/<name>.status`, one
-    of `running name=…`, `finished name=… exit=…`, or `stalled name=… quiet=…s`. When the log's
-    **byte size** has not grown for 300 seconds it stops the job, whole process group and all, and
-    records `stalled`; any new output resets that timer, so a test that is merely slow is never
-    stopped. The interval and the limit are the options `--poll` (default 10) and `--idle`
-    (default 300).
+    writes the job's output to `/tmp/Spendle/<name>.log` and a one-line verdict to
+    `/tmp/Spendle/<name>.status`, one of `running name=…`, `finished name=… exit=…`, or
+    `stalled name=… quiet=…s`. When the log's **byte size** has not grown for 300 seconds it stops
+    the job, whole process group and all, and records `stalled`; any new output resets that timer, so
+    a test that is merely slow is never stopped. The interval and the limit are the options `--poll`
+    (default 10) and `--idle` (default 300).
   - **Wait with `scripts/await-run.sh <name>`, never with a hand-rolled polling loop.** It follows
-    `/tmp/<name>.status` every 10 seconds until the job finishes or is stalled, then prints the final
-    verdict and exits with the job's own exit code (or 3 when the job was stopped for silence). Every
-    check of a run is therefore made by a script, and no result is ever judged by eye.
+    `/tmp/Spendle/<name>.status` every 10 seconds until the job finishes or is stalled, then prints
+    the final verdict and exits with the job's own exit code (or 3 when the job was stopped for
+    silence). Every check of a run is therefore made by a script, and no result is ever judged by
+    eye.
   - **An aborted tool call is not a failed job.** If a call is aborted or its output is lost, read
-    `/tmp/<name>.status` and the job's log before reporting anything. A result is the status file's
-    `finished … exit=` line, the log's `exit=` line, `GATE PASSED` or the pytest summary, never the
-    abort. Report an abort as "my wait was cut off"; report a failure only when one of those says so.
+    `/tmp/Spendle/<name>.status` and the job's log before reporting anything. A result is the status
+    file's `finished … exit=` line, the log's `exit=` line, `GATE PASSED` or the pytest summary,
+    never the abort. Report an abort as "my wait was cut off"; report a failure only when one of
+    those says so.
   - **A `stalled` verdict is a problem, not a result.** It means the job produced no output for 300
-    seconds and was stopped. Read the tail of `/tmp/<name>.log`, work out why it went quiet, and
-    report that; never treat it as a pass or as an ordinary test failure.
+    seconds and was stopped. Read the tail of `/tmp/Spendle/<name>.log`, work out why it went quiet,
+    and report that; never treat it as a pass or as an ordinary test failure.
   - **A test that hangs is stopped by the suite itself.** `backend/pyproject.toml` sets `timeout = 60`
     (`pytest-timeout`, method `thread`), so a hung test ends the run with the stack of every thread.
     Do not raise or remove the limit to make a test pass; find out why it waits.

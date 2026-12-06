@@ -25,6 +25,10 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = REPO_ROOT / "scripts"
 SUPPORT = REPO_ROOT / "backend" / "tests" / "support"
 FIXTURE_RENDERER = SUPPORT / "render_fixture.py"
+# Where the watcher writes a run's files: one directory per project, so two projects being tested at
+# the same time never read each other's verdicts or overwrite each other's files (PLAN.md section 5,
+# D28). Nothing of ours is written straight into /tmp.
+RUNS_DIR = Path("/tmp/Spendle")
 
 # The gate's steps, exactly as PLAN.md section 5 lists them and as `check.sh --steps` prints them.
 GATE_STEPS = [
@@ -73,12 +77,15 @@ def test_watched_run_finishes_a_job_and_records_its_exit_code() -> None:
         "watched-run.sh", name, "--poll", "1", "--idle", "30", "--", "echo", "hello there"
     )
     assert started.returncode == 0, started.stderr
-    status = Path(f"/tmp/{name}.status").read_text()
+    status = (RUNS_DIR / f"{name}.status").read_text()
     assert status.startswith("finished "), status
     assert "exit=0" in status
-    log = Path(f"/tmp/{name}.log").read_text()
+    log = (RUNS_DIR / f"{name}.log").read_text()
     assert "hello there" in log
     assert log.rstrip().endswith("exit=0")
+    # The project's own directory, not /tmp itself: another project's run must not be able to read
+    # this one's verdict, and this one must not be able to overwrite another's (D28).
+    assert not Path(f"/tmp/{name}.status").exists(), "the run wrote into /tmp itself"
 
 
 def test_watched_run_stops_a_silent_job_and_says_so() -> None:
@@ -88,9 +95,9 @@ def test_watched_run_stops_a_silent_job_and_says_so() -> None:
         "watched-run.sh", name, "--poll", "1", "--idle", "2", "--", "sleep", "30", timeout=60
     )
     assert started.returncode == 3, started.stderr
-    status = Path(f"/tmp/{name}.status").read_text()
+    status = (RUNS_DIR / f"{name}.status").read_text()
     assert status.startswith("stalled "), status
-    assert "no output" in Path(f"/tmp/{name}.log").read_text()
+    assert "no output" in (RUNS_DIR / f"{name}.log").read_text()
 
 
 def test_watched_run_reports_a_failing_job_honestly() -> None:
@@ -98,15 +105,33 @@ def test_watched_run_reports_a_failing_job_honestly() -> None:
     name = f"watched-fail-{time.time_ns()}"
     started = run("watched-run.sh", name, "--poll", "1", "--idle", "30", "--", "false")
     assert started.returncode == 1
-    assert "exit=1" in Path(f"/tmp/{name}.status").read_text()
+    assert "exit=1" in (RUNS_DIR / f"{name}.status").read_text()
 
 
 def test_watched_run_documents_the_poll_and_idle_defaults() -> None:
-    """The watcher's usage names the plan's numbers: a 10-second poll and a 300-second stall."""
+    """The watcher's usage names the plan's numbers, and both scripts name the run's directory."""
     help_text = run("watched-run.sh", "--help")
     assert help_text.returncode == 0
     assert "default 10" in help_text.stdout
     assert "default 300" in help_text.stdout
+    assert "/tmp/Spendle" in help_text.stdout
+    awaited = run("await-run.sh", "--help")
+    assert awaited.returncode == 0
+    assert "/tmp/Spendle" in awaited.stdout
+
+
+def test_the_scratch_of_a_run_is_the_projects_own_directory() -> None:
+    """A run's files and the suite's throwaway backups live under the project's own directory.
+
+    One directory per project (PLAN.md section 5, D28), so two projects being tested at once never
+    read each other's verdict files and never overwrite each other's files. The watcher tests here
+    hold the first half by reading the run's files from there; this one holds the second.
+    """
+    from tests.support.jobs import A_TEST_BACKUP_DIRECTORY
+
+    assert A_TEST_BACKUP_DIRECTORY.is_relative_to(RUNS_DIR), (
+        f"the suite's backups go to {A_TEST_BACKUP_DIRECTORY}, outside {RUNS_DIR}"
+    )
 
 
 def test_await_run_follows_to_the_jobs_own_exit_code() -> None:

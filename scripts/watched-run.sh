@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Run a long job once and watch it, so nobody has to sit and poll a log by hand. The job's output
-# goes to /tmp/<name>.log, and every --poll seconds a one-line verdict is written to stdout and to
-# /tmp/<name>.status. The job is done when it exits: the wrapper prints its exit code, appends it to
-# the log as `exit=<code>` and exits with it.
+# Run a long job once and watch it, so nobody has to sit and poll a log by hand. Its output goes to
+# /tmp/Spendle/<name>.log, and every --poll seconds a one-line verdict is written to stdout and
+# to /tmp/Spendle/<name>.status. The job is done when it exits: the wrapper prints its exit code,
+# appends it to the log as `exit=<code>`.
+#
+# The directory is one per project, so two projects being tested at the same time never read each
+# other's verdicts or overwrite each other's files (PLAN.md section 5, D28).
 #
 # Nothing is stopped for being slow. The only thing that stops a job is silence: when the log has
 # not grown for --idle seconds the job is stopped, whole process group and all, the wrapper says
@@ -10,7 +13,7 @@
 # for an hour is left alone.
 #
 # Usage: scripts/watched-run.sh NAME [options] -- COMMAND [ARGS...]
-#   NAME             gives the two files: /tmp/NAME.log and /tmp/NAME.status
+#   NAME             gives the two files: /tmp/Spendle/NAME.log and /tmp/Spendle/NAME.status
 #   --poll SECONDS   how often to look (default 10)
 #   --idle SECONDS   how long with no new output before the job is stopped (default 300)
 #   --on-abort CMD   run CMD through bash after a job is stopped, e.g. to clear a container
@@ -18,8 +21,8 @@
 #
 # Examples:
 #   scripts/watched-run.sh gate -- scripts/check.sh
-#   setsid nohup scripts/watched-run.sh gate -- scripts/check.sh >/dev/null 2>&1 &   # then read
-#   cat /tmp/gate.status                                                            # the verdict
+#   setsid nohup scripts/watched-run.sh gate -- scripts/check.sh >/dev/null 2>&1 &
+#   cat /tmp/Spendle/gate.status     # the verdict, once the job has finished
 #
 # Exit: the job's own exit code; 3 if the job was stopped for lack of output; 2 for a bad usage.
 set -euo pipefail
@@ -27,7 +30,7 @@ set -euo pipefail
 set -m
 
 usage() {
-  sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 name=""
@@ -88,9 +91,13 @@ if [[ ! "$poll" =~ ^[1-9][0-9]*$ || ! "$idle" =~ ^[1-9][0-9]*$ ]]; then
   exit 2
 fi
 
-log="/tmp/${name}.log"
-status="/tmp/${name}.status"
-code_file="/tmp/${name}.exit"
+# Everything a run writes goes into the project's own directory, so two projects being tested at the
+# same time never read or overwrite each other's files (PLAN.md section 5, D28).
+runs_dir="/tmp/Spendle"
+mkdir -p "$runs_dir"
+log="$runs_dir/${name}.log"
+status="$runs_dir/${name}.status"
+code_file="$runs_dir/${name}.exit"
 rm -f "$code_file"
 
 printf '# watched-run %s\n' "$name" > "$log"
@@ -154,8 +161,8 @@ while true; do
     code="${code:-1}"
     printf 'exit=%s\n' "$code" >> "$log"
     record "finished name=$name exit=$code seconds=$elapsed lines=$lines bytes=$bytes at=$(date -Is)"
-    printf '[watched-run] %s finished: exit=%s, %ss, %s lines, log /tmp/%s.log\n' \
-      "$name" "$code" "$elapsed" "$lines" "$name"
+    printf '[watched-run] %s finished: exit=%s, %ss, %s lines, log %s\n' \
+      "$name" "$code" "$elapsed" "$lines" "$log"
     exit "$code"
   fi
 

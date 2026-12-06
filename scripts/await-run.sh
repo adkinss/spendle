@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Wait for a job that scripts/watched-run.sh started, without polling by hand. It follows
-# /tmp/<name>.status every 10 seconds until the job finishes or is stalled, then prints the final
-# verdict and exits with the job's own exit code (or 3 when the job was stopped for silence).
+# /tmp/Spendle/<name>.status every 10 seconds until the job finishes or is stalled, then prints
+# the final verdict and exits with the job's own exit code (or 3 when the job was stopped for
+# silence).
+# The directory is one per project, so two projects being tested at the same time never read each
+# other's verdicts or overwrite each other's files (PLAN.md section 5, D28).
 #
 # Usage: scripts/await-run.sh NAME [--poll SECONDS] [--timeout SECONDS]
 #   NAME              the name given to watched-run.sh
@@ -16,7 +19,7 @@
 set -euo pipefail
 
 usage() {
-  sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 name=""
@@ -66,7 +69,9 @@ if [[ ! "$poll" =~ ^[1-9][0-9]*$ || ! "$timeout" =~ ^[0-9]+$ ]]; then
   exit 2
 fi
 
-status="/tmp/${name}.status"
+# The same directory the watcher writes to: one per project (PLAN.md section 5, D28).
+log="/tmp/Spendle/${name}.log"
+status="/tmp/Spendle/${name}.status"
 start=$(date +%s)
 
 while true; do
@@ -81,8 +86,8 @@ while true; do
         exit "$code"
         ;;
       stalled*)
-        printf '[await-run] %s was stopped for silence; read /tmp/%s.log and report why it went quiet\n' \
-          "$name" "$name" >&2
+        printf '[await-run] %s was stopped for silence; read %s and report why it went quiet\n' \
+          "$name" "$log" >&2
         exit 3
         ;;
     esac

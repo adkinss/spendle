@@ -14,7 +14,8 @@ its own, with its own engines and its own lock, exactly as two processes are.
 **Where a pass puts the backup it takes** (`OPS-R17`, slice 9.4). `OPS-R12`'s schedule includes the
 backup and the retention pass, and a pass at the backup hour would otherwise write into `/backups` —
 the container's mount point, which no test process has. So `backup_dir` is a parameter, defaulting
-to a directory under the system's temporary one, and `BACKUP_DIR` is the setting it becomes.
+to a directory of the project's own under the system's temporary one (**D28**), and `BACKUP_DIR` is
+the setting it becomes.
 """
 
 from __future__ import annotations
@@ -33,8 +34,10 @@ from spendle.sync.application.retrying import Sleeper
 from tests.support import api
 from tests.support.database import TestDatabase
 
-#: Where a pass writes a backup unless a test names a directory of its own (`OPS-R17`, D26).
-A_TEST_BACKUP_DIRECTORY = Path(tempfile.gettempdir()) / "spendle-test-backups"
+#: Where a pass writes a backup unless a test names a directory of its own (`OPS-R17`, D26): the
+#: project's own directory under the system's temporary one, so two projects being tested at the
+#: same time never mix their files (**D28**).
+A_TEST_BACKUP_DIRECTORY = Path(tempfile.gettempdir()) / "Spendle" / "test-backups"
 
 
 def a_worker(
