@@ -2497,10 +2497,18 @@ answered by the approval of 2026-12-06 — the pages stand as drawn. The five de
 on — **D30** to **D34** — were put to the user with its plan on 2026-12-06 and accepted with it, and
 **D30's amendment, `docs/amendments/010-narration-payload-text.md`, is approved and landed in
 `specs/010`**: `LLM-R12`, `LLM-S09` and `LLM-S10` read as that file writes them, and `LLM-R13` is
-unchanged. The folder is the UI's reference, so a screen and its test may be written from it. Nothing
-of this phase's code exists yet.
+unchanged. The folder is the UI's reference, so a screen and its test may be written from it. Slice
+10.1 is the first code of the phase, and its note is in section 7.
 
-- [ ] **10.1 The fake provider and the port.** `LLM-S08`, `S21`.
+- [x] **10.1 The fake provider and the port.** `LLM-S08`, `S21`: the `narration/` area with its
+  `NarrationProvider` port and its OpenAI-style client on `httpx` — no provider library, and a deadline
+  of thirty seconds with one retry as the client's own constants (`D32`) — and `tests/support/llm_fake/`,
+  a standard-library server with a knob per answer of `LLM-R27` that records every request it receives.
+  **Done on 2026-12-06**: the RED recorded first (`slice-10-1-red exit=2`: "ModuleNotFoundError: No
+  module named 'spendle.narration'"), then the slice gate green (`slice-10-1f exit=0`: ruff clean, "639
+  files already formatted", mypy "Success: no issues found in 639 source files", "23 passed in 6.11s" —
+  the layering test beside the provider's own fifteen). See section 7's note for the one mistake of mine
+  (a test's own path constant) and what is left.
 - [ ] **10.2 Settings, the address rule and encryption.** `LLM-S01` to `S07`.
 - [ ] **10.3 The payload and the preview.** `LLM-S09` to `S12`.
 - [ ] **10.4 Per-member narration, reuse and the amount check.** `LLM-S13` to `S18`.
@@ -13672,4 +13680,70 @@ where a page and the spec differ the spec wins.
 
 **What is left.** Slice 10.1 — the fake provider and the port (`LLM-S08`, `S21`) — and the five slices
 after it. The checklist's six slices stay unticked until each has its own RED, its code and its gate.
+
+
+### Phase 10, slice 10.1 — the fake provider and the port
+
+**What was built.** The `narration/` area, from its `__init__` down to its first adapter:
+`domain/exchange.py` (the two pieces of text that go out and the four facts that come back, which is
+the whole of what crosses the port), `domain/errors.py` (the three `ExternalFailure`s a call can come
+to), `application/ports.py` (`NarrationProvider`, one method) and `adapters/openai.py` (the client —
+one `POST` to `<base URL>/chat/completions`, `httpx`, a deadline of thirty seconds, one retry for the
+failures that could answer differently, and the key in the `Authorization` header and nowhere else).
+`tests/support/llm_fake/` is the third fake of `PLAN.md` section 4: a standard-library server on a
+loopback address with a knob per answer of `LLM-R27` — a normal reply, a reply that invents an amount,
+a delay, a refusal and a malformed body — recording every request it receives, parsed and raw.
+`tests/unit/narration/test_provider.py` holds the fifteen tests: the two scenarios of the slice, the
+port's own rules, and the five answers of the fake.
+
+**The failing run, before the code worked.** Started through the watcher as the rules require:
+
+```
+setsid nohup scripts/watched-run.sh slice-10-1-red -- \
+    scripts/tool.sh backend uv run pytest -q tests/unit/narration/test_provider.py > /dev/null 2>&1 &
+```
+
+`/tmp/Spendle/slice-10-1-red.status` said `finished name=slice-10-1-red exit=2`, and the log ended the
+right way — the code under test was not there at all:
+
+```
+tests/unit/narration/test_provider.py:27: in <module>
+    from spendle.narration.adapters import openai as openai_adapter
+E   ModuleNotFoundError: No module named 'spendle.narration'
+```
+
+**The gate, run and passed.** `scripts/check-slice.sh backend/tests/unit/narration/test_provider.py`
+through the watcher. The first attempt (`slice-10-1 exit=1`) stopped at **26 `E501`s** — my own prose
+running one or two columns past a hundred, in docstrings and comments only, none of them a rule or an
+assertion — and the second (`slice-10-1b exit=1`) at `ruff format --check` wanting three files
+reformatted, which `scripts/tool.sh backend uv run ruff format` did ("3 files reformatted"). The third
+(`slice-10-1c`) reached pytest and found one real failure, below. The slice's gate, with the layering
+test beside the provider's own — a new area with layers of its own is exactly what that test is for:
+
+```
+/tmp/Spendle/slice-10-1f.status:  finished name=slice-10-1f exit=0 seconds=20 ...
+log:                             ruff check ... All checks passed!
+                                 ruff format --check ... 639 files already formatted
+                                 mypy --strict ... Success: no issues found in 639 source files
+                                 pytest ... 23 passed in 6.11s
+```
+
+`slice-10-1e` is the same gate over the named file alone: `exit=0`, "15 passed in 5.93s". The last run
+of the slice is the widest, because this slice edits `PLAN.md` as well as adding a tree:
+`slice-10-1g exit=0` over `test_scripts.py`, `test_layering.py` and the provider's own — ruff clean,
+"639 files already formatted", mypy "639 source files", "67 passed in 16.99s" — which is the run that
+holds the plan's deferral block and `check.sh`'s step list as section 5 lists them.
+
+**One mistake of mine, said out loud.** The test file's path constant read
+`Path(__file__).resolve().parents[3] / "backend" / "pyproject.toml"`, copied from
+`tests/unit/test_skeleton.py` without counting: that file sits three levels below the root and this one
+four, so `parents[3]` is the backend project and the path became `backend/backend/pyproject.toml`. The
+run said so plainly — `slice-10-1c exit=1`: `FileNotFoundError: ... '/workspace/backend/backend/
+pyproject.toml'`, "1 failed, 14 passed" — and the constant is now `BACKEND = parents[3]` with
+`PYPROJECT = BACKEND / "pyproject.toml"`. That is a correction to the test itself and not to what it
+claims: no assertion, no name and no scenario changed, and the four assertions of `LLM-S08` and
+`LLM-S21` are as they were written for the RED.
+
+**What is left.** Slice 10.2 — the four settings, the address rule and encryption (`LLM-S01` to `S07`),
+which is where the client built here is first handed its four facts by the composition root.
 
