@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the summary card in every state</title>
+    <!--
+      The states a narration request can end in, drawn once each so nothing is discovered while it is
+      built. Every one of them is a state of the card rather than a screen of its own: `LLM-R09` says a
+      call that fails leaves every other part of the page working, so the failure is contained in the
+      card and the figures beside it are untouched.
+
+      The six:
+      1. **Loading** — the shape of the summary that is coming, so the page does not jump when it lands.
+      2. **Narration is off** — nothing is drawn at all (`LLM-R01`): no card, no skeleton, no call. The
+         page says what is off rather than leaving a gap.
+      3. **Unavailable** — the provider did not answer within 30 seconds and one retry was made
+         (`LLM-R09`). The card says so in those words, and the page around it is unchanged.
+      4. **Discarded** — the answer named an amount that is not in the payload, so the whole answer was
+         thrown away and only the rule-based insights are left (`LLM-R19`, `LLM-R20`).
+      5. **The daily limit reached** — the refusal names when the limit resets, in the household's own
+         zone (`LLM-R10`).
+      6. **Turned on without the preview** — the enable request carries no fingerprint, so it is refused
+         and narration stays off (`LLM-R04`).
+
+      And below them, the one thing this phase never puts in the automated gate: the real call against a
+      configured provider (`LLM-R29`), which is a documented manual step.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="narration.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item rail__item--active" aria-current="page" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">The summary card, in every state</h1>
+          <p class="page__subtitle">
+            Six states, each drawn in the words the card will use. None of them touches a figure beside
+            it.
+          </p>
+        </div>
+
+        <div class="state-grid">
+          <section class="state-card">
+            <p class="state-card__name">
+              Loading <span class="tag tag--ai">AI-generated summary</span>
+            </p>
+            <p class="field__hint">
+              The shape of the summary that is coming, at the size it will have, so the page does not
+              jump when it lands. The figures above it are already drawn: a summary never holds them up.
+            </p>
+            <div class="stack"
+                 style="gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface)">
+              <span class="skeleton skeleton--line" style="width: 94%"></span>
+              <span class="skeleton skeleton--line" style="width: 88%"></span>
+              <span class="skeleton skeleton--line" style="width: 62%"></span>
+            </div>
+          </section>
+
+          <section class="state-card">
+            <p class="state-card__name">Narration is off</p>
+            <p class="field__hint">
+              Nothing is drawn at all: no card, no skeleton, no request. The dashboard is what it was
+              before this feature existed, which is what a new install shows.
+            </p>
+            <p class="field__hint">
+              An Owner turns it on in
+              <a class="panel__link" href="settings.html">Settings &rarr; Narration</a>, and only after
+              seeing the payload.
+            </p>
+          </section>
+
+          <section class="state-card state-card--alert">
+            <p class="state-card__name">Unavailable &mdash; the provider did not answer</p>
+            <p class="field__hint">
+              A deadline of 30 seconds and one retry, then this. The card keeps its place, and every
+              figure and panel beside it is untouched.
+            </p>
+            <div class="banner banner--alert" style="margin-top: var(--space-2)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7.5v6M12 16.5h.01" />
+              </svg>
+              <div>
+                <p class="banner__title">Summary unavailable</p>
+                <p class="banner__body">
+                  The provider did not answer within 30 seconds, and one retry was made. Nothing on this
+                  page has changed.
+                </p>
+                <div class="row" style="margin-top: var(--space-3)">
+                  <button class="button button--small" type="button">Ask again</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="state-card state-card--alert">
+            <p class="state-card__name">Discarded &mdash; it named an amount of its own</p>
+            <p class="field__hint">
+              Every amount in a summary has to be one of the amounts it was given. One that is not means
+              the whole answer goes, rather than part of it being shown as if it were true.
+            </p>
+            <div class="banner banner--alert" style="margin-top: var(--space-2)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7.5v6M12 16.5h.01" />
+              </svg>
+              <div>
+                <p class="banner__title">This summary was discarded</p>
+                <p class="banner__body">
+                  It named an amount that is not in the figures it was given. The rule-based insights
+                  below are what is shown, exactly as they are.
+                </p>
+              </div>
+            </div>
+            <p class="field__hint">
+              The call record keeps the reason, so a provider that invents figures is visible to the
+              Owner rather than only to whoever asked.
+            </p>
+          </section>
+
+          <section class="state-card state-card--alert">
+            <p class="state-card__name">The daily limit is reached</p>
+            <p class="field__hint">
+              Counted on the server, in the household's own zone, and refused with the time it lifts
+              rather than with a bare refusal.
+            </p>
+            <div class="banner banner--alert" style="margin-top: var(--space-2)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7.5v6M12 16.5h.01" />
+              </svg>
+              <div>
+                <p class="banner__title">20 of 20 summaries made today</p>
+                <p class="banner__body">
+                  The limit resets at midnight &mdash; <strong>16 Nov 2026, 00:00</strong>, zone
+                  America/New_York. An Owner can raise the limit in Settings &rarr; Narration.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section class="state-card state-card--alert">
+            <p class="state-card__name">Turned on without the preview</p>
+            <p class="field__hint">
+              The enable request carried no fingerprint of a body the Owner had seen, so it was refused
+              and narration stayed off. This is the one refusal here that is not about a role.
+            </p>
+            <div class="banner banner--alert" style="margin-top: var(--space-2)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7.5v6M12 16.5h.01" />
+              </svg>
+              <div>
+                <p class="banner__title">The payload has to be seen first</p>
+                <p class="banner__body">
+                  Look at what would be sent and confirm it. If the figures have moved since the last
+                  preview, the body has changed and it is shown again rather than assumed.
+                </p>
+                <div class="row" style="margin-top: var(--space-3)">
+                  <button class="button button--small" type="button">Show the payload&hellip;</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+            The real call, which is never in the gate
+          </h2>
+          <p class="field__hint">
+            Every test in this phase talks to a local fake provider on a loopback address, and no test
+            needs an API key. The fake answers with a normal reply, a reply that invents an amount, a
+            delay beyond the deadline, a refusal and a malformed body, and it records every request it
+            was sent, so a test can hold the body to what may leave the machine.
+          </p>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            The one call against a real service is a manual step, described in
+            <code>docs/operations.md</code> rather than run by any gate.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

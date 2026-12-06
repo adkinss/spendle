@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — narration settings</title>
+    <!--
+      Settings → Narration (`specs/010-ai-insights.md`). The optional narrated summary of a month, and
+      the whole of what an Owner may change about it.
+
+      Four things to approve here. First, **narration is off in a new install and says so** (`LLM-R01`):
+      the switch is drawn off, the four settings are empty or at their default, and the panel states
+      that nothing has been sent. Second, **the four settings** (`LLM-R03`): the base URL, the model
+      name, the API key and the daily limit of 20, with the key shown as *saved* and never returned
+      (`LLM-R05`, `LLM-R08`) and the `http://` rule stated where an address is typed (`LLM-R07`).
+      Third, **turning it on asks for the payload preview first** (`LLM-R04`), so the switch is not the
+      last step — `preview.html` is that step, and the button here opens it. Fourth, **every change is
+      a record** (`LLM-R05`), drawn on the right as the audit rows an Owner will find, with the key's
+      change recorded and the key itself not.
+
+      The call records are the panel below the settings (`LLM-R20`, `LLM-R24`), drawn at full size on
+      `calls.html`, because the one thing a provider that invents figures needs is somewhere the Owner
+      can see it.
+
+      The sub-navigation puts Narration after Connections: those are the two things this instance
+      talks to outside the household, and this is the second of them.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="narration.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Narration</h1>
+          <p class="page__subtitle">
+            The optional written summary of a month, made by a language model the household points at.
+            This is the only feature of Spendle that sends anything to a system the household does not
+            own.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Narration</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Profile &amp; sessions</span>
+          <span class="subnav__item">Audit trail</span>
+        </nav>
+
+        <div class="grid-split">
+          <div class="stack">
+            <section class="panel" aria-labelledby="narration-title">
+              <h2 class="panel__title" id="narration-title" style="margin-bottom: var(--space-2)">
+                Narration
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Off in every new install, and off until an Owner turns it on and confirms what would
+                be sent. A base URL and a model left empty are what "off" means in the environment.
+              </p>
+
+              <div class="banner" style="margin-bottom: var(--space-2)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 11v5M12 7.5h.01" />
+                </svg>
+                <div>
+                  <p class="banner__title">Narration is off &mdash; nothing has been sent</p>
+                  <p class="banner__body">
+                    No request has left this instance, and none will until the switch below is on. No
+                    summary is shown on any screen while it is off.
+                  </p>
+                </div>
+              </div>
+
+              <div class="setting">
+                <div>
+                  <div class="setting__name">Narration</div>
+                  <p class="field__hint">
+                    On or off for the whole household. Turning it on needs the payload preview seen and
+                    confirmed first, because turning it on is what makes a request possible.
+                  </p>
+                </div>
+                <div class="field">
+                  <span class="field__label">AI narration</span>
+                  <span class="switch">
+                    <span class="switch__track"><span class="switch__knob"></span></span>
+                    <span>Off</span>
+                  </span>
+                  <div class="form__actions" style="margin-top: var(--space-2)">
+                    <button class="button button--small" type="button">Preview the payload&hellip;</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting">
+                <div>
+                  <div class="setting__name">Base URL</div>
+                  <p class="field__hint">
+                    Any service that answers an OpenAI-style chat completion at this address: a public
+                    one such as OpenAI or OpenRouter, or a server on the household's own network such
+                    as Ollama. An <code>http://</code> address is accepted only for a loopback or
+                    private-network host, so a local model works and a public one cannot be reached in
+                    the clear.
+                  </p>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setting-base-url">Address</label>
+                  <input class="input" id="setting-base-url" type="text" value=""
+                         placeholder="https://api.example.com/v1" />
+                  <span class="field__hint">Empty means narration is off.</span>
+                </div>
+              </div>
+
+              <div class="setting">
+                <div>
+                  <div class="setting__name">Model name</div>
+                  <p class="field__hint">
+                    The model to ask that service for, in the service's own words. It is shown on every
+                    summary that model made, so a reader can judge how current it is.
+                  </p>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setting-model">Model</label>
+                  <input class="input" id="setting-model" type="text" value=""
+                         placeholder="example-small" />
+                  <span class="field__hint">Empty means narration is off.</span>
+                </div>
+              </div>
+
+              <div class="setting">
+                <div>
+                  <div class="setting__name">API key</div>
+                  <p class="field__hint">
+                    Stored encrypted with this instance's key, exactly as the bank credential is. It is
+                    never returned by any route and never written to a log, an error message or the
+                    audit trail. Leaving it empty is allowed, for a local server that wants no key.
+                  </p>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setting-key">Key</label>
+                  <input class="input" id="setting-key" type="password" value=""
+                         placeholder="not set" />
+                  <span class="field__hint">
+                    A saved key is shown as <strong>saved</strong>; its value is never sent back to a
+                    browser.
+                  </span>
+                </div>
+              </div>
+
+              <div class="setting">
+                <div>
+                  <div class="setting__name">Daily limit</div>
+                  <p class="field__hint">
+                    How many narrations this household may ask for in one day, counted on the server
+                    and reset at midnight in the household's own zone. A request beyond it is refused,
+                    and the refusal says when the limit resets.
+                  </p>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setting-limit">Narrations a day</label>
+                  <input class="input" id="setting-limit" type="text" value="20" />
+                  <span class="field__hint">20 is what a new household starts with.</span>
+                </div>
+              </div>
+
+              <div class="form__actions">
+                <button class="button button--primary" type="button">Save changes</button>
+                <button class="button" type="button">Discard</button>
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="member-title">
+              <h2 class="panel__title" id="member-title" style="margin-bottom: var(--space-2)">
+                As a Member or a Viewer sees it
+              </h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Alex is a Member. The settings are on the page and nothing here can be changed: turning
+                narration on or off, or changing any of its settings, is refused by role. The API key is
+                not on this page at all &mdash; not its value, and not whether one is saved.
+              </p>
+
+              <div class="setting">
+                <div><div class="setting__name">Narration</div></div>
+                <div class="field">
+                  <span class="setting__readonly"><span class="pill">Off</span></span>
+                </div>
+              </div>
+              <div class="setting">
+                <div><div class="setting__name">Base URL</div></div>
+                <div class="field">
+                  <span class="setting__readonly setting__value">https://api.example.com/v1</span>
+                </div>
+              </div>
+              <div class="setting">
+                <div><div class="setting__name">Model name</div></div>
+                <div class="field">
+                  <span class="setting__readonly setting__value">example-small</span>
+                </div>
+              </div>
+              <div class="setting">
+                <div><div class="setting__name">API key</div></div>
+                <div class="field">
+                  <span class="setting__readonly">Not shown to your role</span>
+                </div>
+              </div>
+              <div class="setting">
+                <div><div class="setting__name">Daily limit</div></div>
+                <div class="field">
+                  <span class="setting__readonly setting__value">20</span>
+                </div>
+              </div>
+
+              <div class="banner banner--alert" style="margin-top: var(--space-4)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7.5v6M12 16.5h.01" />
+                </svg>
+                <div>
+                  <p class="banner__title">Only an Owner changes narration</p>
+                  <p class="banner__body">
+                    Your role is Member. You can read these settings, and you can ask for a summary of
+                    your own figures &mdash; a Viewer can too. Changing a setting is an Owner's.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title">What a change leaves behind</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                Every change to these settings is one record in the audit trail, naming the member, the
+                setting, the old value and the new one. The API key's change is recorded and the key
+                itself is not: what a record holds is that a key was saved, never what it is.
+              </p>
+              <div class="table-scroll">
+                <table class="identity-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">When</th>
+                      <th scope="col">What changed</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>15 Nov 2026<br /><span class="cell__sub">09:41</span></td>
+                      <td>
+                        Narration
+                        <span class="cell__sub">Sam Rivera &middot; Owner</span>
+                        <span class="change">
+                          <span class="change__from">Off</span>
+                          <span class="change__to">On</span>
+                        </span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>14 Nov 2026<br /><span class="cell__sub">21:02</span></td>
+                      <td>
+                        Daily limit
+                        <span class="cell__sub">Sam Rivera &middot; Owner</span>
+                        <span class="change">
+                          <span class="change__from">20</span>
+                          <span class="change__to">10</span>
+                        </span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>12 Nov 2026<br /><span class="cell__sub">08:15</span></td>
+                      <td>
+                        API key
+                        <span class="cell__sub">Sam Rivera &middot; Owner</span>
+                        <span class="cell__sub">saved &mdash; the key is not recorded</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>12 Nov 2026<br /><span class="cell__sub">08:14</span></td>
+                      <td>
+                        Base URL
+                        <span class="cell__sub">Sam Rivera &middot; Owner</span>
+                        <span class="change">
+                          <span class="change__from">(empty)</span>
+                          <span class="change__to">https://api.example.com/v1</span>
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Recent calls</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                One row per call that reached the provider: its time, the member who asked, the model,
+                the tokens and the outcome. A discarded answer is here with its reason, because a
+                provider that invents figures should be visible to the Owner.
+              </p>
+              <div class="table-scroll">
+                <table class="identity-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">When</th>
+                      <th scope="col">Model</th>
+                      <th scope="col">Outcome</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>15 Nov 2026<br /><span class="cell__sub">15:00</span></td>
+                      <td>example-small<br /><span class="cell__sub">1,284 tokens</span></td>
+                      <td><span class="pill pill--positive">Succeeded</span></td>
+                    </tr>
+                    <tr>
+                      <td>15 Nov 2026<br /><span class="cell__sub">14:22</span></td>
+                      <td>example-small<br /><span class="cell__sub">910 tokens</span></td>
+                      <td>
+                        <span class="pill pill--alert">Discarded</span>
+                        <span class="cell__sub">
+                          it named an amount that is not in the figures it was given
+                        </span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>14 Nov 2026<br /><span class="cell__sub">20:58</span></td>
+                      <td>example-small<br /><span class="cell__sub">0 tokens</span></td>
+                      <td>
+                        <span class="pill pill--alert">Failed</span>
+                        <span class="cell__sub">the provider did not answer within 30 seconds</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                A re-used answer leaves no row here, because no call was made. The payload and the
+                narration are not recorded either &mdash; a row holds a fingerprint of the payload and
+                never the payload itself. <a class="panel__link" href="calls.html">Call records</a> is
+                the full sheet.
+              </p>
+            </section>
+
+            <p class="note">
+              Narration changes nothing else on the page: every figure, insight and forecast beside a
+              summary is what it was, and a summary that fails takes nothing with it.
+            </p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

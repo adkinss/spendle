@@ -1,0 +1,578 @@
+/*
+ * The narration mocks' own sheet — docs/mocks/phase-10-narration/narration.css
+ *
+ * Every page here loads the approved phase 0 sheets first (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), so the tokens, the font, the shell, the panels, the banners, the pills, the notes,
+ * the money table, the skeleton and the placeholder are the ones already approved and are not
+ * repeated. This file adds only what these screens need on top: the Settings sub-navigation, the
+ * settings rows with their read-only forms, the payload block with its fingerprint, the two lists
+ * that say what is sent and what is never sent, the summary card, and the states one call can be in.
+ *
+ * The sub-navigation, the settings rows, the form fields, the dialog, the scrolling table, the code
+ * block and the state cards are repeated from `../phase-09-operations/operations.css`, and the tiles
+ * and their tags from `../phase-08-dashboard/dashboard.css`, rather than imported: a mock folder is
+ * read on its own and rendered on its own, so a page here depends on the phase 0 sheets and nothing
+ * else. In the application these are components, declared once under `frontend/src/components/ui/`.
+ */
+
+/* ── The Settings sub-navigation ─────────────────────────────────────────────────────────────── */
+
+/* Narration is a section of Settings of its own, drawn between Connections and Categories: it is the
+   second thing this instance talks to outside the household, and the page beside it is the first. */
+
+.subnav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.subnav__item {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  position: relative;
+  white-space: nowrap;
+}
+
+.subnav__item--active {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.subnav__item--active::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-3) -1px;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+/* ── Form fields, and the settings rows they sit in ──────────────────────────────────────────── */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field__label {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.field__hint {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.input,
+.select {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-split {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.grid-split__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.grid-2 > *,
+.grid-split > *,
+.grid-split__side > * {
+  min-width: 0;
+}
+
+.form__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+/* One setting an Owner may change, and the same setting as a Member reads it. The row is the same
+   shape either way — the name and its hint on the left, the control or the value on the right — so
+   the read-only page is the editable page with the controls gone rather than a different page. */
+
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.setting:last-child {
+  border-bottom: 0;
+}
+
+.setting__name {
+  font-weight: var(--weight-medium);
+}
+
+.setting__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.setting__readonly {
+  font-size: var(--text-sm);
+}
+
+/* `LLM-R01`'s switch: off in every new install, and the only control that makes an outbound request
+   possible. Read-only it is the pill beside its word, and neither state is a tick without words. */
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.switch__track {
+  width: 2.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  border: 1px solid var(--line-strong);
+  position: relative;
+  flex: none;
+}
+
+.switch__track--on {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.switch__knob {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: var(--radius-full);
+  background: var(--bg);
+}
+
+.switch__track--on .switch__knob {
+  left: auto;
+  right: 0.125rem;
+}
+
+/* ── The confirmation the preview needs, and the step before turning narration on ─────────────── */
+
+/* `LLM-R04` wants the payload seen and confirmed before the feature can be on, so the preview is
+   drawn as what it is: a dialog over the settings page it came from, with the page still visible
+   behind it, so nobody reads a modal as a fresh screen. */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: start center;
+  padding: var(--space-4);
+  background: rgb(15 23 42 / 0.72);
+  overflow: auto;
+}
+
+[data-theme="light"] .overlay {
+  background: rgb(15 23 42 / 0.45);
+}
+
+.dialog {
+  width: min(52rem, 100%);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-6);
+}
+
+/* The preview's dialog is the one wide dialog in this application: the body is long, and the two lists
+   that read it belong beside it rather than below the fold of a capture. */
+.dialog--wide {
+  width: min(74rem, 100%);
+}
+
+.payload-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+  margin-top: var(--space-2);
+}
+
+.payload-split > * {
+  min-width: 0;
+}
+
+.dialog__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.dialog__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+/* ── Tables, as the settings screens draw them ───────────────────────────────────────────────── */
+
+table.identity-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+table.identity-table th {
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: var(--weight-regular);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+table.identity-table td {
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+table.identity-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.cell__name {
+  font-weight: var(--weight-semibold);
+}
+
+.cell__sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.button--small {
+  padding: 0.25rem var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* The old value and the new one of one settings change (`LLM-R05`, `OPS-R34`), drawn as the two
+   things they are rather than as a sentence, so a change can be read at a glance. */
+
+.change {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.change__from {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.change__to {
+  font-weight: var(--weight-semibold);
+}
+
+/* ── The payload, and the two lists that read it ─────────────────────────────────────────────── */
+
+/* `LLM-R14` asks that the Owner see the exact body that would be sent, so it is drawn as what it is:
+   the body, in the monospace block the settings screens already use for a stored value, with the
+   fingerprint that goes with it beside the caption. */
+
+.codeblock {
+  display: block;
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  white-space: pre;
+  overflow: auto;
+}
+
+/* The instruction sent with the body is prose rather than a body, so it wraps inside its column
+   instead of running off the edge of it. The body itself keeps its own line breaks: they are part of
+   what is sent. */
+.codeblock--wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+
+.payload__caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.fingerprint {
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* What is in the body, and what is never in it (`LLM-R12`, `LLM-R13`). The second list is the one
+   that matters to a review: it is the whole of what may leave the machine. */
+
+.sent-list,
+.never-sent {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.sent-list li,
+.never-sent li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  color: var(--text-muted);
+}
+
+.sent-list li::before,
+.never-sent li::before {
+  font-weight: var(--weight-semibold);
+  flex: none;
+}
+
+.sent-list li::before {
+  content: "✓";
+  color: var(--positive);
+}
+
+.never-sent li::before {
+  content: "✕";
+  color: var(--alert);
+}
+
+/* ── The summary card ────────────────────────────────────────────────────────────────────────── */
+
+/* `LLM-R21`: the narration is plain text, labelled, and beside the figures it describes. It is drawn
+   as a panel of its own with its own states, so a call that is slow or failed is contained here and
+   every other panel on the page keeps working (`LLM-R09`, `SPD-R27`). */
+
+.summary__text {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+
+.summary__meta {
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.summary__meta strong {
+  color: var(--text);
+  font-weight: var(--weight-regular);
+}
+
+/* A state a call can be in carries its word as well as its colour (`SPD-R34`). */
+.summary--unavailable .panel__title,
+.summary--discarded .panel__title {
+  color: var(--alert);
+}
+
+/* ── The tiles and their tags, as the dashboard draws them ───────────────────────────────────── */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.tiles > * {
+  min-width: 0;
+}
+
+.tile__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.tile__figure {
+  font-size: var(--text-xl);
+  line-height: 1.75rem;
+}
+
+.tile__change {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.tile__figure--shortfall {
+  color: var(--alert);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: 0.6875rem;
+  font-weight: var(--weight-semibold);
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+
+.tag--projection,
+.tag--actual {
+  color: var(--text-muted);
+}
+
+.tag--ai {
+  color: var(--accent-text);
+}
+
+/* The panel head and the link in it, as the dashboard draws them: a title on the left, the count or
+   the link to the full screen on the right. */
+
+.panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.panel__head .panel__title {
+  margin: 0;
+}
+
+.panel__count {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.panel__link {
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+}
+
+/* ── The states a call can be in ─────────────────────────────────────────────────────────────── */
+
+.state-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-high);
+  min-width: 0;
+}
+
+.state-card__name {
+  font-weight: var(--weight-semibold);
+}
+
+.state-card--alert {
+  border-color: var(--alert);
+}
+
+.state-card--alert .state-card__name {
+  color: var(--alert);
+}
+
+/* ── The narrow viewport, as the phase 0 sheets draw it ──────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .grid-2,
+  .grid-split,
+  .grid-split__side,
+  .setting,
+  .state-grid,
+  .sent-list,
+  .never-sent,
+  .tiles,
+  .payload-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overlay {
+    padding: var(--space-4) 0 0;
+    place-items: start stretch;
+  }
+
+  .dialog {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .codeblock {
+    font-size: 0.6875rem;
+  }
+}

@@ -72,8 +72,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 ### 3.3 What leaves the machine
 
 - **LLM-R12** The payload SHALL be built by one function from summary figures only: the month's
-  category totals, the forecast's period figures with their labels, the names and amounts of confirmed
-  bills, and the text of open insights.
+  category totals, the forecast's period figures with their labels, each confirmed bill's category,
+  amount and due date, and each open insight's rule, severity and figures. *(Amended on 2026-12-06 by
+  `docs/amendments/010-narration-payload-text.md`: a bill's name and an insight's sentence are built
+  from the merchant, which `R13` forbids, so neither is sent.)*
 - **LLM-R13** The payload SHALL NEVER contain a transaction description, a payee, a note, an account
   name, an institution name, a member name, an internal id, a balance, a login name or a credential.
 - **LLM-R14** The Owner SHALL be able to see the exact payload that would be sent, built from the
@@ -153,10 +155,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 
 - **LLM-S09** *(R12)* GIVEN a month with categories, bills and insights, WHEN a narration is requested,
   THEN the request the fake provider received holds the category totals, the forecast figures with
-  their labels, the bill names and amounts, and the insight text.
+  their labels, the bill categories and amounts, and the insights' rules and figures.
 - **LLM-S10** *(R13, R28)* GIVEN the same request, WHEN the received body is searched, THEN it holds no
   transaction description, payee, note, account name, institution name, member name, balance, login
-  name or credential.
+  name or credential — and no merchant, bill name or insight sentence either, because `R13` forbids the
+  text all three are built from.
 - **LLM-S11** *(R15)* GIVEN the same figures and reference date, WHEN the payload is built twice, THEN
   the two bodies are identical.
 - **LLM-S12** *(R16)* GIVEN a payload, WHEN the requirements text is read, THEN it tells the model to

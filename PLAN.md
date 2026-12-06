@@ -49,6 +49,12 @@ change to the spec or to this plan, and needs the user's approval first.
 | D28 | **Everything a run or the suite writes outside the repository goes under the project's own directory**, `/tmp/Spendle`: the watcher's `<name>.log`, `<name>.status` and `<name>.exit`, and the directory a test pass takes its throwaway backups in. One directory per project, so two projects being tested on the same machine at the same time never read each other's verdict files or overwrite each other's files — which is what happened while every run wrote `<name>.log` and `<name>.status` straight into `/tmp`, where two projects' runs of the same name (`gate`, `red`, `green`) are the same two files. Chosen by the user on 2026-12-05, amending section 5's sentence and the watcher rule of the Cline settings | section 5, D26 |
 | D29 | **The phase gate runs `DSH-S08`'s budget test on its own, with xdist off, and leaves the file out of the parallel run.** The test measures *cost* — seven panel reads over twenty thousand transactions, gathered the way a browser gathers them, against `DSH-R07`'s two seconds — and a cost measured beside the eight workers `-n auto` starts is the machine's load as much as the application's speed: it read 2.3 to 2.5 seconds from the gate and passes on its own, so phase 9's gate was red on it for four slices while nothing about the dashboard was wrong. Fixing the *measurement* rather than the test keeps the requirement's number (`DSH-R07`) and the seed (`DSH-S08`'s twenty thousand rows) exactly as the specification and the phase 8 mock set them, and the gate's step list grows a `dashboard budget (serial)` step between `pytest` and the ops tests. Chosen by the user on 2026-12-05 over leaving it as a known flake (which would have meant a phase whose `GATE PASSED` line cannot be produced on this machine) and over amending the budget or the seed (a specification change made to fit a busy machine, which is the wrong way round). `tests/unit/test_scripts.py` holds both halves — the parallel step ignores the file, and the serial step runs it | `DSH-R07`, `DSH-S08`, section 5 |
 
+| D30 | **The narration payload carries no merchant text.** A confirmed bill goes out as its category, its amount and its due date, and an open insight as its rule, its severity and its figures — never a bill's name and never an insight's sentence, because a bill's name is prefilled from the merchant (`BIL-R14`, `ACC-R24`) and two of the six rules open their sentence with that same merchant, while `LLM-R13` forbids a payee or a transaction description in the payload. Put to the user with this phase's plan on 2026-12-06 and accepted with it; `docs/amendments/010-narration-payload-text.md` carries it, **approved with the mock folder on 2026-12-06 and landed in `specs/010` in the same change**. Chosen over weakening `LLM-R13` to raw transaction fields, and over replacing the names with neutral labels | `LLM-R12`, `LLM-R13`, `LLM-S09`, `LLM-S10` |
+| D31 | **The four narration settings are the database's, seeded from the environment's defaults.** `LLM_BASE_URL`, `LLM_MODEL` and `LLM_DAILY_LIMIT` already exist in `.env.example`; they are read as the values a new household starts with, the way `DEFAULT_SYNC_HOUR` is, and the stored settings are the real ones. The on/off switch lives only in the database, so `LLM-R01` holds whatever the environment says, and these settings belong to `010` rather than widening `OPS-R35`'s five — `009` says in its own scope that it does not cover the narration. Accepted with the plan of 2026-12-06 | `LLM-R01`, `LLM-R03`, `LLM-R05`, `OPS-R32`, `OPS-R35` |
+| D32 | **The narration client's deadline and its single retry are its own constants, held by a unit test, and the integration test that meets a deadline passes a short one.** `LLM-R09`'s 30 seconds plus a retry is about a minute, which is exactly the limit `backend/pyproject.toml` puts on one test (`timeout = 60`), and that limit is not raised to fit a test. The scenario's "31 seconds" is therefore read as *just beyond the deadline*: the client is given a deadline of a fraction of a second and the fake answers just after it, while a separate unit test holds the real numbers. Accepted with the plan of 2026-12-06 | `LLM-R09`, `LLM-S07`, section 4 |
+| D33 | **The summary card lives on the dashboard**, under the three tiles, as a panel of its own with its own loading, unavailable, discarded and limit-reached states, so a call that is slow or refused leaves the tiles and the seven panels working (`LLM-R09`) while the card still sits beside the figures it describes (`LLM-R21`). Accepted with the plan of 2026-12-06 over the top of the Insights page | `LLM-R21`, `LLM-S07`, `LLM-S16`, `DSH-R04` |
+| D34 | **Turning narration on carries the fingerprint of the payload the Owner was shown.** The preview answers the body with its SHA-256 fingerprint, the enable request must carry that fingerprint, and the server builds the body again and refuses when it no longer matches — so `LLM-R04`'s "has seen it and confirmed" is checked rather than trusted, and a body that has moved since it was drawn is shown again rather than assumed. Accepted with the plan of 2026-12-06 | `LLM-R04`, `LLM-R14` |
+
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
 **Mocks are made per phase**, at the start of the phase that builds those screens (decision of
 2026-11-28); Phase 0 mocks only the design system, the logo and the app shell.
@@ -2484,6 +2490,16 @@ the migration step and the two health checks, which belong together because the 
 Spec: `010-ai-insights.md`, all 22 scenarios.
 Mocks: `docs/mocks/phase-10-narration/` — Narration settings with the payload preview, and the summary
 card. **Stop for approval.**
+
+**The folder is drawn, rendered and approved**: `p10-mocks5 exit=0`, five pages and fifteen PNGs,
+listed with the spec ids each page shows in the folder's `README.md`, whose five questions were
+answered by the approval of 2026-12-06 — the pages stand as drawn. The five decisions this phase rests
+on — **D30** to **D34** — were put to the user with its plan on 2026-12-06 and accepted with it, and
+**D30's amendment, `docs/amendments/010-narration-payload-text.md`, is approved and landed in
+`specs/010`**: `LLM-R12`, `LLM-S09` and `LLM-S10` read as that file writes them, and `LLM-R13` is
+unchanged. The folder is the UI's reference, so a screen and its test may be written from it. Nothing
+of this phase's code exists yet.
+
 - [ ] **10.1 The fake provider and the port.** `LLM-S08`, `S21`.
 - [ ] **10.2 Settings, the address rule and encryption.** `LLM-S01` to `S07`.
 - [ ] **10.3 The payload and the preview.** `LLM-S09` to `S12`.
@@ -13596,4 +13612,64 @@ every spec covered". Phase 10 is the optional AI narration — mocks first, its 
 10.1 to 10.6 — and version 1 is complete at the end of 10.6. **Nothing is committed**: the change set is
 the user's to commit.
 
+
+### Phase 10 mocks — the narration, drawn, rendered, and waiting for approval
+
+**Phase 10 begins where every phase begins: with the mocks** (`.clinerules` section 7). This turn drew
+and rendered `docs/mocks/phase-10-narration/` — five pages, fifteen PNGs, a sheet of its own
+(`narration.css`) and a `README.md` that lists each page's spec ids and puts five questions to the
+review. **No code of this phase was written**: there is no `narration/` area, no migration, no route,
+no screen and no UI test, and none is written until the folder is approved.
+
+**The five decisions were taken with the plan.** They were put to the user as five recommendations in
+this phase's plan on 2026-12-06 and accepted with it, and they are **D30** to **D34** in section 1.
+The first of them changes a requirement, so it is a **proposal** rather than an edit:
+`docs/amendments/010-narration-payload-text.md`. `specs/010-ai-insights.md` is deliberately not touched
+— an amendment is written under `docs/` first and lands in `/specs` when the user approves it, which is
+exactly how `009`'s log-detail amendment was handled on 2026-12-05.
+
+**What each page is for.** `settings.html` (Settings → Narration: off in a new install, the four
+settings, the `http://` rule, the preview button, the audit rows, the call records, and the Member's
+read-only page — `LLM-R01`–`R03`, `R05`, `R07`, `R08`). `preview.html` (the payload as a dialog over
+that page: the exact body, its fingerprint, the instruction sent with it, and the two lists that say
+what is in it and what is never in it — `LLM-R04`, `R12`–`R16`). `summary.html` (the card on the
+dashboard, labelled, plain text, beside the figures it describes, with the insights it describes
+unchanged and the same card as a Viewer reads it — `LLM-R17`, `R21`–`R23`). `states.html` (the six
+states a request can end in — `LLM-R01`, `R04`, `R09`, `R10`, `R19`, `R20`). `calls.html` (the record a
+call leaves, what a row holds and what it never holds, and the reuse that leaves no row — `LLM-R18`,
+`R20`, `R24`, `R25`).
+
+**The render, and the five runs it took, each read rather than assumed.** The render goes through the
+watcher, as every run must. `p10-mocks exit=0` wrote the folder's first fifteen PNGs, and four more
+runs followed, each because a capture showed something the page got wrong:
+
+- `p10-mocks2` and `p10-mocks3` — **the payload dialog was taller than one capture**, so the body fell
+  below the fold and the buttons with it. The dialog became the one wide dialog in this application
+  (the body on the left, the two lists that read it on the right) and the codeblock's leading was
+  tightened, which is a change to the drawing rather than to what it says.
+- `p10-mocks4` — **the instruction block was clipped sideways**: its prose lines ran past the edge of
+  its column, because a `codeblock` is `white-space: pre`. The instruction now wraps
+  (`codeblock--wrap`), while the body keeps its own line breaks, which are part of what is sent.
+- `p10-mocks5 exit=0` — **the loading card's skeleton was invisible**: `sheet.css`'s shimmer is drawn
+  between `--surface-high` and `--line`, and a state card *is* `--surface-high`, so the lines vanished
+  into their own background. The skeleton now sits in a panel of its own inside the card. **This is the
+  run the folder reflects**, and its log holds fifteen `Screenshot saved to:` lines.
+
+Two things about the captures are written into the README so a review is not left guessing: the payload
+block scrolls sideways at the phone width rather than wrapping, and `preview.html` is the one wide
+dialog.
+
+**What a review should look at, in order.** `preview.html` first — the payload is the whole of what
+leaves the machine, and the amendment is about what is in it — then `settings.html`, `summary.html`,
+`states.html` and `calls.html`. The five open questions are the README's last table.
+
+**The approval, on 2026-12-06.** The user approved the folder and the amendment together. The five
+questions the `README.md` puts to the review were answered by that approval — every page stands as
+drawn, and none was redrawn — and `docs/amendments/010-narration-payload-text.md` moved from proposed
+to approved, with `LLM-R12`, `LLM-S09` and `LLM-S10` amended in `specs/010-ai-insights.md` in the same
+change. The folder is therefore the UI's reference: a screen and its test may be written from it, and
+where a page and the spec differ the spec wins.
+
+**What is left.** Slice 10.1 — the fake provider and the port (`LLM-S08`, `S21`) — and the five slices
+after it. The checklist's six slices stay unticked until each has its own RED, its code and its gate.
 

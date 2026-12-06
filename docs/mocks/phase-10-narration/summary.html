@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the AI-generated summary</title>
+    <!--
+      The summary card on the dashboard (`LLM-R21` to `LLM-R23`), drawn beside the figures it describes.
+
+      Four things to approve here. First, **where it lives**: a panel of the dashboard, under the three
+      tiles and above the panels that follow, because `LLM-R21` wants it beside the figures it
+      describes and the dashboard is where those figures are. Second, **the label**: the heading is
+      *AI-generated summary*, the text is plain prose, and nothing in the card is a figure a member
+      could mistake for one of the household's own — every amount it names is one of the figures on the
+      page. Third, **it replaces nothing**: the three tiles, the panels and the rule-based insights
+      below are exactly what they were, and the card says so. Fourth, **who may ask**: every member,
+      a Viewer included, asks for a summary of their own figures; only an Owner changes the settings.
+
+      The states the card can be in — loading, unavailable, discarded, the daily limit reached, and
+      narration off — are drawn once each on `states.html`, because a call that is slow or refused has
+      to be contained in the card rather than take the page with it.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="narration.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item rail__item--active" aria-current="page" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Dashboard</h1>
+          <p class="page__subtitle">
+            November 2026, summed up. Read 15 Nov 2026, 15:00, zone America/New_York. Last successful
+            sync <strong>Saturday 14 November 2026, 19:00</strong> &mdash; 20 hours ago.
+          </p>
+        </div>
+
+        <section class="tiles" aria-label="The month in three figures">
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Monthly Income</span>
+              <span class="tag tag--actual">actual</span>
+            </div>
+            <p class="tile__figure money">+$0.00</p>
+            <p class="tile__change">Comparison: Oct 2026 <span class="money">+$4,200.00</span></p>
+          </article>
+
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Forecasted Spend</span>
+              <span class="tag tag--projection">actual + committed + projected</span>
+            </div>
+            <p class="tile__figure money">&minus;$3,932.96</p>
+            <p class="tile__change">
+              <span class="money">&minus;$812.47</span> spent &middot;
+              <span class="money">&minus;$1,968.49</span> committed &middot;
+              <span class="money">&minus;$1,152.00</span> projected
+            </p>
+          </article>
+
+          <article class="tile">
+            <div class="tile__head">
+              <span class="tile__label">Cash Flow</span>
+              <span class="tag tag--projection">projection</span>
+            </div>
+            <p class="tile__figure money tile__figure--shortfall">&minus;$64.20 shortfall</p>
+            <p class="tile__change">
+              Low point on 24 Nov 2026 &middot; pay period 25 Oct &ndash; 24 Nov &middot; next pay
+              25 Nov
+            </p>
+          </article>
+        </section>
+
+        <section class="panel" aria-labelledby="summary-title">
+          <div class="panel__head">
+            <h2 class="panel__title" id="summary-title">AI-generated summary</h2>
+            <span class="panel__count">November 2026 &middot; asked for, not automatic</span>
+          </div>
+          <p class="summary__text">
+            November has cost $812.47 so far. The bills you have confirmed come to $1,968.49, and the
+            forecast expects a further $1,152.00 before the month is out. Groceries is the largest
+            category at $286.14, ahead of Dining at $148.90. A subscription has risen from $15.99 to
+            $18.00 a month, and fees have cost $90.00 over 90 days &mdash; about $30.00 a month. The pay
+            period's low point is $64.20 on 24 November 2026, before the next pay lands.
+          </p>
+          <p class="summary__meta">
+            Made by <strong>example-small</strong> at <strong>15 Nov 2026, 15:00</strong> &middot; asked
+            for by Sam Rivera &middot; 1,284 tokens &middot; a summary of the figures on this page, and a
+            replacement for none of them.
+          </p>
+          <div class="form__actions">
+            <button class="button button--small" type="button">Ask for a new summary</button>
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+              The insights the summary describes
+            </h2>
+            <p class="field__hint" style="margin-bottom: var(--space-4)">
+              The rule-based insights of `007`, exactly as they are: each with its rule, its severity and
+              the figures it rests on. A summary may describe these, and it never stands in for one of
+              them &mdash; when a summary is discarded, these are what is left, and they are unchanged.
+            </p>
+            <div class="table-scroll">
+              <table class="identity-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Rule</th>
+                    <th scope="col">What it rests on</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <span class="cell__name">Price increased</span>
+                      <span class="cell__sub">Warning</span>
+                    </td>
+                    <td>
+                      a confirmed bill's price rose from
+                      <span class="money">$15.99</span> to <span class="money">$18.00</span> a month
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <span class="cell__name">Bank fees</span>
+                      <span class="cell__sub">Info</span>
+                    </td>
+                    <td>
+                      <span class="money">$90.00</span> over 90 days &mdash;
+                      <span class="money">$30.00</span> a month in fees
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+              As a Viewer reads it
+            </h2>
+            <p class="field__hint" style="margin-bottom: var(--space-4)">
+              Priya is a Viewer. She asks for a summary of her own figures and gets one; the button is
+              the same button. Nothing on this screen can change a figure, and a summary is not a way to
+              reach one.
+            </p>
+            <p class="summary__text">
+              November has cost $148.90 so far, all of it Dining, and the forecast expects $1,152.00
+              more before the month is out.
+            </p>
+            <p class="summary__meta">
+              Made by <strong>example-small</strong> at <strong>15 Nov 2026, 15:05</strong> &middot; asked
+              for by Priya Raman &middot; 612 tokens
+            </p>
+            <div class="form__actions">
+              <button class="button button--small" type="button">Ask for a new summary</button>
+            </div>
+          </section>
+        </div>
+
+        <p class="note">
+          A summary is asked for rather than pushed: nothing here calls a provider on its own, no page
+          waits on one, and a call that fails leaves every figure on this page exactly as it is.
+        </p>
+      </main>
+    </div>
+  </body>
+</html>
