@@ -33,6 +33,7 @@ from spendle.bills.adapters import tables as bills_tables
 from spendle.categories.adapters import tables as categories_tables
 from spendle.identity.adapters import tables
 from spendle.insights.adapters import tables as insights_tables
+from spendle.narration.adapters import tables as narration_tables
 from spendle.sync.adapters import tables as sync_tables
 from tests.support.database import TestDatabase
 
@@ -96,6 +97,11 @@ TABLES: dict[str, sa.Table] = {
     "insight_evidence": insights_tables.insight_evidence,
     "insight_states": insights_tables.insight_states,
     "insight_runs": insights_tables.insight_runs,
+    # Slice 10.2's revision: the narration's settings and the record each call leaves point at
+    # `households` and `members`, so a `TRUNCATE` without them is refused by PostgreSQL for the same
+    # reason.
+    "narration_settings": narration_tables.narration_settings,
+    "narration_calls": narration_tables.narration_calls,
 }
 # One hash, used wherever a test needs the *same* token twice: two links, one secret.
 TOKEN_HASH = "the-one-and-only-token-hash"

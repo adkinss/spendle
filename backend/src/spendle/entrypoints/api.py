@@ -249,6 +249,15 @@ from spendle.insights.application.states import (
     SnoozeTheInsight,
 )
 from spendle.insights.application.the_list import ReadTheList
+from spendle.narration.adapters.database import SqlDatabase as NarrationDatabase
+from spendle.narration.adapters.database import create_database as create_narration_database
+from spendle.narration.adapters.hosts import SocketHostAddresses
+from spendle.narration.api.settings import narration_settings_router
+from spendle.narration.application.settings import (
+    ChangeTheNarrationSettings,
+    ReadTheNarrationSettings,
+)
+from spendle.narration.domain.settings import NarrationDefaults
 from spendle.operations.adapters.archives import TheArchives
 from spendle.operations.adapters.database import DatabaseProbe
 from spendle.operations.adapters.environment import Settings, read_settings
@@ -500,6 +509,25 @@ def build(
     )
     the_forecast_for_the_dashboard = TheForecastForTheDashboard(
         forecast=the_forecast_read, cash_flow=the_cash_flow_read
+    )
+    # The narration area's own transaction (`010`, slice 10.2): the four settings `LLM-R03` names,
+    # the switch `LLM-R01` keeps off, the record each call leaves (`LLM-R24`) and the trail every
+    # change is recorded in (`LLM-R05`). The cipher is the one the bank's credential is written with
+    # (`SYN-R09`, `LLM-R08`) — the key that guards both is the instance's own — and the household's
+    # zone comes from the identity area, because the day `LLM-R10` counts is the household's own.
+    # The environment's `LLM_*` values are the *seed* a new household reads and not the settings
+    # themselves (`D31`): the stored row is what an Owner changes, and the switch is only ever
+    # there.
+    narration_database = create_narration_database(
+        settings.database_url,
+        trail=SqlAuditTrail,
+        cipher=AesGcmCipher(settings.encryption_key),
+        households=SqlHouseholds,
+    )
+    narration_defaults = NarrationDefaults(
+        base_url=settings.llm_base_url or "",
+        model=settings.llm_model or "",
+        daily_limit=settings.llm_daily_limit,
     )
 
     return create_app(
@@ -827,6 +855,21 @@ def build(
                 snooze_the_insight=SnoozeTheInsight(database=insights_database, clock=clock),
                 run_the_insights_on_demand=RunTheInsightsOnDemand(insights=insights),
             ),
+            # The narration area's routes (`010`, slice 10.2): the four settings `LLM-R03` names,
+            # read by every member and changed by an active Owner (`LLM-R02`). The area's own
+            # database is the one built above with the instance's cipher, the identity area's trail
+            # and its reader of the household's zone; the environment's `LLM_*` values are handed in
+            # as the seed a new household reads (`D31`), which is why they are here and not in the
+            # database.
+            narration_settings_router(
+                viewer_for=viewer_for,
+                read_settings=ReadTheNarrationSettings(
+                    database=narration_database, defaults=narration_defaults
+                ),
+                change_settings=ChangeTheNarrationSettings(
+                    database=narration_database, hosts=SocketHostAddresses(), clock=clock
+                ),
+            ),
             # The operations area's one route of this slice (`009`, slice 9.6): the export, as the
             # ZIP a member downloads for everything they may read (`OPS-R27`). The four areas'
             # answers arrive as their own adapters — each scoped by that area's own rule, so no
@@ -857,6 +900,7 @@ def build(
             categories_database,
             bills_database,
             insights_database,
+            narration_database,
             ReadTheLogDetail(database=database),
             detail,
         ),
@@ -893,6 +937,7 @@ def _dispose_when_stopped(
     categories_database: CategoriesDatabase,
     bills_database: BillsDatabase,
     insights_database: InsightsDatabase,
+    narration_database: NarrationDatabase,
     read_log_detail: ReadTheLogDetail,
     detail: LogDetail,
 ) -> Lifespan[FastAPI]:
@@ -914,6 +959,7 @@ def _dispose_when_stopped(
         await categories_database.dispose()
         await bills_database.dispose()
         await insights_database.dispose()
+        await narration_database.dispose()
 
     return lifespan
 

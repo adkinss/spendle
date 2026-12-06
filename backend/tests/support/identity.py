@@ -26,6 +26,7 @@ from spendle.identity.domain.links import INVITATION_LIFETIME, RESET_LIFETIME, I
 from spendle.identity.domain.members import Status
 from spendle.identity.domain.tokens import token_hash
 from spendle.insights.adapters import tables as insights_tables
+from spendle.narration.adapters import tables as narration_tables
 from spendle.operations.adapters import tables as operations_tables
 from spendle.operations.adapters.environment import read_settings
 from spendle.shared.domain.viewer import Role
@@ -99,6 +100,11 @@ TABLES: dict[str, sa.Table] = {
     # and which nothing points at, so it is cleared for the ordinary reason — one test must not meet
     # another's runs — rather than because PostgreSQL refuses a `TRUNCATE` without it.
     "job_runs": operations_tables.job_runs,
+    # Slice 10.2's revision: the narration's settings and the record each call leaves, which point
+    # at `households` and `members`, so a `TRUNCATE` without them is refused by PostgreSQL for the
+    # reason the earlier revisions' notes record.
+    "narration_settings": narration_tables.narration_settings,
+    "narration_calls": narration_tables.narration_calls,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

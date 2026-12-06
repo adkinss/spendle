@@ -205,6 +205,9 @@ RESET_REQUESTS_PATH = "/api/reset-requests"
 RESET_LINKS_PATH = "/api/reset-links"
 # The route slice 1.8 adds: the trail an active Owner reads (`IDN-R51`, `IDN-R53`).
 AUDIT_PATH = "/api/audit"
+# The route slice 10.2 adds: the narration's four settings, which every member reads and only an
+# active Owner changes (`LLM-R02`, `LLM-R03`).
+NARRATION_SETTINGS_PATH = "/api/narration/settings"
 # A password that satisfies `IDN-R16` for a member setting one from a reset link (`IDN-S24`), and
 # which is neither the login name nor the display name of anybody these tests make.
 RESET_PASSWORD = "a-brand-new-passphrase"
@@ -409,6 +412,24 @@ async def change_household(
 async def read_household(client: httpx.AsyncClient) -> httpx.Response:
     """`GET /api/household`: the five settings, which every member reads (`OPS-R35`)."""
     return await client.get(HOUSEHOLD_PATH)
+
+
+async def read_narration_settings(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/narration/settings`: the narration's settings, which every member reads."""
+    return await client.get(NARRATION_SETTINGS_PATH)
+
+
+async def change_narration_settings(
+    client: httpx.AsyncClient, *, token: str | None, **settings: object
+) -> httpx.Response:
+    """`PATCH /api/narration/settings`: a setting, or the switch, which only an Owner changes.
+
+    A setting a test does not name is left out of the body rather than sent as null, because the
+    route is additive: what a form does not mention is a setting that did not move. `enabled=False`
+    is therefore sent as itself, which is how a test turns narration off (`LLM-R02`).
+    """
+    body = {name: value for name, value in settings.items() if value is not None}
+    return await client.patch(NARRATION_SETTINGS_PATH, json=body, headers=headers(token))
 
 
 async def preview_time_zone_change(client: httpx.AsyncClient, *, time_zone: str) -> httpx.Response:

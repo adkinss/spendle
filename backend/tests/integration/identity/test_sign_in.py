@@ -45,6 +45,7 @@ from spendle.identity.adapters import tables
 from spendle.identity.adapters.passwords import Argon2idHasher
 from spendle.identity.domain.tokens import token_hash
 from spendle.insights.adapters import tables as insights_tables
+from spendle.narration.adapters import tables as narration_tables
 from spendle.operations.adapters.environment import read_settings
 from spendle.sync.adapters import tables as sync_tables
 from tests.support import api
@@ -124,6 +125,11 @@ TABLES: dict[str, sa.Table] = {
     "insight_evidence": insights_tables.insight_evidence,
     "insight_states": insights_tables.insight_states,
     "insight_runs": insights_tables.insight_runs,
+    # Slice 10.2's revision: the narration's settings and the record each call leaves point at
+    # `households` and `members`, so a `TRUNCATE` without them is refused by PostgreSQL for the same
+    # reason.
+    "narration_settings": narration_tables.narration_settings,
+    "narration_calls": narration_tables.narration_calls,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

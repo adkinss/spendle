@@ -13,7 +13,10 @@ about a reply that arrived, made by the amount check of `LLM-R19`, and it belong
 
 from __future__ import annotations
 
-from spendle.shared.domain.errors import ExternalFailure
+from datetime import datetime
+
+from spendle.shared.domain.errors import Conflict, ExternalFailure, ValidationFailed
+from spendle.shared.domain.timezone import Zone, as_moment
 
 
 class ProviderUnreachable(ExternalFailure):
@@ -63,3 +66,77 @@ class ProviderAnswerUnreadable(ExternalFailure):
     def __init__(self, problem: str) -> None:
         super().__init__(f"The model provider's answer could not be read: {problem}.")
         self.problem = problem
+
+
+class BaseUrlNotAllowed(ValidationFailed):
+    """`LLM-R03`, `LLM-R07`: a base URL that is not one Spendle will call.
+
+    Two rules reach this refusal, and the sentence says which: the shape of an endpoint address —
+    `http` or `https`, a host, no credentials in it, no query — and the scheme rule, which accepts a
+    plain `http` address only when it is on the household's own network. It is a validation failure
+    rather than a conflict, because the thing to fix is what was typed, and it is raised before
+    anything is stored or sent.
+    """
+
+    code = "base_url_not_allowed"
+    field = "base_url"
+
+
+class BaseUrlNotResolvable(ValidationFailed):
+    """`LLM-R07`: a base URL whose host resolves to nothing, refused before anything is sent.
+
+    A refusal rather than a failure for the reason `SYN-R03`'s is one: a host that does not exist is
+    something the Owner typed, and the form can say so rather than the request failing.
+    """
+
+    code = "base_url_not_resolvable"
+    field = "base_url"
+
+    def __init__(self, host: str) -> None:
+        super().__init__(f"There is no address {host!r} resolves to, so no request was made.")
+        self.host = host
+
+
+class PayloadPreviewNotConfirmed(Conflict):
+    """`LLM-R04`, `D34`: narration is turned on by confirming the payload the Owner was shown.
+
+    The switch on the settings screen is not the way in: an Owner turns narration on by looking at
+    the exact body that would be sent and confirming *that* body, so a request that turns it on
+    without carrying the preview's own fingerprint is refused with nothing written. It is a conflict
+    rather than a validation failure, because nothing about the request is wrong: the step that has
+    to come first has not happened.
+    """
+
+    code = "payload_preview_not_confirmed"
+    field = "enabled"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Turning narration on needs the payload preview first: see the exact body that would"
+            " be sent, then confirm it, and nothing has been sent until you do."
+        )
+
+
+class DailyLimitReached(Conflict):
+    """`LLM-R10`, `LLM-S03`: the household has made its narrations for today.
+
+    The sentence names the moment the limit resets in the household's own clock, and the instant
+    travels beside it so a screen can render it itself (`SPD-R05`) rather than reading a time out of
+    the prose. It is a conflict rather than a validation failure, because nothing about the request
+    is wrong: the household's own day refuses it, and an Owner can raise the limit.
+    """
+
+    code = "daily_limit_reached"
+
+    def __init__(self, *, limit: int, resets_at: datetime, zone: Zone) -> None:
+        super().__init__(
+            f"This household has made its {limit} narrations for today. The limit resets at"
+            f" midnight — {as_moment(resets_at, zone)} — and an Owner can raise it in"
+            " Settings → Narration."
+        )
+        self.limit = limit
+        self.resets_at = resets_at
+
+    def details(self) -> dict[str, object]:
+        """`LLM-S03`: the moment the limit resets, as an instant a client renders itself."""
+        return {"resets_at": self.resets_at.isoformat()}

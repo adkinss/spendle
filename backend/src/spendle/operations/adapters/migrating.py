@@ -146,6 +146,11 @@ BEGIN
   -- A job's record is the instance's history as well (`OPS-R15`): the application may read what its
   -- own worker did and may not edit or delete it, for the reason the trail and the ledger are kept.
   EXECUTE format('REVOKE UPDATE, DELETE ON job_runs FROM %I', wanted);
+  -- The record each narration call leaves is the same kind of thing (`LLM-R24`): the application
+  -- writes one when it calls the provider and may not rewrite or remove what it came to, so what an
+  -- Owner reads about a provider that invents figures (`LLM-R20`) is the record itself rather than
+  -- whatever the application last said about it.
+  EXECUTE format('REVOKE UPDATE, DELETE ON narration_calls FROM %I', wanted);
 END
 $$
 """

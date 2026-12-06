@@ -2509,7 +2509,19 @@ unchanged. The folder is the UI's reference, so a screen and its test may be wri
   files already formatted", mypy "Success: no issues found in 639 source files", "23 passed in 6.11s" —
   the layering test beside the provider's own fifteen). See section 7's note for the one mistake of mine
   (a test's own path constant) and what is left.
-- [ ] **10.2 Settings, the address rule and encryption.** `LLM-S01` to `S07`.
+- [x] **10.2 Settings, the address rule and encryption.** `LLM-S01` to `S07`. **Done on 2026-12-06**,
+  with two halves of that range witnessed in the slices whose acts they are: `LLM-S04`'s acceptance
+  half (turning narration *on*, carrying the fingerprint of the payload the Owner was shown) belongs
+  to 10.3, because `D34` has the server build the body again and the payload is 10.3's work, and
+  `LLM-S07`'s page half needs a narration to request (10.4) and a card to fail inside (10.6). What is
+  here: the migration `0022_narration` (the settings row and the record each call leaves), the four
+  settings read by every member and changed by an active Owner alone (`LLM-R01` to `R05`), the
+  `http`-to-a-local-address rule (`LLM-R07`, with the address classifier moved to
+  `shared/domain/addresses.py` so the bank's opposite rule and this one share one vocabulary), the key
+  through `AesGcmCipher` and never in a response or a record (`LLM-R08`), the household's own day's
+  count as the daily limit (`LLM-R10`), and the record of a call made append-only in the grants step
+  (`LLM-R24`). The RED and every run are in section 7's note, my own mistake with the re-wrap script
+  included.
 - [ ] **10.3 The payload and the preview.** `LLM-S09` to `S12`.
 - [ ] **10.4 Per-member narration, reuse and the amount check.** `LLM-S13` to `S18`.
 - [ ] **10.5 Call records and the manual check note.** `LLM-S19`, `S20`, `S22`.
@@ -13746,4 +13758,120 @@ claims: no assertion, no name and no scenario changed, and the four assertions o
 
 **What is left.** Slice 10.2 — the four settings, the address rule and encryption (`LLM-S01` to `S07`),
 which is where the client built here is first handed its four facts by the composition root.
+
+
+### Phase 10, slice 10.2 — the settings, the address rule and encryption
+
+**What was built.** The narration area's storage and its first use cases.
+`migrations/versions/0022_narration.py` adds two tables: `narration_settings` (one row per household —
+the switch, the base URL, the model, the limit and the key's ciphertext) and `narration_calls` (the
+record each call leaves: its time, the member, the model, the two token counts, the outcome, the
+reason and a fingerprint of the payload — and **no column for the payload or the narration**, which is
+what makes `LLM-R24`'s second half true by construction). `narration/domain/settings.py` holds the
+record and its rules; `narration/domain/calls.py` the three words an outcome may be; `narration/
+application/settings.py` the three use cases — read the settings, change them as an active Owner
+alone, and the daily limit; `narration/adapters/` the SQLAlchemy tables, the two repositories, the
+resolver of `LLM-R07` and the database that hands them over one transaction at a time;
+`narration/api/` the two routes and the facts that carry no key. `shared/domain/addresses.py` is new:
+the classifier the bank's rule (`SYN-R03`) and this one (`LLM-R07`) both read — the bank refuses an
+address that is *not* public and narration accepts a plain `http` one only when it *is* local — so the
+kinds are named once and `sync/domain/addresses.py` keeps its own rule and its redaction.
+`operations/adapters/migrating.py` gained one line: `UPDATE` and `DELETE` are taken off
+`narration_calls` for the application's role, beside the trail, the ledger and the worker's own runs,
+so the record of what a call came to is not the application's to rewrite.
+
+**The failing run, before the code worked.** Started through the watcher as the rules require:
+
+```
+setsid nohup scripts/watched-run.sh slice-10-2-red -- \
+    scripts/tool.sh backend uv run pytest -q tests/unit/narration/test_settings.py \
+    tests/integration/narration > /dev/null 2>&1 &
+```
+
+`/tmp/Spendle/slice-10-2-red.status` said `finished name=slice-10-2-red exit=2`, and all three new
+test files stopped at collection — the code under test was not there:
+
+```
+tests/unit/narration/test_settings.py:93: in <module>
+    from spendle.narration.domain.errors import BaseUrlNotAllowed, DailyLimitReached
+E   ImportError: cannot import name 'BaseUrlNotAllowed' from 'spendle.narration.domain.errors'
+tests/integration/narration/test_schema.py:34: in <module>
+    from spendle.narration.adapters import tables
+E   ImportError: cannot import name 'tables' from 'spendle.narration.adapters'
+tests/integration/narration/test_the_settings.py:27: in <module>
+    from spendle.narration.adapters.database import create_database as create_narration_database
+E   ModuleNotFoundError: No module named 'spendle.narration.adapters.database'
+```
+
+**The gate, run and passed.** `scripts/check-slice.sh` over the three files, then over every file this
+slice's changes reach:
+
+```
+/tmp/Spendle/slice-10-2d.status:  finished name=slice-10-2d exit=0 seconds=20 ...
+log:                             ruff check ... All checks passed!
+                                 ruff format --check ... 655 files already formatted
+                                 mypy --strict ... Success: no issues found in 655 source files
+                                 pytest ... 18 passed in 2.88s
+/tmp/Spendle/slice-10-2g.status:  finished name=slice-10-2g exit=0 seconds=120 ...
+log:                             the same three checks over 655 files, and "371 passed in 105.22s"
+```
+
+`slice-10-2g` is the widest run of the slice: the narration's own tests, the sync area's (whose
+address module moved), the layering checker, `test_roles.py`, every identity integration file and the
+migration-and-health file. `slice-10-2f` is the four test files whose `TRUNCATE` lists this slice's
+tables had to join: `exit=0`, "82 passed in 9.29s". The last run is the widest of all and is about the
+tree as it stands, `PLAN.md` and the repaired prose included: `slice-10-2j exit=0` over the narration's
+tests, the sync area's, the layering checker, `test_scripts.py` (which reads this plan) and every
+identity integration file — ruff clean, "655 files already formatted", mypy "655 source files", "405
+passed in 114.68s".
+
+**Four mistakes of mine, said out loud.** The first is the worst and it is why four runs of this
+slice are named above.
+
+1. **My re-wrap script broke comment lines.** 44 of the lines I wrote ran one or two columns past a
+   hundred, all of them prose. Instead of fixing them by hand I wrote a throwaway splitter
+   (`/tmp/Spendle/rewrap-10-2.py`) that splits a long line at the last space before the limit. It
+   decided a line was prose if it was inside a docstring **or** started with `#` — but the line it
+   wrote for the remainder kept only the indentation, not the `#`, so nine comment lines became
+   statements: `slice-10-2a` and `slice-10-2b` said so plainly
+   (`invalid-syntax: Expected an identifier` at `entrypoints/api.py:520`, `F821 Undefined name
+   'the'` in `adapters/hosts.py:40`, and the same shape in `adapters/tables.py` and
+   `tests/support/identity.py`). Every one is repaired by hand, and the lesson is the one slice 9.6
+   already learned: a script that edits prose is a script that edits code. **No assertion, test name
+   or scenario changed in the repair.**
+2. **Three `mypy` errors.** `DailyLimitReached` was typed `zone: str` where the rule hands it a
+   `Zone`; `sa.insert(...)` has no `on_conflict_do_update` (it is
+   `sqlalchemy.dialects.postgresql.insert`, as `identity/adapters/resets.py` already does); and the
+   integration test handed `create_database` a `hosts=` it does not take — the resolver belongs to
+   the use case, which is where the composition root hands it.
+3. **One real test failure, and the code was wrong rather than the test.** `slice-10-2c`:
+   `1 failed, 17 passed`. The audit record's changes came back with `api_key` last; `LLM-R03` names
+   the four settings in its own order — base URL, model, API key, daily limit — and the test holds
+   that order. `the_changes` was rewritten to read its five pairs in that order, and the test was not
+   touched.
+4. **A break in other areas' test files, found by running wide.** `slice-10-2e` reported
+   "228 passed, 48 errors": PostgreSQL refuses to truncate a table another one references, so the
+   three identity files that clear the schema with a list of their own could not truncate
+   `households` while `narration_settings` pointed at it. They now name the two new tables, as every
+   earlier slice's tables are named there, and the four files that clear with `CASCADE` needed no
+   change. `tests/support/identity.py` — the list most integration files clear through — was updated
+   in the same change that added the tables.
+
+**Two halves of this slice's range, witnessed where their acts are.** `LLM-S04`'s acceptance half is
+slice 10.3's, and the reason is `D34`: the server builds the payload again and checks the fingerprint
+the Owner confirmed against it, and building the payload is 10.3's work. What is held here is the
+refusal — an Owner cannot turn narration on before the preview, with nothing written — and what
+stands in the code is `LLM-R04`'s rule stated in full rather than half obeyed. `LLM-S07`'s page half
+needs a narration to request (10.4) and a card to fail inside (10.6); its client half, the thirty
+seconds and the one retry, is already held by slice 10.1's unit tests. The scenario check reads the
+same way: `slice-10-2-scen exit=1` names `LLM-S07`, `S09` to `S20` and `S22` as missing, and every one
+of them is a later slice's.
+
+**One use case has no route yet, and deliberately.** `RequireRoomForANarration` is `LLM-R10`'s rule
+and is driven by its own test over the real database; its first caller in a route is the narration
+request of slice 10.4, exactly as slice 9.3's job machinery waited for 9.4 to give it jobs to run.
+
+**What is left.** Slice 10.3 — the payload and the preview (`LLM-S09` to `S12`, and `LLM-S04`'s
+acceptance half): one function that builds the body from summary figures only, the fingerprint `D34`
+hangs the switch on, and the Owner's own view of what would be sent.
 

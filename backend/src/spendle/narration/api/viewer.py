@@ -1,0 +1,32 @@
+"""How a route of this area asks who is asking: the one thing it needs from the identity area.
+
+`IDN-R48` says every request is resolved to a viewer identity before it reaches code that reads
+money data, and `IDN-R41` says a request that changes data must carry the session's own token. Both
+are the identity area's rules and its machinery — the cookie, the header, the session lookup — so
+this area
+takes the *result*: a `Viewer`, which is `shared/domain`'s value and carries the household, the
+member, the role and the zone.
+
+The callable is handed in by the composition root, the only layer allowed to know both sides. Naming
+it as a protocol here keeps this area's routes free of the other area's modules (`PLAN.md` §3,
+`tests/unit/test_layering.py`), and `writes=True` on a call is what makes a write's refusal
+`IDN-R41`'s rather than a route's own idea of a safe request. `sync/api/viewer.py` and
+`accounts/api/viewer.py` are the same protocol for their phases.
+"""
+
+from __future__ import annotations
+
+from typing import Protocol, runtime_checkable
+
+from fastapi import Request
+
+from spendle.shared.domain.viewer import Viewer
+
+
+@runtime_checkable
+class RequestViewer(Protocol):
+    """Resolve a request to the viewer behind it, or refuse it (`IDN-R40`, `IDN-R41`, `IDN-R48`)."""
+
+    async def __call__(self, request: Request, *, writes: bool = False) -> Viewer:
+        """The viewer, or the refusal that there is none, or that this write was unsafe."""
+        ...
