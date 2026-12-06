@@ -105,6 +105,10 @@ TABLES: dict[str, sa.Table] = {
     # reason the earlier revisions' notes record.
     "narration_settings": narration_tables.narration_settings,
     "narration_calls": narration_tables.narration_calls,
+    # Slice 10.4's revision: the narration a member was given, which points at `households` and
+    # `members` too — so it is named for the same reason, and because one test's stored answer must
+    # not be read by the next test's request.
+    "narration_answers": narration_tables.narration_answers,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

@@ -151,6 +151,11 @@ BEGIN
   -- Owner reads about a provider that invents figures (`LLM-R20`) is the record itself rather than
   -- whatever the application last said about it.
   EXECUTE format('REVOKE UPDATE, DELETE ON narration_calls FROM %I', wanted);
+  -- A stored narration is the same kind of record (`LLM-R18`, `LLM-R22`): it is what a provider
+  -- said at the time it was asked, a member reads it back later with that time beside it, and a
+  -- reuse answers from it — so the application may add one and may not rewrite the words it was
+  -- given or remove the answer a member has already read.
+  EXECUTE format('REVOKE UPDATE, DELETE ON narration_answers FROM %I', wanted);
 END
 $$
 """

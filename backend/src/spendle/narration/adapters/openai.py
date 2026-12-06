@@ -26,12 +26,14 @@ from __future__ import annotations
 import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from spendle.narration.application.ports import Database, NarrationProvider
 from spendle.narration.domain.errors import (
     ProviderAnswerUnreadable,
     ProviderRefused,
     ProviderUnreachable,
 )
 from spendle.narration.domain.exchange import NarrationAnswer, NarrationRequest
+from spendle.narration.domain.settings import NarrationSettings
 
 #: `LLM-R09` with `D32`: the deadline of one call, in seconds, and the single retry beside it. Both
 #: are this client's own rather than a household's setting, because both are about one call: a
@@ -112,6 +114,43 @@ class OpenAiCompatibleProvider:
         if not self._api_key:
             return {}
         return {"Authorization": f"Bearer {self._api_key}"}
+
+
+class OpenAiClients:
+    """`LLM-R06`, `LLM-R08`: the client for a household's stored settings, built when it is called.
+
+    The key never reaches a use case: it is read here, from the settings repository, and handed to
+    the client's constructor, which is the only thing that ever holds it (`SYN-R11`, `LLM-R08`). The
+    address, the model and the key are read per call rather than once at startup, because an Owner
+    can change any of them between two narrations (`LLM-R03`) and a client built at boot would keep
+    calling the address they left.
+
+    The deadline and the retry count are this object's own, handed in by the composition root, so
+    the one place they can be a fraction of a second is a test that has to meet a deadline (`D32`).
+    """
+
+    def __init__(
+        self,
+        *,
+        database: Database,
+        deadline: float = DEADLINE_SECONDS,
+        retries: int = RETRIES,
+    ) -> None:
+        self._database = database
+        self._deadline = deadline
+        self._retries = retries
+
+    async def for_the(self, settings: NarrationSettings) -> NarrationProvider:
+        """`LLM-R06`, `LLM-R08`: a client for this address and model, with the key it has stored."""
+        async with self._database.repositories() as repositories:
+            key = await repositories.settings.key_for(settings.household_id)
+        return OpenAiCompatibleProvider(
+            base_url=settings.base_url,
+            model=settings.model,
+            api_key=key or "",
+            deadline=self._deadline,
+            retries=self._retries,
+        )
 
 
 class _Message(BaseModel):

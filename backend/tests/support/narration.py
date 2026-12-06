@@ -67,6 +67,47 @@ async def add_settings(
         )
 
 
+async def answer_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every stored narration, oldest first (`LLM-R18`, `LLM-R25`)."""
+    held = await rows(database, tables.narration_answers)
+    return sorted(held, key=lambda row: (row["made_at"], str(row["id"])))
+
+
+async def add_answer(
+    database: TestDatabase,
+    *,
+    household_id: str,
+    member_id: str,
+    made_at: datetime,
+    payload_fingerprint: str = FINGERPRINT,
+    text: str = "a summary a household was already given",
+    model: str = "example-small",
+    prompt_tokens: int | None = 412,
+    completion_tokens: int | None = 96,
+) -> str:
+    """One stored narration, as a call stores one (`LLM-R18`).
+
+    Written straight to the schema, so a test can arrange an answer that was made before this test's
+    clock — which is what tells a reuse of a stored answer from a call of the test's own.
+    """
+    answer_id = str(uuid.uuid4())
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.narration_answers).values(
+                id=answer_id,
+                household_id=household_id,
+                member_id=member_id,
+                made_at=made_at,
+                model=model,
+                text=text,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                payload_fingerprint=payload_fingerprint,
+            )
+        )
+    return answer_id
+
+
 async def add_call(
     database: TestDatabase,
     *,

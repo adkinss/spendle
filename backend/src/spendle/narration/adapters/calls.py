@@ -1,13 +1,15 @@
-"""The record each call leaves, read as the household's own day (`LLM-R10`, `LLM-R24`).
+"""The record each call leaves: counted as the household's own day, and written as one (`LLM-R24`).
 
-One read for now: how many calls a household made between two instants, which is what `LLM-R10`'s
-daily limit is enforced by. The window is the caller's — midnight where the household is and the
-next one (`SPD-R06`) — so nothing here decides a day boundary, exactly as nothing in the sync area's
-window does (`SYN-R23`).
+Two statements over one table. The count is what `LLM-R10`'s daily limit is enforced by, over a
+window the caller names — midnight where the household is and the next one (`SPD-R06`) — so nothing
+here decides a day boundary, exactly as nothing in the sync area's window does (`SYN-R23`). The
+write is one row per call (`LLM-R24`): its time, the member, the model, the token counts, the
+outcome, the reason where there is one and a fingerprint of the payload.
 
-The write arrives with the narration that leaves a record, in slice 10.4: the table is here from
-slice 10.2 because the limit counts it, and the row's own shape is held by
-`tests/integration/narration/test_schema.py` until then.
+**The payload and the narration have no column at all.** `LLM-R24` says the record holds neither,
+and a row that cannot hold them is what makes that true by construction rather than by a writer
+remembering — the answer itself is stored where `LLM-R18`'s reuse can read it, and this row only
+says that a call happened.
 """
 
 from __future__ import annotations
@@ -18,10 +20,11 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.narration.adapters import tables
+from spendle.narration.domain.calls import NarrationCall
 
 
 class SqlNarrationCalls:
-    """The calls table, read as the count one day's limit is measured against."""
+    """The calls table, read as the count one day's limit is measured against and written once."""
 
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
@@ -44,3 +47,22 @@ class SqlNarrationCalls:
             )
         )
         return int(found.scalar_one())
+
+    async def record(
+        self, call: NarrationCall, *, id: str, household_id: str, member_id: str
+    ) -> None:
+        """`LLM-R24`: one row for one call, and nothing of what the call carried."""
+        await self._connection.execute(
+            sa.insert(tables.narration_calls).values(
+                id=id,
+                household_id=household_id,
+                member_id=member_id,
+                at=call.at,
+                model=call.model,
+                prompt_tokens=call.prompt_tokens,
+                completion_tokens=call.completion_tokens,
+                outcome=call.outcome.value,
+                reason=call.reason,
+                payload_fingerprint=call.payload_fingerprint,
+            )
+        )

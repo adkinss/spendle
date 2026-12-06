@@ -29,7 +29,9 @@ from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
+from spendle.narration.domain.calls import NarrationCall
 from spendle.narration.domain.exchange import NarrationAnswer, NarrationRequest
+from spendle.narration.domain.narrations import Narration
 from spendle.narration.domain.settings import NarrationSettings
 from spendle.shared.domain.forecast_figures import CashFlowFigures, MonthFigures
 from spendle.shared.domain.summary import InsightForASummary
@@ -86,11 +88,11 @@ class TheSettings(Protocol):
 
 @runtime_checkable
 class TheCalls(Protocol):
-    """`LLM-R10`, `LLM-R24`: the record each call leaves, read as the day's count.
+    """`LLM-R10`, `LLM-R24`: the record each call leaves, counted as the day's limit and written.
 
-    One read for now, because that is what this slice's rule needs: the daily limit is enforced by
-    counting the household's own day (`LLM-R10`). The write, and the record's own fields, arrive
-    with the narration that leaves one in slice 10.4.
+    Two methods: the count the daily limit is enforced by (`LLM-R10`) and the write of one call
+    (`LLM-R24`). Every row counts whatever its outcome, so the count is the whole of what a limit is
+    about — and a reused answer leaves no row at all (`LLM-R18`, `LLM-R25`).
     """
 
     async def count_between(self, household_id: str, *, since: datetime, until: datetime) -> int:
@@ -100,6 +102,68 @@ class TheCalls(Protocol):
         rule (`SPD-R06`): the day the limit counts is the household's own, so nothing behind this
         port decides a day boundary.
         """
+        ...
+
+    async def record(
+        self, call: NarrationCall, *, id: str, household_id: str, member_id: str
+    ) -> None:
+        """`LLM-R24`: write one call, with the member and the household it belongs to.
+
+        `id` is the caller's, as every id in this application is (`SPD-R09`): a use case mints one
+        from the clock it was built with, so two records made in one instant are two rows.
+        """
+        ...
+
+
+@runtime_checkable
+class TheNarrations(Protocol):
+    """`LLM-R18`, `LLM-R22`: the answers this household has been given, and the one a reuse reads.
+
+    The answers are stored rather than the calls, because `LLM-R24` keeps the narration out of the
+    call record and `LLM-R18` needs one to reuse. A stored answer is one member's own (`LLM-R17`):
+    the reads here are scoped by the member as well as by the household, so two members asking about
+    the same figures are two narrations rather than one shared between them.
+    """
+
+    async def the_last_for(
+        self,
+        *,
+        household_id: str,
+        member_id: str,
+        payload_fingerprint: str,
+        since: datetime,
+    ) -> Narration | None:
+        """`LLM-R18`: the newest stored answer for this member, body and window, or nothing.
+
+        `since` is the earliest instant an answer may have been made at for it to be reused, which
+        is the caller's own window (`REUSE_WINDOW`), so this port decides no period of its own.
+        """
+        ...
+
+    async def the_last(self, *, household_id: str, member_id: str) -> Narration | None:
+        """`LLM-R22`: the newest answer this member was given, or nothing when there is none."""
+        ...
+
+    async def store(
+        self, narration: Narration, *, id: str, household_id: str, member_id: str
+    ) -> None:
+        """`LLM-R18`, `LLM-R22`: keep one answer, so it can be reused and read later."""
+        ...
+
+
+@runtime_checkable
+class TheModelClients(Protocol):
+    """`LLM-R06`, `LLM-R08`: the client to call a household's provider with, built per call.
+
+    A port rather than the client itself, because the address, the model and the key are settings an
+    Owner changes (`LLM-R03`) and the key may not travel through a use case: `for_the` reads it
+    where it is stored and hands it to a client's constructor, which is the only thing that ever
+    holds it (`SYN-R11`, `LLM-R08`). What a use case holds is the client and the settings record,
+    which carries whether a key is saved and never the key.
+    """
+
+    async def for_the(self, settings: NarrationSettings) -> NarrationProvider:
+        """`LLM-R06`: a client for this address and model, with the key the household has stored."""
         ...
 
 
@@ -158,6 +222,7 @@ class Repositories(Protocol):
 
     settings: TheSettings
     calls: TheCalls
+    narrations: TheNarrations
     households: Households
     audit: AuditTrail
 

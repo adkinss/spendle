@@ -98,9 +98,10 @@ TABLES: dict[str, sa.Table] = {
     "insight_runs": insights_tables.insight_runs,
     # Slice 10.2's revision: the narration's settings and the record each call leaves point at
     # `households` and `members`, so a `TRUNCATE` without them is refused by PostgreSQL for the same
-    # reason.
+    # reason. Slice 10.4's revision, the narration a member was given, points at both as well.
     "narration_settings": narration_tables.narration_settings,
     "narration_calls": narration_tables.narration_calls,
+    "narration_answers": narration_tables.narration_answers,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from spendle.shared.domain.errors import Conflict, ExternalFailure, ValidationFailed
+from spendle.shared.domain.errors import Conflict, ExternalFailure, NotFound, ValidationFailed
 from spendle.shared.domain.timezone import Zone, as_moment
 
 
@@ -128,6 +128,43 @@ class PayloadPreviewNotConfirmed(Conflict):
             )
         super().__init__(sentence)
         self.the_body_has_moved = the_body_has_moved
+
+
+class NarrationIsOff(Conflict):
+    """`LLM-R01`: narration is off for this household, so there is no narration and nothing is sent.
+
+    One refusal for the two ways a household has nothing to call with — the switch is off, or no
+    address and model have been saved — because `LLM-R06` reaches a provider *through* both and the
+    schema already refuses a switch that is on with nothing to call. What a member is told is the
+    same either way: narration is off, and an Owner turns it on in Settings → Narration, after
+    seeing the payload. It is a conflict rather than a validation failure, because nothing about the
+    request is wrong: the feature is not on.
+    """
+
+    code = "narration_is_off"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Narration is off for this household, so no summary was made and nothing was sent."
+            " An Owner turns it on in Settings → Narration, after seeing the payload."
+        )
+
+
+class NoNarrationYet(NotFound):
+    """`LLM-R17`, `LLM-R22`: this member has not been given a narration yet, so there is none.
+
+    A narration is asked for rather than pushed (`LLM-R17`), so a member who has never asked has
+    none — which is what the card's "ask for a summary" control is for. It is an absence rather than
+    a refusal of the request, so it is `NotFound`, as every other absence in this application is.
+    """
+
+    code = "no_narration_yet"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This member has not been given a summary yet: ask for one, and it is made from the"
+            " figures this member may read."
+        )
 
 
 class DailyLimitReached(Conflict):

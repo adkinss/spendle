@@ -29,12 +29,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_en
 from sqlalchemy.pool import NullPool
 
 from spendle.narration.adapters.calls import SqlNarrationCalls
+from spendle.narration.adapters.narrations import SqlNarrations
 from spendle.narration.adapters.settings import SqlNarrationSettings
 from spendle.narration.application.ports import (
     AuditTrail,
     Households,
     Repositories,
     TheCalls,
+    TheNarrations,
     TheSettings,
 )
 from spendle.shared.application.ports import CredentialCipher
@@ -59,6 +61,7 @@ class SqlRepositories:
     ) -> None:
         self.settings: TheSettings = SqlNarrationSettings(connection, cipher=cipher)
         self.calls: TheCalls = SqlNarrationCalls(connection)
+        self.narrations: TheNarrations = SqlNarrations(connection)
         self.households: Households = households
         self.audit: AuditTrail = audit
 

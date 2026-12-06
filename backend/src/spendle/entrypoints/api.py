@@ -254,12 +254,17 @@ from spendle.insights.application.the_list import ReadTheList, ReadTheOpenOnes
 from spendle.narration.adapters.database import SqlDatabase as NarrationDatabase
 from spendle.narration.adapters.database import create_database as create_narration_database
 from spendle.narration.adapters.hosts import SocketHostAddresses
+from spendle.narration.adapters.openai import DEADLINE_SECONDS as NARRATION_DEADLINE
+from spendle.narration.adapters.openai import OpenAiClients
+from spendle.narration.api.narrating import narration_router
 from spendle.narration.api.preview import narration_preview_router
 from spendle.narration.api.settings import narration_settings_router
+from spendle.narration.application.narrating import AskForANarration, ReadTheLastNarration
 from spendle.narration.application.preview import PreviewThePayload
 from spendle.narration.application.settings import (
     ChangeTheNarrationSettings,
     ReadTheNarrationSettings,
+    RequireRoomForANarration,
 )
 from spendle.narration.domain.settings import NarrationDefaults
 from spendle.operations.adapters.archives import TheArchives
@@ -315,6 +320,7 @@ def build(
     clock: Clock | None = None,
     sleeper: Sleeper | None = None,
     log_detail: LogDetail | None = None,
+    narration_deadline: float = NARRATION_DEADLINE,
 ) -> SecurityHeaders:
     """Configure the log and build the application from `settings`, without serving it. This is the
     composition root of `PLAN.md` section 3: the only place that knows an area's adapters, its use
@@ -324,6 +330,8 @@ def build(
     (`FCT-R03`): a test hands in a fixed one, and the process hands in nothing and gets the system
     clock. `sleeper` is the same kind of seam for `SYN-R42`'s retry waits, and the process waits
     for real: nothing is handed in and `retrying.wait_for` is what a sync calls between attempts.
+    `narration_deadline` is the third (`D32`): the narration client's own thirty seconds, which a
+    test that has to meet a deadline shortens rather than waiting for.
     """
     # `OPS-R38`: the logging switch is the household's own setting rather than the container's, so
     # the process keeps one holder for it, and this root hands the same one to the logging adapter
@@ -552,6 +560,23 @@ def build(
         insights=TheOpenInsightsForTheNarration(
             open_ones=ReadTheOpenOnes(database=insights_database, clock=clock)
         ),
+    )
+    # The narration itself (`010`, slice 10.4): the request that reaches the provider through the
+    # port of 10.1, the answer checked against the body's own amounts (`LLM-R19`), the reuse of what
+    # is already stored (`LLM-R18`) and the record each call leaves (`LLM-R24`). The client is built
+    # per call from the stored settings, because an Owner can change the address, the model or the
+    # key between two narrations — and the key is read by that factory rather than by a use case, so
+    # no rule ever holds it (`LLM-R08`).
+    the_narration_clients = OpenAiClients(database=narration_database, deadline=narration_deadline)
+    require_room_for_a_narration = RequireRoomForANarration(
+        database=narration_database, clock=clock
+    )
+    ask_for_a_narration = AskForANarration(
+        clock=clock,
+        database=narration_database,
+        clients=the_narration_clients,
+        preview=the_payload_preview,
+        require_room=require_room_for_a_narration,
     )
 
     return create_app(
@@ -902,6 +927,14 @@ def build(
             # on carry back (`LLM-R04`, `LLM-R12` to `LLM-R16`). It is a read, so nothing is sent
             # and nothing is written by asking for it.
             narration_preview_router(viewer_for=viewer_for, preview=the_payload_preview),
+            # The narration itself (`010`, slice 10.4): the request a member asks for and the read
+            # of the one they were last given (`LLM-R17`, `LLM-R18`, `LLM-R22`). Every member may
+            # ask, a `VIEWER` included (`LLM-R23`), and the figures are the asking member's own.
+            narration_router(
+                viewer_for=viewer_for,
+                ask_for_one=ask_for_a_narration,
+                read_the_last=ReadTheLastNarration(database=narration_database),
+            ),
             # The operations area's one route of this slice (`009`, slice 9.6): the export, as the
             # ZIP a member downloads for everything they may read (`OPS-R27`). The four areas'
             # answers arrive as their own adapters — each scoped by that area's own rule, so no

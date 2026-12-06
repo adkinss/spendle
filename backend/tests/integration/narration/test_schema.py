@@ -43,6 +43,7 @@ A_PASSWORD_HASH = (
 TABLES: dict[str, sa.Table] = {
     "narration_settings": tables.narration_settings,
     "narration_calls": tables.narration_calls,
+    "narration_answers": tables.narration_answers,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}, households, members CASCADE")
 
@@ -128,6 +129,26 @@ async def add_call(
     values.update(overrides)
     async with committed(database) as connection:
         await connection.execute(sa.insert(tables.narration_calls).values(**values))
+
+
+async def add_answer(
+    database: TestDatabase, household_id: str, member_id: str, **overrides: Any
+) -> None:
+    """One stored narration, as the call that was kept writes one (`LLM-R18`, `LLM-R22`)."""
+    values: dict[str, Any] = {
+        "id": new_id(),
+        "household_id": household_id,
+        "member_id": member_id,
+        "made_at": NOW,
+        "model": "example-small",
+        "text": "November has cost $80.00 so far, and one bill of $64.50 is due on 19 November.",
+        "prompt_tokens": 412,
+        "completion_tokens": 96,
+        "payload_fingerprint": "9f2c1d84a6be7c0e",
+    }
+    values.update(overrides)
+    async with committed(database) as connection:
+        await connection.execute(sa.insert(tables.narration_answers).values(**values))
 
 
 async def count_of(database: TestDatabase, table: str) -> int:
@@ -270,10 +291,47 @@ async def test_LLM_R24_a_call_record_holds_its_outcome_its_counts_and_a_fingerpr
 
 
 @pytest.mark.anyio
+async def test_LLM_R18_a_stored_narration_holds_its_words_its_model_and_a_fingerprint(
+    database: TestDatabase,
+) -> None:
+    """`LLM-R18`, `LLM-R22`: what a reuse and a read answer from, and no blank where a fact belongs.
+
+    This is the table `LLM-R24` deliberately does not put a narration in, so the row that holds one
+    has to hold all of it: the words, the model that wrote them, the instant they were made at
+    (`LLM-R22`) and the fingerprint of the body they came from (`LLM-R15`). A provider that reported
+    no usage leaves both counts nothing, which is the same absence the call record makes.
+    """
+    household_id, member_id = await a_household_and_a_member(database)
+
+    await add_answer(database, household_id, member_id)
+    await add_answer(
+        database,
+        household_id,
+        member_id,
+        prompt_tokens=None,
+        completion_tokens=None,
+    )
+
+    assert await count_of(database, "narration_answers") == 2
+
+    for wrong in (
+        {"text": "   "},
+        {"model": "   "},
+        {"payload_fingerprint": "   "},
+        {"prompt_tokens": -1},
+        {"completion_tokens": -1},
+    ):
+        with pytest.raises(IntegrityError):
+            await add_answer(database, household_id, member_id, **wrong)
+
+    assert await count_of(database, "narration_answers") == 2
+
+
+@pytest.mark.anyio
 async def test_the_narration_tables_point_at_the_household_and_the_member(
     database: TestDatabase,
 ) -> None:
-    """`LLM-R24`, `IDN-R51`: a settings row and a call record belong to a real household.
+    """`LLM-R24`, `IDN-R51`: a settings row, a call record and a narration belong to a real member.
 
     An area's metadata cannot hold a reference to another area's table, so the keys to `households`
     and `members` live in the migration alone. This is what reads them back, so a missing one fails

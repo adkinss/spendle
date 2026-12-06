@@ -70,6 +70,8 @@ FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
     ("narration_settings", "household_id", "households.id", "RESTRICT"),
     ("narration_calls", "household_id", "households.id", "RESTRICT"),
     ("narration_calls", "member_id", "members.id", "RESTRICT"),
+    ("narration_answers", "household_id", "households.id", "RESTRICT"),
+    ("narration_answers", "member_id", "members.id", "RESTRICT"),
 )
 
 # `LLM-R01`, `LLM-R03`: one row per household, written by the first change an Owner makes.
@@ -134,6 +136,44 @@ narration_calls = sa.Table(
     ),
 )
 
+# `LLM-R18`, `LLM-R22`: one row per narration a member was given, which is what a reuse reads and
+# what a member reads later. **The body is not here and the narration is not in the call record**:
+# `LLM-R24` keeps the payload out of the record of a call, so what this table holds is the answer
+# itself with the fingerprint of the body it came from — what was sent is reproducible without being
+# kept (`LLM-R15`), and the row that says a call happened says nothing about what was in it.
+narration_answers = sa.Table(
+    "narration_answers",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column("household_id", sa.Uuid(as_uuid=False), nullable=False),
+    # `LLM-R17`, `LLM-R18`: the member the narration was made for, which is what a reuse and a read
+    # are scoped by — an identical body for another member is another narration.
+    sa.Column("member_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("made_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("model", sa.Text, nullable=False),
+    sa.Column("text", sa.Text, nullable=False),
+    # `LLM-R24`: the counts the provider reported, or nothing when it reported none.
+    sa.Column("prompt_tokens", sa.Integer, nullable=True),
+    sa.Column("completion_tokens", sa.Integer, nullable=True),
+    sa.Column("payload_fingerprint", sa.Text, nullable=False),
+    sa.CheckConstraint(not_blank("text"), name="a_stored_narration_is_not_blank"),
+    sa.CheckConstraint(not_blank("model"), name="the_model_is_not_blank"),
+    sa.CheckConstraint(not_blank("payload_fingerprint"), name="the_fingerprint_is_not_blank"),
+    sa.CheckConstraint(
+        "(prompt_tokens IS NULL OR prompt_tokens >= 0)"
+        " AND (completion_tokens IS NULL OR completion_tokens >= 0)",
+        name="a_narration_counts_nothing_negative",
+    ),
+)
+
 # `LLM-R10`, `LLM-R24`: the day's count is the household's own window, and the records are listed by
 # time, so both reads are served by the household and the instant together.
 sa.Index("ix_narration_calls_household_id_at", narration_calls.c.household_id, narration_calls.c.at)
+# `LLM-R18`, `LLM-R22`: a reuse looks for one member's newest answer for one body, and a read looks
+# for one member's newest answer at all, so both are served by the member and the instant together.
+sa.Index(
+    "ix_narration_answers_household_id_member_id_made_at",
+    narration_answers.c.household_id,
+    narration_answers.c.member_id,
+    narration_answers.c.made_at,
+)

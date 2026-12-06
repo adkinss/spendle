@@ -19,6 +19,7 @@ import httpx
 from starlette.types import ASGIApp
 
 from spendle.entrypoints.api import build
+from spendle.narration.adapters.openai import DEADLINE_SECONDS as NARRATION_DEADLINE
 from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.log_detail import LogDetail
@@ -67,6 +68,7 @@ def app_on(
     clock: Clock | None = None,
     sleeper: Sleeper | None = None,
     log_detail: LogDetail | None = None,
+    narration_deadline: float = NARRATION_DEADLINE,
     **environment: str,
 ) -> ASGIApp:
     """The whole application, as the entrypoint builds it, pointed at this file's database.
@@ -84,9 +86,16 @@ def app_on(
     logging switch and hands the same one to the logging adapter and to the use case that writes the
     setting, so a test that watches the switch move hands its own in here and reads the lines
     through it.
+
+    `narration_deadline` is the fourth (`D32`): the narration client's own thirty seconds, which the
+    one test that has to meet a deadline shortens and the fake answers just past.
     """
     return build(
-        settings_for(database, **environment), clock=clock, sleeper=sleeper, log_detail=log_detail
+        settings_for(database, **environment),
+        clock=clock,
+        sleeper=sleeper,
+        log_detail=log_detail,
+        narration_deadline=narration_deadline,
     )
 
 
@@ -439,6 +448,26 @@ async def change_narration_settings(
 async def read_narration_preview(client: httpx.AsyncClient) -> httpx.Response:
     """`GET /api/narration/preview`: the body that would be sent and its fingerprint (`LLM-R14`)."""
     return await client.get(NARRATION_PREVIEW_PATH)
+
+
+#: The route slice 10.4 adds: the narration a member asks for, and the one they were last given
+#: (`LLM-R17`, `LLM-R18`, `LLM-R22`). One address for both, because both are about the one narration
+#: this member has now.
+NARRATION_PATH = "/api/narration"
+
+
+async def ask_for_a_narration(client: httpx.AsyncClient, *, token: str | None) -> httpx.Response:
+    """`POST /api/narration`: a narration of this member's own figures (`LLM-R17`).
+
+    A write, so it carries the session's own token (`IDN-R41`): the call it may make is recorded,
+    and the answer it may store is stored for the member who asked.
+    """
+    return await client.post(NARRATION_PATH, headers=headers(token))
+
+
+async def read_the_narration(client: httpx.AsyncClient) -> httpx.Response:
+    """`GET /api/narration`: the last narration this member was given (`LLM-R18`, `LLM-R22`)."""
+    return await client.get(NARRATION_PATH)
 
 
 async def preview_time_zone_change(client: httpx.AsyncClient, *, time_zone: str) -> httpx.Response:
