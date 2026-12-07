@@ -46,7 +46,7 @@ application draw every swatch from the one sheet.
 | `rules.html` | Settings → Categories → Rules: the seven rules in the order they are tried, each with its conditions said in words, its category, its state and what it matched; a rule made from a transaction; the preview of applying one to what already exists; the refusals a rule meets; and what pausing does and does not do | `CAT-R12`–`R15`, `R17`, `R19`; `CAT-S12`, `S13`, `S15`, `S21` |
 | `rule-editor.html` | One rule: its category, its priority, its state, its conditions as fields, the normalized form a description and payee are compared in, what it would match, and the three refusals — a taken priority, no conditions, an amount range the wrong way round | `CAT-R12`–`R14`, `R18`; `CAT-S10`, `S11`, `S14`, `S16` |
 | `apply-to-existing.html` | Applying a rule to transactions that already exist: the report that changes nothing and counts what would, the 5 it would skip and why, the second confirmation naming the count, the result, the undo as one act, the empty case, and a Viewer's refusal | `CAT-R20`–`R23`; `CAT-S17`–`S20` |
-| `review.html` | Transactions → To review: the queue as a paged table with a tick a row and its heading's select-all, the bar above it carrying the two presses over the ticks, the five narrowings as a filter bar, the row's picker with *Choose a category…* first and *Leave uncategorized* second and its Save disabled until one is chosen, the two figures — the scope's count and the narrowing's total — and the pager with the size selector and First / Previous / Next / Last | `CAT-R24`–`R28`, `R38`–`R40`; `CAT-S22`–`S25`, `S32`–`S34` |
+| `review.html` | Transactions → To review: the queue as a paged table with a tick a row and its heading's select-all, the bar above it carrying the two presses over the ticks, the five narrowings as a filter bar, the row's picker with *Choose a category…* first and *Leave uncategorized* second and its Save disabled until one is chosen — the row's Save a tick and Make a rule a wand, each carrying its words on hover — the two figures — the scope's count and the narrowing's total — and the pager with the size selector and First / Previous / Next / Last | `CAT-R24`–`R28`, `R38`–`R40`; `CAT-S22`–`S25`, `S32`–`S34` |
 | `review-states.html` | The queue's own states: the page while the read is in flight; an empty queue; a narrowing that matches nothing while the count stays whole; a read that could not be made; a press where some rows were refused and are named row by row; a second page with a live pager and the presses inert; and what a Viewer sees, with the tick column and the presses absent | `CAT-R26`, `R28`, `R38`–`R40`; `CAT-S32`–`S34` |
 
 **The rest of the spec is tested, not drawn**, and that is deliberate: `CAT-S30` (the categories
@@ -267,4 +267,21 @@ transaction a rule was made *from* is not a fact the rule holds (`CAT-R18`).
   drew, and that screen already lists every act with its member.
 - **No bills, forecast, insights, dashboard, operations or narration** (phases 5 to 10). This folder
   stops at the set, the rules that fill it and the queue that asks about it.
+
+
+## What the icon amendment changed
+
+**The row's two presses are drawn as icons, and nothing else about the row moved** (2026-12-07,
+`docs/amendments/000-vision-an-icon-carries-its-words.md`). *Save* is a tick and *Make a rule* is a wand:
+each is the same control making the same call, and each carries its words as its accessible name and as
+its tooltip (`SPD-R37`). The picker, the bulk presses above the table and their counts keep their words,
+because a label that is a sentence, a count or a state is not a name. The one drawn balloon beside the
+first row's tick is what the hover looks like — a still image cannot show a browser's own tooltip — and
+the page's markup carries the same word on every icon as its `title`.
+
+Two things this deliberately does not touch. *Leave uncategorized* is still the picker's second entry
+and *Save* is still disabled until a choice is made (`CAT-R25`, `CAT-R27`): the drawing changed and the
+acts did not. And the rest of this folder — a category's *Delete*, the rule table's *Edit* and *Delete*,
+the rule editor's *Save* — keeps its words: those are a screen's acts on one whole row of settings rather
+than a repeated row of the same two acts on every waiting transaction.
 

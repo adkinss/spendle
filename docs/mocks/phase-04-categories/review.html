@@ -240,8 +240,11 @@
                         <option selected>Dining</option>
                         <option>Groceries</option>
                       </select>
-                      <button class="button button--small button--primary" type="button">Save</button>
-                      <button class="button button--small" type="button">Make a rule</button>
+                      <span class="tooltip">
+                        <button class="icon-button icon-button--primary" type="button" title="Save" aria-label="Save"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg></button>
+                        <span class="tooltip__bubble">Save</span>
+                      </span>
+                      <button class="icon-button" type="button" title="Make a rule" aria-label="Make a rule"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9" /><path d="M17 4l.9 2.1L20 7l-2.1.9L17 10l-.9-2.1L14 7l2.1-.9z" /></svg></button>
                     </span>
                   </td>
                 </tr>
@@ -264,8 +267,8 @@
                         <option selected>Dining</option>
                         <option>Groceries</option>
                       </select>
-                      <button class="button button--small button--primary" type="button">Save</button>
-                      <button class="button button--small" type="button">Make a rule</button>
+                      <button class="icon-button icon-button--primary" type="button" title="Save" aria-label="Save"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg></button>
+                      <button class="icon-button" type="button" title="Make a rule" aria-label="Make a rule"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9" /><path d="M17 4l.9 2.1L20 7l-2.1.9L17 10l-.9-2.1L14 7l2.1-.9z" /></svg></button>
                     </span>
                   </td>
                 </tr>
@@ -288,8 +291,8 @@
                         <option>Dining</option>
                         <option>Groceries</option>
                       </select>
-                      <button class="button button--small" type="button" disabled>Save</button>
-                      <button class="button button--small" type="button">Make a rule</button>
+                      <button class="icon-button icon-button--primary" type="button" title="Save" aria-label="Save" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg></button>
+                      <button class="icon-button" type="button" title="Make a rule" aria-label="Make a rule"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9" /><path d="M17 4l.9 2.1L20 7l-2.1.9L17 10l-.9-2.1L14 7l2.1-.9z" /></svg></button>
                     </span>
                   </td>
                 </tr>
@@ -312,8 +315,8 @@
                         <option>Dining</option>
                         <option>Groceries</option>
                       </select>
-                      <button class="button button--small" type="button" disabled>Save</button>
-                      <button class="button button--small" type="button">Make a rule</button>
+                      <button class="icon-button icon-button--primary" type="button" title="Save" aria-label="Save" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg></button>
+                      <button class="icon-button" type="button" title="Make a rule" aria-label="Make a rule"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9" /><path d="M17 4l.9 2.1L20 7l-2.1.9L17 10l-.9-2.1L14 7l2.1-.9z" /></svg></button>
                     </span>
                   </td>
                 </tr>
@@ -379,6 +382,16 @@
                     created. It is not a plural and not a press a member wants to make
                     twenty times over, so it stays a button of the row's own. A rule does not reach back
                     into stored transactions unless it is applied explicitly.
+                  </p>
+                </div>
+                <div class="state">
+                  <p class="state__text">
+                    <strong>The two presses are icons.</strong> The row's Save is a tick and Make a
+                    rule is a wand, and each carries its words as its accessible name and on hover: the
+                    drawn balloon beside the first row's tick is what the hover looks like, and the
+                    markup carries those same words as the button's own title. No control is named by
+                    its drawing alone. The pickers, the bulk presses and their counts keep their words,
+                    because a label that is a sentence or a count is not a name.
                   </p>
                 </div>
               </div>

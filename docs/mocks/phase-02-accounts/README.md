@@ -4,6 +4,19 @@ These are the screens of `specs/002-accounts-transactions.md` (code `ACC`), draw
 built. Phase 2 implements all 52 of the spec's scenarios, and **approval of this folder is the gate
 before any UI test or UI code is written** (`.clinerules` section 7, `PLAN.md` section 5 step 2).
 
+**Changed on 2026-12-07, and approved by the user the same day — "everything else is approved", with one
+correction: every act in a transaction row is an icon, so *Note*, *Include* and *Open pair* join the set
+this folder first drew as words.** Four things the member asked for are drawn here and nowhere else: the
+two acts that end an account are confirmed by typing the act's own words (`account-confirm-end.html`, new);
+one account's recent rows are read twenty at a time and narrowed by the list's own controls, read-only
+(`account.html`, `ACC-R60`); a row's delete is confirmed with the row's own summary
+(`transactions-confirm-delete.html`, new, `ACC-R61`); and every act in a row is an icon that carries its
+words on hover (`transactions.html`, `suggestions.html`, `SPD-R37`). The spec amendments behind them are
+the two `docs/amendments/…2026-12-07` documents, and the decisions are 13 to 17 below. Unchanged from the
+approved folder: everything the four changes do not name. **The spec itself is amended and the screens are
+built in the next slice**, and the tests of `ACC-S59` to `S61` are written first and run failing, as the
+amendments' section 7 says.
+
 ## How they are rendered
 
 ```
@@ -27,14 +40,16 @@ own; in the application they are components declared once under `frontend/src/co
 | Page | What it shows | Requirements and scenarios it answers to |
 |---|---|---|
 | `accounts.html` | Accounts: the net worth with the count of accounts it covers, the active list with owner, visibility and a balance that carries when it was taken, the archived list, adding a manual account, and the states a household meets — empty, loading, a failed read, and the two refusals that stop an account going | `ACC-R01`–`R07`, `R15`–`R17`, `R02` (owed money is negative), `R13`; `ACC-S01`–`S07`, `S15`, `S16` |
-| `account.html` | One account: its balance and the snapshots behind it, its recent transactions, visibility and the grants on a private one, archive and delete with their refusals, and the same screen for a manual account, an archived one and one a Viewer is reading | `ACC-R02`, `R04`, `R06`, `R08`–`R16`; `ACC-S05`–`S11`, `S13`–`S15` |
-| `transactions.html` | The list: the filter bar, the month's income, spending and net, one row per state (hand-entered, imported with its three locked values, left out of reports, linked as a transfer), a suggested transfer pair, the recently deleted with Undo, and paging over one crowded day | `ACC-R20`–`R23`, `R28`, `R30`, `R35`–`R38`, `R54`; `ACC-S19`, `S20`, `S21`, `S25`, `S28`, `S32`–`S35` |
+| `account.html` | One account: its balance and the snapshots behind it, its recent transactions read twenty rows at a time and narrowed by the list's own five controls, visibility with its Save on the select's own line and the grants on a private one, the two ending acts with their refusals and the words each asks for, and the same screen for a manual account, an archived one and one a Viewer is reading | `ACC-R02`, `R04`, `R06`, `R08`–`R16`, `R59`, `R60`; `ACC-S05`–`S11`, `S13`–`S15`, `S59`, `S60` |
+| `account-confirm-end.html` | **New.** The confirmation both ending acts open: the archive as it really appears, an overlay over the account page with the act's own button unavailable until `Archive this account` has been typed, and the delete's dialog below it with its phrase typed and its button live — the account's name, what the act does, and the refusal a transfer link gives | `ACC-R59`, `R06`–`R08`; `ACC-S59` |
+| `transactions.html` | The list: the filter bar, the month's income, spending and net, one row per state (hand-entered, imported with its three locked values, left out of reports, linked as a transfer) with every act in a row drawn as an icon that carries its words on hover, a suggested transfer pair, the recently deleted with Undo, and paging over one crowded day | `ACC-R20`–`R23`, `R28`, `R30`, `R35`–`R38`, `R54`, `R61`; `ACC-S19`, `S20`, `S21`, `S25`, `S28`, `S32`–`S35`, `S61` |
+| `transactions-confirm-delete.html` | **New.** The confirmation a row's Delete opens: the row's own summary named field by field — date, description, payee, account, category and amount — with Cancel and Delete and nothing to type, because this delete is reversible and appears in Recently deleted | `ACC-R61`, `R20`; `ACC-S61` |
 | `add-transaction.html` | Adding one by hand, the three refusals the form gives, editing a row that came from a file (its date, amount and description shown and not offered), deleting one and undoing it | `ACC-R06`, `R19`–`R23`, `R33`; `ACC-S18`, `S19`, `S20`, `S21` |
 | `split.html` | The split editor with the remainder in front of the member, the two misuse states that are refused, and the rule that a category on the whole and parts are exclusive | `ACC-R31`–`R34`; `ACC-S29`, `S30`, `S31` |
 | `import.html` | The four steps of a CSV import: the file and the account, the column mapping with its date format, the first twenty mapped rows with a rejected one in place, and the import button that names how many rows will be stored; beside them the amount rule, the limits, the unclosed-quote refusal, the duplicate rule and the OFX/QFX path | `ACC-R24`–`R26`, `R39`–`R53`; `ACC-S22`, `S23`, `S37`–`S44`, `S46`–`S50` |
 | `import-report.html` | What became of the file: imported, duplicates and rejected, each rejected row with its line and its reason, the duplicates naming the row already stored, the same file run twice, and the export with its two promises | `ACC-R26`, `R44`–`R48`, `R54`, `R55`; `ACC-S24`, `S44`, `S45`, `S51`, `S52` |
 | `import-report-restored.html` | The report of an import that brought a row back: the restored count beside imported and duplicates, the restored row named with its line and the row it is, why a restore is not a second row and never a sync's act, and the preview's own restored count with the button that still presses | `ACC-R20`, `R22`, `R24`, `R41`, `R45`–`R47`, `R56`; `ACC-S53` |
-| `suggestions.html` | The transfer suggestions read a page at a time, one suggested pair to a row with both halves on it, a tick a row and the heading's own select-all, the two presses that answer everything ticked above the table, and the page size at the pager's left with first / previous / next / last at its right | `ACC-R27`, `R28`, `R30`, `R37`, `R57`, `R58`; `ACC-S26`, `S28`, `S54` |
+| `suggestions.html` | The transfer suggestions read a page at a time, one suggested pair to a row with both halves on it, a tick a row and the heading's own select-all, the two presses that answer everything ticked above the table — as icons that carry their words on hover — and the page size at the pager's left with first / previous / next / last at its right | `ACC-R27`, `R28`, `R30`, `R37`, `R57`, `R58`; `ACC-S26`, `S28`, `S54` |
 | `suggestions-states.html` | The same table in its states: a press that linked eleven pairs and refused one, its refusal drawn in the row it belongs to, a queue with nothing left to answer, a read in flight, a read that failed, and a Viewer's view with no tick column and no presses | `ACC-R13`, `R30`, `R37`, `R57`, `R58`; `ACC-S26`, `S54`, `S55`, `S56` |
 
 **The rest of the spec is tested, not drawn**, and that is deliberate: `ACC-S12` (a member of another
@@ -93,6 +108,37 @@ drawn.
     alternative is to hold splits back until phase 4, which `002` does not ask for — **this one is worth
     a sentence of confirmation, because it is the only place a phase 2 screen shows something another
     phase owns.**
+13. **Two acts that end an account are confirmed by typing the act's own words, and everything else about
+    the acts is untouched.** `ACC-R59`: the press opens a dialog naming the account and what the act does,
+    and the act's own button is unavailable until `Archive this account` or `Delete this account` — the
+    button's own label — is typed into the box. The two routes send the same single request they send
+    today; `ACC-S05` to `S08` keep proving them. The alternative, a token the API checks, is decision 1 of
+    `docs/amendments/002-accounts-transactions-confirmed-acts-a-paged-account-and-edit.md`. **This one is
+    worth confirming, because it is the first act in Spendle whose confirmation is a typed phrase rather
+    than a second press.**
+14. **One account's rows are the list's own read, scoped to that account, and the panel is read-only.**
+    `ACC-R60`: twenty rows a page with the size and the page a member chooses, and the list's five
+    narrowings — text, category, source, an explicit date range and an amount range — with no month,
+    because a month is the list's own figure. No tick column, no act on a row and no select-all: a row's
+    acts live where the row is read whole. The account route of `ACC-S12`/`ACC-S13` is unchanged and the
+    panel no longer calls it (decision 2 of the same amendment).
+15. **A transaction's delete is confirmed with the row's own summary, and nothing is typed.** `ACC-R61`:
+    date, description, payee, account, category and amount, with Cancel and Delete. The undo stays where
+    it is, in Recently deleted, which is why this confirmation does not ask for the row's words.
+16. **Every act in a transaction row is an icon that carries its words, and the queue's two presses
+    are too. — Settled by the user on 2026-12-07.** `SPD-R37`: the pencil is *Edit*, the halved circle
+    *Split*, the page *Note*, the eye *Include*, the trashcan *Delete*, the outward arrow *Open pair*,
+    the broken chain *Unlink*, the chain *Link as a transfer*, the cross *Dismiss*, the tick *Save* and
+    the wand *Make a rule* — each with its words as its accessible name and its tooltip. *Unlink* joined as
+    the draft recommended; *Include* did not stay a word, so the eye drawing carries *Include* as its
+    accessible name and its tooltip, which is where the words that say which way the toggle moves belong.
+    What keeps its words is what is not an act on a row: the pager's four buttons, *Undo the delete*, the
+    bulk presses with their counts, and a failed read's *Try again*.
+17. **The row's action reads *Edit* for every origin.** `ACC-R21` and `ACC-R22` are unchanged: a row that
+    came from a file or a bank has its date, its amount and its description shown and not offered, and its
+    category, payee, note, splits and report flag editable. "Categorize" named only the first of those.
+
+
 12. **On a phone, tables scroll inside their panels** — the phase 1 decision, unchanged. Here that is
     the transaction list, the snapshot table, the mapping table and the report. The filter bar becomes
     two columns, the sub-navigation wraps, and the split parts stay one row each rather than stacking.

@@ -486,4 +486,23 @@ describe("the review queue", () => {
     expect(await screen.findByText("The queue could not be read")).toBeDefined();
     expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   });
+
+  it("SPD-R37 names the row's two icon presses in their words, for a reader and on hover", async () => {
+    theQueue();
+    mountScreen(<ReviewQueueScreen />);
+
+    // Waited for, because the row is a fact about the read rather than of the first paint.
+    await screen.findByText("HOMEDEPOT #4471");
+    const row = rowOf("HOMEDEPOT");
+    // `CAT-R25`: the picker is chosen, so the row's Save is live — and it is a tick that says *Save*.
+    fireEvent.change(within(row).getByLabelText(/Category for HOMEDEPOT/), {
+      target: { value: "c-shopping" },
+    });
+    for (const act of ["Save", "Make a rule"]) {
+      const control = within(row).getByLabelText(act);
+      expect(control.getAttribute("title")).toBe(act);
+    }
+    // The bulk presses and the picker keep their words: a count and a sentence are not a name.
+    expect(screen.getByRole("button", { name: /^Set for \d+ rows$/ })).toBeDefined();
+  });
 });

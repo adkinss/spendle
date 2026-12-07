@@ -104,6 +104,16 @@
   flex-wrap: wrap;
 }
 
+/* A field and the button that saves it, on one line: the items are aligned to the foot of the
+   control — the field's hint belongs below the row, outside it, which is what puts the button beside
+   the select rather than under the field (the report of 2026-12-07). */
+.field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -553,5 +563,156 @@ tr.row--refused td {
 .pager__size .select {
   padding: 0.125rem var(--space-2);
   font-size: var(--text-xs);
+}
+
+
+/* ── A row's acts drawn as icons, and the confirmation before an act ──────────────────────────── */
+
+/* `SPD-R37`: a control drawn as an icon alone still carries the words that name it, as its
+   accessible name and as the tooltip. The button keeps the box a word button has — same height, same
+   boundary, same padding — because a bare glyph at a phone width is a target smaller than a finger. */
+.icon-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--surface-high);
+}
+
+.icon-button--primary {
+  border-color: var(--primary-strong);
+  background: var(--primary-strong);
+  color: var(--on-primary);
+}
+
+.icon-button--danger:hover {
+  border-color: var(--alert);
+  color: var(--alert);
+}
+
+.icon-button[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* The drawn tooltip: what a browser shows on hover, drawn so that a still image can be reviewed. It
+   is the mock's own commentary — the application ships the `title` it stands for and nothing more
+   (`SPD-R37`, decision 4 of the vision amendment). */
+.tooltip {
+  position: relative;
+  display: inline-flex;
+}
+
+.tooltip__bubble {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+  color: var(--text);
+  font-size: var(--text-xs);
+}
+
+.tooltip__bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--line-strong);
+}
+
+/* ── The confirmation before an act that ends something ───────────────────────────────────────── */
+
+/* `ACC-R59`: the account's two ending acts, and `ACC-R61`: a row's delete. The dialog is drawn as the
+   application draws one — an overlay, a card, a heading that names the thing, and an actions row — and
+   the typed box is the one difference: the act's own button is unavailable until the act's own words
+   are in it. The same shape as `.sheet`'s overlay in phase 1, repeated here because a mock folder is
+   read and rendered on its own. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  padding: var(--space-4);
+  background: rgb(0 0 0 / 0.6);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 32rem;
+  margin-top: var(--space-8);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.dialog__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.dialog__body {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* `ACC-R61`: what the delete would remove, named field by field rather than described. */
+.dialog__summary {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0;
+  font-size: var(--text-sm);
+}
+
+.dialog__summary dt {
+  color: var(--text-muted);
+}
+
+.dialog__summary dd {
+  margin: 0;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+/* The phrase a member types is the act's own label, drawn in the box as the act's own words so that
+   nothing about what to type has to be remembered (`ACC-R59`). */
+.typebox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+
+.typebox__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
 }
 

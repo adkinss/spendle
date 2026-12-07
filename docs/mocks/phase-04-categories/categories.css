@@ -757,3 +757,72 @@ tr.row--refused td {
 }
 
 
+
+/* ── The queue's two presses drawn as icons ───────────────────────────────────────────────────── */
+
+/* `SPD-R37`: an icon-only control carries the words that name it, as its accessible name and as the
+   tooltip. Repeated from `accounts.css` rather than imported, because a mock folder is read and
+   rendered on its own; in the application the one component is declared under
+   `frontend/src/components/ui/`. The button keeps the box a word button has: a bare glyph at a phone
+   width is a target smaller than a finger. */
+.icon-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--surface-high);
+}
+
+.icon-button--primary {
+  border-color: var(--primary-strong);
+  background: var(--primary-strong);
+  color: var(--on-primary);
+}
+
+.icon-button[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* The drawn tooltip: what a browser shows on hover, drawn so a still image can be reviewed. The
+   application ships the `title` it stands for and nothing more. */
+.tooltip {
+  position: relative;
+  display: inline-flex;
+}
+
+.tooltip__bubble {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+  color: var(--text);
+  font-size: var(--text-xs);
+}
+
+.tooltip__bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--line-strong);
+}
+

@@ -40,7 +40,15 @@ import {
   readTransferSuggestions,
 } from "../../lib/api/accounts";
 import { ApiError } from "../../lib/api/client";
-import { Banner, Button, Pager, Placeholder, Section } from "../../components/ui/primitives";
+import {
+  Banner,
+  Button,
+  IconButton,
+  Pager,
+  Placeholder,
+  Section,
+} from "../../components/ui/primitives";
+import { DismissGlyph, LinkGlyph } from "../../app/icons";
 import { money, postedWords } from "./wording";
 
 /** The two words the address carries, so the page and the size survive a reload and a shared link. */
@@ -315,23 +323,26 @@ export function TransferSuggestions({
                       {mayWrite ? (
                         <td className="border-b border-line p-2">
                           {reason === undefined ? (
-                            // A row's own presses are that pair's own act (`ACC-R27`, `ACC-R30`).
+                            // A row's own presses are that pair's own act (`ACC-R27`, `ACC-R30`), and
+                            // each is an icon carrying its words (`SPD-R37`).
                             <span className="flex flex-wrap gap-2">
-                              <Button
+                              <IconButton
+                                label="Link as a transfer"
+                                skin="primary"
                                 onClick={() =>
                                   answer.mutate({ action: "LINK", pairs: [pairOfRow(row)] })
                                 }
                               >
-                                Link as a transfer
-                              </Button>
-                              <Button
-                                variant="quiet"
+                                <LinkGlyph />
+                              </IconButton>
+                              <IconButton
+                                label="Dismiss"
                                 onClick={() =>
                                   answer.mutate({ action: "DISMISS", pairs: [pairOfRow(row)] })
                                 }
                               >
-                                Dismiss
-                              </Button>
+                                <DismissGlyph />
+                              </IconButton>
                             </span>
                           ) : (
                             <span className="text-xs text-alert">{`Refused: ${reason}`}</span>

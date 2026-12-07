@@ -366,6 +366,8 @@ describe("the transaction list", () => {
 
     const drawn = (await screen.findByText("Whole Foods Market")).closest("tr");
     fireEvent.click(within(drawn as HTMLElement).getByRole("button", { name: "Delete" }));
+    // `ACC-R61`: the row's press opens the confirmation, and the act is the confirmation's own press.
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => {
       expect(callsTo(api.calls, "/transactions/t-1").length).toBe(1);
@@ -894,5 +896,93 @@ describe("the transaction list", () => {
     expect(screen.getByRole("link", { name: "Export as CSV" }).getAttribute("href") ?? "").not.toContain(
       "per_page=",
     );
+  });
+
+  it("ACC-S61 names the row a delete would remove, and sends nothing until it is confirmed", async () => {
+    const api = theList({ "DELETE /transactions/t-1": { status: 204 } });
+    mountScreen(<TransactionsScreen />);
+
+    const drawn = (await screen.findByText("Whole Foods Market")).closest("tr") as HTMLElement;
+    fireEvent.click(within(drawn).getByRole("button", { name: "Delete" }));
+
+    // The press sent nothing: it opened the confirmation (`ACC-R61`).
+    expect(callsTo(api.calls, "/transactions/t-1").length).toBe(0);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Delete this transaction?")).toBeDefined();
+    // The row's own summary, named field by field rather than described.
+    expect(within(dialog).getByText("29 Nov 2026")).toBeDefined();
+    expect(within(dialog).getByText("Whole Foods Market")).toBeDefined();
+    expect(within(dialog).getByText("Everyday Checking")).toBeDefined();
+    expect(within(dialog).getByText("-$132.48")).toBeDefined();
+
+    // Cancel sends nothing and leaves the row where it was.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(callsTo(api.calls, "/transactions/t-1").length).toBe(0);
+    expect(screen.getByText("Whole Foods Market")).toBeDefined();
+
+    // And the press that does confirm it is the delete the row asked for.
+    fireEvent.click(within(drawn).getByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/transactions/t-1").length).toBe(1);
+    });
+  });
+
+  it("SPD-R37 names every icon-only control in its words, for a reader and on hover", async () => {
+    const api = theList({
+      "GET /accounts": { body: { accounts: [CHECKING, CARD] } },
+      "GET /transfers/suggestions": aPageOf([aPair("a-1", "a-2", 1)]),
+      "GET /transactions": {
+        body: {
+          transactions: [
+            ROW,
+            // A row left out of reports, whose own act is *Include* (`ACC-R23`).
+            { ...ROW, id: "t-4", description: "CASH WITHDRAWAL 4471", excluded_from_reports: true },
+            // A linked row, whose acts are the pair's (`ACC-R28`, `ACC-R29`).
+            {
+              ...ROW,
+              id: "t-7",
+              description: "Payment — Thank You",
+              transfer_link_id: "l-1",
+            },
+          ],
+          page: { number: 1, per_page: 20, rows: 3, pages: 1 },
+          total_count: 3,
+          month: MONTH,
+        },
+      },
+    });
+    mountScreen(<TransactionsScreen />);
+
+    const everyAct = [
+      { row: "Whole Foods Market", acts: ["Edit", "Split", "Delete"] },
+      { row: "CASH WITHDRAWAL 4471", acts: ["Edit", "Include"] },
+      { row: "Payment — Thank You", acts: ["Unlink"] },
+    ];
+    for (const { row, acts } of everyAct) {
+      const drawn = (await screen.findByText(row)).closest("tr") as HTMLElement;
+      for (const act of acts) {
+        // No control is named by its drawing alone: the accessible name is the words, and the
+        // tooltip a mouse reads is the same string (`SPD-R37`).
+        const control = within(drawn).getByLabelText(act);
+        expect(control.getAttribute("title")).toBe(act);
+      }
+    }
+
+    // The suggestion row's two presses are icons too, and the bulk press over them keeps its count.
+    expect(callsTo(api.calls, "/transfers/suggestions").length).toBeGreaterThan(0);
+    const pair = (await screen.findByText("MONEY OUT 1")).closest("tr") as HTMLElement;
+    for (const act of ["Link as a transfer", "Dismiss"]) {
+      expect(within(pair).getByLabelText(act).getAttribute("title")).toBe(act);
+    }
+    // The count is part of what the bulk press does rather than part of its name, so the press that
+    // answers a whole page is still words (`SPD-R37`).
+    expect(screen.getByRole("button", { name: /^Dismiss \d+$/ })).toBeDefined();
   });
 });

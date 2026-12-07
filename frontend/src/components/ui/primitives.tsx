@@ -8,7 +8,7 @@
  * colour, because a state is never carried by colour alone (`SPD-R34`).
  */
 import type { JSX, ReactNode } from "react";
-import { NavLink } from "react-router";
+import { Link, NavLink } from "react-router";
 
 export function Panel({
   children,
@@ -81,14 +81,18 @@ export function Button({
 }: {
   children: ReactNode;
   type?: "button" | "submit";
-  variant?: "primary" | "quiet";
+  variant?: "primary" | "quiet" | "danger";
   onClick?: () => void;
   disabled?: boolean;
 }): JSX.Element {
+  // `danger` is the mock's own `.button--danger`: the act is named and drawn in the alert colour rather
+  // than filled like the primary one, because it is not the primary action of anything.
   const skin =
     variant === "primary"
       ? "border-primary-strong bg-primary-strong text-on-primary"
-      : "border-line-strong bg-transparent text-text";
+      : variant === "danger"
+        ? "border-alert text-alert"
+        : "border-line-strong bg-transparent text-text";
   return (
     <button
       type={type}
@@ -350,6 +354,72 @@ export function Pager({
       <span className="flex-1 text-center text-text-muted">{`Page ${number} of ${last} · ${rows} rows of ${totalCount}`}</span>
       <span className="flex flex-wrap gap-2">{walk}</span>
     </div>
+  );
+}
+
+/**
+ * A control drawn as an icon alone, and the words that name it.
+ *
+ * `SPD-R37`: the drawing is a shorthand for a reader's eye, and the words are what names the control —
+ * as its accessible name, which is what a screen reader reads and what a test finds it by, and as its
+ * `title`, which is what a mouse reads on hover. The two are the same string, handed in once, so a
+ * renamed act cannot end up carrying a stale tooltip.
+ *
+ * The box is kept — the same skin a word button wears, only square — because a bare glyph at a phone
+ * width is a target smaller than a finger. `IconLink` is the same control when the act is a navigation
+ * rather than a press, which is what the row's *Edit* and *Split* are.
+ */
+export type IconSkin = "quiet" | "primary" | "danger";
+
+export function iconClass(skin: IconSkin = "quiet"): string {
+  const boundary = skin === "primary" ? "border-primary-strong" : "border-line-strong";
+  const fill = skin === "primary" ? "bg-primary-strong text-on-primary" : "bg-transparent text-text";
+  const hover = skin === "primary" ? "" : skin === "danger" ? "hover:border-alert hover:text-alert" : "hover:bg-surface-high";
+  return `inline-flex h-9 w-9 items-center justify-center rounded-md border ${boundary} ${fill} ${hover}`;
+}
+
+export function IconButton({
+  label,
+  skin = "quiet",
+  onClick,
+  disabled = false,
+  children,
+}: {
+  label: string;
+  skin?: IconSkin;
+  onClick?: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+      disabled={disabled}
+      className={`${iconClass(skin)} disabled:opacity-60`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function IconLink({
+  label,
+  to,
+  skin = "quiet",
+  children,
+}: {
+  label: string;
+  to: string;
+  skin?: IconSkin;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <Link title={label} aria-label={label} to={to} className={iconClass(skin)}>
+      {children}
+    </Link>
   );
 }
 

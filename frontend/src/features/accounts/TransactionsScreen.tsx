@@ -48,6 +48,8 @@ import {
   Banner,
   Button,
   Field,
+  IconButton,
+  IconLink,
   Note,
   Pager,
   Placeholder,
@@ -57,8 +59,16 @@ import {
   TotalsItem,
   inputClass,
 } from "../../components/ui/primitives";
+import {
+  IncludeGlyph,
+  PencilGlyph,
+  SplitGlyph,
+  TrashGlyph,
+  UnlinkGlyph,
+} from "../../app/icons";
 import { useViewer } from "../identity/useViewer";
 import { useCategoryList } from "./categories";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { TransferSuggestions } from "./TransferSuggestions";
 import { money, monthWords, originWords, postedWords } from "./wording";
 
@@ -160,6 +170,8 @@ export function TransactionsScreen(): JSX.Element {
   const [params, setParams] = useSearchParams();
   const [draft, setDraft] = useState<Draft>(() => draftOf(params));
   const [deleted, setDeleted] = useState<TransactionFacts[]>([]);
+  // `ACC-R61`: the row a delete would remove, held while the confirmation is open.
+  const [deleting, setDeleting] = useState<TransactionFacts | null>(null);
 
   const filters = filtersOf(params);
   const currency = viewer.data?.household.currency ?? "USD";
@@ -186,6 +198,7 @@ export function TransactionsScreen(): JSX.Element {
     mutationFn: (row: TransactionFacts) => deleteTransaction(row.id).then(() => row),
     onSuccess: (row) => {
       setDeleted((held) => [...held, row]);
+      setDeleting(null);
       afterWriting();
     },
   });
@@ -516,29 +529,38 @@ export function TransactionsScreen(): JSX.Element {
                   </td>
                   <td className="border-b border-line p-2">
                     {mayWrite ? (
+                      // `SPD-R37`: every act in a row is an icon, and each carries its words as its
+                      // accessible name and its tooltip. *Edit* reads the same for a row entered by
+                      // hand and a row a bank sent (`ACC-R21`, `ACC-R22`): the screen shows the three
+                      // values a locked row does not offer rather than naming itself after a subset.
                       <span className="flex flex-wrap gap-2">
-                        <Link className={LINK_BUTTON} to={`/transactions/${row.id}/edit`}>
-                          {row.origin === "MANUAL" ? "Edit" : "Categorize"}
-                        </Link>
-                        <Link className={LINK_BUTTON} to={`/transactions/${row.id}/split`}>
-                          Split
-                        </Link>
+                        <IconLink label="Edit" to={`/transactions/${row.id}/edit`}>
+                          <PencilGlyph />
+                        </IconLink>
+                        <IconLink label="Split" to={`/transactions/${row.id}/split`}>
+                          <SplitGlyph />
+                        </IconLink>
                         {row.transfer_link_id === null ? null : (
-                          <Button
-                            variant="quiet"
+                          <IconButton
+                            label="Unlink"
+                            skin="danger"
                             onClick={() => unlink.mutate(row.transfer_link_id as string)}
                           >
-                            Unlink
-                          </Button>
+                            <UnlinkGlyph />
+                          </IconButton>
                         )}
                         {row.excluded_from_reports ? (
-                          <Button variant="quiet" onClick={() => flag.mutate(row)}>
-                            Include
-                          </Button>
+                          <IconButton label="Include" onClick={() => flag.mutate(row)}>
+                            <IncludeGlyph />
+                          </IconButton>
                         ) : null}
-                        <Button variant="quiet" onClick={() => drop.mutate(row)}>
-                          Delete
-                        </Button>
+                        <IconButton
+                          label="Delete"
+                          skin="danger"
+                          onClick={() => setDeleting(row)}
+                        >
+                          <TrashGlyph />
+                        </IconButton>
                       </span>
                     ) : null}
                   </td>
@@ -605,6 +627,45 @@ export function TransactionsScreen(): JSX.Element {
             reload it and the list starts again.
           </Note>
         </Section>
+      )}
+      {/* `ACC-R61`: the row's own Delete opens this, and the act is the dialog's own press. The row is
+          named field by field rather than described, so a member who has read the wrong row of a
+          crowded day can see that before they press; there is nothing to type, because a delete is
+          reversible (`ACC-R20`) and the undo is the panel below. */}
+      {deleting === null ? null : (
+        <ConfirmDialog
+          title="Delete this transaction?"
+          body="This is the row the press would remove. Nothing has been deleted yet."
+          summary={
+            <dl className="my-4 grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt className="text-text-muted">Date</dt>
+              <dd className="m-0">{postedWords(deleting.posted_date)}</dd>
+              <dt className="text-text-muted">Description</dt>
+              <dd className="m-0">{deleting.description}</dd>
+              {deleting.payee === null ? null : (
+                <>
+                  <dt className="text-text-muted">Payee</dt>
+                  <dd className="m-0">{deleting.payee}</dd>
+                </>
+              )}
+              <dt className="text-text-muted">Account</dt>
+              <dd className="m-0">
+                {names.get(deleting.account_id)?.name ?? deleting.account_id}
+              </dd>
+              <dt className="text-text-muted">Category</dt>
+              <dd className="m-0">
+                <CategoryCell row={deleting} />
+              </dd>
+              <dt className="text-text-muted">Amount</dt>
+              <dd className="money m-0">{money(deleting.amount_minor, currency)}</dd>
+            </dl>
+          }
+          confirmLabel="Delete"
+          confirmSkin="danger"
+          pending={drop.isPending}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => drop.mutate(deleting)}
+        />
       )}
     </div>
   );

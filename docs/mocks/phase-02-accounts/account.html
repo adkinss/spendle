@@ -164,6 +164,54 @@
 
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-4)">Recent transactions</h2>
+              <!-- `ACC-R60`: this panel is the list's own read, scoped to this one account, so it
+                   opens at twenty rows a page and takes the list's five narrowings. There is no month
+                   among them: a month is the list's own figure and its own default, and this panel is
+                   one account. -->
+              <div class="filters">
+                <div class="field filters__wide">
+                  <label class="field__label" for="a-text">Find in the description, payee or note</label>
+                  <input class="input" id="a-text" value="coffee" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="a-category">Category</label>
+                  <select class="select" id="a-category">
+                    <option selected>All categories</option>
+                    <option>Groceries</option>
+                    <option>Shopping</option>
+                    <option>No category</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="a-origin">Source</label>
+                  <select class="select" id="a-origin">
+                    <option selected>Any source</option>
+                    <option>Entered by hand</option>
+                    <option>Imported from a file</option>
+                    <option>Synced from a bank</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="a-from">From</label>
+                  <input class="input" id="a-from" type="date" value="2026-10-01" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="a-to">To</label>
+                  <input class="input" id="a-to" type="date" value="2026-11-30" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="a-amount-from">Amount from</label>
+                  <input class="input input--amount" id="a-amount-from" value="-200.00" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="a-amount-to">Amount to</label>
+                  <input class="input input--amount" id="a-amount-to" value="0.00" />
+                </div>
+                <div class="filters__actions">
+                  <button class="button button--primary" type="button">Apply filters</button>
+                  <button class="button" type="button">Clear</button>
+                </div>
+              </div>
               <div class="table-scroll">
                 <table class="money-table ledger">
                   <thead>
@@ -205,25 +253,53 @@
                   </tbody>
                 </table>
               </div>
+              <div class="pager">
+                <span class="pager__size">
+                  <label for="a-page-size">Rows per page</label>
+                  <select class="select" id="a-page-size">
+                    <option>10</option>
+                    <option selected>20</option>
+                    <option>50</option>
+                    <option>100</option>
+                    <option>500</option>
+                  </select>
+                </span>
+                <span class="pager__info">
+                  Page 1 of 16 · 20 rows of 312 · ordered by posted date, then by the time each row
+                  was created
+                </span>
+                <span class="pager__buttons">
+                  <button class="button button--small" type="button" disabled>First</button>
+                  <button class="button button--small" type="button" disabled>Previous</button>
+                  <button class="button button--small" type="button">Next</button>
+                  <button class="button button--small" type="button">Last</button>
+                </span>
+              </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
-                <a href="transactions.html" style="color: var(--accent-text)">See all 312 in the list</a>
-                — filtered to this account, newest first.
+                Twenty of these 312 rows are on the page. The panel is read-only — no tick, no
+                select-all and no act on a row, because every act on a row lives where the row is read
+                whole:
+                <a href="transactions.html" style="color: var(--accent-text)">see them in the list, filtered to this account</a>.
               </p>
             </section>
 
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-4)">Who may see it</h2>
+              <!-- The Save sits on the select's own line rather than at the foot of the field: the
+                   field's hint reads below the row it belongs to, which is what puts the two on one
+                   line (the report of 2026-12-07). -->
               <div class="form">
-                <div class="field">
-                  <label class="field__label" for="visibility">Visibility</label>
-                  <select class="select" id="visibility">
-                    <option selected>Shared — every member of the household may see it</option>
-                    <option>Private — only the owner, and the members granted</option>
-                  </select>
-                  <span class="field__hint">
-                    Only the owning member may change this.
-                  </span>
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field__label" for="visibility">Visibility</label>
+                    <select class="select" id="visibility">
+                      <option selected>Shared — every member of the household may see it</option>
+                      <option>Private — only the owner, and the members granted</option>
+                    </select>
+                  </div>
+                  <button class="button button--primary" type="button">Save the visibility</button>
                 </div>
+                <span class="field__hint">Only the owning member may change this.</span>
               </div>
               <p class="field__hint" style="margin-top: var(--space-4)">
                 While an account is Shared it appears in every member's list, balance and net worth,
@@ -233,10 +309,17 @@
 
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-3)">Archive or delete</h2>
+              <!-- `ACC-R59`: neither press sends anything. Each opens the confirmation that
+                   `account-confirm-end.html` draws — the account's name, what the act does to it, and
+                   the act's own words to type before its own button becomes available. -->
               <div class="form__actions">
                 <button class="button" type="button">Archive this account</button>
                 <button class="button button--danger" type="button">Delete this account</button>
               </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                Neither button sends anything on its own: each opens a confirmation that names the
+                account and asks for the act's own words to be typed before the act can go through.
+              </p>
               <div class="stack" style="margin-top: var(--space-4)">
                 <div class="banner banner--alert">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -265,13 +348,17 @@
               </p>
               <h2 class="panel__title" style="margin-bottom: var(--space-4)">Who may see it</h2>
               <div class="form">
-                <div class="field">
-                  <label class="field__label" for="private-visibility">Visibility</label>
-                  <select class="select" id="private-visibility">
-                    <option>Shared — every member of the household may see it</option>
-                    <option selected>Private — only the owner, and the members granted</option>
-                  </select>
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field__label" for="private-visibility">Visibility</label>
+                    <select class="select" id="private-visibility">
+                      <option>Shared — every member of the household may see it</option>
+                      <option selected>Private — only the owner, and the members granted</option>
+                    </select>
+                  </div>
+                  <button class="button button--primary" type="button">Save the visibility</button>
                 </div>
+                <span class="field__hint">Only the owning member may change this.</span>
               </div>
               <div class="table-scroll" style="margin-top: var(--space-4)">
                 <table class="money-table ledger">

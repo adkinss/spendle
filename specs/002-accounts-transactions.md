@@ -63,6 +63,19 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   recorded in the audit trail with the account's full record (`IDN-R51`, `SPD-R28`).
 - **ACC-R08** An account SHALL NOT be deleted or archived while it holds a transfer link (`ACC-R27`);
   the refusal SHALL name the count of links that block it.
+- **ACC-R59** *(added 2026-12-07)* The two acts that end an account SHALL each be confirmed before
+  either is sent: the screen SHALL name the account and say what the act does to it, SHALL NOT make the
+  act's own control available until the member has typed the act's own label — `Archive this account`,
+  or `Delete this account` — into the box the confirmation draws, and SHALL send nothing while that box
+  holds anything else, or when the confirmation is cancelled. A confirmation not completed SHALL leave
+  the account exactly as it was. The two routes SHALL NOT require the typed words of a client: the
+  confirmation is a step on the screen, and the act remains one request (`ACC-R06`, `ACC-R07`).
+- **ACC-R60** *(added 2026-12-07)* One account's transactions SHALL be readable at the list's own page
+  size and by the list's own narrowings (`ACC-R35`, `ACC-R36`) — by text over the description, payee and
+  note, by category, by source, by an explicit date range and by an amount range — scoped to that one
+  account (`ACC-R12`), and SHALL open at twenty rows a page when no size is named. The account's own
+  panel of them SHALL be read-only: it SHALL offer no tick, no act on a row, no bulk press and no
+  select-all, because the acts on a row belong to the list (`ACC-R20`, `ACC-R28`).
 
 ### 3.2 Visibility and access to an account
 
@@ -124,6 +137,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   pair SHALL NOT be created by any import.
 - **ACC-R26** A transaction whose amount is zero after parsing SHALL be rejected at entry, with the
   reason recorded, and SHALL NOT be stored.
+- **ACC-R61** *(added 2026-12-07)* A transaction's delete SHALL be confirmed before it is sent: the
+  confirmation SHALL name the row it would remove — its posted date, its description, its account and
+  its amount — and SHALL offer the delete beside a way to cancel it and nothing else to type. The act's
+  own control SHALL NOT send the delete in a single press, and a cancelled confirmation SHALL send
+  nothing. The delete remains reversible exactly as `ACC-R20` says.
 
 ### 3.5 Transfers
 
@@ -414,6 +432,26 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   report names two duplicates and the account still holds two transactions.
 - **ACC-S49** *(R51)* GIVEN an OFX file whose currency is `EUR`, WHEN it is imported, THEN it is
   refused naming the currency and nothing is stored.
+
+### 4.9 The ending acts, one account's own rows, and a delete (`ACC-R59` to `R61`, added 2026-12-07)
+
+- **ACC-S59** *(R59)* GIVEN an active account that may be archived and a manual account with no
+  transactions that may be deleted, WHEN either act's control is pressed, THEN nothing is sent and a
+  confirmation names the account, and the act's own button is unavailable until the act's own label has
+  been typed into the box; and WHEN it is typed and the button pressed, THEN the act goes through and
+  the screen leaves for the account list; and WHEN the box holds anything else, or the confirmation is
+  cancelled, THEN nothing is sent and the account is exactly as it was, still active and still listed.
+- **ACC-S60** *(R60)* GIVEN 53 transactions in one account, WHEN the account's panel of them is read
+  with no size named, THEN it holds the first twenty in `ACC-R35`'s own order and names 53 in total, and
+  the second page holds the next twenty with none repeated and none missed; and WHEN a text narrowing is
+  applied, THEN only the rows that match it are answered and the total is the narrowing's own; and WHEN
+  a Viewer reads the same panel, THEN it draws no tick column, no act on a row and no bulk press.
+- **ACC-S61** *(R61)* GIVEN a transaction described "Northfield Coffee Roasters" of −41.20 in
+  "Rewards Card" on 20 Nov 2026, WHEN its Delete is pressed, THEN nothing is deleted and the
+  confirmation names that date, that description, that account and that amount; and WHEN Delete is
+  pressed in the confirmation, THEN the row leaves the list and the account's balance; and WHEN Cancel is
+  pressed instead, THEN the row is still listed and still counted in the balance.
+
 - **ACC-S50** *(R52)* GIVEN an OFX file with a broken header or with no account block, WHEN it is
   imported, THEN it is refused with the reason and nothing is stored.
 - **ACC-S51** *(R54)* GIVEN transactions across two months, WHEN the November filter is exported as

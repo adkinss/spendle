@@ -60,6 +60,9 @@ change to the spec or to this plan, and needs the user's approval first.
 | D38 | **The transfer suggestions offer twenty a page too.** `ACC-R57`'s size list becomes 10, 20, 50, 100 or 500 — the transaction list's own five (`ACC-R35`) — with **fifty still what a read that names no size gets**, so nothing a client receives today changes. `ACC-S58` is added: 40 pairs read at a size of 20 are two pages of 20 with none repeated and none missed, and a size outside the five is refused naming every size the read does take. The user asked for the twenty on 2026-12-06 ("the *Rows per page* dropdown should include 20, just like the *Transactions* table does") and approved the amendment as drafted, keeping the default at fifty rather than taking it to twenty as well; `docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md` carries it. Decision 3 of `docs/amendments/002-accounts-transactions-transfer-suggestions-at-scale.md` (D36) named the old four, and this row supersedes the sizes half of it | `ACC-R57`, `ACC-S58` |
 | D39 | **The *To review* queue is read a page at a time, narrowed, and answered in bulk.** `CAT-R25` is re-worded: the queue's one action sets a category **or leaves the row uncategorized on purpose** (`CAT-R27`), neither takes effect until the member's own action records it, and the action is available over several chosen rows at once. `CAT-R38` gives the read a page size of 10, 20, 50, 100 or 500 (20 when none is named), the page to answer with, and an answer carrying that page's rows, the page's shape and the total — with `CAT-R26`'s count reported beside them and **still the whole scope's count**, unchanged by the page read or the narrowing applied. `CAT-R39` lets the queue be narrowed by a text found in the description, payee or note, by an account, by a source, by a date range and by an amount range, and says a narrowing that holds nothing is a list of no rows rather than an empty queue. `CAT-R40` lets a member set one category for a chosen set of rows or leave a chosen set uncategorized on purpose, each row by its own act (`ACC-R22`'s `MEMBER`, or `CAT-R27`'s `REVIEWED`), with a refused row named and the others unaffected. The screen takes the suggestions' table's own shape — a tick a row, select-all over the page shown, a bulk bar, the `ACC-R36` filter bar, and the shared pager — and **the row's picker keeps *Choose a category…* first and gains *Leave uncategorized* as its second entry, while the row's instant button goes**, because a choice that records nothing until the Save is pressed is what stops a stray click taking a row out of the queue. Drafted on 2026-12-06, sent back once for that last decision, and approved the same day; `docs/amendments/004-categories-the-review-queue-at-scale.md` carries it, **approved and applied to `specs/004` in the same change** | `CAT-R25`, `CAT-R38`, `CAT-R39`, `CAT-R40`, `CAT-S32`, `CAT-S33`, `CAT-S34` |
 | D40 | **Every table that pages opens at twenty.** The member's instruction of 2026-12-06 — "I want the default pagination to be 20 for all the tables that implement pagination. The 'A transfer we found' table will need to have its default changed to align with the desired 20" — settles the suggestions' default: `ACC-R57` now reads "10, 20, 50, 100 or 500, and 20 when none is named", `PER_PAGE` becomes 20 in `accounts/domain/transfers.py`, `TRANSFER_SUGGESTIONS_PER_PAGE` becomes 20 in `lib/api/accounts.ts`, and the phase 2 mock folder is re-rendered at twenty. The transaction list already opened at twenty (`ACC-R35`, D37) and the queue now does (`CAT-R38`, D39), so all three agree on the size a read that names none receives — and fifty stays a size a member may choose. **The default half of D38 is superseded by this row** (D38's five sizes stand, and fifty is still offered); `docs/amendments/002-accounts-transactions-transfer-suggestions-default-page-size-20.md` carries it, **approved and applied to `specs/002` in the same change** | `ACC-R57`, D37, D38 |
+| D41 | **The two acts that end an account are confirmed by typing the act's own words, a row's delete is confirmed with the row's own summary, and one account's rows are read at the list's own pages and narrowings.** The member's report of 2026-12-07: *"Delete this account does not prompt for confirmation before deleting … ask then to type 'Archive this account' or 'Delete this account' into a text box before pressing OK"*, *"the 'Recent transactions' box needs the same table pagination as done on other tables under Transactions … read-only … There should also be filtering capabilities added to this page, like the one added to the 'To review' page"*, and *"the 'Categorize' button … should be 'Edit' … The 'Delete' button also does not confirm deletion … A summary of the transaction should be listed in the popup."* `ACC-R59` makes both ending acts two steps on the screen — the confirmation names the account, and the act's own control is unavailable until the act's own label is typed — **with the two routes left exactly as they are**, one request each, which is why `ACC-S05` to `S08` keep proving them untouched. `ACC-R60` reads one account's rows at `ACC-R35`'s page and page size and by `ACC-R36`'s five narrowings, scoped by `account_id` and opening at twenty, and makes that panel read-only (no tick, no row act, no bulk press). `ACC-R61` confirms a delete with the row named field by field and a second press, and nothing to type, because a delete is reversible. The row's action reads *Edit* for every origin, `ACC-R21` and `ACC-R22` unchanged. **Decision 2 of the amendment is why this change touches no backend file at all** — the panel calls the list's read, which exists. Approved on 2026-12-07; `docs/amendments/002-accounts-transactions-confirmed-acts-a-paged-account-and-edit.md` carries it, **applied to `specs/002` in the same change as the screens and the tests** | `ACC-R59`, `ACC-R60`, `ACC-R61`, `ACC-S59`, `ACC-S60`, `ACC-S61` |
+| D42 | **Every act in a transaction row, and the queue's two presses, are drawn as icons that carry their words.** The member's instruction of 2026-12-07: *"move button text to icons as much as possible … Hover-over text for the icons will say what they are in text"*, and, on reading the mock, *"the 'Note', 'Include' and 'Open pair' … should receive buttons as well"*. `SPD-R37` is a new rule of the vision: an icon-only control carries the words that name it **both as its accessible name and as its tooltip**, and a control whose label is a sentence, a count or a state keeps its words. The row draws nine — pencil *Edit*, halved circle *Split*, page *Note*, eye *Include*, trashcan *Delete*, outward arrow *Open pair*, broken chain *Unlink*, chain *Link as a transfer* and cross *Dismiss* — and the queue draws a tick *Save* and a wand *Make a rule*. **What keeps its words:** every pager, *Undo the delete*, the bulk presses with their counts, a failed read's *Try again*, the filter bars, and the settings tables' own *Delete*/*Edit*/*Save* (`categories.html`, `rules.html`, `rule-editor.html`), which are a screen's acts on one row of settings rather than a repeated row of acts on every transaction. The draft had recommended leaving *Include* a word; the member overruled it, and the eye carries *Include* as its name instead. Approved on 2026-12-07; `docs/amendments/000-vision-an-icon-carries-its-words.md` carries it, **applied to `specs/000-vision.md` in the same change** | `SPD-R37`, `ACC-R21`, `ACC-R22`, `ACC-R23`, `ACC-R27`, `ACC-R29`, `CAT-R25` |
+
 
 
 
@@ -15113,4 +15116,256 @@ are the checklist's, and `scripts/check.sh` does not read `PLAN.md`. The tree th
 the tree committed at `833bf57`; the working tree then held `PLAN.md` alone, modified and uncommitted, as
 this plan's own rule says the commit is the user's to ask for. **The mock sweep recorded next changed
 the tree again** — 24 pages and their 40 images — and that tree was gated.
+
+
+
+### The four changes of 2026-12-07, drafted: the confirmations, the account's own paging, and the rows as icons
+
+**What was asked, verbatim from the member.** Reading one account and the transactions list, these things:
+
+> *"When looking at an account … there is an option to archive this account or delete this account. I
+> noticed that 'Delete this account' does not prompt for confirmation before deleting. … Ensure that when
+> either button is pressed, a confirmation box is presented. As part of the confirmation, ask then to
+> type 'Archive this account' or 'Delete this account' into a text box before pressing OK."*
+>
+> *"The 'Who may see it box' shows the 'Save the visibility' button anchored to the bottom of the row. It
+> needs to be in alignment with the dropdown box for Visibility."*
+>
+> *"The 'Recent transactions' box needs the same table pagination as done on other tables under
+> Transactions. This table is read-only, so there is no need for buttons or checkboxes or selecting
+> everything. There should also be filtering capabilities added to this page, like the one added to the 'To
+> review' page."*
+>
+> *"On the Transactions tab, the 'Categorize' button leads to an Edit transaction page. The button should
+> be 'Edit' and not 'Categorize'. The 'Delete' button also does not confirm deletion. … A summary of the
+> transaction should be listed in the popup. A simple 'Cancel' or 'Delete' is all that is needed."*
+>
+> *"I would like to move button text to icons as much as possible. On the Transactions page, 'Edit' should
+> be a pencil icon. 'Split' should be an icon that makes sense. 'Delete' should be a trashcan. 'Link as a
+> transfer' should be an icon that makes sense. Same for 'Dismiss'. On the 'To review' page, 'Save' and
+> 'Make as rule' can be icons. Hover-over text for the icons will say what they are in text."*
+
+
+**The two amendments, both `Status: approved by the user on 2026-12-07` — with one correction to the icon
+set, recorded below. They are applied to `specs/` in the next slice rather than here, and that is a
+deliberate sequencing rather than an omission: `scripts/check-scenarios.sh` reads `specs/`, so an amended
+`ACC-S59`/`S60`/`S61` written before its test would be a defined scenario with no test named after it and
+would fail the guard. The requirements, the tests and the screens therefore land together, which is also
+what D38's amendment status line records.**
+
+- **`docs/amendments/000-vision-an-icon-carries-its-words.md`** — one new rule, `SPD-R37`: a control drawn
+  as an icon alone SHALL carry the words that name it, both as its accessible name and as a tooltip, and a
+  control whose label is a sentence, a count or a state SHALL keep its words. `SPD-R34` is the rule about
+  a *state* and said nothing about a *name*, which is the hole this fills. It adds no scenario, and says
+  why: the vision defines none, and what proves `SPD-R37` is a frontend assertion. **Decision 1's answer:**
+  the user asked for *Note*, *Include* and *Open pair* to be icons as well, so every act in a transaction
+  row is one — nine in all — and what keeps its words is what is not an act on a row: the pager's four
+  buttons, *Undo the delete*, the bulk presses with their counts, and a failed read's *Try again*. The
+  draft's own recommendation had been that *Unlink* join (accepted) and that *Include* keep its word
+  (overridden: the eye drawing carries the label, which is where the words that say which way the toggle
+  moves belong).
+- **`docs/amendments/002-accounts-transactions-confirmed-acts-a-paged-account-and-edit.md`** — three new
+  requirements, `ACC-R59` (both ending acts are confirmed by typing the act's own label, and the routes
+  stay exactly one request each), `ACC-R60` (one account's rows open at the list's own page size and take
+  the list's own narrowings, read-only), `ACC-R61` (a delete is confirmed with the row's own summary), and
+  three scenarios, `ACC-S59` to `S61`. **Decision 2 is the structural one:** the panel reads the list's own
+  read scoped by `account_id` — `ACC-R35`/`ACC-R36` already proved it — rather than a second paged read
+  being added to `GET /api/accounts/{id}/transactions`, which would be more code and two reads that must
+  keep agreeing. **The consequence, named now rather than discovered:** with that decision, **this change
+  touches no backend file at all** — no route, no domain rule, no adapter, no migration — and `ACC-S05` to
+  `S08`, `S12`, `S13` and `S19` keep proving the routes exactly as they are.
+- **One thing the amendments do *not* touch, and it is deliberate:** the row's action is renamed *Edit*,
+  and `ACC-R21` is unchanged. A row that came from a file or a bank still shows its date, its amount and
+  its description and does not offer them; "Categorize" named only that and hid the four fields `ACC-R22`
+  does offer.
+- **The line this change draws around the icons.** The money area's rows and the queue's two presses
+  become icons; a category's *Delete*, the rule table's *Edit* and *Delete*, the editors' own *Save* and
+  the account page's own buttons keep their words. Those are a screen's acts on one whole row of settings
+  rather than a repeated row of the same acts on every transaction, and the ask named the two screens it
+  named. If the same treatment is wanted there, it is the same rule and the same file of glyphs, and its
+  own amendment.
+
+**What this turn is, and what it deliberately is not.** It is research and the two deliverables the rules
+put before any screen: the **spec amendments** and the **mocks**. It is not a line of application code and
+not a line of a test, because this project's own rules make the mock a stop point — *"no frontend test for
+a screen is written before its mock is approved"* (`.clinerules` section 7) — and the vision and `002` had
+nothing to say about a confirmation, a typed phrase, an icon-only control or a paged account panel, so a
+requirement is drafted before the behaviour is built (section 6 of those rules).
+
+
+**The mocks, corrected in place in the two folders that own the screens** — a change to an approved screen
+goes to the folder that approved it, the pattern the transfer-suggestions amendment and the citation sweep
+both used:
+
+- **`docs/mocks/phase-02-accounts/account.html`** — the visibility panel's *Save* now sits on the select's
+  own line (a new `.field-row` in `accounts.css`: the field's hint moves outside the row, which is exactly
+  what the app's `items-end` row will need), and *Recent transactions* gains the list's filter bar, the
+  list's pager opening at twenty, and a sentence saying why the panel is read-only.
+- **`docs/mocks/phase-02-accounts/account-confirm-end.html`** *(new)* — the archive confirmation as it
+  really appears, an overlay over the real account page with the box empty and `Archive this account`
+  disabled, and the delete's dialog drawn under it with its phrase typed and its button live.
+- **`docs/mocks/phase-02-accounts/transactions.html`** — every act in a row is an icon button that carries
+  its words as `title` and `aria-label`, with one drawn tooltip balloon so a still image shows the hover;
+  *Categorize* reads *Edit* on every row; the caption says what a locked row does not offer and what keeps
+  its words; and the suggestion row's two presses are a chain and a cross. **Corrected on approval:** the
+  first drawing left *Note*, *Include* and *Open pair* as words and the user asked for them to be icons
+  too, so the row now draws nine — the page for *Note*, the eye for *Include* and the outward arrow for
+  *Open pair* were added to it, and the page's own caption and comment were re-worded with them.
+- **`docs/mocks/phase-02-accounts/transactions-confirm-delete.html`** *(new)* — the delete confirmation,
+  the row's own summary as a definition list, Cancel and Delete, and nothing to type, with the reason
+  beside it: this delete is reversible and the undo is a panel on the list.
+- **`docs/mocks/phase-02-accounts/suggestions.html`** — the same two icons in every pair's cell.
+- **`docs/mocks/phase-04-categories/review.html`** — the row's *Save* is a tick and *Make a rule* is a
+  wand, each with its words on hover, one drawn balloon, and a third state block saying so; the picker,
+  the bulk presses and their counts keep their words.
+- **The two READMEs** gain the new pages, the requirements each answers to, decisions 13 to 17 (phase 2)
+  and a "what the icon amendment changed" section (phase 4).
+
+**How the icons were applied, and why that is safe.** Every one of the button replacements was made by a
+script that **refuses to write unless its exact old text occurs the expected number of times** — once per
+row cell, four times for the queue's *Make a rule*, twice for the row's *Note* — so a silent miss or a
+double edit was impossible. Afterwards: **22 icon buttons in `transactions.html`** — the nine kinds the
+rows' acts need, across the eight rows and the suggestion row's pair — 8 in `suggestions.html`, 8 in
+`review.html`, one drawn tooltip apiece, no `Categorize` anywhere in the mocks, and every tag in every
+touched page balanced
+(`open == close` for all ten element kinds, checked on the six changed pages and the fifth by hand). What
+the pages still draw as words is deliberate and short: the pagers, *Undo the delete*, *Dismiss 1*, and the
+failure states' *Try again*.
+
+**The renders, both green.** `mocks-i` — `finished name=mocks-i exit=0 seconds=60`, over the two folders
+(`scripts/render-mocks.sh docs/mocks/phase-02-accounts docs/mocks/phase-04-categories`): every page of
+both folders was re-rendered three ways as the folder READMEs describe, **six new PNGs** were written for
+the two new pages (`account-confirm-end.*` and `transactions-confirm-delete.*`), and `git status` shows as
+modified only the pages whose pixels actually moved — `account`, `transactions` and `suggestions` in phase
+2 and `review` in phase 4 (their `*.frame.png` and, where the change reaches it, `*.phone.png`).
+**`mocks-j` — `finished name=mocks-j exit=0 seconds=40`** re-rendered phase 2 after the three icons the
+user's correction added, so `transactions.*.png` is the drawing that carries them. The
+`JavaScript error: … NS_ERROR_FAILURE` lines in both logs are Firefox's own teardown noise, as they were in
+`mocks-f` (712 of them, `exit=0`) and `mocks-h` (506, `exit=0`).
+
+**The state of the tree, and the next step.** The amendments and the mocks are **approved by the user on
+2026-12-07** — "everything else is approved", with the one correction above — and both amendment status
+lines say so. `PLAN.md` holds this note and **no D-row yet**: the plan's own convention is that a decision
+row lands when the amendment is approved *and applied*, which is what D38's amendment status line records,
+and the application to `specs/` is the next slice's first act for the guard's reason given above. **No gate
+was run this turn** and none could be: nothing under `backend/` or `frontend/src/` changed — only `docs/`
+and the mock pages — so the last gate, `mocks-gate`'s `GATE PASSED` at `39fc048`, still describes the code
+exactly. **The immediate next task is the RED half of section 7 of the `002` amendment:** `ACC-S59` and
+`ACC-S60` in `AccountScreen.test.tsx` and `ACC-S61` in `TransactionsScreen.test.tsx`, written first, run
+and recorded **failing for the right reason** here, and then `specs/000-vision.md` and
+`specs/002-accounts-transactions.md` take `SPD-R37`, `ACC-R59` to `ACC-R61` and `ACC-S59` to `S61` in the
+same slice that makes those tests pass.
+
+
+
+### The ending acts confirmed, one account's own paging, and the rows as icons (**D41**, **D42**, built)
+
+**What was approved, and what this slice is.** The user approved the two amendments and the mocks on
+2026-12-07 ("everything else is approved"), correcting one thing on the way — *Note*, *Include* and *Open
+pair* become icons too — and then said "Continue." This is the build: the spec amendments, the screens and
+the tests, in one slice, with **no backend behaviour changed at all** (D41's decision 2, by construction).
+
+**RED — written first, run, and recorded before a line of the screens changed.** `red-tests` over
+`AccountScreen.test.tsx`, `TransactionsScreen.test.tsx` and `ReviewQueueScreen.test.tsx`:
+`finished name=red-tests exit=1 seconds=10`, **`Tests 9 failed | 41 passed (50)`**, and every failure for a
+reason that names what was missing rather than a typo:
+
+| Test | The failure, quoted from the run |
+|---|---|
+| `ACC-S59 sends nothing until the act's own words are typed, and then archives` | `TestingLibraryElementError: Unable to find role="dialog"` |
+| `ACC-S59 leaves the account exactly as it was when a confirmation is cancelled` | `Unable to find role="dialog"` |
+| `ACC-S60 reads one page of the account's own rows at the list's size and narrows them` | `AssertionError: expected undefined to be 'a-1'` — the panel called the account route, so it never sent `account_id` |
+| `ACC-S61 names the row a delete would remove, and sends nothing until it is confirmed` | `Unable to find role="dialog"` |
+| `ACC-R20 deletes the row whose control was pressed and offers the undo beside it` | `Unable to find role="dialog"` — the existing test, now going through a confirmation that did not exist |
+| `ACC-R16 shows the balance with when it was taken and when it last synced` | `Unable to find an element with the text: Northfield Coffee Roasters` — the stub is the list's read now and the unbuilt screen still called the account route |
+| `SPD-R37 names every icon-only control in its words …` (the list) | `Unable to find a label with the text of: Edit` — the row drew word links with no accessible name |
+| `SPD-R37 names the row's two icon presses …` (the queue) | `Unable to find a label with the text of: Save` |
+
+**And one of my new tests failed for the wrong reason, which is fixed rather than left.** `SPD-R37`'s queue
+test called `rowOf("HOMEDEPOT")` before the queue's read had landed, so it failed with `Unable to find an
+accessible element with the role "row" and name /HOMEDEPOT/` — a mistake in the test, not a wrong
+requirement. The fix is `await screen.findByText("HOMEDEPOT #4471")` first, with the reason in a comment,
+and the re-run (`red-tests2`, `finished … exit=1 seconds=10`) then failed for the right one:
+`Unable to find a label with the text of: Save`. Two more of my own test mistakes were fixed the same way
+after the first GREEN run — a `callsTo(calls, "/accounts/a-1").length` that counted the account *read*
+along with the delete (now filtered by method), and a bulk press asserted as `Dismiss 1` where the
+suggestions screen says `Dismiss 0` until a pair is ticked (now matched by `/^Dismiss \d+$/`) — and both
+are named here rather than quietly corrected.
+
+
+
+**GREEN — the code, the spec and the tests together.** `slice-3` — `finished name=slice-3 exit=0
+seconds=10`: `tsc --noEmit` clean and `Test Files 3 passed (3)`, `Tests 50 passed (50)`
+(AccountScreen 9, ReviewQueueScreen 13, TransactionsScreen 28). `scenarios-1` —
+`finished name=scenarios-1 exit=0 seconds=10`, `scenario coverage: 376 scenario tests, every spec covered`.
+
+**What the code is, file by file.**
+
+- **`frontend/src/app/icons.tsx`** — eleven glyphs in the rail's own 24-unit stroke, drawn as the mocks
+  draw them: `PencilGlyph`, `SplitGlyph`, `NoteGlyph`, `IncludeGlyph`, `TrashGlyph`, `OpenPairGlyph`,
+  `LinkGlyph`, `UnlinkGlyph`, `DismissGlyph`, `TickGlyph`, `WandGlyph`. Glyphs only: a glyph that decided
+  its own name would be a second place an act is named.
+- **`frontend/src/components/ui/primitives.tsx`** — `IconButton` and `IconLink`, each taking `label` once
+  and handing it to `title` **and** `aria-label`, which is `SPD-R37` in one place. The box is kept (a bare
+  glyph at a phone width is a target smaller than a finger). `Button` gains the mock's own `danger`
+  variant (`.button--danger`: alert boundary and text) for the two destructive confirms.
+- **`frontend/src/features/accounts/ConfirmDialog.tsx`** *(new)* — the confirmation both screens use. It
+  names the act, draws the refusal **inside** the dialog (decision 4), and where `phrase` is given holds
+  the act's own control back until the act's own words are typed, compared trimmed and otherwise exactly
+  (decision 7). No Escape, no click-outside, no focus trap — the app's other two dialogs have none either
+  (decision 6), said out loud rather than quietly differing.
+- **`frontend/src/features/accounts/AccountScreen.tsx`** — the rows panel reads `readTransactions` with
+  `account_id` and the five narrowings, drawing the list's filter fields and the shared `Pager` and no act
+  on a row at all (`ACC-R60`); the visibility hint moves out of the field's row so the Save lands on the
+  select's own line; and each ending act opens the confirmation instead of sending anything (`ACC-R59`),
+  with the two routes untouched — the panel and the dialogs are the whole of the screen's change.
+- **`frontend/src/features/accounts/TransactionsScreen.tsx`** — every act in a row is an `IconButton` or
+  `IconLink` (Edit, Split, Unlink, Include, Delete), the row's link reads *Edit* for every origin, and the
+  row's Delete opens the confirmation whose summary is the row's own date, description, payee, account,
+  category and amount (`ACC-R61`). The pager, `Undo the delete` and `Try again` keep their words.
+- **`frontend/src/features/accounts/TransferSuggestions.tsx`** — the pair's two presses are a chain and a
+  cross; the bulk presses and their counts are untouched words.
+- **`frontend/src/features/categories/ReviewQueueScreen.tsx`** — the row's Save is a tick (still disabled
+  until the picker leaves *Choose a category…*, `CAT-R25`) and Make a rule is a wand.
+- **The three test files** — `AccountScreen.test.tsx` gains the two halves of `ACC-S59` and `ACC-S60`,
+  `TransactionsScreen.test.tsx` gains `ACC-S61` and its `SPD-R37`, and `ReviewQueueScreen.test.tsx` gains
+  the queue's `SPD-R37`; the existing `ACC-R08` and `ACC-R20` tests now complete the confirmation their
+  act goes through, and neither was weakened, skipped or renumbered.
+
+**The spec, applied in the same change** (which is what the amendments' status lines promised):
+`specs/000-vision.md` gains **`SPD-R37`**; `specs/002-accounts-transactions.md` gains **`ACC-R59`**,
+**`ACC-R60`** and **`ACC-R61`** and a new section **4.9** carrying **`ACC-S59`**, **`ACC-S60`** and
+**`ACC-S61`**. One test pinned the old total and had to move with them:
+`backend/tests/unit/test_scripts.py`'s `test_check_scenarios_reads_every_spec_and_counts_its_scenarios`
+asserted `total == 373` and `"ACC": 58`, and now asserts **376** and **61** with the amendment named in the
+comment. The guard's own count went 373 → 376, which is three more than both drafts had estimated (they
+said 373) — the estimates are corrected in both amendment documents rather than left to disagree with the
+run.
+
+**What is drawn in the mock and deliberately not built.** The row's *Note* and *Open pair* icons stand in
+`transactions.html` and in `phase-02-accounts/README.md` decision 16, and the screen does not draw them,
+which is recorded here rather than left to be discovered: **the note is a field of the screen *Edit*
+opens** — `ACC-R22` gives the note to that screen, and a second control for the same field would be a
+second path with no requirement behind it — and **the pair's other leg is not a fact a row carries**:
+`transfer_link_id` names the link rather than the other transaction, so opening the pair needs a read that
+this no-backend-change slice does not add. They join `Restore this account`, the mock's other
+drawn-but-unbuilt control, and either can be built as its own small slice — the note one as a wording
+change, the pair one as an amendment, because it reads a link.
+
+**The gate.** `icon-gate3` — `finished name=icon-gate3 exit=0 seconds=151`, **`GATE PASSED`**: `ruff`
+clean, `ruff format --check` "702 files already formatted", `mypy --strict` "Success: no issues found in
+702 source files", `1676 passed in 65.00s`, the dashboard budget "1 passed in 2.40s", the operations tests
+"3 passed", `tsc --noEmit` clean, vitest **`Tests 323 passed (323)`** across 52 files — 317 before this
+slice, and the six new tests are the two halves of `ACC-S59`, `ACC-S60`, `ACC-S61` and the two `SPD-R37`
+assertions — the compose configuration, and `scenario coverage: 376 scenario tests, every spec covered`.
+Two earlier red runs are on the record and were repaired rather than worked around: `icon-gate` failed on
+the pinned scenario total, and `icon-gate2` on two comment lines over `ruff`'s 100-character limit in the
+same test.
+
+**The change set, and its state.** **41 files: 30 modified and 11 added**, 15 of them re-rendered PNGs —
+the two amendment documents *(new)*, `ConfirmDialog.tsx` *(new)*, the two new mock pages *(new, with their
+six images)*, the two specs, the six frontend sources, the three frontend test files, the four mock pages
+and their two stylesheets, the two mock READMEs, `backend/tests/unit/test_scripts.py` and this plan.
+**Nothing is committed** — the commit is the user's to ask for — and the working tree holds every one of
+those files, modified or new.
 

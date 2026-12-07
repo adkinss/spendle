@@ -46,6 +46,7 @@ import {
   Banner,
   Button,
   Field,
+  IconButton,
   Pager,
   Placeholder,
   Section,
@@ -53,6 +54,7 @@ import {
   TotalsItem,
   inputClass,
 } from "../../components/ui/primitives";
+import { TickGlyph, WandGlyph } from "../../app/icons";
 import { money, originWords, postedWords } from "../accounts/wording";
 import { useViewer } from "../identity/useViewer";
 
@@ -664,20 +666,26 @@ export function ReviewQueueScreen(): JSX.Element {
                                 </option>
                               ))}
                             </select>
-                            <Button
+                            {/* `SPD-R37`: the row's two presses are icons that carry their words, and
+                                `CAT-R25` still holds — the tick's Save is disabled until the picker
+                                leaves *Choose a category…*. The bar's own presses, the picker and the
+                                counts keep their words, because a sentence and a count are not a name. */}
+                            <IconButton
+                              label="Save"
+                              skin="primary"
                               disabled={choice === "" || setCategory.isPending}
                               onClick={() => setCategory.mutate({ row, choice })}
                             >
-                              Save
-                            </Button>
-                            <Button
-                              variant="quiet"
+                              <TickGlyph />
+                            </IconButton>
+                            <IconButton
+                              label="Make a rule"
                               onClick={() =>
                                 setMakingRule((open) => (open === row.id ? null : row.id))
                               }
                             >
-                              Make a rule
-                            </Button>
+                              <WandGlyph />
+                            </IconButton>
                           </span>
                         </td>
                       ) : null}

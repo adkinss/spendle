@@ -90,7 +90,17 @@ function theScreen(
   return stubApi({
     "GET /me": { body: viewer(member) },
     "GET /accounts/a-1": { body: { account: REWARDS } },
-    "GET /accounts/a-1/transactions": { body: { transactions: [ROW] } },
+    // `ACC-R60`: the panel is the list's own read, scoped to this one account rather than the whole
+    // household's rows. A read with no page and no size named gets twenty a page, which is why the
+    // screen asks for neither on a fresh panel.
+    "GET /transactions": {
+      body: {
+        transactions: [ROW],
+        page: { number: 1, per_page: 20, rows: 1, pages: 1 },
+        total_count: 1,
+        month: null,
+      },
+    },
     "GET /accounts/a-1/grants": { body: { grants: [] } },
     "GET /members": { body: { members: [SAM, ALEX] } },
     ...routes,
@@ -201,9 +211,16 @@ describe("one account", () => {
     await screen.findByText("-$1,242.55");
 
     fireEvent.click(screen.getByRole("button", { name: "Archive this account" }));
+    // `ACC-R59`: the press opens the confirmation, and the act is the confirmation's own press once
+    // the act's own words are in the box.
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Type Archive this account to confirm"), {
+      target: { value: "Archive this account" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Archive this account" }));
 
     expect(
-      await screen.findByText(
+      await within(dialog).findByText(
         "This account holds 1 transfer link, so it cannot be archived or deleted.",
       ),
     ).toBeDefined();
@@ -217,5 +234,108 @@ describe("one account", () => {
     for (const control of ["Archive this account", "Delete this account", "Save the visibility"]) {
       expect(screen.queryByRole("button", { name: control })).toBeNull();
     }
+  });
+
+  it("ACC-S59 sends nothing until the act's own words are typed, and then archives", async () => {
+    const api = theScreen({
+      "POST /accounts/a-1/archive": { body: { account: { ...REWARDS, status: "ARCHIVED" } } },
+    });
+    atTheAccount();
+    await screen.findByText("-$1,242.55");
+
+    fireEvent.click(screen.getByRole("button", { name: "Archive this account" }));
+
+    // The press opened a confirmation and sent nothing at all (`ACC-R59`).
+    expect(callsTo(api.calls, "/accounts/a-1/archive").length).toBe(0);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Archive this account?")).toBeDefined();
+    expect(within(dialog).getByText(/Rewards Card is kept/)).toBeDefined();
+
+    const archive = within(dialog).getByRole("button", { name: "Archive this account" });
+    expect((archive as HTMLButtonElement).disabled).toBe(true);
+
+    // Anything but the act's own words leaves the button unavailable.
+    const box = within(dialog).getByLabelText("Type Archive this account to confirm");
+    fireEvent.change(box, { target: { value: "Archive this" } });
+    expect((archive as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(box, { target: { value: "archive this account" } });
+    expect((archive as HTMLButtonElement).disabled).toBe(true);
+
+    // The words are compared with the spaces around them ignored, and otherwise exactly.
+    fireEvent.change(box, { target: { value: "  Archive this account  " } });
+    expect((archive as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(archive);
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/accounts/a-1/archive").length).toBe(1);
+    });
+  });
+
+  it("ACC-S59 leaves the account exactly as it was when a confirmation is cancelled", async () => {
+    const api = theScreen();
+    atTheAccount();
+    await screen.findByText("-$1,242.55");
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete this account" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Delete this account?")).toBeDefined();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    // Nothing was deleted, and the account is still the one on screen.
+    expect(
+      callsTo(api.calls, "/accounts/a-1").filter((call) => call.method === "DELETE").length,
+    ).toBe(0);
+    expect(screen.getByRole("button", { name: "Delete this account" })).toBeDefined();
+    expect(screen.getByText("-$1,242.55")).toBeDefined();
+  });
+
+  it("ACC-S60 reads one page of the account's own rows at the list's size and narrows them", async () => {
+    const twenty = Array.from({ length: 20 }, (_, n) => ({ ...ROW, id: `t-${n + 1}` }));
+    const api = theScreen({
+      "GET /transactions": (call) => {
+        const narrowed = call.query.get("text") === "coffee";
+        const rows = narrowed ? [ROW] : twenty;
+        return {
+          body: {
+            transactions: rows,
+            page: { number: 1, per_page: 20, rows: rows.length, pages: narrowed ? 1 : 3 },
+            total_count: narrowed ? 1 : 53,
+            month: null,
+          },
+        };
+      },
+    });
+    atTheAccount();
+
+    const panel = (await screen.findByText("Recent transactions")).closest("section") as HTMLElement;
+    // The read is the list's own, scoped to this account, and it names neither a page nor a size:
+    // the API answers twenty a page when none is named (`ACC-R60`).
+    const [first] = callsTo(api.calls, "/transactions");
+    expect(first?.query.get("account_id")).toBe("a-1");
+    expect(first?.query.get("page")).toBeNull();
+    expect(first?.query.get("per_page")).toBeNull();
+    expect(await within(panel).findByText("Page 1 of 3 · 20 rows of 53")).toBeDefined();
+
+    // Read-only: no tick column, no act on a row and no bulk press — for a member as much as a Viewer.
+    expect(within(panel).queryByRole("columnheader", { name: "Actions" })).toBeNull();
+    expect(within(panel).queryAllByRole("checkbox").length).toBe(0);
+
+    // The narrowings are the list's own, and the total that comes back is the narrowing's own.
+    fireEvent.change(within(panel).getByLabelText("Find in the description, payee or note"), {
+      target: { value: "coffee" },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Apply filters" }));
+
+    await waitFor(() => {
+      const last = callsTo(api.calls, "/transactions").at(-1);
+      expect(last?.query.get("text")).toBe("coffee");
+      expect(last?.query.get("account_id")).toBe("a-1");
+    });
+    expect(await within(panel).findByText("Page 1 of 1 · 1 rows of 1")).toBeDefined();
   });
 });

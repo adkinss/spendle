@@ -99,3 +99,118 @@ export function WarningGlyph({ size = 20 }: { size?: number }): JSX.Element {
     </Glyph>
   );
 }
+
+/*
+ * `SPD-R37`: the acts a screen draws as icons. The rail's six above are destinations; these eleven are
+ * the controls of a table's row and of the review queue, and each is drawn at 18 — the size a control
+ * inside a cell holds — in the same 24-unit stroke the rail uses, so nothing here is new art direction
+ * and the mocks draw the same paths (`docs/mocks/phase-02-accounts/transactions.html`,
+ * `docs/mocks/phase-04-categories/review.html`).
+ *
+ * They are glyphs and nothing more: the words that name each one live beside the control that wears it
+ * (`IconButton`/`IconLink` in `components/ui/primitives`), because a glyph that decided its own name
+ * would be the second place an act is named.
+ */
+
+export function PencilGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" />
+      <path d="M13 7.5l3.5 3.5" />
+    </Glyph>
+  );
+}
+
+export function SplitGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <circle cx="12" cy="12" r="7.5" />
+      <path d="M12 4.5v15" />
+    </Glyph>
+  );
+}
+
+export function NoteGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M13.5 3v4.5H18" />
+      <path d="M9.5 13h5M9.5 16.5h3.5" />
+    </Glyph>
+  );
+}
+
+export function IncludeGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </Glyph>
+  );
+}
+
+export function TrashGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M4 7h16" />
+      <path d="M9 7V4.5h6V7" />
+      <path d="M6.5 7l1 13h9l1-13" />
+      <path d="M10 11v5M14 11v5" />
+    </Glyph>
+  );
+}
+
+export function OpenPairGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M13 5h6v6" />
+      <path d="M19 5l-9 9" />
+      <path d="M11 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" />
+    </Glyph>
+  );
+}
+
+export function LinkGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M9.5 14.5l5-5" />
+      <path d="M8 11.5 6 13.5a3.5 3.5 0 0 0 5 5l2-2" />
+      <path d="M16 12.5l2-2a3.5 3.5 0 0 0-5-5l-2 2" />
+    </Glyph>
+  );
+}
+
+export function UnlinkGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M13.5 10.5l2-2a3.5 3.5 0 0 0-5-5l-2 2" />
+      <path d="M10.5 13.5l-2 2a3.5 3.5 0 0 0 5 5l2-2" />
+    </Glyph>
+  );
+}
+
+export function DismissGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </Glyph>
+  );
+}
+
+export function TickGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M5 13l4 4L19 7" />
+    </Glyph>
+  );
+}
+
+export function WandGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M4 20L15 9" />
+      <path d="M17 4l.9 2.1L20 7l-2.1.9L17 10l-.9-2.1L14 7l2.1-.9z" />
+    </Glyph>
+  );
+}
+

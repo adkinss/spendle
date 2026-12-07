@@ -217,6 +217,10 @@ parent but never contradict it.
   SHALL support a light theme from the same tokens without redesigning a screen.
 - **SPD-R36** Every figure the UI shows SHALL be reproducible from the API, and every API response
   SHALL be documented by the tests that exercise it.
+- **SPD-R37** A control drawn as an icon alone SHALL carry the words that name it, both as its
+  accessible name and as a tooltip, so that no control in the application is named by its drawing alone
+  and none is named only by a tooltip. A control whose label is a sentence, a count or a state SHALL
+  keep its words (`SPD-R34`, added 2026-12-07).
 
 Concrete thresholds — session lifetimes, password rules, sync intervals, forecast horizons, the
 numbers behind each insight rule and each import limit — are owned by the child specification named

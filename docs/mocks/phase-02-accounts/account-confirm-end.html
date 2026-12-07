@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — confirming the act that ends an account</title>
+    <!--
+      `ACC-R59`, drawn: the confirmation that stands between a press and either act that ends an
+      account. The archive is drawn as it really appears — an overlay over the account page it came
+      from — and the delete is drawn under it as the same dialog without the overlay, so one sheet
+      holds both and the difference between them is the only thing that changes: the heading, what the
+      act does, and the words the box asks for.
+
+      Two things to look at. **The act's own button is unavailable until the act's own words are typed
+      into the box** — the box is empty in the archive drawing, so `Archive this account` is the
+      disabled one and `Cancel` is the only live press. And **the page behind is the real one**: the
+      account's balance, its recent transactions and the two ending buttons are exactly what
+      `account.html` draws, so nothing here is a special screen.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="accounts.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row" style="justify-content: space-between">
+          <div>
+            <h1 class="page__title">Rewards Card</h1>
+            <p class="page__subtitle">
+              Credit card · Northfield Bank · owned by Sam Rivera · Shared · linked
+            </p>
+          </div>
+          <div class="form__actions">
+            <button class="button" type="button">Import a file</button>
+            <button class="button button--primary" type="button">Add a transaction</button>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item">Transactions</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Accounts</span>
+        </nav>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">Balance</h2>
+          <div class="balance">
+            <span class="balance__figure money">&minus;$1,242.55</span>
+            <span class="balance__when">
+              as of 20 Nov 2026, 06:00 · last synced 21 Nov 2026, 06:14
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">Recent transactions</h2>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>20 Nov 2026</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">Northfield Coffee Roasters</span>
+                    <span class="cell__sub">Groceries · split into 2</span>
+                  </td>
+                  <td><span class="pill">Split · 2</span></td>
+                  <td class="amount money">&minus;$41.20</td>
+                </tr>
+                <tr>
+                  <td>19 Nov 2026</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">SQ *HARBOUR CYCLE</span>
+                    <span class="cell__sub">Imported · out of reports</span>
+                  </td>
+                  <td><span class="pill">Imported</span></td>
+                  <td class="amount money">&minus;$89.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-3)">Archive or delete</h2>
+          <div class="form__actions">
+            <button class="button" type="button">Archive this account</button>
+            <button class="button button--danger" type="button">Delete this account</button>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            Neither button sends anything on its own: each opens a confirmation that names the account
+            and asks for the act's own words to be typed before the act can go through.
+          </p>
+        </section>
+
+        <div class="overlay">
+          <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="archive-account-title">
+            <h2 class="dialog__title" id="archive-account-title">Archive this account?</h2>
+            <p class="dialog__body">
+              Rewards Card is kept, with its whole history — all 312 transactions still read back and
+              its balance still counts toward your net worth. What changes is that it takes no new
+              entry and leaves your account list.
+            </p>
+            <div class="banner" style="margin-top: var(--space-4)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 7h16v4H4zM6 11v9h12v-9" />
+              </svg>
+              <div>
+                <p class="banner__title">Nothing has been archived yet</p>
+                <p class="banner__body">
+                  This dialog collects the act's own words and nothing else. The archive happens when
+                  the button below is pressed.
+                </p>
+              </div>
+            </div>
+            <div class="typebox">
+              <label class="typebox__label" for="archive-phrase">
+                Type Archive this account to confirm
+              </label>
+              <input class="input" id="archive-phrase" aria-describedby="archive-phrase-hint" />
+              <span class="field__hint" id="archive-phrase-hint">
+                The words are the button's own label. Anything else leaves the archive button
+                unavailable, and cancelling leaves the account exactly as it is.
+              </span>
+            </div>
+            <div class="dialog__actions">
+              <button class="button" type="button">Cancel</button>
+              <button class="button button--primary" type="button" disabled>Archive this account</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+
+    <!--
+      The same dialog for the other act. Drawn without the overlay behind it, so that both can be read
+      on one sheet: everything is the same but the heading, the sentence, the phrase and the button.
+    -->
+    <div class="sheet" style="padding-top: var(--space-8)">
+      <h2 class="sheet__h1">The same confirmation for Delete this account</h2>
+      <p class="sheet__note">
+        A manual account with no transactions is the one that may be deleted, and its delete has no
+        undo. Everything else about the dialog is the archive's: the account's name, what the act does,
+        the phrase to type, and the act's own button unavailable until it is typed.
+      </p>
+      <div class="panel" style="max-width: 32rem">
+        <h2 class="dialog__title" id="delete-account-title">Delete this account?</h2>
+        <p class="dialog__body">
+          Pocket Cash and the 0 transactions it holds are removed for good, and the deletion is
+          recorded in the audit trail with the account's full record. This one has no undo. If the
+          account is part of a transfer, the delete is refused and the refusal says how many links
+          stand behind it.
+        </p>
+        <div class="typebox">
+          <label class="typebox__label" for="delete-phrase">Type Delete this account to confirm</label>
+          <input class="input" id="delete-phrase" value="Delete this account" />
+          <span class="field__hint">
+            Typed as the button reads, so `Delete this account` is live now. The words are compared
+            with spaces around them ignored and otherwise exactly.
+          </span>
+        </div>
+        <div class="dialog__actions">
+          <button class="button" type="button">Cancel</button>
+          <button class="button button--danger" type="button">Delete this account</button>
+        </div>
+      </div>
+      <p class="sheet__note">
+        A refusal is drawn in this same dialog rather than under the buttons, so a member who has typed
+        the words is told which rule stopped the act without losing what they typed.
+      </p>
+    </div>
+  </body>
+</html>
+
