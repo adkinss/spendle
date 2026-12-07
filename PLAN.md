@@ -2266,7 +2266,7 @@ came (`.clinerules` section 7).
   **Next: phase 8's mocks, which are the stop before any dashboard code** (`.clinerules` section 7). Phase 7
   has no sub-slice left: all 34 scenarios of `007` were proven by 7.1 to 7.5, and this gate is the phase's.
 
-### Phase 8 — Dashboard `[ ]`
+### Phase 8 — Dashboard `[x]`
 Spec: `008-dashboard.md`, all 28 scenarios, and the seven new ones of `006` section 3.7 (`FCT-S29` to
 `S34`, deferred to this phase on 2026-12-04).
 Mocks: `docs/mocks/phase-08-dashboard/` — seven pages: the dashboard from `docs/mocks/mock.jpg`, a
@@ -2495,7 +2495,7 @@ the migration step and the two health checks, which belong together because the 
   note for the RED, the seven mistakes of mine, the deviation from the mock's *Back up now* button (no
   route asks for a backup; `OPS-R18` makes it a command and a job), and what phase 10 has next.
 
-### Phase 10 — Optional AI narration `[ ]`
+### Phase 10 — Optional AI narration `[x]`
 Spec: `010-ai-insights.md`, all 22 scenarios.
 Mocks: `docs/mocks/phase-10-narration/` — Narration settings with the payload preview, and the summary
 card. **Stop for approval.**
@@ -14992,10 +14992,125 @@ waiting for a category…"*.
   `mocks-f` — `finished name=mocks-f exit=0 seconds=280` (every folder) and `mocks-g` — `exit=0`
   (phase 5, after the bills mirrors). 246 files are modified in the working tree, of which the mock
   images are the re-renders of the pages whose HTML changed.
-- **What is left, and why.** The mock *gallery* pages (`phase-00 states.html`, `phase-04
-  review-states.html`, `phase-05 viewer.html` and the other `states`/`viewer` sheets) still cite ids in
-  their per-state captions: those pages exist to document states for a reviewer, and their captions are
-  the mock's commentary rather than an app screen — the app draws no such page. They are the next
-  sweep if the member wants them, listed here rather than left to be discovered.
+- **What was left, and wrongly described here until 2026-12-07.** The first pass of this sweep
+  reported itself finished on the strength of a grep-style check, and that check was not enough:
+  **49 citations were still drawn on 24 mock pages**, and not only on the gallery sheets this bullet
+  first named — on pages that mirror app screens too, from `review.html` (nine) to phase 0's
+  `states.html` (five), `transactions.html`, `import.html`, `categories.html`, `rules.html`,
+  `rule-editor.html`, `apply-to-existing.html`, `dashboard.html`, `viewer.html` and more. They were
+  written backticked inline — `` `CAT-R39`'s five narrowings `` — rather than parenthesised, which is
+  the form this sweep removed and the form it searched for. The inventory above described the residue
+  too narrowly and by the wrong pages; the note below is the correction.
+### The drawn citations the first sweep missed, and the scan that finds them
 
+**What the member asked for, and what was still there.** The instruction was to take engineer-facing
+spec citations out of *all* UI and mock text. The app was clean, and had been verified. The mocks were
+not: **49 citations were drawn on 24 pages** in backticks — `` `CAT-R39`'s five narrowings ``,
+`` `BIL-R15` gives her the read ``, `` (still in the list and in the balance — `ACC-R23`) `` — in the
+annotation paragraphs the sheets draw beside the app frame (`field__hint`, `caption`, `note-line`,
+`cell__sub`), and on real screen mirrors, not just the gallery sheets. The first pass removed the
+parenthesised form `(ACC-R15, ACC-R17)` and searched for it again to prove itself done; the inline
+form was never in its pattern.
+
+**How they were found, and why it will not happen again.** Not by grep but by parsing: the pages were
+fed to an HTML parser that collects only text nodes and skips `<script>` and `<style>`, so HTML
+comments — the mocks' engineering record, which keeps every id — and attributes are not counted, and
+nothing hidden can be mistaken for text or the reverse. That scan is the check the first pass should
+have used, and it now reports **`VISIBLE CITATIONS REMAINING: 0`** across all 11 folders.
+
+**The 24 pages, and what each one's text became.** Every replacement kept the sentence's meaning in
+words a member reads, and each was applied by a script that refuses to run unless the exact old text
+occurs **exactly once** on its page — so a silent miss or a double edit is impossible:
+
+- **phase 0** — `states.html` (4 paragraphs: the state-is-not-carried-by-colour note, the error state,
+  the unbuilt-route state, the pill note), `tokens-type.html` (the money-formatting caption).
+- **phase 2** — `import.html` (*"the other rows still import &mdash; one bad row is refused on its own
+  line, and the rest of the file still goes in"*), `import-report-restored.html`, `transactions.html`
+  (both parens now read *"still in the list and in the balance"* and *"still in each account's list and
+  balance"*).
+- **phase 4** — `review.html` (9: *"Five narrowings, and the queue offers no month — a month is the
+  list's own, and so is its total —"*, *"opens at twenty — the number every paging table opens at —"*,
+  *"One action in the row sets this transaction's category…"*, *"The bar above the table sets one
+  category…"*, and the bulk bar's record kept as *"the member's own answer, marked as one, and a
+  deliberate leaving recorded as reviewed"*), `review-states.html` (4: *"the queue's own (the whole
+  scope's)"*, *"the page's own number is the queue's order seen through a window"*, *"A Viewer reads
+  the queue and answers no row"*), `categories.html`, `rules.html`, `rule-editor.html`,
+  `apply-to-existing.html`.
+- **phase 5** — `states.html` (4), `viewer.html` (3: *"because her role gives her the read"*, *"A bill
+  on a private account stays out of another member's list, and a bill on a shared account is in
+  everybody's"*), `bill-form.html`, `confirm.html`, `link.html`, `upcoming.html`.
+- **phase 6** — `periods.html` (*"the committed part of it is a confirmed bill falling due"*).
+- **phase 7** — `evidence.html` (*"…to a calendar month — something a person can open and check"*),
+  `states.html` (the alert cell).
+- **phase 8** — `dashboard.html`, `empty.html` (*"Income comes from the month's transactions,
+  counted"*), `stale.html` (*"more than the 48 hours a figure may go before it is called stale"*),
+  `viewer.html` (*"…and Robin's is &minus;$1,864.00."*, the citation line dropped).
+
+One of these is not merely a citation removed but the mock **corrected to the app**: `bill-form.html`'s
+tolerance hint read *"the default of `` `BIL-R23` ``"* while the built screen says *"the room a payment
+has around a date's amount"* — the app is right and the mock now says the same, which is what the
+mocks-are-the-reference rule means when the two disagree.
+
+**What did not change: the engineering record.** Every `<!-- … -->` block keeps its ids, every
+`README.md` keeps the spec ids each sheet shows, and no *app* file was touched this turn — the app was
+already clean and stays byte-identical.
+
+**The re-render.** `mocks-h` — `finished name=mocks-h exit=0 seconds=170`, over the seven folders whose
+pages changed (phase 0, 2, 4, 5, 6, 7, 8; phases 1, 3, 9 and 10 changed nothing and were left alone),
+**40 PNGs rewritten**. The `JavaScript error: … NS_ERROR_FAILURE` lines in the log are Firefox's own
+teardown noise, not a render failure: `mocks-f` carries 712 of the same lines and also exited 0, and
+`render-mocks.sh` fails the run if a page writes no PNG.
+
+**And the gate on that tree.** `mocks-gate` — `finished name=mocks-gate exit=0 seconds=160`,
+**`GATE PASSED`**: `ruff` and `mypy --strict` clean, `1676 passed in 69.19s`, the operations tests `3
+passed`, vitest `Test Files 52 passed (52)` and `Tests 317 passed (317)`. It was run because a mock page
+is a file in this repository like any other, and it was expected to change nothing: no test reads a mock
+page's HTML — every `docs/mocks` reference in the suites is a comment, and `test_scripts.py` builds its
+own throwaway pages — so the run confirms the tree rather than the text.
+
+**What this leaves.** No citation is drawn anywhere: not in a screen, not in a mock. What remains is
+the record — code comments, module docstrings, test names, the mocks' comment blocks and the two
+`docs/research`/`specs` trees. The change set is `PLAN.md` and those 24 pages (plus their 40 images),
+uncommitted.
+
+
+
+### The checklist caught up with the record, and one wrong sentence of mine corrected
+
+**What this part changed.** Two lines of section 6, and no file but `PLAN.md`: `### Phase 8 — Dashboard` and
+`### Phase 10 — Optional AI narration` both read `[ ] not started` while **every sub-item under them
+was already `[x]`** and section 7 already recorded both phases' own full gates. Ticked on 2026-12-07
+from that record, not at the time — said plainly here because a tick that arrives after the fact is
+worth marking as one.
+
+- **Phase 8** rests on `p8-8.6-phase3` — `finished … exit=0`, `ruff` "All checks passed!", `mypy`
+  "585 source files", `1472 passed in 61.55s`, the operations tests, `tsc`, "Test Files 45 passed
+  (45)", "Tests 261 passed (261)", the compose config, "311 scenario tests, every spec covered" and
+  **`GATE PASSED`** — with all six items 8.1 to 8.6 `[x]` above it.
+- **Phase 10** rests on `p10-10.6-gate2` — `exit=0`, `ruff` "699 files already formatted", `mypy` "699
+  source files", `1650 passed in 60.21s`, the dashboard budget's own pass, the operations tests "3
+  passed", vitest 51 files "296 passed (296)", the compose config and **`GATE PASSED`** — with all six
+  items 10.1 to 10.6 `[x]` and section 7's own note for it reading *"What is left. Nothing: slice 10.6
+  was the last of phase 10 and the last of version 1."*
+
+With those two, **no `[ ]` is left anywhere in section 6** but the legend's own line: every phase 0 to
+10 is ticked, which is what the plan means by version 1.
+
+**And a wrong sentence of mine, corrected rather than left standing.** In the handoff that carried the
+text sweep I said phase 4's `categories.html`, `rules.html`, `rule-editor.html` and
+`apply-to-existing.html` were "approved mocks but unbuilt screens". That is false: those four screens
+are built and tested — `CategoriesScreen.tsx` and `CategoriesScreen.test.tsx`, `RulesScreen.tsx` and
+`RulesScreen.test.tsx`, `RuleEditorScreen.tsx` and `RuleEditorScreen.test.tsx`, `ApplyScreen.tsx` and
+`ApplyScreen.test.tsx` — and they are routed by `frontend/src/features/categories/routes.tsx`, the four
+under `/settings/categories` (`index`, `rules`, `rules/new`, `rules/:ruleId`, `rules/:ruleId/apply`)
+with `CAT-R24`'s queue exported for the money area to nest at `/transactions/review`. They were part of
+phase 4, which has been `[x]` since then, and they were in the 52 files and 317 tests that
+`text-sweep-gate6` ran green. The mistake was mine in prose, not in code; nothing else in the handoff
+depends on it.
+
+**No gate was run for that turn**, because it changed no code, no test and no mock: the two edited lines
+are the checklist's, and `scripts/check.sh` does not read `PLAN.md`. The tree the last gate passed on was
+the tree committed at `833bf57`; the working tree then held `PLAN.md` alone, modified and uncommitted, as
+this plan's own rule says the commit is the user's to ask for. **The mock sweep recorded next changed
+the tree again** — 24 pages and their 40 images — and that tree was gated.
 
