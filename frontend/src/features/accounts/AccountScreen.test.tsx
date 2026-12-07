@@ -134,6 +134,23 @@ describe("one account", () => {
     expect(screen.getByText("Northfield Coffee Roasters")).toBeDefined();
   });
 
+  it("ACC-S62 puts the Amount heading over its figures on the account's recent transactions", async () => {
+    theScreen();
+    atTheAccount();
+
+    const panel = (await screen.findByText("Recent transactions")).closest("section") as HTMLElement;
+    await within(panel).findByText("Northfield Coffee Roasters");
+    // The heading and the figure beneath it share one alignment, so the word sits over the number.
+    expect(within(panel).getByRole("columnheader", { name: "Amount" }).className).toContain(
+      "text-right",
+    );
+    expect(within(panel).getByText("-$41.20").closest("td")?.className).toContain("text-right");
+    // Only the money column is right-justified; the others keep the heading row's left alignment.
+    expect(within(panel).getByRole("columnheader", { name: "Description" }).className).not.toContain(
+      "text-right",
+    );
+  });
+
   it("ACC-R04 changes the visibility the owning member chose", async () => {
     const api = theScreen({
       "POST /accounts/a-1/visibility": {

@@ -139,15 +139,10 @@ export function ForecastScreen(): JSX.Element {
             <Pill>{`${monthWords(current.month)} is in progress · ${String(current.days_remaining)} days left`}</Pill>
           ) : null}
         </div>
-        <p className="mt-0 mb-4 text-xs uppercase tracking-wide text-text-muted">
-          Each bar is one period. Actual is spend already made, committed is what a confirmed bill
-          falls due for, and projected is modelled from the complete months behind the horizon. The
-          figure above a bar is its three parts summed, and says so rather than being left to be
-          inferred.
-        </p>
         <SpendingChart periods={answer.periods} />
         <Note>
-          {`Spending is drawn as magnitude; the signed figures — income among them — are in the period table. The three kinds are never added together silently: each is labelled where it is shown. A past month is not in a forecast at all — once a month is over it is history, and history is the dashboard's own chart.`}
+          Each bar is one month&apos;s spending, and the number above it is the total of all three
+          parts. Income is in the table below, and past months are on the Dashboard.
         </Note>
       </Section>
 

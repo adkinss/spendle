@@ -15371,3 +15371,70 @@ and their two stylesheets, the two mock READMEs, `backend/tests/unit/test_script
 **Nothing is committed** — the commit is the user's to ask for — and the working tree holds every one of
 those files, modified or new.
 
+### A bug fix outside the phase list — a chart's totals drawn over its heading, and the Forecast chart's text
+
+**The report.** The member's screenshot of 2026-12-07: on the Forecast page the caption above *Spending
+across the horizon* had the bars' totals drawn over it (`+$493.01`, `$0.00`, …).
+
+**The cause.** Both stacked-bar charts — `frontend/src/features/forecast/SpendingChart.tsx` and
+`frontend/src/features/dashboard/SpendsChart.tsx` — put each total at `absolute -top-6` on a column
+stretched to the plot's full height, so every total sat 1.5rem above the *plot*, not above its own bar.
+`niceTop` makes the tallest bar nearly the whole plot ($493.01 against $500.00), so the totals landed on
+whatever was above the chart. The in-progress outline (`-top-8`) had the same fault.
+
+**The change.** Each total is anchored to its own bar (`bottom-full mb-2`), the plot keeps a band above
+its scale for them (`LABEL_ROOM`, with the axis given the same padding so its top label stays level with
+the tallest bar), and the outline brackets the bar under its total. Both approved mocks already draw the
+totals this way, so neither chart's mock changed for it. On the member's next two instructions the
+caption above the Forecast chart was removed and its note under the legend became one plain line —
+*"Each bar is one month's spending, and the number above it is the total of all three parts. Income is in
+the table below, and past months are on the Dashboard."* — in `ForecastScreen.tsx` and in
+`docs/mocks/phase-06-forecast/forecast.html`, re-rendered; **the member approved the mock on 2026-12-07**,
+and `docs/mocks/phase-06-forecast/README.md` records it. No spec changed: the legend still names the
+three kinds (`SPD-R22`, `FCT-R26`) and no past month is drawn (`FCT-R05`).
+
+**No RED test, said out loud.** This is placement, which jsdom does not lay out; `frontend/vitest.config.ts`
+gives pixel work to the mocks, never to a test, so the evidence is the rendered mock and the green runs.
+
+**Evidence.** `chart-labels-slice` — `finished name=chart-labels-slice exit=0`, `Tests 13 passed (13)`
+(`ForecastScreen.test.tsx` 5, `DashboardScreen.test.tsx` 8); `tsc --noEmit` exit 0;
+`forecast-text-mocks` — `finished name=forecast-text-mocks exit=0`.
+
+**The full gate is red, and not by this change.** `chart-labels-gate` — `finished name=chart-labels-gate
+exit=1`: `1 failed, 1675 passed`, the one failure
+`test_check_scenarios_reads_every_spec_and_counts_its_scenarios` (`the specs define 376 scenarios; the
+checker counted 378`). `scripts/check-scenarios.sh` (`scenario-coverage`, exit 1) names the same two:
+`ACC-S62 has no test named after it` and `CAT-S35 has no test named after it`. Commits `12985b9` (D43,
+`CAT-S35`) and `c1fdb61` (D44, `ACC-S62`) added the scenarios without moving the pinned count (`ACC` 61 →
+62, `CAT` 34 → 35, total 376 → 378) or naming a test after either; `CAT-S35` has no assertion at all, and
+`ACC-S62`'s three assertions sit inside tests named for other rules. Left for the member to direct, not
+patched here.
+
+**Repaired on the member's "Go" of 2026-12-07.** The pinned figures were a genuine mistake in the test —
+two approved amendments had moved them — and are corrected, not loosened:
+`test_check_scenarios_reads_every_spec_and_counts_its_scenarios` asserts **378**, `"ACC": 62` and
+`"CAT": 35`, each comment naming the amendment (D44, D43) that added the scenario. Four tests are named
+after the two scenarios: `ACC-S62` once on each of its three tables (`AccountsScreen.test.tsx` *Balance*,
+`AccountScreen.test.tsx` and `TransactionsScreen.test.tsx` *Amount*) — the heading **and** the figure
+under it right-justified, and a neighbouring heading not — and `CAT-S35` in `ReviewQueueScreen.test.tsx`,
+which walks from a page of short descriptions to one of a far longer one and asserts the table is
+`table-fixed`, the heading row's widths are the same on both (`w-10`, `w-28`, the description's none,
+`w-60`, `w-28`, `w-80`) and the last column's heading and presses are right-justified on both. jsdom
+draws no widths, so `CAT-S35` holds the layout's *cause* — fixed layout, widths from the heading row —
+and the rendered phase-04 mocks hold its pixels; said here rather than left to be found.
+
+**RED, then GREEN.** The scenarios' code already existed (`12985b9`, `c1fdb61`), so the RED was taken by
+undoing it in a throwaway copy of the frontend under `/tmp/Spendle/mut`, never in the tree:
+`s62-s35-red3` — `finished … exit=1`, `Tests 4 failed | 58 skipped (62)`, each for its own reason:
+`expected 'border-b border-line p-2' to contain 'text-right'` on the three tables, and
+`expected 'w-full min-w-[64rem] border-collapse …' to contain 'table-fixed'` on the queue. On the real
+tree `s62-s35-slice` — `finished name=s62-s35-slice exit=0`: `ruff` clean, `44 passed` in
+`test_scripts.py`, `Tests 62 passed (62)` across the four screens.
+
+**The gate.** `chart-labels-gate2` — `finished name=chart-labels-gate2 exit=0 seconds=150`,
+**`GATE PASSED`**: `ruff` "All checks passed!", "702 files already formatted", `mypy --strict` "Success: no
+issues found in 702 source files", `1676 passed in 65.84s`, the dashboard budget "1 passed", the
+operations tests "3 passed", `tsc --noEmit` clean, vitest **`Tests 327 passed (327)`** across 52 files (323
+before, plus the four above), the compose configuration, and `scenario coverage: 378 scenario tests,
+every spec covered`.
+

@@ -205,6 +205,59 @@ describe("the review queue", () => {
     expect(screen.queryByText("HOMEDEPOT #4471")).toBeNull();
   });
 
+  it("CAT-S35 draws every column at the same width on two pages of different descriptions", async () => {
+    const LONG = {
+      ...COFFEE,
+      id: "t-3",
+      description:
+        "AMAZON MKTPLACE PMTS AMZN.COM/BILL WA ORDER 114-2290431-5501862 HOUSEHOLD SUPPLIES",
+    };
+    let reads = 0;
+    theQueue({
+      "GET /review-queue": () => {
+        reads += 1;
+        return reads === 1
+          ? { body: QUEUE }
+          : {
+              body: {
+                ...QUEUE,
+                transactions: [LONG],
+                page: { number: 2, per_page: 20, rows: 1, pages: 21 },
+              },
+            };
+      },
+    });
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    // A column's width is read from the heading row when the layout is fixed, so the widths a page
+    // draws are the heading cells' own: the description column names none and takes what is left.
+    const widthsOf = (): string[] =>
+      screen
+        .getAllByRole("columnheader")
+        .map((one) => one.className.split(" ").find((word) => word.startsWith("w-")) ?? "");
+    const fixedWidths = ["w-10", "w-28", "", "w-60", "w-28", "w-80"];
+    expect(screen.getByRole("table").className).toContain("table-fixed");
+    expect(widthsOf()).toEqual(fixedWidths);
+    // The last column is right-justified, heading and presses alike, so it sits over the pager.
+    const lastHeading = screen.getByRole("columnheader", { name: "What you can do" });
+    expect(lastHeading.className).toContain("text-right");
+    const firstPresses = within(rowOf("HOMEDEPOT")).getByRole("button", { name: "Save" })
+      .parentElement as HTMLElement;
+    expect(firstPresses.className).toContain("justify-end");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText(LONG.description)).toBeDefined();
+
+    // The second page's far longer description moves no column: the table and its widths are the
+    // first page's.
+    expect(screen.getByRole("table").className).toContain("table-fixed");
+    expect(widthsOf()).toEqual(fixedWidths);
+    const secondPresses = within(rowOf("AMAZON MKTPLACE")).getByRole("button", { name: "Save" })
+      .parentElement as HTMLElement;
+    expect(secondPresses.className).toContain("justify-end");
+  });
+
   it("CAT-R39 narrows the queue and keeps the scope's count whole", async () => {
     let reads = 0;
     const api = theQueue({

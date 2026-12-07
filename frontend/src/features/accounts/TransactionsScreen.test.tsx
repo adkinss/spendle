@@ -219,6 +219,27 @@ describe("the transaction list", () => {
     });
   });
 
+  it("ACC-S62 puts the Amount heading over its figures on the transactions list", async () => {
+    theList();
+    mountScreen(<TransactionsScreen />);
+
+    await screen.findByText("Whole Foods Market");
+    const listTable = screen
+      .getByText("Transactions, newest posted first")
+      .closest("table") as HTMLElement;
+    // The heading and the figure beneath it share one alignment, so the word sits over the number.
+    expect(within(listTable).getByRole("columnheader", { name: "Amount" }).className).toContain(
+      "text-right",
+    );
+    expect(within(listTable).getByText("-$132.48").closest("td")?.className).toContain(
+      "text-right",
+    );
+    // Only the money column is right-justified; the others keep the heading row's left alignment.
+    expect(
+      within(listTable).getByRole("columnheader", { name: "Description" }).className,
+    ).not.toContain("text-right");
+  });
+
   it("ACC-R36 sends every filter a member chose, and clears them all again", async () => {
     const api = theList();
     mountScreen(<TransactionsScreen />);

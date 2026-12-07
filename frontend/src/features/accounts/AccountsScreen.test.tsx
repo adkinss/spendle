@@ -137,6 +137,26 @@ describe("the accounts screen", () => {
     ).toContain("text-right");
   });
 
+  it("ACC-S62 puts the Balance heading over its figures on the active accounts list", async () => {
+    theScreens();
+    mountScreen(<AccountsScreen />);
+
+    await screen.findByText("Everyday Checking");
+    const activePanel = screen.getByText("Active accounts").closest("section") as HTMLElement;
+    // The heading and the figure beneath it share one alignment, so the word sits over the number.
+    expect(
+      within(activePanel).getByRole("columnheader", { name: "Balance" }).className,
+    ).toContain("text-right");
+    const checking = within(activePanel).getByText("Everyday Checking").closest("tr") as HTMLElement;
+    expect(within(checking).getByText("+$4,215.60").closest("td")?.className).toContain(
+      "text-right",
+    );
+    // Only the money column is right-justified; the others keep the heading row's left alignment.
+    expect(
+      within(activePanel).getByRole("columnheader", { name: "Account" }).className,
+    ).not.toContain("text-right");
+  });
+
   it("ACC-R02 draws a credit card's negative balance as money owed", async () => {
     theScreens();
     mountScreen(<AccountsScreen />);

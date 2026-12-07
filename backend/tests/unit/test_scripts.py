@@ -452,11 +452,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    assert total == 376, f"the specs define 376 scenarios; the checker counted {total}"
+    assert total == 378, f"the specs define 378 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         "IDN": 49,
-        # 61 after the user's amendments of 2026-12-06 and 2026-12-07: `ACC-S53` added by
+        # 62 after the user's amendments of 2026-12-06 and 2026-12-07: `ACC-S53` added by
         # `docs/amendments/002-accounts-transactions-deleted-and-duplicates.md` (D35),
         # `ACC-S54` to `ACC-S56` by
         # `docs/amendments/002-accounts-transactions-transfer-suggestions-at-scale.md` (D36),
@@ -465,14 +465,17 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md`
         # (D38), and `ACC-S59` to `ACC-S61` by
         # `docs/amendments/002-accounts-transactions-confirmed-acts-a-paged-account-and-edit.md`
-        # (D41).
-        "ACC": 61,
+        # (D41), and `ACC-S62` by
+        # `docs/amendments/002-accounts-transactions-money-headings-over-figures.md` (D44).
+        "ACC": 62,
         "SYN": 46,
-        # 34 after the user's amendment of 2026-12-06,
-        # `docs/amendments/004-categories-the-review-queue-at-scale.md`: `CAT-S32` to `CAT-S34`
-        # are the queue's paging, its narrowing and its plural acts. The amendment before it added
+        # 35 after the user's amendment of 2026-12-07,
+        # `docs/amendments/004-categories-the-review-queue-table-columns.md` (D43): `CAT-S35` is
+        # the queue's fixed columns. The one of 2026-12-06,
+        # `docs/amendments/004-categories-the-review-queue-at-scale.md`, added `CAT-S32` to
+        # `CAT-S34`, the queue's paging, its narrowing and its plural acts; the one before it added
         # `CAT-S31` (`docs/amendments/004-the-name-setup-recorded.md`, 2026-12-03).
-        "CAT": 34,
+        "CAT": 35,
         "BIL": 37,
         # 34 and 28 after the user's amendment of 2026-12-04 grew section 3.7 of `006` by six
         # scenarios and the dashboard by four

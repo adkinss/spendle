@@ -30,6 +30,19 @@ import { magnitudeWords, monthWords, nothingYetWords, shortMonthWords } from "./
 /** The height of the plot itself, so a bar's height means the figure and nothing else. */
 export const PLOT = "16rem";
 
+/**
+ * The room kept above the scale for the total each bar carries, and the same room the axis keeps at
+ * its top so its highest label stays level with the tallest bar.
+ *
+ * `niceTop` returns the smallest round number at or above the tallest total, so the tallest bar can
+ * fill nearly the whole plot. Each figure is drawn just above its own bar, inside this band, rather
+ * than above the plot, where it would land on the panel's heading. It is room for the figure (one
+ * line, `1rem`) and the gap under it and over the outline of the month shown (`0.5rem`). `pt-6` is
+ * this amount in Tailwind's spacing scale.
+ */
+const LABEL_ROOM = "1.5rem";
+const LABEL_ROOM_CLASS = "pt-6";
+
 /** One bar: the month it is, the three kinds it is made of, and their total. */
 type Bar = { month: string; actual: number; committed: number; projected: number; total: number };
 
@@ -76,49 +89,48 @@ export function SpendsChart({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-3">
-        <AxisColumn top={top} height={PLOT} label={magnitudeWords} />
+        <AxisColumn top={top} height={PLOT} label={magnitudeWords} className={LABEL_ROOM_CLASS} />
         <div className="min-w-0 flex-1">
           <div
             className="flex items-stretch gap-2 border-b border-line-strong"
-            style={{ height: PLOT }}
+            style={{ height: PLOT, paddingTop: LABEL_ROOM }}
             role="img"
             aria-label={`Spending by month, ${covered}. The first ${String(monthsOfHistory)} months are actual spending; the rest are the forecast's, each split into actual, committed and projected amounts.`}
           >
             {bars.map((one) => (
-              <div key={one.month} className="relative flex flex-1 flex-col justify-end">
-                <span className="money absolute inset-x-0 -top-6 text-center text-xs font-semibold">
-                  {magnitudeWords(one.total)}
-                </span>
-                {one.month === figures.month ? (
-                  <span
-                    className="pointer-events-none absolute -inset-x-1 -top-8 bottom-0 rounded border border-dashed border-accent-text"
-                    aria-hidden="true"
-                  />
-                ) : null}
-                <div
-                  className="flex flex-col overflow-hidden rounded-t-sm"
-                  style={{ height: shareOf(one.total, top) }}
-                >
-                  {one.projected === 0 ? null : (
-                    <div
-                      style={{ height: shareOf(one.projected, one.total), ...HATCH }}
-                      title={`Projected ${magnitudeWords(one.projected)}`}
+              <div key={one.month} className="flex flex-1 flex-col justify-end">
+                <div className="relative flex flex-col" style={{ height: shareOf(one.total, top) }}>
+                  <span className="money absolute inset-x-0 bottom-full mb-2 text-center text-xs font-semibold">
+                    {magnitudeWords(one.total)}
+                  </span>
+                  {one.month === figures.month ? (
+                    <span
+                      className="pointer-events-none absolute -inset-x-1 -top-1 bottom-0 rounded border border-dashed border-accent-text"
+                      aria-hidden="true"
                     />
-                  )}
-                  {one.committed === 0 ? null : (
-                    <div
-                      className="bg-chart-1"
-                      style={{ height: shareOf(one.committed, one.total) }}
-                      title={`Committed ${magnitudeWords(one.committed)}`}
-                    />
-                  )}
-                  {one.actual === 0 ? null : (
-                    <div
-                      className="bg-chart-2"
-                      style={{ height: shareOf(one.actual, one.total) }}
-                      title={`Actual ${magnitudeWords(one.actual)}`}
-                    />
-                  )}
+                  ) : null}
+                  <div className="flex flex-1 flex-col overflow-hidden rounded-t-sm">
+                    {one.projected === 0 ? null : (
+                      <div
+                        style={{ height: shareOf(one.projected, one.total), ...HATCH }}
+                        title={`Projected ${magnitudeWords(one.projected)}`}
+                      />
+                    )}
+                    {one.committed === 0 ? null : (
+                      <div
+                        className="bg-chart-1"
+                        style={{ height: shareOf(one.committed, one.total) }}
+                        title={`Committed ${magnitudeWords(one.committed)}`}
+                      />
+                    )}
+                    {one.actual === 0 ? null : (
+                      <div
+                        className="bg-chart-2"
+                        style={{ height: shareOf(one.actual, one.total) }}
+                        title={`Actual ${magnitudeWords(one.actual)}`}
+                      />
+                    )}
+                  </div>
                 </div>
               </div>
             ))}

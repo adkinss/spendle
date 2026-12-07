@@ -8,6 +8,13 @@ any UI test or UI code is written** (`.clinerules` section 7, `PLAN.md` section 
 and no UI test names a screen until it came; the nine pages, the twenty-seven images and the thirteen
 decisions below are the reference the build follows.
 
+**Amended on 2026-12-07, and approved by the user the same day.** `forecast.html` lost the caption
+above its chart, and its note under the legend became one plain line: *"Each bar is one month's
+spending, and the number above it is the total of all three parts. Income is in the table below, and
+past months are on the Dashboard."* The caption had sat where a tall bar's total is drawn, and the
+built page drew that total over it. The legend names the three kinds, so the note no longer repeats
+them. Decisions 2 to 4 below still hold; only their wording on the page changed.
+
 ## How they are rendered
 
 ```
