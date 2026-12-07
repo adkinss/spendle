@@ -370,43 +370,16 @@
               created (`ACC-R35`)
             </span>
             <span class="pager__buttons">
+              <button class="button button--small" type="button" disabled>First</button>
               <button class="button button--small" type="button" disabled>Previous</button>
               <button class="button button--small" type="button">Next</button>
+              <button class="button button--small" type="button">Last</button>
             </span>
           </div>
         </section>
 
         <div class="grid-split">
           <div class="grid-split__side">
-            <section class="panel">
-              <h2 class="panel__title" style="margin-bottom: var(--space-4)">A transfer we found</h2>
-              <div class="stack">
-                <div class="row" style="justify-content: space-between">
-                  <span>
-                    <span class="cell__name">Everyday Checking · 24 Nov 2026</span>
-                    <span class="cell__sub">NORTHFIELD ONLINE PMT</span>
-                  </span>
-                  <span class="amount money">&minus;$129.99</span>
-                </div>
-                <div class="row" style="justify-content: space-between">
-                  <span>
-                    <span class="cell__name">Rewards Card · 26 Nov 2026</span>
-                    <span class="cell__sub">Payment — Thank You</span>
-                  </span>
-                  <span class="amount money">+$129.99</span>
-                </div>
-                <div class="form__actions">
-                  <button class="button button--primary" type="button">Link as a transfer</button>
-                  <button class="button" type="button">Dismiss</button>
-                </div>
-              </div>
-              <p class="field__hint" style="margin-top: var(--space-4)">
-                The two amounts are exact opposites, the accounts differ and the dates are two days
-                apart. Spendle suggests, and never links on its own (`ACC-R30`). While they are linked
-                both rows stay in their accounts' lists and balances, and neither counts as income or
-                spending (`ACC-R28`).
-              </p>
-            </section>
 
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-4)">Recently deleted</h2>
@@ -522,8 +495,10 @@
               <div class="pager">
                 <span class="pager__info">Page 2 of 3 · 50 rows</span>
                 <span class="pager__buttons">
+                  <button class="button button--small" type="button">First</button>
                   <button class="button button--small" type="button">Previous</button>
                   <button class="button button--small" type="button">Next</button>
+                  <button class="button button--small" type="button">Last</button>
                 </span>
               </div>
             </section>
@@ -543,6 +518,96 @@
             </section>
           </div>
         </div>
+        <section class="panel">
+          <h2 class="panel__title">A transfer we found &mdash; 1 suggested pair</h2>
+          <p class="field__hint" style="margin-top: 0">
+            Every pair Spendle found that no member has answered: amounts that are exact opposites,
+            accounts that differ, dates within three days (`ACC-R30`). Nothing is linked until a member
+            says so. The presses above the table act on the pairs ticked on the page shown, and the
+            heading&rsquo;s tick is that page&rsquo;s own (`ACC-R57`, `ACC-R58`).
+          </p>
+
+          <div class="review-bar">
+            <span class="review-bar__count">1 of 1 on this page ticked</span>
+            <span class="review-bar__actions">
+              <button class="button button--small button--primary" type="button">Link 1 as transfers</button>
+              <button class="button button--small" type="button">Dismiss 1</button>
+            </span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col" class="cell--pick">
+                    <input type="checkbox" aria-label="Tick every pair on this page" />
+                  </th>
+                  <th scope="col">The money out</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">The money in</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Transfers</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked
+                           aria-label="Tick the pair across Everyday Checking and Rewards Card" />
+                  </td>
+                  <td class="ledger__description">
+                    <span class="cell__name">24 Nov 2026 &middot; Everyday Checking</span>
+                    <span class="cell__sub">NORTHFIELD ONLINE PMT</span>
+                  </td>
+                  <td class="amount money">&minus;$129.99</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">26 Nov 2026 &middot; Rewards Card</span>
+                    <span class="cell__sub">Payment &mdash; Thank You</span>
+                  </td>
+                  <td class="amount money">+$129.99</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--primary" type="button">Link as a transfer</button>
+                      <button class="button button--small" type="button">Dismiss</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pager">
+            <span class="pager__size">
+              <label for="t-page-size">Rows a page</label>
+              <select class="select" id="t-page-size">
+                <option>10</option>
+                <option selected>50</option>
+                <option>100</option>
+                <option>500</option>
+              </select>
+            </span>
+            <span class="pager__info">Page 1 of 1 &middot; 1 row of 1</span>
+            <span class="pager__buttons">
+              <button class="button button--small" type="button" disabled>First</button>
+              <button class="button button--small" type="button" disabled>Previous</button>
+              <button class="button button--small" type="button" disabled>Next</button>
+              <button class="button button--small" type="button" disabled>Last</button>
+            </span>
+          </div>
+
+          <p class="field__hint">
+            The tick in the heading ticks the pairs on this page and says so; it does not reach a pair
+            on another page, because a tick a member cannot see is not a tick they made. A pair whose
+            answer is refused &mdash; a row that is already an end of a link &mdash; is named in its own
+            row and does not stop the others (`ACC-R58`).
+          </p>
+          <p class="field__hint">
+            While a pair is linked both rows stay in their accounts&rsquo; lists and balances, and
+            neither counts as income or spending (`ACC-R28`). Removing the link puts both back and
+            answers the suggestion as well, so the same pair is not offered again (`ACC-R29`).
+          </p>
+        </section>
+
       </main>
     </div>
   </body>

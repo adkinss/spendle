@@ -194,9 +194,15 @@ width on its own row.
 - **API** (`backend/src/spendle/accounts/api/transfers.py`). `GET /api/transfers/suggestions` takes the
   page size and the page number and answers the pairs beside the page's shape and the total — the same
   `PageFacts` the transaction list already returns (`backend/src/spendle/accounts/api/facts.py`), so the
-  frontend's pager is one control, not two. Two routes are added for the plural acts; each takes the chosen
-  pairs and answers what was linked or dismissed and what was refused, and why. The suggestion read still
-  asks for no writer, and every route that writes still asks for the right to write first.
+  frontend's pager is one control, not two. **One route** is added for the plural acts,
+  `POST /api/transfers/bulk`: it takes the action (`LINK` or `DISMISS`) and the pairs a member chose, and
+  answers what was answered and what was refused, pair by pair, each refusal with its own code and its own
+  sentence. One press is one request, whatever the number of pairs it carries — and a row's own press is
+  the same request over a set of one, so a screen has one way of answering a suggestion rather than two.
+  The suggestion read still asks for no writer, and every route that writes still asks for the right to
+  write first. (This paragraph said "two routes … each takes the chosen pairs" when the amendment was
+  first written, which cannot both be true; the one-route reading was settled by the user on 2026-12-06 and
+  the wording corrected to it, the code having been built and tested that way.)
 - **Frontend.** The suggestions panel in `frontend/src/features/accounts/TransactionsScreen.tsx` becomes
   the table; `Pager` in `frontend/src/components/ui/primitives.tsx` gains First and Last; a page-size
   selector sits at the pager's left; the tick set is the screen's own state and is cleared when the page or
@@ -232,7 +238,8 @@ width on its own row.
    section 7), because a mock and a spec that differ are settled in the spec's favour and the mock
    corrected. The frontend `RED` is `frontend/src/features/accounts/TransactionsScreen.test.tsx`
    (extended) — the table with a tick on every row, select-all ticking the page shown, a bulk press
-   sending one request per chosen pair, a refusal drawn beside the table, the page-size selector, and
+   sending one request carrying the pairs that were ticked, a refusal drawn beside the table, the
+   page-size selector, and
    first / previous / next / last — failing against the old panel, and then the screen is written to pass
    it.
 4. **The phase gate.** `scripts/check.sh` runs the whole battery and must print `GATE PASSED` with zero

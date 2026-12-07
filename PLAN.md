@@ -14515,6 +14515,77 @@ because a press reports what each pair came to rather than creating one thing.
 is a mistake in the test rather than a weakened assertion — the assertion is unchanged and still names
 exactly the fourth pair — and a second helper, `the_offered_pairs`, now reads the read's own shape.
 
-**The frontend.** *Recorded below as it lands.*
+**The frontend, RED — ten failures for the right reasons.** `TransactionsScreen.test.tsx` was extended
+first and run through the watcher: verdict `finished name=frontend-red exit=1 seconds=10`, **`10 failed |
+10 passed (20)`**. The ten that failed are exactly the ten whose subject is new — the paging words, the
+page-size selector, the tick column, the heading's select-all, the bulk press, the tick's own page, the
+refused row, the two states, the Viewer's table and the pair's own two presses — and they failed because
+the old panel has none of it: `Unable to find an accessible element with the role "checkbox" and name
+"Tick every pair on this page"` (three times, the row ticks and the heading's), `role "group" and name
+"The suggestions, page by page"`, and `Unable to find an element with the text: "A transfer we found —
+120 suggested pairs"`, `"0 of 3 on this page ticked"`, `"No transfer is waiting"`, `"The suggestions
+could not be read"`, `"A transfer we found — 1 suggested pair"`. The ten that passed are the untouched
+list tests, which is the evidence that the change is the suggestions' and not the screen's.
+
+**One existing test's assertions were changed, because the approved amendment changes what it asserts.**
+`ACC-R30 offers a suggested pair, links it when accepted and dismisses it when not` became `…on one row,
+and each of its presses answers that pair alone`: a pair is one row with both halves on it, the words are
+the mock's own order (`6 Dec 2026 · Everyday Checking`, where the old panel read the account first and the
+date second), and both presses now travel the plural route with a set of one pair. That is the amendment's
+own §7.3 ("failing against the old panel, and then the screen is written to pass it"), and it is the only
+pre-existing assertion in the file that moved.
+
+**The frontend, GREEN — the table, the slice gate and the type check.** `TransferSuggestions.tsx` is new:
+the pair table with its tick column and its two presses, the review bar above it, the heading's select-all,
+the four pager buttons with the size selector at their left, and its own loading, empty and unreadable
+states. `TransactionsScreen.tsx` keeps the list and hands that component the account names, the currency,
+whether the viewer may write, and the way to invalidate the reads; its own pager now asks for `edges` and a
+label. `primitives.tsx`'s `Pager` gains First and Last, the sizes and the label; `lib/api/accounts.ts`
+gains the paged read, the bulk call, and the pair's two shapes.
+
+`scripts/check-slice.sh` over the test file, then `tsc --noEmit`: verdict
+`finished name=frontend-green3 exit=0 seconds=10`, **`20 passed (20)`**, and `tsc --noEmit` with no output
+at all. Two things were found on the way and fixed rather than left: the four column headings held two
+`Amount`s, which React answered with a duplicate-key warning (each column now has its own id), and the
+first green attempt failed `tsc` on an unused `useQueryClient` import.
+
+**Five decisions this slice made, all reversible and worth a reviewer's eye.**
+
+1. **First and Last are opt-in (`edges`), so the audit trail is untouched.** `Pager` is shared with
+   `AuditScreen` (`OPS-R36`), whose test asserts the screen's whole control set is exactly
+   `["Apply", "Clear", "Next", "Previous"]`. Decision 7 says the shared pager gains First and Last "which
+   the transaction list then shows as well", so the component gains them, the transaction list and the
+   suggestions ask for them, and the audit trail keeps the pager phase 9 approved. Unconditional buttons
+   would have changed an operations-area test and an approved screen to suit this one, which nothing in
+   the amendment asks for.
+2. **The page and the size live in the address** (`suggestions_page`, `suggestions_per_page`), as the
+   list's own page does, so a page of a long queue can be linked to and a reload lands where the member
+   was. A new size deletes the page word: page 47 of sizes of ten is not page 47 of sizes of five hundred.
+3. **The review bar names the rows on the page** — `2 of 4 on this page ticked` where the page holds four.
+   The mock's own line reads `2 of 50`, and its page holds fifty, so this is the mock's meaning and not a
+   different count.
+4. **One write path.** A row's own presses and a bulk press both travel `POST /api/transfers/bulk`, the
+   row's as a set of one pair (the shape the user settled on 2026-12-06). A refusal is therefore drawn in
+   its row whichever press caused it, and the screen has no second way of answering a suggestion.
+5. **Counts are drawn as plain digits.** The mock writes `2,340` and `Page 1 of 47`; the spec is silent and
+   the shared pager already writes `20 rows of 21`, so the screen writes digits with no thousands
+   separator. One line to change if the separator is wanted.
+
+**The mock was corrected too.** `transactions.html` still showed the superseded card and a pager with two
+buttons, so its pager gained First and Last and its card became the table at full width; re-rendering the
+folder then left all thirty images byte for byte identical, because the correction sits below the fold of
+that page's 1440x900 capture, and the folder's README now says so. The amendment's own wording was
+corrected in two places at the user's word: §6 said "two routes … each takes the chosen pairs" of what is
+one route, and §7.3 said "one request per chosen pair" of what is one request carrying the ticked pairs.
+
+What is left of this change is the phase gate, `scripts/check.sh`, which is recorded below when it runs.
+
+**The phase gate: `GATE PASSED`.** `scripts/check.sh` with no options — the whole battery, at every step —
+verdict `finished name=gate exit=0 seconds=150`. `ruff check` "All checks passed", `ruff format --check`
+clean, `mypy --strict` clean, **`1657 passed in 61.69s`** over the backend, the dashboard budget `1 passed`,
+the operations tests `3 passed`, `tsc --noEmit` clean, **`306 passed (306)` over 51 files** of
+`vitest`, `docker compose config` clean, and `scenario coverage: 368 scenario tests, every spec covered`
+— the same 368 the guard counts, with `ACC` at 56. Nothing in the battery was skipped and no step was
+run by hand to make it pass.
 
 

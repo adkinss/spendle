@@ -266,10 +266,17 @@ export function Tile({ label, value }: { label: string; value: string }): JSX.El
 }
 
 /**
- * Where a page sits in a list, and the two controls that move it.
+ * Where a page sits in a list, and the controls that move it.
  *
  * The words name both the page and the count over every page, because `ACC-R36` makes the count the
  * whole list's and a member reading "8 rows" would otherwise think the list held eight.
+ *
+ * Three things are the caller's, because two lists are not the same list. `edges` adds First and Last
+ * at the ends of the walk, which the suggestions table and the transaction list offer (`ACC-R57`) and
+ * the audit trail does not. `perPage` with `sizes` and `onSize` puts the page sizes at the pager's
+ * left, which only a list whose own read takes a size can offer (`ACC-R57`). And `label` names this
+ * pager, because a screen holding two of them — the transactions and the suggestions — has two sets of
+ * buttons called Next, and a reader of the accessibility tree is owed the difference.
  */
 export function Pager({
   number,
@@ -277,25 +284,71 @@ export function Pager({
   rows,
   totalCount,
   onPage,
+  label,
+  edges = false,
+  perPage,
+  sizes,
+  onSize,
 }: {
   number: number;
   pages: number;
   rows: number;
   totalCount: number;
   onPage: (page: number) => void;
+  label?: string;
+  edges?: boolean;
+  perPage?: number;
+  sizes?: readonly number[];
+  onSize?: (perPage: number) => void;
 }): JSX.Element {
   const last = Math.max(pages, 1);
+  const sizePicker = perPage !== undefined && sizes !== undefined && onSize !== undefined;
+  const walk = (
+    <>
+      {edges ? (
+        <Button variant="quiet" onClick={() => onPage(1)} disabled={number <= 1}>
+          First
+        </Button>
+      ) : null}
+      <Button variant="quiet" onClick={() => onPage(number - 1)} disabled={number <= 1}>
+        Previous
+      </Button>
+      <Button variant="quiet" onClick={() => onPage(number + 1)} disabled={number >= last}>
+        Next
+      </Button>
+      {edges ? (
+        <Button variant="quiet" onClick={() => onPage(last)} disabled={number >= last}>
+          Last
+        </Button>
+      ) : null}
+    </>
+  );
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+    <div
+      className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm"
+      role={label === undefined ? undefined : "group"}
+      aria-label={label}
+    >
+      {sizePicker ? (
+        // One size picker to a page: the id is fixed, and no list here draws two of them at once.
+        <span className="flex items-center gap-2 text-text-muted">
+          <label htmlFor="rows-a-page">Rows a page</label>
+          <select
+            className={`${inputClass()} w-auto px-2 py-0.5 text-xs`}
+            id="rows-a-page"
+            value={String(perPage)}
+            onChange={(event) => onSize(Number(event.target.value))}
+          >
+            {sizes.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+        </span>
+      ) : null}
       <span className="text-text-muted">{`Page ${number} of ${last} · ${rows} rows of ${totalCount}`}</span>
-      <span className="flex gap-2">
-        <Button variant="quiet" onClick={() => onPage(number - 1)} disabled={number <= 1}>
-          Previous
-        </Button>
-        <Button variant="quiet" onClick={() => onPage(number + 1)} disabled={number >= last}>
-          Next
-        </Button>
-      </span>
+      <span className="flex flex-wrap gap-2">{walk}</span>
     </div>
   );
 }

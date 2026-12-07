@@ -95,6 +95,36 @@ export type TransferSuggestionFacts = {
   transaction_b: TransactionFacts;
 };
 
+/**
+ * `ACC-R57`: one page of the suggestions, in `ACC-R35`'s shape — the pairs, the page and the total.
+ *
+ * `total_count` is every pair the viewer may be offered rather than the rows in hand, so the heading
+ * and the pager can say how many there are without reading the rest of the pages.
+ */
+export type TransferSuggestionsPageFacts = {
+  suggestions: TransferSuggestionFacts[];
+  page: PageFacts;
+  total_count: number;
+};
+
+/** `ACC-R57`: the sizes the suggestions may be read at, and the one a read that names none gets. */
+export const TRANSFER_SUGGESTION_SIZES = [10, 50, 100, 500] as const;
+export const TRANSFER_SUGGESTIONS_PER_PAGE = 50;
+
+/** `ACC-R58`: the two words a press speaks, and the two names the schema gives a pair. */
+export type BulkAction = "LINK" | "DISMISS";
+export type TransferPairFacts = { transaction_a_id: string; transaction_b_id: string };
+
+/** A pair a press refused, with the refusal's own code and its sentence (`ACC-R58`). */
+export type RefusedPairFacts = TransferPairFacts & { code: string; message: string };
+
+/** `ACC-R58`: what one press came to, pair by pair. */
+export type BulkAnswerFacts = {
+  action: BulkAction;
+  answered: TransferPairFacts[];
+  refused: RefusedPairFacts[];
+};
+
 export type SplitPartFacts = {
   id: string;
   transaction_id: string;
@@ -344,8 +374,11 @@ export const setSplits = (
 export const removeSplits = (transactionId: string): Promise<void> =>
   apiRequest(`transactions/${transactionId}/splits`, write("DELETE"));
 
-export const readTransferSuggestions = (): Promise<{ suggestions: TransferSuggestionFacts[] }> =>
-  apiRequest("transfers/suggestions");
+export const readTransferSuggestions = (
+  page: number | undefined,
+  perPage: number,
+): Promise<TransferSuggestionsPageFacts> =>
+  apiRequest(`transfers/suggestions${query({ page, per_page: perPage })}`);
 
 export const linkTransfer = (
   transactionAId: string,
@@ -364,6 +397,19 @@ export const dismissTransferSuggestion = (
     "transfers/suggestions/dismiss",
     write("POST", { transaction_a_id: transactionAId, transaction_b_id: transactionBId }),
   );
+
+/**
+ * `ACC-R58`: one press, answering the pairs a member ticked — or the one pair a row's own press is.
+ *
+ * The action is a word of the request (`LINK` or `DISMISS`) rather than a route per verb, because one
+ * press is one act over a set of pairs: it says what to do and to which pairs, and the answer names
+ * what was answered, what was refused and why. A row's own press is the same act over a set of one, so
+ * a screen has one way of answering a suggestion rather than two.
+ */
+export const answerTransfers = (
+  action: BulkAction,
+  pairs: TransferPairFacts[],
+): Promise<BulkAnswerFacts> => apiRequest("transfers/bulk", write("POST", { action, pairs }));
 
 export const removeTransferLink = (linkId: string): Promise<void> =>
   apiRequest(`transfers/${linkId}`, write("DELETE"));

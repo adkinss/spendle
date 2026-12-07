@@ -11,6 +11,12 @@
  * panel beside it (decision 7), rather than behind a question on the way in. And the export is a
  * control on the list which carries the filters the member is looking at (`ACC-R54`).
  *
+ * The transfer suggestions are the screen's second half, in their own component
+ * (`TransferSuggestions.tsx`, `ACC-R57` and `ACC-R58`): a page of pairs with a tick to the row, the
+ * presses that answer the ticked ones in one go, and the page size and four pager buttons the
+ * amendment added. What this screen keeps is the list itself, and its own pager, which now offers
+ * First and Last as well.
+ *
  * Two limits are stated here rather than discovered later. A row's own facts do not say it is split
  * (`ACC-R18`), so the parts of the rows on this page *with no category of their own* are read to draw
  * the mock's "Split · 2": that is one read per such row, bounded by the page size, and the alternative
@@ -27,13 +33,10 @@ import {
   type TransactionFacts,
   type TransactionFilters,
   deleteTransaction,
-  dismissTransferSuggestion,
   editTransaction,
   exportCsvHref,
-  linkTransfer,
   readAccounts,
   readSplits,
-  readTransferSuggestions,
   readTransactions,
   removeTransferLink,
   restoreTransaction,
@@ -54,6 +57,7 @@ import {
 } from "../../components/ui/primitives";
 import { useViewer } from "../identity/useViewer";
 import { DEFAULT_CATEGORIES } from "./categories";
+import { TransferSuggestions } from "./TransferSuggestions";
 import { categoryWords, money, monthWords, originWords, postedWords } from "./wording";
 
 /** The class a control that navigates wears, so a link and a button look like the same thing. */
@@ -165,10 +169,6 @@ export function TransactionsScreen(): JSX.Element {
     placeholderData: keepPreviousData,
   });
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
-  const suggestions = useQuery({
-    queryKey: ["transfer-suggestions"],
-    queryFn: readTransferSuggestions,
-  });
 
   const afterWriting = (): void => {
     void client.invalidateQueries();
@@ -189,16 +189,6 @@ export function TransactionsScreen(): JSX.Element {
   });
   const unlink = useMutation({
     mutationFn: (linkId: string) => removeTransferLink(linkId),
-    onSuccess: afterWriting,
-  });
-  const link = useMutation({
-    mutationFn: (pair: { a: TransactionFacts; b: TransactionFacts }) =>
-      linkTransfer(pair.a.id, pair.b.id),
-    onSuccess: afterWriting,
-  });
-  const dismiss = useMutation({
-    mutationFn: (pair: { a: TransactionFacts; b: TransactionFacts }) =>
-      dismissTransferSuggestion(pair.a.id, pair.b.id),
     onSuccess: afterWriting,
   });
   const flag = useMutation({
@@ -555,50 +545,19 @@ export function TransactionsScreen(): JSX.Element {
             rows={held.page.rows}
             totalCount={held.total_count}
             onPage={walkTo}
+            label="The transactions, page by page"
+            edges
           />
         </Section>
       )}
 
-      {(suggestions.data?.suggestions ?? []).length === 0 ? null : (
-        <Section>
-          <h2 className="mt-0 mb-4 text-lg font-semibold">A transfer we found</h2>
-          <div className="flex flex-col gap-4">
-            {(suggestions.data?.suggestions ?? []).map((found) => {
-              const pair = { a: found.transaction_a, b: found.transaction_b };
-              return (
-                <div
-                  className="flex flex-col gap-3"
-                  key={`${found.transaction_a.id}-${found.transaction_b.id}`}
-                >
-                  {[pair.a, pair.b].map((side) => (
-                    <div className="flex items-center justify-between gap-4" key={side.id}>
-                      <span>
-                        <span className="block font-semibold">
-                          {`${names.get(side.account_id)?.name ?? side.account_id} · ${postedWords(side.posted_date)}`}
-                        </span>
-                        <span className="block text-xs text-text-muted">{side.description}</span>
-                      </span>
-                      <span className="money">{money(side.amount_minor, currency)}</span>
-                    </div>
-                  ))}
-                  <div className="flex gap-2">
-                    <Button onClick={() => link.mutate(pair)}>Link as a transfer</Button>
-                    <Button variant="quiet" onClick={() => dismiss.mutate(pair)}>
-                      Dismiss
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <Note>
-            The two amounts are exact opposites, the accounts differ and the dates are within three
-            days. Spendle suggests, and never links on its own (`ACC-R30`). While they are linked both
-            rows stay in their accounts&apos; lists and balances, and neither counts as income or
-            spending (`ACC-R28`).
-          </Note>
-        </Section>
-      )}
+      {/* `ACC-R57`, `ACC-R58`: the suggestions in their own table, paged and answered in bulk. */}
+      <TransferSuggestions
+        names={names}
+        currency={currency}
+        mayWrite={mayWrite}
+        onAnswered={afterWriting}
+      />
 
       {deleted.length === 0 ? null : (
         <Section>

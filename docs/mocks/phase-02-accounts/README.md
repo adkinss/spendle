@@ -182,7 +182,13 @@ itself — the page, the order, the count — is proved by tests and not by a pi
 answer-shaped facts of this folder are.
 
 The captures are `suggestions.png`, `suggestions-states.png` and their `.frame.png` and `.phone.png`
-pairs; the folder's other pages and images are unchanged. What is new in `accounts.css` is the
-`.review-bar`, `table.ledger th.cell--pick` and `tr.row--refused` rules and the `.pager__size` that puts
-the page size beside what the page holds.
+pairs. What is new in `accounts.css` is the `.review-bar`, `table.ledger th.cell--pick` and
+`tr.row--refused` rules and the `.pager__size` that puts the page size beside what the page holds.
+
+`transactions.html` itself was corrected to the amendment and re-rendered, because two things in it had
+stopped being true of that screen (`ACC-R57`'s pager and `ACC-R58`'s table): its own pager now shows
+First and Last as well, and its *A transfer we found* card became the same table drawn on
+`suggestions.html`, moved out of the narrow half to the full content width. That correction sits below
+the fold of the page's 1440x900 capture, so all three of its images came back byte for byte identical —
+the HTML is what changed, and `suggestions.html` is where the new table can be seen.
 
