@@ -225,13 +225,14 @@ def _suggestion_over(first: Transaction, second: Transaction) -> TransferSuggest
     return TransferSuggestion(transaction_a=first, transaction_b=second)
 
 
-#: `ACC-R57` with `ACC-S58` — the amendment
-#: `docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md`, D38: the sizes
-#: a suggestions read may ask for (a member's choice of how many pairs to judge at once, now the
-#: same five the transaction list offers) and the size it is answered at when it asks for none,
-#: which is still fifty.
+#: `ACC-R57` with `ACC-S58` — the amendments
+#: `docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md` (D38) and
+#: `docs/amendments/002-accounts-transactions-transfer-suggestions-default-page-size-20.md` (D40):
+#: the sizes a suggestions read may ask for (a member's choice of how many pairs to judge at once,
+#: now the same five the transaction list offers) and the size it is answered at when it asks for
+#: none, which is twenty — D40's "every table that pages opens at twenty", where fifty was.
 PAGE_SIZES = (10, 20, 50, 100, 500)
-PER_PAGE = 50
+PER_PAGE = 20
 
 
 @dataclass(frozen=True)
@@ -279,8 +280,10 @@ def parse_per_page(per_page: int | None) -> int:
 
     Which five, and which one a request that names none gets, are the suggestions' own numbers — the
     twenty among them since `ACC-S58`
-    (`docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md`, D38), and the
-    default is still fifty. The shape of the refusal is the shared one
+    (`docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md`, D38) — and
+    the default is twenty since D40
+    (`docs/amendments/002-accounts-transactions-transfer-suggestions-default-page-size-20.md`), the
+    member's "every table that pages opens at twenty". The shape of the refusal is the shared one
     (`spendle.shared.domain.pagination`).
     """
     return parse_page_size(per_page, offered=PAGE_SIZES, default=PER_PAGE)

@@ -295,16 +295,19 @@ def test_ACC_S58_the_size_is_a_requests_word_and_the_five_of_them_are_read() -> 
 
     Twenty joined the offered sizes by
     `docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md` (D38) — the
-    transaction list's own five — while the default stays fifty, because a pair is two rows and
-    fifty pairs fill a screen where twenty transactions do. The refusal's shape is the shared one,
-    and its sentence names every size the read does take.
+    transaction list's own five — and became the default by D40, the member's instruction of
+    2026-12-06 that every table which pages opens at twenty
+    (`docs/amendments/002-accounts-transactions-transfer-suggestions-default-page-size-20.md`).
+    Fifty is still a size a member may choose; it is no longer the one a read that names none
+    receives. The refusal's shape is the shared one, and its sentence names every size the read
+    does take.
 
     The sizes are compared as a list, not as the tuple itself: `PAGE_SIZES` is a tuple literal,
     and `mypy --strict` reads a four-tuple against a five-tuple as a comparison that cannot hold,
     which is exactly the state this test was written in: `ACC-S58` arrived before the size did.
     """
     assert [size for size in PAGE_SIZES] == [10, 20, 50, 100, 500]
-    assert parse_per_page(None) == PER_PAGE == 50
+    assert parse_per_page(None) == PER_PAGE == 20
     assert [parse_per_page(size) for size in PAGE_SIZES] == list(PAGE_SIZES)
 
     with pytest.raises(UnknownPageSize) as refusal:

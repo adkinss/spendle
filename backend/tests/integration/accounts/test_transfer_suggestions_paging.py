@@ -1,8 +1,9 @@
 """`ACC-S54`: the transfer suggestions read a page at a time (`ACC-R57`).
 
 The rule is `ACC-R57` and this file holds it through the real HTTP layer over a database the real
-migrations made: the read takes a page size — 10, 20, 50, 100 or 500, and 50 when none is named —
-and the page to answer with. It answers with that page's pairs, the shape of the page and the total.
+migrations made: the read takes a page size — 10, 20, 50, 100 or 500, and 20 when none is named,
+which D40 settled for every table that pages — and the page to answer with. It answers with that
+page's pairs, the shape of the page and the total.
 The order is the most recent pair first, ties broken by the two ids, so paging never repeats a pair
 and never misses one; and every part of the answer covers exactly the accounts the viewer may read
 (`ACC-R37`), which is why the second test here gives a member an account they may not see.
