@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — import report, a deleted row brought back</title>
+    <!--
+      The report of an import that brought a row back, inside the approved shell.
+
+      A member deleted a transaction and then reimported the file that made it. The file names a row
+      the account holds only as deleted, so the import restores it — the number `ACC-R56` adds to the
+      report (`ACC-R47`) and to the preview (`ACC-R41`). The figures at the top are the whole of the
+      outcome in one line, and the table below says which row came back.
+
+      A decision to confirm here: the restored count is its own figure beside Imported and Duplicates,
+      never folded into either. A row brought back was neither written afresh nor skipped, and a member
+      told "one duplicate" would not know their transaction is back. The preview shows the same figure
+      before the button is pressed, because the button must not promise a number the import then
+      changes (`ACC-R45`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="accounts.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row" style="justify-content: space-between">
+          <div>
+            <h1 class="page__title">Import report</h1>
+            <p class="page__subtitle">
+              northfield-nov-2026.csv into Rewards Card, 6 December 2026 at 08:05, by Sam Rivera.
+            </p>
+          </div>
+          <div class="form__actions">
+            <button class="button" type="button">Import another file</button>
+            <button class="button button--primary" type="button">See the rows in the list</button>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">Accounts</span>
+        </nav>
+
+        <div class="grid-tiles">
+          <div class="tile"><div class="tile__label">Imported</div><div class="tile__figure money">0</div></div>
+          <div class="tile tile--restored"><div class="tile__label">Restored</div><div class="tile__figure money">1</div></div>
+          <div class="tile"><div class="tile__label">Duplicates</div><div class="tile__figure money">2</div></div>
+          <div class="tile"><div class="tile__label">Rejected</div><div class="tile__figure money">0</div></div>
+          <div class="tile"><div class="tile__label">Rows in the file</div><div class="tile__figure money">3</div></div>
+        </div>
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Restored rows — 1</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                This row was on the account but deleted. The file is the act that made it, so the import
+                brought it back: the same row, with every value it had (`ACC-R56`).
+              </p>
+              <div class="table-scroll">
+                <table class="money-table ledger ledger--unwrap">
+                  <thead>
+                    <tr>
+                      <th scope="col">Line</th>
+                      <th scope="col">The row</th>
+                      <th scope="col">Brought back</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="row--restored">
+                      <td>3</td>
+                      <td class="sample">2026-11-03, The one deleted, -9.00</td>
+                      <td>
+                        <span class="cell__name">3 Nov 2026 · &minus;$9.00</span>
+                        <span class="cell__sub">
+                          from northfield-nov-2026.csv, imported 28 Nov 2026 — its category, payee and
+                          note are the ones the member had set (`ACC-R22`)
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Duplicates — 2</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">
+                These rows are already live on this account, so no second row was written (`ACC-R46`).
+              </p>
+              <div class="table-scroll">
+                <table class="money-table ledger ledger--unwrap">
+                  <thead>
+                    <tr>
+                      <th scope="col">Line</th>
+                      <th scope="col">The row</th>
+                      <th scope="col">Already stored</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>2</td>
+                      <td class="sample">2026-11-02, Coffee, -3.50</td>
+                      <td><span class="cell__name">2 Nov 2026 · &minus;$3.50</span></td>
+                    </tr>
+                    <tr>
+                      <td>4</td>
+                      <td class="sample">2026-11-04, Bakery, -4.20</td>
+                      <td><span class="cell__name">4 Nov 2026 · &minus;$4.20</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <p class="caption"><strong>Restored, not a duplicate, not a second row.</strong></p>
+              <p class="field__hint" style="margin: 0">
+                The two identity indexes are unique over the whole table, deleted rows included, so a
+                row whose delete is in force still holds its fingerprint and its source id. The import
+                lifts the mark — the undo of `ACC-R20` is the same change — rather than counting the row
+                a duplicate or writing a second row (`ACC-R56`). One row of that identity, forever.
+              </p>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>Before you press Import.</strong> The preview counts it too.</p>
+              <div class="grid-tiles" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+                <div class="tile"><div class="tile__label">Accepted</div><div class="tile__figure money">3</div></div>
+                <div class="tile tile--restored"><div class="tile__label">Restored</div><div class="tile__figure money">1</div></div>
+                <div class="tile"><div class="tile__label">Duplicates</div><div class="tile__figure money">2</div></div>
+              </div>
+              <div class="form__actions" style="margin-top: var(--space-4)">
+                <button class="button button--primary" type="button">Import 3 rows into Rewards Card</button>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                Nothing is stored until the last step, and the rows either all apply or none do
+                (`ACC-R45`). The button counts the row that will be brought back, so a file whose rows
+                are all restorable is still an import a member can press (`ACC-R41`).
+              </p>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>What a restore keeps, and what it does not touch.</strong></p>
+              <p class="field__hint" style="margin: 0">
+                A restore changes the deleted marker and nothing else: the date, the amount and the
+                description stay the file's (`ACC-R24`), and the category, payee and note stay the
+                member's (`ACC-R22`). A <strong>sync</strong> never does this — a deleted synced row
+                stays deleted, and the next sync skips it (`SYN-R38`) — because an unattended run must
+                not quietly undo a member's own delete.
+              </p>
+            </section>
+
+            <section class="panel">
+              <p class="caption"><strong>The row is reachable again.</strong></p>
+              <p class="field__hint" style="margin: 0">
+                Once a row is back it is an ordinary transaction: it is in the list and the balance
+                again (`ACC-R20`), and a member who deletes it once more can undo that delete from the
+                list, because the undo and this restore are the one change.
+              </p>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

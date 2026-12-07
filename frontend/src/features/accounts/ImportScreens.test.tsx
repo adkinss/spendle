@@ -3,9 +3,10 @@
  * `import-report.html`.
  *
  * `ACC-R39` to `ACC-R43` are the mapping and the rows, `ACC-R44` and `ACC-R45` are the limits and the
- * all-or-nothing write, `ACC-R46` to `ACC-R48` are the duplicate, the report and the account, and
- * `ACC-R49` to `ACC-R53` are the same four steps for a statement that carries its own account and
- * currency. The report is the answer to the import that was just made — no route reads a report back
+ * all-or-nothing write, `ACC-R46` to `ACC-R48` are the duplicate, the report and the account, `ACC-R56`
+ * is the row a file brings back — the count the report and the preview each show apart from the
+ * duplicates — and `ACC-R49` to `ACC-R53` are the same four steps for a statement that carries its own
+ * account and currency. The report is the answer to the import that was just made — no route reads a report back
  * — so this file drives both screens through the router the way a member does.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -84,6 +85,7 @@ const PREVIEW = {
   ],
   accepted: 116,
   duplicates: 1,
+  restored: 0,
   rejected: 1,
   will_be_stored: 116,
   file_account_id: null,
@@ -110,6 +112,15 @@ const STORED_ROW = {
   imported_by_member_id: "m-1",
 };
 
+/** `ACC-R56`: a row the account held only as deleted, which a reimport brought back. */
+const RESTORED_ROW = {
+  ...STORED_ROW,
+  id: "t-3",
+  posted_date: "2026-11-03",
+  amount_minor: -900,
+  description: "The one deleted",
+};
+
 const REPORT = {
   file_name: "northfield-nov-extra.csv",
   account_id: "a-1",
@@ -117,6 +128,7 @@ const REPORT = {
   imported_by_member_id: "m-1",
   rows_in_the_file: 10,
   imported: 8,
+  restored: 0,
   duplicates: 1,
   rejected: 1,
   rejected_rows: [
@@ -126,6 +138,7 @@ const REPORT = {
       reason: "31 February 2026 is not a date that exists.",
     },
   ],
+  restored_rows: [],
   duplicate_rows: [
     {
       line: 41,
@@ -355,5 +368,79 @@ describe("importing a file", () => {
 
     expect(await screen.findByText("Nothing to report")).toBeDefined();
     expect(screen.getByRole("link", { name: "Import a file" })).toBeDefined();
+  });
+
+  it("ACC-R56 counts a restored row apart from a duplicate, and names the row it is", async () => {
+    const previewed = {
+      ...PREVIEW,
+      rows_in_the_file: 4,
+      accepted: 4,
+      restored: 2,
+      duplicates: 2,
+      will_be_stored: 2,
+    };
+    const reported = {
+      ...REPORT,
+      rows_in_the_file: 4,
+      imported: 0,
+      restored: 2,
+      duplicates: 2,
+      rejected: 0,
+      rejected_rows: [],
+      restored_rows: [
+        {
+          line: 3,
+          as_the_file_reads: "2026-11-03, The one deleted, -9.00",
+          restored: RESTORED_ROW,
+        },
+        {
+          line: 5,
+          as_the_file_reads: "2026-11-05, Also back, -12.00",
+          restored: {
+            ...RESTORED_ROW,
+            id: "t-4",
+            posted_date: "2026-11-05",
+            amount_minor: -1200,
+          },
+        },
+      ],
+      duplicate_rows: [],
+    };
+    theScreens({
+      "POST /imports/preview": { body: previewed },
+      "POST /imports": { status: 201, body: { report: reported } },
+    });
+    atTheImport();
+
+    await chooseTheAccount();
+    fireEvent.change(screen.getByLabelText("The file"), {
+      target: { files: [new File([A_CSV], "northfield-nov-2026.csv")] },
+    });
+    fireEvent.change(await screen.findByLabelText("Read Transaction Date as"), {
+      target: { value: "posted_date" },
+    });
+    fireEvent.change(screen.getByLabelText("Read Description as"), {
+      target: { value: "description" },
+    });
+    fireEvent.change(screen.getByLabelText("Read Amount as"), { target: { value: "amount" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check the file" }));
+
+    // The preview counts the rows it would bring back, apart from the duplicates (`ACC-R41`).
+    const previewTile = (await screen.findByText("Restored")).parentElement;
+    expect(within(previewTile as HTMLElement).getByText("2")).toBeDefined();
+    // And the button counts them, so a file whose rows are all restorable is still pressable.
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Import 2 rows into Rewards Card" }),
+    );
+
+    // The report names a restored row and the row it is (`ACC-R47`, `ACC-R56`).
+    expect(await screen.findByRole("heading", { name: "Import report" })).toBeDefined();
+    const reportTile = screen.getByText("Restored").parentElement;
+    expect(within(reportTile as HTMLElement).getByText("2")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Restored rows — 2" })).toBeDefined();
+    expect(screen.getByText("2026-11-03, The one deleted, -9.00")).toBeDefined();
+    expect(screen.getByText(/3 Nov 2026 · -\$9\.00/)).toBeDefined();
+    // Both restored rows carry the file they first came in through.
+    expect(screen.getAllByText(/from northfield-nov-2026\.csv/).length).toBe(2);
   });
 });

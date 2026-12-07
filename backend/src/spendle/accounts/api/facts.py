@@ -478,6 +478,7 @@ class ImportPreviewFacts(BaseModel):
     rows: list[ImportPreviewRowFacts]
     accepted: int
     duplicates: int
+    restored: int
     rejected: int
     will_be_stored: int
     file_account_id: str | None = None
@@ -505,6 +506,18 @@ class DuplicateRowFacts(BaseModel):
     already_stored: TransactionFacts | None
 
 
+class RestoredRowFacts(BaseModel):
+    """`ACC-R56`, `ACC-R47`: a row a file brought back, and the line it came from.
+
+    `restored` is the row as every other read hands one over — the row whose delete the file lifted,
+    which is live again now — and it is never nothing: the row was read as deleted, so it exists.
+    """
+
+    line: int
+    as_the_file_reads: str
+    restored: TransactionFacts
+
+
 class ImportReportFacts(BaseModel):
     """`ACC-R47` with `ACC-R48`: what became of every row of a file, and who imported it.
 
@@ -519,9 +532,11 @@ class ImportReportFacts(BaseModel):
     imported_by_member_id: str
     rows_in_the_file: int
     imported: int
+    restored: int
     duplicates: int
     rejected: int
     rejected_rows: list[RejectedRowFacts]
+    restored_rows: list[RestoredRowFacts]
     duplicate_rows: list[DuplicateRowFacts]
     file_account_id: str | None = None
     file_currency: str | None = None
@@ -543,6 +558,7 @@ def preview_facts(previewed: PreviewedFile) -> ImportPreviewFacts:
         rows=[_preview_row(row) for row in previewed.rows],
         accepted=previewed.accepted,
         duplicates=previewed.duplicates,
+        restored=previewed.restored,
         rejected=len(previewed.rejected),
         will_be_stored=previewed.will_be_stored,
         file_account_id=previewed.file_account_id,
@@ -559,6 +575,7 @@ def import_report_facts(imported: ImportedFile) -> ImportReportFacts:
         imported_by_member_id=imported.imported_by_member_id,
         rows_in_the_file=imported.rows_in_the_file,
         imported=len(imported.imported),
+        restored=len(imported.restored),
         duplicates=len(imported.duplicates),
         rejected=len(imported.rejected),
         rejected_rows=[
@@ -568,6 +585,14 @@ def import_report_facts(imported: ImportedFile) -> ImportReportFacts:
                 reason=refusal.reason,
             )
             for refusal in imported.rejected
+        ],
+        restored_rows=[
+            RestoredRowFacts(
+                line=row.line,
+                as_the_file_reads=row.as_the_file_reads,
+                restored=transaction_facts(row.restored),
+            )
+            for row in imported.restored
         ],
         duplicate_rows=[
             DuplicateRowFacts(

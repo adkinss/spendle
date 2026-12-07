@@ -9,9 +9,14 @@ OFX import following the limits, the all-or-nothing rule and the report of a CSV
 either belongs to both — and it is why neither use case writes a row of its own.
 
 The decisions of each format are in the note of the slice that made them: the CSV mapping's five
-(`domain/importing.py`) and the OFX statement's three (`domain/ofx.py`). The three below are about
+(`domain/importing.py`) and the OFX statement's three (`domain/ofx.py`). The four below are about
 the two formats at once, and each is in the note as well:
 
+- **A row the account holds only as deleted is brought back, not skipped** (`ACC-R56`): the identity
+  read asks for a row whatever its delete, so a file that names a row whose delete is in force
+  restores that row — the same change as `ACC-R20`'s undo — rather than counting it a duplicate or
+  writing a second row. The whole of it is
+  `docs/amendments/002-accounts-transactions-deleted-and-duplicates.md` (D35).
 - **The preview counts the whole file, and shows the first twenty rows.** `ACC-R41` fixes what a
   preview *shows*; the counts beside it are of every row, duplicates included, because the button
   that says how many rows will be stored (`ACC-R45`'s promise, made visible before it is applied)
@@ -62,6 +67,7 @@ from spendle.accounts.domain.transactions import (
     Transaction,
     fingerprint_of,
     new_transaction,
+    restored,
 )
 from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.clock import Clock
@@ -74,11 +80,25 @@ IMPORT_COMPLETED_KIND = "import_completed"
 
 @dataclass(frozen=True)
 class DuplicateRow:
-    """`ACC-R46`, `ACC-R47`: a row of the file the account already holds, and which row it is."""
+    """`ACC-R46`, `ACC-R47`: a row of the file a *live* row already holds, and which row it is."""
 
     line: int
     as_the_file_reads: str
     already_stored: Transaction | None
+
+
+@dataclass(frozen=True)
+class RestoredRow:
+    """`ACC-R56`, `ACC-R47`: a row a file brought back, and the line it came from.
+
+    The row a `DuplicateRow` names the live row a file's line *already is*; this names the row whose
+    delete the file lifted, which is the row the file's line is now again. `restored` is never
+    nothing, because the row it is could not have been read as deleted without existing.
+    """
+
+    line: int
+    as_the_file_reads: str
+    restored: Transaction
 
 
 @dataclass(frozen=True)
@@ -87,7 +107,9 @@ class PreviewedFile:
 
     `rows` is the first twenty rows *of the file*, a refused one in its place, and the counts
     beside them are of every row the file holds: `accepted`, `duplicates` (the rows whose identity
-    this account already has, `ACC-R46`) and `rejected`.
+    a *live* row of this account already has, `ACC-R46`), `restored` (the rows whose identity only
+    a row whose delete is in force holds, which the import would bring back, `ACC-R56`) and
+    `rejected`.
 
     `file_account_id` and `file_currency` are what an OFX file says about itself (`ACC-R49`), and
     both are nothing for a CSV, which states neither: the account a CSV goes into is the member's
@@ -101,6 +123,7 @@ class PreviewedFile:
     rows: tuple[MappedRow | Rejection, ...]
     accepted: int
     duplicates: int
+    restored: int
     rejected: tuple[Rejection, ...]
     will_be_stored: int
     file_account_id: str | None = None
@@ -117,6 +140,7 @@ class ImportedFile:
     imported_by_member_id: str
     rows_in_the_file: int
     imported: tuple[Transaction, ...]
+    restored: tuple[RestoredRow, ...]
     duplicates: tuple[DuplicateRow, ...]
     rejected: tuple[Rejection, ...]
     file_account_id: str | None = None
@@ -311,19 +335,54 @@ async def _store_the_rows(
     file_name: str,
     now: datetime,
     clock: Clock,
-) -> tuple[list[Transaction], tuple[DuplicateRow, ...]]:
-    """`ACC-R45` to `ACC-R47`: store the accepted rows, and say which the account already had.
+) -> tuple[list[Transaction], tuple[RestoredRow, ...], tuple[DuplicateRow, ...]]:
+    """`ACC-R45` to `ACC-R47`: store the accepted rows, bring the deleted ones back, and say which.
 
-    `store` is the writer's own answer — it asks and then inserts, and the schema's unique index
-    is what makes a race the same answer (`ACC-R25`) — so a row it turns away is a duplicate of
-    this account, whether by the source id the file gave it or by its fingerprint (`ACC-R46`). The
-    stored row a duplicate already *is* is read for the report in one query afterwards
-    (`_the_rows_already_stored`), and it is nothing in the one case only a race can make: another
-    import that won between this read and this write.
+    Three things can become of a file's line, and the identity read decides which in one batched
+    query. A line whose identity a **live** row holds is a duplicate (`ACC-R46`). A line whose
+    identity only a row **whose delete is in force** holds is restored: the import lifts the mark
+    and keeps every other value (`ACC-R56`), which is the undo's own function (`restored`) written
+    the way every other change is, inside this import's one transaction (`ACC-R45`). A line the
+    account holds neither way is stored by `store`, whose answer stands for the within-file
+    duplicate and the racer too (`ACC-R25`) — a line it turns away is read once more afterwards so
+    the report can name the row it already is, and that is nothing in the one case only a race can
+    make.
+
+    The rows this act makes live — the stored ones and the restored ones alike — are given to the
+    bills area in the act's own transaction (`BIL-R25`), once for the file rather than once per row,
+    because a match is decided over what is open and a row's own order cannot matter (`BIL-R24`). A
+    row the account already had live pays nothing: it was given to the matcher when it was first
+    stored.
     """
     stored: list[Transaction] = []
+    restored_rows: list[RestoredRow] = []
+    duplicates: list[DuplicateRow] = []
     refused: list[MappedRow] = []
+    held_earlier = await _the_rows_already_stored(
+        repositories, account_id=account.id, rows=mapped.accepted
+    )
     for row in mapped.accepted:
+        held = held_earlier.get(row.line)
+        if held is not None:
+            if held.is_deleted:
+                # `ACC-R56`: the row is here and this file is the act that made it, so the mark goes
+                # and every other value stays — exactly `ACC-R20`'s undo.
+                back = restored(held)
+                await repositories.transactions.save(back)
+                restored_rows.append(
+                    RestoredRow(
+                        line=row.line, as_the_file_reads=row.as_the_file_reads, restored=back
+                    )
+                )
+            else:
+                duplicates.append(
+                    DuplicateRow(
+                        line=row.line,
+                        as_the_file_reads=row.as_the_file_reads,
+                        already_stored=held,
+                    )
+                )
+            continue
         made = await _the_transaction(
             row,
             repositories=repositories,
@@ -337,26 +396,26 @@ async def _store_the_rows(
             stored.append(made)
         else:
             refused.append(row)
-    # `BIL-R25`: an import is the second way a transaction is created, so the rows it stored are
-    # given to the bills area in this act's own transaction — once for the file rather than once
-    # per row, because a match is decided over what is open and a row's own order cannot matter
-    # (`BIL-R24`). A row the account already had pays nothing: it was given to the matcher when it
-    # was first stored.
-    await repositories.bill_matching.match(
-        [matchable_row_of(one) for one in stored], household_id=viewer.household_id
-    )
-    already_stored = await _the_rows_already_stored(
-        repositories, account_id=account.id, rows=refused
-    )
-    duplicates = tuple(
+    # The lines `store` turned away are duplicates too — a within-file duplicate, or a racer — and
+    # the row each already is is read once now, so the report names what stopped it.
+    turned_away = await _the_rows_already_stored(repositories, account_id=account.id, rows=refused)
+    duplicates.extend(
         DuplicateRow(
             line=row.line,
             as_the_file_reads=row.as_the_file_reads,
-            already_stored=already_stored.get(row.line),
+            already_stored=turned_away.get(row.line),
         )
         for row in refused
     )
-    return stored, duplicates
+    await repositories.bill_matching.match(
+        [matchable_row_of(one) for one in (*stored, *(row.restored for row in restored_rows))],
+        household_id=viewer.household_id,
+    )
+    return (
+        stored,
+        tuple(restored_rows),
+        tuple(sorted(duplicates, key=lambda duplicate: duplicate.line)),
+    )
 
 
 def _the_files_rows(files: CsvFiles, *, content: bytes, mapping: ColumnMapping) -> MappedFile:
@@ -397,23 +456,25 @@ async def _the_preview_of(
     """`ACC-R41` with `ACC-R46`: the first twenty rows, the counts, and what would be stored.
 
     Both imports answer through here, so what a preview counts cannot differ between a CSV and an
-    OFX file: the duplicate count is one read of the rows the account already holds, over both
-    identities (`ACC-R46`), and `will_be_stored` is the number the import will actually store —
-    the figure `ACC-R45`'s all-or-nothing promise is made visible by before it is applied.
+    OFX file: one read of the rows the account already holds, over both identities (`ACC-R46`),
+    says which lines are duplicates of a *live* row and which are rows a file would bring back
+    (`ACC-R56`), and `will_be_stored` is the number the import will make present — the figure
+    `ACC-R45`'s all-or-nothing promise is made visible by before it is applied.
     """
     accepted = mapped.accepted
-    already_stored = await _the_rows_already_stored(
-        repositories, account_id=account.id, rows=accepted
-    )
+    held = await _the_rows_already_stored(repositories, account_id=account.id, rows=accepted)
+    duplicates = [row for row in held.values() if not row.is_deleted]
+    restorable = [row for row in held.values() if row.is_deleted]
     return PreviewedFile(
         file_name=file_name,
         account_id=account.id,
         rows_in_the_file=mapped.rows_in_the_file,
         rows=the_rows_to_show(mapped.rows),
         accepted=len(accepted),
-        duplicates=len(already_stored),
+        duplicates=len(duplicates),
+        restored=len(restorable),
         rejected=mapped.rejected,
-        will_be_stored=len(accepted) - len(already_stored),
+        will_be_stored=len(accepted) - len(duplicates),
         file_account_id=file_account_id,
         file_currency=file_currency,
     )
@@ -438,7 +499,7 @@ async def _import_the_rows(
     one act (`SPD-R28`) is written inside the same block — an import is recorded exactly when it
     happened, and a failure among the writes takes the record with it.
     """
-    stored, duplicates = await _store_the_rows(
+    stored, restored_rows, duplicates = await _store_the_rows(
         repositories,
         mapped=mapped,
         account=account,
@@ -458,6 +519,7 @@ async def _import_the_rows(
             account_id=account.id,
             rows_in_the_file=mapped.rows_in_the_file,
             imported=len(stored),
+            restored=len(restored_rows),
             duplicates=len(duplicates),
             rejected=len(mapped.rejected),
         ),
@@ -469,6 +531,7 @@ async def _import_the_rows(
         imported_by_member_id=viewer.member_id,
         rows_in_the_file=mapped.rows_in_the_file,
         imported=tuple(stored),
+        restored=restored_rows,
         duplicates=duplicates,
         rejected=mapped.rejected,
         file_account_id=file_account_id,
@@ -554,6 +617,12 @@ async def _the_rows_already_stored(
     the same transaction imported once as a CSV row and once as an OFX one is one row. The answer
     is keyed by the line, so a preview counts the rows it would skip and a report names the row
     each already is.
+
+    The row comes back whatever its delete, because the two reads this is made of ask for the
+    identity and not for the delete: `Transaction.is_deleted` is what tells a caller whether the
+    row a line holds is a **live** one (a duplicate to skip, `ACC-R46`) or one **whose delete is in
+    force** (a row the file would bring back, `ACC-R56`). Every other read leaves a deleted row out
+    (`ACC-R20`), and a caller that wants to see one asks here.
     """
     if not rows:
         return {}
@@ -580,6 +649,7 @@ def import_details(
     account_id: str,
     rows_in_the_file: int,
     imported: int,
+    restored: int,
     duplicates: int,
     rejected: int,
 ) -> Mapping[str, object]:
@@ -595,6 +665,7 @@ def import_details(
         "account_id": account_id,
         "rows_in_the_file": rows_in_the_file,
         "imported": imported,
+        "restored": restored,
         "duplicates": duplicates,
         "rejected": rejected,
     }

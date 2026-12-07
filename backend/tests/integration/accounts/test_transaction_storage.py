@@ -23,7 +23,7 @@ import pytest
 from starlette.types import ASGIApp
 
 from spendle.accounts.domain.errors import ZeroTransactionAmount
-from spendle.accounts.domain.transactions import Origin, Transaction, new_transaction
+from spendle.accounts.domain.transactions import Origin, Transaction, deleted, new_transaction
 from spendle.shared.domain.money import Money
 from tests.support import accounts as accounts_api
 from tests.support import api, identity
@@ -175,3 +175,44 @@ async def test_ACC_S23_an_amount_that_comes_to_zero_is_refused_and_nothing_is_st
     assert refused.value.code == "zero_transaction_amount"
     assert Money.parse("0.00").minor_units == 0
     assert await accounts_api.transaction_rows(database, account_id=account_id) == []
+
+
+@pytest.mark.anyio
+async def test_ACC_R56_a_deleted_row_still_holds_its_identity_so_store_writes_no_second_row(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-R56` with `ACC-R25`: the delete is a mark, so the identity is still held, and no second
+    row is written.
+
+    This is the invariant the whole restore rests on, and it holds *because* the two identity
+    indexes are unique over the whole table rather than over live rows: a row whose delete is in
+    force keeps its `fingerprint` and its `source_id`, so a plain store of that identity is answered
+    "no" and the account holds one row, not two. `ACC-R56` restores that row rather than writing a
+    new one, and that is what keeps `ACC-R20`'s undo from ever meeting two live rows of one
+    fingerprint.
+    """
+    household_id, account_id = await a_place_to_put_rows(database, app)
+    first = a_row(
+        household_id=household_id,
+        account_id=account_id,
+        description=ONE_MERCHANT,
+        source_id="fitid-1",
+    )
+    same_identity = a_row(
+        household_id=household_id,
+        account_id=account_id,
+        description=ANOTHER_SPELLING,
+        source_id="fitid-1",
+    )
+
+    async with accounts_api.database_on(database) as repositories:
+        assert await repositories.transactions.store(first) is True
+        # `ACC-R20`: the delete is the mark, and `SPD-R28` the instant it happened.
+        await repositories.transactions.save(deleted(first, now=NOW))
+        # The identity is still held, so nothing is written — `ACC-R56` is what brings it back.
+        assert await repositories.transactions.store(same_identity) is False
+
+    held = await accounts_api.transaction_rows(database, account_id=account_id)
+    assert len(held) == 1, f"{len(held)} rows of one identity, not one"
+    assert held[0]["id"] == first.id
+    assert held[0]["deleted_at"] is not None

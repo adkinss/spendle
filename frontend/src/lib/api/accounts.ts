@@ -153,6 +153,7 @@ export type ImportPreviewFacts = {
   rows: ImportPreviewRowFacts[];
   accepted: number;
   duplicates: number;
+  restored: number;
   rejected: number;
   will_be_stored: number;
   file_account_id: string | null;
@@ -165,6 +166,12 @@ export type DuplicateRowFacts = {
   as_the_file_reads: string;
   already_stored: TransactionFacts | null;
 };
+/** `ACC-R56`: a row a file brought back, and the row it is (`ACC-R47`). */
+export type RestoredRowFacts = {
+  line: number;
+  as_the_file_reads: string;
+  restored: TransactionFacts;
+};
 
 export type ImportReportFacts = {
   file_name: string;
@@ -173,9 +180,11 @@ export type ImportReportFacts = {
   imported_by_member_id: string;
   rows_in_the_file: number;
   imported: number;
+  restored: number;
   duplicates: number;
   rejected: number;
   rejected_rows: RejectedRowFacts[];
+  restored_rows: RestoredRowFacts[];
   duplicate_rows: DuplicateRowFacts[];
   file_account_id: string | null;
   file_currency: string | null;

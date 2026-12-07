@@ -169,7 +169,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   first) where the format is ambiguous. A date that does not match SHALL reject its row with a reason
   and SHALL NOT be guessed.
 - **ACC-R41** An import SHALL be previewable: the first 20 mapped rows SHALL be shown with the parsed
-  date, the parsed amount in minor units, and the description, before anything is stored.
+  date, the parsed amount in minor units, and the description, before anything is stored, and the
+  preview SHALL count the rows it would store, the rows it would restore (`ACC-R56`), the rows it would
+  skip as duplicates and the rows it would reject.
 - **ACC-R42** An amount SHALL be parsed to minor units by one shared rule that rounds half away from
   zero (`SPD-R02`), so `12.345` becomes 1235 and `-12.345` becomes -1235, and a value that is not a
   number SHALL reject its row with a reason.
@@ -180,11 +182,14 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **ACC-R45** An import SHALL either store every accepted row or store nothing, in one transaction
   (`SPD-R26`), and a file that cannot be read to its end — for example one with an unclosed quoted
   field — SHALL be refused whole, storing nothing.
-- **ACC-R46** A row whose account and fingerprint, or whose account and source id, already exist SHALL
-  be counted as a duplicate and SHALL NOT create a second row, and running the same file twice SHALL
-  leave the data identical (`SPD-R17`, `SPD-R19`).
-- **ACC-R47** An import SHALL end with a report naming the rows imported, the rows skipped as
-  duplicates, and each rejected row with its line number and its reason.
+- **ACC-R46** A row whose account and fingerprint, or whose account and source id, is already held by a
+  *live* row SHALL be counted as a duplicate and SHALL NOT create a second row. A row whose identity is
+  held only by a row whose delete is in force SHALL be restored (`ACC-R56`), not counted a duplicate
+  and not written a second time. Running the same file twice SHALL leave the data identical (`SPD-R17`,
+  `SPD-R19`).
+- **ACC-R47** An import SHALL end with a report naming the rows imported, the rows restored
+  (`ACC-R56`), the rows skipped as duplicates, and each rejected row with its line number and its
+  reason.
 - **ACC-R48** An import SHALL target one account, chosen by the member, and SHALL record its origin as
   `IMPORT` with the file's name and the importing member (`SPD-R16`).
 
@@ -200,6 +205,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   reason, and SHALL store nothing (`SPD-R26`).
 - **ACC-R53** An OFX import SHALL follow the limits, the all-or-nothing rule and the report of
   `ACC-R44`, `R45` and `R47`.
+- **ACC-R56** An import that meets a row of its account whose delete is in force (`ACC-R20`) SHALL
+  bring that row back — clearing the deleted marker and keeping every other value exactly as it was —
+  rather than counting the row a duplicate or writing a second row, and the restoration SHALL be
+  recorded (`SPD-R28`). A sync SHALL NOT do this: a deleted synced row stays deleted (`SYN-R38`).
 
 ### 3.10 Export
 
@@ -373,3 +382,8 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **ACC-S52** *(R55, R46)* GIVEN an exported CSV, WHEN it is imported into an empty account of the
   same household, THEN the transactions are recreated with the same dates, amounts and descriptions,
   and importing it a second time creates nothing.
+- **ACC-S53** *(R56, R46)* GIVEN a transaction imported from a file and then deleted, WHEN the same
+  file is imported again, THEN that transaction is restored — it is in the account again under the
+  same id, with every value it had, a category a member had set among them, unchanged — the report
+  names it restored and not a duplicate, and the account still holds one row of that identity, not
+  two.

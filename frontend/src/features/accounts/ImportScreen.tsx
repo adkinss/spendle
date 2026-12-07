@@ -328,11 +328,12 @@ export function ImportScreen(): JSX.Element {
             <Totals>
               <Tile label="Rows in the file" value={String(preview.rows_in_the_file)} />
               <Tile label="Accepted" value={String(preview.accepted)} />
+              <Tile label="Restored" value={String(preview.restored)} />
               <Tile label="Duplicates" value={String(preview.duplicates)} />
               <Tile label="Rejected" value={String(preview.rejected)} />
             </Totals>
             <Note>
-              {`${preview.will_be_stored} will be stored, and nothing is stored yet (ACC-R41). A row whose account and fingerprint, or whose account and source id, are already stored is counted as a duplicate and not written again (ACC-R46).`}
+              {`${preview.will_be_stored} will be stored, and nothing is stored yet (ACC-R41). A row whose account and fingerprint, or whose account and source id, a live row already holds is counted as a duplicate and not written again (ACC-R46); a row whose identity only a row whose delete is in force holds is brought back instead (ACC-R56).`}
             </Note>
             {preview.file_account_id === null ? null : (
               <Note>

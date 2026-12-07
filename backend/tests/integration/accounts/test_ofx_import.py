@@ -377,3 +377,49 @@ async def test_ACC_R21_an_ofx_rows_source_facts_are_not_a_members_to_change(
         assert changed.json()["transaction"]["payee"] == "Northfield"
         assert changed.json()["transaction"]["description"] == "NORTHFIELD PAYROLL"
         assert changed.json()["transaction"]["source_id"] == "202611050001"
+
+
+@pytest.mark.anyio
+async def test_ACC_S53_a_deleted_fitid_row_is_brought_back_by_a_reimport(
+    app: ASGIApp, database: TestDatabase
+) -> None:
+    """`ACC-S53`, `ACC-R56`: a reimport restores a deleted row by its `FITID`, under its own id.
+
+    The other identity of `ACC-R25` reaches the same rule: the file names the row by its `FITID`,
+    and the account still holds that `FITID` on the row whose delete is in force — so the import
+    brings that row back rather than skipping it: one row of the `FITID`, not two, its delete gone.
+    """
+    async with api.signed_in(app) as (sam, token):
+        account_id = await an_account(sam, token=token)
+        content = accounts_api.the_qfx_sample()
+        first = await accounts_api.import_ofx(
+            sam, token=token, account_id=account_id, content=content
+        )
+        assert first.status_code == 201, first.text
+        assert first.json()["report"]["imported"] == 2
+
+        gone = next(
+            row for row in await stored(database, account_id) if row["source_id"] == "202611020001"
+        )
+        dropped = await accounts_api.delete_transaction(sam, str(gone["id"]), token=token)
+        assert dropped.status_code == 204, dropped.text
+
+        again = await accounts_api.import_ofx(
+            sam, token=token, account_id=account_id, content=content
+        )
+        assert again.status_code == 201, again.text
+        report = again.json()["report"]
+        assert report["imported"] == 0
+        assert report["duplicates"] == 1
+        assert report["restored"] == 1
+        assert [row["line"] for row in report["restored_rows"]] == [41]
+        assert report["restored_rows"][0]["restored"]["id"] == str(gone["id"])
+        assert report["restored_rows"][0]["restored"]["source_id"] == "202611020001"
+
+        came_back = [
+            row for row in await stored(database, account_id) if row["source_id"] == "202611020001"
+        ]
+        assert len(came_back) == 1, f"{len(came_back)} rows of one FITID, not one"
+        assert came_back[0]["id"] == gone["id"]
+        assert came_back[0]["deleted_at"] is None
+        assert len(await stored(database, account_id)) == 2

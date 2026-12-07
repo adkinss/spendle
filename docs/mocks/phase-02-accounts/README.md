@@ -33,6 +33,7 @@ own; in the application they are components declared once under `frontend/src/co
 | `split.html` | The split editor with the remainder in front of the member, the two misuse states that are refused, and the rule that a category on the whole and parts are exclusive | `ACC-R31`–`R34`; `ACC-S29`, `S30`, `S31` |
 | `import.html` | The four steps of a CSV import: the file and the account, the column mapping with its date format, the first twenty mapped rows with a rejected one in place, and the import button that names how many rows will be stored; beside them the amount rule, the limits, the unclosed-quote refusal, the duplicate rule and the OFX/QFX path | `ACC-R24`–`R26`, `R39`–`R53`; `ACC-S22`, `S23`, `S37`–`S44`, `S46`–`S50` |
 | `import-report.html` | What became of the file: imported, duplicates and rejected, each rejected row with its line and its reason, the duplicates naming the row already stored, the same file run twice, and the export with its two promises | `ACC-R26`, `R44`–`R48`, `R54`, `R55`; `ACC-S24`, `S44`, `S45`, `S51`, `S52` |
+| `import-report-restored.html` | The report of an import that brought a row back: the restored count beside imported and duplicates, the restored row named with its line and the row it is, why a restore is not a second row and never a sync's act, and the preview's own restored count with the button that still presses | `ACC-R20`, `R22`, `R24`, `R41`, `R45`–`R47`, `R56`; `ACC-S53` |
 
 **The rest of the spec is tested, not drawn**, and that is deliberate: `ACC-S12` (a member of another
 household asking for these transactions), `ACC-S17` (an amount of −0.01 landing as exactly one minor
@@ -130,4 +131,21 @@ where every column of both tables is visible, and their `*.phone.png` pairs, whe
 sideways as the phase 1 decision said it would. Only those two pages were restructured; `import.html`
 changed only by dropping a stray class from its mapping table, and the other four pages were not touched
 between the two renders.
+
+## The restored outcome, added by the amendment `D35` (`ACC-R56`)
+
+This page was added after phase 2 was closed, by the amendment
+`docs/amendments/002-accounts-transactions-deleted-and-duplicates.md`, which the user approved on
+2026-12-06 and which `PLAN.md` records as **D35**. It answers a bug report: a member deleted a transaction
+and then reimported the file that made it, and the import counted it a duplicate and wrote nothing.
+
+The decision to approve here is the one the page draws: **a restored row is its own count**, a third
+outcome beside imported and duplicate, on the report (`ACC-R47`) and on the preview (`ACC-R41`) — never
+folded into the duplicate count, because a member told "one duplicate" would not know their transaction is
+back. Why a restore rather than a fresh row is drawn in the right hand column: the two identity indexes
+are unique over the whole table, so a second row of one identity cannot exist, and the import lifts the
+deleted marker — the same change `ACC-R20`'s undo makes — and never a sync's act (`SYN-R38`). The captures
+are `import-report-restored.png`, its `.frame.png` and its `.phone.png`; the page reuses `accounts.css`,
+whose only two new lines are `tr.row--restored` and `.tile--restored`. None of the phase's other pages or
+images changed.
 

@@ -387,3 +387,73 @@ async def test_ACC_S46_an_imported_row_carries_its_file_its_importer_and_a_setta
         assert changed.status_code == 200, changed.text
         assert changed.json()["transaction"]["category_id"] == category
         assert changed.json()["transaction"]["origin"] == "IMPORT"
+
+
+@pytest.mark.anyio
+async def test_ACC_S53_a_deleted_row_is_brought_back_by_a_reimport(
+    app: ASGIApp, database: TestDatabase
+) -> None:
+    """`ACC-S53`, `ACC-R56`: a reimport restores what a delete took out, under its own id.
+
+    The row a member deleted is not blank space at that identity: only its mark changed, so the file
+    names it a duplicate plain and simple — except that this file *is* the act that made the row, so
+    the import brings it back rather than skipping it. What proves the restore is a
+    restore and not a rewrite is the category the member had set: `ACC-R56` lifts the mark and keeps
+    every other value, so the category is still there afterwards, on the same row.
+    """
+    async with api.signed_in(app) as (sam, token):
+        account_id = await an_account(sam, token=token)
+        content = accounts_api.a_csv(
+            "2026-11-02,Coffee,-3.50",
+            "2026-11-03,The one deleted,-9.00",
+            "2026-11-04,Bakery,-4.20",
+        )
+        first = await accounts_api.import_csv(
+            sam, token=token, account_id=account_id, content=content
+        )
+        assert first.status_code == 201, first.text
+        assert first.json()["report"]["imported"] == 3
+
+        gone = next(
+            row
+            for row in await stored(database, account_id)
+            if row["description"] == "The one deleted"
+        )
+        category = await categories.add_category(
+            database,
+            household_id=str((await identity.the_household(database))["id"]),
+            name="Snacks",
+        )
+        changed = await accounts_api.edit_transaction(
+            sam, str(gone["id"]), token=token, category_id=category
+        )
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["transaction"]["category_id"] == category
+
+        dropped = await accounts_api.delete_transaction(sam, str(gone["id"]), token=token)
+        assert dropped.status_code == 204, dropped.text
+
+        again = await accounts_api.import_csv(
+            sam, token=token, account_id=account_id, content=content
+        )
+        assert again.status_code == 201, again.text
+        report = again.json()["report"]
+        assert report["imported"] == 0
+        assert report["duplicates"] == 2
+        assert report["restored"] == 1
+        assert [row["line"] for row in report["restored_rows"]] == [3]
+        assert report["restored_rows"][0]["as_the_file_reads"] == "2026-11-03,The one deleted,-9.00"
+        assert report["restored_rows"][0]["restored"]["id"] == str(gone["id"])
+
+        # `ACC-R56`: one row of that identity, not two, and its delete is gone with its values
+        # intact.
+        came_back = [
+            row
+            for row in await stored(database, account_id)
+            if row["description"] == "The one deleted"
+        ]
+        assert len(came_back) == 1, f"{len(came_back)} rows of one identity, not one"
+        assert came_back[0]["id"] == gone["id"]
+        assert came_back[0]["deleted_at"] is None
+        assert came_back[0]["category_id"] == category
+        assert len(await stored(database, account_id)) == 3

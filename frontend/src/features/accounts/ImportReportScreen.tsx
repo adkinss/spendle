@@ -65,6 +65,7 @@ export function ImportReportScreen(): JSX.Element {
 
       <Totals>
         <Tile label="Imported" value={String(report.imported)} />
+        <Tile label="Restored" value={String(report.restored)} />
         <Tile label="Duplicates" value={String(report.duplicates)} />
         <Tile label="Rejected" value={String(report.rejected)} />
         <Tile label="Rows in the file" value={String(report.rows_in_the_file)} />
@@ -98,6 +99,49 @@ export function ImportReportScreen(): JSX.Element {
           <Note>
             Each one names its line and its reason. Nothing about these rows was guessed (`ACC-R40`,
             `ACC-R47`), and the rows around them still imported (`ACC-R43`).
+          </Note>
+        </Section>
+      )}
+
+      {report.restored === 0 ? null : (
+        <Section>
+          <h2 className="mt-0 mb-4 text-lg font-semibold">
+            {`Restored rows — ${String(report.restored)}`}
+          </h2>
+          <table className="w-full min-w-[40rem] border-collapse text-sm">
+            <thead>
+              <tr className="text-left text-text-muted">
+                {["Line", "The row", "Brought back"].map((heading) => (
+                  <th scope="col" className="border-b border-line p-2" key={heading}>
+                    {heading}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {report.restored_rows.map((row) => (
+                <tr key={row.line}>
+                  <td className="border-b border-line p-2">{row.line}</td>
+                  <td className="border-b border-line p-2">{row.as_the_file_reads}</td>
+                  <td className="border-b border-line p-2">
+                    {`${postedWords(row.restored.posted_date)} · ${money(
+                      row.restored.amount_minor,
+                      viewer.data?.household.currency ?? "USD",
+                    )}`}
+                    {row.restored.import_file_name == null ? null : (
+                      <span className="block text-xs text-text-muted">
+                        {`from ${row.restored.import_file_name}, imported ${moment(row.restored.created_at, zone)}`}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Note>
+            These rows were on this account but deleted, and this file is the act that made them, so
+            the import brought them back: the same row, with every value it had (`ACC-R56`). No second
+            row was written.
           </Note>
         </Section>
       )}
@@ -140,7 +184,7 @@ export function ImportReportScreen(): JSX.Element {
             </tbody>
           </table>
           <Note>
-            These rows are already stored on this account, so no second row was written (`ACC-R46`).
+            These rows are already live on this account, so no second row was written (`ACC-R46`).
             Running the same file twice leaves the data identical.
           </Note>
         </Section>

@@ -54,6 +54,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D32 | **The narration client's deadline and its single retry are its own constants, held by a unit test, and the integration test that meets a deadline passes a short one.** `LLM-R09`'s 30 seconds plus a retry is about a minute, which is exactly the limit `backend/pyproject.toml` puts on one test (`timeout = 60`), and that limit is not raised to fit a test. The scenario's "31 seconds" is therefore read as *just beyond the deadline*: the client is given a deadline of a fraction of a second and the fake answers just after it, while a separate unit test holds the real numbers. Accepted with the plan of 2026-12-06 | `LLM-R09`, `LLM-S07`, section 4 |
 | D33 | **The summary card lives on the dashboard**, under the three tiles, as a panel of its own with its own loading, unavailable, discarded and limit-reached states, so a call that is slow or refused leaves the tiles and the seven panels working (`LLM-R09`) while the card still sits beside the figures it describes (`LLM-R21`). Accepted with the plan of 2026-12-06 over the top of the Insights page | `LLM-R21`, `LLM-S07`, `LLM-S16`, `DSH-R04` |
 | D34 | **Turning narration on carries the fingerprint of the payload the Owner was shown.** The preview answers the body with its SHA-256 fingerprint, the enable request must carry that fingerprint, and the server builds the body again and refuses when it no longer matches — so `LLM-R04`'s "has seen it and confirmed" is checked rather than trusted, and a body that has moved since it was drawn is shown again rather than assumed. Accepted with the plan of 2026-12-06 | `LLM-R04`, `LLM-R14` |
+| D35 | **A deleted row no longer blocks a reimport: the import restores it.** `ACC-R56` — an import that meets a row of its account whose delete is in force clears the mark and keeps every other value, so the transaction is back under its own id, rather than counting it a duplicate or writing a second row; the report and the preview name those rows restored. The two identity indexes stay unique over the whole table, because making them partial on live rows would make `ACC-R20`'s undo fail after a reimport, and one row per identity forever is the invariant that keeps both true. Chosen by the user on 2026-12-06 over the literal "store a fresh row", which the schema and the undo rule out, and over reviving on a sync, which would quietly undo a member's delete unattended. `docs/amendments/002-accounts-transactions-deleted-and-duplicates.md` carries it, **approved and applied to `specs/002` on 2026-12-06** | `ACC-R56`, `ACC-R46`, `ACC-R41`, `ACC-R47`, `ACC-S53` |
 
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
 **Mocks are made per phase**, at the start of the phase that builds those screens (decision of
@@ -14405,4 +14406,42 @@ hold who each row belongs to and what it came to, and to keep the order where th
 under the settings, the six states, and the payload preview's dialog, drawn from the approved folder
 and tested in `vitest`, which is where `LLM-S16`'s label, `LLM-S07`'s page half and `LLM-S04`'s
 dialog live. Then **the full gate, a handoff and a stop**: version 1 is complete.
+
+
+
+### A bug fix outside the phase list — a deleted row no longer blocks a reimport (**D35**, `ACC-R56`)
+
+**What was reported, and what the amendment settled.** A member deleted two transactions and could not
+reimport the file that made them, because the duplicate check reads every row of the account, deleted ones
+included (`ACC-R46`'s "already exist"), and could not undo them from a page that had been reloaded. `002`
+was silent on what a deleted row's identity means against a later import, so this is a specification gap;
+it is answered by `docs/amendments/002-accounts-transactions-deleted-and-duplicates.md`, **approved by the
+user on 2026-12-06** and applied to `specs/002-accounts-transactions.md` in this change: the new `ACC-R56`
+and `ACC-S53`, and `ACC-R41`, `ACC-R46` and `ACC-R47` re-worded. The behaviour — an import restores a row
+whose delete is in force, rather than counting it a duplicate or writing a second row — is **D35**.
+
+**RED — recorded before any application change.** `scripts/watched-run.sh red`, `pytest -q` over
+`tests/integration/accounts/test_csv_import.py`, `test_ofx_import.py` and `test_transaction_storage.py`:
+verdict `finished name=red exit=1 seconds=60`, `2 failed, 27 passed in 48.77s`. The two failures are
+`test_ACC_S53_a_deleted_row_is_brought_back_by_a_reimport` and its OFX twin, both for the right reason:
+`assert report["duplicates"] == 1` reads `assert 2 == 1`, because today a deleted row is counted a
+duplicate and no `restored` count exists. The third new test —
+`test_ACC_R56_a_deleted_row_still_holds_its_identity_so_store_writes_no_second_row` — passes, as the
+amendment said it must: it is the guard that no second row is ever written, and the fix leaves it alone.
+
+**GREEN — the backend half, and the slice gate passed.** The change is in
+`spendle.accounts.application.importing` (the row each accepted line's identity already holds is what the
+batched read returns; a **deleted** one is restored with `restored`, a **live** one is a duplicate, neither
+is stored) and in the `restored` count the report and the preview now carry (`accounts/api/facts.py`).
+`scripts/check-slice.sh` over the three test files: verdict `finished name=green exit=0 seconds=60`;
+`ruff check` and `ruff format --check` clean, `mypy --strict` clean, `29 passed in 49.05s`.
+
+**The mock, approved, and the frontend.** The mock —
+`docs/mocks/phase-02-accounts/import-report-restored.html` with its `.png`, `.frame.png` and `.phone.png`,
+and its row and its `D35` note in that folder's `README.md` — was approved by the user on 2026-12-06, and
+`ImportReportScreen` and `ImportScreen` were written to match: a `Restored` tile and a *Restored rows*
+table on the report, a `Restored` tile on the preview, the `restored` field on both facts in
+`lib/api/accounts.ts`, and a `vitest` case for it. `scripts/check-slice.sh
+frontend/src/features/accounts/ImportScreens.test.tsx` plus `pnpm tsc --noEmit`: verdict
+`finished name=frontend exit=0 seconds=10`, `6 passed (6)`, no type errors. Then the full gate.
 

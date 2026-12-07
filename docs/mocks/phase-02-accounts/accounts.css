@@ -455,6 +455,18 @@ tr.row--rejected td {
   font-size: var(--text-xs);
 }
 
+/* A row a file brought back (`ACC-R56`): the positive counterpart of `tr.row--rejected`, so a restore
+   reads at a glance as the opposite of a duplicate. */
+tr.row--restored td {
+  background: var(--positive-soft);
+}
+
+/* The restored count's tile, coloured by the same reading the row is — and the word beside it is what
+   carries the meaning (`SPD-R34`). */
+.tile--restored .tile__figure {
+  color: var(--positive);
+}
+
 /* ── A narrow screen ──────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 48rem) {
