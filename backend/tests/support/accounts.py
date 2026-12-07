@@ -339,9 +339,46 @@ async def remove_transfer_link(
     return await client.delete(transfer_path(link_id), headers=api.headers(token))
 
 
-async def read_transfer_suggestions(client: httpx.AsyncClient) -> httpx.Response:
-    """`GET /api/transfers/suggestions`: the pairs `ACC-R30` finds, and nothing linked."""
-    return await client.get(TRANSFER_SUGGESTIONS_PATH)
+async def read_transfer_suggestions(
+    client: httpx.AsyncClient, *, page: int | None = None, per_page: int | None = None
+) -> httpx.Response:
+    """`GET /api/transfers/suggestions?page=&per_page=`: one page of the pairs `ACC-R30` finds.
+
+    `ACC-R57` makes the read a page, so both words belong to the request: a size from 10, 50, 100 or
+    500, and which page to answer with. A caller that names neither sends neither, which is the read
+    a screen's first load makes — the shape `read_transaction_list` has for the filters it leaves
+    out.
+    """
+    asked = {
+        **({} if page is None else {"page": page}),
+        **({} if per_page is None else {"per_page": per_page}),
+    }
+    return await client.get(TRANSFER_SUGGESTIONS_PATH, params=asked)
+
+
+#: The route that answers several suggested pairs in one press (`ACC-R58`).
+TRANSFER_BULK_PATH = "/api/transfers/bulk"
+
+
+def a_pair(transaction_a_id: str, transaction_b_id: str) -> dict[str, str]:
+    """One pair as a request carries one, in the schema's own two names (`ACC-R27`, `ACC-R58`)."""
+    return {"transaction_a_id": transaction_a_id, "transaction_b_id": transaction_b_id}
+
+
+async def answer_transfer_suggestions(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    action: str,
+    pairs: list[dict[str, str]],
+) -> httpx.Response:
+    """`POST /api/transfers/bulk`: several chosen pairs answered in one press (`ACC-R58`).
+
+    The action is `LINK` or `DISMISS` and the pairs are the ones a member ticked, so the request
+    says what to do and to which pairs rather than leaving the route to guess.
+    """
+    body = {"action": action, "pairs": pairs}
+    return await client.post(TRANSFER_BULK_PATH, json=body, headers=api.headers(token))
 
 
 async def dismiss_transfer_suggestion(

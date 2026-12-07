@@ -55,6 +55,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D33 | **The summary card lives on the dashboard**, under the three tiles, as a panel of its own with its own loading, unavailable, discarded and limit-reached states, so a call that is slow or refused leaves the tiles and the seven panels working (`LLM-R09`) while the card still sits beside the figures it describes (`LLM-R21`). Accepted with the plan of 2026-12-06 over the top of the Insights page | `LLM-R21`, `LLM-S07`, `LLM-S16`, `DSH-R04` |
 | D34 | **Turning narration on carries the fingerprint of the payload the Owner was shown.** The preview answers the body with its SHA-256 fingerprint, the enable request must carry that fingerprint, and the server builds the body again and refuses when it no longer matches — so `LLM-R04`'s "has seen it and confirmed" is checked rather than trusted, and a body that has moved since it was drawn is shown again rather than assumed. Accepted with the plan of 2026-12-06 | `LLM-R04`, `LLM-R14` |
 | D35 | **A deleted row no longer blocks a reimport: the import restores it.** `ACC-R56` — an import that meets a row of its account whose delete is in force clears the mark and keeps every other value, so the transaction is back under its own id, rather than counting it a duplicate or writing a second row; the report and the preview name those rows restored. The two identity indexes stay unique over the whole table, because making them partial on live rows would make `ACC-R20`'s undo fail after a reimport, and one row per identity forever is the invariant that keeps both true. Chosen by the user on 2026-12-06 over the literal "store a fresh row", which the schema and the undo rule out, and over reviving on a sync, which would quietly undo a member's delete unattended. `docs/amendments/002-accounts-transactions-deleted-and-duplicates.md` carries it, **approved and applied to `specs/002` on 2026-12-06** | `ACC-R56`, `ACC-R46`, `ACC-R41`, `ACC-R47`, `ACC-S53` |
+| D36 | **The transfer suggestions are read a page at a time and answered in bulk.** `ACC-R57` gives the suggestions a page size of 10, 50, 100 or 500 (50 when none is named) and the page to answer with, answers with that page's pairs, the shape of the page and the total, and orders them with the most recent pair first, ties broken by the two ids; `ACC-R58` lets a member link or dismiss several chosen pairs at once, each pair by `ACC-R27`'s or `ACC-R30`'s own act, with a refused pair named and the others unaffected. The *A transfer we found* panel on the Transactions screen becomes a full-width table — a tick a row, the two presses above it, the page size at the pager's left and first/previous/next/last at its right — and *select all* ticks the page shown and says so, because the read is paged and a tick that spans pages a member has not seen is a link nobody chose. Chosen by the user on 2026-12-06; `docs/amendments/002-accounts-transactions-transfer-suggestions-at-scale.md` carries it, **approved and applied to `specs/002` on 2026-12-06** | `ACC-R57`, `ACC-R58`, `ACC-R30`, `ACC-S54`, `ACC-S55`, `ACC-S56` |
+
 
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
 **Mocks are made per phase**, at the start of the phase that builds those screens (decision of
@@ -14444,4 +14446,75 @@ table on the report, a `Restored` tile on the preview, the `restored` field on b
 `lib/api/accounts.ts`, and a `vitest` case for it. `scripts/check-slice.sh
 frontend/src/features/accounts/ImportScreens.test.tsx` plus `pnpm tsc --noEmit`: verdict
 `finished name=frontend exit=0 seconds=10`, `6 passed (6)`, no type errors. Then the full gate.
+
+
+### A new surface outside the phase list — the transfer suggestions, paged and answered in bulk (**D36**, `ACC-R57`, `ACC-R58`)
+
+**What was asked, and what the amendment settled.** A member with thousands of transactions to review
+asked for the transfer suggestions as a table: one suggested pair to a row, a tick a row, presses above it
+that link or dismiss everything ticked, page sizes of 10/50/100/500, a way to tick the page, and
+first/previous/next/last below it. `002` read the suggestions whole — `ReadTransferSuggestions` handed over
+every pair, with no window and no plural act — and phrased answering in the singular (`ACC-R30`), so this is
+a specification gap on both counts. It is answered by
+`docs/amendments/002-accounts-transactions-transfer-suggestions-at-scale.md`, **approved by the user on
+2026-12-06** and applied to `specs/002-accounts-transactions.md` in this change: the new `ACC-R57` and
+`ACC-R58`, the scenarios `ACC-S54` to `ACC-S56`, and `ACC-R30` re-worded. The scenario-count guard moved
+with them: `backend/tests/unit/test_scripts.py` now reads 368 scenarios and `ACC` 56.
+
+**The decisions the amendment fixed.** The suggestions are read a page at a time, newest pair first, with a
+page size of 10, 50, 100 or 500 (50 when none is named), and the answer carries the page's pairs, the page's
+shape and the total, over exactly the accounts the viewer may read. A member answers several chosen pairs at
+once — link or dismiss — each pair by its own act, so a stale suggestion is named and refused while the rest
+go through. *Select all* ticks the page shown and says so. The table is one row a pair, with both halves on
+the row. The shared `Pager` gains first and last, which the transaction list then shows too, and the page
+size sits at its left. The *To review* categorization queue's own scale is deliberately **not** in this
+change: it is read whole today and it is `004`'s (`CAT-R24`), so paging it wants a second amendment.
+
+**The slices.** (1) Backend: the paged read and the two plural acts, with their tests. (2) The mock, drawn
+and approved. (3) Frontend: the table, its `vitest` case, the pager's first/last and the page-size selector.
+(4) The full gate.
+
+**RED — recorded before any application change.** `scripts/watched-run.sh red` over
+`tests/integration/accounts/test_transfer_suggestions_paging.py` (new),
+`tests/integration/accounts/test_transfer_links.py` (extended) and `tests/unit/accounts/test_transfers.py`
+(one assertion re-aimed): verdict `finished name=red exit=1 seconds=20`, **`5 failed, 21 passed in
+8.72s`**. Every failure is for the right reason rather than a typo: both readings in the paging file raise
+`KeyError: 'total_count'`, because the read answers neither a page nor a total; `ACC-S55` and `ACC-S56`
+read `405 Method Not Allowed`, because no route answers several pairs; and the order test reads
+`['transaction-out', 'transaction-back'] != ['transaction-later-out', 'transaction-later-back']`, because
+the list is still oldest pair first. The one *existing* test that changed is
+`test_ACC_R30_the_suggestions_come_back_in_the_same_order_every_read`, renamed
+`test_ACC_R57_the_suggestions_come_back_newest_pair_first_every_read`: it asserted the order `ACC-R57`
+replaces, so the amendment makes that old assertion wrong rather than the code — and it is the only
+assertion touched.
+
+**The mock, approved.** `docs/mocks/phase-02-accounts/suggestions.html` and `suggestions-states.html`,
+with their `.png`, `.frame.png` and `.phone.png` pairs, and their rows and `D36` note in that folder's
+`README.md`, **approved by the user on 2026-12-06** before any frontend test was written.
+
+**GREEN — the backend half, and the slice gate passed.** The change is in four places and no rule is
+written twice. `accounts/domain/transfers.py` keeps `suggestions`' rule whole and flips its order to the
+most recent pair first, adds the four page sizes (and 50 as the default), and gains `SuggestionPage`,
+`parse_page`, `parse_per_page` and `a_page_of` — a page is a slice of the one ordered list, which is what
+makes it unable to repeat or skip a pair. `accounts/domain/errors.py` gains `UnknownPageSize` (`422`, code
+`unknown_page_size`), the counterpart of `InvalidPageNumber`. `accounts/application/transfers.py` gives
+`ReadTransferSuggestions` the page it answers with, and adds `AnswerSeveralTransferSuggestions`: a loop
+over the *existing* single-pair use case, with the role checked once before any pair is read (so a Viewer's
+press is refused as a whole, `ACC-S56`) and only the pair's own three refusals caught per iteration (so a
+stale pair is named and the rest stand, `ACC-S55`). `accounts/api/transfers.py` reads `page` and `per_page`
+off the read, adds `POST /api/transfers/bulk`, and answers `200` where a single pair's act answers `201`,
+because a press reports what each pair came to rather than creating one thing.
+
+`scripts/check-slice.sh` over the three test files: verdict `finished name=green exit=0 seconds=20`;
+`ruff check` and `ruff format --check` clean, `mypy --strict` clean over `src` and `tests`, and
+**`26 passed in 8.63s`**.
+
+**One test's own bug, found and fixed out loud.** The first green attempt read `25 passed, 1 failed`: the
+`ACC-S56` test read the suggestions with the helper written for the *bulk* answer's flat pair shape
+(`transaction_a_id`), while a suggestions read names each side as a whole row (`transaction_a.id`). That
+is a mistake in the test rather than a weakened assertion — the assertion is unchanged and still names
+exactly the fourth pair — and a second helper, `the_offered_pairs`, now reads the read's own shape.
+
+**The frontend.** *Recorded below as it lands.*
+
 

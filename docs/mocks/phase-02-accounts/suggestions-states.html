@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the transfers we found, in every state</title>
+    <!--
+      The states of the suggestions table, in the order a member meets them: a press that answered
+      some pairs and refused one (`ACC-R58`), a queue with nothing left in it (`ACC-R57`), a read in
+      flight, a read that failed, and the same table for a Viewer, who answers nothing (`ACC-R13`).
+
+      `ACC-R58` is why the refused pair is drawn *in its row* rather than only in the sentence above
+      the table: the refusal is a fact about that pair, the rest of the press stands, and a member who
+      pressed once must be able to see which pair the answer is about.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="accounts.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Transactions</h1>
+          <p class="page__subtitle">The transfers we found, in the states a member meets them.</p>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">Accounts</span>
+        </nav>
+
+        <section class="panel">
+          <h2 class="panel__title">A press that linked some pairs and refused one</h2>
+          <div class="banner">
+            <p class="banner__title">Linked 11 as transfers · 1 refused</p>
+            <p class="banner__body">
+              The fourth pair was already an end of a link elsewhere, so it was left alone. The other
+              eleven are linked, and the answer names each one, so an act a member did not get is never
+              left unmentioned (`ACC-R58`).
+            </p>
+          </div>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col" class="cell--pick"><input type="checkbox" aria-label="Tick every pair on this page" /></th>
+                  <th scope="col">The money out</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">The money in</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Transfers</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="cell--pick"><input type="checkbox" /></td>
+                  <td class="ledger__description">
+                    <span class="cell__name">6 Dec 2026 · Everyday Checking</span>
+                    <span class="cell__sub">NORTHFIELD ONLINE PMT</span>
+                  </td>
+                  <td class="amount money">&minus;$1,250.00</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">4 Dec 2026 · Rewards Card</span>
+                    <span class="cell__sub">Payment &mdash; Thank You</span>
+                  </td>
+                  <td class="amount money">+$1,250.00</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--primary" type="button">Link as a transfer</button>
+                      <button class="button button--small" type="button">Dismiss</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr class="row--refused">
+                  <td class="cell--pick"><input type="checkbox" /></td>
+                  <td class="ledger__description">
+                    <span class="cell__name">3 Dec 2026 · Rewards Card</span>
+                    <span class="cell__sub">AUTOPAY PAYMENT</span>
+                  </td>
+                  <td class="amount money">&minus;$340.00</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">2 Dec 2026 · Everyday Checking</span>
+                    <span class="cell__sub">CARD AUTOPAY</span>
+                  </td>
+                  <td class="amount money">+$340.00</td>
+                  <td>
+                    <span class="cell__actions">
+                      <span class="reason">Refused: already in a transfer</span>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">Nothing left to answer</h2>
+          <div class="placeholder">
+            <p class="placeholder__title">No transfer is waiting</p>
+            <p>
+              Every pair Spendle could find has been answered — linked or dismissed — or the household
+              has only one account, where money cannot move between two. The next sync may bring more:
+              a suggestion is read, never written, so nothing is offered here until it is found again
+              (`ACC-R30`).
+            </p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">Reading the suggestions</h2>
+          <div class="skeleton skeleton--title"></div>
+          <div class="skeleton skeleton--line"></div>
+          <div class="skeleton skeleton--line"></div>
+          <div class="skeleton skeleton--line"></div>
+          <div class="skeleton skeleton--line"></div>
+          <p class="field__hint">
+            The page holds the total the answer named, so the pager can say how many pages there are
+            before the last of them is read (`ACC-R57`).
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">The suggestions could not be read</h2>
+          <div class="banner banner--alert">
+            <p class="banner__title">The suggestions could not be read</p>
+            <p class="banner__body">
+              The accounts this household holds were not answered, so nothing is drawn rather than an
+              empty table, which would say there is nothing to answer.
+            </p>
+          </div>
+          <div class="form__actions">
+            <button class="button button--primary" type="button">Try again</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">A Viewer reading the same table</h2>
+          <p class="field__hint" style="margin-top: 0">
+            A Viewer reads the suggestions and answers none (`ACC-R13`). There is no tick column and
+            there are no presses, because a control that cannot be used is a promise the screen cannot
+            keep — and the refusal is the server&rsquo;s when a request is made anyway.
+          </p>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">The money out</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">The money in</th>
+                  <th scope="col" class="amount">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="ledger__description">
+                    <span class="cell__name">6 Dec 2026 · Everyday Checking</span>
+                    <span class="cell__sub">NORTHFIELD ONLINE PMT</span>
+                  </td>
+                  <td class="amount money">&minus;$1,250.00</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">4 Dec 2026 · Rewards Card</span>
+                    <span class="cell__sub">Payment &mdash; Thank You</span>
+                  </td>
+                  <td class="amount money">+$1,250.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span class="pager__size">
+              <label for="v-page-size">Rows a page</label>
+              <select class="select" id="v-page-size">
+                <option>10</option>
+                <option selected>50</option>
+                <option>100</option>
+                <option>500</option>
+              </select>
+            </span>
+            <span class="pager__info">Page 1 of 47 &middot; 50 rows of 2,340</span>
+            <span class="pager__buttons">
+              <button class="button button--small" type="button" disabled>First</button>
+              <button class="button button--small" type="button" disabled>Previous</button>
+              <button class="button button--small" type="button">Next</button>
+              <button class="button button--small" type="button">Last</button>
+            </span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

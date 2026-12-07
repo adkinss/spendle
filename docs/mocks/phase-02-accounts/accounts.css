@@ -490,3 +490,68 @@ tr.row--restored td {
   }
 }
 
+/* ── Answering the transfer suggestions ──────────────────────────────────────────────────────── */
+
+/* `ACC-R57`: the suggestions are read a page at a time, so they are a table — one suggested pair to a
+   row, both halves on that row — and the presses that answer several pairs at once sit above it
+   (`ACC-R58`), where what they will act on is what a member has just ticked. */
+.review-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  font-size: var(--text-sm);
+}
+
+/* What the presses would act on, said in words beside them: a count, not only a tick a member has to
+   count for themselves. */
+.review-bar__count {
+  color: var(--text-muted);
+}
+
+.review-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The tick column, narrow and centred, and its heading is the page's own select-all — which ticks the
+   page shown and says so, because the read is paged (`ACC-R57`, `ACC-R58`). */
+table.ledger th.cell--pick,
+table.ledger td.cell--pick {
+  width: 2.5rem;
+  text-align: center;
+}
+
+table.ledger td.cell--pick input,
+table.ledger th.cell--pick input {
+  margin: 0;
+}
+
+/* A pair whose answer was refused, shown in place (`ACC-R58`): the refusal is a fact about that pair
+   and not about the press, so the rest of the press stands and only this row is marked. */
+tr.row--refused td {
+  background: var(--alert-soft);
+}
+
+/* The pager's left hand side: how many rows a page holds, beside what the page holds (`ACC-R57`). */
+.pager__size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.pager__size .select {
+  padding: 0.125rem var(--space-2);
+  font-size: var(--text-xs);
+}
+

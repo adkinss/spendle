@@ -77,6 +77,9 @@ from spendle.accounts.application.transactions import (
     RestoreTransaction,
 )
 from spendle.accounts.application.transfers import (
+    DISMISS,
+    LINK,
+    AnswerSeveralTransferSuggestions,
     DismissTransferSuggestion,
     LinkTransfer,
     ReadTransferSuggestions,
@@ -718,6 +721,15 @@ def build(
                 read_transfer_suggestions=ReadTransferSuggestions(database=accounts_database),
                 dismiss_transfer_suggestion=DismissTransferSuggestion(
                     database=accounts_database, clock=clock
+                ),
+                # `ACC-R58`: a press is the single-pair act run once per pair a member chose, so the
+                # two acts below are those same use cases and no rule of the two is written twice.
+                link_several=AnswerSeveralTransferSuggestions(
+                    act=LinkTransfer(database=accounts_database, clock=clock), action=LINK
+                ),
+                dismiss_several=AnswerSeveralTransferSuggestions(
+                    act=DismissTransferSuggestion(database=accounts_database, clock=clock),
+                    action=DISMISS,
                 ),
             ),
             # The connection area's routes (`003`). The bank client is built once above, with the

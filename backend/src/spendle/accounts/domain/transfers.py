@@ -24,14 +24,16 @@ an end of, and that is what a member removes.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
 from spendle.accounts.domain.errors import (
+    InvalidPageNumber,
     TransactionAlreadyLinked,
     TransactionInTransfer,
     TransferNeedsTwoAccounts,
+    UnknownPageSize,
 )
 from spendle.accounts.domain.transactions import Transaction
 
@@ -193,8 +195,9 @@ def suggestions(
 
     A row already in a transfer is out, because the link is one-to-one and the member has answered
     for it already; a pair a member has dismissed is out, because a dismissal is their answer too.
-    The list is ordered by the pair's earlier day and then by its ids, so two reads of the same rows
-    are the same list, and the pair a suggestion names is the same pair both times.
+    The list is ordered with the most recent pair first — the pair's earlier day, then the two ids —
+    which is `ACC-R57`'s order: two reads of the same rows are the same list, a page is only ever a
+    slice of that list, and the pair a suggestion names is the same pair both times.
     """
     offered = [row for row in rows if not row.is_deleted and not row.is_in_transfer]
     found = [
@@ -211,6 +214,7 @@ def suggestions(
             one.transaction_b.posted_date,
             one.transaction_b.id,
         ),
+        reverse=True,
     )
 
 
@@ -219,3 +223,73 @@ def _suggestion_over(first: Transaction, second: Transaction) -> TransferSuggest
     if (first.posted_date, first.id) > (second.posted_date, second.id):
         first, second = second, first
     return TransferSuggestion(transaction_a=first, transaction_b=second)
+
+
+#: `ACC-R57`: the sizes a suggestions read may ask for — a member's choice of how many pairs to
+#: judge at once — and the size it is answered at when it asks for none.
+PAGE_SIZES = (10, 50, 100, 500)
+PER_PAGE = 50
+
+
+@dataclass(frozen=True)
+class SuggestionPage:
+    """`ACC-R57`: one window of the suggestions, with the total it was cut from.
+
+    `rows` is what this page holds and `pages` is what the total makes of the whole list, which are
+    the two a pager shows without reading anything else — the shape `ACC-R35` gives the transaction
+    list's own page, said of the pairs instead.
+    """
+
+    suggestions: tuple[TransferSuggestion, ...]
+    total: int
+    number: int
+    per_page: int
+
+    @property
+    def rows(self) -> int:
+        """How many pairs this page actually holds (`ACC-R35`'s fact for the last page)."""
+        return len(self.suggestions)
+
+    @property
+    def pages(self) -> int:
+        """How many pages the whole list takes, which is none when nothing is offered."""
+        if self.total <= 0:
+            return 0
+        return (self.total + self.per_page - 1) // self.per_page
+
+
+def parse_page(page: int | None) -> int:
+    """`ACC-R57` with `ACC-R35`: the page a request asked for, counted from one.
+
+    Asking for no page at all is asking for the first, which is what a screen's first load sends; a
+    page below the first is refused rather than answered, since it is not a page this read holds.
+    """
+    if page is None:
+        return 1
+    if page < 1:
+        raise InvalidPageNumber(page)
+    return page
+
+
+def parse_per_page(per_page: int | None) -> int:
+    """`ACC-R57`: the size a request asked for, which is one of four, or the default."""
+    if per_page is None:
+        return PER_PAGE
+    if per_page not in PAGE_SIZES:
+        raise UnknownPageSize(per_page)
+    return per_page
+
+
+def a_page_of(found: Sequence[TransferSuggestion], *, page: int, per_page: int) -> SuggestionPage:
+    """`ACC-R57`: the window `page` of `found` at `per_page`, with the total.
+
+    The window is a slice of the list `suggestions` already ordered, so a page can never repeat a
+    pair or skip one: the order is the read's own and a page is only ever part of it.
+    """
+    start = (page - 1) * per_page
+    return SuggestionPage(
+        suggestions=tuple(found[start : start + per_page]),
+        total=len(found),
+        number=page,
+        per_page=per_page,
+    )

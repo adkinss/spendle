@@ -34,6 +34,8 @@ own; in the application they are components declared once under `frontend/src/co
 | `import.html` | The four steps of a CSV import: the file and the account, the column mapping with its date format, the first twenty mapped rows with a rejected one in place, and the import button that names how many rows will be stored; beside them the amount rule, the limits, the unclosed-quote refusal, the duplicate rule and the OFX/QFX path | `ACC-R24`–`R26`, `R39`–`R53`; `ACC-S22`, `S23`, `S37`–`S44`, `S46`–`S50` |
 | `import-report.html` | What became of the file: imported, duplicates and rejected, each rejected row with its line and its reason, the duplicates naming the row already stored, the same file run twice, and the export with its two promises | `ACC-R26`, `R44`–`R48`, `R54`, `R55`; `ACC-S24`, `S44`, `S45`, `S51`, `S52` |
 | `import-report-restored.html` | The report of an import that brought a row back: the restored count beside imported and duplicates, the restored row named with its line and the row it is, why a restore is not a second row and never a sync's act, and the preview's own restored count with the button that still presses | `ACC-R20`, `R22`, `R24`, `R41`, `R45`–`R47`, `R56`; `ACC-S53` |
+| `suggestions.html` | The transfer suggestions read a page at a time, one suggested pair to a row with both halves on it, a tick a row and the heading's own select-all, the two presses that answer everything ticked above the table, and the page size at the pager's left with first / previous / next / last at its right | `ACC-R27`, `R28`, `R30`, `R37`, `R57`, `R58`; `ACC-S26`, `S28`, `S54` |
+| `suggestions-states.html` | The same table in its states: a press that linked eleven pairs and refused one, its refusal drawn in the row it belongs to, a queue with nothing left to answer, a read in flight, a read that failed, and a Viewer's view with no tick column and no presses | `ACC-R13`, `R30`, `R37`, `R57`, `R58`; `ACC-S26`, `S54`, `S55`, `S56` |
 
 **The rest of the spec is tested, not drawn**, and that is deliberate: `ACC-S12` (a member of another
 household asking for these transactions), `ACC-S17` (an amount of −0.01 landing as exactly one minor
@@ -148,4 +150,39 @@ deleted marker — the same change `ACC-R20`'s undo makes — and never a sync's
 are `import-report-restored.png`, its `.frame.png` and its `.phone.png`; the page reuses `accounts.css`,
 whose only two new lines are `tr.row--restored` and `.tile--restored`. None of the phase's other pages or
 images changed.
+
+## The suggestions at scale, added by the amendment `D36` (`ACC-R57`, `ACC-R58`)
+
+These two pages were added after phase 2 was closed, by the amendment
+`docs/amendments/002-accounts-transactions-transfer-suggestions-at-scale.md`, which the user approved on
+2026-12-06 and which `PLAN.md` records as **D36**. A member with thousands of transactions to review asked
+for the transfer suggestions as a table with bulk answers, and `002` had neither a window on that read
+(one read handed over every pair) nor a plural act (`ACC-R30` was phrased in the singular), so both are
+amended rather than a screen built around a gap.
+
+The decisions to approve here, all reversible:
+
+1. **A suggestion is one row, with both halves on it.** A pair is one thing to judge (`ACC-R57`), and each
+   half carries its account, its date, its description and its amount. The row's two presses are the same
+   two presses a single suggestion had before (`ACC-R27`, `ACC-R30`).
+2. **The presses sit above the table and say what they will act on** — *Link 2 as transfers* and
+   *Dismiss 2*, beside "2 of 50 on this page ticked" (`ACC-R58`).
+3. **"Select all" ticks the page shown, and says so.** The heading's tick and the line under the table
+   both say *this page*: the read is paged, so a tick that spans pages a member has not seen has nothing
+   honest to show it by. Raising the page size to 500 is the way to answer more at once.
+4. **A refusal is drawn in the pair's own row**, as well as named above the table, because a refusal is a
+   fact about that pair and the rest of the press stands (`ACC-R58`); `suggestions-states.html` draws it.
+5. **The pager is the app's own**: the page size at its left (10, 50, 100 or 500) and first / previous /
+   next / last at its right. Its first and last buttons are new for the shared pager, so the transaction
+   list shows them too — a change to a screen phase 2 already approved, and the one worth a confirming
+   word.
+
+`ACC-S54`, `S55` and `S56` are the scenarios these pages are drawn against. The shape of the answer
+itself — the page, the order, the count — is proved by tests and not by a pixel, exactly as the other
+answer-shaped facts of this folder are.
+
+The captures are `suggestions.png`, `suggestions-states.png` and their `.frame.png` and `.phone.png`
+pairs; the folder's other pages and images are unchanged. What is new in `accounts.css` is the
+`.review-bar`, `table.ledger th.cell--pick` and `tr.row--refused` rules and the `.pager__size` that puts
+the page size beside what the page holds.
 

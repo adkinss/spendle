@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the transfers we found</title>
+    <!--
+      The transfer suggestions as the Transactions screen now draws them, added after phase 2 closed by
+      the amendment `docs/amendments/002-accounts-transactions-transfer-suggestions-at-scale.md`
+      (`ACC-R57`, `ACC-R58`, and `ACC-R30` re-worded), which `PLAN.md` records as **D36**.
+
+      Two decisions of the screen are drawn here. A suggestion is a *pair*, so it is one row with both
+      halves on it (`ACC-R57`), and the row's own two presses say exactly what the single pair's buttons
+      said before (`ACC-R27`, `ACC-R30`). And the count above the table is what the presses act on — the
+      pairs ticked on the page shown, which the heading's select-all is what ticks (`ACC-R57`,
+      `ACC-R58`).
+
+      What this page deliberately does not draw: the transaction list above the table, which is
+      `transactions.html` and unchanged, and any pair with a leg in an account the viewer may not read,
+      which is in no page and in no total (`ACC-R37`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="accounts.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row" style="justify-content: space-between">
+          <div>
+            <h1 class="page__title">Transactions</h1>
+            <p class="page__subtitle">
+              Every transaction you may see, newest first, with the month they add up to.
+            </p>
+          </div>
+          <div class="form__actions">
+            <button class="button" type="button">Export as CSV</button>
+            <button class="button" type="button">Import a file</button>
+            <button class="button button--primary" type="button">Add a transaction</button>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">Accounts</span>
+        </nav>
+
+        <section class="panel">
+          <h2 class="panel__title">A transfer we found — 2,340 suggested pairs</h2>
+          <p class="field__hint" style="margin-top: 0">
+            The transaction list is above this table, on this same screen, and it is unchanged. What is
+            below is every pair Spendle found that a member has not answered: amounts that are exact
+            opposites, accounts that differ, dates within three days (`ACC-R30`). Nothing is linked
+            until a member says so.
+          </p>
+
+          <div class="review-bar">
+            <span class="review-bar__count">2 of 50 on this page ticked</span>
+            <span class="review-bar__actions">
+              <button class="button button--small button--primary" type="button">Link 2 as transfers</button>
+              <button class="button button--small" type="button">Dismiss 2</button>
+            </span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col" class="cell--pick">
+                    <input type="checkbox" aria-label="Tick every pair on this page" />
+                  </th>
+                  <th scope="col">The money out</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">The money in</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Transfers</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick the pair across Everyday Checking and Rewards Card" />
+                  </td>
+                  <td class="ledger__description">
+                    <span class="cell__name">6 Dec 2026 · Everyday Checking</span>
+                    <span class="cell__sub">NORTHFIELD ONLINE PMT</span>
+                  </td>
+                  <td class="amount money">&minus;$1,250.00</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">4 Dec 2026 · Rewards Card</span>
+                    <span class="cell__sub">Payment &mdash; Thank You</span>
+                  </td>
+                  <td class="amount money">+$1,250.00</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--primary" type="button">Link as a transfer</button>
+                      <button class="button button--small" type="button">Dismiss</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick the pair across Holiday Savings and Everyday Checking" />
+                  </td>
+                  <td class="ledger__description">
+                    <span class="cell__name">5 Dec 2026 · Holiday Savings</span>
+                    <span class="cell__sub">TRANSFER TO CHECKING</span>
+                  </td>
+                  <td class="amount money">&minus;$500.00</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">3 Dec 2026 · Everyday Checking</span>
+                    <span class="cell__sub">TRANSFER FROM SAVINGS</span>
+                  </td>
+                  <td class="amount money">+$500.00</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--primary" type="button">Link as a transfer</button>
+                      <button class="button button--small" type="button">Dismiss</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" aria-label="Tick the pair across Rewards Card and Everyday Checking" />
+                  </td>
+                  <td class="ledger__description">
+                    <span class="cell__name">3 Dec 2026 · Rewards Card</span>
+                    <span class="cell__sub">AUTOPAY PAYMENT</span>
+                  </td>
+                  <td class="amount money">&minus;$340.00</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">2 Dec 2026 · Everyday Checking</span>
+                    <span class="cell__sub">CARD AUTOPAY</span>
+                  </td>
+                  <td class="amount money">+$340.00</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--primary" type="button">Link as a transfer</button>
+                      <button class="button button--small" type="button">Dismiss</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" aria-label="Tick the pair across Everyday Checking and Holiday Savings" />
+                  </td>
+                  <td class="ledger__description">
+                    <span class="cell__name">2 Dec 2026 · Everyday Checking</span>
+                    <span class="cell__sub">ONLINE BANKING TRANSFER</span>
+                  </td>
+                  <td class="amount money">&minus;$2,000.00</td>
+                  <td class="ledger__description">
+                    <span class="cell__name">30 Nov 2026 · Holiday Savings</span>
+                    <span class="cell__sub">MOBILE DEPOSIT</span>
+                  </td>
+                  <td class="amount money">+$2,000.00</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--primary" type="button">Link as a transfer</button>
+                      <button class="button button--small" type="button">Dismiss</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pager">
+            <span class="pager__size">
+              <label for="s-page-size">Rows a page</label>
+              <select class="select" id="s-page-size">
+                <option>10</option>
+                <option selected>50</option>
+                <option>100</option>
+                <option>500</option>
+              </select>
+            </span>
+            <span class="pager__info">Page 1 of 47 &middot; 50 rows of 2,340</span>
+            <span class="pager__buttons">
+              <button class="button button--small" type="button" disabled>First</button>
+              <button class="button button--small" type="button" disabled>Previous</button>
+              <button class="button button--small" type="button">Next</button>
+              <button class="button button--small" type="button">Last</button>
+            </span>
+          </div>
+
+          <p class="field__hint">
+            The tick in the heading ticks the 50 pairs on this page and says so; it does not reach the
+            pairs on other pages, because a tick a member cannot see is not a tick they made
+            (`ACC-R58`). A pair whose answer is refused — a row that is already an end of a link
+            (`ACC-S26`) — is named with its refusal and does not stop the others.
+          </p>
+          <p class="field__hint">
+            While a pair is linked both rows stay in their accounts&rsquo; lists and balances, and neither
+            counts as income or spending (`ACC-R28`). Removing the link puts both back and answers the
+            suggestion as well, so the same pair is not offered again (`ACC-R29`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

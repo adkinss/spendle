@@ -135,7 +135,20 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   and SHALL be recorded in the audit trail.
 - **ACC-R30** The system SHALL suggest a transfer link when one transaction's amount is the exact
   opposite of another's, the two are in different accounts, and their dates are within 3 days. A
-  suggestion SHALL be accepted or dismissed by a member, and SHALL never be linked on its own.
+  suggestion SHALL be accepted or dismissed by a member — one pair at a time, or several chosen at once
+  (`ACC-R58`) — and SHALL never be linked on its own.
+- **ACC-R57** The transfer suggestions SHALL be readable page by page with a stable order, so paging
+  never repeats or skips a pair (`ACC-R35`'s rule, said of them). The read SHALL take a page size — 10,
+  50, 100 or 500, and 50 when none is named — and the page to answer with, and SHALL answer with that
+  page's pairs, the shape of the page, and the total number of suggestions. The pairs SHALL be ordered
+  with the most recent pair first, ties broken by the two transaction ids. Every part of the answer SHALL
+  cover exactly the accounts the viewer may read (`ACC-R37`).
+- **ACC-R58** A member SHALL be able to answer several suggestions at once — to link a chosen set of the
+  pairs as transfers (`ACC-R27`) or to dismiss a chosen set (`ACC-R30`) — and each pair's act SHALL be
+  applied and recorded as that pair's own act. A pair that is refused SHALL NOT stop the others, and the
+  answer SHALL name each refused pair with its refusal, so a member is never told an act they did not get
+  took place. Only the pairs a member chose SHALL be answered, and a `VIEWER` SHALL answer none
+  (`ACC-R13`).
 
 ### 3.6 Splits
 
@@ -322,6 +335,18 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   transaction, THEN the splits are cleared and the transaction counts once.
 - **ACC-S31** *(R31)* GIVEN a split of 21 parts, WHEN it is submitted, THEN it is refused naming the
   20-part limit.
+- **ACC-S54** *(R57)* GIVEN 120 suggested pairs over the accounts a member may read, WHEN the
+  suggestions are read with a page size of 50, THEN the answer names 120 suggestions in total and the
+  first 50 begin with the most recent pair, and WHEN the next page is read, THEN it holds the next 50
+  with none of the first page repeated and none of the 120 missed; and GIVEN one of the pairs lies in an
+  account the member may not read, THEN it is in none of the pages and in no total.
+- **ACC-S55** *(R58, R27)* GIVEN three suggested pairs, one of which has a row a member has just linked
+  elsewhere, WHEN the three are linked at once, THEN the two still-linkable pairs become transfers, the
+  refused pair is named with its refusal, every link is one-to-one, and no other transaction changes.
+- **ACC-S56** *(R58, R30, R13)* GIVEN four suggested pairs, WHEN a member dismisses three of them at
+  once, THEN those three are answered and are not offered again on the next read while the fourth still
+  is, each dismissal is recorded as its own act (`SPD-R28`), and WHEN a `VIEWER` answers any pair, THEN
+  it is refused and nothing is stored (`ACC-S11`).
 
 ### 4.6 The transaction list
 

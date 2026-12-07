@@ -23,15 +23,25 @@ Three decisions are the slice's rather than the spec's, and each is in its note:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Protocol
+
 from spendle.accounts.application.ports import Database, Repositories
 from spendle.accounts.application.rows import readable_transaction
 from spendle.accounts.domain.accounts import Actor, require_a_writer
-from spendle.accounts.domain.errors import TransactionNotFound, TransferLinkNotFound
+from spendle.accounts.domain.errors import (
+    TransactionAlreadyLinked,
+    TransactionNotFound,
+    TransferLinkNotFound,
+    TransferNeedsTwoAccounts,
+)
 from spendle.accounts.domain.transactions import Transaction
 from spendle.accounts.domain.transfers import (
+    SuggestionPage,
     TransferDismissal,
     TransferLink,
-    TransferSuggestion,
+    a_page_of,
     new_dismissal,
     new_link,
     require_no_existing_link,
@@ -144,13 +154,15 @@ class ReadTransferSuggestions:
     def __init__(self, *, database: Database) -> None:
         self._database = database
 
-    async def __call__(self, *, viewer: Viewer) -> list[TransferSuggestion]:
-        """The suggestions, and nothing written: `ACC-R30`'s "never linked on its own".
+    async def __call__(self, *, viewer: Viewer, page: int, per_page: int) -> SuggestionPage:
+        """`ACC-R57`: one page of the pairs worth offering, with the total behind it.
 
-        The rows are every live row of every account the viewer may read — `ACC-R09` and `ACC-R11`
-        decide which accounts those are, so no account the viewer may not see contributes a row —
-        and the rule that pairs them is the domain's own, with the pairs this household dismissed
-        left out.
+        The rule that finds the pairs is unchanged and whole: every live row of every account the
+        viewer may read — `ACC-R09` and `ACC-R11` decide which accounts those are, so no account the
+        viewer may not see contributes a row — and the rule that pairs them is the domain's own,
+        with the pairs this household dismissed left out. What the page decides is which window of
+        that one list is answered, so a member with thousands of pairs reads them a page at a time
+        and nothing is written by any of it (`ACC-R30`'s "never linked on its own").
         """
         async with self._database.repositories() as repositories:
             held = visible_accounts(
@@ -164,7 +176,7 @@ class ReadTransferSuggestions:
                 for row in await repositories.transactions.all_for(account.id)
             ]
             dismissed = await repositories.transfers.dismissed_pairs(viewer.household_id)
-        return suggestions(rows, dismissed=dismissed)
+        return a_page_of(suggestions(rows, dismissed=dismissed), page=page, per_page=per_page)
 
 
 class DismissTransferSuggestion:
@@ -245,3 +257,109 @@ async def _both_ends(
     except TransactionNotFound as absent:
         raise TransferLinkNotFound() from absent
     return first, second
+
+
+#: `ACC-R58`: the two things a press does to the pairs a member chose.
+LINK = "LINK"
+DISMISS = "DISMISS"
+
+#: `ACC-R58`: the refusals that are about one chosen pair rather than about the press itself.  These
+#: three are the pair's own rules answering, so the press names the pair and carries on. A refusal
+#: that is not one of them — a role that may not write (`ACC-R13`) — is about the press and is
+#: raised before any pair is touched, which is what makes a Viewer's press a refusal rather than a
+#: report of nothing done.
+PAIR_REFUSALS = (TransactionAlreadyLinked, TransferNeedsTwoAccounts, TransactionNotFound)
+
+
+@dataclass(frozen=True)
+class ChosenPair:
+    """`ACC-R58`: one pair a member chose, as the request named it."""
+
+    transaction_a_id: str
+    transaction_b_id: str
+
+    @property
+    def ids(self) -> frozenset[str]:
+        """The pair, either way round."""
+        return frozenset({self.transaction_a_id, self.transaction_b_id})
+
+
+@dataclass(frozen=True)
+class RefusedPair:
+    """`ACC-R58`: one chosen pair an act refused, and why — named, so a member is told."""
+
+    transaction_a_id: str
+    transaction_b_id: str
+    code: str
+    message: str
+
+
+@dataclass(frozen=True)
+class BulkTransferAnswers:
+    """`ACC-R58`: what one press did, pair by pair.
+
+    `answered` holds the pairs that were answered and `refused` the pairs that were not, each named
+    either way round, so a screen can say "Linked 11 · 1 refused: already in a transfer" without
+    reading anything else.
+    """
+
+    action: str
+    answered: tuple[ChosenPair, ...]
+    refused: tuple[RefusedPair, ...]
+
+
+class OnePairAct(Protocol):
+    """`ACC-R27`, `ACC-R30`: one pair's own act, whichever of the two a press is making."""
+
+    async def __call__(
+        self, *, viewer: Viewer, transaction_a_id: str, transaction_b_id: str
+    ) -> object: ...
+
+
+class AnswerSeveralTransferSuggestions:
+    """`ACC-R58`: several chosen pairs answered in one press, each pair by its own act.
+
+    The press is a loop over the single-pair act — `ACC-R27`'s for a link, `ACC-R30`'s for a
+    dismissal — and not a second implementation of it. Every iteration runs the same role check, the
+    same scoped read of each of the two rows and the same pair rules that pressing that pair's own
+    button runs, in its own transaction, which is what makes a refused pair a fact about *that*
+    pair: the pairs after it are still answered, and a pair whose rows are gone or already linked
+    cannot take the rest of a member's press down with it.
+    """
+
+    def __init__(self, *, act: OnePairAct, action: str) -> None:
+        self._act = act
+        self._action = action
+
+    async def __call__(self, *, viewer: Viewer, pairs: Sequence[ChosenPair]) -> BulkTransferAnswers:
+        """`ACC-R58` with `ACC-R13`: the pairs answered and the pairs refused, each named.
+
+        The role is checked once, before any pair is read, so a Viewer's press is refused as a whole
+        (`ACC-S56`) and stores nothing. Only the pairs a member chose are answered, so `ACC-R30`'s
+        "never linked on its own" is untouched by there being several of them.
+        """
+        actor = Actor.of(viewer)
+        require_a_writer(actor)
+        answered: list[ChosenPair] = []
+        refused: list[RefusedPair] = []
+        for pair in pairs:
+            try:
+                await self._act(
+                    viewer=viewer,
+                    transaction_a_id=pair.transaction_a_id,
+                    transaction_b_id=pair.transaction_b_id,
+                )
+            except PAIR_REFUSALS as no:
+                refused.append(
+                    RefusedPair(
+                        transaction_a_id=pair.transaction_a_id,
+                        transaction_b_id=pair.transaction_b_id,
+                        code=no.code,
+                        message=no.message,
+                    )
+                )
+            else:
+                answered.append(pair)
+        return BulkTransferAnswers(
+            action=self._action, answered=tuple(answered), refused=tuple(refused)
+        )

@@ -33,6 +33,7 @@ from pydantic import BaseModel
 from spendle.accounts.application.accounts import AccountWithBalance
 from spendle.accounts.application.importing import ImportedFile, PreviewedFile
 from spendle.accounts.application.listing import TransactionList
+from spendle.accounts.application.transfers import BulkTransferAnswers
 from spendle.accounts.domain.balances import AccountBalance
 from spendle.accounts.domain.importing import MappedRow, Rejection
 from spendle.accounts.domain.listing import Page
@@ -40,7 +41,12 @@ from spendle.accounts.domain.net_worth import NetWorth
 from spendle.accounts.domain.reporting import MonthFigures
 from spendle.accounts.domain.splits import SplitPart
 from spendle.accounts.domain.transactions import Transaction
-from spendle.accounts.domain.transfers import TransferDismissal, TransferLink, TransferSuggestion
+from spendle.accounts.domain.transfers import (
+    SuggestionPage,
+    TransferDismissal,
+    TransferLink,
+    TransferSuggestion,
+)
 
 
 class BalanceFacts(BaseModel):
@@ -246,9 +252,43 @@ class TransferSuggestionFacts(BaseModel):
 
 
 class TransferSuggestionsFacts(BaseModel):
-    """`ACC-S28`: every pair `ACC-R30` found, and nothing linked until one is accepted."""
+    """`ACC-R57`: one page of the pairs `ACC-R30` found, and the totals a pager needs.
+
+    `page` is the shape of the page — which page, how big, how many rows it really holds and how
+    many pages the count makes — and `total_count` is every pair the viewer may be offered rather
+    than this page's alone, so a screen can say "Page 1 of 47" without reading the other forty-six.
+    Both are `ACC-R35`'s shape for the transaction list, said of the pairs.
+    """
 
     suggestions: list[TransferSuggestionFacts]
+    page: PageFacts
+    total_count: int
+
+
+class ChosenPairFacts(BaseModel):
+    """`ACC-R58`: one pair a press was about, in the two names the schema uses."""
+
+    transaction_a_id: str
+    transaction_b_id: str
+
+
+class RefusedPairFacts(ChosenPairFacts):
+    """`ACC-R58`: one pair a press refused, with the refusal's own code and its sentence.
+
+    The two words are the pair's own refusal rather than the press's, which is what lets a screen
+    mark the row it belongs to and leave the answered pairs standing.
+    """
+
+    code: str
+    message: str
+
+
+class BulkTransferAnswersFacts(BaseModel):
+    """`ACC-R58`: what one press did, pair by pair — the pairs answered and the pairs refused."""
+
+    action: str
+    answered: list[ChosenPairFacts]
+    refused: list[RefusedPairFacts]
 
 
 class TransferDismissalFacts(BaseModel):
@@ -410,6 +450,39 @@ def suggestion_facts(found: TransferSuggestion) -> TransferSuggestionFacts:
     return TransferSuggestionFacts(
         transaction_a=transaction_facts(found.transaction_a),
         transaction_b=transaction_facts(found.transaction_b),
+    )
+
+
+def suggestions_page_facts(held: SuggestionPage) -> TransferSuggestionsFacts:
+    """`ACC-R57`: one page of the suggestions, with the page's shape and the total behind it."""
+    return TransferSuggestionsFacts(
+        suggestions=[suggestion_facts(one) for one in held.suggestions],
+        page=PageFacts(
+            number=held.number, per_page=held.per_page, rows=held.rows, pages=held.pages
+        ),
+        total_count=held.total,
+    )
+
+
+def bulk_transfer_answers_facts(answers: BulkTransferAnswers) -> BulkTransferAnswersFacts:
+    """`ACC-R58`: one press's answer as a client reads it — what it did, and what it could not."""
+    return BulkTransferAnswersFacts(
+        action=answers.action,
+        answered=[
+            ChosenPairFacts(
+                transaction_a_id=one.transaction_a_id, transaction_b_id=one.transaction_b_id
+            )
+            for one in answers.answered
+        ],
+        refused=[
+            RefusedPairFacts(
+                transaction_a_id=one.transaction_a_id,
+                transaction_b_id=one.transaction_b_id,
+                code=one.code,
+                message=one.message,
+            )
+            for one in answers.refused
+        ],
     )
 
 

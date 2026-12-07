@@ -484,3 +484,145 @@ async def test_ACC_R13_a_viewer_reads_the_suggestions_and_changes_no_transfer(
     assert len(await accounts_api.transfer_link_rows(database)) == 1
     assert await accounts_api.transfer_dismissal_rows(database) == []
     assert await identity.audit_rows(database, "transfer_unlinked") == []
+
+
+async def a_suggested_pair(
+    database: TestDatabase, *, first: str, second: str, amount_minor: int, day: date = PAID_ON
+) -> tuple[str, str]:
+    """One pair `ACC-R30` finds: two rows of two accounts, opposite amounts, on one day."""
+    out = await accounts_api.add_transaction(
+        database, account_id=first, amount_minor=amount_minor, posted_date=day
+    )
+    back = await accounts_api.add_transaction(
+        database, account_id=second, amount_minor=-amount_minor, posted_date=day
+    )
+    return out, back
+
+
+def the_pairs_of(named: list[dict[str, str]]) -> list[frozenset[str]]:
+    """The pairs one heading of a bulk answer names, each taken either way round (`ACC-R58`)."""
+    return [frozenset({one["transaction_a_id"], one["transaction_b_id"]}) for one in named]
+
+
+def the_offered_pairs(answer: httpx.Response) -> list[frozenset[str]]:
+    """The pairs a suggestions read offers, in the order that read is in (`ACC-R57`).
+
+    A read names each side as a whole row rather than by id, because a screen shows each side's
+    account, its amount and its date (`ACC-R30`'s facts), so the two ids are taken out of the rows.
+    """
+    return [
+        frozenset({one["transaction_a"]["id"], one["transaction_b"]["id"]})
+        for one in answer.json()["suggestions"]
+    ]
+
+
+@pytest.mark.anyio
+async def test_ACC_S55_several_pairs_are_linked_at_once_and_a_stale_one_is_named(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S55`, `ACC-R58`, `ACC-R27`: the press links what it can and names the pair it could not.
+
+    The stale pair is the one whose row a member linked a moment ago: `ACC-S26` refuses that pair
+    and only that pair, so the other two become transfers, the third is named with its refusal,
+    every link is still one-to-one, and no row outside the two new links changed.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        checking, card = await a_place_for_a_transfer(database, sam, sam_token)
+        pairs = [
+            await a_suggested_pair(
+                database, first=checking, second=card, amount_minor=-(1000 + offset)
+            )
+            for offset in range(3)
+        ]
+        elsewhere = await accounts_api.add_transaction(
+            database, account_id=card, amount_minor=5000, posted_date=RETURNED_ON
+        )
+        already = await accounts_api.link_transactions(
+            sam, token=sam_token, transaction_a_id=pairs[0][0], transaction_b_id=elsewhere
+        )
+        assert already.status_code == 201, already.text
+
+        answered = await accounts_api.answer_transfer_suggestions(
+            sam,
+            token=sam_token,
+            action="LINK",
+            pairs=[accounts_api.a_pair(*one) for one in pairs],
+        )
+
+        assert answered.status_code == 200, answered.text
+        body = answered.json()
+        assert body["action"] == "LINK"
+        assert the_pairs_of(body["answered"]) == [frozenset(pairs[1]), frozenset(pairs[2])]
+        assert the_pairs_of(body["refused"]) == [frozenset(pairs[0])]
+        assert body["refused"][0]["code"] == "transaction_already_linked"
+        # `ACC-R58`: a member who pressed once is told which pair the answer is about.
+        assert body["refused"][0]["message"]
+
+    held = await accounts_api.transfer_link_rows(database)
+    assert len(held) == 3, f"{len(held)} links: the stale pair's, and the two the press made"
+    assert {
+        frozenset({str(one["transaction_a_id"]), str(one["transaction_b_id"])}) for one in held
+    } == {frozenset({pairs[0][0], elsewhere}), frozenset(pairs[1]), frozenset(pairs[2])}
+    # A refusal is a fact about that pair and nothing else: its rows are as they were.
+    for row_id in pairs[0]:
+        untouched = await accounts_api.transaction_row(database, row_id)
+        assert untouched is not None
+        assert untouched["deleted_at"] is None
+
+
+@pytest.mark.anyio
+async def test_ACC_S56_several_pairs_are_dismissed_at_once_and_a_viewer_answers_none(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S56`, `ACC-R58`, `ACC-R30`: each dismissal its own act, and a Viewer refused.
+
+    Four pairs are offered. Three are dismissed in one press: those three leave the read and the
+    fourth is still offered, and each dismissal is its own stored row and its own trail record,
+    because each is a fact about one pair. A Viewer presses the same route and is refused, with
+    nothing stored (`ACC-R13`).
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        sam_id = str((await identity.member_row(database, "sam"))["id"])
+        checking, card = await a_place_for_a_transfer(database, sam, sam_token)
+        pairs = [
+            await a_suggested_pair(
+                database, first=checking, second=card, amount_minor=-(2000 + offset)
+            )
+            for offset in range(4)
+        ]
+        offered = await accounts_api.read_transfer_suggestions(sam)
+        assert len(the_offered_pairs(offered)) == 4
+
+        answered = await accounts_api.answer_transfer_suggestions(
+            sam,
+            token=sam_token,
+            action="DISMISS",
+            pairs=[accounts_api.a_pair(*one) for one in pairs[:3]],
+        )
+
+        assert answered.status_code == 200, answered.text
+        assert answered.json()["action"] == "DISMISS"
+        assert the_pairs_of(answered.json()["answered"]) == [frozenset(one) for one in pairs[:3]]
+        assert the_pairs_of(answered.json()["refused"]) == []
+
+        left = await accounts_api.read_transfer_suggestions(sam)
+        assert the_offered_pairs(left) == [frozenset(pairs[3])]
+
+        await identity.add_member(database, login_name="vera", created_at=NOW, role=Role.VIEWER)
+
+        async with api.joined(app, login_name="vera") as (vera, vera_token):
+            refused = await accounts_api.answer_transfer_suggestions(
+                vera,
+                token=vera_token,
+                action="DISMISS",
+                pairs=[accounts_api.a_pair(*pairs[3])],
+            )
+
+        assert refused.status_code == 403, refused.text
+        assert refused.json()["error"]["code"] == "forbidden"
+
+    records = await identity.audit_rows(database, "transfer_suggestion_dismissed")
+    assert len(records) == 3, f"{len(records)} records of three dismissals"
+    assert {str(one["acting_member_id"]) for one in records} == {sam_id}
+    # The Viewer's press stored nothing, so the three dismissals are all that is held.
+    assert len(await accounts_api.transfer_dismissal_rows(database)) == 3

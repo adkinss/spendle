@@ -239,8 +239,15 @@ def test_ACC_R30_a_deleted_row_is_suggested_for_nothing() -> None:
     assert suggestions([deleted(out, now=CREATED_AT), back], dismissed=set()) == []
 
 
-def test_ACC_R30_the_suggestions_come_back_in_the_same_order_every_read() -> None:
-    """`ACC-R30`: a read is a read, so two pairs have one order and the earlier day comes first."""
+def test_ACC_R57_the_suggestions_come_back_newest_pair_first_every_read() -> None:
+    """`ACC-R57`, `ACC-R30`: a read is a read, and the most recent pair is the first one.
+
+    `ACC-R57` replaced the order this test used to assert. The list is read a page at a time now, so
+    it needs one order that every read agrees on, and that order is the most recent pair first — the
+    order the review queue and the transaction list already read in. What has *not* changed is how
+    one suggestion names its own two rows: the earlier row is still named first, which is why the
+    pair below reads the same way round as before.
+    """
     early = the_pair()
     late_out = a_row(
         id="transaction-later-out",
@@ -260,8 +267,8 @@ def test_ACC_R30_the_suggestions_come_back_in_the_same_order_every_read() -> Non
     read_again = suggestions([*early, late_back, late_out], dismissed=set())
 
     assert [[row.id for row in one.transactions] for one in found] == [
-        ["transaction-out", "transaction-back"],
         ["transaction-later-out", "transaction-later-back"],
+        ["transaction-out", "transaction-back"],
     ]
     assert found == read_again
 
