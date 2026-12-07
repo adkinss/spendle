@@ -14893,4 +14893,109 @@ is made, the two figures are drawn separately, and the shared `Pager` walks the 
   screen failed` lines in the log are a deliberately drawn error state inside a passing test: its fake
   makes a screen throw so the banner can be asserted.)
 
+#### Reviewed by the member: five notes removed, and the money area's two category lists made one
+
+Two follow-ups the member asked for after reading the built screens, both taken as their own, smaller
+change with its own gates rather than folded into a slice.
+
+**The money area offers one category list, and it is the household's own.** This was a real bug the
+member found by using the app: a row in the Transactions tab drew its category as a **uuid**, and the
+list's Category filter offered a set of its own — no *Utilities*, an *Eating out* where the household
+has *Dining*. Both came from `features/accounts/categories.ts`, which held a **placeholder** list whose
+ids no household ever had (decision 11 of the phase 2 mock sheet, which named its own ending: "phase 4
+replaces these ids with the ones its own seed writes"). Phase 4 has seeded the real ones, so the
+placeholder is gone: that module now holds no list at all, only `useCategoryList()` (the `["categories"]`
+read the bills area makes) and the pure `categoryNameIn`, and every screen of the area — the list, its
+filter, one transaction's editor, the split editor — offers that set and names rows from it. The three
+facts about naming are unchanged (a stored id is named, an unknown one is shown as itself, no category
+is a dash); they are tested beside the list now (`categories.test.ts`), because they moved with it.
+
+- **RED**: `one-list-red` — `finished name=one-list-red exit=1`: `Tests 3 failed | 24 passed (27)`, the
+  three new tests failing for the reasons they name: the filter had no *Utilities* option and did offer
+  *Eating out*, and the row drew `01a24cdf-73d2-7eb8-84d1-6a7c230d86fb` where *Utilities* belonged —
+  the member's own two rows, ids and all.
+- **GREEN**: `one-list-green` — `finished name=one-list-green exit=0`: `Tests 45 passed (45)` across the
+  five affected files, lint and `tsc` clean.
+- **Fixtures, said out loud.** The three test files of this area were written against the placeholder
+  list, so they were corrected to the household's own: each mounts a `GET /categories` stub now, and
+  the ids a test *chooses* or asserts are read from that stub (`GROCERIES.id`, `DINING.id`,
+  `SHOPPING.id`) instead of the placeholder literals — the same replacement decision 11 promised. Those
+  assertions still test what they always did; only the id a member's click carries changed.
+
+**Five blocks of explanation are gone from the screens they were on**, by the member's instruction,
+each the text they named and nothing more:
+
+- *To review*: the sentence under the title, the note under the two figures, and the whole
+  *Leaving one uncategorized, on purpose* box.
+- *Accounts*: the note under the net worth, the note under the active accounts table, and — in *Add an
+  account* — the Visibility field's hint **and** the note that closed the box, because the member's
+  quote ran from "Set once here" to "with phase 3 (`ACC-R05`)" and those two texts are what is in that
+  box between them.
+- **What went with the box, said out loud.** The removed *Leaving one uncategorized* box also carried
+  the line announcing the row just left alone. Removing the box removes it, so `leftAlone` and its
+  state went too, and `ReviewQueueScreen.test.tsx`'s `CAT-R25 CAT-R27 CAT-S24` scenario now asserts what
+  still says the act landed — the row is gone from the next read — rather than the announcement that
+  no longer exists. Its name and its subject are unchanged.
+- **`AccountsScreen.test.tsx`'s `ACC-R02` scenario** asserted the removed sentence by its words
+  (`/negative balance is money owed/`); it now asserts the drawn amount in the card's own row, which is
+  what `ACC-R02` is about and what the screen still does.
+- **The mocks were corrected to match**, because they are the reference a screen is built from:
+  `review.html` lost the subtitle and the two-figures note, `accounts.html` lost its four blocks, and
+  both folders were re-rendered — `mocks-e` — `finished name=mocks-e exit=0`, six images changed
+  (`review.png`, `review.frame.png`, `review.phone.png`, `accounts.*`), and the other pages of both
+  folders byte-identical.
+- **GREEN**: `ui-fix-gate` — `finished name=ui-fix-gate exit=0 seconds=151`, **`GATE PASSED`**, `Test
+  Files 52 passed (52)`, `Tests 317 passed (317)`.
+
+An id the household's list does not hold is still drawn as the id itself rather than hidden, which is
+why `TransactionsScreen`'s own `ROW` fixture keeps the deliberately unreal `"groceries"` id: that path
+is a rule, not an accident.
+
+#### Every spec citation is out of the UI, and the engineer's prose with it
+
+The member read the built screens and the mocks and found spec-driven-development text in the UI —
+`(ACC-R15, ACC-R17)`-style citations parenthesised inside sentences a member reads, and whole notes
+written for the architect rather than the member ("because nothing in `002` asks for one and no route
+does it"). Both are gone, and where a box would have lost its meaning the sentence was rewritten in
+words a member cares about.
+
+**Citations (`*`-Rnn` / `*-Snn`) are gone from everything a member can see**: **241** parenthetical
+citations removed from the **41** frontend source files that render text, and **455** from the visible
+text of **53** mock pages (the mocks' own `<!-- … -->` comments are the engineering record and are
+untouched — they are not rendered). The removal is comment-aware and string-aware by hand, so no doc
+comment lost its citations, and every wrap-around case (a citation spanning two lines) was caught in a
+second pass. Four of the residue cases where a citation stood inside a sentence — `CAT-R14`'s
+normalized form in the rule editor, `FCT-R11`'s overdue reason, `BIL-R14`'s four facts and
+`BIL-R22`'s four conditions — were **rewritten** rather than cut, because the sentence only made sense
+with them: *"Matching ignores case, punctuation and repeated spaces…"*.
+
+**Prose written for the engineer is gone too**, wherever reading it would tell a member nothing: the
+Accounts Archived panel's "no control here … and no route does it" note; the balance, visibility and
+archive notes on one account (now *"A manual account's balance is its opening balance plus everything
+recorded since…"*, *"A Shared account appears in every member's list … A Private account is yours alone
+until you grant somebody access — not even an Owner sees it"*); the audit trail's "no route" note; the
+two Add-an-account field hints; *"the member list is an Owner's screen, so this asks for the member's
+id"* (now *"Type the member's id: only an Owner can see the member list"*); *"The API answered without
+an account"*; and the queue's Viewer banner, which no longer explains roles by name —
+*"You can read the queue, but not answer it. Your role lets you see which transactions are still
+waiting for a category…"*.
+
+- **Fixtures/spec citations in test names stay.** A test named `ACC-R16 shows the balance with when it
+  was taken` is engineering record, not UI; only the *assertions* that quoted removed or rewritten text
+  were corrected, one run at a time:
+  `text-sweep-gate` — `finished … exit=1`, six tests asserting the old sentences; then
+  `text-sweep-gate2` — `exit=1`, two more (`(FCT-R08)`, `(FCT-R09)` still quoted), and
+  **`text-sweep-final` — `finished name=text-sweep-final exit=0`, `GATE PASSED`, `Test Files 52 passed
+  (52)`, `Tests 317 passed (317)`.** Each corrected assertion now quotes the text the screen really
+  draws; none was weakened or dropped.
+- **The mocks were corrected and re-rendered**, app-frame text mirrored sentence for sentence:
+  `mocks-f` — `finished name=mocks-f exit=0 seconds=280` (every folder) and `mocks-g` — `exit=0`
+  (phase 5, after the bills mirrors). 246 files are modified in the working tree, of which the mock
+  images are the re-renders of the pages whose HTML changed.
+- **What is left, and why.** The mock *gallery* pages (`phase-00 states.html`, `phase-04
+  review-states.html`, `phase-05 viewer.html` and the other `states`/`viewer` sheets) still cite ids in
+  their per-state captions: those pages exist to document states for a reviewer, and their captions are
+  the mock's commentary rather than an app screen — the app draws no such page. They are the next
+  sweep if the member wants them, listed here rather than left to be discovered.
+
 

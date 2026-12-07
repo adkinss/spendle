@@ -297,7 +297,7 @@ export function MembersScreen(): JSX.Element {
           </Button>
         </form>
         <Note>
-          An invitation carries Member or Viewer and never Owner (`IDN-R26`); ownership is granted by
+          An invitation carries Member or Viewer and never Owner; ownership is granted by
           changing a role. It expires seven days after it is made.
         </Note>
 

@@ -105,9 +105,9 @@
 
         <section class="panel">
           <p class="caption" style="margin-bottom: var(--space-4)">
-            <strong>The five states</strong> (`SYN-R29`). Each one is a word, a sentence and a
+            <strong>The five states</strong>. Each one is a word, a sentence and a
             control; none of them relies on its colour, and every card names the last successful sync
-            time (`SYN-R31`).
+            time.
           </p>
           <div class="states">
             <div class="state-card">
@@ -164,7 +164,7 @@
         </section>
         <section class="panel">
           <p class="caption" style="margin-bottom: var(--space-4)">
-            <strong>The two that need you</strong> (`SYN-R32`, `SYN-R33`). Neither is retried, and
+            <strong>The two that need you</strong>. Neither is retried, and
             each says exactly what would end it.
           </p>
           <div class="states">
@@ -215,7 +215,7 @@
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 A per-connection fault arrives inside a <code>200</code> answer, in the answer's own
                 error list. The connections that answered cleanly are still stored, and only the one
-                named by the error is marked (`SYN-R41`).
+                named by the error is marked.
               </p>
               <div class="table-scroll">
                 <table class="money-table ledger">
@@ -245,7 +245,7 @@
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 The daily run does not fail the household's other work: a fault is recorded against
-                its own connection and the run carries on (`SYN-R28`).
+                its own connection and the run carries on.
               </p>
             </section>
 
@@ -255,7 +255,7 @@
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 A dropped connection or a <code>5xx</code> answer is tried 3 times with a growing wait
-                between tries, inside the same run (`SYN-R42`).
+                between tries, inside the same run.
               </p>
               <div class="steps">
                 <div class="step step--done">
@@ -280,7 +280,7 @@
                     <h3 class="step__title">The last try</h3>
                     <p class="state__text">
                       When this one fails too, the run ends as Failed, the connection goes to Needs
-                      attention, and every stored row is exactly as it was (`SYN-R42`). A bank that
+                      attention, and every stored row is exactly as it was. A bank that
                       answers on the second try costs nothing but the wait.
                     </p>
                   </div>
@@ -295,7 +295,7 @@
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 A body that is not JSON, or that holds no accounts list, is not guessed at
-                (`SYN-R43`).
+               
               </p>
               <div class="state">
                 <span class="pill pill--alert">Failed</span>
@@ -316,7 +316,7 @@
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 Every failure in this specification leaves the stored data exactly as it was
-                (`SYN-R44`, `SYN-R40`).
+               
               </p>
               <div class="kv">
                 <span class="kv__item">
@@ -348,7 +348,7 @@
         <div class="grid-2">
           <section class="panel">
             <p class="caption" style="margin-bottom: var(--space-4)">
-              <strong>The schedule is the server's</strong> (`SYN-R21`, `SYN-R46`).
+              <strong>The schedule is the server's</strong>.
             </p>
             <div class="kv">
               <span class="kv__item">
@@ -378,13 +378,13 @@
             </div>
             <p class="field__hint" style="margin-top: var(--space-4)">
               The whole of this is enforced where the data is, not on the screen, so a rule cannot be
-              skipped by talking to the API directly (`SYN-R46`).
+              skipped by talking to the API directly.
             </p>
           </section>
 
           <section class="panel">
             <p class="caption" style="margin-bottom: var(--space-4)">
-              <strong>What is never written down</strong> (`SYN-R11`).
+              <strong>What is never written down</strong>.
             </p>
             <div class="stack">
               <p class="state__text">
@@ -401,7 +401,7 @@
                 The credential is stored encrypted with one key, read from the environment, which is
                 declared with a dummy value in <code>.env.example</code> and never kept beside a
                 backup. Spendle refuses to start when it is missing, malformed or the wrong length,
-                naming the setting it wanted (`SYN-R10`).
+                naming the setting it wanted.
               </p>
             </div>
           </section>

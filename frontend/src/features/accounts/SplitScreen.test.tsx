@@ -52,9 +52,30 @@ const ROW = {
   imported_by_member_id: null,
 };
 
+/**
+ * Two of the household's own categories, as `CAT-R01`'s read answers them (`GET /categories`).
+ *
+ * Each part is set to one of these, and the picker offers this list and nothing else. The placeholder
+ * set the editor used to carry had ids no household ever had.
+ */
+const GROCERIES = {
+  id: "2b41f0e8-5c7a-4d92-8e13-9f0a1b2c3d04",
+  name: "Groceries",
+  kind: "EXPENSE",
+  color: "chart-3",
+  created_at: "2026-11-29T12:00:00+00:00",
+};
+const DINING = {
+  id: "2b41f0e8-5c7a-4d92-8e13-9f0a1b2c3d06",
+  name: "Dining",
+  kind: "EXPENSE",
+  color: "chart-4",
+  created_at: "2026-11-29T12:00:00+00:00",
+};
+
 const PARTS = [
-  { id: "s-1", transaction_id: "t-3", category_id: "6f7d1f10-0001-4000-8000-000000000001", amount_minor: -2400 },
-  { id: "s-2", transaction_id: "t-3", category_id: "6f7d1f10-0001-4000-8000-000000000002", amount_minor: -1720 },
+  { id: "s-1", transaction_id: "t-3", category_id: GROCERIES.id, amount_minor: -2400 },
+  { id: "s-2", transaction_id: "t-3", category_id: DINING.id, amount_minor: -1720 },
 ];
 
 function theEditor(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof stubApi> {
@@ -63,6 +84,7 @@ function theEditor(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeo
     "GET /accounts": { body: { accounts: [] } },
     "GET /transactions/t-3": { body: { transaction: ROW } },
     "GET /transactions/t-3/splits": { body: { transaction_id: "t-3", parts: PARTS } },
+    "GET /categories": { body: { categories: [GROCERIES, DINING] } },
     ...routes,
   });
 }
@@ -114,8 +136,8 @@ describe("the split editor", () => {
       expect(saved?.method).toBe("PUT");
       expect(saved?.body).toEqual({
         parts: [
-          { category_id: "6f7d1f10-0001-4000-8000-000000000001", amount: "-24.00" },
-          { category_id: "6f7d1f10-0001-4000-8000-000000000002", amount: "-17.20" },
+          { category_id: GROCERIES.id, amount: "-24.00" },
+          { category_id: DINING.id, amount: "-17.20" },
         ],
       });
     });
@@ -156,11 +178,11 @@ describe("the split editor", () => {
     expect(screen.getByLabelText("Category of part 2")).toBeDefined();
 
     fireEvent.change(screen.getByLabelText("Category of part 1"), {
-      target: { value: "6f7d1f10-0001-4000-8000-000000000001" },
+      target: { value: GROCERIES.id },
     });
     fireEvent.change(screen.getByLabelText("Amount of part 1"), { target: { value: "-24.00" } });
     fireEvent.change(screen.getByLabelText("Category of part 2"), {
-      target: { value: "6f7d1f10-0001-4000-8000-000000000002" },
+      target: { value: DINING.id },
     });
     fireEvent.change(screen.getByLabelText("Amount of part 2"), { target: { value: "-17.20" } });
     fireEvent.click(screen.getByRole("button", { name: "Save the split" }));
@@ -171,8 +193,8 @@ describe("the split editor", () => {
       );
       expect(saved?.body).toEqual({
         parts: [
-          { category_id: "6f7d1f10-0001-4000-8000-000000000001", amount: "-24.00" },
-          { category_id: "6f7d1f10-0001-4000-8000-000000000002", amount: "-17.20" },
+          { category_id: GROCERIES.id, amount: "-24.00" },
+          { category_id: DINING.id, amount: "-17.20" },
         ],
       });
     });

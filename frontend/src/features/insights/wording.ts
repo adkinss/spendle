@@ -235,16 +235,16 @@ export function showingWords(answer: TheListFacts): string {
  * numbers belong to the rules, and the sentences say which ones.
  */
 export const RULE_THRESHOLDS: Record<RuleName, string> = {
-  PRICE_INCREASED: "looks for an accepted or recorded price change on a confirmed bill (INS-R15)",
+  PRICE_INCREASED: "looks for an accepted or recorded price change on a confirmed bill",
   DUPLICATE_SUBSCRIPTION:
-    "looks for two confirmed Subscription bills sharing a category and within 25 per cent of each other (INS-R16)",
+    "looks for two confirmed Subscription bills sharing a category and within 25 per cent of each other",
   CATEGORY_ABOVE_USUAL:
-    "looks for this month so far at least 25 per cent and at least $50.00 above the same point in the last three months (INS-R17)",
+    "looks for this month so far at least 25 per cent and at least $50.00 above the same point in the last three months",
   BILL_EARLIER_OR_EXTRA:
-    "looks for two transactions paying one bill inside a single billing window (INS-R18)",
+    "looks for two transactions paying one bill inside a single billing window",
   NEW_REPEATING_CHARGE:
-    "looks for a candidate found in the last 60 days that no member has answered and no member dismissed (INS-R19)",
-  BANK_FEES: "looks for spending in the fees category setup created, over the last 90 days (INS-R20)",
+    "looks for a candidate found in the last 60 days that no member has answered and no member dismissed",
+  BANK_FEES: "looks for spending in the fees category setup created, over the last 90 days",
 };
 
 /**
@@ -257,13 +257,13 @@ export const RULE_THRESHOLDS: Record<RuleName, string> = {
 export const HIDING_WAYS: readonly { act: string; hides: string; bringsBack: string }[] = [
   {
     act: "Dismiss",
-    hides: "hides it from you while its evidence is unchanged (INS-R23)",
-    bringsBack: "its evidence changing, because the finding is then a new one (INS-R11)",
+    hides: "hides it from you while its evidence is unchanged",
+    bringsBack: "its evidence changing, because the finding is then a new one",
   },
   {
     act: "Snooze, up to 90 days",
-    hides: "hides it from you until the window ends (INS-R24)",
-    bringsBack: "the window ending, even with nothing about it changed (INS-R24)",
+    hides: "hides it from you until the window ends",
+    bringsBack: "the window ending, even with nothing about it changed",
   },
 ];
 

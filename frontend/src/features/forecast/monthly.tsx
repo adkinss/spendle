@@ -40,7 +40,7 @@ export function NotInTheForecast({ horizon }: { horizon: string }): JSX.Element 
         <Placeholder title="That month is not in this forecast">
           <p>
             A forecast only covers {horizon}: the month the household is in and the three after it.
-            A month that is over is history rather than a period of a forecast (`FCT-R05`).
+            A month that is over is history rather than a period of a forecast.
           </p>
           <p className="mt-4">
             <Link className="text-accent-text" to={FORECAST_PATH}>
@@ -83,7 +83,7 @@ export function ProjectionNote({
       {leftOut.length === 0
         ? "Every category of the set projects something, so none is left out. "
         : leftOut.map((one) => `${one.name} is not drawn here: ${whyLeftOut(one)}. `).join("")}
-      {`Each figure is the category's monthly average less the committed amount of those same months, so a bill already counted as committed is never counted twice (FCT-R15). A projection is never negative: a subtraction that leaves nothing projects zero (FCT-R17). The months these figures were averaged from: ${months} (FCT-R20). ${scaled}`}
+      {`Each figure is the category's monthly average less the committed amount of those same months, so a bill already counted as committed is never counted twice. A projection is never negative: a subtraction that leaves nothing projects zero. The months these figures were averaged from: ${months}. ${scaled}`}
     </Note>
   );
 }
@@ -91,10 +91,10 @@ export function ProjectionNote({
 /** `FCT-R17`, `FCT-R18`, `FCT-R16`: why one category's projected amount is nought. */
 function whyLeftOut(one: CategoryProjectionFacts): string {
   if (one.average_minor === 0) {
-    return "it has no history to be modelled from (FCT-R18)";
+    return "it has no history to be modelled from";
   }
   if (one.average_minor === one.committed_minor) {
-    return "its whole three-month average is the committed amount of those months (FCT-R15, FCT-R17)";
+    return "its whole three-month average is the committed amount of those months";
   }
-  return "the month has no days left to project into (FCT-R16)";
+  return "the month has no days left to project into";
 }

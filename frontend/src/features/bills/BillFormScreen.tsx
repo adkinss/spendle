@@ -177,7 +177,7 @@ export function BillFormScreen(): JSX.Element {
         </h1>
         <p className="mt-1 text-sm text-text-muted">
           A bill can come from a finding detection made, or from a member&apos;s own hand; and every
-          fact of it stays changeable afterwards (`BIL-R13`, `BIL-R19`).
+          fact of it stays changeable afterwards.
         </p>
       </div>
 
@@ -249,8 +249,8 @@ export function BillFormScreen(): JSX.Element {
             htmlFor="bill-date"
             hint={
               editing
-                ? "the dates already paid stay as they are; the open ones are worked out again from here (BIL-R20)"
-                : "twelve months of dates are worked out forward from here (BIL-R16)"
+                ? "the dates already paid stay as they are; the open ones are worked out again from here"
+                : "twelve months of dates are worked out forward from here"
             }
           >
             <input
@@ -310,7 +310,7 @@ export function BillFormScreen(): JSX.Element {
           <Field
             label="Amount tolerance"
             htmlFor="bill-tolerance"
-            hint="the room a payment has around a date's amount (BIL-R23)"
+            hint="the room a payment has around a date's amount"
           >
             <select
               id="bill-tolerance"
@@ -341,7 +341,7 @@ export function BillFormScreen(): JSX.Element {
           <Note>
             A paused bill keeps its dates, its history and its price history; it stops being counted
             as committed money by the forecast, its dates read as paused rather than overdue, and
-            resuming it counts it again (`BIL-R21`, `BIL-R32`). Nothing is deleted, and a resume is
+            resuming it counts it again. Nothing is deleted, and a resume is
             one press, not a re-entry — it is on the bill&apos;s own screen.
           </Note>
         </Section>

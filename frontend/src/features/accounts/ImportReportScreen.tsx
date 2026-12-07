@@ -97,8 +97,7 @@ export function ImportReportScreen(): JSX.Element {
             </tbody>
           </table>
           <Note>
-            Each one names its line and its reason. Nothing about these rows was guessed (`ACC-R40`,
-            `ACC-R47`), and the rows around them still imported (`ACC-R43`).
+            Each skipped row names its line and its reason, and the rows around it still imported.
           </Note>
         </Section>
       )}
@@ -140,7 +139,7 @@ export function ImportReportScreen(): JSX.Element {
           </table>
           <Note>
             These rows were on this account but deleted, and this file is the act that made them, so
-            the import brought them back: the same row, with every value it had (`ACC-R56`). No second
+            the import brought them back: the same row, with every value it had. No second
             row was written.
           </Note>
         </Section>
@@ -184,7 +183,7 @@ export function ImportReportScreen(): JSX.Element {
             </tbody>
           </table>
           <Note>
-            These rows are already live on this account, so no second row was written (`ACC-R46`).
+            These rows are already live on this account, so no second row was written.
             Running the same file twice leaves the data identical.
           </Note>
         </Section>
@@ -195,9 +194,9 @@ export function ImportReportScreen(): JSX.Element {
         <Note>
           The rows the member may see, with the same filters the list carries, written as one file:
           account, posted date, the amount in minor units, the amount as a decimal, description,
-          payee, note, category, origin and source id (`ACC-R54`). A header row, dates in ISO form and
+          payee, note, category, origin and source id. A header row, dates in ISO form and
           no thousands separators, so importing the file back into Spendle recreates the same
-          transactions (`ACC-R55`).
+          transactions.
         </Note>
         <p className="mt-4">
           <a

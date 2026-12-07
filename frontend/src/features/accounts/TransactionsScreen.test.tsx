@@ -98,6 +98,31 @@ const MONTH = {
 };
 
 /**
+ * The household's own categories, as `CAT-R01`'s read answers them — the two ids are the ones two
+ * rows in the list were really stored under.
+ *
+ * This is the one list the money area offers and the one list it names a row from, so the assertions
+ * that matter about it are two: a row's category is the *name* and not the id it holds, and the
+ * filter's options are these categories rather than a set of the screen's own (`ACC-R36`).
+ */
+const CATEGORIES = [
+  {
+    id: "01a24cdf-73d2-7eb8-84d1-6a7c230d86fb",
+    name: "Utilities",
+    kind: "EXPENSE",
+    color: "chart-6",
+    created_at: "2026-11-29T12:00:00+00:00",
+  },
+  {
+    id: "01a24cdf-73d2-7681-8774-2de9d7da3c1b",
+    name: "Dining",
+    kind: "EXPENSE",
+    color: "chart-4",
+    created_at: "2026-11-29T12:00:00+00:00",
+  },
+];
+
+/**
  * One suggested pair as `ACC-R57` reads it: the money out and the money in, each with its own row.
  *
  * The two accounts are the caller's, because a row's tick names the pair in words (`ACC-R58`) and a
@@ -158,6 +183,8 @@ function theList(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof 
     // A household with nothing left to answer: the page's shape and the total are `ACC-R57`'s, and
     // they are part of every read of the suggestions.
     "GET /transfers/suggestions": aPageOf([], { pages: 0, total_count: 0 }),
+    // The one category list the screen names rows from and offers in the filter.
+    "GET /categories": { body: { categories: CATEGORIES } },
     ...routes,
   });
 }
@@ -220,6 +247,46 @@ describe("the transaction list", () => {
       const asked = callsTo(api.calls, "/transactions").at(-1);
       expect([...(asked?.query.keys() ?? [])]).toEqual([]);
     });
+  });
+
+  it("ACC-R36 names a row's category from the household's own list, not the id it is stored under", async () => {
+    theList({
+      "GET /transactions": {
+        body: {
+          transactions: [
+            {
+              ...ROW,
+              id: "t-9",
+              description: "Payment to NOVEC",
+              category_id: "01a24cdf-73d2-7eb8-84d1-6a7c230d86fb",
+            },
+          ],
+          page: { number: 1, per_page: 20, rows: 1, pages: 1 },
+          total_count: 1,
+          month: MONTH,
+        },
+      },
+    });
+    mountScreen(<TransactionsScreen />);
+    await screen.findByText("Payment to NOVEC");
+
+    // The category column says the name the household gave it. A uuid is what the column said when
+    // the screen named a row from a set of its own that held none of the household's ids.
+    const row = screen.getByText("Payment to NOVEC").closest("tr") as HTMLElement;
+    expect(within(row).getByText("Utilities")).toBeDefined();
+    expect(within(row).queryByText("01a24cdf-73d2-7eb8-84d1-6a7c230d86fb")).toBeNull();
+  });
+
+  it("ACC-R36 offers the household's own categories in the filter, and no set of the screen's", async () => {
+    theList();
+    mountScreen(<TransactionsScreen />);
+    await screen.findByText("Whole Foods Market");
+
+    // Every category the household has is offered, and the placeholder set the filter used to carry
+    // is gone with it: "Eating out" was never a category this household had.
+    expect(await screen.findByRole("option", { name: "Utilities" })).toBeDefined();
+    expect(screen.getByRole("option", { name: "Dining" })).toBeDefined();
+    expect(screen.queryByRole("option", { name: "Eating out" })).toBeNull();
   });
 
   it("ACC-R38 shows the month's income, spending and net", async () => {

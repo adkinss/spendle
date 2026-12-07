@@ -167,7 +167,7 @@ export function PricesScreen(): JSX.Element {
           <Placeholder title="No prices yet">
             <p>
               A price is recorded when a payment outside the bill&apos;s tolerance is tied to one of
-              its dates by hand (`BIL-R34`).
+              its dates by hand.
             </p>
           </Placeholder>
         ) : (
@@ -185,9 +185,9 @@ export function PricesScreen(): JSX.Element {
         )}
         <Note>
           An entry is a record and not a change: the bill&apos;s own amount stays where it was until a
-          member makes an entry the bill&apos;s amount (`BIL-R35`, `SPD-R18`). Accepting moves the open
+          member makes an entry the bill&apos;s amount. Accepting moves the open
           dates with the amount and leaves a settled date keeping what it was paid at, and no date is
-          re-matched (`BIL-R35`).
+          re-matched.
         </Note>
       </Section>
     </div>

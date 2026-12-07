@@ -124,7 +124,7 @@ export function CandidatesScreen(): JSX.Element {
         <p className="mt-1 text-sm text-text-muted">
           Payments that repeat, found among the household&apos;s transactions by detection. Each one
           is a proposal: no bill exists until a member confirms it, and nothing detection does changes
-          a transaction (`BIL-R09`).
+          a transaction.
         </p>
       </div>
 
@@ -138,7 +138,7 @@ export function CandidatesScreen(): JSX.Element {
             <p>
               Detection found no repeating group that no bill has come from yet. A group a member has
               answered is not here: a confirmed one has a bill, and a dismissed one is away for six
-              months (`BIL-R11`, `BIL-R12`).
+              months.
             </p>
           </Placeholder>
         </Section>
@@ -157,12 +157,12 @@ export function CandidatesScreen(): JSX.Element {
             />
           ))}
           <Note>
-            Only the four facts `BIL-R14` prefills are shown, so the run can be checked: what the
-            merchant normalizes to, the cadence and the day the group keeps (`BIL-R03`), the number of
+            Only the four facts a candidate holds are shown, so the run can be checked: what the
+            merchant normalizes to, the cadence and the day the group keeps, the number of
             rows it saw, and the amount of the most recent one. Confirming opens the finding with
             those four already filled in, and every one of them stays editable. A run writes one
             finding per merchant, account and cadence however often it runs, and changes no
-            transaction (`BIL-R07`, `BIL-R09`).
+            transaction.
           </Note>
         </Section>
       )}

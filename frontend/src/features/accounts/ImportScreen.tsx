@@ -205,7 +205,7 @@ export function ImportScreen(): JSX.Element {
           <Field
             label="Into this account"
             htmlFor="imp-account"
-            hint="An import targets one account, chosen here (ACC-R48). Archived accounts are not offered."
+            hint="An import targets one account, chosen here. Archived accounts are not offered."
           >
             <select
               className={inputClass()}
@@ -224,7 +224,7 @@ export function ImportScreen(): JSX.Element {
           <Field
             label="The file"
             htmlFor="imp-file"
-            hint="Read from this computer. A file is at most 5 MB and 20,000 rows, and a larger one is refused whole (ACC-R44)."
+            hint="Read from this computer. A file is at most 5 MB and 20,000 rows, and a larger one is refused whole."
           >
             <input
               className={inputClass()}
@@ -236,8 +236,8 @@ export function ImportScreen(): JSX.Element {
         </div>
         <Note>
           {statement
-            ? "A statement names its own account and currency, so there is nothing to map (ACC-R49)."
-            : "A table of rows has to be mapped: which column is the date, which is the description, and which carries the amount (ACC-R39)."}
+            ? "A statement names its own account and currency, so there is nothing to map."
+            : "A table of rows has to be mapped: which column is the date, which is the description, and which carries the amount."}
         </Note>
       </Section>
 
@@ -285,7 +285,7 @@ export function ImportScreen(): JSX.Element {
             <Field
               label="Date format"
               htmlFor="imp-format"
-              hint="The day-first answer is the one where the format alone is ambiguous. A date that does not match rejects its row with its line and is never guessed (ACC-R40)."
+              hint="The day-first answer is the one where the format alone is ambiguous. A date that does not match rejects its row with its line and is never guessed."
             >
               <select
                 className={inputClass()}
@@ -303,7 +303,7 @@ export function ImportScreen(): JSX.Element {
           </div>
           <Note>
             One signed amount column, or a debit and a credit pair — either is read here. The optional
-            columns are a payee, a category and a memo (`ACC-R39`).
+            columns are a payee, a category and a memo.
           </Note>
         </Section>
       )}
@@ -321,7 +321,7 @@ export function ImportScreen(): JSX.Element {
 
         {preview === null ? (
           <Note>
-            Nothing is stored until the file is read and the rows are checked (`ACC-R41`).
+            Nothing is stored until the file is read and the rows are checked.
           </Note>
         ) : (
           <>
@@ -333,11 +333,11 @@ export function ImportScreen(): JSX.Element {
               <Tile label="Rejected" value={String(preview.rejected)} />
             </Totals>
             <Note>
-              {`${preview.will_be_stored} will be stored, and nothing is stored yet (ACC-R41). A row whose account and fingerprint, or whose account and source id, a live row already holds is counted as a duplicate and not written again (ACC-R46); a row whose identity only a row whose delete is in force holds is brought back instead (ACC-R56).`}
+              {`${preview.will_be_stored} will be stored, and nothing is stored yet. A row whose account and fingerprint, or whose account and source id, a live row already holds is counted as a duplicate and not written again; a row whose identity only a row whose delete is in force holds is brought back instead.`}
             </Note>
             {preview.file_account_id === null ? null : (
               <Note>
-                {`${preview.file_name} names account ${preview.file_account_id}, in ${preview.file_currency ?? "the household's currency"} (ACC-R49).`}
+                {`${preview.file_name} names account ${preview.file_account_id}, in ${preview.file_currency ?? "the household's currency"}.`}
               </Note>
             )}
             <table className="mt-4 w-full min-w-[40rem] border-collapse text-sm">
@@ -376,7 +376,7 @@ export function ImportScreen(): JSX.Element {
               </Button>
               <Note>
                 The {preview.will_be_stored} rows either all store or none do, in one transaction
-                (`ACC-R45`). When it is done the report names what happened to every row (`ACC-R47`).
+               When it is done the report names what happened to every row.
               </Note>
             </div>
           </>

@@ -163,7 +163,7 @@ export function InsightScreen(): JSX.Element {
         <p className="mt-3 mb-0 text-lg">{insight.explanation}</p>
         <p className="mt-2 mb-0 text-sm text-text-muted">
           The sentence the engine wrote, carrying the figures of its own evidence — never a figure
-          without the rows behind it (INS-R03).
+          without the rows behind it.
         </p>
         {theState === null ? null : (
           <p className="mt-2 mb-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
@@ -177,12 +177,12 @@ export function InsightScreen(): JSX.Element {
         <h2 className="mt-0 mb-2 text-lg font-semibold">The estimate</h2>
         {insight.estimate === null ? (
           <p className="m-0 text-sm text-text-muted">
-            This finding carries no savings estimate (INS-R01).
+            This finding carries no savings estimate.
           </p>
         ) : (
           <>
             <p className="mt-0 mb-3 text-sm text-text-muted">
-              Worked out from the rows it rests on, not guessed (INS-R04).
+              Worked out from the rows it rests on, not guessed.
             </p>
             <Working
               first={hasAWorking ? magnitudeInWords(sumOf(theRows), currency) : null}
@@ -192,7 +192,7 @@ export function InsightScreen(): JSX.Element {
             <p className="mt-3 mb-0 text-sm text-text-muted">
               What has gone out on this finding&apos;s own rows, less the same point in the months it is
               measured against. It is a monthly estimate in whole cents, and it is not money already
-              saved (INS-R04, INS-R29).
+              saved.
             </p>
           </>
         )}
@@ -206,32 +206,32 @@ export function InsightScreen(): JSX.Element {
               {
                 name: "Rule",
                 what: RULE_THRESHOLDS[insight.rule],
-                why: "a named, separately tested function (INS-R06)",
+                why: "a named, separately tested function",
               },
               {
                 name: "Severity",
-                what: `${insight.severity_text} — named in words, with its own glyph and shape, never carried by colour alone (INS-R31)`,
+                what: `${insight.severity_text} — named in words, with its own glyph and shape, never carried by colour alone`,
                 why: "",
               },
               {
                 name: "Confidence",
                 what: confidenceWords(insight),
-                why: "the measure it came from is named with it (INS-R05)",
+                why: "the measure it came from is named with it",
               },
               {
                 name: "Raised",
                 what: raisedWords(insight, zone),
-                why: "by the run that followed the sync below (INS-R09)",
+                why: "by the run that followed the sync below",
               },
               {
                 name: "The data behind it",
                 what: syncedWords(seen, zone),
-                why: "the last successful sync, which is what a finding names (INS-R30)",
+                why: "the last successful sync, which is what a finding names",
               },
               {
                 name: "Identity",
                 what: insight.id,
-                why: "kept when its evidence changes and its figures are updated (INS-R11). The deduplication key the engine keys a repeated run by is not part of this answer.",
+                why: "kept when its evidence changes and its figures are updated. The deduplication key the engine keys a repeated run by is not part of this answer.",
               },
             ].map((field) => (
               <tr key={field.name}>
@@ -287,7 +287,7 @@ export function InsightScreen(): JSX.Element {
           <Field
             label="Why are you hiding it? (optional)"
             htmlFor="the-reason"
-            hint="recorded with your answer, so a finding read later says why (INS-R22)"
+            hint="recorded with your answer, so a finding read later says why"
           >
             <input
               id="the-reason"
@@ -301,7 +301,7 @@ export function InsightScreen(): JSX.Element {
           <Field
             label="Days to hide it for"
             htmlFor="the-days"
-            hint={`up to ${String(THE_MOST_DAYS)} days (INS-R24)`}
+            hint={`up to ${String(THE_MOST_DAYS)} days`}
             error={refusalOf(snooze.error)}
           >
             <input
@@ -346,9 +346,9 @@ export function InsightScreen(): JSX.Element {
         )}
 
         <p className="mt-3 mb-0 text-sm text-text-muted">
-          Both acts are yours alone and change no money, and any member may use them (INS-R25). The rows
+          Both acts are yours alone and change no money, and any member may use them. The rows
           this finding rests on are the ones the evidence page lists, and they are read rather than
-          recomputed (INS-R02 to INS-R04, INS-R14).
+          recomputed.
         </p>
       </Section>
     </div>

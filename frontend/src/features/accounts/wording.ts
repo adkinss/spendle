@@ -9,8 +9,11 @@
  *
  * `moment` is this area's own rather than the identity screens': the approved phase 2 mocks draw an
  * instant day-first with a 24-hour time ("21 Nov 2026, 06:14"), which is what a member reads here.
+ *
+ * A row's category is not here, because a category is a read rather than a word: its name and its id
+ * come from the household's own list (`./categories`, `CAT-R01`), which is the one place the set
+ * lives.
  */
-import { categoryName } from "./categories";
 
 export const TYPE_WORDS: Record<string, string> = {
   CHECKING: "Checking",
@@ -138,9 +141,4 @@ export function ownerWords(ownerMemberId: string, viewerMemberId: string | null)
     return "You";
   }
   return ownerMemberId.slice(0, 8);
-}
-
-/** A row's category, or the dash that says it has none (`ACC-R18`, `ACC-R33`). */
-export function categoryWords(categoryId: string | null): string {
-  return categoryId === null ? "—" : categoryName(categoryId);
 }

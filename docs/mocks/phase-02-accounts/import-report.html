@@ -131,7 +131,7 @@
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Rejected rows — 1</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 Each one names its line and its reason. Nothing about these rows was guessed
-                (`ACC-R40`, `ACC-R47`).
+               
               </p>
               <div class="table-scroll">
                 <table class="money-table ledger ledger--unwrap">
@@ -159,7 +159,7 @@
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Duplicates — 1</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 These rows are already stored on this account, so no second row was written
-                (`ACC-R46`).
+               
               </p>
               <div class="table-scroll">
                 <table class="money-table ledger ledger--unwrap">
@@ -180,7 +180,7 @@
                         <span class="cell__name">26 Nov 2026 · &minus;$89.00</span>
                         <span class="cell__sub">
                           from northfield-nov-2026.csv, imported 28 Nov 2026 — its origin and its
-                          source id stay the first file's (`ACC-R24`)
+                          source id stay the first file's
                         </span>
                       </td>
                     </tr>
@@ -193,9 +193,9 @@
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">The rows that were stored</h2>
               <p class="field__hint">
                 Each carries origin `IMPORT`, the file's name and the member who imported it
-                (`ACC-R48`). They are ordinary transactions from that moment: a member may set a
+                They are ordinary transactions from that moment: a member may set a
                 category, a payee or a note on them, and no later import overwrites any of the three
-                (`ACC-R22`).
+               
               </p>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 <a href="transactions.html" style="color: var(--accent-text)">
@@ -227,7 +227,7 @@
               </div>
               <p class="field__hint" style="margin-top: var(--space-4)">
                 Ten rows in, ten duplicates, and the account still holds the ten transactions it had:
-                running the same file twice leaves the data identical (`ACC-R46`).
+                running the same file twice leaves the data identical.
               </p>
             </section>
 
@@ -237,20 +237,20 @@
               </p>
               <div class="stack">
                 <p class="field__hint" style="margin: 0">
-                  Line 58: <span class="sample">abc</span> — that is not a number (`ACC-R42`).
+                  Line 58: <span class="sample">abc</span> — that is not a number.
                 </p>
                 <p class="field__hint" style="margin: 0">
                   Line 96: the description is empty — a row with no description is refused, and the
-                  rows around it still import (`ACC-R43`).
+                  rows around it still import.
                 </p>
                 <p class="field__hint" style="margin: 0">
                   Line 12: the amount is 0.00 — an amount of zero after parsing is rejected at entry
-                  with its reason recorded, and is never stored (`ACC-R26`).
+                  with its reason recorded, and is never stored.
                 </p>
                 <p class="field__hint" style="margin: 0">
                   The file as a whole: more than 20,000 rows, or more than 5 MB, or a quoted field
                   that is never closed — refused whole, naming the limit or the line, with nothing
-                  stored (`ACC-R44`, `ACC-R45`).
+                  stored.
                 </p>
               </div>
             </section>
@@ -260,12 +260,12 @@
               <p class="field__hint">
                 The rows the member may see, with the same filters the list carries, written as one
                 file: account, posted date, the amount in minor units, the amount as a decimal,
-                description, payee, note, category, origin and source id (`ACC-R54`).
+                description, payee, note, category, origin and source id.
               </p>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 A header row, dates in ISO form and nothing that depends on a time zone, and no
                 thousands separators — so importing the file back into Spendle recreates the same
-                transactions, and importing it a second time creates nothing (`ACC-R55`).
+                transactions, and importing it a second time creates nothing.
               </p>
               <div class="form__actions" style="margin-top: var(--space-3)">
                 <button class="button" type="button">Export the account as CSV</button>

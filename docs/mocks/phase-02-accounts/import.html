@@ -119,7 +119,7 @@
                           <option>Holiday Savings — Savings · Shared</option>
                         </select>
                         <span class="field__hint">
-                          An import targets one account, chosen here (`ACC-R48`). Archived accounts
+                          An import targets one account, chosen here. Archived accounts
                           are not offered.
                         </span>
                       </div>
@@ -133,7 +133,7 @@
                     </div>
                     <p class="field__hint">
                       A file is at most 5 MB and 20,000 rows. A larger one is refused whole, naming
-                      the limit it broke (`ACC-R44`).
+                      the limit it broke.
                     </p>
                   </div>
                 </div>
@@ -203,13 +203,13 @@
                         <span class="field__hint">
                           The format is named here, and the day-first answer is the one where the
                           format alone is ambiguous. A date that does not match is rejected with its
-                          line and is never guessed (`ACC-R40`).
+                          line and is never guessed.
                         </span>
                       </div>
                     </div>
                     <p class="field__hint">
                       One signed amount column, or a debit and a credit pair — either is read here.
-                      The optional columns are a payee, a category and a memo (`ACC-R39`).
+                      The optional columns are a payee, a category and a memo.
                     </p>
                   </div>
                 </div>
@@ -220,7 +220,7 @@
                     <h2 class="step__title">Check the first rows</h2>
                     <p class="field__hint" style="margin: 0">
                       The first 20 of 118 rows, as they will be stored. Nothing is stored yet
-                      (`ACC-R41`).
+                     
                     </p>
                     <div class="table-scroll">
                       <table class="money-table ledger">
@@ -298,10 +298,10 @@
                       <button class="button" type="button">Cancel</button>
                     </div>
                     <p class="field__hint">
-                      The 116 rows either all store or none do, in one transaction (`ACC-R45`). A row
+                      The 116 rows either all store or none do, in one transaction. A row
                       whose account and fingerprint — or whose account and source id — are already
-                      stored is counted as a duplicate and not written again (`ACC-R46`). When it is
-                      done the report names what happened to every row (`ACC-R47`).
+                      stored is counted as a duplicate and not written again. When it is
+                      done the report names what happened to every row.
                     </p>
                   </div>
                 </div>
@@ -319,7 +319,7 @@
                 One rule parses every amount, and it rounds half away from zero: <span class="sample">12.345</span>
                 becomes 1235 minor units, <span class="sample">&minus;12.345</span> becomes &minus;1235,
                 and <span class="sample">12.344</span> becomes 1234. A value that is not a number
-                rejects its row with a reason naming the line (`ACC-R42`).
+                rejects its row with a reason naming the line.
               </p>
               <div class="table-scroll" style="margin-top: var(--space-3)">
                 <table class="money-table ledger">
@@ -351,7 +351,7 @@
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 An amount of zero after parsing is rejected at entry with its reason recorded, and is
-                never stored (`ACC-R26`).
+                never stored.
               </p>
             </section>
 
@@ -361,7 +361,7 @@
               </p>
               <p class="field__hint">
                 That row is rejected with its reason and every other row still imports, because one
-                bad row may not cost a member the other 117 (`ACC-R43`).
+                bad row may not cost a member the other 117.
               </p>
             </section>
 
@@ -379,7 +379,7 @@
                   <p class="banner__title">The file stops at line 96 inside a quoted field</p>
                   <p class="banner__body">
                     The whole file is refused with that reason and not one transaction from it exists
-                    afterwards: a half-read file is worse than none (`ACC-R45`).
+                    afterwards: a half-read file is worse than none.
                   </p>
                 </div>
               </div>
@@ -395,8 +395,8 @@
                 form of the description. So <span class="sample">SQ *COFFEE CO.</span> and
                 <span class="sample">Sq Coffee Co</span> on the same account, date and amount are one
                 merchant to the duplicate check and two raw descriptions in the record
-                (`ACC-R24`, `ACC-R25`). Running the same file twice leaves the data identical
-                (`ACC-R46`).
+                Running the same file twice leaves the data identical
+               
               </p>
             </section>
 
@@ -406,13 +406,13 @@
               </p>
               <p class="field__hint">
                 There is nothing to map: the account, the currency and the transactions are in the
-                file, and each transaction's `FITID` becomes its source id (`ACC-R49`). Re-importing
-                the same file changes nothing (`ACC-R50`). A file whose currency is not the
+                file, and each transaction's `FITID` becomes its source id. Re-importing
+                the same file changes nothing. A file whose currency is not the
                 household's is refused whole, naming the currency, rather than storing amounts that
-                would compare wrongly (`ACC-R51`), and a malformed file, or one with no account
-                block, is refused with the reason and stores nothing (`ACC-R52`). The size and row
+                would compare wrongly, and a malformed file, or one with no account
+                block, is refused with the reason and stores nothing. The size and row
                 limits, the all-or-nothing rule and the report are the same as for a CSV
-                (`ACC-R53`).
+               
               </p>
             </section>
           </div>

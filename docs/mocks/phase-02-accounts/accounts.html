@@ -116,10 +116,6 @@
               <span class="totals__value">21 Nov 2026, 06:14</span>
             </span>
           </div>
-          <p class="field__hint" style="margin-top: var(--space-3)">
-            Net worth adds up the balances of the accounts you may see. This figure covers four
-            accounts, and it is the whole of what you may read.
-          </p>
         </section>
 
         <section class="panel">
@@ -216,12 +212,6 @@
               </tbody>
             </table>
           </div>
-          <p class="field__hint" style="margin-top: var(--space-3)">
-            A credit card's or a loan's negative balance is money owed (`ACC-R02`). A linked
-            account's balance is the snapshot with the latest balance date, not the last one
-            written, and it always says when it was taken and when it last synced (`ACC-R14`,
-            `ACC-R16`).
-          </p>
         </section>
 
         <div class="grid-split">
@@ -231,7 +221,7 @@
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 Archived accounts are hidden from new entries and from this list by default. Their
                 whole history is kept, and they still count toward a balance that names them
-                (`ACC-R06`).
+               
               </p>
               <div class="table-scroll">
                 <table class="money-table ledger">
@@ -275,7 +265,7 @@
                     <p class="banner__title">Everyday Checking has 312 transactions</p>
                     <p class="banner__body">
                       An account with any transaction is archived, never deleted, so its history
-                      stays whole (`ACC-R06`, `ACC-R07`).
+                      stays whole.
                     </p>
                   </div>
                 </div>
@@ -289,7 +279,7 @@
                     <p class="banner__title">Everyday Checking holds 1 transfer link</p>
                     <p class="banner__body">
                       An account holding a transfer link cannot be archived or deleted until the link
-                      is removed, and the refusal names how many links block it (`ACC-R08`).
+                      is removed, and the refusal names how many links block it.
                     </p>
                   </div>
                 </div>
@@ -302,8 +292,7 @@
                   <div>
                     <p class="banner__title">Deleting a manual account with no transactions</p>
                     <p class="banner__body">
-                      It goes for good, and the audit trail keeps one record naming the account and
-                      the member who did it (`ACC-R07`).
+                      It goes for good — there is no undo for this one.
                     </p>
                   </div>
                 </div>
@@ -319,10 +308,6 @@
                 <div class="field">
                   <label class="field__label" for="new-name">Name</label>
                   <input class="input" id="new-name" value="Joint Household" />
-                  <span class="field__hint">
-                    1 to 64 characters, and unlike any other active account of the household
-                    (`ACC-R03`).
-                  </span>
                 </div>
                 <div class="field">
                   <label class="field__label" for="new-type">Type</label>
@@ -342,10 +327,6 @@
                 <div class="field">
                   <label class="field__label" for="new-opening">Opening balance</label>
                   <input class="input input--amount" id="new-opening" value="0.00" />
-                  <span class="field__hint">
-                    A manual account's balance is its opening balance plus its non-deleted
-                    transactions, recomputed rather than stored (`ACC-R15`).
-                  </span>
                 </div>
                 <div class="field">
                   <label class="field__label" for="new-visibility">Visibility</label>
@@ -353,19 +334,11 @@
                     <option selected>Shared — every member of the household may see it</option>
                     <option>Private — only you, and the members you grant</option>
                   </select>
-                  <span class="field__hint">
-                    Set once, here. While it is Private only you may change it, and only you may see
-                    it (`ACC-R04`, `ACC-R09`).
-                  </span>
                 </div>
                 <div class="form__actions">
                   <button class="button button--primary" type="button">Add account</button>
                 </div>
               </div>
-              <p class="field__hint" style="margin-top: var(--space-4)">
-                Any active member may add a manual account. Adding a linked one is an Owner's, because
-                it means managing a connection — that screen arrives with phase 3 (`ACC-R05`).
-              </p>
             </section>
 
             <section class="panel">

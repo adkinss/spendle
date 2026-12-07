@@ -47,13 +47,13 @@ function happenedWords(occurrence: ShownOccurrenceFacts, paused: boolean): strin
 /** `FCT-R09`, `FCT-R10`: why this date is not counted as committed money, or nothing if it is. */
 function notCountedWords(occurrence: ShownOccurrenceFacts, paused: boolean): string {
   if (occurrence.paid_transaction_id !== null) {
-    return "no — it already happened (FCT-R10)";
+    return "no — it already happened";
   }
   if (occurrence.skipped_at !== null) {
-    return "no — a member said so (FCT-R10)";
+    return "no — a member said so";
   }
   if (paused) {
-    return "no — a paused bill commits nothing (FCT-R09)";
+    return "no — a paused bill commits nothing";
   }
   return EM_DASH;
 }
@@ -139,8 +139,7 @@ export function ExcludedScreen(): JSX.Element {
         <h1 className="m-0 text-2xl font-semibold">What is not counted</h1>
         <p className="mt-1 text-sm text-text-muted">
           A committed figure is as much about what it leaves out as what it holds. Four things keep an
-          occurrence out of it, and one of them is not an absence at all (`FCT-R09`, `FCT-R10`,
-          `FCT-R14`).
+          occurrence out of it, and one of them is not an absence at all.
         </p>
       </div>
 
@@ -190,7 +189,6 @@ export function ExcludedScreen(): JSX.Element {
                   <td className="border-b border-line p-2">nothing is said about it</td>
                   <td className="border-b border-line p-2">
                     never named, and never counted as missing — naming it would reveal it exists
-                    (`FCT-R14`, `SPD-R12`)
                   </td>
                 </tr>
               </tbody>
@@ -199,9 +197,9 @@ export function ExcludedScreen(): JSX.Element {
         )}
         <Note>
           A date already paid or skipped needs nothing from anybody, so it is not committed money
-          (`FCT-R10`); a paused bill&apos;s dates are kept and counted nowhere (`FCT-R09`). An
+         a paused bill&apos;s dates are kept and counted nowhere. An
           occurrence on an account the member may not read is not in their bills at all, and nothing
-          in this answer hints that it exists (`FCT-R14`, `SPD-R12`).
+          in this answer hints that it exists.
         </Note>
       </Section>
 
@@ -211,8 +209,7 @@ export function ExcludedScreen(): JSX.Element {
         </h2>
         {counted.length === 0 ? (
           <Note>
-            Nothing is overdue in the month in progress, so no date is counted for the reason
-            `FCT-R11` gives.
+            Nothing is overdue in the month in progress, so no date is counted for overdue reasons.
           </Note>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
@@ -220,7 +217,7 @@ export function ExcludedScreen(): JSX.Element {
               <li className="flex flex-wrap justify-between gap-2" key={one}>
                 <span>{one}</span>
                 <span className="text-text-muted">
-                  yes — it counts in the month in progress (`FCT-R11`)
+                  yes — it counts in the month in progress
                 </span>
               </li>
             ))}

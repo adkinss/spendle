@@ -251,6 +251,6 @@ export function isPast(dueDate: string, forecast: ForecastFacts): boolean {
  */
 export function whyCountedWords(dueDate: string, forecast: ForecastFacts): string {
   return isPast(dueDate, forecast)
-    ? "Past and still unpaid, so it counts in the month in progress (FCT-R11)"
-    : "A confirmed bill falls due in this month (FCT-R08)";
+    ? "Past and still unpaid, so it counts in the month in progress"
+    : "A confirmed bill falls due in this month";
 }

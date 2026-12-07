@@ -133,7 +133,7 @@ describe("the map accounts screen", () => {
     atTheScreen();
 
     expect(await screen.findByText("Reported accounts")).toBeDefined();
-    expect(screen.getByText("Reported last on 29 Nov 2026, 06:14. The source's own account id is kept with each row, because two banks may use the same name for different accounts (SYN-R14, SYN-R19).")).toBeDefined();
+    expect(screen.getByText("Reported last on 29 Nov 2026, 06:14. The source's own account id is kept with each row, because two banks may use the same name for different accounts.")).toBeDefined();
 
     const mapped = screen.getByText("Everyday Checking", { selector: "span" }).closest("tr");
     expect(within(mapped as HTMLElement).getByText(/Checking · Shared · syncing/)).toBeDefined();

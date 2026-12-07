@@ -288,9 +288,9 @@ export function BillScreen(): JSX.Element {
         </div>
         <Note>
           Twelve dates, from the bill&apos;s first due date forward for twelve months, with the ones
-          already past kept rather than trimmed away (`BIL-R16`). The amount shown is the date&apos;s
+          already past kept rather than trimmed away. The amount shown is the date&apos;s
           own. Unlinking the payment puts the date back to open and changes nothing else, and a
-          member&apos;s own unlink is remembered (`BIL-R26`, `BIL-R27`).
+          member&apos;s own unlink is remembered.
         </Note>
       </Section>
 
@@ -377,10 +377,9 @@ export function BillScreen(): JSX.Element {
             />
           ))}
           <Note>
-            The four reasons are `BIL-R22`&apos;s own conditions and nothing else: the amount&apos;s
-            room, the account, the match text and the &quot;leave out of reports&quot; mark. Linking
-            one is a member&apos;s own act, and a payment outside the tolerance never pays a date on
-            its own (`BIL-R26`, `BIL-R34`).
+            A candidate is offered when four things line up: the amount&apos;s room, the account, the
+            match text and the &quot;leave out of reports&quot; mark. Linking one is your own act, and
+            a payment outside the tolerance never pays a date on its own.
           </Note>
         </Section>
       )}

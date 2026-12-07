@@ -125,7 +125,7 @@
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
             The daily schedule, the sync hour and the rate limit are the server's, not this screen's
-            (`SYN-R21`, `SYN-R46`), and the times shown are the household's own zone,
+            and the times shown are the household's own zone,
             America/New_York.
           </p>
         </section>
@@ -171,7 +171,7 @@
           <p class="field__hint" style="margin-top: var(--space-3)">
             A manual sync is allowed once an hour per connection. One was started at 09:00 today, so
             the next is allowed at 10:00, and asking before then is refused rather than queued
-            (`SYN-R22`). The control is bound by the server, not by this screen (`SYN-R46`).
+            The control is bound by the server, not by this screen.
           </p>
         </section>
 
@@ -185,7 +185,7 @@
             <p class="state__text">
               The bank did not answer on time. Nothing was lost, nothing was changed, and Spendle will
               try again at the next daily run. A failure is contained to this connection: the other
-              one synced normally (`SYN-R28`).
+              one synced normally.
             </p>
           </div>
           <div class="kv">
@@ -215,7 +215,7 @@
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
             Every attempt, its outcome and the bank's own error text are on the run history
-            (`SYN-R47`). A retry happens at the next daily run, not in a loop.
+            A retry happens at the next daily run, not in a loop.
           </p>
         </section>
         <div class="grid-split">
@@ -223,7 +223,7 @@
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Add a connection</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                You hold 2 of the 5 connections a household may have (`SYN-R06`). Adding a third is
+                You hold 2 of the 5 connections a household may have. Adding a third is
                 these three steps and one outbound request.
               </p>
               <div class="steps">
@@ -248,7 +248,7 @@
                       <span class="field__hint">
                         The token is Base64. Spendle decodes it to one claim address, accepts it only
                         if that address is <code>https</code>, and sends the token nowhere else
-                        (`SYN-R02`, `SYN-R05`).
+                       
                       </span>
                     </div>
                     <div class="form__actions">
@@ -263,7 +263,7 @@
                     <p class="state__text">
                       Claiming is exactly one <code>POST</code> to the address the token names, and
                       the answer is the Access URL — which is stored encrypted and never shown again
-                      (`SYN-R04`, `SYN-R09`, `SYN-R11`).
+                     
                     </p>
                   </div>
                 </div>
@@ -277,7 +277,7 @@
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 A connection that has been claimed but not yet validated has no accounts and no runs.
                 Validating makes one call to it; abandoning deletes the staged credential
-                (`SYN-R08`).
+               
               </p>
               <div class="one-time">
                 <span class="one-time__value">bridge.simplefin.org · claimed just now</span>
@@ -286,7 +286,7 @@
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 The credential is not shown, and there is nothing on this panel to copy
-                (`SYN-R11`).
+               
               </p>
             </section>
           </div>
@@ -297,7 +297,7 @@
                 When a token is refused
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                Each of these makes no outbound request and stores nothing (`SYN-R02`, `SYN-R06`).
+                Each of these makes no outbound request and stores nothing.
               </p>
               <div class="stack">
                 <div class="banner banner--alert">
@@ -312,7 +312,7 @@
                       The bridge answered <code>403</code> to this token's claim. It is not retried,
                       and it may mean the token leaked: anyone who holds it can read the accounts it
                       covers. Get a fresh token and disconnect anything you did not create
-                      (`SYN-R04`).
+                     
                     </p>
                   </div>
                 </div>
@@ -326,7 +326,7 @@
                       <path d="M12 8v5M12 16.2v.1" />
                     </svg>
                     This decodes to <code>http://</code>. Spendle claims only an <code>https</code>
-                    address, and made no request (`SYN-R02`).
+                    address, and made no request.
                   </span>
                 </div>
                 <div class="field">
@@ -338,7 +338,7 @@
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 8v5M12 16.2v.1" />
                     </svg>
-                    This is not Base64, so it names no claim address (`SYN-R02`).
+                    This is not Base64, so it names no claim address.
                   </span>
                 </div>
                 <div class="banner banner--alert">
@@ -353,7 +353,7 @@
                       The token decodes to <span class="redacted">127.0.0.1</span>, a loopback
                       address. Spendle refuses to call a loopback, link-local or private address, so a
                       crafted token cannot make the server reach a machine at home. Nothing was
-                      requested (`SYN-R03`).
+                      requested.
                     </p>
                   </div>
                 </div>
@@ -367,7 +367,7 @@
                     <p class="banner__title">This household already holds 5 connections</p>
                     <p class="banner__body">
                       Five is the limit, and the sixth is refused without storing anything. Disconnect
-                      one you no longer use (`SYN-R06`).
+                      one you no longer use.
                     </p>
                   </div>
                 </div>
@@ -382,7 +382,7 @@
                     <p class="banner__body">
                       A setting that is off by default allows a local address, and the tests use it
                       with a local fake server. It is never turned on in a household deployment
-                      (`SYN-R03`).
+                     
                     </p>
                   </div>
                 </div>
@@ -392,13 +392,13 @@
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Disconnect</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 Disconnecting deletes the stored credential in the same step that marks the
-                connection removed, and records one line in the audit trail (`SYN-R12`).
+                connection removed, and records one line in the audit trail.
               </p>
               <div class="state">
                 <p class="state__text">
                   The accounts it fed stay exactly where they are: their whole history is kept and
                   they are marked as no longer syncing, so nothing a member has read or corrected
-                  moves (`SYN-R13`).
+                  moves.
                 </p>
               </div>
               <div class="form__actions" style="margin-top: var(--space-4)">
@@ -416,8 +416,8 @@
                 What a member sees instead
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                A connection belongs to an Owner (`SYN-R01`), and the runs of one are an Owner's to
-                read (`SYN-R48`). A member's Settings has four items, and a Viewer's the same four.
+                A connection belongs to an Owner, and the runs of one are an Owner's to
+                read. A member's Settings has four items, and a Viewer's the same four.
               </p>
               <nav class="subnav" aria-label="A member's Settings">
                 <span class="subnav__item">Household</span>

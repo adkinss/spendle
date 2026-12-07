@@ -1,36 +1,51 @@
 /**
- * The category set the split editor and the list's filter offer, until `004` seeds the real one.
+ * The money area's category set: the household's own list, and how a row's category is named from it.
  *
- * Decision 11 of `docs/mocks/phase-02-accounts/README.md`: `ACC-R31` gives every part of a split a
- * category and the set of categories is phase 4's, so this offers the default set — otherwise a
- * member could not divide a transaction until the categories screen exists, which `002` does not ask
- * for. Phase 4 replaces these ids with the ones its own seed writes.
+ * Decision 11 of `docs/mocks/phase-02-accounts/README.md` gave the split editor and the list's filter
+ * "the default set so a member could split a transaction before the categories screen exists", and
+ * named what would finish it: "phase 4 replaces these ids with the ones its own seed writes". Phase 4
+ * has seeded them, so this module holds no list of its own. The set is `CAT-R01`'s, read once through
+ * the categories area's own client, and every screen of this area — the list, its filter, one
+ * transaction's editor and the split editor — offers that one set and names rows from it. Two lists
+ * were the bug: the set this module used to hold had ids no household ever had, so a row's stored
+ * category was drawn as its uuid and the filter offered categories the household did not have.
  *
- * Two facts about this list, both learned the hard way. The ids are **UUIDs**, because
- * `transactions.category_id` and `transaction_splits.category_id` are `uuid` columns (migration
- * `0004`): a category id that is not one is refused by the schema rather than by a rule, which is
- * what slice 2.11's first RED run reported. And an id a screen does not know is shown as the id
- * itself rather than hidden, because a category id is not checked to exist (slices 2.6 and 2.7) and a
- * row holding one must still be readable.
+ * Three facts about naming, all kept. A `category_id` is a `uuid` column and the ids read here are
+ * the stored ones, so a screen sends back a value the schema takes. An id the list does not hold is
+ * shown as the id itself rather than hidden, because a row holding one must still be readable — which
+ * is now the rare case of a category another household has, not the ordinary one. And no category at
+ * all is a dash (`ACC-R33`).
+ *
+ * A category created while a member reads the list arrives on the next read of `["categories"]`, the
+ * same read the bills area makes (`features/bills/names.ts`), so the two areas share one answer.
  */
-export type Category = { id: string; name: string };
+import { useQuery } from "@tanstack/react-query";
 
-export const DEFAULT_CATEGORIES: Category[] = [
-  { id: "6f7d1f10-0001-4000-8000-000000000001", name: "Groceries" },
-  { id: "6f7d1f10-0001-4000-8000-000000000002", name: "Household" },
-  { id: "6f7d1f10-0001-4000-8000-000000000003", name: "Shopping" },
-  { id: "6f7d1f10-0001-4000-8000-000000000004", name: "Transport" },
-  { id: "6f7d1f10-0001-4000-8000-000000000005", name: "Utilities" },
-  { id: "6f7d1f10-0001-4000-8000-000000000006", name: "Eating out" },
-  { id: "6f7d1f10-0001-4000-8000-000000000007", name: "Health" },
-  { id: "6f7d1f10-0001-4000-8000-000000000008", name: "Home and garden" },
-  { id: "6f7d1f10-0001-4000-8000-000000000009", name: "Gifts and giving" },
-  { id: "6f7d1f10-0001-4000-8000-00000000000a", name: "Income" },
-  { id: "6f7d1f10-0001-4000-8000-00000000000b", name: "Transfers" },
-  { id: "6f7d1f10-0001-4000-8000-00000000000c", name: "Other" },
-];
+import { readCategories } from "../../lib/api/categories";
 
-/** The name of a category id, or the id itself when this set does not hold it. */
-export function categoryName(categoryId: string): string {
-  return DEFAULT_CATEGORIES.find((each) => each.id === categoryId)?.name ?? categoryId;
+/** One category as a picker needs it: what to send back, and what to show for it. */
+export type CategoryChoice = { id: string; name: string };
+
+/** The name of a category id among a list of them, the id itself when the list does not hold it. */
+export function categoryNameIn(choices: CategoryChoice[], categoryId: string | null): string {
+  if (categoryId === null) {
+    return "—";
+  }
+  return choices.find((one) => one.id === categoryId)?.name ?? categoryId;
 }
+
+/** The household's categories, and the one place a screen asks for a name. */
+export type CategoryList = {
+  choices: CategoryChoice[];
+  nameOf: (categoryId: string | null) => string;
+};
+
+export function useCategoryList(): CategoryList {
+  const categories = useQuery({ queryKey: ["categories"], queryFn: readCategories });
+  const choices = (categories.data?.categories ?? []).map((one) => ({
+    id: one.id,
+    name: one.name,
+  }));
+  return { choices, nameOf: (categoryId) => categoryNameIn(choices, categoryId) };
+}
+

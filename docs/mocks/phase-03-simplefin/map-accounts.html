@@ -137,7 +137,7 @@
             accounts — one of the three mapped is no longer reported by the bank — and the seventh is
             the same card reported again by Coastal Credit Union. The source's own account id is kept
             with each one, because two banks may use the same name for different accounts
-            (`SYN-R14`, `SYN-R19`).
+           
           </p>
         </section>
 
@@ -202,7 +202,7 @@
                   <td class="amount money">&minus;$1,242.55</td>
                   <td>
                     <span class="reason">Already mapped from Northfield Bank</span>
-                    <span class="cell__sub">only the first mapping syncs (`SYN-R19`)</span>
+                    <span class="cell__sub">only the first mapping syncs</span>
                   </td>
                   <td>
                     <span class="cell__actions"><span class="cell__sub">nothing to do</span></span>
@@ -218,7 +218,7 @@
                   <td class="amount money">&euro;120.00</td>
                   <td>
                     <span class="reason">Refused: this household keeps its money in USD</span>
-                    <span class="cell__sub">cannot be mapped (`SYN-R17`)</span>
+                    <span class="cell__sub">cannot be mapped</span>
                   </td>
                   <td>
                     <span class="cell__actions"><span class="cell__sub">nothing to do</span></span>
@@ -234,7 +234,7 @@
                   <td class="amount money">+$3,400.00</td>
                   <td>
                     <span class="cell__sub">
-                      Ignored · nothing created · can be mapped later (`SYN-R16`)
+                      Ignored · nothing created · can be mapped later
                     </span>
                   </td>
                   <td>
@@ -283,11 +283,11 @@
             </table>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            Only mapped accounts are synced (`SYN-R15`), and one reported account maps to exactly one
+            Only mapped accounts are synced, and one reported account maps to exactly one
             Spendle account: mapping the same one twice is refused, and an account two connections
-            share is a duplicate that only the first mapping syncs (`SYN-R18`, `SYN-R19`). A mapping
+            share is a duplicate that only the first mapping syncs. A mapping
             can be removed at any time — unmapping stops the syncing and keeps the whole history
-            (`SYN-R20`).
+           
           </p>
         </section>
         <div class="grid-split">
@@ -298,7 +298,7 @@
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 Mapping creates one new linked account in Spendle and remembers the bank's own id for
-                it. Its balance and transactions arrive with the next sync (`SYN-R15`).
+                it. Its balance and transactions arrive with the next sync.
               </p>
               <div class="form">
                 <div class="field">
@@ -306,7 +306,7 @@
                   <input class="input" id="map-name" value="Rainy Day Savings" />
                   <span class="field__hint">
                     The bank calls it &ldquo;Rainy Day Savings&rdquo;, and the name is yours to
-                    change — it is a Spendle account like any other (`ACC-R03`).
+                    change — it is a Spendle account like any other.
                   </span>
                 </div>
                 <div class="field">
@@ -335,7 +335,7 @@
                   </select>
                   <span class="field__hint">
                     The owner answers &ldquo;whose account is this&rdquo;; a Viewer's access is
-                    decided by the account's visibility, not by this field (`ACC-R04`).
+                    decided by the account's visibility, not by this field.
                   </span>
                 </div>
                 <div class="fixed-value">
@@ -368,7 +368,7 @@
                   <p class="banner__body">
                     The first mapping wins and only it syncs. Unmapping the first leaves the second
                     free to be mapped, which is how an account moves from one connection to another
-                    without losing a single transaction (`SYN-R19`).
+                    without losing a single transaction.
                   </p>
                 </div>
               </div>
@@ -382,7 +382,7 @@
                     <path d="M12 8v5M12 16.2v.1" />
                   </svg>
                   This reported account is already mapped, to the account named above. One reported
-                  account maps to exactly one Spendle account (`SYN-R18`).
+                  account maps to exactly one Spendle account.
                 </span>
               </div>
             </section>
@@ -394,7 +394,7 @@
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 A mapped account that a later successful answer leaves out is not deleted and not
                 hidden: it keeps every transaction, its whole balance history and its last balance,
-                and it is marked so you can decide (`SYN-R45`).
+                and it is marked so you can decide.
               </p>
               <div class="state">
                 <span class="pill pill--alert">No longer reported</span>
@@ -409,7 +409,7 @@
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 Unmapping stops the syncing and the history stays; deleting an account is the accounts
-                area's own act, and only when it has no transactions (`ACC-R07`).
+                area's own act, and only when it has no transactions.
               </p>
             </section>
           </div>
@@ -423,7 +423,7 @@
               <p class="placeholder__title">Nothing reported yet</p>
               <p style="margin: 0 0 var(--space-4)">
                 The bank answers with its account list on the first sync. Nothing is stored until you
-                map an account, and an account you ignore creates nothing at all (`SYN-R16`).
+                map an account, and an account you ignore creates nothing at all.
               </p>
               <button class="button" type="button">Sync now</button>
             </div>

@@ -136,8 +136,11 @@ describe("the accounts screen", () => {
     mountScreen(<AccountsScreen />);
 
     expect(await screen.findByText("Credit card · Northfield Bank · linked")).toBeDefined();
-    expect(screen.getByText("-$1,242.55")).toBeDefined();
-    expect(screen.getByText(/negative balance is money owed/)).toBeDefined();
+    // The minus is what says it is owed, and the figure is the card's own: the sentence that used to
+    // spell that out in a note under the table is gone by the member's instruction, so the assertion
+    // is on the drawn amount, which is what `ACC-R02` is about.
+    const card = screen.getByText("Credit card · Northfield Bank · linked").closest("tr") as HTMLElement;
+    expect(within(card).getByText("-$1,242.55")).toBeDefined();
   });
 
   it("ACC-R06 keeps an archived account in its own list and out of the default one", async () => {

@@ -127,7 +127,7 @@ export function DismissedScreen(): JSX.Element {
         <h1 className="m-0 text-2xl font-semibold">Dismissed</h1>
         <p className="mt-1 text-sm text-text-muted">
           Groups a member has answered with &quot;no&quot;: they are not proposed again for six
-          months, and any member may put one back into the findings by hand, at any time (`BIL-R12`).
+          months, and any member may put one back into the findings by hand, at any time.
         </p>
       </div>
 
@@ -185,10 +185,10 @@ export function DismissedScreen(): JSX.Element {
             </table>
           </div>
           <Note>
-            A dismissal is against the merchant, the account and the cadence together (`BIL-R11`), so
+            A dismissal is against the merchant, the account and the cadence together, so
             dismissing a group on one account says nothing about the same merchant on another.
             Restoring one ends the dismissal; the group itself is untouched, and the next run that
-            finds it proposes it again (`BIL-R12`).
+            finds it proposes it again.
           </Note>
         </Section>
       )}

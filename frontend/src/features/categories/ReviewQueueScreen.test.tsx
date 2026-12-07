@@ -402,8 +402,11 @@ describe("the review queue", () => {
     await waitFor(() => {
       expect(callsTo(api.calls, "/review-queue/t-1/leave-uncategorized").length).toBe(1);
     });
-    expect(await screen.findByText(/Left uncategorized on purpose/)).toBeDefined();
-    expect(screen.queryByText("HOMEDEPOT #4471")).toBeNull();
+    // The box that announced the leaving is gone with the panel of explanation, so what says the act
+    // landed is the row itself: the read that follows the act is what takes it out of the queue.
+    await waitFor(() => {
+      expect(screen.queryByText("HOMEDEPOT #4471")).toBeNull();
+    });
   });
 
   it("CAT-R18 CAT-S16 makes a rule from the row, from the facts the row holds", async () => {
@@ -449,7 +452,7 @@ describe("the review queue", () => {
     expect(screen.queryByLabelText("Category for HOMEDEPOT #4471")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Make a rule" })).toBeNull();
-    expect(screen.getByText("Read the queue, change nothing in it")).toBeDefined();
+    expect(screen.getByText("You can read the queue, but not answer it")).toBeDefined();
     // Reading is what a Viewer has, and it keeps it: the page, its rows and its figures are drawn.
     expect(screen.getByText("-$86.12")).toBeDefined();
     expect(screen.getByText("Page 1 of 21 · 2 rows of 412")).toBeDefined();

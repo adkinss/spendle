@@ -145,7 +145,7 @@ export function Categories({ panel, hasNoData }: { panel: PanelFacts; hasNoData:
         />
       </ul>
       <p className="m-0 text-xs text-text-muted">
-        {`${String(figures.counted)} rows counted this month · uncategorized spending keeps a row of its own (CAT-R33).`}
+        {`${String(figures.counted)} rows counted this month · uncategorized spending keeps a row of its own.`}
       </p>
     </div>
   );

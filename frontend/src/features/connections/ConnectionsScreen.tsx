@@ -231,8 +231,8 @@ function ConnectionCard({
 
       <Note>
         A manual sync is allowed once an hour per connection, and asking before then is refused
-        rather than queued (`SYN-R22`). The daily schedule, the sync hour and the limit are the
-        server&apos;s rather than this screen&apos;s (`SYN-R46`).
+        rather than queued. The daily schedule, the sync hour and the limit are the
+        server&apos;s rather than this screen&apos;s.
       </Note>
     </Section>
   );
@@ -381,7 +381,7 @@ export function ConnectionsScreen(): JSX.Element {
         </Totals>
         <Note>
           The daily schedule, the sync hour and the rate limit are the server&apos;s rather than this
-          screen&apos;s (`SYN-R21`, `SYN-R46`), and every time here is the household&apos;s own zone.
+          screen&apos;s, and every time here is the household&apos;s own zone.
         </Note>
       </Section>
 
@@ -423,9 +423,9 @@ export function ConnectionsScreen(): JSX.Element {
           <h2 className="mt-0 mb-2 text-lg font-semibold">Disconnect</h2>
           <Note>
             Disconnecting deletes the stored credential in the same step that marks the connection
-            removed, and records one line in the audit trail (`SYN-R12`). The accounts it fed stay
+            removed, and records one line in the audit trail. The accounts it fed stay
             exactly where they are: their whole history is kept and they are marked as no longer
-            syncing (`SYN-R13`).
+            syncing.
           </Note>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => disconnect.mutate(disconnecting)} disabled={busy}>
@@ -441,7 +441,7 @@ export function ConnectionsScreen(): JSX.Element {
       <Section>
         <h2 className="mt-0 mb-2 text-lg font-semibold">Add a connection</h2>
         <Note>
-          {`You hold ${held.length} of the 5 connections a household may have (\`SYN-R06\`). Adding
+          {`You hold ${held.length} of the 5 connections a household may have. Adding
           one is these three steps and one outbound request: get a setup token from the bridge, paste
           it here, and Spendle proves the link works.`}
         </Note>
@@ -449,7 +449,7 @@ export function ConnectionsScreen(): JSX.Element {
           <Field
             label="Setup token"
             htmlFor="setup-token"
-            hint="The token is Base64. Spendle decodes it to one claim address, accepts it only if that address is https, and sends the token nowhere else (SYN-R02, SYN-R05)."
+            hint="The token is Base64. Spendle decodes it to one claim address, accepts it only if that address is https, and sends the token nowhere else."
             error={refusal !== null && refusal.field === "setup_token" ? refusal.message : null}
           >
             <textarea
@@ -473,7 +473,7 @@ export function ConnectionsScreen(): JSX.Element {
         </form>
         <Note>
           The answer is the Access URL, which is stored encrypted and never shown again — not here,
-          not masked, not anywhere (`SYN-R04`, `SYN-R09`, `SYN-R11`).
+          not masked, not anywhere.
         </Note>
       </Section>
     </div>

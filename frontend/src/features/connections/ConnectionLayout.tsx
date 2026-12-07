@@ -45,7 +45,7 @@ export function ConnectionLayout(): JSX.Element {
       <Placeholder title="No such connection">
         <p>
           This household holds no connection with that id — or the one it held has been abandoned,
-          which deletes it rather than marking it (`SYN-R08`).
+          which deletes it rather than marking it.
         </p>
       </Placeholder>
     );

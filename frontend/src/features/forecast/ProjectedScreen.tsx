@@ -66,8 +66,8 @@ export function ProjectedScreen(): JSX.Element {
   const scaled = period.is_in_progress
     ? `This month is still running, so each figure is scaled to the ${String(
         period.days_remaining,
-      )} days ${monthWords(period.month)} has left of it (FCT-R16).`
-    : "A month that has not begun carries its whole amount, so nothing here is scaled (FCT-R16).";
+      )} days ${monthWords(period.month)} has left of it.`
+    : "A month that has not begun carries its whole amount, so nothing here is scaled.";
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -77,8 +77,8 @@ export function ProjectedScreen(): JSX.Element {
         </h1>
         <p className="mt-1 text-sm text-text-muted">
           Where the spending of this period is modelled from: each category&apos;s own months, its own
-          average, and what its bills already account for (`FCT-R15`). Nothing here is a stored
-          forecast point; it is worked out again on every read (`FCT-R04`).
+          average, and what its bills already account for. Nothing here is a stored
+          forecast point; it is worked out again on every read.
         </p>
       </div>
 
@@ -131,7 +131,7 @@ export function ProjectedScreen(): JSX.Element {
         <Note>
           {`The figure the total carries is the answer's own: ${money(
             figureOf(period.spending, "PROJECTED")?.amount_minor ?? 0,
-          )} for ${monthWords(period.month)}, which is the sum of the rows drawn above and of the categories left out at nought (FCT-R21).`}{" "}
+          )} for ${monthWords(period.month)}, which is the sum of the rows drawn above and of the categories left out at nought.`}{" "}
           <Link className="text-accent-text" to={FORECAST_PATH}>
             Back to the forecast
           </Link>

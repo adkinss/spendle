@@ -138,7 +138,7 @@ function RenamePanel({
       <Field
         label={`Rename ${category.name}`}
         htmlFor={`rename-${category.id}`}
-        hint="1 to 40 characters, and unlike any other name in the household (CAT-R02)."
+        hint="1 to 40 characters, and unlike any other name in the household."
         error={refused?.field === "name" ? refused.message : null}
       >
         <input
@@ -220,7 +220,7 @@ function DeletePanel({
       <Field
         label="Move them to"
         htmlFor={`target-${category.id}`}
-        hint="Another category of the same kind, or uncategorized. The target is recorded in the audit trail (CAT-R08, CAT-R10)."
+        hint="Another category of the same kind, or uncategorized. The target is recorded in the audit trail."
       >
         <select
           className={inputClass()}
@@ -441,7 +441,7 @@ export function CategoriesScreen(): JSX.Element {
         <h1 className="m-0 text-2xl font-semibold">Categories</h1>
         <p className="mt-1 text-sm text-text-muted">
           The buckets every transaction belongs to. Every member of the household reads the same set,
-          with the same names and colours (CAT-R11).
+          with the same names and colours.
         </p>
       </div>
 
@@ -464,10 +464,10 @@ export function CategoriesScreen(): JSX.Element {
         </Totals>
         <Note>
           {`${monthWords(figures?.month ?? month)}, in the household's own zone `}
-          {`${figures?.time_zone ?? "—"}, over the ${String(figures?.counted ?? 0)} transactions of the accounts you may read (CAT-R29, CAT-R32, CAT-R35). `}
+          {`${figures?.time_zone ?? "—"}, over the ${String(figures?.counted ?? 0)} transactions of the accounts you may read. `}
           The same figure is what the dashboard&apos;s panel and the forecast read, from one
-          computation rather than three (CAT-R34). Uncategorized spending is reported on its own line
-          rather than folded into a category, so an incomplete set is visible (CAT-R33).
+          computation rather than three. Uncategorized spending is reported on its own line
+          rather than folded into a category, so an incomplete set is visible.
         </Note>
       </Section>
 
@@ -538,11 +538,11 @@ export function CategoriesScreen(): JSX.Element {
             </tbody>
           </table>
           <Note>
-            Fourteen categories is what setup creates (CAT-R03), and the household may hold 100 in all
-            (CAT-R04). A category&apos;s colour comes from the chart palette, and two may share one
-            (CAT-R05). Spending excludes the parts of a transfer and every transaction marked
+            Fourteen categories is what setup creates, and the household may hold 100 in all
+           A category&apos;s colour comes from the chart palette, and two may share one
+           Spending excludes the parts of a transfer and every transaction marked
             &quot;leave out of reports&quot;, and a refund reduces spending rather than counting as
-            income (CAT-R30, CAT-R31).
+            income.
           </Note>
         </Section>
       )}
@@ -551,14 +551,14 @@ export function CategoriesScreen(): JSX.Element {
         <Section>
           <h2 className="mt-0 mb-4 text-lg font-semibold">New category</h2>
           <Note>
-            An active Member may create one; a Viewer may not (CAT-R06). The name is unique in the
-            household without regard to case, across both kinds (CAT-R02).
+            An active Member may create one; a Viewer may not. The name is unique in the
+            household without regard to case, across both kinds.
           </Note>
           <form className="mt-4 flex flex-wrap items-end gap-4" onSubmit={submit}>
             <Field
               label="Name"
               htmlFor="new-name"
-              hint="1 to 40 characters. A name already in use is refused (CAT-R02)."
+              hint="1 to 40 characters. A name already in use is refused."
               error={refused?.field === "name" ? refused.message : null}
             >
               <input
@@ -571,7 +571,7 @@ export function CategoriesScreen(): JSX.Element {
             <Field
               label="Kind"
               htmlFor="new-kind"
-              hint="Fixed at creation: a category never changes kind (CAT-R07)."
+              hint="Fixed at creation: a category never changes kind."
             >
               <select
                 className={inputClass()}
@@ -591,7 +591,7 @@ export function CategoriesScreen(): JSX.Element {
                 label="Colour of the new category"
               />
               <span className="text-xs text-text-muted">
-                Eight colours, from the project&apos;s chart palette (CAT-R05). Two categories may
+                Eight colours, from the project&apos;s chart palette. Two categories may
                 share one, so no colour is reserved.
               </span>
             </div>
@@ -614,7 +614,7 @@ export function CategoriesScreen(): JSX.Element {
         <Section>
           <Banner title="Read only">
             A Viewer cannot create, rename, recolour or delete a category, and cannot create, change,
-            pause or delete a rule (CAT-R06, CAT-R19).
+            pause or delete a rule.
           </Banner>
         </Section>
       )}

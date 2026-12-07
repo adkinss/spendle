@@ -93,7 +93,7 @@ export function ConfirmScreen(): JSX.Element {
         <h1 className="m-0 text-2xl font-semibold">Confirm a finding</h1>
         <Banner title="This finding has already been answered" tone="alert">
           No finding with this id is waiting on a decision. A bill came from it, or a member dismissed
-          it, so there is nothing to confirm here (`BIL-R11`).
+          it, so there is nothing to confirm here.
         </Banner>
         <div>
           <Button variant="quiet" onClick={() => navigate("/bills/candidates")}>
@@ -115,7 +115,7 @@ export function ConfirmScreen(): JSX.Element {
         <p className="mt-1 text-sm text-text-muted">
           {`${String(candidate.occurrences)} payments on ${account?.name ?? form.account_id}, ${cadenceLabel}.
           Confirming makes a bill of this and works out its dates; dismissing instead records that
-          this household does not want it proposed again (BIL-R11).`}
+          this household does not want it proposed again.`}
         </p>
       </div>
 
@@ -192,7 +192,7 @@ export function ConfirmScreen(): JSX.Element {
             htmlFor="confirm-first-date"
             hint={`worked out by the server from the finding's last payment on ${postedWords(
               candidate.last_posted_date,
-            )}; twelve dates follow it (BIL-R16)`}
+            )}; twelve dates follow it`}
           >
             <input
               id="confirm-first-date"

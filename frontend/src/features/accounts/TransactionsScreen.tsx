@@ -58,9 +58,9 @@ import {
   inputClass,
 } from "../../components/ui/primitives";
 import { useViewer } from "../identity/useViewer";
-import { DEFAULT_CATEGORIES } from "./categories";
+import { useCategoryList } from "./categories";
 import { TransferSuggestions } from "./TransferSuggestions";
-import { categoryWords, money, monthWords, originWords, postedWords } from "./wording";
+import { money, monthWords, originWords, postedWords } from "./wording";
 
 /** The class a control that navigates wears, so a link and a button look like the same thing. */
 const LINK_BUTTON =
@@ -129,13 +129,14 @@ function refusalOf(error: unknown): string | null {
 
 /** One row's category, or the count of its parts: a split row has no category of its own (`ACC-R33`). */
 function CategoryCell({ row }: { row: TransactionFacts }): JSX.Element {
+  const categories = useCategoryList();
   const splits = useQuery({
     queryKey: ["splits", row.id],
     queryFn: () => readSplits(row.id),
     enabled: row.category_id === null,
   });
   if (row.category_id !== null) {
-    return <>{categoryWords(row.category_id)}</>;
+    return <>{categories.nameOf(row.category_id)}</>;
   }
   const parts = splits.data?.parts.length ?? 0;
   return parts === 0 ? <>—</> : <Pill>{`Split · ${parts}`}</Pill>;
@@ -173,6 +174,10 @@ export function TransactionsScreen(): JSX.Element {
     placeholderData: keepPreviousData,
   });
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
+  // The filter offers the household's own categories and nothing else (`ACC-R36`): the list the queue's
+  // own picker offers, because a category a member can set in one place must be a category they can
+  // search for in the other.
+  const categories = useCategoryList();
 
   const afterWriting = (): void => {
     void client.invalidateQueries();
@@ -349,7 +354,7 @@ export function TransactionsScreen(): JSX.Element {
               onChange={(event) => setDraft({ ...draft, category_id: event.target.value })}
             >
               <option value="">All categories</option>
-              {DEFAULT_CATEGORIES.map((one) => (
+              {categories.choices.map((one) => (
                 <option key={one.id} value={one.id}>
                   {one.name}
                 </option>
@@ -595,10 +600,9 @@ export function TransactionsScreen(): JSX.Element {
             </tbody>
           </table>
           <Note>
-            A delete is reversible: the row is marked deleted, it leaves the list and the balance, and
-            undoing it brings every value back as it was. The audit trail keeps both acts
-            (`ACC-R20`). This panel holds the rows this page has deleted since it was opened, because
-            nothing in `002` asks for a route that lists deleted rows.
+            A delete is reversible: the row leaves the list and the balance, and undoing it brings
+            every value back as it was. This panel holds the rows deleted since you opened the page;
+            reload it and the list starts again.
           </Note>
         </Section>
       )}

@@ -83,9 +83,8 @@ export function CommittedScreen(): JSX.Element {
         </h1>
         <p className="mt-1 text-sm text-text-muted">
           Every date this month&apos;s committed figure is the sum of, and why each one counts. The
-          committed part is what a confirmed bill falls due for and nothing else (`FCT-R08`), read in
+          committed part is what a confirmed bill falls due for and nothing else, read in
           the household&apos;s own zone from the one computation the whole page is drawn from
-          (`FCT-R31`).
         </p>
       </div>
 
@@ -98,7 +97,7 @@ export function CommittedScreen(): JSX.Element {
         </div>
         {drawn.length === 0 ? (
           <Note>
-            {`No confirmed bill falls due in ${monthWords(period.month)}, so nothing is committed in it (FCT-R08).`}
+            {`No confirmed bill falls due in ${monthWords(period.month)}, so nothing is committed in it.`}
           </Note>
         ) : (
           <div className="overflow-x-auto">
@@ -137,7 +136,7 @@ export function CommittedScreen(): JSX.Element {
                     {figureWords(figureOf(period.spending, "COMMITTED"))}
                   </td>
                   <td className="p-2 text-xs font-normal text-text-muted">
-                    The sum of the amounts above, carried by the answer itself (FCT-R13)
+                    The sum of the amounts above, carried by the answer itself
                   </td>
                 </tr>
               </tbody>
@@ -146,9 +145,9 @@ export function CommittedScreen(): JSX.Element {
         )}
         <Note>
           Each amount is the date&apos;s own, so a price a member has accepted moves the dates it
-          applies to and no others (`FCT-R12`). A date past and unpaid is counted in the month in
+          applies to and no others. A date past and unpaid is counted in the month in
           progress rather than dropped, so an overdue bill does not vanish from the picture
-          (`FCT-R11`).{" "}
+         {" "}
           <Link className="text-accent-text" to={EXCLUDED_PATH}>
             What is not counted
           </Link>{" "}

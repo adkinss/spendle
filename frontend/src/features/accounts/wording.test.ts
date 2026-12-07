@@ -5,10 +5,10 @@
  * decimals (`SPD-R08`); a posted date is a calendar date and never shifts, because it is not an
  * instant and has no zone to be shifted by (`SPD-R04`); and every state is said in words rather than
  * carried by a colour alone (`SPD-R34`). The rest is what a fact looks like when a member reads it:
- * an origin, a type, a visibility and a category.
+ * an origin, a type and a visibility. A category is not here: its name comes from the household's own
+ * list, so that rule is tested beside the list (`./categories.test.ts`).
  */
 import {
-  categoryWords,
   money,
   monthWords,
   originWords,
@@ -83,11 +83,5 @@ describe("the words a fact is said in", () => {
     expect(ownerWords("member-sam", "member-sam")).toBe("You");
     expect(ownerWords("member-alexander", "member-sam")).toBe("member-a");
     expect(ownerWords("member-alexander", null)).toBe("member-a");
-  });
-
-  it("names a category from the set the split editor offers, and an unknown one by its id", () => {
-    expect(categoryWords("6f7d1f10-0001-4000-8000-000000000001")).toBe("Groceries");
-    expect(categoryWords(null)).toBe("—");
-    expect(categoryWords("cat-from-phase-4")).toBe("cat-from-phase-4");
   });
 });

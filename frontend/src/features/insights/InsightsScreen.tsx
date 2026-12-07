@@ -163,10 +163,10 @@ export function InsightsScreen(): JSX.Element {
           {String(answer.open_total)}
           {" are open for you"}
           {hidden === 0 ? "" : ` and ${String(hidden)} are hidden by your own answers`}
-          {". The six rules ran over your stored data and changed nothing in it (INS-R14)"}
+          {". The six rules ran over your stored data and changed nothing in it"}
           {synced === null
             ? "."
-            : `, and the data behind these findings was last synced ${moment(synced, zone)} (INS-R30).`}
+            : `, and the data behind these findings was last synced ${moment(synced, zone)}.`}
         </p>
       </div>
 
@@ -243,7 +243,7 @@ export function InsightsScreen(): JSX.Element {
           >
             {theWholeListIsEmpty
               ? "Every rule ran and none of them found anything worth telling you: no category is above its usual by both thresholds, no price has moved, no bill was paid twice in one window, no repeating charge waits for an answer, and no fee is worth a word."
-              : "No finding is in the state and rule you asked for. The counts above are the whole list's, and no rule is silenced by a filter (INS-R28)."}
+              : "No finding is in the state and rule you asked for. The counts above are the whole list's, and no rule is silenced by a filter."}
           </Placeholder>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -312,9 +312,8 @@ export function InsightsScreen(): JSX.Element {
 
         {inTheHiddenStates ? (
           <p className="mt-3 mb-0 text-sm text-text-muted">
-            Each of these is hidden from you alone: the same finding stays open for every other member,
-            because what one member hides changes no money and no other member&apos;s view (INS-R22,
-            INS-R25).
+            Each of these is hidden from you alone: the same finding stays open for every other
+            member, because hiding one changes no money and nobody else&apos;s view.
           </p>
         ) : null}
       </Section>

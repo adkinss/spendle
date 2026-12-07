@@ -46,7 +46,6 @@ import {
   Banner,
   Button,
   Field,
-  Note,
   Pager,
   Placeholder,
   Section,
@@ -167,7 +166,6 @@ function RuleFromRow({
       <p className="m-0 text-sm">
         {`From ${row.description}, ${postedWords(row.posted_date)}, ${money(row.amount_minor, currency)}, in ${row.account_name}. `}
         The rule below is what Spendle prefilled from it, and it is editable before it is created
-        (CAT-R18).
       </p>
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Category the rule assigns" htmlFor={`rule-category-${row.id}`}>
@@ -188,7 +186,7 @@ function RuleFromRow({
         <Field
           label="Priority"
           htmlFor={`rule-priority-${row.id}`}
-          hint="Lowest is tried first, and one priority belongs to one rule (CAT-R12)."
+          hint="Lowest is tried first, and one priority belongs to one rule."
           error={refused?.field === "priority" ? refused.message : null}
         >
           <input
@@ -235,7 +233,6 @@ export function ReviewQueueScreen(): JSX.Element {
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [setting, setSetting] = useState("");
   const [makingRule, setMakingRule] = useState<string | null>(null);
-  const [leftAlone, setLeftAlone] = useState<WaitingTransactionFacts | null>(null);
   const [refused, setRefused] = useState<ApiError | null>(null);
 
   const queue = useQuery({
@@ -268,10 +265,8 @@ export function ReviewQueueScreen(): JSX.Element {
         ? leaveUncategorized(pressed.row.id)
         : setTransactionCategory(pressed.row.id, pressed.choice),
     onSuccess: (_answer: unknown, pressed: { row: WaitingTransactionFacts; choice: string }) => {
-      if (pressed.choice === LEAVE_CHOICE) {
-        // The row leaves the queue, so what says it was left on purpose is the panel and not the row.
-        setLeftAlone(pressed.row);
-      }
+      // A set and a leaving are one act each (`CAT-R25`), and the row leaves the queue either way: the
+      // read that follows is what says so.
       afterWriting(pressed.row.id);
     },
     onError: (error: unknown) => {
@@ -390,10 +385,6 @@ export function ReviewQueueScreen(): JSX.Element {
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         <h1 className="m-0 text-2xl font-semibold">To review</h1>
-        <p className="mt-1 text-sm text-text-muted">
-          Transactions no rule categorized, newest first, read a page at a time and narrowed
-          (CAT-R24, CAT-R38, CAT-R39).
-        </p>
       </div>
 
       <Section>
@@ -407,12 +398,6 @@ export function ReviewQueueScreen(): JSX.Element {
           />
           <TotalsItem label="Rules that could answer them" value={String(activeRules)} />
         </Totals>
-        <Note>
-          Two figures, two questions (CAT-R26, CAT-R38). The first is the whole queue in your scope: it
-          reaches zero only when every transaction you may see carries a category, and it does not
-          move when you narrow the queue or turn a page. The second is what the narrowing holds, which
-          is what the pager below counts in pages — so a narrowing that holds nothing keeps the first.
-        </Note>
       </Section>
 
       <Section>
@@ -504,7 +489,7 @@ export function ReviewQueueScreen(): JSX.Element {
       {pressRows.data === undefined ? null : (
         <Banner title={answerWords(pressRows.data)}>
           Each row was answered on its own, and every row that was refused is named with its refusal,
-          so an act you did not get is never left unsaid (CAT-R40).
+          so an act you did not get is never left unsaid.
         </Banner>
       )}
 
@@ -737,32 +722,11 @@ export function ReviewQueueScreen(): JSX.Element {
         </Section>
       )}
 
-      <Section>
-        <h2 className="mt-0 mb-2 text-lg font-semibold">Leaving one uncategorized, on purpose</h2>
-        <Note>
-          CAT-R27: some transactions are nobody&apos;s spending to name — a reimbursement, a
-          transfer&apos;s other leg, a cash withdrawal. Saying so is an act, and the act is what takes
-          the row out of the queue.
-        </Note>
-        {leftAlone === null ? null : (
-          <p className="mt-4 mb-0 flex items-center gap-2 text-sm">
-            <span aria-hidden="true">—</span>
-            {`Left uncategorized on purpose: ${leftAlone.description}, ${postedWords(leftAlone.posted_date)}. `}
-            No rule fills it in, now or on the next sync (CAT-R17, CAT-R24).
-          </p>
-        )}
-        <p className="mt-3 mb-0 text-xs text-text-muted">
-          It is still uncategorized spending, and it is still reported as such in the month&apos;s
-          totals — the queue and the figures answer different questions (CAT-R33).
-        </p>
-      </Section>
-
       {mayWrite ? null : (
         <Section>
-          <Banner title="Read the queue, change nothing in it">
-            CAT-R28: a Viewer reads the queue, and setting a category from it is refused by role. The
-            controls are absent rather than disabled, and the refusal is the server&apos;s when a
-            request is made anyway.
+          <Banner title="You can read the queue, but not answer it">
+            Your role lets you see which transactions are still waiting for a category. Setting one,
+            leaving a row uncategorized and making a rule are all refused for you.
           </Banner>
         </Section>
       )}

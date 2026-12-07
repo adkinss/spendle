@@ -121,7 +121,7 @@
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Restored rows — 1</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 This row was on the account but deleted. The file is the act that made it, so the import
-                brought it back: the same row, with every value it had (`ACC-R56`).
+                brought it back: the same row, with every value it had.
               </p>
               <div class="table-scroll">
                 <table class="money-table ledger ledger--unwrap">
@@ -140,7 +140,7 @@
                         <span class="cell__name">3 Nov 2026 · &minus;$9.00</span>
                         <span class="cell__sub">
                           from northfield-nov-2026.csv, imported 28 Nov 2026 — its category, payee and
-                          note are the ones the member had set (`ACC-R22`)
+                          note are the ones the member had set
                         </span>
                       </td>
                     </tr>
@@ -152,7 +152,7 @@
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Duplicates — 2</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                These rows are already live on this account, so no second row was written (`ACC-R46`).
+                These rows are already live on this account, so no second row was written.
               </p>
               <div class="table-scroll">
                 <table class="money-table ledger ledger--unwrap">
@@ -187,7 +187,7 @@
                 The two identity indexes are unique over the whole table, deleted rows included, so a
                 row whose delete is in force still holds its fingerprint and its source id. The import
                 lifts the mark — the undo of `ACC-R20` is the same change — rather than counting the row
-                a duplicate or writing a second row (`ACC-R56`). One row of that identity, forever.
+                a duplicate or writing a second row. One row of that identity, forever.
               </p>
             </section>
 
@@ -203,8 +203,8 @@
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 Nothing is stored until the last step, and the rows either all apply or none do
-                (`ACC-R45`). The button counts the row that will be brought back, so a file whose rows
-                are all restorable is still an import a member can press (`ACC-R41`).
+                The button counts the row that will be brought back, so a file whose rows
+                are all restorable is still an import a member can press.
               </p>
             </section>
 
@@ -212,9 +212,9 @@
               <p class="caption"><strong>What a restore keeps, and what it does not touch.</strong></p>
               <p class="field__hint" style="margin: 0">
                 A restore changes the deleted marker and nothing else: the date, the amount and the
-                description stay the file's (`ACC-R24`), and the category, payee and note stay the
-                member's (`ACC-R22`). A <strong>sync</strong> never does this — a deleted synced row
-                stays deleted, and the next sync skips it (`SYN-R38`) — because an unattended run must
+                description stay the file's, and the category, payee and note stay the
+                member's. A <strong>sync</strong> never does this — a deleted synced row
+                stays deleted, and the next sync skips it — because an unattended run must
                 not quietly undo a member's own delete.
               </p>
             </section>
@@ -223,7 +223,7 @@
               <p class="caption"><strong>The row is reachable again.</strong></p>
               <p class="field__hint" style="margin: 0">
                 Once a row is back it is an ordinary transaction: it is in the list and the balance
-                again (`ACC-R20`), and a member who deletes it once more can undo that delete from the
+                again, and a member who deletes it once more can undo that delete from the
                 list, because the undo and this restore are the one change.
               </p>
             </section>

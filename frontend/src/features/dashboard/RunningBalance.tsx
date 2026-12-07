@@ -117,7 +117,7 @@ export function RunningBalance({
           Nought — under it is the shortfall
         </span>
         <span className="text-xs text-text-muted">
-          {`One point a day from the forecast (FCT-R34) · US dollars, ${money(low)} to ${magnitudeWords(high)} · ${span}`}
+          {`One point a day from the forecast · US dollars, ${money(low)} to ${magnitudeWords(high)} · ${span}`}
         </span>
       </div>
     </div>

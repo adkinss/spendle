@@ -79,12 +79,35 @@ const IMPORTED_ROW = {
   import_file_name: "northfield-nov-2026.csv",
 };
 
+/**
+ * Two of the household's own categories, as `CAT-R01`'s read answers them (`GET /categories`).
+ *
+ * The picker offers this list and nothing else, so the ids these tests choose are read from here. The
+ * placeholder set the screen used to carry had ids no household ever had — which is exactly how a
+ * chosen category and a stored one drifted apart, and why the list drew a uuid where a name belonged.
+ */
+const GROCERIES = {
+  id: "2b41f0e8-5c7a-4d92-8e13-9f0a1b2c3d04",
+  name: "Groceries",
+  kind: "EXPENSE",
+  color: "chart-3",
+  created_at: "2026-11-29T12:00:00+00:00",
+};
+const SHOPPING = {
+  id: "2b41f0e8-5c7a-4d92-8e13-9f0a1b2c3d05",
+  name: "Shopping",
+  kind: "EXPENSE",
+  color: "chart-5",
+  created_at: "2026-11-29T12:00:00+00:00",
+};
+
 function theScreen(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof stubApi> {
   return stubApi({
     "GET /me": { body: VIEWER },
     "GET /accounts": { body: { accounts: [CHECKING] } },
     "GET /transactions/t-1": { body: { transaction: MANUAL_ROW } },
     "GET /transactions/t-4": { body: { transaction: IMPORTED_ROW } },
+    "GET /categories": { body: { categories: [GROCERIES, SHOPPING] } },
     ...routes,
   });
 }
@@ -120,7 +143,7 @@ describe("adding a transaction", () => {
       target: { value: "beans for the office" },
     });
     fireEvent.change(screen.getByLabelText("Category (optional)"), {
-      target: { value: "6f7d1f10-0001-4000-8000-000000000001" },
+      target: { value: GROCERIES.id },
     });
     fireEvent.click(screen.getByLabelText(/Leave out of reports/));
     fireEvent.click(screen.getByRole("button", { name: "Add the transaction" }));
@@ -133,7 +156,7 @@ describe("adding a transaction", () => {
         description: "Northfield Coffee Roasters",
         payee: "Coffee Co",
         note: "beans for the office",
-        category_id: "6f7d1f10-0001-4000-8000-000000000001",
+        category_id: GROCERIES.id,
         excluded_from_reports: true,
       });
     });
@@ -201,7 +224,7 @@ describe("editing a transaction", () => {
       target: { value: "Harbour Cycle" },
     });
     fireEvent.change(screen.getByLabelText("Category (optional)"), {
-      target: { value: "6f7d1f10-0001-4000-8000-000000000003" },
+      target: { value: SHOPPING.id },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -212,7 +235,7 @@ describe("editing a transaction", () => {
       expect(changed?.body).toEqual({
         payee: "Harbour Cycle",
         note: null,
-        category_id: "6f7d1f10-0001-4000-8000-000000000003",
+        category_id: SHOPPING.id,
         excluded_from_reports: false,
       });
     });

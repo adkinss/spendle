@@ -113,8 +113,8 @@ export function RunHistoryScreen(): JSX.Element {
         </Totals>
         <Note>
           The window a run asks for covers 7 days before the last successful sync, so a transaction
-          that posts late is still caught (`SYN-R23`). The schedule and the hour between manual
-          syncs are the server&apos;s rather than this screen&apos;s (`SYN-R21`, `SYN-R46`).
+          that posts late is still caught. The schedule and the hour between manual
+          syncs are the server&apos;s rather than this screen&apos;s.
         </Note>
       </Section>
 
@@ -140,7 +140,6 @@ export function RunHistoryScreen(): JSX.Element {
             <p>
               A connection that has been claimed and validated but never synced has this screen
               empty and its first run ahead of it. A first sync asks for the last 90 days
-              (`SYN-R23`).
             </p>
           </Placeholder>
         </Section>
@@ -150,9 +149,9 @@ export function RunHistoryScreen(): JSX.Element {
         <Section className="min-w-0">
           <h2 className="mt-0 mb-2 text-lg font-semibold">Runs</h2>
           <Note>
-            Each run names the counts that explain it (`SYN-R47`). &quot;Updated&quot; is in the
+            Each run names the counts that explain it. &quot;Updated&quot; is in the
             record even though a sync never rewrites a stored row: it adds what is new and skips what
-            it already has (`SYN-R38`, `SYN-R40`).
+            it already has.
           </Note>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[56rem] border-collapse text-sm">
@@ -197,8 +196,8 @@ export function RunHistoryScreen(): JSX.Element {
           </div>
           <Note>
             A run record explains what happened with counts and the source&apos;s own error text. It
-            holds no transaction description and no credential (`SYN-R49`, `SYN-R11`), and runs older
-            than thirty are not kept (`SYN-R48`).
+            holds no transaction description and no credential, and runs older
+            than thirty are not kept.
           </Note>
         </Section>
       )}

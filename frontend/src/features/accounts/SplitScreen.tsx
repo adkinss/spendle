@@ -24,7 +24,7 @@ import {
 import { ApiError } from "../../lib/api/client";
 import { Banner, Button, Note, Section, inputClass } from "../../components/ui/primitives";
 import { useViewer, zoneOf } from "../identity/useViewer";
-import { DEFAULT_CATEGORIES } from "./categories";
+import { useCategoryList } from "./categories";
 import { money, originWords, postedWords } from "./wording";
 
 /** One part as the form holds it: the category id and the amount as the member typed it. */
@@ -62,6 +62,9 @@ export function SplitScreen(): JSX.Element {
     queryFn: () => readSplits(transactionId),
   });
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
+  // Every part is set to one of the household's own categories (`ACC-R31`): the same list the list's
+  // filter, the transaction editor and the queue's picker offer.
+  const categories = useCategoryList();
 
   const save = useMutation({
     mutationFn: (parts: Part[]) =>
@@ -160,7 +163,7 @@ export function SplitScreen(): JSX.Element {
                 }
               >
                 <option value="">Choose a category…</option>
-                {DEFAULT_CATEGORIES.map((one) => (
+                {categories.choices.map((one) => (
                   <option key={one.id} value={one.id}>
                     {one.name}
                   </option>
@@ -214,12 +217,12 @@ export function SplitScreen(): JSX.Element {
         ) : null}
         {tooMany ? (
           <Banner title="A split holds at most 20 parts" tone="alert">
-            Remove a part, or split the transaction into two (`ACC-R31`).
+            Remove a part, or split the transaction into two.
           </Banner>
         ) : null}
         {remainder === 0 ? null : (
           <Banner title="The parts do not add up to the transaction" tone="alert">
-            {`They add up to ${money(allocated, currency)} and the transaction is ${money(held.amount_minor, currency)}. Nothing is stored until they match (ACC-R32).`}
+            {`They add up to ${money(allocated, currency)} and the transaction is ${money(held.amount_minor, currency)}. Nothing is stored until they match.`}
           </Banner>
         )}
 
@@ -236,11 +239,11 @@ export function SplitScreen(): JSX.Element {
         </div>
         <Note>
           Two parts at least and twenty at most, each with a category and an amount that is not zero
-          (`ACC-R31`). The parts must add up to the transaction exactly; a part that is a minor unit
-          out is refused (`ACC-R32`). Saving parts clears the row&apos;s own category, so a
-          transaction is counted once and in one way (`ACC-R33`), and a row a file or a sync gave may
-          be split like any other (`ACC-R34`). The instant these parts were read was shown in your
-          zone, {zone}, and a posted date never moves (`SPD-R04`).
+         The parts must add up to the transaction exactly; a part that is a minor unit
+          out is refused. Saving parts clears the row&apos;s own category, so a
+          transaction is counted once and in one way, and a row a file or a sync gave may
+          be split like any other. The instant these parts were read was shown in your
+          zone, {zone}, and a posted date never moves.
         </Note>
       </Section>
     </div>

@@ -200,10 +200,10 @@ export function EvidenceScreen(): JSX.Element {
         </div>
         <p className="mt-4 mb-0 text-sm text-text-muted">
           Every row above resolves to a stored transaction, bill or month, which is what evidence is: the
-          ids are the ones the engine stored (INS-R02). The sentence on the finding&apos;s own page names
-          these figures, because the engine built it from these rows (INS-R03). Both tables are read
+          ids are the ones the engine stored. The sentence on the finding&apos;s own page names
+          these figures, because the engine built it from these rows. Both tables are read
           rather than recomputed — the engine changed no transaction, bill, category or balance to
-          produce them (INS-R14).
+          produce them.
         </p>
       </Section>
 
@@ -211,7 +211,7 @@ export function EvidenceScreen(): JSX.Element {
         <h2 className="mt-0 mb-3 text-lg font-semibold">What the estimate is</h2>
         {insight.estimate === null ? (
           <p className="m-0 text-sm text-text-muted">
-            This finding carries no savings estimate (INS-R01).
+            This finding carries no savings estimate.
           </p>
         ) : (
           <>
@@ -221,8 +221,8 @@ export function EvidenceScreen(): JSX.Element {
               result={insight.estimate.in_words}
             />
             <p className="mt-3 mb-0 text-sm text-text-muted">
-              Whole minor units, derived from the two tables above rather than guessed (INS-R04), and
-              named a month&apos;s estimate so it is never read as money already saved (INS-R29).
+              Whole minor units, derived from the two tables above rather than guessed, and
+              named a month&apos;s estimate so it is never read as money already saved.
             </p>
           </>
         )}

@@ -91,7 +91,7 @@
           <h1 class="page__title">Rule for Groceries</h1>
           <p class="page__subtitle">
             Priority 10 of 7 rules. A transaction matching every condition below is stored with
-            Groceries, and the rules after this one are not tried for it (`CAT-R15`).
+            Groceries, and the rules after this one are not tried for it.
           </p>
         </div>
 
@@ -122,14 +122,14 @@
               </select>
               <span class="field__hint">
                 Only categories of one kind appear together: this list is the household's set
-                (`CAT-R11`).
+               
               </span>
             </div>
             <div class="field">
               <label class="field__label" for="rule-priority">Priority</label>
               <input class="input" id="rule-priority" value="10" inputmode="numeric" />
               <span class="field__hint">
-                Lowest is tried first, and one priority belongs to one rule (`CAT-R12`). Taken: 10,
+                Lowest is tried first, and one priority belongs to one rule. Taken: 10,
                 20, 30, 40, 50, 60, 70.
               </span>
             </div>
@@ -142,7 +142,7 @@
             </div>
             <span class="field__hint">
               A paused rule is skipped for new transactions, and what it matched before stays as it is
-              (`CAT-S21`).
+             
             </span>
           </div>
         </section>
@@ -150,7 +150,7 @@
         <section class="panel">
           <h2 class="panel__title" style="margin-bottom: var(--space-2)">Conditions</h2>
           <p class="field__hint" style="margin-bottom: var(--space-4)">
-            Every condition has to hold (`CAT-R13`). A description test, a payee test, an amount
+            Every condition has to hold. A description test, a payee test, an amount
             range and an account are the four kinds, and one rule may hold several.
           </p>
           <div class="stack">
@@ -213,7 +213,7 @@
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
             An amount range has a minimum and a maximum, either of which may be left out
-            (`CAT-R13`).
+           
           </p>
         </section>
 
@@ -249,7 +249,7 @@
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
             The row in the transaction list keeps whatever the bank reported, character for character
-            (`ACC-R24`). Normalizing is how a comparison is made, not how a row is written.
+            Normalizing is how a comparison is made, not how a row is written.
           </p>
         </section>
 
@@ -260,10 +260,10 @@
                 Applying this rule to what already exists
               </h2>
               <p class="field__hint">
-                Applying this rule is a second act with its own sheet (`CAT-R20`), and the sheet is
+                Applying this rule is a second act with its own sheet, and the sheet is
                 where the count is made and drawn: it changes nothing, and it is what a member weighs
-                before confirming. It counts only what you may see (`CAT-R23`), and it leaves out the
-                rows the rule matched that a member has already categorized (`CAT-R17`, `CAT-R22`).
+                before confirming. It counts only what you may see, and it leaves out the
+                rows the rule matched that a member has already categorized.
               </p>
               <div class="form__actions" style="margin-top: var(--space-4)">
                 <button class="button" type="button">Apply to existing&hellip;</button>
@@ -280,7 +280,7 @@
               <p class="field__hint" style="margin-top: var(--space-3)">
                 Saving changes what happens to transactions created from now on. It does not touch a
                 transaction already stored, and it does not overwrite a category a member has set
-                (`CAT-R17`).
+               
               </p>
             </section>
           </div>
@@ -289,7 +289,7 @@
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">When this rule is refused</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                Each of these stores nothing (`CAT-R12`).
+                Each of these stores nothing.
               </p>
               <div class="stack">
                 <div class="field">
@@ -302,7 +302,7 @@
                       <path d="M12 8v5M12 16.2v.1" />
                     </svg>
                     Priority 20 belongs to "Contains TRADER JOE". One priority, one rule
-                    (`CAT-R12`).
+                   
                   </span>
                 </div>
                 <div class="banner banner--alert">
@@ -314,7 +314,7 @@
                   <div>
                     <p class="banner__title">No conditions</p>
                     <p class="banner__body">
-                      A rule needs at least one (`CAT-R12`). With none it would match every
+                      A rule needs at least one. With none it would match every
                       transaction in the household, which is not a rule but a default.
                     </p>
                   </div>
@@ -329,7 +329,7 @@
                       <path d="M12 8v5M12 16.2v.1" />
                     </svg>
                     The minimum is above the maximum, so nothing could ever match. Amounts are in
-                    minor units (`SPD-R01`).
+                    minor units.
                   </span>
                 </div>
               </div>

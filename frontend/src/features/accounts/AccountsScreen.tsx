@@ -236,11 +236,6 @@ export function AccountsScreen(): JSX.Element {
             />
           )}
         </Totals>
-        <Note>
-          Net worth adds up the current balances of the accounts you may see (`ACC-R15`, `ACC-R17`),
-          and the figure covers the {coverWords} and nothing else — what you may not read is not
-          counted here and is not reported as missing (`ACC-R11`).
-        </Note>
       </Section>
 
       {active.length === 0 && kept.length === 0 ? (
@@ -266,10 +261,6 @@ export function AccountsScreen(): JSX.Element {
             </thead>
             <tbody>{active.map((account) => rowOf(account, false))}</tbody>
           </table>
-          <Note>
-            A credit card&apos;s or a loan&apos;s negative balance is money owed (`ACC-R02`), and a
-            balance is always shown with the time it was taken (`ACC-R16`).
-          </Note>
         </Section>
       )}
 
@@ -278,7 +269,7 @@ export function AccountsScreen(): JSX.Element {
           <h2 className="mt-0 mb-4 text-lg font-semibold">{`Archived — ${kept.length}`}</h2>
           <Note>
             Archived accounts are hidden from new entries and from this list by default. Their whole
-            history is kept (`ACC-R06`).
+            history is kept.
           </Note>
           <table className="mt-4 w-full min-w-[32rem] border-collapse text-sm">
             <thead>
@@ -292,10 +283,6 @@ export function AccountsScreen(): JSX.Element {
             </thead>
             <tbody>{kept.map((account) => rowOf(account, true))}</tbody>
           </table>
-          <Note>
-            There is no control here that brings an archived account back, because nothing in `002`
-            asks for one and no route does it.
-          </Note>
         </Section>
       )}
 
@@ -306,7 +293,6 @@ export function AccountsScreen(): JSX.Element {
             <Field
               label="Name"
               htmlFor="new-name"
-              hint="1 to 64 characters, and unlike any other active account of the household (ACC-R03)."
               error={refused?.field === "name" ? refused.message : null}
             >
               <input
@@ -343,7 +329,6 @@ export function AccountsScreen(): JSX.Element {
             <Field
               label="Opening balance"
               htmlFor="new-opening"
-              hint="A manual account's balance is its opening balance plus its non-deleted transactions (ACC-R15)."
               error={refused?.field === "opening_balance" ? refused.message : null}
             >
               <input
@@ -356,7 +341,6 @@ export function AccountsScreen(): JSX.Element {
             <Field
               label="Visibility"
               htmlFor="new-visibility"
-              hint="Set once, here. While it is Private only you may change it, and only you may see it (ACC-R04)."
               error={refused?.field === "visibility" ? refused.message : null}
             >
               <select
@@ -380,10 +364,6 @@ export function AccountsScreen(): JSX.Element {
           {refused === null || refused.field !== null ? null : (
             <Banner title={refused.message} tone="alert" />
           )}
-          <Note>
-            Any active member may add a manual account. Adding a linked one is an Owner&apos;s, because
-            it means managing a connection — that screen arrives with phase 3 (`ACC-R05`).
-          </Note>
         </Section>
       ) : null}
     </div>

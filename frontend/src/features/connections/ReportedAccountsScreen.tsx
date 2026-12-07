@@ -241,7 +241,7 @@ export function ReportedAccountsScreen(): JSX.Element {
         <Note>
           {`Reported last on ${momentOrNever(view?.last_reported_at ?? null, zone)}. The source's own
           account id is kept with each row, because two banks may use the same name for different
-          accounts (SYN-R14, SYN-R19).`}
+          accounts.`}
         </Note>
       </Section>
 
@@ -250,7 +250,7 @@ export function ReportedAccountsScreen(): JSX.Element {
           <Placeholder title="Nothing reported yet">
             <p>
               The bank answers with its account list on the first sync. Nothing is stored until you
-              map an account, and an account you ignore creates nothing at all (SYN-R16).
+              map an account, and an account you ignore creates nothing at all.
             </p>
           </Placeholder>
         </Section>
@@ -337,11 +337,10 @@ export function ReportedAccountsScreen(): JSX.Element {
             </table>
           </div>
           <Note>
-            Only mapped accounts are synced (SYN-R15), and one reported account maps to exactly one
+            Only mapped accounts are synced, and one reported account maps to exactly one
             Spendle account: mapping the same one twice is refused, and an account two connections
-            share is a duplicate that only the first mapping syncs (SYN-R18, SYN-R19). A mapping can
+            share is a duplicate that only the first mapping syncs. A mapping can
             be removed at any time — unmapping stops the syncing and keeps the whole history
-            (SYN-R20).
           </Note>
         </Section>
       )}
@@ -352,13 +351,13 @@ export function ReportedAccountsScreen(): JSX.Element {
           </h2>
           <Note>
             Mapping creates one new linked account in Spendle and remembers the bank&apos;s own id
-            for it. Its balance and transactions arrive with the next sync (`SYN-R15`).
+            for it. Its balance and transactions arrive with the next sync.
           </Note>
           <form className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2" onSubmit={submitMapping}>
             <Field
               label="Name"
               htmlFor="mapping-name"
-              hint="The bank calls it this, and the name is yours to change — it is a Spendle account like any other (ACC-R03)."
+              hint="The bank calls it this, and the name is yours to change — it is a Spendle account like any other."
               error={
                 refusedRow !== null &&
                 refusedRow.id === mappingFor &&
@@ -379,7 +378,7 @@ export function ReportedAccountsScreen(): JSX.Element {
             <Field
               label="Type"
               htmlFor="mapping-type"
-              hint="The source reports a name and a currency and no type, so this starts at Checking and is yours to set (ACC-R02)."
+              hint="The source reports a name and a currency and no type, so this starts at Checking and is yours to set."
             >
               <select
                 className={inputClass()}
@@ -408,7 +407,7 @@ export function ReportedAccountsScreen(): JSX.Element {
             <Field
               label="Owning member"
               htmlFor="mapping-owner"
-              hint="The owner answers whose account this is; a Viewer's access is decided by the account's visibility (ACC-R04)."
+              hint="The owner answers whose account this is; a Viewer's access is decided by the account's visibility."
             >
               <select
                 className={inputClass()}

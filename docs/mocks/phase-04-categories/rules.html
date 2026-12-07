@@ -90,7 +90,7 @@
           <h1 class="page__title">Rules</h1>
           <p class="page__subtitle">
             What gives a new transaction its category. A rule runs when a transaction is created, and
-            only when it carries no category at that moment (`CAT-R16`).
+            only when it carries no category at that moment.
           </p>
         </div>
 
@@ -130,9 +130,9 @@
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
             Rules are tried in priority order, lowest first, and the first match wins: the rest are
-            not evaluated for that transaction (`CAT-R15`). A rule never overwrites a category a
+            not evaluated for that transaction. A rule never overwrites a category a
             member has set, and no import or sync applies one to a transaction that already carries a
-            category (`CAT-R17`).
+            category.
           </p>
         </section>
 
@@ -296,12 +296,12 @@
             </table>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            Every condition on a rule has to hold (`CAT-R13`): a description test, a payee test, an
+            Every condition on a rule has to hold: a description test, a payee test, an
             amount range or an account, and several together. Description and payee are compared
             without regard to case or punctuation, and the stored description is never rewritten
-            (`CAT-R14`). The priority 60 rule is paused, so a transaction it would have matched is
+            The priority 60 rule is paused, so a transaction it would have matched is
             matched by the next rule that fits it instead, and a transaction it matched before it was
-            paused keeps its category (`CAT-S21`).
+            paused keeps its category.
           </p>
         </section>
 
@@ -370,7 +370,7 @@
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 A rule applies to new transactions by itself. Applying it to ones already stored is a
-                second, explicit act (`CAT-R20`), and it is drawn on its own sheet
+                second, explicit act, and it is drawn on its own sheet
                 (`apply-to-existing.html`): the report that changes nothing, the second confirmation,
                 the result and the undo.
               </p>
@@ -394,7 +394,7 @@
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 The priority is unique in the household, and a second rule claiming one already taken
-                is refused (`CAT-R12`).
+                is refused.
               </p>
               <ol class="conds">
                 <li class="cond">
@@ -413,7 +413,7 @@
               </ol>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 A transaction matching both the 10 and the 20 rule carries Groceries, and the 20 rule
-                was never applied to it (`CAT-S12`).
+                was never applied to it.
               </p>
             </section>
 
@@ -422,8 +422,8 @@
                 When a rule is refused
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                A rule needs a category, a priority and at least one condition (`CAT-R12`), and a
-                Viewer may not touch one at all (`CAT-R19`).
+                A rule needs a category, a priority and at least one condition, and a
+                Viewer may not touch one at all.
               </p>
               <div class="stack">
                 <div class="banner banner--alert">
@@ -436,7 +436,7 @@
                     <p class="banner__title">Priority 20 is taken</p>
                     <p class="banner__body">
                       Another rule already sits at 20, and two rules at one priority would make the
-                      order ambiguous. Nothing was saved (`CAT-R12`).
+                      order ambiguous. Nothing was saved.
                     </p>
                   </div>
                 </div>
@@ -450,7 +450,7 @@
                     <p class="banner__title">A rule needs a condition</p>
                     <p class="banner__body">
                       A rule with none would match every transaction, so it is refused rather than
-                      stored (`CAT-R12`).
+                      stored.
                     </p>
                   </div>
                 </div>
@@ -464,7 +464,7 @@
                     <p class="banner__title">A Viewer reads this list and nothing else</p>
                     <p class="banner__body">
                       Creating, changing, pausing and deleting a rule are all refused by role
-                      (`CAT-R19`, `CAT-S15`).
+                     
                     </p>
                   </div>
                 </div>
@@ -480,7 +480,7 @@
                   A paused rule is skipped when new transactions are categorized, so the next rule
                   that fits takes them. What it matched before it was paused keeps its category:
                   pausing is not an undo, and no application of a rule ever rewrites a category a
-                  member set (`CAT-R17`, `CAT-S21`).
+                  member set.
                 </p>
 
         <div class="grid-2">

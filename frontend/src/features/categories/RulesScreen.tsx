@@ -117,7 +117,7 @@ export function RulesScreen(): JSX.Element {
         <h1 className="m-0 text-2xl font-semibold">Rules</h1>
         <p className="mt-1 text-sm text-text-muted">
           What gives a new transaction its category. A rule runs when a transaction is created, and
-          only when it carries no category at that moment (CAT-R16).
+          only when it carries no category at that moment.
         </p>
         {mayWrite ? (
           <div className="mt-4 flex flex-wrap gap-2">
@@ -141,9 +141,8 @@ export function RulesScreen(): JSX.Element {
         </Totals>
         <Note>
           Rules are tried in priority order, lowest first, and the first match wins: the rest are not
-          evaluated for that transaction (CAT-R15). A rule never overwrites a category a member has
+          evaluated for that transaction. A rule never overwrites a category a member has
           set, and no import or sync applies one to a transaction that already carries a category
-          (CAT-R17).
         </Note>
       </Section>
 
@@ -196,7 +195,7 @@ export function RulesScreen(): JSX.Element {
                     </ul>
                     <span className="block text-xs text-text-muted">
                       {rule.state === "PAUSED"
-                        ? "Paused, so it is skipped while it stays paused (CAT-R15, CAT-S21)."
+                        ? "Paused, so it is skipped while it stays paused."
                         : `Made ${moment(rule.created_at, viewer.data?.time_zone ?? "UTC")}.`}
                     </span>
                   </td>
@@ -258,11 +257,11 @@ export function RulesScreen(): JSX.Element {
             </tbody>
           </table>
           <Note>
-            Every condition on a rule has to hold (CAT-R13): a description test, a payee test, an
+            Every condition on a rule has to hold: a description test, a payee test, an
             amount range or an account, and several together. Description and payee are compared
             without regard to case or punctuation, and the stored description is never rewritten
-            (CAT-R14). Applying a rule to transactions that already exist is a second, explicit act
-            (CAT-R20), and it changes nothing a member set (CAT-R17).
+           Applying a rule to transactions that already exist is a second, explicit act
+           and it changes nothing a member set.
           </Note>
         </Section>
       )}
@@ -270,8 +269,7 @@ export function RulesScreen(): JSX.Element {
       {!mayWrite ? (
         <Section>
           <Banner title="A Viewer reads this list and nothing else">
-            Creating, changing, pausing and deleting a rule are all refused by role (CAT-R19,
-            CAT-S15).
+            Creating, changing, pausing and deleting a rule are all refused for you.
           </Banner>
         </Section>
       ) : null}

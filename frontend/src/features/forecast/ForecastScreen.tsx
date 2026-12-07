@@ -128,7 +128,7 @@ export function ForecastScreen(): JSX.Element {
       <div>
         <h1 className="m-0 text-2xl font-semibold">Forecast</h1>
         <p className="mt-1 text-sm text-text-muted">
-          {`Where the money is going. This covers the current month and the next three — ${horizon} — read on ${readOnWords(answer.freshness, answer.time_zone)}, in the household's own zone ${answer.time_zone}. Nothing here is stored: every figure is worked out again from the transactions, the bills and the categories each time it is read (FCT-R04).`}
+          {`Where the money is going. This covers the current month and the next three — ${horizon} — read on ${readOnWords(answer.freshness, answer.time_zone)}, in the household's own zone ${answer.time_zone}. Nothing here is stored: every figure is worked out again from the transactions, the bills and the categories each time it is read.`}
         </p>
       </div>
 
@@ -147,7 +147,7 @@ export function ForecastScreen(): JSX.Element {
         </p>
         <SpendingChart periods={answer.periods} />
         <Note>
-          {`Spending is drawn as magnitude; the signed figures — income among them — are in the period table. The three kinds are never added together silently: each is labelled where it is shown (FCT-R26, SPD-R22). A past month is not in a forecast at all — once a month is over it is history, and history is the dashboard's own chart (FCT-R05).`}
+          {`Spending is drawn as magnitude; the signed figures — income among them — are in the period table. The three kinds are never added together silently: each is labelled where it is shown. A past month is not in a forecast at all — once a month is over it is history, and history is the dashboard's own chart.`}
         </Note>
       </Section>
 
@@ -160,8 +160,8 @@ export function ForecastScreen(): JSX.Element {
         </div>
         <Note>
           A period that has not started has no actual figure at all: an em dash, not a zero, because
-          nothing has happened there yet (`SPD-R25`). A whole month carries the full projected
-          amount; the month still running carries only the days it has left (`FCT-R16`).
+          nothing has happened there yet. A whole month carries the full projected
+          amount; the month still running carries only the days it has left.
         </Note>
       </Section>
 
@@ -235,9 +235,9 @@ export function ForecastScreen(): JSX.Element {
         </div>
         <Note>
           There is no committed income, because nothing commits money into an account — the committed
-          part is a confirmed bill falling due (`FCT-R08`). Each committed and projected figure is a
-          link to the screen that takes it apart: the dates it is the sum of (`FCT-R13`) and the
-          categories it was built from (`FCT-R21`).{" "}
+          part is a confirmed bill falling due. Each committed and projected figure is a
+          link to the screen that takes it apart: the dates it is the sum of and the
+          categories it was built from.{" "}
           <Link className="text-accent-text" to={EXCLUDED_PATH}>
             What is not counted
           </Link>{" "}
@@ -264,8 +264,8 @@ export function ForecastScreen(): JSX.Element {
         </blockquote>
         <Note>
           The statement is generated from the figures it describes, so the sentence and the totals
-          cannot disagree (`FCT-R29`). Every amount in it is the same figure the chart and the period
-          table show, taken from one computation (`FCT-R31`).
+          cannot disagree. Every amount in it is the same figure the chart and the period
+          table show, taken from one computation.
         </Note>
       </Section>
 
@@ -297,19 +297,19 @@ export function ForecastScreen(): JSX.Element {
               {[
                 [
                   "Too little history",
-                  "the projected figures say how many months they used, and zero when there are none (FCT-R18)",
+                  "the projected figures say how many months they used, and zero when there are none",
                 ],
                 [
                   "A sync that has never succeeded, or is stale",
-                  "the answer states the last successful sync and its age (FCT-R30)",
+                  "the answer states the last successful sync and its age",
                 ],
                 [
                   "A connection that stopped reporting",
-                  "the connection's own state is visible to the member who owns it (SYN-R45)",
+                  "the connection's own state is visible to the member who owns it",
                 ],
                 [
                   "An account you may not read",
-                  "never named, and never counted as missing — naming it would reveal it exists (FCT-R14, SPD-R12)",
+                  "never named, and never counted as missing — naming it would reveal it exists",
                 ],
               ].map(([named, why]) => (
                 <tr key={named}>
@@ -324,7 +324,7 @@ export function ForecastScreen(): JSX.Element {
           <Link className="text-accent-text" to={FORECAST_PATH}>
             The forecast
           </Link>{" "}
-          is one answer, read by this page and by the dashboard&apos;s panels alike (`FCT-R31`).
+          is one answer, read by this page and by the dashboard&apos;s panels alike.
         </Note>
       </Section>
     </div>

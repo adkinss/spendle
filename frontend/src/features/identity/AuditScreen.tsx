@@ -186,10 +186,8 @@ export function AuditScreen(): JSX.Element {
       </Panel>
 
       <Note>
-        The trail is newest first, and it cannot be changed or removed: the application has no route
-        that adds, changes or deletes a record, and the API answers a kind and its details rather than
-        a sentence, so the words you read are this screen's (`IDN-R52`). The four filters and the pager
-        are the whole of what this page offers (`OPS-R36`), and only an active Owner sees it at all.
+        The trail is newest first, and nothing in Spendle can change or remove it. Only an active
+        Owner sees this page, and the four filters and the pager are the whole of what it offers.
       </Note>
     </div>
   );

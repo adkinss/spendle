@@ -57,10 +57,10 @@ describe("the committed figure, taken apart", () => {
     expect(await screen.findByText("November 2026's committed figure, taken apart")).toBeDefined();
     // RENT fell due on the 1st and nobody has paid it, so it counts in the month in progress...
     expect(
-      screen.getAllByText("Past and still unpaid, so it counts in the month in progress (FCT-R11)"),
+      screen.getAllByText("Past and still unpaid, so it counts in the month in progress"),
     ).toHaveLength(1);
     // ...and the other three fall due later in the month and count for the ordinary reason.
-    expect(screen.getAllByText("A confirmed bill falls due in this month (FCT-R08)")).toHaveLength(3);
+    expect(screen.getAllByText("A confirmed bill falls due in this month")).toHaveLength(3);
   });
 
   it("FCT-R05 refuses a month that is not one of the four, rather than drawing an empty figure", async () => {

@@ -149,8 +149,8 @@
               </div>
               <p class="field__hint" style="margin-top: var(--space-4)">
                 Two parts at least and twenty at most, each with a category and an amount that is not
-                zero (`ACC-R31`). The parts must add up to the transaction exactly; a part that is a
-                minor unit out is refused (`ACC-R32`).
+                zero. The parts must add up to the transaction exactly; a part that is a
+                minor unit out is refused.
               </p>
             </section>
           </div>
@@ -159,7 +159,7 @@
             <section class="panel">
               <p class="caption">
                 <strong>Parts that do not add up.</strong> The remainder is the refusal
-                (`ACC-R32`).
+               
               </p>
               <div class="parts">
                 <div class="part">
@@ -188,7 +188,7 @@
                   <p class="banner__title">The parts do not add up to the transaction</p>
                   <p class="banner__body">
                     They add up to &minus;$41.19 and the transaction is &minus;$41.20. Nothing is
-                    stored until they match (`ACC-R32`).
+                    stored until they match.
                   </p>
                 </div>
               </div>
@@ -219,7 +219,7 @@
                     <p class="banner__title">A split holds at most 20 parts</p>
                     <p class="banner__body">
                       This one has 21. Remove a part, or split the transaction into two
-                      (`ACC-R31`).
+                     
                     </p>
                   </div>
                 </div>
@@ -233,7 +233,7 @@
               <p class="field__hint">
                 A transaction has either a category of its own or splits, never both. Setting a
                 category directly clears the parts, and saving parts clears the category, so the
-                amount is counted once and in one way (`ACC-R33`).
+                amount is counted once and in one way.
               </p>
               <div class="table-scroll" style="margin-top: var(--space-3)">
                 <table class="money-table ledger">
@@ -263,7 +263,7 @@
               </p>
               <p class="field__hint">
                 Splits belong to the member, so they may be set and changed on a transaction of any
-                origin, and the next import or sync leaves them alone (`ACC-R34`, `ACC-R22`).
+                origin, and the next import or sync leaves them alone.
               </p>
               <span class="fixed-value" style="margin-top: var(--space-3)">
                 <span>

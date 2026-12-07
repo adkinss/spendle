@@ -61,7 +61,7 @@ function SilentRule({ rule, counts }: { rule: RuleName; counts: string }): JSX.E
       <p className="mt-2 mb-0 text-sm font-semibold">{counts}</p>
       <p className="mt-1 mb-0 text-sm text-text-muted">
         It found nothing for you in this household, so there is no sentence, no severity and no estimate
-        to draw: a rule that finds nothing is silent rather than reporting a nought (INS-R06).
+        to draw: a rule that finds nothing is silent rather than reporting a nought.
       </p>
     </li>
   );
@@ -83,7 +83,7 @@ export function RulesScreen(): JSX.Element {
   const intro = (
     <p className="mt-1 text-sm text-text-muted">
       {"The six rules of version 1, one card each: the bar it has to clear, the finding it raised for you, "}
-      {"and what you have hidden from it (INS-R06, INS-R28). A rule with no card on "}
+      {"and what you have hidden from it. A rule with no card on "}
       <Link className="text-accent-text" to={INSIGHTS_PATH}>
         Insights
       </Link>
@@ -163,7 +163,7 @@ export function RulesScreen(): JSX.Element {
 
         <p className="mt-4 mb-0 text-sm text-text-muted">
           What a rule raised for you and what you have hidden from it are the two counts this application
-          keeps; nothing counts what a rule looked at (INS-R28).
+          keeps; nothing counts what a rule looked at.
         </p>
       </Section>
     </div>

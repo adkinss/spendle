@@ -146,7 +146,7 @@ export function AccountScreen(): JSX.Element {
   if (held === undefined) {
     return (
       <Banner title="This account could not be read" tone="alert">
-        The API answered without an account.
+        Try loading it again in a moment.
       </Banner>
     );
   }
@@ -215,10 +215,9 @@ export function AccountScreen(): JSX.Element {
               }`}
         </Note>
         <Note>
-          A manual account&apos;s balance is its opening balance plus its non-deleted transactions,
-          recomputed rather than stored (`ACC-R15`). A linked account&apos;s is the snapshot with the
-          latest balance date, not the latest one written, and money owed on a credit card or a loan
-          is negative (`ACC-R02`, `ACC-R14`).
+          A manual account&apos;s balance is its opening balance plus everything recorded since. A
+          linked account&apos;s balance is the latest figure from your bank. Money owed on a credit
+          card or a loan shows as a negative balance.
         </Note>
       </Section>
 
@@ -268,7 +267,7 @@ export function AccountScreen(): JSX.Element {
           <Field
             label="Visibility"
             htmlFor="visibility"
-            hint="Only the owning member changes this (ACC-R04)."
+            hint="Only the owning member changes this."
           >
             <select
               className={inputClass()}
@@ -295,10 +294,9 @@ export function AccountScreen(): JSX.Element {
           ) : null}
         </div>
         <Note>
-          While an account is Shared it appears in every member&apos;s list, balance and net worth,
-          and its transactions are theirs to read — a Viewer&apos;s to read only (`ACC-R09`,
-          `ACC-R13`). While it is Private another member sees nothing of it, and no role is an
-          exception, an Owner&apos;s included (`ACC-R11`).
+          A Shared account appears in every member&apos;s list, balance and net worth, and every member
+          can read its transactions. A Private account is yours alone until you grant somebody
+          access — not even an Owner sees it.
         </Note>
 
         {held.visibility !== "PRIVATE" ? null : (
@@ -349,8 +347,8 @@ export function AccountScreen(): JSX.Element {
                   htmlFor="grant-member"
                   hint={
                     members.error === undefined
-                      ? "The owning member or an Owner of the household may add and remove a grant (ACC-R10)."
-                      : "The member list is an Owner's screen, so this asks for the member's id."
+                      ? "The owning member or an Owner of the household may add and remove a grant."
+                      : "Type the member's id: only an Owner can see the member list."
                   }
                 >
                   {members.error === undefined ? (
@@ -399,10 +397,9 @@ export function AccountScreen(): JSX.Element {
             </Button>
           </div>
           <Note>
-            An account with any transaction is archived, never deleted (`ACC-R06`). A manual account
-            with no transaction goes for good, and the audit trail keeps one record naming it and the
-            member who did it (`ACC-R07`). An account holding a transfer link is refused both acts,
-            and the refusal names how many links block it (`ACC-R08`).
+            An account that has transactions can be archived, never deleted, so its history stays
+            whole. A manual account with no transactions is deleted for good. If an account is part of
+            a transfer, neither act goes through until that link is removed.
           </Note>
         </Section>
       ) : null}

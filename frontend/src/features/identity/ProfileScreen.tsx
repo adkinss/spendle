@@ -150,7 +150,7 @@ export function ProfileScreen(): JSX.Element {
         </form>
         <Note>
           A member may change their display name, their time zone and their password, and nothing else
-          about themselves — their role and their login name are not theirs to change (`IDN-R13`).
+          about themselves — their role and their login name are not theirs to change.
         </Note>
       </Panel>
 
@@ -189,7 +189,7 @@ export function ProfileScreen(): JSX.Element {
         </form>
         <Note>
           Changing your password ends every other session of yours, on every browser. The session you
-          are using carries on (`IDN-R18`).
+          are using carries on.
         </Note>
       </Panel>
 

@@ -102,13 +102,13 @@ describe("what is not counted", () => {
     // The paid one, the skipped one, and the paused bill's date — the three this household holds.
     expect(screen.getByText("RENT — Northfield Property, 1 Oct 2026")).toBeDefined();
     expect(screen.getByText("paid by a transaction")).toBeDefined();
-    expect(screen.getByText("no — it already happened (FCT-R10)")).toBeDefined();
+    expect(screen.getByText("no — it already happened")).toBeDefined();
     expect(screen.getByText("PHONE — Cellu, 22 Dec 2026")).toBeDefined();
     expect(screen.getByText("skipped by a member")).toBeDefined();
-    expect(screen.getByText("no — a member said so (FCT-R10)")).toBeDefined();
+    expect(screen.getByText("no — a member said so")).toBeDefined();
     expect(screen.getByText("INSURANCE — Northfield Mutual, 5 Dec 2026")).toBeDefined();
     expect(screen.getByText("its bill is paused")).toBeDefined();
-    expect(screen.getByText("no — a paused bill commits nothing (FCT-R09)")).toBeDefined();
+    expect(screen.getByText("no — a paused bill commits nothing")).toBeDefined();
     // A date that is none of those three is not in this table: the header, the three rows and the
     // silence the fourth way is drawn as.
     expect(screen.getAllByRole("row")).toHaveLength(5);
@@ -121,7 +121,7 @@ describe("what is not counted", () => {
     expect(screen.getByText("An account you may not read")).toBeDefined();
     expect(
       screen.getByText(
-        "never named, and never counted as missing — naming it would reveal it exists (`FCT-R14`, `SPD-R12`)",
+        "never named, and never counted as missing — naming it would reveal it exists",
       ),
     ).toBeDefined();
     // Nothing here names an account or an amount from one: the rows are bills and their rules.
@@ -134,7 +134,7 @@ describe("what is not counted", () => {
     expect(await screen.findByText("The one that counts although it looks past")).toBeDefined();
     expect(screen.getByText("RENT — Northfield Property, 1 Nov 2026")).toBeDefined();
     expect(
-      screen.getByText("yes — it counts in the month in progress (`FCT-R11`)"),
+      screen.getByText("yes — it counts in the month in progress"),
     ).toBeDefined();
   });
 });

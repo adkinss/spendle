@@ -115,7 +115,7 @@
                   </select>
                   <span class="field__hint">
                     Archived accounts take no new transaction, so they are not offered here
-                    (`ACC-R06`).
+                   
                   </span>
                 </div>
                 <div class="field">
@@ -123,7 +123,7 @@
                   <input class="input" id="t-date" type="date" value="2026-11-29" />
                   <span class="field__hint">
                     The day the transaction happened, as a calendar date. It is stored as that date,
-                    not as a moment, so it never shifts by a time zone (`SPD-R04`).
+                    not as a moment, so it never shifts by a time zone.
                   </span>
                 </div>
                 <div class="field">
@@ -131,7 +131,7 @@
                   <input class="input input--amount" id="t-amount" value="-45.00" />
                   <span class="field__hint">
                     Money leaving the account is negative, so spending is written &minus;45.00. An
-                    amount of zero is refused (`ACC-R19`, `ACC-R26`).
+                    amount of zero is refused.
                   </span>
                 </div>
                 <div class="field">
@@ -157,7 +157,7 @@
                   </select>
                   <span class="field__hint">
                     Setting a category here clears any split, and splitting clears this, so a
-                    transaction is counted once and in one way (`ACC-R33`).
+                    transaction is counted once and in one way.
                   </span>
                 </div>
                 <div class="field">
@@ -167,7 +167,7 @@
                       Leave out of reports
                       <span class="cell__sub">
                         It stays in the account's list and balance, and it is left out of every
-                        income, spending and forecast figure (`ACC-R23`).
+                        income, spending and forecast figure.
                       </span>
                     </span>
                   </label>
@@ -228,7 +228,7 @@
             <section class="panel">
               <p class="caption">
                 <strong>Editing a transaction that came from a file.</strong> The source's four values
-                are shown, not offered (`ACC-R21`).
+                are shown, not offered.
               </p>
               <div class="form">
                 <div class="field">
@@ -249,7 +249,7 @@
                   <span class="field__label">Description</span>
                   <span class="fixed-value">
                     SQ *HARBOUR CYCLE
-                    <span class="cell__sub">kept exactly as the file gave it (`ACC-R24`)</span>
+                    <span class="cell__sub">kept exactly as the file gave it</span>
                   </span>
                 </div>
                 <div class="field">
@@ -281,8 +281,8 @@
               </div>
               <p class="field__hint" style="margin-top: var(--space-4)">
                 These three are the member's, on a transaction of any origin, and no later import or
-                sync overwrites them (`ACC-R22`). Asking to change a date, an amount or a description
-                of a synced or imported row is refused by every route that could (`ACC-R21`).
+                sync overwrites them. Asking to change a date, an amount or a description
+                of a synced or imported row is refused by every route that could.
               </p>
             </section>
 
@@ -299,7 +299,7 @@
                   <p class="banner__title">Delete NORTHFIELD ONLINE PMT &minus;$129.99?</p>
                   <p class="banner__body">
                     It leaves the list and the balance, and its restoration is recorded. Undoing the
-                    delete brings it back with every value unchanged (`ACC-R20`).
+                    delete brings it back with every value unchanged.
                   </p>
                   <p style="margin: var(--space-2) 0 0">
                     <button class="button button--small button--danger" type="button">Delete</button>
@@ -317,7 +317,7 @@
               <p class="field__hint">
                 A synced row's date, amount, description and source id belong to the source. Its
                 category, payee, note, splits and "leave out of reports" flag belong to the member,
-                and the next sync leaves all five alone (`ACC-R21`, `ACC-R22`).
+                and the next sync leaves all five alone.
               </p>
               <span class="fixed-value" style="margin-top: var(--space-3)">
                 <span>

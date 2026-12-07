@@ -102,10 +102,6 @@
       <main class="main">
         <div>
           <h1 class="page__title">To review</h1>
-          <p class="page__subtitle">
-            Transactions no rule categorized, newest first, read a page at a time and narrowed
-            (`CAT-R24`, `CAT-R38`, `CAT-R39`). This is Sam's screen: a Member, who answers rows in it.
-          </p>
         </div>
 
         <nav class="subnav" aria-label="Money">
@@ -135,12 +131,6 @@
               <span class="totals__value totals__value--muted">7</span>
             </span>
           </div>
-          <p class="field__hint" style="margin-top: var(--space-3)">
-            Two figures, two questions (`CAT-R26`, `CAT-R38`). <strong>412</strong> is the whole queue
-            in your scope — the sub-navigation's own number, which no narrowing and no page moves;
-            <strong>4</strong> is what this narrowing holds, which is what the pager counts in pages. A
-            narrowing that holds nothing keeps the 412: the queue is not empty, this search is.
-          </p>
         </section>
 
         <section class="panel">
@@ -213,7 +203,7 @@
           <p class="field__hint" style="margin-bottom: var(--space-3)">
             All 4 on this page &middot; select-all ticks the page shown and says so, because the read
             is paged: a tick on a row nobody looked at is how a wrong category gets set, and a member
-            who wants more at once raises the page size to 500 (`CAT-R40`).
+            who wants more at once raises the page size to 500.
           </p>
 
           <div class="table-scroll">
@@ -366,8 +356,8 @@
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">What a row offers now</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 `CAT-R25`: one action in the row sets this transaction's category, or leaves it
-                uncategorized on purpose (`CAT-R27`), and, as a second choice, makes a rule from that
-                transaction (`CAT-R18`). Neither of the first two records anything until the member
+                uncategorized on purpose, and, as a second choice, makes a rule from that
+                transaction. Neither of the first two records anything until the member
                 presses.
               </p>
               <div class="stack">
@@ -377,7 +367,7 @@
                     and what a waiting row shows; <em>Leave uncategorized</em> is its second. The row's
                     Save is disabled while the picker holds the first, so a selection is a selection
                     and the press is what records it — a category as the member's own setting
-                    (`CAT-R36`), or `CAT-R27`'s deliberate leaving. The button that used to do the
+                    or `CAT-R27`'s deliberate leaving. The button that used to do the
                     second one instantly is gone, which is the point: a stray click took a row out of
                     the queue, and that act has no undo of its own.
                   </p>
@@ -386,9 +376,9 @@
                   <p class="state__text">
                     <strong>Make a rule.</strong> The description, payee and account of this
                     transaction fill the rule's conditions in, and the member confirms it before it is
-                    created (`CAT-R18`). It is not a plural and not a press a member wants to make
+                    created. It is not a plural and not a press a member wants to make
                     twenty times over, so it stays a button of the row's own. A rule does not reach back
-                    into stored transactions unless it is applied explicitly (`CAT-R20`).
+                    into stored transactions unless it is applied explicitly.
                   </p>
                 </div>
               </div>
@@ -400,7 +390,7 @@
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 `CAT-R40`: the bar above the table sets one category for the rows a member ticked, or
-                leaves them uncategorized on purpose (`CAT-R27`). Each is several of one row's own act
+                leaves them uncategorized on purpose. Each is several of one row's own act
                 rather than an act of the press's, so each row is applied and recorded as its own —
                 `ACC-R22`'s meaning for a set, `CAT-R36`'s `MEMBER`, and `CAT-R27`'s `REVIEWED` for a
                 leaving.
@@ -411,13 +401,13 @@
                   <path d="M5 12h14" />
                 </svg>
                 Answered row by row: Set Dining for 3 &middot; 1 refused — it already carries a category
-                (`CAT-R40`).
+               
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 A refused row is named with its refusal and keeps its tick, because its answer is still
                 the member's to make; an answered row is gone from the next read, so its tick goes with
                 it. Only the rows that were chosen are answered, and a Viewer's press answers none
-                (`CAT-R28`).
+               
               </p>
             </section>
           </div>
@@ -428,14 +418,14 @@
               <div class="state">
                 <p class="state__text">
                   A transaction arrives with no category when no rule matched it at the moment it was
-                  created (`CAT-R16`), whether it came by hand, by a file or from a bank. Nothing here
+                  created, whether it came by hand, by a file or from a bank. Nothing here
                   is a mistake: an empty queue is the state to aim for, not the state to expect on the
                   first day after a sync.
                 </p>
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 A split transaction is never in this queue for its parts: its parts carry categories
-                of their own (`ACC-R31`).
+                of their own.
               </p>
             </section>
 
@@ -448,17 +438,16 @@
                   <circle cx="12" cy="12" r="8.5" />
                 </svg>
                 <div>
-                  <p class="banner__title">Read the queue, change nothing in it</p>
+                  <p class="banner__title">You can read the queue, but not answer it</p>
                   <p class="banner__body">
-                    `CAT-R28`: a Viewer reads the queue, and setting a category from it is refused by
-                    role. The controls are absent rather than disabled, and the refusal is the
-                    server's when a request is made anyway.
+                    Your role lets you see which transactions are still waiting for a category.
+                    Setting one, leaving a row uncategorized and making a rule are all refused for you.'s when a request is made anyway.
                   </p>
                 </div>
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 The count a Viewer sees is the count over the accounts they may read, so two members
-                with different access read different queues (`CAT-R24`).
+                with different access read different queues.
               </p>
             </section>
           </div>

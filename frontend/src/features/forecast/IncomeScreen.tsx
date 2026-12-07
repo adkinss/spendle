@@ -63,8 +63,8 @@ export function IncomeScreen(): JSX.Element {
   const scaled = period.is_in_progress
     ? `This month is still running, so each figure is scaled to the ${String(
         period.days_remaining,
-      )} days ${monthWords(period.month)} has left of it (FCT-R16).`
-    : "A month that has not begun carries its whole amount, so nothing here is scaled (FCT-R16).";
+      )} days ${monthWords(period.month)} has left of it.`
+    : "A month that has not begun carries its whole amount, so nothing here is scaled.";
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -74,8 +74,8 @@ export function IncomeScreen(): JSX.Element {
         </h1>
         <p className="mt-1 text-sm text-text-muted">
           The same months, the same subtraction and the same scaling the spending is projected by, run
-          over the household&apos;s income categories instead (`FCT-R19`). The answer names the months
-          it averaged and carries every category&apos;s own figure (`FCT-R20`, `FCT-R21`).
+          over the household&apos;s income categories instead. The answer names the months
+          it averaged and carries every category&apos;s own figure.
         </p>
       </div>
 
@@ -127,7 +127,7 @@ export function IncomeScreen(): JSX.Element {
         />
         <Note>
           The period table beside this screen shows the same two income figures for every period of
-          the horizon, taken from this one answer (`FCT-R31`).{" "}
+          the horizon, taken from this one answer.{" "}
           <Link className="text-accent-text" to={FORECAST_PATH}>
             Back to the forecast
           </Link>

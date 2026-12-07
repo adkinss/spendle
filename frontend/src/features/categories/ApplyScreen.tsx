@@ -185,7 +185,7 @@ export function ApplyScreen(): JSX.Element {
         </h1>
         <p className="mt-1 text-sm text-text-muted">
           A rule applies to new transactions by itself. This is the second act: giving it to the ones
-          already stored, with the count in front of you first (CAT-R20).
+          already stored, with the count in front of you first.
         </p>
       </div>
 
@@ -224,10 +224,10 @@ export function ApplyScreen(): JSX.Element {
             <Figure label="Accounts it looked at" value={String(shown.accounts_looked_at)} />
           </div>
           <p className="mt-4 mb-0 text-xs text-text-muted">
-            {`The ${String(skippedCount)} are skipped for two reasons, and the report says how many for each (CAT-R22): `}
-            {`${String(shown.skipped_a_member_set)} carry a category a member chose by hand, which a rule never overwrites (CAT-R17), and `}
-            {`${String(shown.skipped_a_split)} carry a split, whose value is in its parts and which takes no whole category (ACC-R31, ACC-R33). `}
-            {`The ${String(shown.accounts_looked_at)} accounts are the ones you may read: the application counts and changes nothing you may not see (CAT-R23, ACC-R11).`}
+            {`The ${String(skippedCount)} are skipped for two reasons, and the report says how many for each: `}
+            {`${String(shown.skipped_a_member_set)} carry a category a member chose by hand, which a rule never overwrites, and `}
+            {`${String(shown.skipped_a_split)} carry a split, whose value is in its parts and which takes no whole category. `}
+            {`The ${String(shown.accounts_looked_at)} accounts are the ones you may read: the application counts and changes nothing you may not see.`}
           </p>
         </Section>
       )}
@@ -238,7 +238,7 @@ export function ApplyScreen(): JSX.Element {
             The confirmation, which is the second request
           </h2>
           <Note>
-            {`Applying is one act over ${String(shown.changed)} transactions, recorded in the audit trail with the rule and the count (CAT-R20).`}
+            {`Applying is one act over ${String(shown.changed)} transactions, recorded in the audit trail with the rule and the count.`}
           </Note>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => confirm.mutate()} disabled={confirm.isPending}>
@@ -249,7 +249,7 @@ export function ApplyScreen(): JSX.Element {
             </Button>
           </div>
           <p className="mt-3 mb-0 text-xs text-text-muted">
-            {`The whole application can be undone as one act afterwards, restoring the category every one of the ${String(shown.changed)} had before (CAT-R21).`}
+            {`The whole application can be undone as one act afterwards, restoring the category every one of the ${String(shown.changed)} had before.`}
           </p>
         </Section>
       )}
@@ -278,13 +278,13 @@ export function ApplyScreen(): JSX.Element {
           </div>
           <p className="mt-3 mb-0 text-xs text-text-muted">
             {`The ${String(skippedCount)} the rule matched are unchanged, for the two reasons the report named: `}
-            {`${String(applied.skipped_a_member_set)} carry a category a member set, and ${String(applied.skipped_a_split)} carry a split (CAT-R22, CAT-S18).`}
+            {`${String(applied.skipped_a_member_set)} carry a category a member set, and ${String(applied.skipped_a_split)} carry a split.`}
           </p>
           {undone === null ? null : (
             <div className="mt-4">
               <Banner title={`${String(undone.restored)} transactions restored`}>
                 {`Application ${undone.applicationId}: every category the application changed is back as it was, and `}
-                {`the ${String(skippedCount)} the report skipped were never part of the application, so the undo cannot move them (CAT-R21, CAT-R22).`}
+                {`the ${String(skippedCount)} the report skipped were never part of the application, so the undo cannot move them.`}
               </Banner>
             </div>
           )}
@@ -294,7 +294,7 @@ export function ApplyScreen(): JSX.Element {
       {shown.skipped.length === 0 ? null : (
         <Section>
           <h2 className="mt-0 mb-2 text-lg font-semibold">{`The ${String(shown.skipped.length)} it would skip`}</h2>
-          <Note>Named, so the count is checkable rather than trusted (CAT-R22).</Note>
+          <Note>Named, so the count is checkable rather than trusted.</Note>
           <table className="mt-4 w-full min-w-[32rem] border-collapse text-sm">
             <thead>
               <tr className="text-left text-text-muted">
@@ -312,9 +312,9 @@ export function ApplyScreen(): JSX.Element {
             </tbody>
           </table>
           <p className="mt-3 mb-0 text-xs text-text-muted">
-            A skipped row is left exactly as it is, for one of two reasons (CAT-R22): the category a
-            member chose is not a value this act may improve on (CAT-R17), and a split row&apos;s value
-            is in its parts, so it takes no whole category (ACC-R31, ACC-R33).
+            A skipped row is left exactly as it is, for one of two reasons: the category a
+            member chose is not a value this act may improve on, and a split row&apos;s value
+            is in its parts, so it takes no whole category.
           </p>
         </Section>
       )}

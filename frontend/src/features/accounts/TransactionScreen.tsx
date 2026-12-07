@@ -22,8 +22,8 @@ import {
 import { ApiError } from "../../lib/api/client";
 import { Banner, Button, Field, Note, Section, inputClass } from "../../components/ui/primitives";
 import { useViewer, zoneOf } from "../identity/useViewer";
-import { DEFAULT_CATEGORIES } from "./categories";
-import { categoryWords, money, postedWords } from "./wording";
+import { useCategoryList } from "./categories";
+import { money, postedWords } from "./wording";
 
 type Draft = {
   account_id: string;
@@ -78,6 +78,9 @@ export function TransactionScreen(): JSX.Element {
   const editing = transactionId !== undefined;
 
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
+  // The category picker offers the household's own list (`ACC-R36`): the filter of the list above and
+  // the queue's own picker offer the same one, so a category set here can be searched for there.
+  const categories = useCategoryList();
   const row = useQuery({
     queryKey: ["transaction", transactionId],
     queryFn: () => readTransaction(transactionId ?? ""),
@@ -200,7 +203,7 @@ export function TransactionScreen(): JSX.Element {
               <Field
                 label="Posted date"
                 htmlFor="t-date"
-                hint="A calendar date, stored as that date and never shifted by a zone (SPD-R04)."
+                hint="A calendar date, stored as that date and never shifted by a zone."
                 error={refused?.field === "posted_date" ? refused.message : null}
               >
                 <input
@@ -214,7 +217,7 @@ export function TransactionScreen(): JSX.Element {
               <Field
                 label="Amount"
                 htmlFor="t-amount"
-                hint="Money leaving the account is negative. An amount of zero is refused (ACC-R26)."
+                hint="Money leaving the account is negative. An amount of zero is refused."
                 error={refused?.field === "amount" ? refused.message : null}
               >
                 <input
@@ -227,7 +230,7 @@ export function TransactionScreen(): JSX.Element {
               <Field
                 label="Description"
                 htmlFor="t-description"
-                hint="1 to 200 characters (ACC-R19)."
+                hint="1 to 200 characters."
                 error={refused?.field === "description" ? refused.message : null}
               >
                 <input
@@ -259,7 +262,7 @@ export function TransactionScreen(): JSX.Element {
           <Field
             label="Category (optional)"
             htmlFor="t-category"
-            hint="Setting a category clears any split, and splitting clears this, so a transaction is counted once and in one way (ACC-R33)."
+            hint="Setting a category clears any split, and splitting clears this, so a transaction is counted once and in one way."
             error={refused?.field === "category_id" ? refused.message : null}
           >
             <select
@@ -269,15 +272,15 @@ export function TransactionScreen(): JSX.Element {
               onChange={(event) => setTyped({ ...form, category_id: event.target.value })}
             >
               <option value="">No category</option>
-              {DEFAULT_CATEGORIES.map((one) => (
+              {categories.choices.map((one) => (
                 <option key={one.id} value={one.id}>
                   {one.name}
                 </option>
               ))}
-              {/* A row that already holds a category this set does not know keeps it. */}
+              {/* A row that already holds a category this list does not know keeps it. */}
               {held?.category_id != null &&
-              !DEFAULT_CATEGORIES.some((each) => each.id === held.category_id) ? (
-                <option value={held.category_id}>{categoryWords(held.category_id)}</option>
+              !categories.choices.some((each) => each.id === held.category_id) ? (
+                <option value={held.category_id}>{categories.nameOf(held.category_id)}</option>
               ) : null}
             </select>
           </Field>
@@ -294,7 +297,7 @@ export function TransactionScreen(): JSX.Element {
               Leave out of reports
               <span className="block text-xs text-text-muted">
                 It stays in the account&apos;s list and balance, and it is left out of every income,
-                spending and forecast figure (ACC-R23).
+                spending and forecast figure.
               </span>
             </span>
           </label>
@@ -306,8 +309,8 @@ export function TransactionScreen(): JSX.Element {
         </form>
         <Note>
           {locked
-            ? "The date, the amount and the description are the source's and no route changes them (ACC-R21). The payee, the note, the category and the flag are yours on a row of any origin, and no later import or sync overwrites them (ACC-R22)."
-            : `A date is the household's own calendar day (SPD-R04), and an instant you read anywhere is shown in your zone, ${zone}.`}
+            ? "The date, the amount and the description come from your bank and cannot be changed here. The payee, the note, the category and the flag are yours, and a later import or sync will not overwrite them."
+            : `A date is the household's own calendar day, and an instant you read anywhere is shown in your zone, ${zone}.`}
         </Note>
       </Section>
     </div>

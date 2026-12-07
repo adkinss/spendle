@@ -129,7 +129,7 @@
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
             The window a run asks for covers 7 days before the last successful sync, so a transaction
-            that posts late is still caught (`SYN-R23`).
+            that posts late is still caught.
           </p>
         </section>
 
@@ -139,7 +139,7 @@
             <p class="state__text">
               A manual sync was started by Sam at 09:00 and finished at 09:01: 2 transactions added,
               1 duplicate. The next manual sync for this connection is allowed at 10:00, and asking
-              before then is refused rather than queued (`SYN-R22`).
+              before then is refused rather than queued.
             </p>
           </div>
           <div class="form__actions" style="margin-top: var(--space-4)">
@@ -156,7 +156,7 @@
               <p class="banner__title">A run is in progress for Coastal Credit Union</p>
               <p class="banner__body">
                 Started 09:41, still running. A second request for the same connection while one is
-                running is refused, and only the first is recorded as a run (`SYN-R27`).
+                running is refused, and only the first is recorded as a run.
               </p>
             </div>
           </div>
@@ -164,9 +164,9 @@
         <section class="panel">
           <h2 class="panel__title" style="margin-bottom: var(--space-2)">Runs</h2>
           <p class="field__hint" style="margin-bottom: var(--space-4)">
-            Each run names the counts that explain it (`SYN-R47`). "Updated" is in the record even
+            Each run names the counts that explain it. "Updated" is in the record even
             though a sync never rewrites a stored row: it adds what is new and skips what it already
-            has (`SYN-R38`, `SYN-R40`).
+            has.
           </p>
           <div class="table-scroll">
             <table class="money-table ledger ledger--unwrap">
@@ -193,7 +193,7 @@
                   <td class="amount money">3</td>
                   <td class="amount money">1</td>
                   <td class="amount money">1</td>
-                  <td class="cell__sub">1 rejected: an amount of zero (`SYN-R38`).</td>
+                  <td class="cell__sub">1 rejected: an amount of zero.</td>
                 </tr>
                 <tr>
                   <td>29 Nov 2026, 09:00</td>
@@ -239,7 +239,7 @@
                   <td class="amount money">0</td>
                   <td class="cell__sub">
                     <span class="reason">The bridge did not answer after 3 tries.</span>
-                    Nothing stored, nothing changed (`SYN-R42`).
+                    Nothing stored, nothing changed.
                   </td>
                 </tr>
                 <tr>
@@ -266,7 +266,7 @@
                     <span class="reason">
                       402 from the bridge — the SimpleFIN Bridge subscription has lapsed.
                     </span>
-                    Not retried · nothing deleted · a billing problem (`SYN-R32`).
+                    Not retried · nothing deleted · a billing problem.
                   </td>
                 </tr>
                 <tr>
@@ -291,7 +291,7 @@
                   <td class="amount money">0</td>
                   <td class="cell__sub">
                     <span class="reason">The answer could not be read: it held no accounts list.</span>
-                    Nothing stored, nothing changed (`SYN-R43`).
+                    Nothing stored, nothing changed.
                   </td>
                 </tr>
               </tbody>
@@ -344,9 +344,9 @@
                 </span>
               </div>
               <p class="field__hint" style="margin-top: var(--space-4)">
-                These are the whole of it (`SYN-R47`). Running the same window twice leaves the data
+                These are the whole of it. Running the same window twice leaves the data
                 identical and the second run reports the same transactions as duplicates
-                (`SYN-R38`).
+               
               </p>
             </section>
 
@@ -356,7 +356,7 @@
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 A connection that needs an Owner's hand is skipped by the daily run, and the screen
-                says which one and why (`SYN-R26`).
+                says which one and why.
               </p>
               <div class="stack">
                 <div class="banner banner--alert">
@@ -369,7 +369,7 @@
                     <p class="banner__title">Holiday Savings Plan is in Payment due</p>
                     <p class="banner__body">
                       No request is made until the Bridge subscription is paid. The accounts it fed
-                      keep everything they have (`SYN-R32`).
+                      keep everything they have.
                     </p>
                   </div>
                 </div>
@@ -383,7 +383,7 @@
                     <p class="banner__title">Old Credit Union is in Needs re-attach</p>
                     <p class="banner__body">
                       The credential was refused, so no request is made until a new setup token is
-                      claimed (`SYN-R33`).
+                      claimed.
                     </p>
                   </div>
                 </div>
@@ -398,7 +398,7 @@
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 A run record explains what happened with counts and the source's own error text. It
-                holds no transaction description and no credential (`SYN-R49`).
+                holds no transaction description and no credential.
               </p>
               <div class="state">
                 <span class="pill pill--alert">Failed</span>
@@ -411,7 +411,7 @@
                 A transaction described "ACME STORE 12" is stored once, in the transactions table,
                 and the run that brought it in says only a count. Every URL written anywhere in the
                 system is redacted this way, so no log line, error body or audit record can carry a
-                credential (`SYN-R11`).
+                credential.
               </p>
             </section>
 
@@ -420,7 +420,7 @@
               <p class="field__hint">
                 An Owner reads a connection's runs. A Member or a Viewer asking for them is refused by
                 role, and neither sees the Connections item in Settings at all
-                (`SYN-R01`, `SYN-R48`).
+               
               </p>
             </section>
           </div>
@@ -433,7 +433,7 @@
               <p style="margin: 0 0 var(--space-4)">
                 A connection that has been claimed and validated but never synced has this screen
                 empty and its first run ahead of it. A first sync asks for the last 90 days
-                (`SYN-R23`).
+               
               </p>
               <button class="button button--primary" type="button">Sync now</button>
             </div>

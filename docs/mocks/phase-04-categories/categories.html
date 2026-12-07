@@ -89,7 +89,7 @@
           <h1 class="page__title">Categories</h1>
           <p class="page__subtitle">
             The buckets every transaction belongs to. Every member of the household reads the same
-            set, with the same names and colours (`CAT-R11`).
+            set, with the same names and colours.
           </p>
         </div>
 
@@ -133,10 +133,10 @@
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
             November 2026, in the household's own zone America/New_York, over the 214 transactions of
-            the accounts you may read (`CAT-R29`, `CAT-R32`, `CAT-R35`). The same figure is what the
+            the accounts you may read. The same figure is what the
             dashboard's panel and the forecast read, from one computation rather than three
-            (`CAT-R34`). Uncategorized spending is reported on its own line rather than folded into a
-            category, so an incomplete set is visible (`CAT-R33`).
+            Uncategorized spending is reported on its own line rather than folded into a
+            category, so an incomplete set is visible.
           </p>
         </section>
 
@@ -395,13 +395,13 @@
             </table>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            Fourteen categories is what setup creates (`CAT-R03`): "Salary" and "Other Income" as
+            Fourteen categories is what setup creates: "Salary" and "Other Income" as
             income, the twelve expense names above. Each is renameable, recolorable and deletable
-            like any other, and the household may hold 100 in all (`CAT-R04`). A category's colour
-            comes from the chart palette, and two may share one (`CAT-R05`) — Health and Groceries
+            like any other, and the household may hold 100 in all. A category's colour
+            comes from the chart palette, and two may share one — Health and Groceries
             do. Spending excludes the parts of a transfer and every transaction marked "leave out of
             reports", and a refund reduces spending rather than counting as income
-            (`CAT-R30`, `CAT-R31`).
+           
           </p>
         </section>
         <div class="grid-split">
@@ -409,8 +409,8 @@
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">New category</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                An active Member may create one; a Viewer may not (`CAT-R06`). The name is unique in
-                the household without regard to case, across both kinds (`CAT-R02`).
+                An active Member may create one; a Viewer may not. The name is unique in
+                the household without regard to case, across both kinds.
               </p>
               <div class="form">
                 <div class="field">
@@ -418,7 +418,7 @@
                   <input class="input" id="new-name" value="Garden" />
                   <span class="field__hint">
                     1 to 40 characters. "groceries" would be refused: the name is taken
-                    (`CAT-R02`).
+                   
                   </span>
                 </div>
                 <div class="field">
@@ -428,7 +428,7 @@
                     <span class="pill">Fixed at creation</span>
                   </div>
                   <span class="field__hint">
-                    A category is income or expense and never changes kind (`CAT-R07`), so the kind is
+                    A category is income or expense and never changes kind, so the kind is
                     a fact and not a control.
                   </span>
                 </div>
@@ -445,7 +445,7 @@
                     <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-8)"></span>Slate</span>
                   </div>
                   <span class="field__hint">
-                    Eight colours, from the project's chart palette (`CAT-R05`). Two categories may
+                    Eight colours, from the project's chart palette. Two categories may
                     share one, so no colour is reserved.
                   </span>
                 </div>
@@ -461,8 +461,8 @@
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 Renaming "Groceries" to "Food" keeps everything it names: the transactions, the split
                 parts and the rule conditions move with it, because they name the category and not its
-                text (`CAT-R08`). One audit record is written for each act, naming the Member
-                (`CAT-R10`).
+                text. One audit record is written for each act, naming the Member
+               
               </p>
               <div class="form">
                 <div class="field">
@@ -492,7 +492,7 @@
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Delete a category</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 Deleting asks where its transactions should go, and the answer is required: a delete
-                with no target is refused rather than guessed (`CAT-R09`).
+                with no target is refused rather than guessed.
               </p>
               <div class="form">
                 <div class="field">
@@ -514,7 +514,7 @@
                   </select>
                   <span class="field__hint">
                     Another category of the same kind, or uncategorized. All of it happens in one
-                    step, and the target is written into the audit record (`CAT-R08`, `CAT-R10`).
+                    step, and the target is written into the audit record.
                   </span>
                 </div>
                 <div class="form__actions">
@@ -527,7 +527,7 @@
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">When a delete is refused</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                Both of these change nothing (`CAT-R07`, `CAT-R09`).
+                Both of these change nothing.
               </p>
               <div class="stack">
                 <div class="banner banner--alert">
@@ -541,7 +541,7 @@
                     <p class="banner__body">
                       "Groceries" is an expense category and "Salary" is an income one, so its
                       transactions cannot become Salary's. Both kinds are named in the refusal, and
-                      nothing moved (`CAT-R07`).
+                      nothing moved.
                     </p>
                   </div>
                 </div>
@@ -555,7 +555,7 @@
                     <p class="banner__title">No target was given</p>
                     <p class="banner__body">
                       Deleting a category moves everything that names it, so Spendle asks where to
-                      first. "Leave uncategorized" is a target; saying nothing is not (`CAT-R09`).
+                      first. "Leave uncategorized" is a target; saying nothing is not.
                     </p>
                   </div>
                 </div>
@@ -566,7 +566,7 @@
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">What a Viewer sees</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 A Viewer reads the same set, with the same names and colours, and every control above
-                is absent rather than disabled (`CAT-R06`, `CAT-R11`).
+                is absent rather than disabled.
               </p>
               <div class="banner">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -578,7 +578,7 @@
                   <p class="banner__title">Read only</p>
                   <p class="banner__body">
                     A Viewer cannot create, rename, recolour or delete a category, and cannot create,
-                    change, pause or delete a rule (`CAT-R06`, `CAT-R19`).
+                    change, pause or delete a rule.
                   </p>
                 </div>
               </div>
@@ -596,7 +596,7 @@
             `CAT-R05` says a category's colour comes from the project's chart palette. Two of these
             already exist in the approved token sheet; the other six are the addition this phase
             proposes, each measured against the surface it is drawn on and each clearing the 3:1 a
-            graphic needs (`SPD-R34`). Approving them is one block added to
+            graphic needs. Approving them is one block added to
             `docs/mocks/phase-00-foundation/tokens.css`, named `--chart-3` to `--chart-8`.
           </p>
           <div class="palette">
@@ -627,7 +627,7 @@
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
             Every chip and every legend carries the name as well as the colour, so no identity is
-            carried by colour alone (`SPD-R34`).
+            carried by colour alone.
           </p>
         </section>
 

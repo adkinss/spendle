@@ -73,7 +73,7 @@ export function UpcomingScreen(): JSX.Element {
           <Placeholder title="Nothing coming up">
             <p>
               No bill falls due in the next thirty days. A date a member has already paid or skipped
-              is not here, because it needs nothing from them (`BIL-R33`).
+              is not here, because it needs nothing from them.
             </p>
           </Placeholder>
         </Section>
@@ -120,9 +120,9 @@ export function UpcomingScreen(): JSX.Element {
           </div>
           <Note>
             The list is of dates, not of bills, so a bill that comes round more than once in the
-            thirty days is here each time. A date outside the thirty days is absent (`BIL-R33`), and a
+            thirty days is here each time. A date outside the thirty days is absent, and a
             paused bill&apos;s date reads as paused rather than as overdue, because a paused bill is
-            not overdue (`BIL-R32`).
+            not overdue.
           </Note>
         </Section>
       )}

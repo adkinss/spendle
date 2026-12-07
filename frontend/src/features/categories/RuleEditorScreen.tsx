@@ -397,7 +397,7 @@ export function RuleEditorScreen(): JSX.Element {
         <p className="mt-1 text-sm text-text-muted">
           {`Priority ${priority === "" ? "—" : priority} of ${String(count)} rules. `}
           {`A transaction matching every condition below is stored with ${chosenCategory?.name ?? "this category"}, `}
-          and the rules after this one are not tried for it (CAT-R15).
+          and the rules after this one are not tried for it.
         </p>
       </div>
 
@@ -406,7 +406,7 @@ export function RuleEditorScreen(): JSX.Element {
           <Field
             label="Category it assigns"
             htmlFor="rule-category"
-            hint="The household's own set (CAT-R11)."
+            hint="The household's own set."
           >
             <select
               className={inputClass()}
@@ -425,7 +425,7 @@ export function RuleEditorScreen(): JSX.Element {
           <Field
             label="Priority"
             htmlFor="rule-priority"
-            hint={`Lowest is tried first, and one priority belongs to one rule (CAT-R12). Taken: ${taken === "" ? "none yet" : taken}.`}
+            hint={`Lowest is tried first, and one priority belongs to one rule. Taken: ${taken === "" ? "none yet" : taken}.`}
             error={refused?.field === "priority" ? refused.message : null}
           >
             <input
@@ -454,7 +454,6 @@ export function RuleEditorScreen(): JSX.Element {
             </span>
             <span className="text-xs text-text-muted">
               A paused rule is skipped for new transactions, and what it matched before stays as it is
-              (CAT-R19, CAT-S21).
             </span>
           </div>
         </div>
@@ -463,7 +462,7 @@ export function RuleEditorScreen(): JSX.Element {
       <Section>
         <h2 className="mt-0 mb-2 text-lg font-semibold">Conditions</h2>
         <Note>
-          Every condition has to hold (CAT-R13). A description test, a payee test, an amount range and
+          Every condition has to hold. A description test, a payee test, an amount range and
           an account are the four kinds, and one rule may hold several.
         </Note>
         <div className="mt-4 flex flex-col gap-3">
@@ -480,7 +479,7 @@ export function RuleEditorScreen(): JSX.Element {
           {heldConditions.length === 0 ? (
             <p className="m-0 text-sm text-text-muted">
               No conditions yet. A rule with none would match every transaction, and the API refuses
-              one (CAT-R12).
+              one.
             </p>
           ) : null}
         </div>
@@ -501,7 +500,7 @@ export function RuleEditorScreen(): JSX.Element {
           </div>
         ) : null}
         <p className="mt-3 mb-0 text-xs text-text-muted">
-          An amount range has a minimum and a maximum, either of which may be left out (CAT-R13).
+          An amount range has a minimum and a maximum, either of which may be left out.
         </p>
         {amountRefused === null ? null : (
           <div className="mt-4">
@@ -520,9 +519,8 @@ export function RuleEditorScreen(): JSX.Element {
       <Section>
         <h2 className="mt-0 mb-2 text-lg font-semibold">What a match is compared against</h2>
         <Note>
-          CAT-R14: the description and the payee are compared in a normalized form — lower case,
-          punctuation and repeated spaces set aside — and the stored description is never rewritten
-          (ACC-R24).
+          Matching ignores case, punctuation and repeated spaces, so the same merchant still matches
+          however your bank wrote it. The description itself is never rewritten.
         </Note>
         <div className="mt-4 flex flex-col gap-2">
           {heldConditions
@@ -560,9 +558,9 @@ export function RuleEditorScreen(): JSX.Element {
           </h2>
           <Note>
             A rule applies to new transactions by itself. Applying it to ones already stored is a
-            second, explicit act (CAT-R20): its report changes nothing, and the act names the count it
-            would change before it runs. The figure counts only what you may see (CAT-R23), and it
-            leaves out the rows a member has already categorized (CAT-R17, CAT-R22).
+            second, explicit act: its report changes nothing, and the act names the count it
+            would change before it runs. The figure counts only what you may see, and it
+            leaves out the rows a member has already categorized.
           </Note>
           <div className="mt-4">
             <Link className={LINK_BUTTON} to={`${RULES_PATH}/${ruleId ?? ""}/apply`}>
@@ -591,7 +589,6 @@ export function RuleEditorScreen(): JSX.Element {
           <p className="mt-3 mb-0 text-xs text-text-muted">
             Saving changes what happens to transactions created from now on. It does not touch a
             transaction already stored, and it does not overwrite a category a member has set
-            (CAT-R17).
           </p>
           {refused === null || refused.field !== null ? null : (
             <div className="mt-4">
@@ -602,7 +599,7 @@ export function RuleEditorScreen(): JSX.Element {
       ) : (
         <Section>
           <Banner title="Read only">
-            A Viewer cannot create, change, pause or delete a rule (CAT-R19, CAT-S15).
+            A Viewer cannot create, change, pause or delete a rule.
           </Banner>
         </Section>
       )}

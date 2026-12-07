@@ -134,7 +134,7 @@ def the_refusal_for_a_file_that_holds_a_credential(files: Sequence[AFile]) -> st
             if column in NEVER_IN_AN_EXPORT:
                 return (
                     f"{one.file_name} holds a {column} column, and no export holds a credential"
-                    " or a token hash (OPS-R30)"
+                    " or a token hash"
                 )
     return None
 
@@ -174,7 +174,7 @@ def the_readme(files: Sequence[AFile]) -> str:
             "  field a row has not got is empty rather than missing, so every row holds the same",
             "  number of values. The rows of a file are in a fixed order, so exporting the same",
             "  data twice gives the same rows in the same order and two archives can be compared",
-            "  line by line (OPS-R31).",
+            "  line by line.",
             "",
             "What is never in an export",
             f"  {NEVER_IN_AN_EXPORT_IN_WORDS}",

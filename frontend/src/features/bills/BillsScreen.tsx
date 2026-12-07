@@ -190,10 +190,10 @@ export function BillsScreen(): JSX.Element {
           <Note>
             Every bill here is one a member confirmed or made by hand. A bill on an account a member
             may not read is not in their list at all, and the list says nothing about what it left
-            out (`BIL-R36`). A date nobody paid, whose window has closed, says so in words on the
-            date (`BIL-R31`) — and it is still there, because nothing rolls a bill&apos;s dates
+            out. A date nobody paid, whose window has closed, says so in words on the
+            date — and it is still there, because nothing rolls a bill&apos;s dates
             forward behind a member&apos;s back. A paused bill keeps its dates and its history and
-            stops being counted as committed money (`BIL-R21`).
+            stops being counted as committed money.
           </Note>
         </Section>
       )}

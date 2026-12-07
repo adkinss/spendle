@@ -363,7 +363,7 @@
             </span>
             <span class="pager__info">
               Page 1 of 7 · 8 rows of 128 · ordered by posted date, then by the time each row was
-              created (`ACC-R35`)
+              created
             </span>
             <span class="pager__buttons">
               <button class="button button--small" type="button" disabled>First</button>
@@ -407,9 +407,9 @@
                 </table>
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
-                A delete is reversible: the row is marked deleted, it leaves the list and the balance,
-                and undoing it brings every value back as it was. The audit trail keeps both acts
-                (`ACC-R20`).
+                A delete is reversible: the row leaves the list and the balance, and undoing it brings
+                every value back as it was.
+               
               </p>
             </section>
             <section class="panel">
@@ -429,7 +429,7 @@
                 <p class="field__hint" style="margin: 0">
                   <strong style="color: var(--text)">Never inside these figures:</strong> an account
                   the viewer may not see. The count and the totals cover exactly the accounts they may
-                  read (`ACC-R37`).
+                  read.
                 </p>
               </div>
             </section>
@@ -486,7 +486,7 @@
               <p class="caption"><strong>Paging over one crowded day.</strong></p>
               <p class="field__hint">
                 Fifty transactions on one day, twenty to a page: pages of 20, 20 and 10, no row twice
-                and none missing, because the order ends with the row's creation time (`ACC-R35`).
+                and none missing, because the order ends with the row's creation time.
               </p>
               <div class="pager">
                 <span class="pager__size">
@@ -516,7 +516,7 @@
                 posted date, the amount in minor units, the amount as a decimal, description, payee,
                 note, category, origin and source id. Dates are ISO and have nothing to do with a
                 time zone, and there are no thousands separators, so importing the file back yields
-                the same transactions (`ACC-R54`, `ACC-R55`).
+                the same transactions.
               </p>
               <div class="form__actions" style="margin-top: var(--space-3)">
                 <button class="button" type="button">Export these 128 as CSV</button>
