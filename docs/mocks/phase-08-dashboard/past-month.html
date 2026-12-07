@@ -66,12 +66,7 @@
           <div>
             <h1 class="page__title">Dashboard</h1>
             <p class="page__subtitle">
-              October 2026 &mdash; a month that is over, so nothing here is a forecast. The control
-              offers this month and the twelve before it and no later one.
-            </p>
-            <p class="freshness">
-              Last successful sync <strong>Saturday 14 November 2026, 19:00</strong> &mdash; 20 hours
-              ago.
+              October 2026 at a glance. Last synced 14 Nov 2026, 19:00 (20 hours ago).
             </p>
           </div>
           <div class="month-control">
@@ -112,8 +107,8 @@
             </div>
             <p class="tile__figure money money--positive">+$4,200.00</p>
             <p class="tile__change">
-              Comparison: Sep 2026 <span class="money money--positive">+$4,150.00</span>, change
-              <span class="money money--positive">+$50.00</span> (<span class="money money--positive">+1.2%</span>)
+              <span class="money money--positive">+$50.00</span> (<span class="money money--positive">+1.2%</span>) from
+              September 2026
             </p>
           </article>
 
@@ -122,11 +117,8 @@
               <span class="tile__label">Spend</span>
               <span class="tag tag--actual">actual</span>
             </div>
-            <p class="tile__figure money">&minus;$3,180.00</p>
-            <p class="tile__change">
-              Whole month, every row counted once, and the same figure the Transactions screen totals
-              for October.
-            </p>
+            <p class="tile__figure money">$3,180.00</p>
+            <p class="tile__change">What October 2026 cost, in full.</p>
           </article>
 
           <article class="tile">
@@ -136,29 +128,17 @@
             </div>
             <p class="tile__figure money money--positive">+$1,020.00</p>
             <p class="tile__change">
-              Income <span class="money money--positive">+$4,200.00</span> less spending
-              <span class="money">&minus;$3,180.00</span>
+              <span class="money money--positive">+$4,200.00</span> in, <span class="money">$3,180.00</span> out
             </p>
           </article>
         </section>
-
-        <p class="sources">
-          Sources: <strong>/panels/income</strong>, <strong>/panels/spend</strong> and
-          <strong>/panels/cashflow</strong> for 2026-10 &mdash; a past month has nothing committed or
-          projected, so two panels are renamed <strong>Spend</strong> and <strong>Net</strong>
-          the running balance draws no line for a past month, because a projection begins
-          today.
-        </p>
 
         <div class="dash">
           <section class="panel" aria-labelledby="chart-title">
             <div class="panel__head">
               <h2 class="panel__title" id="chart-title">Spends &amp; Forecast</h2>
-              <span class="panel__count">Unit: US dollars &middot; axis $0 to $4,800</span>
+              <span class="panel__count">Last 6 months, then 4 ahead</span>
             </div>
-            <p class="caption">
-              Six history months, then the month shown, then four forecast months.
-            </p>
             <div class="chart">
               <svg viewBox="0 0 1040 200" role="img"
                    aria-label="Spending by month. April to October 2026 is actual spending, October 2026 being the month shown; November 2026 to February 2027 is forecast, each month split into committed and projected amounts.">
@@ -236,15 +216,11 @@
               </svg>
             </div>
             <div class="legend">
-              <span class="legend__item"><span class="legend__swatch legend__swatch--actual"></span> Actual &mdash; spent</span>
-              <span class="legend__item"><span class="legend__swatch legend__swatch--committed"></span> Committed &mdash; a bill falls due</span>
-              <span class="legend__item"><span class="legend__swatch legend__swatch--projected"></span> Projected &mdash; from your history, hatched</span>
-              <span class="legend__note">US dollars &middot; $0 to $4,800</span>
+              <span class="legend__item"><span class="legend__swatch legend__swatch--actual"></span> Spent</span>
+              <span class="legend__item"><span class="legend__swatch legend__swatch--committed"></span> Bills due</span>
+              <span class="legend__item"><span class="legend__swatch legend__swatch--projected"></span> Estimated</span>
+              <span class="legend__note">US dollars, $0 to $4,800</span>
             </div>
-            <p class="note-line">
-              The month shown is an actual, drawn solid and outlined; the four months after it are the
-              forecast, so no past month is presented as one.
-            </p>
           </section>
 
 
@@ -252,32 +228,32 @@
             <section class="panel" aria-labelledby="bills-title">
               <div class="panel__head">
                 <h2 class="panel__title" id="bills-title">Upcoming Bills</h2>
-                <span class="panel__count">5 due &middot; <a class="panel__link" href="#">All bills</a> &middot; /panels/bills</span>
+                <span class="panel__count">5 due in the next 30 days &middot; <a class="panel__link" href="#">See all</a></span>
               </div>
               <ul class="bills">
                 <li class="bill">
                   <span class="bill__name">Broadband</span>
-                  <span class="bill__amount money">&minus;$64.50</span>
+                  <span class="bill__amount money">$64.50</span>
                   <span class="bill__meta">Due soon &middot; 19 Nov 2026 &middot; Everyday Checking</span>
                 </li>
                 <li class="bill">
                   <span class="bill__name">Netflix</span>
-                  <span class="bill__amount money">&minus;$18.00</span>
+                  <span class="bill__amount money">$18.00</span>
                   <span class="bill__meta">Upcoming &middot; 22 Nov 2026 &middot; Everyday Checking</span>
                 </li>
                 <li class="bill">
                   <span class="bill__name">Car insurance</span>
-                  <span class="bill__amount money">&minus;$142.00</span>
+                  <span class="bill__amount money">$142.00</span>
                   <span class="bill__meta">Upcoming &middot; 28 Nov 2026 &middot; Everyday Checking</span>
                 </li>
                 <li class="bill">
                   <span class="bill__name">Rent</span>
-                  <span class="bill__amount money">&minus;$1,650.00</span>
+                  <span class="bill__amount money">$1,650.00</span>
                   <span class="bill__meta">Upcoming &middot; 1 Dec 2026 &middot; Everyday Checking</span>
                 </li>
                 <li class="bill">
                   <span class="bill__name">Gym</span>
-                  <span class="bill__amount money">&minus;$45.00</span>
+                  <span class="bill__amount money">$45.00</span>
                   <span class="bill__meta">Upcoming &middot; 5 Dec 2026 &middot; Everyday Checking</span>
                 </li>
               </ul>
@@ -286,43 +262,43 @@
             <section class="panel" aria-labelledby="cats-title">
               <div class="panel__head">
                 <h2 class="panel__title" id="cats-title">Categorized Spending</h2>
-                <span class="panel__count">October 2026 &middot; /panels/categories</span>
+                <span class="panel__count">October 2026 &middot; 48 transactions</span>
               </div>
               <ul class="cats">
                 <li class="cat">
                   <span class="cat__dot" style="background: var(--chart-2)"></span>
                   <span class="cat__name">Groceries</span>
-                  <span class="cat__amount money">&minus;$742.60</span>
+                  <span class="cat__amount money">$742.60</span>
                 </li>
                 <li class="cat">
                   <span class="cat__dot" style="background: var(--chart-5)"></span>
                   <span class="cat__name">Transport</span>
-                  <span class="cat__amount money">&minus;$615.00</span>
+                  <span class="cat__amount money">$615.00</span>
                 </li>
                 <li class="cat">
                   <span class="cat__dot" style="background: var(--chart-6)"></span>
                   <span class="cat__name">Dining</span>
-                  <span class="cat__amount money">&minus;$508.40</span>
+                  <span class="cat__amount money">$508.40</span>
                 </li>
                 <li class="cat">
                   <span class="cat__dot" style="background: var(--chart-3)"></span>
                   <span class="cat__name">Shopping</span>
-                  <span class="cat__amount money">&minus;$438.00</span>
+                  <span class="cat__amount money">$438.00</span>
                 </li>
                 <li class="cat">
                   <span class="cat__dot" style="background: var(--chart-7)"></span>
                   <span class="cat__name">Utilities</span>
-                  <span class="cat__amount money">&minus;$356.00</span>
+                  <span class="cat__amount money">$356.00</span>
                 </li>
                 <li class="cat">
                   <span class="cat__dot" style="background: var(--chart-8)"></span>
                   <span class="cat__name">Fees &amp; charges</span>
-                  <span class="cat__amount money">&minus;$30.00</span>
+                  <span class="cat__amount money">$30.00</span>
                 </li>
                 <li class="cat cat--uncategorized">
                   <span class="cat__dot" style="background: var(--line-strong)"></span>
                   <span class="cat__name">Uncategorized</span>
-                  <span class="cat__amount money">&minus;$490.00</span>
+                  <span class="cat__amount money">$490.00</span>
                 </li>
               </ul>
             </section>

@@ -550,6 +550,7 @@
 .cats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 0 var(--space-6);
   margin: 0;
   padding: 0;
@@ -586,6 +587,21 @@
 .cat__amount {
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-semibold);
+}
+
+/* A category past its usual (`DSH-R20`, amended 2026-12-07): one short line under the row, in the
+   muted text colour, with only the arrow in the alert colour, so the mark is read rather than shouted. */
+.cat__over {
+  grid-column: 2 / -1;
+  margin-top: calc(-1 * var(--space-3));
+  font-size: var(--text-xs);
+  line-height: 1.25rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.cat__over-mark {
+  color: var(--alert);
 }
 
 /* Uncategorized is a row of its own, never folded into a category (`CAT-R33`, `DSH-R20`). */

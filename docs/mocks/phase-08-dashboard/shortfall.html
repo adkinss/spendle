@@ -66,9 +66,7 @@
           <div>
             <h1 class="page__title">The states a panel is in</h1>
             <p class="page__subtitle">
-              Four states, each drawn with the words that say what it is: a change for the better, a
-              month running short, a bill falling due, and a category above the household&rsquo;s own
-              usual. Colour is never the only carrier.
+              Four states, each said in words as well as colour.
             </p>
           </div>
           <div class="month-control">
@@ -87,39 +85,36 @@
             </div>
             <p class="tile__figure money">+$0.00</p>
             <p class="tile__change">
-              Comparison: Oct 2026 <span class="money money--positive">+$4,200.00</span>, change
-              <span class="money">&minus;$4,200.00</span> (<span class="money">&minus;100.0%</span>)
+              <span class="money">&minus;$4,200.00</span> (<span class="money">&minus;100.0%</span>) from
+              October 2026
             </p>
-            <p class="tile__foot">The salary falls on the 25th, so nothing has been posted yet.</p>
+            <p class="tile__foot">Your pay comes on the 25th, so nothing is in yet.</p>
           </article>
 
           <article class="tile">
             <div class="tile__head">
               <span class="tile__label">Forecasted Spend</span>
-              <span class="tag tag--projection">actual + committed + projected</span>
+              <span class="tag tag--projection">estimate</span>
             </div>
-            <p class="tile__figure money">&minus;$3,932.96</p>
+            <p class="tile__figure money">$3,932.96</p>
             <p class="tile__change">
-              <span class="money">&minus;$812.47</span> spent, <span class="money">&minus;$1,968.49</span>
-              committed, <span class="money">&minus;$1,152.00</span> projected
+              <span class="money">$812.47</span> spent &middot; <span class="money">$1,968.49</span> in
+              bills &middot; <span class="money">$1,152.00</span> estimated
             </p>
-            <p class="tile__foot">The three kinds are always named, never summed silently.</p>
+            <p class="tile__foot">No minus here: the heading already says it is money going out.</p>
           </article>
 
           <article class="tile">
             <div class="tile__head">
               <span class="tile__label">Cash Flow</span>
-              <span class="tag tag--projection">projection</span>
+              <span class="tag tag--projection">estimate</span>
             </div>
             <p class="tile__figure money tile__figure--shortfall">&minus;$64.20 shortfall</p>
             <p class="tile__change">
-              Low point on 24 Nov 2026 &middot; pay period 25 Oct &ndash; 24 Nov &middot; next pay
-              25 Nov &middot; Everyday Checking, from <span class="money">$402.30</span> today
+              Lowest on 24 Nov 2026, before your pay on 25 Nov 2026. Everyday Checking,
+              <span class="money">$402.30</span> today.
             </p>
-            <p class="tile__foot">
-              A low point below nought is a shortfall, said with the word and the sign rather than left
-              to a colour, and the period it is measured over is named.
-            </p>
+            <p class="tile__foot">Below zero, the word &ldquo;shortfall&rdquo; and the minus both say so.</p>
           </article>
         </section>
 
@@ -138,42 +133,40 @@
                 <tr>
                   <td><span class="pill">for the better</span></td>
                   <td>
-                    <span class="cell__name">Monthly Income, when a month is up on the last</span>
-                    <span class="cell__sub">the comparison line carries it, spelled out</span>
+                    <span class="cell__name">Monthly Income, when it is up on last month</span>
+                    <span class="cell__sub">the plus and the change say it</span>
                   </td>
-                  <td class="money money--positive">+$1,050.00 &mdash; +25.0%</td>
+                  <td class="money money--positive">+$1,050.00 (+25.0%) from September 2026</td>
                 </tr>
                 <tr>
                   <td><span class="pill pill--alert">shortfall</span></td>
                   <td>
-                    <span class="cell__name">Cash Flow, when the balance goes under before the pay</span>
-                    <span class="cell__sub">the word sits beside the figure, and the day it happens on</span>
+                    <span class="cell__name">Cash Flow, when you run short before payday</span>
+                    <span class="cell__sub">the word, and the day it happens</span>
                   </td>
-                  <td class="money">&minus;$64.20 shortfall &middot; 24 November 2026</td>
+                  <td class="money">&minus;$64.20 shortfall &middot; lowest on 24 Nov 2026</td>
                 </tr>
                 <tr>
                   <td><span class="pill pill--due">due soon</span></td>
                   <td>
-                    <span class="cell__name">Upcoming Bills, for a date inside seven days</span>
-                    <span class="cell__sub">the state word leads, then the date and the days left</span>
+                    <span class="cell__name">Upcoming Bills, due within a week</span>
+                    <span class="cell__sub">the days left, then the date</span>
                   </td>
-                  <td>Due soon &middot; 19 November 2026 (4 days)</td>
+                  <td>Due in 4 days &middot; 19 Nov 2026</td>
                 </tr>
                 <tr>
-                  <td><span class="pill pill--over">over its usual</span></td>
+                  <td><span class="pill pill--over">more than usual</span></td>
                   <td>
-                    <span class="cell__name">Categorized Spending, for a category above its own baseline</span>
-                    <span class="cell__sub">the mark sits against the row, and the figure is the row&rsquo;s own</span>
+                    <span class="cell__name">Categorized Spending, above what you usually spend</span>
+                    <span class="cell__sub">one line, under that row only</span>
                   </td>
-                  <td>Shopping &minus;$112.43 &middot; over its usual ($300.00 a month)</td>
+                  <td>Shopping $112.43 &middot; <span class="cat__over-mark">&#9650;</span> $50.00 more than usual</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p class="note-line">
-            A panel that is in no state carries no mark, so a mark means something: the other rows on
-            Categorized Spending and every other bill on Upcoming Bills are drawn plainly
-           
+            A row with nothing to say carries no mark, so a mark always means something.
           </p>
         </section>
       </main>

@@ -65,8 +65,7 @@
           <div>
             <h1 class="page__title">Who reads what</h1>
             <p class="page__subtitle">
-              Two members, one dashboard, seven panels each. The panels are the same and the arrangement
-              is the same; what differs is the accounts each member may read, and so the figures
+              Everyone sees the same panels. The numbers only count the accounts each person can see.
              
             </p>
           </div>
@@ -80,16 +79,16 @@
             </div>
             <ul class="viewpanel__lines">
               <li><span>Monthly Income</span> <span class="money">+$0.00</span></li>
-              <li><span>Forecasted Spend</span> <span class="money">&minus;$3,932.96</span></li>
+              <li><span>Forecasted Spend</span> <span class="money">$3,932.96</span></li>
               <li><span>Cash Flow</span> <span class="money tile__figure--shortfall">&minus;$64.20 shortfall</span></li>
               <li><span>Running balance</span> <span class="money">&minus;$64.20 on 24 Nov</span></li>
               <li><span>Upcoming Bills</span> <span class="money">5 due</span></li>
-              <li><span>Categorized Spending</span> <span class="money">7 rows</span></li>
+              <li><span>Categorized Spending</span> <span class="money">7 categories</span></li>
               <li><span>The chart</span> <span class="money">10 months</span></li>
             </ul>
             <p class="note-line">
-              His own private account is one of the four, so what it spent is inside these figures
-              &mdash; and it is named nowhere, because the dashboard sums rather than lists
+              Sam&rsquo;s private account is one of his four. Its spending is in his totals, but it is
+              never named.
              
             </p>
           </section>
@@ -101,65 +100,58 @@
             </div>
             <ul class="viewpanel__lines">
               <li><span>Monthly Income</span> <span class="money">+$0.00</span></li>
-              <li><span>Forecasted Spend</span> <span class="money">&minus;$1,864.00</span></li>
+              <li><span>Forecasted Spend</span> <span class="money">$1,864.00</span></li>
               <li><span>Cash Flow</span> <span class="money money--positive">+$212.60 surplus</span></li>
               <li><span>Running balance</span> <span class="money">+$212.60 on 24 Nov</span></li>
               <li><span>Upcoming Bills</span> <span class="money">4 due</span></li>
-              <li><span>Categorized Spending</span> <span class="money">6 rows</span></li>
+              <li><span>Categorized Spending</span> <span class="money">6 categories</span></li>
               <li><span>The chart</span> <span class="money">10 months</span></li>
             </ul>
             <p class="note-line">
-              Seven panels, the same seven, and not one of them says a fourth account exists. There is no
-              count of hidden accounts, no greyed row and no dash where a figure would be: an account
-              a member may not read is not missing from their dashboard, it is not theirs
+              Nothing on Robin&rsquo;s dashboard hints that a fourth account exists.
              
             </p>
           </section>
         </div>
 
         <section class="panel" aria-labelledby="guarantees-title">
-          <h2 class="panel__title" id="guarantees-title">What holds for every member</h2>
+          <h2 class="panel__title" id="guarantees-title">True for everyone</h2>
           <div class="table-scroll">
             <table class="money-table ledger">
               <thead>
                 <tr>
-                  <th scope="col">Guarantee</th>
-                  <th scope="col">What it means on this screen</th>
+                  <th scope="col">Rule</th>
+                  <th scope="col">What it means</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td><span class="cell__name">The seven panels</span></td>
-                  <td>Everybody sees all seven, in the same arrangement, whatever their role
-                   </td>
+                  <td><span class="cell__name">The same panels</span></td>
+                  <td>Everyone sees all seven, whatever their role.</td>
                 </tr>
                 <tr>
-                  <td><span class="cell__name">Exactly the accounts they may read</span></td>
-                  <td>Each figure counts those accounts and no others, which is why Sam&rsquo;s
-                    spend is &minus;$3,932.96 and Robin&rsquo;s is &minus;$1,864.00.</td>
+                  <td><span class="cell__name">Only their accounts</span></td>
+                  <td>That&rsquo;s why Sam&rsquo;s spending is $3,932.96 and Robin&rsquo;s is
+                    $1,864.00.</td>
                 </tr>
                 <tr>
-                  <td><span class="cell__name">Nothing about an account they may not read</span></td>
-                  <td>No figure, no count and no label &mdash; not even &ldquo;1 account
-                    hidden&rdquo;, which would itself be a fact about that account
-                   </td>
+                  <td><span class="cell__name">Nothing about other accounts</span></td>
+                  <td>Not even &ldquo;1 account hidden&rdquo;.</td>
                 </tr>
                 <tr>
                   <td><span class="cell__name">A Viewer changes nothing</span></td>
-                  <td>The screen carries no control that writes: no adding a transaction, no
-                    confirming a match, no dismissing anything.</td>
+                  <td>The dashboard has no buttons that change anything.</td>
                 </tr>
                 <tr>
-                  <td><span class="cell__name">A warning is about what they can see</span></td>
-                  <td>Stale and partial are said about a panel&rsquo;s own figures, never about an
-                    account the viewer may not read.</td>
+                  <td><span class="cell__name">Warnings are about their numbers</span></td>
+                  <td>&ldquo;Out of date&rdquo; and &ldquo;missing&rdquo; never point at someone
+                    else&rsquo;s account.</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p class="note-line">
-            The month control is kept for a Viewer: choosing a month reads a different month&rsquo;s
-            figures and changes nothing.
+            A Viewer can still pick a month. It only changes what they&rsquo;re looking at.
           </p>
         </section>
       </main>

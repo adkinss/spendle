@@ -64,8 +64,7 @@
           <div>
             <h1 class="page__title">Dashboard</h1>
             <p class="page__subtitle">
-              Read on Sunday 15 November 2026, 15:00, three days after the last successful sync. The
-              panels that rest on synced data say so; the rest are left alone.
+              November 2026 at a glance.
             </p>
           </div>
           <div class="month-control">
@@ -77,8 +76,8 @@
         </div>
 
         <p class="freshness">
-          Last successful sync <strong>Thursday 12 November 2026, 15:00</strong> &mdash; 72 hours ago.
-          <span class="pill pill--stale">stale</span>
+          Last synced 12 Nov 2026, 15:00 (3 days ago).
+          <span class="pill pill--stale">out of date</span>
         </p>
 
         <div class="grid-2">
@@ -87,18 +86,16 @@
               <h2 class="panel__title" id="spend-title">Forecasted Spend</h2>
               <span class="panel__count">November 2026</span>
             </div>
-            <p class="tile__figure money" style="font-size: var(--text-2xl)">&minus;$3,932.96</p>
+            <p class="tile__figure money" style="font-size: var(--text-2xl)">$3,932.96</p>
             <p class="tile__change">
-              <span class="money">&minus;$812.47</span> spent so far,
-              <span class="money">&minus;$1,968.49</span> committed,
-              <span class="money">&minus;$1,152.00</span> projected
+              <span class="money">$812.47</span> spent &middot;
+              <span class="money">$1,968.49</span> in bills &middot;
+              <span class="money">$1,152.00</span> estimated
             </p>
             <div class="state-block state-block--alert">
               <span>
-                <strong>These figures are stale.</strong> The last successful sync was 12 November
-                2026, 15:00 &mdash; 72 hours before this read, and more than the 48 hours
-                a figure may go before it is called stale. Anything bought since then is not in the figure above
-               
+                <strong>Out of date:</strong> last synced 12 Nov 2026, 15:00. Anything since then is
+                missing.
               </span>
             </div>
           </section>
@@ -106,66 +103,63 @@
           <section class="panel" aria-labelledby="bills-title">
             <div class="panel__head">
               <h2 class="panel__title" id="bills-title">Upcoming Bills</h2>
-              <span class="panel__count">2 shown of 5 due in the next 30 days</span>
+              <span class="panel__count">5 due in the next 30 days</span>
             </div>
             <ul class="bills">
               <li class="bill">
                 <span class="bill__name">Broadband</span>
-                <span class="bill__amount money">&minus;$64.50</span>
+                <span class="bill__amount money">$64.50</span>
                 <span class="bill__meta">Due soon &middot; 19 Nov 2026 &middot; Everyday Checking</span>
               </li>
               <li class="bill">
                 <span class="bill__name">Rent</span>
-                <span class="bill__amount money">&minus;$1,650.00</span>
+                <span class="bill__amount money">$1,650.00</span>
                 <span class="bill__meta">Upcoming &middot; 1 Dec 2026 &middot; Everyday Checking</span>
               </li>
             </ul>
             <p class="note-line">
-              No warning here, and that is the point: this panel draws a bill&rsquo;s own dates, which
-              a sync cannot age. A stale warning on every panel would say nothing about any of them
-             
+              No warning here: a bill&rsquo;s due date doesn&rsquo;t go out of date.
             </p>
           </section>
         </div>
 
         <section class="panel" aria-labelledby="reasons-title">
-          <h2 class="panel__title" id="reasons-title">The four reasons a panel says its figures are incomplete</h2>
+          <h2 class="panel__title" id="reasons-title">What a panel says when something is missing</h2>
           <div class="table-scroll">
             <table class="money-table ledger">
               <thead>
                 <tr>
-                  <th scope="col">Reason</th>
-                  <th scope="col">The panels it touches</th>
-                  <th scope="col">What the panel says</th>
+                  <th scope="col">When</th>
+                  <th scope="col">On</th>
+                  <th scope="col">It says</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td><span class="pill pill--stale">stale</span></td>
+                  <td><span class="pill pill--stale">out of date</span></td>
                   <td><span class="cell__name">Spend, Cash Flow, the balance line, the chart</span></td>
-                  <td>These figures are stale. The last successful sync was 12 November 2026, 15:00 (72 hours ago).</td>
+                  <td>Out of date: last synced 12 Nov 2026, 15:00. Anything since then is missing.</td>
                 </tr>
                 <tr>
-                  <td><span class="pill pill--stale">waiting on the owner</span></td>
+                  <td><span class="pill pill--stale">needs attention</span></td>
                   <td><span class="cell__name">Every panel fed by that connection</span></td>
-                  <td>The connection is in state <strong>PAYMENT_DUE</strong>, so nothing has refreshed since 12 November 2026, 15:00.</td>
+                  <td>Your bank connection needs attention, so this hasn&rsquo;t updated since 12 Nov 2026, 15:00.</td>
                 </tr>
                 <tr>
-                  <td><span class="pill pill--partial">partial</span></td>
+                  <td><span class="pill pill--partial">account stopped</span></td>
                   <td><span class="cell__name">Spend, Cash Flow, the balance line, the chart</span></td>
-                  <td>Everyday Checking has not been reported since 20 October 2026, so what it holds is missing.</td>
+                  <td>Everyday Checking hasn&rsquo;t updated since 20 Oct 2026, so some money may be missing.</td>
                 </tr>
                 <tr>
-                  <td><span class="pill pill--partial">too little history</span></td>
+                  <td><span class="pill pill--partial">little history</span></td>
                   <td><span class="cell__name">Spend, Cash Flow, the balance line, the chart&rsquo;s forecast half</span></td>
-                  <td>There is not yet three complete months to project from, so the projected part is not counted.</td>
+                  <td>Based on less than 3 months of history.</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p class="note-line">
-            Each is said on the panel it belongs to and nowhere else &mdash; and never about an
-            account the viewer may not read.
+            Each is said on its own panel only, and never about an account you can&rsquo;t see.
           </p>
         </section>
       </main>
