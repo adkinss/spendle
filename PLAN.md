@@ -57,6 +57,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D35 | **A deleted row no longer blocks a reimport: the import restores it.** `ACC-R56` — an import that meets a row of its account whose delete is in force clears the mark and keeps every other value, so the transaction is back under its own id, rather than counting it a duplicate or writing a second row; the report and the preview name those rows restored. The two identity indexes stay unique over the whole table, because making them partial on live rows would make `ACC-R20`'s undo fail after a reimport, and one row per identity forever is the invariant that keeps both true. Chosen by the user on 2026-12-06 over the literal "store a fresh row", which the schema and the undo rule out, and over reviving on a sync, which would quietly undo a member's delete unattended. `docs/amendments/002-accounts-transactions-deleted-and-duplicates.md` carries it, **approved and applied to `specs/002` on 2026-12-06** | `ACC-R56`, `ACC-R46`, `ACC-R41`, `ACC-R47`, `ACC-S53` |
 | D36 | **The transfer suggestions are read a page at a time and answered in bulk.** `ACC-R57` gives the suggestions a page size of 10, 50, 100 or 500 (50 when none is named) and the page to answer with, answers with that page's pairs, the shape of the page and the total, and orders them with the most recent pair first, ties broken by the two ids; `ACC-R58` lets a member link or dismiss several chosen pairs at once, each pair by `ACC-R27`'s or `ACC-R30`'s own act, with a refused pair named and the others unaffected. The *A transfer we found* panel on the Transactions screen becomes a full-width table — a tick a row, the two presses above it, the page size at the pager's left and first/previous/next/last at its right — and *select all* ticks the page shown and says so, because the read is paged and a tick that spans pages a member has not seen is a link nobody chose. Chosen by the user on 2026-12-06; `docs/amendments/002-accounts-transactions-transfer-suggestions-at-scale.md` carries it, **approved and applied to `specs/002` on 2026-12-06** | `ACC-R57`, `ACC-R58`, `ACC-R30`, `ACC-S54`, `ACC-S55`, `ACC-S56` |
 | D37 | **The transaction list is read at the size the member chooses.** `ACC-R35` is re-worded: the read takes a page size — 10, 20, 50, 100 or 500, and 20 when none is named — and answers with `page.per_page` naming the size it used, so a screen can offer the choice without the size becoming a filter. `ACC-S57` is added: 120 rows at a size of 100 are two pages of 100 and 20 with none repeated and none missing, a size the list does not offer is refused with its reason, and the export still holds every match rather than the rows in hand. **Twenty stays the default *and* a choice**, so `ACC-S32`'s own arithmetic stays true as written and nothing a client does today changes. Chosen by the user on 2026-12-06, over the suggestions' four sizes with fifty as the default; `docs/amendments/002-accounts-transactions-list-page-size.md` carries it, **approved and applied to `specs/002` on 2026-12-06**. Slice 2.7's decision 3 — "the size is not a request's" — is superseded by this row | `ACC-R35`, `ACC-S32`, `ACC-S57` |
+| D38 | **The transfer suggestions offer twenty a page too.** `ACC-R57`'s size list becomes 10, 20, 50, 100 or 500 — the transaction list's own five (`ACC-R35`) — with **fifty still what a read that names no size gets**, so nothing a client receives today changes. `ACC-S58` is added: 40 pairs read at a size of 20 are two pages of 20 with none repeated and none missed, and a size outside the five is refused naming every size the read does take. The user asked for the twenty on 2026-12-06 ("the *Rows per page* dropdown should include 20, just like the *Transactions* table does") and approved the amendment as drafted, keeping the default at fifty rather than taking it to twenty as well; `docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md` carries it. Decision 3 of `docs/amendments/002-accounts-transactions-transfer-suggestions-at-scale.md` (D36) named the old four, and this row supersedes the sizes half of it | `ACC-R57`, `ACC-S58` |
+
 
 
 
@@ -14701,4 +14703,60 @@ over the backend, the budget `1 passed`, the ops tests `3 passed`, `tsc --noEmit
 (309)`** over 51 `vitest` files, `docker compose config` clean, and
 `scenario coverage: 369 scenario tests, every spec covered` — the new `ACC-S57` included, and the guard's
 own total moved to 369 with `ACC` at 57.
+
+
+### The suggestions offer twenty a page too (**D38**, `ACC-R57`, `ACC-S58`)
+
+The member's second look at the tables the last two changes built: the *Rows per page* dropdown on *A
+transfer we found* did not offer twenty, while the picker directly above it on the same screen did. Which
+sizes a read accepts is `ACC-R57`'s own sentence, so the amendment came first
+(`docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md`), and the user approved
+it as drafted on 2026-12-06 — the twenty into the suggestions' five, and **the default left at fifty**, so
+a read that names no size is answered exactly as it was. `specs/002-accounts-transactions.md` takes the
+re-worded `ACC-R57` and `ACC-S58`, and the guard moves to **370 scenarios, `ACC` 58**. The sizes half of
+decision 3 in the D36 amendment (`...transfer-suggestions-at-scale.md`) is superseded by the D38 row.
+
+**One number of code, in one place.** `PAGE_SIZES` in `accounts/domain/transfers.py` becomes
+`(10, 20, 50, 100, 500)` while `PER_PAGE` stays 50; `TRANSFER_SUGGESTION_SIZES` in the frontend becomes the
+same five, which is all `TransferSuggestions.tsx` needs, because it already draws that constant. The
+application and the API are untouched: the size already travelled through `parse_per_page` into
+`ReadTransferSuggestions`, and the refusal's shape is still the shared `parse_page_size`, so the two lists
+share it rather than each saying it.
+
+**RED.** Two runs failed for the right reason before a line of code changed:
+
+- `finished name=d38-red6 exit=1 seconds=20` — **`3 failed, 14 passed in 6.22s`**. The unit test read
+  `assert [10, 50, 100, 500] == [10, 20, 50, 100, 500]`; the integration test's read at 20 was refused as
+  an unoffered size — `422` `unknown_page_size`, `"a page is read at 10, 50, 100 or 500, and not at 20"` —
+  which is the old offered set saying the twenty was not in it.
+- `finished name=d38-red-fe exit=1 seconds=10` — **`1 failed | 23 passed (24)`**:
+  `expected [ '10', '50', '100', '500' ] to deeply equal [ '10', '20', '50', '100', '500' ]`.
+
+**Six runs before those two reached a test, and it is worth saying why.** Four died in the slice gate's
+own lint — ten `E501`s of mine in the new docstrings and comments (`d38-red`), then one at a time
+(`d38-red2`, `d38-red3`, `d38-red4`, `d38-red5`) as each rewrap moved the overflow — and one died in
+`mypy --strict`, which refused `assert PAGE_SIZES == (10, 20, 50, 100, 500)` as *"Non-overlapping equality
+check: left operand type `tuple[int, int, int, int]`"*. That refusal is the RED state stated by the type
+checker itself: the source still held a four-tuple, so a five-tuple comparison was statically impossible.
+The test therefore compares the sizes as a list (`[size for size in PAGE_SIZES] == [10, 20, 50, 100, 500]`),
+which is legal before and after the change, and the reason is written in the test's own docstring.
+
+**GREEN.** `finished name=d38-green2 exit=0 seconds=40` — the slice gate over the four test files: `ruff`
+check and format clean, `mypy --strict` clean, **`61 passed in 16.67s`** over the backend files, and
+**`24 passed (24)`** over `TransactionsScreen.test.tsx`. `tsc --noEmit` on its own:
+`finished name=d38-tsc exit=0 seconds=10`, silent.
+
+**The mock draws it too.** The picker on `suggestions.html` and on the state sheet `suggestions-states.html`
+gains the twenty, the folder README's decision 5 names the five, and the folder is re-rendered
+(`finished name=mocks-render4 exit=0 seconds=30`). The rendered PNGs are byte-identical to the ones before
+this change, and that is right rather than a missed render: a closed `<select>` draws the same picture with
+a fifth option inside it, so the twenty shows in the pages' HTML and in the picker the moment it is opened.
+
+**The phase gate: `GATE PASSED`.** `scripts/check.sh` with no options, verdict
+`finished name=gate4 exit=0 seconds=150` — `ruff` and `mypy --strict` clean, **`1662 passed in 62.67s`**
+over the backend (up three: the two `ACC-S58` integration tests and the one unit test), the budget
+`1 passed`, the ops tests `3 passed`, `tsc --noEmit` clean, **`310 passed (310)`** over 51 `vitest` files,
+`docker compose config` clean, and `scenario coverage: 370 scenario tests, every spec covered` — the new
+`ACC-S58` among them, with the guard's total at 370 and `ACC` at 58.
+
 

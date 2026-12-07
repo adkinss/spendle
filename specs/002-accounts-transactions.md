@@ -138,11 +138,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   suggestion SHALL be accepted or dismissed by a member — one pair at a time, or several chosen at once
   (`ACC-R58`) — and SHALL never be linked on its own.
 - **ACC-R57** The transfer suggestions SHALL be readable page by page with a stable order, so paging
-  never repeats or skips a pair (`ACC-R35`'s rule, said of them). The read SHALL take a page size — 10,
-  50, 100 or 500, and 50 when none is named — and the page to answer with, and SHALL answer with that
-  page's pairs, the shape of the page, and the total number of suggestions. The pairs SHALL be ordered
-  with the most recent pair first, ties broken by the two transaction ids. Every part of the answer SHALL
-  cover exactly the accounts the viewer may read (`ACC-R37`).
+  never repeats or skips a pair (`ACC-R35`'s rule, said of them). The read SHALL take a page size —
+  10, 20, 50, 100 or 500, and 50 when none is named — and the page to answer with, and SHALL answer
+  with that page's pairs, the shape of the page, and the total number of suggestions. The pairs SHALL
+  be ordered with the most recent pair first, ties broken by the two transaction ids. Every part of
+  the answer SHALL cover exactly the accounts the viewer may read (`ACC-R37`).
 - **ACC-R58** A member SHALL be able to answer several suggestions at once — to link a chosen set of the
   pairs as transfers (`ACC-R27`) or to dismiss a chosen set (`ACC-R30`) — and each pair's act SHALL be
   applied and recorded as that pair's own act. A pair that is refused SHALL NOT stop the others, and the
@@ -350,6 +350,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   once, THEN those three are answered and are not offered again on the next read while the fourth still
   is, each dismissal is recorded as its own act (`SPD-R28`), and WHEN a `VIEWER` answers any pair, THEN
   it is refused and nothing is stored (`ACC-S11`).
+- **ACC-S58** *(R57)* GIVEN 40 suggested pairs over the accounts a member may read, WHEN the suggestions
+  are read with a page size of 20, THEN the first page holds 20 pairs, names 40 in total and names the
+  size it used as 20, and the second page holds the other 20 with none repeated and none missing; and
+  WHEN a size the suggestions do not offer is named, THEN the read is refused with the reason and
+  nothing is answered at another size.
 
 ### 4.6 The transaction list
 

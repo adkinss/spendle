@@ -497,6 +497,44 @@ describe("the transaction list", () => {
     });
   });
 
+  it("ACC-S58 offers twenty rows a page on the suggestions table, and reads the list at it", async () => {
+    const api = theList({
+      "GET /transfers/suggestions": (call) =>
+        aPageOf([aPair("a-1", "a-2", 1)], {
+          number: Number(call.query.get("page") ?? 1),
+          per_page: Number(call.query.get("per_page") ?? 50),
+          pages: 2,
+          total_count: 40,
+        }),
+    });
+    mountScreen(<TransactionsScreen />);
+    await screen.findByText("MONEY OUT 1");
+
+    // The sizes the read takes are the sizes the picker offers (`ACC-R57`, `ACC-S58`): twenty joined
+    // the four the suggestions had — the transaction list above offers the same five — and fifty is
+    // still what a read that names no size gets.
+    const sizePicker = (): HTMLSelectElement =>
+      within(screen.getByRole("group", { name: "The suggestions, page by page" })).getByLabelText(
+        "Rows per page",
+      ) as HTMLSelectElement;
+    expect(Array.from(sizePicker().options).map((option) => option.value)).toEqual([
+      "10",
+      "20",
+      "50",
+      "100",
+      "500",
+    ]);
+    expect(callsTo(api.calls, "/transfers/suggestions")[0]?.query.get("per_page")).toBe("50");
+
+    fireEvent.change(sizePicker(), { target: { value: "20" } });
+    await waitFor(() => {
+      const asked = callsTo(api.calls, "/transfers/suggestions").at(-1);
+      expect(asked?.query.get("per_page")).toBe("20");
+      // A size of its own starts the list again at its first page, as the list above does.
+      expect(asked?.query.get("page")).toBeNull();
+    });
+  });
+
   it("ACC-R58 links the pairs that were ticked, each pair by its own act, in one press", async () => {
     const api = theList({
       "GET /accounts": { body: { accounts: [CHECKING, CARD, SAVINGS] } },

@@ -33,15 +33,19 @@ from spendle.accounts.domain.errors import (
 )
 from spendle.accounts.domain.transactions import Transaction, deleted
 from spendle.accounts.domain.transfers import (
+    PAGE_SIZES,
+    PER_PAGE,
     TRANSFER_SUGGESTION_DAYS,
     are_a_transfer_pair,
     new_dismissal,
     new_link,
+    parse_per_page,
     require_no_existing_link,
     require_not_in_transfer,
     require_two_accounts,
     suggestions,
 )
+from spendle.shared.domain.errors import UnknownPageSize
 from spendle.shared.domain.money import Money
 from tests.support.accounts import CREATED_AT, OWNER_MEMBER_ID, transaction
 
@@ -284,3 +288,27 @@ def test_ACC_R30_a_dismissal_names_the_pair_and_the_member_who_made_it() -> None
     assert dismissal.transaction_ids == {"transaction-out", "transaction-back"}
     assert dismissal.dismissed_by_member_id == OWNER_MEMBER_ID
     assert dismissal.dismissed_at == CREATED_AT
+
+
+def test_ACC_S58_the_size_is_a_requests_word_and_the_five_of_them_are_read() -> None:
+    """`ACC-R57` with `ACC-S58`: the five sizes, the default, and a size the pairs do not offer.
+
+    Twenty joined the offered sizes by
+    `docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md` (D38) — the
+    transaction list's own five — while the default stays fifty, because a pair is two rows and
+    fifty pairs fill a screen where twenty transactions do. The refusal's shape is the shared one,
+    and its sentence names every size the read does take.
+
+    The sizes are compared as a list, not as the tuple itself: `PAGE_SIZES` is a tuple literal,
+    and `mypy --strict` reads a four-tuple against a five-tuple as a comparison that cannot hold,
+    which is exactly the state this test was written in: `ACC-S58` arrived before the size did.
+    """
+    assert [size for size in PAGE_SIZES] == [10, 20, 50, 100, 500]
+    assert parse_per_page(None) == PER_PAGE == 50
+    assert [parse_per_page(size) for size in PAGE_SIZES] == list(PAGE_SIZES)
+
+    with pytest.raises(UnknownPageSize) as refusal:
+        parse_per_page(25)
+    assert refusal.value.code == "unknown_page_size"
+    assert refusal.value.field == "per_page"
+    assert "10, 20, 50, 100 or 500" in str(refusal.value)

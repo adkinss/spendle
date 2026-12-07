@@ -1,8 +1,8 @@
 """`ACC-S54`: the transfer suggestions read a page at a time (`ACC-R57`).
 
 The rule is `ACC-R57` and this file holds it through the real HTTP layer over a database the real
-migrations made: the read takes a page size — 10, 50, 100 or 500, and 50 when none is named — and
-the page to answer with, and answers with that page's pairs, the shape of the page and the total.
+migrations made: the read takes a page size — 10, 20, 50, 100 or 500, and 50 when none is named —
+and the page to answer with. It answers with that page's pairs, the shape of the page and the total.
 The order is the most recent pair first, ties broken by the two ids, so paging never repeats a pair
 and never misses one; and every part of the answer covers exactly the accounts the viewer may read
 (`ACC-R37`), which is why the second test here gives a member an account they may not see.
@@ -32,6 +32,9 @@ NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 #: `ACC-S54`'s own numbers: 120 pairs, fifty to a page, so the third page holds the last twenty.
 PAIRS = 120
 PAGE = 50
+#: `ACC-S58`'s own numbers: forty pairs, twenty to a page, so its two pages hold them all (D38).
+FORTY = 40
+TWENTY = 20
 #: The day the newest pair sits on; the pairs run backwards from it, so "newest first" is a fact the
 #: arrangement decides rather than a fact about the ids.
 NEWEST = date(2026, 11, 30)
@@ -100,6 +103,17 @@ async def read_page(client: httpx.AsyncClient, page: int) -> httpx.Response:
     answer = await client.get(
         accounts_api.TRANSFER_SUGGESTIONS_PATH, params={"page": page, "per_page": PAGE}
     )
+    assert answer.status_code == 200, answer.text
+    return answer
+
+
+async def read_at(client: httpx.AsyncClient, *, page: int, per_page: int) -> httpx.Response:
+    """One page of the suggestions at a size the caller names (`ACC-S58`'s twenty).
+
+    `read_page` above is `ACC-S54`'s fifty; a test that reads at another size reads through here,
+    with the status checked in the same one place, so a read that broke says so where it broke.
+    """
+    answer = await accounts_api.read_transfer_suggestions(client, page=page, per_page=per_page)
     assert answer.status_code == 200, answer.text
     return answer
 
@@ -189,3 +203,71 @@ async def test_ACC_S54_a_pair_in_an_account_the_viewer_may_not_read_is_in_no_pag
         assert vera_sees.json()["total_count"] == 2, "the private account's pair is not hers to see"
         assert set(the_pairs(vera_sees)) == set(shared)
         assert hidden not in the_pairs(vera_sees)
+
+
+@pytest.mark.anyio
+async def test_ACC_S58_twenty_a_page_is_offered_and_cuts_the_list_in_two(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S58`, `ACC-R57`: 40 pairs read twenty at a time are two pages, none repeated or missed.
+
+    Twenty joined the offered sizes by
+    `docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md` (D38), so what
+    must be true of it is what is true of the fifty: the read takes it, names it back in
+    `page.per_page`, and cuts the same ordered list at it.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        checking, card = await a_place_for_a_transfer(sam, token=sam_token)
+        expected = [
+            await a_suggestible_pair(database, first=checking, second=card, index=index)
+            for index in range(FORTY)
+        ]
+
+        first = await read_at(sam, page=1, per_page=TWENTY)
+        assert first.json()["total_count"] == FORTY
+        assert first.json()["page"] == {
+            "number": 1,
+            "per_page": TWENTY,
+            "rows": TWENTY,
+            "pages": 2,
+        }
+        assert the_pairs(first) == expected[:TWENTY], "the newest twenty, most recent pair first"
+
+        second = await read_at(sam, page=2, per_page=TWENTY)
+        assert second.json()["page"] == {
+            "number": 2,
+            "per_page": TWENTY,
+            "rows": TWENTY,
+            "pages": 2,
+        }
+        assert the_pairs(second) == expected[TWENTY:], "the other twenty, in the same order"
+
+        # Between them the two pages are the whole list once: that is what the stable order buys.
+        assert {*the_pairs(first), *the_pairs(second)} == set(expected)
+
+        # And nothing was linked by any of it (`ACC-R30`: a suggestion is read, never written).
+        assert await accounts_api.transfer_link_rows(database) == []
+
+
+@pytest.mark.anyio
+async def test_ACC_S58_a_size_the_suggestions_do_not_offer_is_refused(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S58`, `ACC-R57`: twenty-five is outside the five, so the read refuses it and says so.
+
+    Twenty joined the offered sizes rather than replacing anything. The refusal still names every
+    size the read does take — the twenty among them — and the size that was asked for, which is what
+    lets a client fix the request without a second round trip.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        checking, card = await a_place_for_a_transfer(sam, token=sam_token)
+        await a_suggestible_pair(database, first=checking, second=card, index=0)
+
+        refused = await accounts_api.read_transfer_suggestions(sam, per_page=25)
+
+        assert refused.status_code == 422, refused.text
+        error = refused.json()["error"]
+        assert error["code"] == "unknown_page_size"
+        assert "10, 20, 50, 100 or 500" in error["message"], refused.text
+        assert "not at 25" in error["message"], refused.text
+        assert "suggestions" not in refused.json(), "nothing is answered at another size"

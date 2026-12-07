@@ -344,10 +344,10 @@ async def read_transfer_suggestions(
 ) -> httpx.Response:
     """`GET /api/transfers/suggestions?page=&per_page=`: one page of the pairs `ACC-R30` finds.
 
-    `ACC-R57` makes the read a page, so both words belong to the request: a size from 10, 50, 100 or
-    500, and which page to answer with. A caller that names neither sends neither, which is the read
-    a screen's first load makes — the shape `read_transaction_list` has for the filters it leaves
-    out.
+    `ACC-R57` makes the read a page, so both words belong to the request: a size from 10, 20, 50,
+    100 or 500 (the twenty since `ACC-S58`), and which page to answer with. A caller that names
+    neither sends neither, which is the read a screen's first load makes — the shape
+    `read_transaction_list` has for the filters it leaves out.
     """
     asked = {
         **({} if page is None else {"page": page}),

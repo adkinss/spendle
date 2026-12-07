@@ -172,7 +172,8 @@ The decisions to approve here, all reversible:
    honest to show it by. Raising the page size to 500 is the way to answer more at once.
 4. **A refusal is drawn in the pair's own row**, as well as named above the table, because a refusal is a
    fact about that pair and the rest of the press stands (`ACC-R58`); `suggestions-states.html` draws it.
-5. **The pager is the app's own**: the page size at its left (10, 50, 100 or 500) and first / previous /
+5. **The pager is the app's own**: the page size at its left (10, 20, 50, 100 or 500 since `ACC-S58`, the
+   twenty drawn in the two pages here) and first / previous /
    next / last at its right. Its first and last buttons are new for the shared pager, so the transaction
    list shows them too — a change to a screen phase 2 already approved, and the one worth a confirming
    word.
