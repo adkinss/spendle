@@ -231,6 +231,9 @@ describe("importing a file", () => {
     expect(screen.getByText("2 Nov 2026")).toBeDefined();
     expect(screen.getByText("31/02/2026 is not a date that exists.")).toBeDefined();
     expect(screen.getByText(/116 will be stored/)).toBeDefined();
+    // The five counts share one row, each tile as wide as the others (`ACC-R41`).
+    const counts = screen.getByText("Rows in the file").closest(".grid");
+    expect(counts?.className).toContain("grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))");
 
     // And the last step names how many rows will be stored, before it applies the rule (`ACC-R45`).
     expect(

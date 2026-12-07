@@ -231,9 +231,28 @@ export function TotalsItem({
   );
 }
 
-/** A row of figures, which the list's month and the report's counts both use. */
-export function Totals({ children }: { children: ReactNode }): JSX.Element {
-  return <div className="grid grid-cols-2 gap-4 md:grid-cols-4">{children}</div>;
+/** A row of figures, which the list's month and the report's counts both use.
+ *
+ * `equal` shares the width between the children: each is as wide as the others, and the row holds as
+ * many as fit, wrapping only when a child would fall under its minimum. It is what `ACC-R41`'s five
+ * counts are drawn with, so they sit on one line wherever there is room for a tile apiece rather than
+ * the fifth dropping to a row of its own. Without it the row is the fixed four-across the other screens
+ * keep.
+ */
+export function Totals({
+  children,
+  equal = false,
+}: {
+  children: ReactNode;
+  equal?: boolean;
+}): JSX.Element {
+  return equal ? (
+    <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))]">
+      {children}
+    </div>
+  ) : (
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">{children}</div>
+  );
 }
 
 /** One count of a report, as the mocks draw them. */

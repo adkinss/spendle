@@ -63,7 +63,7 @@ export function ImportReportScreen(): JSX.Element {
         </p>
       </div>
 
-      <Totals>
+      <Totals equal>
         <Tile label="Imported" value={String(report.imported)} />
         <Tile label="Restored" value={String(report.restored)} />
         <Tile label="Duplicates" value={String(report.duplicates)} />

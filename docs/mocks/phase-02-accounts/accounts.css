@@ -467,6 +467,12 @@ tr.row--restored td {
   color: var(--positive);
 }
 
+/* `ACC-R41`: the import's counts share one row, each tile as wide as the others, wrapping only when one
+   would fall under its minimum — so five counts sit on a line wherever there is room for a tile apiece. */
+.grid-tiles--equal {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
 /* ── A narrow screen ──────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 48rem) {

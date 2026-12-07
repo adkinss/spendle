@@ -325,7 +325,7 @@ export function ImportScreen(): JSX.Element {
           </Note>
         ) : (
           <>
-            <Totals>
+            <Totals equal>
               <Tile label="Rows in the file" value={String(preview.rows_in_the_file)} />
               <Tile label="Accepted" value={String(preview.accepted)} />
               <Tile label="Restored" value={String(preview.restored)} />
