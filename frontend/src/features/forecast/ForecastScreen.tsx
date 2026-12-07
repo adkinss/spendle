@@ -3,9 +3,11 @@
  *
  * `docs/mocks/phase-06-forecast/forecast.html`, `periods.html` and `basis.html` are the reference,
  * and decision 1 of that folder is this page's shape: **three sections and no sub-navigation** — the
- * chart across the horizon, the four periods with every figure, and what the forecast says about
- * itself. The page names the horizon it covers and the instant it was read (`FCT-R01`, `FCT-R03`),
- * says that nothing here is stored (`FCT-R04`), and draws a past month nowhere (`FCT-R05`).
+ * chart across the horizon, the four periods with every figure, and what the forecast is based on —
+ * with one line under them naming the last sync and the next one (`FCT-R30`). The page names the
+ * horizon it covers (`FCT-R01`) and draws a past month nowhere (`FCT-R05`). Its words are the plain
+ * ones the member approved on 2026-12-07
+ * (`docs/amendments/006-forecast-plain-words-and-next-sync.md`).
  *
  * Three of the mocks' decisions are held in the markup rather than in a note. The three kinds of
  * figure are named wherever they appear — in the chart's legend, in every table heading and beside
@@ -21,7 +23,7 @@ import { Link } from "react-router";
 import { readForecast, type PeriodFacts } from "../../lib/api/forecast";
 import { Banner, Button, Note, Pill, Section } from "../../components/ui/primitives";
 import { SpendingChart } from "./SpendingChart";
-import { COMMITTED_PATH, EXCLUDED_PATH, FORECAST_PATH, INCOME_PATH, PROJECTED_PATH } from "./routes";
+import { COMMITTED_PATH, EXCLUDED_PATH, INCOME_PATH, PROJECTED_PATH } from "./routes";
 import {
   daysWords,
   elapsedWords,
@@ -31,7 +33,6 @@ import {
   money,
   monthWords,
   monthsShortInWords,
-  readOnWords,
   statusWords,
 } from "./wording";
 
@@ -81,6 +82,20 @@ function Strip({ period }: { period: PeriodFacts }): JSX.Element {
   );
 }
 
+/**
+ * `FCT-R06`, `FCT-R16`: the note under the four periods, in the approved words of 2026-12-07.
+ *
+ * The month in progress is named with its own days left, because only those days are estimated.
+ */
+function glanceWords(current: PeriodFacts | undefined): string {
+  const dash = "Months that haven't started show a dash, because nothing has been spent yet.";
+  if (current?.is_in_progress !== true) {
+    return dash;
+  }
+  const name = monthWords(current.month).split(" ")[0] ?? current.month;
+  return `${dash} For ${name}, only the ${String(current.days_remaining)} days left are estimated.`;
+}
+
 export function ForecastScreen(): JSX.Element {
   const forecast = useQuery({ queryKey: ["forecast"], queryFn: readForecast });
 
@@ -128,7 +143,7 @@ export function ForecastScreen(): JSX.Element {
       <div>
         <h1 className="m-0 text-2xl font-semibold">Forecast</h1>
         <p className="mt-1 text-sm text-text-muted">
-          {`Where the money is going. This covers the current month and the next three — ${horizon} — read on ${readOnWords(answer.freshness, answer.time_zone)}, in the household's own zone ${answer.time_zone}. Nothing here is stored: every figure is worked out again from the transactions, the bills and the categories each time it is read.`}
+          {`Money coming in and going out, this month and the next three (${horizon}).`}
         </p>
       </div>
 
@@ -153,11 +168,7 @@ export function ForecastScreen(): JSX.Element {
             <Strip key={period.month} period={period} />
           ))}
         </div>
-        <Note>
-          A period that has not started has no actual figure at all: an em dash, not a zero, because
-          nothing has happened there yet. A whole month carries the full projected
-          amount; the month still running carries only the days it has left.
-        </Note>
+        <Note>{glanceWords(current)}</Note>
       </Section>
 
       <Section className="min-w-0">
@@ -177,8 +188,13 @@ export function ForecastScreen(): JSX.Element {
                   "Spend — actual",
                   "Spend — committed",
                   "Spend — projected",
-                ].map((heading) => (
-                  <th scope="col" className="border-b border-line p-2" key={heading}>
+                ].map((heading, at) => (
+                  // `FCT-R39`: the five money headings sit over their figures (`SPD-R08`).
+                  <th
+                    scope="col"
+                    className={`border-b border-line p-2${at >= 2 ? " text-right" : ""}`}
+                    key={heading}
+                  >
                     {heading}
                   </th>
                 ))}
@@ -229,14 +245,11 @@ export function ForecastScreen(): JSX.Element {
           </table>
         </div>
         <Note>
-          There is no committed income, because nothing commits money into an account — the committed
-          part is a confirmed bill falling due. Each committed and projected figure is a
-          link to the screen that takes it apart: the dates it is the sum of and the
-          categories it was built from.{" "}
-          <Link className="text-accent-text" to={EXCLUDED_PATH}>
-            What is not counted
-          </Link>{" "}
-          is the other half of a committed figure.
+          Select an amount to see what&apos;s in it. Paid, skipped and paused bills aren&apos;t
+          included.{" "}
+          <Link className="text-accent-text underline" to={EXCLUDED_PATH}>
+            See what&apos;s left out
+          </Link>
         </Note>
       </Section>
 
@@ -245,83 +258,25 @@ export function ForecastScreen(): JSX.Element {
         <blockquote className="m-0 rounded-lg border-l-4 border-accent-text bg-surface-high p-4">
           <p className="m-0 text-base">{answer.basis.statement}</p>
           <dl className="mt-4 grid grid-cols-2 gap-4 text-sm md:grid-cols-5">
-            <Part label="Bills counted" value={String(answer.basis.bills_counted)} />
-            <Part label="Their committed total" value={money(answer.basis.committed_total_minor)} />
+            <Part label="Bills due" value={String(answer.basis.bills_counted)} />
+            <Part label="Bills total" value={money(answer.basis.committed_total_minor)} />
             <Part
-              label="Months averaged"
+              label="Months used"
               value={`${String(answer.basis.months_averaged.length)} — ${monthsShortInWords(
                 answer.basis.months_averaged,
               )}`}
             />
-            <Part label="Variable categories" value={String(answer.basis.categories_counted)} />
-            <Part label="Their projected total" value={money(answer.basis.projected_total_minor)} />
+            <Part label="Spending categories" value={String(answer.basis.categories_counted)} />
+            <Part label="Other spending a month" value={money(answer.basis.projected_total_minor)} />
           </dl>
         </blockquote>
-        <Note>
-          The statement is generated from the figures it describes, so the sentence and the totals
-          cannot disagree. Every amount in it is the same figure the chart and the period
-          table show, taken from one computation.
-        </Note>
+        <Note>These are the same numbers the chart and the table use.</Note>
       </Section>
 
-      <Section className="min-w-0">
-        <h2 className="mt-0 mb-4 text-lg font-semibold">
-          How fresh the input is, and what may be named as missing
-        </h2>
-        <p className="mt-0 mb-4 text-sm text-text-muted">
-          {freshnessWords(answer.freshness, answer.time_zone)}
-        </p>
-        <div className="overflow-x-auto">
-          <table
-            aria-label="An absence the answer may name"
-            className="w-full min-w-[44rem] border-collapse text-sm"
-          >
-            <thead>
-              <tr className="text-left text-text-muted">
-                {[
-                  "An absence the answer may name",
-                  "Why a viewer can tell it is genuinely absent",
-                ].map((heading) => (
-                  <th scope="col" className="border-b border-line p-2" key={heading}>
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                [
-                  "Too little history",
-                  "the projected figures say how many months they used, and zero when there are none",
-                ],
-                [
-                  "A sync that has never succeeded, or is stale",
-                  "the answer states the last successful sync and its age",
-                ],
-                [
-                  "A connection that stopped reporting",
-                  "the connection's own state is visible to the member who owns it",
-                ],
-                [
-                  "An account you may not read",
-                  "never named, and never counted as missing — naming it would reveal it exists",
-                ],
-              ].map(([named, why]) => (
-                <tr key={named}>
-                  <td className="border-b border-line p-2 font-semibold">{named}</td>
-                  <td className="border-b border-line p-2 text-text-muted">{why}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <Note>
-          <Link className="text-accent-text" to={FORECAST_PATH}>
-            The forecast
-          </Link>{" "}
-          is one answer, read by this page and by the dashboard&apos;s panels alike.
-        </Note>
-      </Section>
+      {/* `FCT-R30`, `SPD-R24`: the last sync and the next one, in the one line that replaced the box. */}
+      <p className="m-0 text-sm text-text-muted">
+        {freshnessWords(answer.freshness, answer.time_zone)}
+      </p>
     </div>
   );
 }

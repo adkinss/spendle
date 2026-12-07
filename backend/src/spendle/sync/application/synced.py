@@ -59,6 +59,14 @@ class ReadTheLastSuccessfulSync:
         """
         async with self._database.repositories() as repositories:
             held = await repositories.connections.all_in(viewer.household_id)
+            # `SYN-R21`, `SYN-R26`, `FCT-R30`: the day's sync runs at the household's hour for every
+            # connection a run may call the bank for, so the hour is named only when there is one.
+            can_sync = any(may_run(one.state) for one in held)
+            sync_hour = (
+                await repositories.households.sync_hour_of(viewer.household_id)
+                if can_sync
+                else None
+            )
             readable = await repositories.readable_accounts.ids_of_the_accounts_the_member_may_read(
                 household_id=viewer.household_id, member_id=viewer.member_id
             )
@@ -85,4 +93,5 @@ class ReadTheLastSuccessfulSync:
                 sorted({str(one.state) for one in held if not may_run(one.state)})
             ),
             stopped_reporting=tuple(stopped),
+            sync_hour=sync_hour,
         )

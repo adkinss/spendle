@@ -11,9 +11,10 @@ the categories are the projection's, and nothing here reads a row.
 the bills falling due in it, and the categories' monthly amounts. The months named are the ones the
 projection was modelled from (`FCT-R15`), so a household with two of them says two.
 
-**A count of nothing is said rather than drawn.** With no history to average, the statement says so
-(`FCT-R18`), because "0 months" is not a fact a reader can act on; no bills counted is said as "no
-bills" for the same reason.
+**An empty part is a plain sentence, never a count of nothing** (the amendment of 2026-12-07). No
+bill due is "No bills are due this month.", no history is said in so many words (`FCT-R18`), and
+history with nothing else spent in it says that. "no bills" and "no categories" are what the rule
+forbids.
 """
 
 from __future__ import annotations
@@ -56,18 +57,41 @@ class BasisStatement:
     projected_total: Money
 
     def as_words(self) -> str:
-        """`FCT-R28`: the rule's own sentence, built from these figures rather than beside them."""
-        counted = f"{_a_count(self.bills_counted, 'bill')} ({self.committed_total.format()})"
+        """`FCT-R28`: the rule's own sentences, built from these figures rather than beside them.
+
+        Each part is its own short sentence, and an empty part is said plainly rather than as a
+        count of nothing: the approved wording of 2026-12-07.
+        """
+        return " ".join((self._the_bills(), *self._the_history()))
+
+    def _the_bills(self) -> str:
+        """`FCT-R28`: the bills due in the month and their total, or that none is due."""
+        if self.bills_counted == 0:
+            return "No bills are due this month."
+        verb = "is" if self.bills_counted == 1 else "are"
+        return (
+            f"{_a_count(self.bills_counted, 'bill')} {verb} due this month "
+            f"({self.committed_total.format()})."
+        )
+
+    def _the_history(self) -> tuple[str, ...]:
+        """`FCT-R28`, `FCT-R18`, `FCT-R19`: what the other spending averages, and income with it."""
         months = self.months_averaged
         if not months:
-            return f"{counted}. There is no history yet to project variable spending from."
-        return (
-            f"{counted} plus your {len(months)}-month average of variable spending across "
-            f"{_a_count(self.categories_counted, 'category', plural='categories')} "
-            f"({self.projected_total.format()}), "
-            f"from the {_a_count(len(months), 'month')} {the_months_in_words(months)}. "
-            f"Income is projected from the same {_a_count(len(months), 'month')}."
-        )
+            return (
+                "There isn't a full month of history yet, so other spending and income can't be"
+                " estimated.",
+            )
+        over = "over the last month" if len(months) == 1 else f"over the last {len(months)} months"
+        named = f"{over} ({the_months_in_words(months)})"
+        if self.categories_counted == 0:
+            spending = f"Nothing else was spent {named}, so no other spending is estimated."
+        else:
+            spending = (
+                f"Other spending averages {self.projected_total.format()} a month across "
+                f"{_a_count(self.categories_counted, 'category', plural='categories')}, {named}."
+            )
+        return spending, "Income is estimated from the same months."
 
 
 def the_basis_statement(
@@ -124,13 +148,11 @@ def the_months_in_words(months: Sequence[YearMonth]) -> str:
 
 
 def _a_count(count: int, noun: str, *, plural: str | None = None) -> str:
-    """`FCT-R28`: a count as the sentence reads, with no plural of nought and none of one.
+    """`FCT-R28`: a count as the sentence reads, in the singular for one.
 
     A noun whose plural is not its singular plus an `s` is passed its own, because the sentence is
-    read by a member: `categories` and not `categorys`. One of a thing takes the singular, and none
-    of it reads as `no ...` rather than as a nought, which a reader would have to work out.
+    read by a member: `categories` and not `categorys`. A count of nothing is never said: the
+    sentences that would carry one say the empty part in words instead.
     """
     many = f"{noun}s" if plural is None else plural
-    if count == 0:
-        return f"no {many}"
     return f"{count} {noun if count == 1 else many}"

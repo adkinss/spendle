@@ -43,7 +43,7 @@ describe("the forecast page", () => {
     }
     // The month in progress carries its days, in the chart's pill and in the period's own cell.
     expect(screen.getAllByText("In progress")).toHaveLength(2);
-    expect(screen.getByText(/16 days left/)).toBeDefined();
+    expect(screen.getByText(/in progress · 16 days left/)).toBeDefined();
     expect(screen.getByText("14 days elapsed, 16 remaining")).toBeDefined();
     expect(screen.getAllByText("14 elapsed, 16 left")).toHaveLength(1);
   });
@@ -105,7 +105,7 @@ describe("the forecast page", () => {
       "/forecast/income/2027-01",
       "/forecast/income/2027-02",
     ]);
-    expect(screen.getByRole("link", { name: "What is not counted" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "See what's left out" }).getAttribute("href")).toBe(
       "/forecast/excluded",
     );
   });
@@ -113,28 +113,120 @@ describe("the forecast page", () => {
   it("FCT-R28 FCT-R29 FCT-R30 shows the answer's own statement and how fresh its input is", async () => {
     theScreen();
 
+    // The page draws the answer's own sentence as it is (`FCT-R29`), so the fixture's is the one.
     const statement = await screen.findByText(
-      "4 bills (-$1,718.49) plus your 3-month average of variable spending across 2 categories (-$410.00), from the 3 months August to October 2026. Income is projected from the same 3 months.",
+      "4 bills are due this month (-$1,718.49). Other spending averages -$410.00 a month across 2 categories, over the last 3 months (August to October 2026). Income is estimated from the same months.",
     );
     expect(statement).toBeDefined();
-    expect(screen.getByText("Bills counted")).toBeDefined();
-    expect(screen.getByText("Their committed total")).toBeDefined();
-    expect(screen.getByText("Months averaged")).toBeDefined();
-    expect(screen.getByText("3 — Aug, Sep, Oct 2026")).toBeDefined();
-    expect(screen.getByText("Variable categories")).toBeDefined();
-    expect(screen.getByText("Their projected total")).toBeDefined();
-    expect(screen.getByText(/20 hours before this reading/)).toBeDefined();
+    const parts = statement.closest("blockquote") as HTMLElement;
+    for (const [label, value] of [
+      ["Bills due", "4"],
+      ["Bills total", "-$1,718.49"],
+      ["Months used", "3 — Aug, Sep, Oct 2026"],
+      ["Spending categories", "2"],
+      ["Other spending a month", "-$410.00"],
+    ]) {
+      expect(within(parts).getByText(label ?? "").nextElementSibling?.textContent).toBe(value);
+    }
+    expect(screen.getByText(/\(20 hours ago\)/)).toBeDefined();
+  });
+
+  it("FCT-S35 says when the last sync was and how long until the next one", async () => {
+    theScreen();
+
+    // The sync was at 04:00 UTC on the 14th, which is 23:00 on the 13th where the household is.
+    expect(
+      await screen.findByText(
+        "Last synced 13 Nov 2026, 23:00 (20 hours ago). Next sync in 11 hours.",
+      ),
+    ).toBeDefined();
+    // The box that explained what may be named as missing is gone, table and all.
+    expect(screen.queryByText(/what may be named as missing/)).toBeNull();
+    expect(screen.queryByRole("table", { name: "An absence the answer may name" })).toBeNull();
+  });
+
+  it("FCT-S35 says less than an hour when the next sync is under an hour away", async () => {
+    const held = aForecast();
+    theScreen({ ...held, freshness: { ...held.freshness, seconds_until_next_sync: 1800 } });
+
+    expect(await screen.findByText(/Next sync in less than an hour\.$/)).toBeDefined();
+  });
+
+  it("FCT-S36 says no sync is scheduled when the answer names none", async () => {
+    const held = aForecast();
+    theScreen({
+      ...held,
+      freshness: { ...held.freshness, next_sync_at: null, seconds_until_next_sync: null },
+    });
+
+    expect(
+      await screen.findByText(
+        "Last synced 13 Nov 2026, 23:00 (20 hours ago). No sync is scheduled.",
+      ),
+    ).toBeDefined();
+  });
+
+  it("FCT-S38 puts the five Income and Spend headings over their figures", async () => {
+    theScreen();
+
+    await screen.findByText("Every figure, by period");
+    const figures = within(screen.getByRole("table", { name: "Every figure, by period" }));
+    for (const heading of [
+      "Income — actual",
+      "Income — projected",
+      "Spend — actual",
+      "Spend — committed",
+      "Spend — projected",
+    ]) {
+      expect(figures.getByRole("columnheader", { name: heading }).className).toContain(
+        "text-right",
+      );
+    }
+    for (const heading of ["Period", "Status"]) {
+      expect(figures.getByRole("columnheader", { name: heading }).className).not.toContain(
+        "text-right",
+      );
+    }
+  });
+
+  it("FCT-R28 draws the plain words the member approved on 2026-12-07", async () => {
+    theScreen();
+
+    expect(
+      await screen.findByText(
+        "Money coming in and going out, this month and the next three (November 2026 to February 2027).",
+      ),
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        "Months that haven't started show a dash, because nothing has been spent yet. For November, only the 16 days left are estimated.",
+      ),
+    ).toBeDefined();
+    expect(
+      screen.getByText(/^Select an amount to see what's in it\. Paid, skipped and paused bills/),
+    ).toBeDefined();
+    expect(screen.getByRole("link", { name: "See what's left out" }).getAttribute("href")).toBe(
+      "/forecast/excluded",
+    );
+    expect(screen.getByText("These are the same numbers the chart and the table use.")).toBeDefined();
+    for (const label of [
+      "Bills due",
+      "Bills total",
+      "Months used",
+      "Spending categories",
+      "Other spending a month",
+    ]) {
+      expect(screen.getByText(label)).toBeDefined();
+    }
   });
 
   it("FCT-S22 FCT-R18 FCT-R25 names two months of history and a sync that never succeeded", async () => {
     theScreen(withoutHistory());
 
-    expect(await screen.findByText(/2-month average of variable spending/)).toBeDefined();
+    expect(await screen.findByText(/over the last 2 months \(September and October 2026\)/)).toBeDefined();
     expect(screen.getByText("2 — Sep, Oct 2026")).toBeDefined();
     expect(
-      screen.getByText(
-        "Nothing has ever synced, so this forecast is built on nothing from a bank yet.",
-      ),
+      screen.getByText("Nothing has synced from your bank yet. No sync is scheduled."),
     ).toBeDefined();
   });
 });

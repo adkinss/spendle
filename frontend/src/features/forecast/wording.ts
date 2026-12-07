@@ -192,34 +192,34 @@ export function ageWords(seconds: number): string {
 }
 
 /**
- * `FCT-R30`, `SPD-R24`: how fresh the synced input is, as one sentence a screen can draw whole.
+ * `FCT-R30`, `SPD-R24`: the last sync and the next one, as the one line the page draws.
  *
- * The two cases are opposites and read alike if they are not said: a household nothing has ever
- * synced for has no age at all (`FCT-R25`), and an age of nought would be a sync that has just
- * succeeded.
+ * The approved words of 2026-12-07. A household nothing has ever synced for has no age at all
+ * (`FCT-R25`), which is said rather than drawn as "0 minutes"; and the next sync is the server's
+ * answer (`SYN-R46`), said as "no sync is scheduled" when it names none.
  */
 export function freshnessWords(freshness: FreshnessFacts, timeZone: string): string {
-  if (freshness.has_never_succeeded || freshness.last_successful_sync_at === null) {
-    return "Nothing has ever synced, so this forecast is built on nothing from a bank yet.";
-  }
-  const age = freshness.age_seconds === null ? "just now" : ageWords(freshness.age_seconds);
-  const at = moment(freshness.last_successful_sync_at, timeZone);
-  return `Last successful sync ${at} — ${age} before this reading.`;
+  return `${lastSyncWords(freshness, timeZone)} ${nextSyncWords(freshness)}`;
 }
 
-/** The instant a forecast was taken, as the page's first line names it (`FCT-R03`, `SPD-R05`). */
-export function readOnWords(freshness: FreshnessFacts, timeZone: string): string {
-  const when = new Date(freshness.read_at);
-  if (Number.isNaN(when.getTime())) {
-    return freshness.read_at;
+function lastSyncWords(freshness: FreshnessFacts, timeZone: string): string {
+  if (freshness.has_never_succeeded || freshness.last_successful_sync_at === null) {
+    return "Nothing has synced from your bank yet.";
   }
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone,
-  }).format(when);
+  const at = moment(freshness.last_successful_sync_at, timeZone);
+  const age = freshness.age_seconds === null ? "just now" : `${ageWords(freshness.age_seconds)} ago`;
+  return `Last synced ${at} (${age}).`;
+}
+
+function nextSyncWords(freshness: FreshnessFacts): string {
+  const seconds = freshness.seconds_until_next_sync;
+  if (freshness.next_sync_at === null || seconds === null) {
+    return "No sync is scheduled.";
+  }
+  if (seconds < 3600) {
+    return "Next sync in less than an hour.";
+  }
+  return `Next sync in ${ageWords(seconds)}.`;
 }
 
 /** The household's own calendar day, as `YYYY-MM-DD`, which is how a date is compared (`SPD-R06`). */

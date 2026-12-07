@@ -58,3 +58,6 @@ class SyncedData:
     #: `SYN-R45`, `DSH-R12`: the accounts this viewer may read that a later successful answer left
     #: out, and when the source last named each — empty for a source that is naming everything.
     stopped_reporting: tuple[StoppedReporting, ...] = ()
+    #: `SYN-R21`, `FCT-R30`: the hour of the household's day its daily sync runs at, or nothing when
+    #: no connection can sync (`SYN-R26`) — none set up, or each one waiting on its Owner.
+    sync_hour: int | None = None

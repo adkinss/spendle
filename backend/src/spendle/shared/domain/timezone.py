@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from calendar import monthrange
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from spendle.shared.domain.clock import Clock
@@ -160,6 +160,22 @@ def today_at(instant: datetime, *, hour: int, zone: Zone) -> datetime:
     return datetime(local.year, local.month, local.day, hour, tzinfo=parse_zone(zone)).astimezone(
         UTC
     )
+
+
+def next_at(instant: datetime, *, hour: int, zone: Zone) -> datetime:
+    """`FCT-R30`, `SYN-R21`: the next time `hour` comes round where the household is.
+
+    That is today's hour when it has not passed yet, `instant` itself included, and tomorrow's
+    otherwise. Tomorrow is the next *local date* at that hour, not today's instant plus 24 hours, so
+    the morning the clocks change still lands on its own 06:00.
+    """
+    today = today_at(instant, hour=hour, zone=zone)
+    if today >= instant:
+        return today
+    tomorrow = to_local(instant, zone).date() + timedelta(days=1)
+    return datetime(
+        tomorrow.year, tomorrow.month, tomorrow.day, hour, tzinfo=parse_zone(zone)
+    ).astimezone(UTC)
 
 
 def month_bounds(month: YearMonth, zone: Zone) -> tuple[datetime, datetime]:

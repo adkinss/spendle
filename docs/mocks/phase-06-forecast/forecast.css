@@ -500,6 +500,12 @@ table.ledger tr.row--now td {
   font-size: var(--text-xs);
 }
 
+/* A link inside a note, as the built page draws one: the accent text colour, underlined. */
+.link {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
 /* ── A narrow screen ────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 48rem) {

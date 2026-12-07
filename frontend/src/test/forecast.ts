@@ -118,7 +118,7 @@ export function aForecast(over: Partial<ForecastFacts> = {}): ForecastFacts {
     periods: THE_MONTHS.map(aPeriod),
     basis: {
       statement:
-        "4 bills (-$1,718.49) plus your 3-month average of variable spending across 2 categories (-$410.00), from the 3 months August to October 2026. Income is projected from the same 3 months.",
+        "4 bills are due this month (-$1,718.49). Other spending averages -$410.00 a month across 2 categories, over the last 3 months (August to October 2026). Income is estimated from the same months.",
       bills_counted: 4,
       committed_total_minor: -171849,
       months_averaged: MONTHS_AVERAGED,
@@ -130,6 +130,8 @@ export function aForecast(over: Partial<ForecastFacts> = {}): ForecastFacts {
       read_at: READ_AT,
       age_seconds: 72000,
       has_never_succeeded: false,
+      next_sync_at: "2026-11-15T11:00:00+00:00",
+      seconds_until_next_sync: 39600,
     },
     ...over,
   };
@@ -164,7 +166,7 @@ export function withoutHistory(): ForecastFacts {
     })),
     basis: {
       statement:
-        "4 bills (-$1,718.49) plus your 2-month average of variable spending across 2 categories (-$0.00), from the 2 months September and October 2026. Income is projected from the same 2 months.",
+        "4 bills are due this month (-$1,718.49). Nothing else was spent over the last 2 months (September and October 2026), so no other spending is estimated. Income is estimated from the same months.",
       bills_counted: 4,
       committed_total_minor: -171849,
       months_averaged: ["2026-09", "2026-10"],
@@ -176,6 +178,8 @@ export function withoutHistory(): ForecastFacts {
       read_at: READ_AT,
       age_seconds: null,
       has_never_succeeded: true,
+      next_sync_at: null,
+      seconds_until_next_sync: null,
     },
   };
 }

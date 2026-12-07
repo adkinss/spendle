@@ -64,6 +64,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D42 | **Every act in a transaction row, and the queue's two presses, are drawn as icons that carry their words.** The member's instruction of 2026-12-07: *"move button text to icons as much as possible … Hover-over text for the icons will say what they are in text"*, and, on reading the mock, *"the 'Note', 'Include' and 'Open pair' … should receive buttons as well"*. `SPD-R37` is a new rule of the vision: an icon-only control carries the words that name it **both as its accessible name and as its tooltip**, and a control whose label is a sentence, a count or a state keeps its words. The row draws nine — pencil *Edit*, halved circle *Split*, page *Note*, eye *Include*, trashcan *Delete*, outward arrow *Open pair*, broken chain *Unlink*, chain *Link as a transfer* and cross *Dismiss* — and the queue draws a tick *Save* and a wand *Make a rule*. **What keeps its words:** every pager, *Undo the delete*, the bulk presses with their counts, a failed read's *Try again*, the filter bars, and the settings tables' own *Delete*/*Edit*/*Save* (`categories.html`, `rules.html`, `rule-editor.html`), which are a screen's acts on one row of settings rather than a repeated row of acts on every transaction. The draft had recommended leaving *Include* a word; the member overruled it, and the eye carries *Include* as its name instead. Approved on 2026-12-07; `docs/amendments/000-vision-an-icon-carries-its-words.md` carries it, **applied to `specs/000-vision.md` in the same change** | `SPD-R37`, `ACC-R21`, `ACC-R22`, `ACC-R23`, `ACC-R27`, `ACC-R29`, `CAT-R25` |
 | D43 | **The review queue's table draws the same columns on every page, and its last column is only as wide as the picker and presses it holds.** `CAT-R41` is a new rule of `004`: the queue's table SHALL take its column widths from the heading row (`table-layout: fixed`), so a page of shorter descriptions does not move them, and the description column SHALL take what the fixed columns leave; the last column — the row's picker and its two icon presses — SHALL be no wider than they need and right-justified, so it sits over the pager's buttons below. The member reported on 2026-12-07 that "the column width in the 'Waiting' table annoys me. When going from page to page, the widths change … the last column [shows] a noticeable gap … I would like to see columns be the same across all pages", and the approved mock's own `categories.css` already gives `td:last-child` and `.queue__acts` the right alignment the screen had drifted from. Approved on 2026-12-07; `docs/amendments/004-categories-the-review-queue-table-columns.md` carries it, **approved and applied to `specs/004` in the same change** | `CAT-R41`, `CAT-R25`, `CAT-R38` |
 | D44 | **A table's money column keeps its heading over its figures.** `ACC-R62` is a new rule of `002`: on the transactions list, the active accounts list and one account's recent transactions, the column that holds money SHALL be right-justified in its heading row as its figures are in its rows, so *Amount* (both transaction tables) and *Balance* (the accounts table) sit over the numbers and not over the width to their left (`SPD-R08`). The member's report of 2026-12-07: "the 'Transactions, Newest Posted First' table should have 'Amount' title right-justified so it sits above the dollar amounts … the 'Active accounts' table should have 'Balance' title right-justified … [and the] 'Recent transactions' table … 'Amount' title should be right-justified as well." The design's own rule already right-aligns `table.money-table th.amount` alongside `td.amount`; the phase-02 mocks had `.amount` on the figures but not on the *Balance* and *Amount* headings, and the screens right-aligned no heading at all. Approved on 2026-12-07; `docs/amendments/002-accounts-transactions-money-headings-over-figures.md` carries it, **approved and applied to `specs/002` in the same change** | `ACC-R62`, `SPD-R08` |
+| D45 | **The Forecast page is written in plain words, its money headings sit over their figures, and it names the next sync.** The member's instruction of 2026-12-07 asked for the page's descriptions to be "easy to understand by a non-technical person … Less is better", for the five Income and Spend headings to be right-justified, and for the "How fresh the input is, and what may be named as missing" box to become "the last successful sync date and time and the amount of time left before next sync". Asked how the next sync is found, the member chose the server (`SYN-R46`) over the screen. `FCT-R28` now forbids a count of nothing ("no bills", "no categories") and gives each empty part a plain sentence; `FCT-R30` names the next scheduled sync (the sync hour today if it has not passed, otherwise tomorrow, by the local date) or says none is scheduled when no connection can sync (`SYN-R26`); `FCT-R39` right-justifies the five money headings. The box's table is gone; `FCT-R25`, which it explained, is unchanged. Approved on 2026-12-07; `docs/amendments/006-forecast-plain-words-and-next-sync.md` carries it, **approved and applied to `specs/006` in the same change** | `FCT-R28`, `FCT-R30`, `FCT-R39`, `FCT-S35` to `S38` |
+
 
 
 
@@ -15437,4 +15439,54 @@ issues found in 702 source files", `1676 passed in 65.84s`, the dashboard budget
 operations tests "3 passed", `tsc --noEmit` clean, vitest **`Tests 327 passed (327)`** across 52 files (323
 before, plus the four above), the compose configuration, and `scenario coverage: 378 scenario tests,
 every spec covered`.
+
+
+### The Forecast page in plain words, and the next sync (D45, 2026-12-07)
+
+**What the member asked.** Rewrite the Forecast page's descriptions for a non-technical reader,
+right-justify the five Income and Spend headings, and replace the "How fresh the input is, and what
+may be named as missing" box with the last sync and the time until the next one. The member chose to
+have the server name the next sync. The amendment
+(`docs/amendments/006-forecast-plain-words-and-next-sync.md`) and the re-rendered mocks
+(`forecast.html`, `periods.html`, `basis.html`) were approved with "All approved", and the amendment
+is applied to `specs/006` (`FCT-R28` and `FCT-R30` amended, `FCT-R39` and `FCT-S35` to `S38` added).
+
+**What changed.**
+- **Backend.** `shared/domain/timezone.next_at` gives the next local occurrence of an hour, counted by
+  the local date so a clock change cannot shift it. `SyncedData.sync_hour` is filled by
+  `ReadTheLastSuccessfulSync` only when a connection can run (`SYN-R26`). The forecast's `Freshness`
+  carries `next_sync_at` and `until_next_sync`, worked out from the read's own instant, and the route
+  answers `next_sync_at` and `seconds_until_next_sync`. `BasisStatement.as_words` says the approved
+  sentences and never a count of nothing.
+- **Frontend.** `ForecastScreen.tsx` has the new words, the five headings carry `text-right`, and the
+  box is now one line drawn by `freshnessWords`. `readOnWords` is deleted, because nothing calls it.
+
+**Tests moved to the approved words.** These are not loosened; each still checks the same facts:
+- `test_basis.py`, unit and integration: "3-month average of variable spending" became "over the last
+  3 months", and "no history" became "There isn't a full month of history yet".
+- `test_api.py`'s `FCT-S23`: the one-category phrase.
+- `ForecastScreen.test.tsx`'s statement test (it now also checks each label's value) and its `FCT-S22`
+  test, plus the fixture's two sentences.
+- Two assertions that the new words made ambiguous: `/16 days left/` now matches two elements, so it
+  reads `/in progress · 16 days left/`, and the link to the excluded screen is now named "See what's
+  left out".
+- The pinned counts in `test_scripts.py`: `FCT` 34 → 38, total 378 → 382.
+
+**RED.**
+- `fct-words-red-backend` exited 2, because `the_next_sync` could not be imported.
+- `fct-words-red-backend2` exited 1 with `11 failed, 53 passed`: the old sentences, plus
+  `KeyError: 'next_sync_at'` on the three route tests.
+- `fct-words-red-frontend` exited 1 with `Tests 7 failed | 3 passed (10)`: the new words were not found,
+  and `expected 'border-b border-line p-2' to contain 'text-right'`.
+
+**GREEN.**
+- `fct-words-green-backend` (forecast, dashboard and insights tests, which share the sync read):
+  `exit=0`, `272 passed`.
+- `fct-words-slice3`: `exit=0`. Ruff, format and mypy were clean, `72 passed`, and `Tests 10 passed (10)`.
+- `fct-words-gate`: `finished name=fct-words-gate exit=0 seconds=160`, **`GATE PASSED`**. That covers
+  `1688 passed`, vitest `Tests 332 passed (332)`, and
+  `scenario coverage: 382 scenario tests, every spec covered`.
+
+**A limit, stated.** The next sync named is the schedule. If the server was off at the sync hour, the
+day's run comes sooner than the line says, never later.
 

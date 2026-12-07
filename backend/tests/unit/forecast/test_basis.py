@@ -156,7 +156,7 @@ def test_FCT_R28_the_statement_names_the_bills_counted_and_the_months_averaged()
     words = statement.as_words()
     assert "4 bills" in words
     assert "$1,968.49" in words
-    assert "3-month average of variable spending" in words
+    assert "over the last 3 months" in words
     assert "11 categories" in words
     assert "$2,160.00" in words
     assert "August to October 2026" in words
@@ -223,7 +223,71 @@ def test_FCT_R18_a_statement_with_no_history_says_there_is_none() -> None:
     assert statement.committed_total == money(-196849)
     assert statement.categories_counted == 0
     assert statement.projected_total == money(0)
-    assert "no history" in statement.as_words()
+    assert "There isn't a full month of history yet" in statement.as_words()
+
+
+def test_FCT_S37_a_month_with_no_bills_and_no_history_is_said_in_plain_sentences() -> None:
+    """`FCT-S37`, `FCT-R28`: no bills and no history, and no count of nothing in the words.
+
+    Both parts of the statement are empty, so each is said as a sentence of its own: no bill falls
+    due, and there is no full month to estimate from. "no bills" and "no categories" are counts of
+    nothing, which the amended rule forbids.
+    """
+    nothing = tuple(
+        a_category(one.name, average_minor=0, committed_minor=0, category_id=one.category_id)
+        for one in the_eleven_categories()
+    )
+    words = the_statement(occurrences=(), months=(), categories=nothing).as_words()
+
+    assert words == (
+        "No bills are due this month. There isn't a full month of history yet, so other spending"
+        " and income can't be estimated."
+    )
+    assert "no bills" not in words
+    assert "no categories" not in words
+
+
+def test_FCT_R28_the_statement_reads_as_the_approved_sentence() -> None:
+    """`FCT-R28`: the four bills and the eleven categories, in the approved words of 2026-12-07."""
+    assert the_statement().as_words() == (
+        "4 bills are due this month (-$1,968.49). Other spending averages -$2,160.00 a month"
+        " across 11 categories, over the last 3 months (August to October 2026). Income is"
+        " estimated from the same months."
+    )
+
+
+def test_FCT_R28_one_bill_one_category_and_one_month_are_said_in_the_singular() -> None:
+    """`FCT-R28`: one of a thing is said as one, and one month is "the last month"."""
+    one_bill = (a_bill(amount_minor=-1599, due_day=20, description="NETFLIX"),)
+    one_category = (a_category("Groceries", average_minor=-33000),)
+
+    words = the_statement(occurrences=one_bill, categories=one_category, months=(OCTOBER,))
+
+    assert words.as_words() == (
+        "1 bill is due this month (-$15.99). Other spending averages -$330.00 a month across"
+        " 1 category, over the last month (October 2026). Income is estimated from the same"
+        " months."
+    )
+
+
+def test_FCT_R28_history_with_nothing_else_spent_in_it_says_so() -> None:
+    """`FCT-R28`, `FCT-R17`: two months of history, and every category nets to nothing.
+
+    The categories are there and project nought, so the statement says nothing else was spent
+    rather than "across no categories".
+    """
+    nothing = tuple(
+        a_category(one.name, average_minor=0, committed_minor=0, category_id=one.category_id)
+        for one in the_eleven_categories()
+    )
+    words = the_statement(categories=nothing, months=(SEPTEMBER, OCTOBER)).as_words()
+
+    assert words == (
+        "4 bills are due this month (-$1,968.49). Nothing else was spent over the last 2 months"
+        " (September and October 2026), so no other spending is estimated. Income is estimated"
+        " from the same months."
+    )
+    assert "no categories" not in words
 
 
 def test_the_months_are_named_in_words() -> None:

@@ -8,6 +8,11 @@
   `docs/amendments/008-dashboard-pay-period-cash-flow.md`, which added section 3.7 and `FCT-S29` to
   `S34`. The dashboard's third panel needed a projection of the household's own pay periods rather
   than a calendar month's net, and the arithmetic belongs here rather than in `008`.
+- **Amended:** 2026-12-07 by the user's approval of
+  `docs/amendments/006-forecast-plain-words-and-next-sync.md`, which amended `FCT-R28` and `FCT-R30`,
+  added `FCT-R39`, and added `FCT-S35` to `S38`. The member asked for the Forecast page to read
+  plainly, for its money headings to sit over their figures, and for the page to say when the next sync
+  is.
 - **Owns:** how far ahead the forecast looks, what counts as actual, committed and projected, how the
   variable part is modelled, the household's pay periods and the running balance over the horizon, what
   the forecast says about its own basis, and the guarantees that make it reproducible.
@@ -131,14 +136,23 @@ its kind (`SPD-R22`).
 ### 3.6 What the forecast says about itself
 
 - **FCT-R28** Every forecast SHALL carry a basis statement in plain words naming the bills counted and
-  the months averaged, for example "6 bills (1240.00) plus your 3-month average of variable spending
-  across 11 categories (2140.00)".
+  the months averaged, for example "6 bills are due this month (-1,240.00). Other spending averages
+  -2,140.00 a month across 11 categories, over the last 3 months (August to October 2026)". A part with
+  nothing in it SHALL be said in a plain sentence of its own, and the statement SHALL NOT state a count
+  of nothing ("no bills", "no categories"). *(Amended 2026-12-07; the example read "6 bills (1240.00)
+  plus your 3-month average of variable spending across 11 categories (2140.00)".)*
 - **FCT-R29** The basis statement SHALL be generated from the figures it describes, so it can never
   disagree with them (`SPD-R36`).
 - **FCT-R30** A forecast SHALL state how fresh its synced input is, by naming the last successful sync
-  and its age (`SPD-R24`).
+  and its age (`SPD-R24`), and SHALL name when the daily sync is next scheduled and how long until then:
+  the household's sync hour today if it has not passed, otherwise tomorrow (`SYN-R21`). When no
+  connection can sync (`SYN-R26`) it SHALL say that no sync is scheduled. The server works this out,
+  not the screen (`SYN-R46`). *(Amended 2026-12-07, which added the next sync.)*
 - **FCT-R31** A forecast SHALL be returned to the dashboard, the Forecast page and any API caller from
   one computation, so the three can never show different figures (`SPD-R36`).
+- **FCT-R39** In the table of every figure by period, the headings of the five money columns SHALL be
+  right-justified like their figures, so each heading sits over its numbers (`SPD-R08`, as `ACC-R62`
+  does for the accounts tables). *(Added 2026-12-07.)*
 
 ### 3.7 The pay periods and the running balance
 
@@ -269,6 +283,19 @@ in the amendment.)*
   every amount in the statement equals the figure it describes.
 - **FCT-S28** *(R30)* GIVEN a last successful sync 20 hours before the fixed clock, WHEN the forecast
   is read, THEN it names that sync and its age.
+- **FCT-S35** *(R30)* GIVEN a sync hour of 06:00 in `America/New_York` and an active connection, WHEN the
+  forecast is read at 2026-11-15T00:00Z (19:00 on the 14th, local), THEN the next sync is 06:00 on
+  15 November local (11:00Z), 11 hours away; and WHEN it is read at 2026-11-15T09:00Z (04:00 local),
+  THEN the next sync is 06:00 that same day, 2 hours away. *(Added 2026-12-07.)*
+- **FCT-S36** *(R30)* GIVEN the household's only connection waiting on its Owner (`PAYMENT_DUE`), and
+  separately GIVEN no connection set up at all, WHEN the forecast is read, THEN no next sync is named
+  and the answer says that none is scheduled. *(Added 2026-12-07.)*
+- **FCT-S37** *(R28)* GIVEN no bill due in the month and no complete month of history, WHEN the basis
+  statement is read, THEN it says "No bills are due this month." and that there is not a full month of
+  history yet, and it says neither "no bills" as a count nor "no categories". *(Added 2026-12-07.)*
+- **FCT-S38** *(R39)* GIVEN the Forecast page, WHEN the table of every figure by period is drawn, THEN
+  the five Income and Spend headings are right-justified and the Period and Status headings are not.
+  *(Added 2026-12-07.)*
 
 ### 4.7 The pay periods and the running balance
 

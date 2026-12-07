@@ -233,7 +233,7 @@ async def test_FCT_S26_the_statement_names_the_bills_the_average_and_the_categor
     words = statement.as_words()
     assert "6 bills" in words
     assert "$2,293.49" in words
-    assert "3-month average of variable spending" in words
+    assert "over the last 3 months" in words
     assert "11 categories" in words
     assert "$1,100.00" in words
     assert "August to October 2026" in words

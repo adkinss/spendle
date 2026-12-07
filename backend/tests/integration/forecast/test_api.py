@@ -284,7 +284,7 @@ async def test_FCT_S23_the_route_answers_the_figures_the_read_answers(
     assert facts["basis"]["bills_counted"] == 1
     assert facts["basis"]["categories_counted"] == 1
     assert facts["basis"]["months_averaged"] == ["2026-09", "2026-10"]
-    assert "2-month average of variable spending across 1 category" in facts["basis"]["statement"]
+    assert "across 1 category, over the last 2 months" in facts["basis"]["statement"]
 
 
 @pytest.mark.anyio
@@ -367,6 +367,82 @@ async def test_FCT_S28_the_route_states_the_last_successful_sync_and_its_age(
     assert facts["freshness"]["read_at"] == (forecast.NOW + TWENTY_HOURS).isoformat()
     assert facts["freshness"]["age_seconds"] == 72000
     assert facts["freshness"]["has_never_succeeded"] is False
+
+
+@pytest.mark.anyio
+async def test_FCT_S35_the_route_names_the_next_sync_and_how_long_until_it(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`FCT-S35`, `FCT-R30`, `SYN-R21`: an active connection, and the next 06:00 in New York.
+
+    The connection is claimed and validated through the API, so it is a real active connection, and
+    the household keeps the default sync hour of 06:00. Read at the fixed clock (19:00 on the 14th,
+    local), the next sync is 06:00 on the 15th, 11:00 UTC; read at 04:00 local on the 15th, it is
+    that same morning's, two hours away.
+    """
+    with FakeBank() as bank:
+        async with api.signed_in(app) as (owner, owner_token):
+            connection_id = await sync.a_claimed_connection(
+                owner, token=owner_token, bank=bank, name="Northfield Bank"
+            )
+            validated = await sync.validate_connection(owner, connection_id, token=owner_token)
+            assert validated.status_code == 200, validated.text
+            evening = await forecast.read_forecast(owner)
+
+    morning = api.app_on(database, clock=FixedClock(forecast.NOW + timedelta(hours=9)))
+    async with api.joined(morning) as (browser, _token):
+        early = await forecast.read_forecast(browser)
+
+    assert evening.status_code == 200, evening.text
+    assert evening.json()["freshness"]["next_sync_at"] == "2026-11-15T11:00:00+00:00"
+    assert evening.json()["freshness"]["seconds_until_next_sync"] == 11 * 3600
+    assert early.status_code == 200, early.text
+    assert early.json()["freshness"]["next_sync_at"] == "2026-11-15T11:00:00+00:00"
+    assert early.json()["freshness"]["seconds_until_next_sync"] == 2 * 3600
+
+
+@pytest.mark.anyio
+async def test_FCT_S36_no_sync_is_scheduled_when_the_only_connection_waits_on_its_owner(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`FCT-S36`, `FCT-R30`, `SYN-R26`: a lapsed subscription, and no next sync named.
+
+    The connection succeeds once and is then answered with a `402`, which leaves it `PAYMENT_DUE`
+    (`SYN-R32`). A run does not call the bank for that state, so no sync is scheduled: the answer
+    still names the last successful sync, and names no next one.
+    """
+    with FakeBank() as bank:
+        async with api.signed_in(app) as (owner, owner_token):
+            connection_id = await sync.a_claimed_connection(
+                owner, token=owner_token, bank=bank, name="Northfield Bank"
+            )
+            validated = await sync.validate_connection(owner, connection_id, token=owner_token)
+            assert validated.status_code == 200, validated.text
+            bank.accounts_status = 402
+            lapsed = await sync.validate_connection(owner, connection_id, token=owner_token)
+            assert lapsed.json()["connection"]["state"] == "PAYMENT_DUE"
+            answered = await forecast.read_forecast(owner)
+
+    assert answered.status_code == 200, answered.text
+    freshness = answered.json()["freshness"]
+    assert freshness["last_successful_sync_at"] == forecast.NOW.isoformat()
+    assert freshness["next_sync_at"] is None
+    assert freshness["seconds_until_next_sync"] is None
+
+
+@pytest.mark.anyio
+async def test_FCT_S36_no_sync_is_scheduled_when_no_connection_is_set_up(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`FCT-S36`, `FCT-R30`: a household with no connection at all has no next sync either."""
+    async with api.signed_in(app) as (browser, _token):
+        answered = await forecast.read_forecast(browser)
+
+    assert answered.status_code == 200, answered.text
+    freshness = answered.json()["freshness"]
+    assert freshness["has_never_succeeded"] is True
+    assert freshness["next_sync_at"] is None
+    assert freshness["seconds_until_next_sync"] is None
 
 
 @pytest.mark.anyio

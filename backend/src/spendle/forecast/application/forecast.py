@@ -24,7 +24,7 @@ from spendle.forecast.application.committed import ReadCommittedAmounts
 from spendle.forecast.application.ports import SyncedDataReader
 from spendle.forecast.application.projected import ReadProjectedAmounts
 from spendle.forecast.domain.forecast import Forecast, the_forecast
-from spendle.forecast.domain.freshness import the_freshness_of
+from spendle.forecast.domain.freshness import the_freshness_of, the_next_sync
 from spendle.forecast.domain.horizon import the_horizon_for
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.viewer import Viewer
@@ -58,13 +58,16 @@ class ReadForecast:
         reading of it.
         """
         horizon = the_horizon_for(clock=self._clock, zone=viewer.time_zone)
+        synced = await self._synced_data.the_last_successful_sync(viewer=viewer)
+        read_at = self._clock.now()
         return the_forecast(
             horizon=horizon,
             actual=await self._actual(viewer=viewer),
             committed=await self._committed(viewer=viewer),
             projected=await self._projected(viewer=viewer),
             freshness=the_freshness_of(
-                await self._synced_data.the_last_successful_sync(viewer=viewer),
-                read_at=self._clock.now(),
+                synced,
+                read_at=read_at,
+                next_sync_at=the_next_sync(synced, after=read_at, zone=viewer.time_zone),
             ),
         )

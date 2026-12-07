@@ -129,6 +129,11 @@ class FreshnessFacts(BaseModel):
     read_at: str
     age_seconds: int | None
     has_never_succeeded: bool
+    #: `FCT-R30`, `SYN-R21`: when the daily sync is next scheduled and how long until then. Both are
+    #: nothing when no connection can sync (`SYN-R26`), which a screen says as "no sync is
+    #: scheduled".
+    next_sync_at: str | None
+    seconds_until_next_sync: int | None
 
 
 class ForecastFacts(BaseModel):
@@ -231,11 +236,15 @@ def _freshness_facts(freshness: Freshness) -> FreshnessFacts:
     """`FCT-R30`: the sync and its age, with an age of nothing for a household that never synced."""
     age = freshness.age
     last_sync = freshness.last_successful_sync_at
+    next_sync = freshness.next_sync_at
+    until = freshness.until_next_sync
     return FreshnessFacts(
         last_successful_sync_at=None if last_sync is None else last_sync.isoformat(),
         read_at=freshness.read_at.isoformat(),
         age_seconds=None if age is None else int(age.total_seconds()),
         has_never_succeeded=freshness.has_never_succeeded,
+        next_sync_at=None if next_sync is None else next_sync.isoformat(),
+        seconds_until_next_sync=None if until is None else int(until.total_seconds()),
     )
 
 

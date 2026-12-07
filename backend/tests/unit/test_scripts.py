@@ -452,7 +452,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    assert total == 378, f"the specs define 378 scenarios; the checker counted {total}"
+    assert total == 382, f"the specs define 382 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         "IDN": 49,
@@ -479,8 +479,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         "BIL": 37,
         # 34 and 28 after the user's amendment of 2026-12-04 grew section 3.7 of `006` by six
         # scenarios and the dashboard by four
-        # (`docs/amendments/008-dashboard-pay-period-cash-flow.md`).
-        "FCT": 34,
+        # (`docs/amendments/008-dashboard-pay-period-cash-flow.md`). 38 after the user's amendment
+        # of 2026-12-07, `docs/amendments/006-forecast-plain-words-and-next-sync.md` (D45):
+        # `FCT-S35` to `FCT-S38`: the next sync, the plain statement and the right-justified
+        # headings.
+        "FCT": 38,
         "INS": 34,
         "DSH": 28,
         "OPS": 31,

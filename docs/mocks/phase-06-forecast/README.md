@@ -15,6 +15,15 @@ past months are on the Dashboard."* The caption had sat where a tall bar's total
 built page drew that total over it. The legend names the three kinds, so the note no longer repeats
 them. Decisions 2 to 4 below still hold; only their wording on the page changed.
 
+**Amended again on 2026-12-07, and approved by the user the same day** (D45,
+`docs/amendments/006-forecast-plain-words-and-next-sync.md`). The page's words were rewritten
+plainly: the line under the title, the notes under the periods, the table and the statement, the
+statement itself and its five labels. In `basis.html`, the "How fresh the input is, and what may be
+named as missing" panel became one line: *"Last synced 14 Nov 2026, 19:00 (20 hours ago). Next sync
+in 15 hours."* Decision 12's table is no longer drawn, but its rule (`FCT-R14`, `FCT-R25`) still
+holds. The phone capture of `periods.html` still squeezes the strip into two columns, as it did
+before this change. The built page draws the strip as one column below 640px.
+
 ## How they are rendered
 
 ```

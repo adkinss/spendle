@@ -65,12 +65,17 @@ export type BasisFacts = {
   projected_total_minor: number;
 };
 
-/** `FCT-R30`: when the synced data was last written, and how long ago this answer was taken. */
+/**
+ * `FCT-R30`: when the synced data was last written, how long ago this answer was taken, and when
+ * the daily sync is next scheduled — both of the last two nothing when no connection can sync.
+ */
 export type FreshnessFacts = {
   last_successful_sync_at: string | null;
   read_at: string;
   age_seconds: number | null;
   has_never_succeeded: boolean;
+  next_sync_at: string | null;
+  seconds_until_next_sync: number | null;
 };
 
 /** `FCT-R01`, `FCT-R26`: the whole answer, as the one shape every caller is told in. */
