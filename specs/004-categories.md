@@ -114,14 +114,34 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 
 - **CAT-R24** A transaction that no rule categorized SHALL appear in a "To review" queue, and the
   queue SHALL be ordered by date descending and SHALL be scoped to what the viewer may see.
-- **CAT-R25** One action in the queue SHALL set a transaction's category, and SHALL offer, as a second
-  choice, to create a rule from that transaction (`CAT-R18`).
+- **CAT-R25** One action in the queue SHALL set a transaction's category, or leave it uncategorized on
+  purpose (`CAT-R27`), and SHALL offer, as a second choice, to create a rule from that transaction
+  (`CAT-R18`). Neither choice SHALL take effect until the member takes the action — choosing a category, or
+  choosing to leave one, is a selection that records nothing on its own (`CAT-R27`). The action SHALL be
+  available over several chosen rows at once (`CAT-R40`).
 - **CAT-R26** The queue SHALL show a count of how many transactions await review, and the count SHALL
   reach zero only when every transaction in the viewer's scope carries a category.
 - **CAT-R27** A transaction a member has explicitly left uncategorized SHALL leave the queue, and an
   explicit act SHALL be how it leaves: a rule cannot do it (`CAT-R17`).
 - **CAT-R28** A `VIEWER` SHALL read the queue and SHALL NOT change a transaction from it
   (`IDN-R12`).
+- **CAT-R38** The queue SHALL be readable page by page with a stable order, so paging never repeats or
+  skips a row (`CAT-R24`'s order and scope, said of a page). The read SHALL take a page size — 10, 20, 50,
+  100 or 500, and 20 when none is named — and the page to answer with, and SHALL answer with that page's
+  rows, the shape of the page, and the total number of rows the read holds. `CAT-R26`'s count SHALL be
+  reported beside them and SHALL be the count over the whole scope, unchanged by which page is read and by
+  what the read was narrowed to.
+- **CAT-R39** The queue SHALL be narrowable by a text found in a waiting transaction's description, payee
+  or note (`ACC-R36`'s text, said of the queue), by an account, by a source, by a range of posted dates and
+  by a range of amounts. A narrowing SHALL change which rows are answered and SHALL NOT change `CAT-R26`'s
+  count; a narrowing that holds no row SHALL be answered as a list of no rows rather than as an empty
+  queue (`SPD-R25`).
+- **CAT-R40** A member SHALL be able to answer several chosen rows at once — to set one category for a
+  chosen set of them (`ACC-R22`, `CAT-R36`'s `MEMBER`) or to leave a chosen set uncategorized on purpose
+  (`CAT-R27`) — and each row's act SHALL be applied and recorded as that row's own act. A row that is
+  refused SHALL NOT stop the others, and the answer SHALL name each refused row with its refusal, so a
+  member is never told an act they did not get took place. Only the rows a member chose SHALL be answered,
+  and a `VIEWER` SHALL answer none (`CAT-R28`).
 
 ### 3.4 Monthly totals, which the forecast and dashboard both read
 
@@ -220,6 +240,22 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   uncategorized, THEN it leaves the queue and no rule fills it in on the next sync.
 - **CAT-S25** *(R28)* GIVEN a `VIEWER`, WHEN they read the queue, THEN it is returned; WHEN they set a
   category from it, THEN the attempt is refused.
+- **CAT-S32** *(R38, R24, R26)* GIVEN 120 transactions waiting for a category over the accounts a member
+  may read, WHEN the queue is read with a page size of 50, THEN the answer names 120 rows in total, the
+  count is 120, and the first page holds the 50 newest; and WHEN the next page is read, THEN it holds the
+  next 50 with none of the first page repeated and none of the 120 missed; and GIVEN one waiting row lies
+  in an account the member may not read, THEN it is in no page and in no total.
+- **CAT-S33** *(R39, R26)* GIVEN a queue of 12 waiting rows of which 4 say "Madrones" and 8 do not, WHEN it
+  is narrowed by the text "Madrones", THEN only the 4 are answered, the count is still 12, and the page's
+  shape is the 4's; and WHEN it is narrowed by a text nothing holds, THEN the answer is no rows, the count
+  is still 12, and the queue is not reported as empty (`SPD-R25`).
+- **CAT-S34** *(R40, R25, R27, R28)* GIVEN 4 waiting rows a member has narrowed to and chosen, WHEN they
+  are given "Dining" in one press, THEN all 4 carry "Dining" as a member's own setting and leave the
+  queue, and no other transaction changes; and WHEN a chosen row is refused — it carries a category by the
+  time the press lands — THEN the other 3 are answered, the refused row is named with its refusal, and
+  nothing about it changed; and WHEN the same four rows are left uncategorized on purpose in one press,
+  THEN each records `REVIEWED` as its own act and each leaves the queue; and WHEN a `VIEWER` presses
+  either, THEN it is refused and nothing is stored (`ACC-S11`).
 
 ### 4.4 Monthly totals
 

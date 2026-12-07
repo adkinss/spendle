@@ -139,7 +139,7 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   (`ACC-R58`) — and SHALL never be linked on its own.
 - **ACC-R57** The transfer suggestions SHALL be readable page by page with a stable order, so paging
   never repeats or skips a pair (`ACC-R35`'s rule, said of them). The read SHALL take a page size —
-  10, 20, 50, 100 or 500, and 50 when none is named — and the page to answer with, and SHALL answer
+  10, 20, 50, 100 or 500, and 20 when none is named — and the page to answer with, and SHALL answer
   with that page's pairs, the shape of the page, and the total number of suggestions. The pairs SHALL
   be ordered with the most recent pair first, ties broken by the two transaction ids. Every part of
   the answer SHALL cover exactly the accounts the viewer may read (`ACC-R37`).

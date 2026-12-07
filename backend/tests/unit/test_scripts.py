@@ -452,7 +452,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    assert total == 370, f"the specs define 370 scenarios; the checker counted {total}"
+    assert total == 373, f"the specs define 373 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         "IDN": 49,
@@ -465,9 +465,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/002-accounts-transactions-transfer-suggestions-page-size-20.md` (D38).
         "ACC": 58,
         "SYN": 46,
-        # 31 after the user's amendment of 2026-12-03 added `CAT-S31`
-        # (`docs/amendments/004-the-name-setup-recorded.md`).
-        "CAT": 31,
+        # 34 after the user's amendment of 2026-12-06,
+        # `docs/amendments/004-categories-the-review-queue-at-scale.md`: `CAT-S32` to `CAT-S34`
+        # are the queue's paging, its narrowing and its plural acts. The amendment before it added
+        # `CAT-S31` (`docs/amendments/004-the-name-setup-recorded.md`, 2026-12-03).
+        "CAT": 34,
         "BIL": 37,
         # 34 and 28 after the user's amendment of 2026-12-04 grew section 3.7 of `006` by six
         # scenarios and the dashboard by four
