@@ -432,6 +432,40 @@ async def test_DSH_S14_the_monthly_income_panel_with_nothing_to_compare_shows_no
     assert panel["comparison"] is None, "no October data is no comparison, not a change of nought"
 
 
+@pytest.mark.anyio
+async def test_DSH_S31_the_monthly_income_panel_names_money_in_with_no_category(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`DSH-S31`, `DSH-R13`, `CAT-R33`: +500.00 came in with no category; the income is unchanged.
+
+    The household was paid 300.00 into Salary and received 500.00 that no category holds. The income
+    figure is the Salary money alone (`CAT-R31`); the 500.00 is answered beside it so the screen can
+    say it came in, because it is in no income figure (`SPD-R25`). The 40.00 spent with no category
+    stays on the spending side and is not taken off the 500.00.
+    """
+    sam = await the_viewer(database)
+    salary = await the_category(database, SALARY)
+    checking = await an_account(database, sam)
+    await a_row(
+        database, checking, amount_minor=30000, category_id=salary, posted_date=date(2026, 11, 5)
+    )
+    await a_row(
+        database, checking, amount_minor=50000, category_id=None, posted_date=date(2026, 11, 6)
+    )
+    await a_row(
+        database, checking, amount_minor=-4000, category_id=None, posted_date=date(2026, 11, 7)
+    )
+
+    async with api.joined(app, login_name="sam") as (client, _token):
+        answered = await dashboard.read_panel(client, PanelName.INCOME, month=NOVEMBER)
+        assert answered.status_code == 200, answered.text
+        panel = answered.json()
+
+    figures = dashboard.the_figures(panel)
+    assert figures["income_minor"] == 30000, "the income figure is the categorised income alone"
+    assert figures["uncategorized_income_minor"] == 50000, "money in with no category is not named"
+
+
 # ----------------------------------------------------------------------------------------------
 # `DSH-S16`, `S25`, `S28`: the pay period in progress, its low point and what a household with no
 # schedule is still told.
@@ -580,7 +614,15 @@ async def test_DSH_S17_the_chart_holds_six_actual_months_and_the_forecast_months
     assert [one["month"] for one in figures["history"]] == THE_HISTORY_MONTHS
     assert [one["month"] for one in figures["forecast"]] == THE_HORIZON
     assert all(
-        set(one) == {"month", "counted", "spending_minor", "income_minor", "net_minor"}
+        set(one)
+        == {
+            "month",
+            "counted",
+            "spending_minor",
+            "income_minor",
+            "net_minor",
+            "uncategorized_income_minor",
+        }
         for one in figures["history"]
     ), "a history month is `CAT-R34`'s own answer, actual figures and nothing projected"
     assert all(

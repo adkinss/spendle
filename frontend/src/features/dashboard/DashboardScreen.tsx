@@ -25,14 +25,14 @@ import { useState, type JSX } from "react";
 import type { PanelFacts, PanelName } from "../../lib/api/dashboard";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { SummaryCard } from "../narration/SummaryCard";
-import { asBalance, asChart, asUpcoming } from "./figures";
+import { asBalance, asCategories, asChart, asUpcoming } from "./figures";
 import { PanelFrame, type PanelState } from "./PanelFrame";
 import { RunningBalance } from "./RunningBalance";
-import { Categories, UpcomingBills } from "./SidePanels";
+import { Categories, SeeAllBills, UpcomingBills } from "./SidePanels";
 import { SpendsChart } from "./SpendsChart";
 import { TheThreeTiles } from "./Tiles";
 import { useAccounts, useMonthControl, usePanel } from "./usePanels";
-import { freshnessWords, monthWords } from "./wording";
+import { headerWords, monthWords } from "./wording";
 
 /** `DSH-R03`: the household's own freshness, taken from whichever panel answered it first. */
 function theFreshness(panels: readonly PanelState[]): PanelFacts | null {
@@ -103,10 +103,7 @@ export function DashboardScreen(): JSX.Element {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="m-0 text-2xl font-semibold">Dashboard</h1>
-          <p className="mt-1 text-sm text-text-muted">
-            {`${selected === null ? "This month" : monthWords(selected)}, summed up. `}
-            {freshest === null ? "" : freshnessWords(freshest, timeZone)}
-          </p>
+          <p className="mt-1 text-sm text-text-muted">{headerWords(selected, freshest, timeZone)}</p>
         </div>
         <div className="flex flex-col gap-1">
           <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">Month</span>
@@ -191,7 +188,7 @@ export function DashboardScreen(): JSX.Element {
             state={panels.categories}
             names={names}
             timeZone={timeZone}
-            count={selected === null ? null : monthWords(selected)}
+            count={theCategoriesHead(panels.categories.data, selected)}
           >
             {(panel) => <Categories panel={panel} hasNoData={hasNoData} />}
           </PanelFrame>
@@ -212,16 +209,33 @@ function theMonthsOfTheChart(panel: PanelFacts | undefined): string | null {
   }
   const history = String(figures.history.length);
   const forecast = String(figures.forecast.length);
-  return `${history} history months, then ${forecast} forecast`;
+  return `Last ${history} months, then ${forecast} ahead`;
 }
 
-/** `DSH-R19`: how many dates are due, which the panel says rather than leaving to be counted. */
-function theCountOfTheBills(panel: PanelFacts | undefined): string | null {
+/**
+ * `DSH-R19`: how many dates are due and the link to the Bills screen, in the panel's head.
+ *
+ * With nothing due the head says nothing, and the panel's own body says so and carries the link
+ * (`DSH-S20`), as the approved `empty.html` draws it.
+ */
+function theCountOfTheBills(panel: PanelFacts | undefined): JSX.Element | null {
   if (panel === undefined) {
     return null;
   }
   const figures = asUpcoming(panel);
-  return figures === null
-    ? null
-    : `${String(figures.bills.length)} due in the next 30 days`;
+  if (figures === null || figures.bills.length === 0) {
+    return null;
+  }
+  return <SeeAllBills count={`${String(figures.bills.length)} due in the next 30 days`} />;
+}
+
+/** `DSH-R20`, `CAT-R32`: the month the categories are about and how many transactions it holds. */
+function theCategoriesHead(panel: PanelFacts | undefined, selected: string | null): string | null {
+  const month = selected === null ? null : monthWords(selected);
+  const figures = panel === undefined ? null : asCategories(panel);
+  if (figures === null || figures.counted === 0) {
+    return month;
+  }
+  const counted = `${String(figures.counted)} ${figures.counted === 1 ? "transaction" : "transactions"}`;
+  return month === null ? counted : `${month} · ${counted}`;
 }

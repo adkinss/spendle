@@ -164,6 +164,8 @@ export function theSevenPanels(): Record<PanelName, PanelFacts> {
         spending_minor: -81_247,
         income_minor: 0,
         net_minor: -81_247,
+        // `CAT-R33`, `DSH-R13`: the approved folder's +$310.00 that came in with no category.
+        uncategorized_income_minor: 31_000,
       },
       {
         month: NOVEMBER,
@@ -232,6 +234,7 @@ export function theSevenPanels(): Record<PanelName, PanelFacts> {
           spending_minor: THE_HISTORY_SPENDING[index] ?? 0,
           income_minor: 420_000,
           net_minor: 420_000 + (THE_HISTORY_SPENDING[index] ?? 0),
+          uncategorized_income_minor: 0,
         })),
         forecast: months.map((month, index) => ({
           month,
@@ -298,7 +301,14 @@ export function theEmptyHousehold(): Record<PanelName, PanelFacts> {
   return {
     income: aWrapper(
       "income",
-      { month: NOVEMBER, counted: 0, spending_minor: 0, income_minor: 0, net_minor: 0 },
+      {
+        month: NOVEMBER,
+        counted: 0,
+        spending_minor: 0,
+        income_minor: 0,
+        net_minor: 0,
+        uncategorized_income_minor: 0,
+      },
       { month: NOVEMBER, kind: "ACTUAL", stale: "NEVER_SYNCED", freshness: NEVER_SYNCED },
     ),
     spend: aWrapper(
@@ -359,6 +369,7 @@ export function theEmptyHousehold(): Record<PanelName, PanelFacts> {
           spending_minor: 0,
           income_minor: 0,
           net_minor: 0,
+          uncategorized_income_minor: 0,
         })),
         forecast: months.map((month) => ({ month, ...nothing })),
       },

@@ -91,6 +91,8 @@ class MonthTotalsFacts(BaseModel):
     spending_minor: int
     income_minor: int
     net_minor: int
+    #: `CAT-R33`, `DSH-R13`: money in with no category, which is in neither side and not in the net.
+    uncategorized_income_minor: int
 
 
 class CategoryAmountFacts(BaseModel):
@@ -295,6 +297,7 @@ def _month_totals_facts(one: MonthTotals) -> MonthTotalsFacts:
         spending_minor=one.spending.minor_units,
         income_minor=one.income.minor_units,
         net_minor=one.net.minor_units,
+        uncategorized_income_minor=one.uncategorized_income.minor_units,
     )
 
 

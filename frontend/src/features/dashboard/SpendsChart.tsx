@@ -95,7 +95,7 @@ export function SpendsChart({
             className="flex items-stretch gap-2 border-b border-line-strong"
             style={{ height: PLOT, paddingTop: LABEL_ROOM }}
             role="img"
-            aria-label={`Spending by month, ${covered}. The first ${String(monthsOfHistory)} months are actual spending; the rest are the forecast's, each split into actual, committed and projected amounts.`}
+            aria-label={`Spending by month, ${covered}. The first ${String(monthsOfHistory)} months are what was spent; the rest are estimates, each split into spent, bills due and estimated.`}
           >
             {bars.map((one) => (
               <div key={one.month} className="flex flex-1 flex-col justify-end">
@@ -113,21 +113,21 @@ export function SpendsChart({
                     {one.projected === 0 ? null : (
                       <div
                         style={{ height: shareOf(one.projected, one.total), ...HATCH }}
-                        title={`Projected ${magnitudeWords(one.projected)}`}
+                        title={`Estimated ${magnitudeWords(one.projected)}`}
                       />
                     )}
                     {one.committed === 0 ? null : (
                       <div
                         className="bg-chart-1"
                         style={{ height: shareOf(one.committed, one.total) }}
-                        title={`Committed ${magnitudeWords(one.committed)}`}
+                        title={`Bills due ${magnitudeWords(one.committed)}`}
                       />
                     )}
                     {one.actual === 0 ? null : (
                       <div
                         className="bg-chart-2"
                         style={{ height: shareOf(one.actual, one.total) }}
-                        title={`Actual ${magnitudeWords(one.actual)}`}
+                        title={`Spent ${magnitudeWords(one.actual)}`}
                       />
                     )}
                   </div>
@@ -146,15 +146,13 @@ export function SpendsChart({
       </div>
 
       <Legend note={`US dollars, $0 to ${magnitudeWords(top)}`}>
-        <LegendItem swatch={<LegendSwatch className="border-chart-2 bg-chart-2" />}>
-          Actual — spent
-        </LegendItem>
+        {/* `DSH-R18`: each series named in a word, and the estimate hatched in the swatch as on the
+            bars, so the legend reads without its colours. */}
+        <LegendItem swatch={<LegendSwatch className="border-chart-2 bg-chart-2" />}>Spent</LegendItem>
         <LegendItem swatch={<LegendSwatch className="border-chart-1 bg-chart-1" />}>
-          Committed — a bill falls due
+          Bills due
         </LegendItem>
-        <LegendItem swatch={<LegendSwatch className="border-chart-1" hatched />}>
-          Projected — from your history, hatched
-        </LegendItem>
+        <LegendItem swatch={<LegendSwatch className="border-chart-1" hatched />}>Estimated</LegendItem>
       </Legend>
 
       {/* `DSH-R18`: the series are named above, and every figure the chart draws is available as

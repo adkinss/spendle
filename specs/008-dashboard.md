@@ -8,6 +8,11 @@
   `docs/amendments/008-dashboard-pay-period-cash-flow.md`, which withdrew `DSH-R15` and `R23`, added
   `DSH-R24` to `R28`, rewrote `DSH-S16` and added `DSH-S25` to `S28`, and turned the third panel from
   a calendar month's *Potential Savings* into the current pay period's *Cash Flow*.
+- **Amended:** 2026-12-07 by the user's approval of
+  `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md`, which amended `DSH-R09`,
+  `DSH-R13` and `DSH-R20` and added `DSH-S29` to `S31`. The member asked for the screen to read
+  plainly, for spending to be drawn without its minus, and for money with no category to stop being
+  netted on the spending panel.
 - **Owns:** the dashboard's panels, the figures each one shows and where each figure comes from, the
   month control, the freshness display, and the states every panel must have.
 
@@ -74,7 +79,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **DSH-R08** The screen SHALL be usable at 1280 pixels wide and at a narrow phone width, with the
   panels stacking rather than shrinking to unreadable widths (`SPD-R34`).
 - **DSH-R09** Money SHALL be rendered with the currency symbol, thousands separators, two decimals and
-  an explicit sign, in tabular figures (`SPD-R08`).
+  an explicit sign, in tabular figures (`SPD-R08`). As `SPD-R08` allows, the Forecasted Spend tile
+  and its parts, the Categorized Spending rows and the Upcoming Bills amounts SHALL draw money out
+  without its minus, and a refund among them SHALL keep its plus; Monthly Income, Net, the comparison,
+  Cash Flow and the running balance keep their signs. *(Amended on 2026-12-07.)*
 - **DSH-R10** No panel SHALL encode a state in color alone: every positive, negative, due-soon or
   over-usual state SHALL carry text as well (`SPD-R34`).
 - **DSH-R11** Every member SHALL see every panel of the seven, each showing only the accounts that member
@@ -90,6 +98,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **DSH-R13** The **Monthly Income** panel SHALL show the selected month's income from `CAT-R31`, and
   SHALL show its change from the previous complete month as a signed amount and a percentage, labelled
   as a comparison (`SPD-R21`). With no previous month it SHALL show no comparison rather than zero.
+  When money came in with no category in the selected month, the panel SHALL say how much, with a way
+  to review it, because that money is in no income figure (`CAT-R33`, `SPD-R25`). *(Amended on
+  2026-12-07, which added the money with no category.)*
 - **DSH-R14** The **Forecasted Spend** panel SHALL show the selected month's total spending as actual
   plus committed plus projected (`FCT-R06`, `FCT-R08`, `FCT-R15`), and SHALL show the forecast's basis
   statement (`FCT-R28`).
@@ -115,7 +126,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   Bills screen. With nothing due it SHALL say so rather than show an empty box.
 - **DSH-R20** The **Categorized Spending** panel SHALL show the selected month's spending per category
   from `CAT-R29`, ordered largest first, each with its color, its name and its amount, and SHALL show
-  uncategorized spending as its own row rather than folding it into a category (`CAT-R33`).
+  uncategorized spending as its own row rather than folding it into a category (`CAT-R33`). A
+  category with nothing spent in the month SHALL NOT be listed. A category past the household's usual
+  (`INS-R17`) SHALL say, on one line and without a percentage, how much more it has spent than usual
+  so far, and SHALL carry no such mark when its usual is nothing, because there is no usual to be
+  over. *(Amended on 2026-12-07, which added the last three sentences.)*
 - **DSH-R21** A panel that is empty because the household has no data SHALL say what to do next — add
   an account, connect a bank, or import a file — rather than show a zero (`SPD-R25`).
 - **DSH-R22** A panel whose synced input is older than 48 hours SHALL say that its figures are stale
@@ -241,3 +256,18 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **DSH-S28** *(R28)* GIVEN a household whose history holds no regular income, WHEN the dashboard is
   read, THEN the third panel says no pay schedule could be found, and it still shows the account's
   balance and the bills committed before the next thirty days are out.
+
+### 4.4 Plain words, signs and money with no category
+
+*(Added on 2026-12-07 by `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md`.)*
+
+- **DSH-S29** *(R09)* GIVEN a spending tile of -117.39 made of three parts, a category row of +20.00 (a
+  refund), and a bill of -64.50, WHEN the dashboard is drawn, THEN the tile reads "$117.39", none of its
+  three parts carries a minus, the bill reads "$64.50", the refund reads "+$20.00", and Monthly Income,
+  Net, Cash Flow and the running balance keep their signs.
+- **DSH-S30** *(R20)* GIVEN Shopping 100.00 past a usual of -300.00, Dining past a usual of nothing, and
+  Housing with nothing spent, WHEN Categorized Spending is read, THEN Shopping says "$100.00 more than
+  usual", Dining carries no mark, and Housing is not listed.
+- **DSH-S31** *(R13)* GIVEN +50000 that came in with no category in November, WHEN Monthly Income is
+  read, THEN it says "+$500.00 more came in without a category" with a link to review it, and the income
+  figure itself is unchanged.

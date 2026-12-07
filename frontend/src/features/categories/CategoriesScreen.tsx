@@ -523,7 +523,12 @@ export function CategoriesScreen(): JSX.Element {
                 <td className="money border-b border-line p-2 text-right">
                   {money(figures?.uncategorized.amount_minor ?? 0, currency)}
                 </td>
-                <td className="border-b border-line p-2">—</td>
+                {/* `CAT-R33`: money that came in with no category, apart from that spending. */}
+                <td className="money border-b border-line p-2 text-right">
+                  {(figures?.uncategorized.income_minor ?? 0) === 0
+                    ? "—"
+                    : money(figures?.uncategorized.income_minor ?? 0, currency)}
+                </td>
                 <td className="border-b border-line p-2">—</td>
                 <td className="border-b border-line p-2">
                   <span className="flex flex-wrap items-center gap-2">

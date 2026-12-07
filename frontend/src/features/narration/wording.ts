@@ -212,16 +212,15 @@ export const NEVER_IN_IT: readonly string[] = [
   "a balance, an internal id or a credential",
 ];
 
-/** `LLM-R21`, `LLM-R22`: the sentence under a summary, so a reader knows what they are reading. */
+/**
+ * `LLM-R22`: the sentence under a summary — the model that wrote it and when, and nothing else.
+ *
+ * The approved `summary.html` of 2026-12-07 writes it "Written by example-small, 15 Nov 2026,
+ * 15:00." The token count belongs to the Owner's call records (`LLM-R24`), where it is already
+ * shown, and the card's own label already says it is an AI-generated summary (`LLM-R21`).
+ */
 export function madeByWords(narration: NarrationFacts, zone: string): string {
-  const at = moment(narration.made_at, zone);
-  const tokens =
-    narration.prompt_tokens === null && narration.completion_tokens === null
-      ? ""
-      : ` · ${new Intl.NumberFormat("en-US").format(
-          (narration.prompt_tokens ?? 0) + (narration.completion_tokens ?? 0),
-        )} tokens`;
-  return `Made by ${narration.model} at ${at}${tokens} · asked for by you · a summary of the figures on this page, and a replacement for none of them.`;
+  return `Written by ${narration.model}, ${moment(narration.made_at, zone)}.`;
 }
 
 /** `LLM-R01`: the sentence a household with narration off reads on the settings page. */

@@ -10,6 +10,18 @@ decisions were put to the user with the plan for this phase and accepted with it
 insight — is written out as `docs/amendments/010-narration-payload-text.md`, **approved with this
 folder and landed in `specs/010`**. The five questions were answered as drawn, in the table below.
 
+**Reworded on 2026-12-07** with the Dashboard's own plain words (**D46**,
+`docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md`, approved). `summary.html`
+and `states.html` changed their words only, and no `LLM` requirement moved:
+- the head no longer says "asked for, not automatic";
+- the line under a summary is "Written by example-small, 15 Nov 2026, 15:00." (`LLM-R22`); the token
+  count stays in the Owner's call records (`LLM-R24`);
+- the empty card says "Get a short written summary of the numbers on this page.";
+- no answer: "The AI service didn't answer. Try again later." (`LLM-R09`);
+- discarded: "It mentioned an amount that isn't on this page, so it wasn't shown." (`LLM-R19`), with
+  the reason kept in the call record (`LLM-R20`).
+The tiles drawn above the card follow the Dashboard's new words and signs.
+
 ## How they are rendered
 
 ```

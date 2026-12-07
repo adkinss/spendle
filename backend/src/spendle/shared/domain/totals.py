@@ -72,6 +72,10 @@ class MonthTotals:
     counted: int
     spending: Money
     income: Money
+    #: `CAT-R33`, `DSH-R13`: the money that came in this month with no category. It is in neither
+    #: side above and never in `net`; it rides here so the income panel can say it came in, because
+    #: it is in no income figure (`SPD-R25`). Added by the amendment of 2026-12-07.
+    uncategorized_income: Money = NOTHING
 
     @property
     def net(self) -> Money:

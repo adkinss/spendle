@@ -171,6 +171,27 @@ def test_CAT_R33_uncategorized_is_carried_beside_the_categories() -> None:
     assert totals.counted == 3
 
 
+def test_CAT_S36_money_in_with_no_category_is_kept_apart_from_uncategorized_spending() -> None:
+    """`CAT-S36`, `CAT-R33`, `CAT-R31`: -4000 out and +50000 in, neither inside the other.
+
+    Before the amendment of 2026-12-07 the two were added together into one figure of +46000, which
+    a spending panel then drew as a positive number. The spending is the money going out and the
+    money in is its own figure, and both rows are still counted as uncategorized.
+    """
+    totals = a_month(
+        a_row(amount_minor=-4000),
+        a_row(amount_minor=50000),
+    )
+
+    assert totals.uncategorized.amount == Money.from_minor(-4000)
+    assert totals.uncategorized.income == Money.from_minor(50000)
+    assert totals.uncategorized.counted == 2
+    # Neither side of the categorised month moves: the money with no category is in neither.
+    assert totals.spending.is_zero
+    assert totals.income.is_zero
+    assert totals.counted == 2
+
+
 def test_CAT_R32_the_part_of_the_scope_it_could_not_read_is_named() -> None:
     """`CAT-R32`: a month, a zone, and the accounts the figure could not be made of."""
     totals = a_month(without=("Rainy Day Savings", "Brokerage Account"))

@@ -1,8 +1,10 @@
 # 008 — the Dashboard in plain words, spending without its minus, and money with no category
 
-**Status: proposed on 2026-12-07, waiting for the user's approval.** Nothing in `specs/` changes until it
-is approved. It amends `SPD-R08` (`000`), `CAT-R33` (`004`), and `DSH-R09`, `DSH-R13` and `DSH-R20`
-(`008`). It adds `DSH-R29`, and the scenarios `CAT-S36` and `DSH-S29` to `DSH-S31`.
+**Status: approved by the user on 2026-12-07, and applied to `specs/000-vision.md`,
+`specs/004-categories.md` and `specs/008-dashboard.md`.** It amends `SPD-R08` (`000`), `CAT-R33`
+(`004`), and `DSH-R09`, `DSH-R13` and `DSH-R20` (`008`). It adds no requirement, and adds the scenarios
+`CAT-S36` and `DSH-S29` to `DSH-S31`. (The proposal's first line also named a `DSH-R29` that section 4
+never defined; that was a slip in the header and is corrected here.)
 
 ## 1. The report
 

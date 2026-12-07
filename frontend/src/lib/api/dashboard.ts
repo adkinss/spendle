@@ -67,6 +67,8 @@ export type MonthTotalsFacts = {
   spending_minor: number;
   income_minor: number;
   net_minor: number;
+  /** `CAT-R33`, `DSH-R13`: money in with no category, which is in neither side and not in the net. */
+  uncategorized_income_minor: number;
 };
 
 /** `CAT-R29`: one category's figure for a month. */

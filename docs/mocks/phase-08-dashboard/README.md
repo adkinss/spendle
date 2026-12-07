@@ -39,6 +39,27 @@ Everything below is the redrawn state. The three things that moved, all on 2026-
   under `DSH-R02`, and which keeps that heading). All five were brought to the new panel, and
   `stale.html`'s list of what a stale sync touches now names the balance line.
 
+## The second amendment: plain words, signs and money with no category (2026-12-07)
+
+`docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` (**D46**), **approved on
+2026-12-07 and applied to `specs/000`, `004` and `008`**. All seven pages were redrawn with it:
+
+- **The words.** Every sentence on the screen is short and plain: "November 2026 at a glance. Last
+  synced 14 Nov 2026, 19:00 (20 hours ago).", tile tags *actual* and *estimate*, "−$4,200.00
+  (−100.0%) from October 2026", "Lowest on 24 Nov 2026, before your pay on 25 Nov 2026.", a chart
+  legend of *Spent · Bills due · Estimated*, "Couldn't load this. The rest of the page is fine.", and
+  "Out of date: last synced 12 Nov 2026, 15:00. Anything since then is missing." (`DSH-R03`,
+  `DSH-R05`, `DSH-R12`, `DSH-R22`). Dates read "19 Nov 2026", never `2026-11-19`.
+- **The signs** (`SPD-R08`, `DSH-R09`, `DSH-S29`). The Forecasted Spend tile and its three parts, the
+  Categorized Spending rows and the Upcoming Bills amounts draw money going out without a minus,
+  because their headings already say so; a refund keeps its `+`. Income, Net, the comparison, Cash
+  Flow and the running balance keep their signs.
+- **The over-usual mark** (`DSH-R20`, `DSH-S30`). One line, "▲ $50.00 more than usual", muted text with
+  an orange arrow. No mark where the usual is nothing, and a category with nothing spent is not
+  listed. The panel's head carries the month and its count ("November 2026 · 31 transactions").
+- **Money with no category** (`CAT-R33`, `DSH-R13`, `DSH-S31`). Monthly Income says "+$310.00 more
+  came in without a category. Review"; Uncategorized is spending only.
+
 
 ## How they are rendered
 

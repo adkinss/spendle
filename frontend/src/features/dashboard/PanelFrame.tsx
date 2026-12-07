@@ -97,25 +97,23 @@ function Failure({
   error: unknown;
   again: () => void;
 }): JSX.Element {
+  // `DSH-R05`, `DSH-R06`: the approved `states.html` words. A timeout says how long it waited, and a
+  // failure says the rest of the page is fine, because each panel reads its own route. The server's
+  // own message is not drawn: it is a sentence for whoever reads the logs, not for the household.
   const gaveUp = error instanceof PanelGaveUp;
-  const showed = error instanceof Error ? error.message : null;
   return (
     <div role="alert" className="rounded-md border border-alert bg-alert-soft p-3 text-sm">
       <p className="m-0 font-semibold text-alert">
-        {gaveUp ? "Gave up after 10 seconds" : "This panel failed"}
+        {gaveUp ? "No answer after 10 seconds." : "Couldn't load this."}
       </p>
-      <p className="mt-1 mb-0 text-text-muted">
-        {gaveUp
-          ? "The panel waited ten seconds and then stopped waiting, so nothing is half-drawn: a panel that has not answered has no figure, and this one says so rather than drawing a nought."
-          : `This panel's figures could not be read. Nothing was changed, and no figure is being guessed. The other panels are unaffected: each reads its own route.`}
-      </p>
-      {showed === null ? null : <p className="mt-1 mb-0 text-xs text-text-muted">{showed}</p>}
+      {gaveUp ? null : <p className="mt-1 mb-0 text-text-muted">The rest of the page is fine.</p>}
       <button
         type="button"
         onClick={again}
+        aria-label={`Try the ${name} panel again`}
         className="mt-2 rounded-md border border-line-strong px-3 py-1 text-xs font-semibold"
       >
-        {`Try the ${name} panel again`}
+        Try again
       </button>
     </div>
   );
@@ -136,16 +134,14 @@ function ThePanelSays({
   if (stale === null && incomplete.length === 0) {
     return null;
   }
+  // `DSH-R10`: each sentence carries its state in its own words ("Out of date: …", "Based on less
+  // than 3 months of history."), so no label word is put in front of it.
   return (
     <div className="mt-3 flex flex-col gap-1 rounded-md border border-line-strong bg-surface-high p-3 text-xs text-text">
-      {stale === null ? null : (
-        <p className="m-0">
-          <strong>Stale.</strong> {stale}
-        </p>
-      )}
+      {stale === null ? null : <p className="m-0">{stale}</p>}
       {incomplete.map((said) => (
         <p className="m-0" key={said}>
-          <strong>Incomplete.</strong> {said}
+          {said}
         </p>
       ))}
     </div>

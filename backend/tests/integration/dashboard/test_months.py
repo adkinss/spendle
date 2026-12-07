@@ -217,6 +217,7 @@ async def test_DSH_S03_a_past_month_shows_its_actuals_as_income_spend_and_net(
         "spending_minor": -318_000,
         "income_minor": 420_000,
         "net_minor": 102_000,
+        "uncategorized_income_minor": 0,
     }
     for answered, panel in ((income, "income"), (spend, "spend"), (net, "cashflow")):
         body = answered.json()

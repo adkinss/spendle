@@ -60,9 +60,17 @@ class CategoryTotal:
 
 @dataclass(frozen=True)
 class UncategorizedTotal:
-    """`CAT-R33`: the money no category holds, reported on its own and counted with it."""
+    """`CAT-R33`: the money no category holds, reported on its own and counted with it.
+
+    `amount` is the uncategorized *spending*: the rows with no category whose amount is money going
+    out, signed as `SPD-R03` signs it. `income` is the rows with no category whose amount is money
+    coming in. The two are never added together (`CAT-R31`); before the amendment of 2026-12-07
+    they were, and a month whose deposits with no category outweighed its purchases with none showed
+    a positive figure on a spending panel. `counted` is every row with no category, either side.
+    """
 
     amount: Money
+    income: Money
     counted: int
 
 
@@ -116,7 +124,13 @@ class MonthlyTotals:
         happened in from a month that really came to nothing (`SPD-R25`).
         """
         return MonthTotals(
-            month=self.month, counted=self.counted, spending=self.spending, income=self.income
+            month=self.month,
+            counted=self.counted,
+            spending=self.spending,
+            income=self.income,
+            # `CAT-R33`, `DSH-R13`: the money that came in with no category, which is in no income
+            # figure, so the income panel can say it came in (`SPD-R25`).
+            uncategorized_income=self.uncategorized.income,
         )
 
     def as_month_categories(self) -> MonthCategories:
@@ -190,6 +204,7 @@ def monthly_totals(
     """
     amounts: dict[str, int] = {one.id: 0 for one in categories}
     uncategorized_minor = 0
+    uncategorized_income_minor = 0
     uncategorized_counted = 0
     counted = 0
     for row in rows:
@@ -198,7 +213,12 @@ def monthly_totals(
             for part in row.parts:
                 amounts[part.category_id] += part.amount_minor
         elif row.category_id is None:
-            uncategorized_minor += row.amount_minor
+            # `CAT-R33`, `CAT-R31`: with no category there is no kind to say which side a row is
+            # on, so its sign says it — money in on one side, money out on the other, never netted.
+            if row.amount_minor > 0:
+                uncategorized_income_minor += row.amount_minor
+            else:
+                uncategorized_minor += row.amount_minor
             uncategorized_counted += 1
         else:
             amounts[row.category_id] += row.amount_minor
@@ -216,7 +236,9 @@ def monthly_totals(
             for one in categories
         ),
         uncategorized=UncategorizedTotal(
-            amount=Money.from_minor(uncategorized_minor), counted=uncategorized_counted
+            amount=Money.from_minor(uncategorized_minor),
+            income=Money.from_minor(uncategorized_income_minor),
+            counted=uncategorized_counted,
         ),
         accounts_without_rows=tuple(accounts_without_rows),
     )

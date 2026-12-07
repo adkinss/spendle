@@ -14,7 +14,13 @@
 import type { JSX } from "react";
 
 import type { BalanceFacts, DayBalanceFacts } from "../../lib/api/dashboard";
-import { magnitudeWords, money, nothingYetWords, postedWords } from "./wording";
+import {
+  magnitudeWords,
+  money,
+  NO_LINE_FOR_A_PAST_MONTH,
+  nothingYetWords,
+  postedWords,
+} from "./wording";
 
 /** The plot's own coordinates: the viewBox the days are placed in, and the room their labels need. */
 const WIDTH = 1000;
@@ -50,11 +56,7 @@ export function RunningBalance({
     return <p className="m-0 text-sm text-text-muted">{nothingYetWords("balance")}</p>;
   }
   if (monthHasBeenLived) {
-    return (
-      <p className="m-0 text-sm text-text-muted">
-        {`A projection begins today, so no line is drawn for ${figures.account_name ?? "this account"} here. The balance it starts from is in the account itself.`}
-      </p>
-    );
+    return <p className="m-0 text-sm text-text-muted">{NO_LINE_FOR_A_PAST_MONTH}</p>;
   }
   const days = figures.days;
   if (figures.has_no_balance || days.length === 0) {
@@ -110,14 +112,14 @@ export function RunningBalance({
       <div className="flex flex-wrap items-center gap-6 border-t border-line pt-4 text-sm">
         <span className="inline-flex items-center gap-2">
           <span className="h-1 w-4 rounded-sm bg-chart-2" aria-hidden="true" />
-          Running balance, projected
+          Estimated balance
         </span>
         <span className="inline-flex items-center gap-2">
           <span className="h-0 w-4 border-t-2 border-dashed border-line-strong" aria-hidden="true" />
-          Nought — under it is the shortfall
+          Zero: below it you&rsquo;re short
         </span>
         <span className="text-xs text-text-muted">
-          {`One point a day from the forecast · US dollars, ${money(low)} to ${magnitudeWords(high)} · ${span}`}
+          {`US dollars, ${money(low)} to ${magnitudeWords(high)} · ${span}`}
         </span>
       </div>
     </div>

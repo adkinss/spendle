@@ -33,16 +33,14 @@ import {
 } from "../../lib/api/narration";
 import { Banner, Button, Note } from "../../components/ui/primitives";
 import { useViewer, zoneOf } from "../identity/useViewer";
-import { SUMMARY_LABEL, madeByWords, moment } from "./wording";
+import { SUMMARY_LABEL, madeByWords } from "./wording";
 
 /** `LLM-R09`, `LLM-R19`, `LLM-R10`: a failure, said in the words of the approved `states.html`. */
 function theFailure(error: ApiError): { title: string; body: string; askAgain: boolean } {
   if (error.code === "narration_provider_unreachable") {
     return {
       title: "Summary unavailable",
-      body:
-        "The provider did not answer within 30 seconds, and one retry was made. Nothing on this page " +
-        "has changed, and no figure beside this card was waiting on it.",
+      body: "The AI service didn't answer. Try again later.",
       askAgain: true,
     };
   }
@@ -94,8 +92,6 @@ export function SummaryCard(): JSX.Element | null {
   const theRefusal = (error: unknown): ApiError | null =>
     error instanceof ApiError && error.code !== "no_narration_yet" ? error : null;
   const refusal = theRefusal(ask.error) ?? theRefusal(narration.error);
-  const neverAsked =
-    narration.error instanceof ApiError && narration.error.code === "no_narration_yet";
   const answer = narration.data ?? null;
   const pending = (narration.isPending && refusal === null) || ask.isPending;
 
@@ -112,7 +108,6 @@ export function SummaryCard(): JSX.Element | null {
         <h2 className="m-0 text-base font-semibold" id="summary-title">
           {SUMMARY_LABEL}
         </h2>
-        <span className="text-xs text-text-muted">asked for, not automatic</span>
       </div>
 
       {pending ? (
@@ -127,18 +122,14 @@ export function SummaryCard(): JSX.Element | null {
       {pending || refusal !== null ? null : (
         <>
           {answer === null ? (
-            <Note>
-              {neverAsked
-                ? "No summary has been asked for yet. Ask for one and it is made from the figures this page already draws, for your own accounts alone."
-                : "No summary is being shown. Ask for one and it is made from the figures on this page."}
-            </Note>
+            <Note>Get a short written summary of the numbers on this page.</Note>
           ) : null}
 
+          {/* `LLM-R19`, `LLM-R20`: the reason is kept in the call record for the Owner; the card says
+              in plain words what happened, and none of the answer is shown. */}
           {answer !== null && answer.outcome === "DISCARDED" ? (
             <Banner title="This summary was discarded" tone="alert">
-              {`${answer.reason ?? "It named an amount that is not in the figures it was given."} `}
-              The whole answer was thrown away rather than part of it shown as though it were true, and
-              the rule-based insights are what is shown, exactly as they are.
+              It mentioned an amount that isn&rsquo;t on this page, so it wasn&rsquo;t shown.
             </Banner>
           ) : null}
 
@@ -152,9 +143,7 @@ export function SummaryCard(): JSX.Element | null {
           <div className="mt-3 flex flex-wrap items-center gap-3">
             {theButton}
             {answer !== null && answer.outcome === "DISCARDED" ? (
-              <span className="text-xs text-text-muted">
-                {`made by ${answer.model} at ${moment(answer.made_at, zone)}`}
-              </span>
+              <span className="text-xs text-text-muted">{madeByWords(answer, zone)}</span>
             ) : null}
           </div>
         </>

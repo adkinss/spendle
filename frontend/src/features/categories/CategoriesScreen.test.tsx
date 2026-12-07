@@ -79,7 +79,7 @@ const TOTALS = {
     { category_id: "c-salary", name: "Salary", kind: "INCOME", amount_minor: 482000 },
     { category_id: "c-groceries", name: "Groceries", kind: "EXPENSE", amount_minor: -128431 },
   ],
-  uncategorized: { amount_minor: -31844, counted: 5 },
+  uncategorized: { amount_minor: -31844, income_minor: 0, counted: 5 },
   accounts_without_rows: [],
 };
 

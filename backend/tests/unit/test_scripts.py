@@ -452,7 +452,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    assert total == 382, f"the specs define 382 scenarios; the checker counted {total}"
+    assert total == 386, f"the specs define 386 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         "IDN": 49,
@@ -469,13 +469,15 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/002-accounts-transactions-money-headings-over-figures.md` (D44).
         "ACC": 62,
         "SYN": 46,
-        # 35 after the user's amendment of 2026-12-07,
+        # 36 after the user's amendment of 2026-12-07,
+        # `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` (D46): `CAT-S36`
+        # is money in with no category, kept apart from uncategorized spending. 35 after
         # `docs/amendments/004-categories-the-review-queue-table-columns.md` (D43): `CAT-S35` is
         # the queue's fixed columns. The one of 2026-12-06,
         # `docs/amendments/004-categories-the-review-queue-at-scale.md`, added `CAT-S32` to
         # `CAT-S34`, the queue's paging, its narrowing and its plural acts; the one before it added
         # `CAT-S31` (`docs/amendments/004-the-name-setup-recorded.md`, 2026-12-03).
-        "CAT": 35,
+        "CAT": 36,
         "BIL": 37,
         # 34 and 28 after the user's amendment of 2026-12-04 grew section 3.7 of `006` by six
         # scenarios and the dashboard by four
@@ -485,7 +487,10 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # headings.
         "FCT": 38,
         "INS": 34,
-        "DSH": 28,
+        # 31 after the user's amendment of 2026-12-07,
+        # `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` (D46): `DSH-S29`
+        # to `DSH-S31`, spending without its minus, the over-usual mark and money with no category.
+        "DSH": 31,
         "OPS": 31,
         "LLM": 22,
     }

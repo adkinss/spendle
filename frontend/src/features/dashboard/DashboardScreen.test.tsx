@@ -16,7 +16,7 @@
  * The answers are the API's own shapes, arranged in `test/dashboard`; `stubApi` refuses any route a
  * test did not name, so a screen calling the wrong address fails here rather than passing by accident.
  */
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 
 import { stubApi, type Reply } from "../../test/apiFake";
 import {
@@ -77,11 +77,14 @@ describe("the dashboard", () => {
       },
     });
 
-    // The failed panel says so, names itself as the one that failed, and offers to try again.
+    // The failed panel says so in the approved words, says the rest of the page is fine, and offers
+    // to try again — a button whose accessible name says which panel it retries.
     const spend = thePanel("Forecasted Spend");
-    expect(await within(spend).findByText("This panel failed")).toBeDefined();
-    expect(within(spend).getByText(/the forecast route answered 500/)).toBeDefined();
+    expect(await within(spend).findByText("Couldn't load this.")).toBeDefined();
+    expect(within(spend).getByText("The rest of the page is fine.")).toBeDefined();
     expect(within(spend).getByRole("button", { name: "Try the spend panel again" })).toBeDefined();
+    // The server's own message is for the logs, not the household, and is not drawn.
+    expect(within(spend).queryByText(/the forecast route answered 500/)).toBeNull();
 
     // And the other six are drawing their figures: the tiles, the chart, the line, the bills, the rows.
     expect(within(thePanel("Monthly Income")).getByText("$0.00")).toBeDefined();
@@ -114,10 +117,11 @@ describe("the dashboard", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(11_000);
     });
-    expect(within(chart).getByText("Gave up after 10 seconds")).toBeDefined();
-    // The same words are in the panel's own sentence and in the failure it was given, so both are
-    // read rather than one being assumed (`DSH-R05`'s failure is a state of its own).
-    expect(within(chart).getAllByText(/stopped waiting/).length).toBeGreaterThan(1);
+    // The give-up is a state of its own, said in its own words rather than as the endpoint's
+    // refusal (`DSH-R05`'s failure is a different sentence).
+    expect(within(chart).getByText("No answer after 10 seconds.")).toBeDefined();
+    expect(within(chart).queryByText("Couldn't load this.")).toBeNull();
+    expect(within(chart).getByRole("button", { name: "Try the chart panel again" })).toBeDefined();
     // And nothing was drawn as a nought in its place (`SPD-R25`).
     expect(within(chart).queryByText("$0.00")).toBeNull();
   });
@@ -177,12 +181,13 @@ describe("the dashboard", () => {
     // `DSH-R09`, `SPD-R08`: a figure of -3450 minor units reads "-$34.50", in a tabular figure.
     const figure = within(thePanel("Cash Flow")).getByText("-$34.50 shortfall");
     expect(figure.className).toContain("money");
-    // Two decimals, the separators and the sign, on a row as well as on a tile.
-    expect(within(thePanel("Categorized Spending")).getByText("-$286.14").className).toContain(
+    // Two decimals and the separators on a row as well as on a tile, in a tabular figure. A row of
+    // money going out draws no minus, because its heading says so (`DSH-R09` as amended, `DSH-S29`).
+    expect(within(thePanel("Categorized Spending")).getByText("$286.14").className).toContain(
       "money",
     );
     // And a positive delta carries its plus, with its per-cent written out beside it (`DSH-R13`).
-    expect(within(thePanel("Monthly Income")).getByText(/change \+\$100\.00/)).toBeDefined();
+    expect(within(thePanel("Monthly Income")).getByText(/^\+\$100\.00/)).toBeDefined();
     expect(within(thePanel("Monthly Income")).getByText(/\(\+11\.1%\)/)).toBeDefined();
   });
 
@@ -194,16 +199,14 @@ describe("the dashboard", () => {
     expect(within(thePanel("Cash Flow")).getByText(/-\$64\.20 shortfall/)).toBeDefined();
     expect(within(thePanel("Upcoming Bills")).getByText(/Due soon/)).toBeDefined();
     expect(
-      within(thePanel("Categorized Spending")).getByText(
-        /over its usual \(\$300\.00 a month, 33% above\)/,
-      ),
+      within(thePanel("Categorized Spending")).getByText(/\$100\.00 more than usual/),
     ).toBeDefined();
 
     // And the mark is on the row it belongs to, not on every row: another category carries none.
     const groceries = within(thePanel("Categorized Spending"))
       .getByText("Groceries")
       .closest("li");
-    expect(groceries?.textContent).not.toContain("over its usual");
+    expect(groceries?.textContent).not.toContain("more than usual");
   });
 
   it("DSH-S18 the chart states its unit and range, names its series, and offers its figures as text", async () => {
@@ -212,15 +215,11 @@ describe("the dashboard", () => {
 
     const chart = thePanel("Spends & Forecast");
     // `DSH-R17`: the unit and the range, in the panel's head and again under the chart.
-    expect(within(chart).getByText("6 history months, then 4 forecast")).toBeDefined();
+    expect(within(chart).getByText("Last 6 months, then 4 ahead")).toBeDefined();
     expect(within(chart).getByText(/US dollars, \$0 to \$/)).toBeDefined();
 
     // `DSH-R18`: every series named, and the projection hatched as well as coloured.
-    for (const named of [
-      "Actual — spent",
-      "Committed — a bill falls due",
-      "Projected — from your history, hatched",
-    ]) {
+    for (const named of ["Spent", "Bills due", "Estimated"]) {
       expect(within(chart).getByText(named)).toBeDefined();
     }
     const hatched = container.querySelectorAll('[style*="repeating-linear-gradient"]');
@@ -233,7 +232,7 @@ describe("the dashboard", () => {
 
   it("DSH-S22 a household with nothing in it is told what to do rather than shown a nought", async () => {
     const { container } = openTheScreen(theEmptyHousehold(), NO_ACCOUNTS);
-    await screen.findByText(/Import a file or connect a bank/);
+    await screen.findByText(/Import a file or connect a bank to see your spending/);
 
     // Every one of the seven says what to do next, and none of them draws a nought (`SPD-R25`).
     for (const heading of [
@@ -248,9 +247,19 @@ describe("the dashboard", () => {
       expect(within(thePanel(heading)).getByText(/Add |Import |Connect |Nothing is due/)).toBeDefined();
     }
     expect(container.textContent).not.toContain("$0.00");
+    // The three tiles are tagged as having no figure yet, rather than as an actual or an estimate.
+    for (const heading of ["Monthly Income", "Forecasted Spend", "Cash Flow"]) {
+      expect(within(thePanel(heading)).getByText("no figure yet")).toBeDefined();
+    }
+    // And the bills panel says nothing is due and still offers the Bills page (`DSH-S20`).
+    const bills = thePanel("Upcoming Bills");
+    expect(within(bills).getByText("Nothing is due in the next 30 days.")).toBeDefined();
+    expect(within(bills).getByRole("link", { name: "See all bills" }).getAttribute("href")).toBe(
+      "/bills",
+    );
 
     // `DSH-R28`: and the third panel says no pay schedule could be read, rather than inventing one.
-    expect(within(thePanel("Cash Flow")).getByText(/no pay schedule can be read/i)).toBeDefined();
+    expect(within(thePanel("Cash Flow")).getByText(/No regular pay found yet/)).toBeDefined();
   });
 
   it("DSH-S26 the third panel is the only place a surplus or a shortfall appears", async () => {
@@ -275,6 +284,7 @@ describe("the dashboard", () => {
                   spending_minor: -318_000,
                   income_minor: 420_000,
                   net_minor: 102_000,
+                  uncategorized_income_minor: 0,
                 },
               },
             }
@@ -309,5 +319,114 @@ describe("the dashboard", () => {
     expect(screen.queryByRole("region", { name: "Cash Flow" })).toBeNull();
     expect(within(october).getByText("+$1,020.00")).toBeDefined();
     expect(screen.queryAllByText(/-\$64\.20 shortfall/)).toHaveLength(0);
+  });
+
+  it("DSH-S29 money going out drops its minus where the heading says so, and nowhere else", async () => {
+    const panels = theSevenPanels();
+    const categories = panels.categories.figures;
+    openTheScreen({
+      ...panels,
+      spend: {
+        ...panels.spend,
+        // `DSH-S15`'s month: -80.00 spent, -15.99 in bills and -21.40 estimated, -117.39 in all.
+        figures: {
+          month: "2026-11",
+          income_actual_minor: null,
+          income_projected_minor: 280_000,
+          spending_actual_minor: -8_000,
+          spending_committed_minor: -1_599,
+          spending_projected_minor: -2_140,
+          has_enough_history_to_project_from: true,
+        },
+      },
+      categories: {
+        ...panels.categories,
+        figures: {
+          ...categories,
+          // A refund outweighed what Gifts spent this month, so the row is money coming back in.
+          spending: [
+            ...("spending" in categories ? categories.spending : []),
+            { category_id: "gifts", name: "Gifts", amount_minor: 2_000 },
+          ],
+        } as never,
+      },
+    });
+    await screen.findByText("Groceries");
+
+    // The spending tile and its three parts: the heading says it is money going out.
+    const spend = thePanel("Forecasted Spend");
+    expect(within(spend).getByText("$117.39")).toBeDefined();
+    expect(within(spend).getByText("$80.00 spent · $15.99 in bills · $21.40 estimated")).toBeDefined();
+    expect(spend.textContent).not.toContain("-$");
+    // A bill and a category row: the same, and a refund among them keeps its plus.
+    expect(within(thePanel("Upcoming Bills")).getByText("$64.50")).toBeDefined();
+    const rows = thePanel("Categorized Spending");
+    expect(within(rows).getByText("$286.14")).toBeDefined();
+    expect(within(rows).getByText("+$20.00")).toBeDefined();
+    expect(rows.textContent).not.toContain("-$");
+
+    // Where direction matters the sign stays: income, its change, the cash flow and the balance.
+    expect(within(thePanel("Monthly Income")).getByText("$0.00")).toBeDefined();
+    expect(within(thePanel("Monthly Income")).getByText(/-\$4,200\.00/)).toBeDefined();
+    expect(within(thePanel("Cash Flow")).getByText("-$64.20 shortfall")).toBeDefined();
+    expect(thePanel("Running Balance").textContent).toContain("-$64.20");
+  });
+
+  it("DSH-S30 a category past its usual says how much more, one with no usual says nothing, and an empty one is not listed", async () => {
+    const panels = theSevenPanels();
+    const categories = panels.categories.figures;
+    openTheScreen({
+      ...panels,
+      categories: {
+        ...panels.categories,
+        figures: {
+          ...categories,
+          spending: [
+            ...("spending" in categories ? categories.spending : []),
+            { category_id: "housing", name: "Housing", amount_minor: 0 },
+          ],
+        } as never,
+      },
+    });
+    await screen.findByText("Groceries");
+
+    const rows = thePanel("Categorized Spending");
+    // Shopping is $100.00 past a usual of $300.00, said on one line and without a percentage.
+    const shopping = within(rows).getByText("Shopping").closest("li");
+    expect(shopping?.textContent).toContain("$100.00 more than usual");
+    expect(rows.textContent).not.toContain("%");
+    expect(rows.textContent).not.toContain("a month");
+    // Dining has no mark: the server sends none for a category with no usual to be over.
+    expect(within(rows).getByText("Dining").closest("li")?.textContent).not.toContain("usual");
+    // Housing spent nothing this month, so it is not listed at all.
+    expect(within(rows).queryByText("Housing")).toBeNull();
+  });
+
+  it("DSH-S31 money that came in with no category is named on Monthly Income, with a way to review it", async () => {
+    openTheScreen();
+    await screen.findByText("Groceries");
+
+    const income = thePanel("Monthly Income");
+    // The income figure is unchanged: the money with no category is in no income figure.
+    expect(within(income).getByText("$0.00")).toBeDefined();
+    expect(within(income).getByText(/more came in without a category/).textContent).toContain(
+      "+$310.00",
+    );
+    const review = within(income).getByRole("link", { name: "Review" });
+    expect(review.getAttribute("href")).toBe("/transactions/review");
+
+    // And a month with nothing in without a category says nothing about it: the line is there
+    // because of the money, not always.
+    cleanup();
+    const panels = theSevenPanels();
+    openTheScreen({
+      ...panels,
+      income: {
+        ...panels.income,
+        figures: { ...panels.income.figures, uncategorized_income_minor: 0 } as never,
+      },
+    });
+    await screen.findByText("Groceries");
+    expect(thePanel("Monthly Income").textContent).not.toContain("without a category");
   });
 });

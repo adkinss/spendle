@@ -289,6 +289,18 @@ def the_months_behind_the_chart(month: YearMonth) -> tuple[YearMonth, ...]:
     return tuple(reversed(months))
 
 
+def with_a_usual_to_be_over(marks: tuple[AboveItsUsual, ...]) -> tuple[AboveItsUsual, ...]:
+    """`DSH-R20`, `DSH-S30`: the over-usual marks the panel draws, which are those with a usual.
+
+    `INS-R17` reads a category with nothing in the months behind this one as 100 per cent above a
+    usual of nothing, and the Insights page still lists it that way. The dashboard's panel says how
+    much more a category has spent than usual, and against a usual of nothing there is no usual to
+    be over, so the mark is left off (the amendment of 2026-12-07). The rule itself is unchanged;
+    this keeps only the marks the panel can say something true about.
+    """
+    return tuple(one for one in marks if not one.usual.is_zero)
+
+
 def with_the_spending_largest_first(held: MonthCategories) -> MonthCategories:
     """`DSH-R20`: one month taken apart, with its spending rows ordered largest first.
 

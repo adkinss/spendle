@@ -3,12 +3,15 @@
  *
  * The three are the approved screen's own three (`docs/mocks/phase-08-dashboard/dashboard.html`), and
  * each carries the kind of figure it holds beside its heading, because no figure here is drawn
- * without saying what it is (`DSH-R02`, `DSH-S03`, `DSH-S25`). The income tile carries its comparison
- * with the month before, written out with its sign and its per-cent rather than left to a colour
- * (`DSH-R13`, `SPD-R21`). The spending tile carries the three kinds it is made of, never summed
- * silently (`DSH-R14`, `SPD-R22`). And the third carries the low point of the running balance over
- * the period in progress, with the word **shortfall** when it falls under nought, the day it falls
- * on, the period it is over and the account it is drawn on (`DSH-R24`, `DSH-R25`, `DSH-R10`).
+ * without saying what it is (`DSH-R02`, `DSH-S03`, `DSH-S25`). The income tile carries its change
+ * from the month before, written out with its sign and its per-cent rather than left to a colour
+ * (`DSH-R13`, `SPD-R21`), and names any money that came in with no category, because that money is
+ * in no income figure (`CAT-R33`, `DSH-S31`). The spending tile carries the three kinds it is made
+ * of, never summed silently (`DSH-R14`, `SPD-R22`), and draws them without a minus because its
+ * heading already says the money is going out (`DSH-R09`, `DSH-S29`). And the third carries the low
+ * point of the running balance over the period in progress, with the word **shortfall** when it falls
+ * under nought, the day it falls on, the pay it comes before and the account it is drawn on
+ * (`DSH-R24`, `DSH-R25`, `DSH-R10`).
  *
  * **A month already lived turns all three into that month's own actuals** (`DSH-R02`): the second is
  * headed **Spend** and shows that month's spending, the third is headed **Net** and shows its income
@@ -16,18 +19,21 @@
  * because no other panel shows a calendar month's net at all (`DSH-S26`).
  */
 import type { JSX } from "react";
+import { Link } from "react-router";
 
 import type { PanelFacts } from "../../lib/api/dashboard";
+import { REVIEW_PATH } from "../accounts/MoneyLayout";
 import { asAMonthOfTheForecast, asCashFlow, asTotals, theSpendingOf } from "./figures";
 import { PanelFrame, type PanelState } from "./PanelFrame";
 import {
-  cashFlowPeriodWords,
+  cashFlowWords,
   kindWords,
   money,
   monthWords,
   nothingYetWords,
   percentWords,
-  postedWords,
+  spentWords,
+  uncategorizedIncomeWords,
 } from "./wording";
 
 /** The figure itself, with its tone: a shortfall is said in words and not only in colour. */
@@ -49,18 +55,30 @@ function IncomeTile({ panel, hasNoData }: { panel: PanelFacts; hasNoData: boolea
     return <NothingYet name="income" />;
   }
   const comparison = panel.comparison;
+  // `DSH-R13`: the change from the month before, its sign and its per-cent, and nothing at all
+  // when there is no month before to compare with (rather than a comparison of nought).
   const change =
     comparison === null
-      ? "No month before this one to compare it with."
-      : `Comparison: ${monthWords(comparison.month)} ${money(comparison.income_minor)} — change ${money(comparison.change_minor)}${
+      ? null
+      : `${money(comparison.change_minor)}${
           comparison.in_tenths_of_a_percent === null
             ? ""
             : ` (${percentWords(comparison.in_tenths_of_a_percent)})`
-        }`;
+        } from ${monthWords(comparison.month)}`;
+  // `DSH-R13`, `CAT-R33`: money that came in with no category is in no income figure, so it is said.
+  const unnamed = totals.uncategorized_income_minor;
   return (
     <>
       <Figure value={money(totals.income_minor)} shortfall={false} />
-      <p className="m-0 mt-2 text-sm text-text-muted">{change}</p>
+      {change === null ? null : <p className="m-0 mt-2 text-sm text-text-muted">{change}</p>}
+      {unnamed > 0 ? (
+        <p className="m-0 mt-1 text-sm text-text-muted">
+          {`${uncategorizedIncomeWords(unnamed)} `}
+          <Link className="text-accent-text" to={REVIEW_PATH}>
+            Review
+          </Link>
+        </p>
+      ) : null}
     </>
   );
 }
@@ -72,17 +90,25 @@ function SpendingTile({ panel, hasNoData }: { panel: PanelFacts; hasNoData: bool
     if (hasNoData) {
       return <NothingYet name="spend" />;
     }
-    return <Figure value={money(lived.spending_minor)} shortfall={false} />;
+    return (
+      <>
+        <Figure value={spentWords(lived.spending_minor)} shortfall={false} />
+        <p className="m-0 mt-2 text-sm text-text-muted">
+          {`What ${monthWords(lived.month)} cost, in full.`}
+        </p>
+      </>
+    );
   }
   const month = asAMonthOfTheForecast(panel);
   if (month === null || hasNoData) {
     return <NothingYet name="spend" />;
   }
+  // `DSH-R09`, `SPD-R08`: the heading says it is money going out, so no part of it carries a minus.
   return (
     <>
-      <Figure value={money(theSpendingOf(month))} shortfall={false} />
+      <Figure value={spentWords(theSpendingOf(month))} shortfall={false} />
       <p className="m-0 mt-2 text-sm text-text-muted">
-        {`${money(month.spending_actual_minor ?? 0)} spent · ${money(month.spending_committed_minor)} committed · ${money(month.spending_projected_minor)} projected`}
+        {`${spentWords(month.spending_actual_minor ?? 0)} spent · ${spentWords(month.spending_committed_minor)} in bills · ${spentWords(month.spending_projected_minor)} estimated`}
       </p>
     </>
   );
@@ -95,7 +121,14 @@ function CashFlowTile({ panel, hasNoData }: { panel: PanelFacts; hasNoData: bool
     if (hasNoData) {
       return <NothingYet name="cashflow" />;
     }
-    return <Figure value={money(lived.net_minor)} shortfall={false} />;
+    return (
+      <>
+        <Figure value={money(lived.net_minor)} shortfall={false} />
+        <p className="m-0 mt-2 text-sm text-text-muted">
+          {`${money(lived.income_minor)} in, ${spentWords(lived.spending_minor)} out`}
+        </p>
+      </>
+    );
   }
   const figures = asCashFlow(panel);
   if (
@@ -106,20 +139,13 @@ function CashFlowTile({ panel, hasNoData }: { panel: PanelFacts; hasNoData: bool
   ) {
     return <NothingYet name="cashflow" />;
   }
-  const from =
-    figures.balance_it_starts_from_minor === null
-      ? ""
-      : ` · from ${money(figures.balance_it_starts_from_minor)} the period starts from`;
-  const on = figures.low_point_on === null ? "no day" : postedWords(figures.low_point_on);
   return (
     <>
       <Figure
         value={`${money(figures.low_point_minor)}${figures.is_shortfall ? " shortfall" : ""}`}
         shortfall={figures.is_shortfall}
       />
-      <p className="m-0 mt-2 text-sm text-text-muted">
-        {`Low point on ${on} · ${cashFlowPeriodWords(figures)}${from}`}
-      </p>
+      <p className="m-0 mt-2 text-sm text-text-muted">{cashFlowWords(figures)}</p>
     </>
   );
 }
@@ -139,7 +165,10 @@ export function TheThreeTiles({
   timeZone: string;
 }): JSX.Element {
   const shared = { monthHasBeenLived, names, timeZone };
-  const kindOf = (one: PanelState): string | null => kindWords(one.data?.kind ?? null);
+  // `DSH-R21`: a household with nothing in it has no figure to call actual or an estimate, so the
+  // tag says so, as the approved `empty.html` draws it.
+  const kindOf = (one: PanelState): string | null =>
+    hasNoData ? "no figure yet" : kindWords(one.data?.kind ?? null);
   return (
     <section aria-label="The month in three figures" className="grid gap-3 md:grid-cols-3">
       <PanelFrame name="income" state={state.income} count={kindOf(state.income)} {...shared}>

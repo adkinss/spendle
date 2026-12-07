@@ -106,9 +106,14 @@ class CategoryFigureFacts(BaseModel):
 
 
 class UncategorizedFacts(BaseModel):
-    """`CAT-R33`: the money no category holds, reported on its own and counted with it."""
+    """`CAT-R33`: the money no category holds, reported on its own and counted with it.
+
+    `amount_minor` is the money going out and `income_minor` the money coming in, never netted
+    (`CAT-R31`); `counted` is every row with no category, either side.
+    """
 
     amount_minor: int
+    income_minor: int
     counted: int
 
 
@@ -156,6 +161,7 @@ def monthly_totals_facts(totals: MonthlyTotals) -> MonthlyTotalsFacts:
         ],
         uncategorized=UncategorizedFacts(
             amount_minor=totals.uncategorized.amount.minor_units,
+            income_minor=totals.uncategorized.income.minor_units,
             counted=totals.uncategorized.counted,
         ),
         accounts_without_rows=list(totals.accounts_without_rows),

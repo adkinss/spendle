@@ -65,6 +65,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D43 | **The review queue's table draws the same columns on every page, and its last column is only as wide as the picker and presses it holds.** `CAT-R41` is a new rule of `004`: the queue's table SHALL take its column widths from the heading row (`table-layout: fixed`), so a page of shorter descriptions does not move them, and the description column SHALL take what the fixed columns leave; the last column — the row's picker and its two icon presses — SHALL be no wider than they need and right-justified, so it sits over the pager's buttons below. The member reported on 2026-12-07 that "the column width in the 'Waiting' table annoys me. When going from page to page, the widths change … the last column [shows] a noticeable gap … I would like to see columns be the same across all pages", and the approved mock's own `categories.css` already gives `td:last-child` and `.queue__acts` the right alignment the screen had drifted from. Approved on 2026-12-07; `docs/amendments/004-categories-the-review-queue-table-columns.md` carries it, **approved and applied to `specs/004` in the same change** | `CAT-R41`, `CAT-R25`, `CAT-R38` |
 | D44 | **A table's money column keeps its heading over its figures.** `ACC-R62` is a new rule of `002`: on the transactions list, the active accounts list and one account's recent transactions, the column that holds money SHALL be right-justified in its heading row as its figures are in its rows, so *Amount* (both transaction tables) and *Balance* (the accounts table) sit over the numbers and not over the width to their left (`SPD-R08`). The member's report of 2026-12-07: "the 'Transactions, Newest Posted First' table should have 'Amount' title right-justified so it sits above the dollar amounts … the 'Active accounts' table should have 'Balance' title right-justified … [and the] 'Recent transactions' table … 'Amount' title should be right-justified as well." The design's own rule already right-aligns `table.money-table th.amount` alongside `td.amount`; the phase-02 mocks had `.amount` on the figures but not on the *Balance* and *Amount* headings, and the screens right-aligned no heading at all. Approved on 2026-12-07; `docs/amendments/002-accounts-transactions-money-headings-over-figures.md` carries it, **approved and applied to `specs/002` in the same change** | `ACC-R62`, `SPD-R08` |
 | D45 | **The Forecast page is written in plain words, its money headings sit over their figures, and it names the next sync.** The member's instruction of 2026-12-07 asked for the page's descriptions to be "easy to understand by a non-technical person … Less is better", for the five Income and Spend headings to be right-justified, and for the "How fresh the input is, and what may be named as missing" box to become "the last successful sync date and time and the amount of time left before next sync". Asked how the next sync is found, the member chose the server (`SYN-R46`) over the screen. `FCT-R28` now forbids a count of nothing ("no bills", "no categories") and gives each empty part a plain sentence; `FCT-R30` names the next scheduled sync (the sync hour today if it has not passed, otherwise tomorrow, by the local date) or says none is scheduled when no connection can sync (`SYN-R26`); `FCT-R39` right-justifies the five money headings. The box's table is gone; `FCT-R25`, which it explained, is unchanged. Approved on 2026-12-07; `docs/amendments/006-forecast-plain-words-and-next-sync.md` carries it, **approved and applied to `specs/006` in the same change** | `FCT-R28`, `FCT-R30`, `FCT-R39`, `FCT-S35` to `S38` |
+| D46 | **The Dashboard is written in plain words, money going out is drawn without its minus where the heading already says so, and money that came in with no category is reported apart from uncategorized spending.** The member's instruction of 2026-12-07 asked for the Dashboard's text to be easy for a non-technical person and short, asked what a negative Forecasted Spend meant, and reported the orange line under a category. Asked how far to drop the minus, the member chose to drop it where the heading says the money is going out (the Forecasted Spend tile and its parts, the Categorized Spending rows, the Upcoming Bills amounts), keeping it on income, Net, the comparison, Cash Flow and the running balance; a refund in a spending row keeps its `+`. The \"+$4,888.91\" on Uncategorized was found to be deposits and spending netted together, against `CAT-R31`: `UncategorizedTotal` now keeps the spending in `amount` and the money in as `income`, the categories route answers `uncategorized.income_minor`, `MonthTotals` carries `uncategorized_income`, and the income panel answers `uncategorized_income_minor` so Monthly Income can say \"+$X more came in without a category. Review\". The over-usual mark is one line, \"▲ $X more than usual\", and the dashboard drops a mark whose usual is nothing (`with_a_usual_to_be_over`); `INS-R17` and the Insights page are unchanged, a stated limit. Categories with nothing spent are not listed; dates read \"19 Nov 2026\". Approved on 2026-12-07; `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` carries it, **approved and applied to `specs/000`, `004` and `008` in the same change** | `SPD-R08`, `CAT-R33`, `DSH-R09`, `DSH-R13`, `DSH-R20`, `CAT-S36`, `DSH-S29` to `S31` |
+
 
 
 
@@ -15489,4 +15491,103 @@ is applied to `specs/006` (`FCT-R28` and `FCT-R30` amended, `FCT-R39` and `FCT-S
 
 **A limit, stated.** The next sync named is the schedule. If the server was off at the sync hour, the
 day's run comes sooner than the line says, never later.
+
+
+### The Dashboard in plain words, spending without its minus, and money with no category (D46, 2026-12-07)
+
+**What the member asked.** Rewrite the Dashboard's text for a non-technical reader, and keep it
+short. Fix the orange "over its usual" line in Categorized Spending. Say whether a Forecasted Spend
+of -$493.01 meant $493.01 spent, and if so drop the minus. Asked how far, the member chose to drop it
+where the heading already says the money is going out, and keep it where direction matters.
+
+The amendment (`docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md`) and the
+redrawn mocks were approved with "Approved and continue". The mocks are the seven pages of
+`phase-08-dashboard/`, plus `summary.html` and `states.html` of `phase-10-narration/`.
+
+The amendment is applied:
+- `SPD-R08` (`000`), `CAT-R33` (`004`), and `DSH-R09`, `DSH-R13` and `DSH-R20` (`008`) are amended.
+- `CAT-S36` and `DSH-S29` to `S31` are added.
+- The proposal's header named a `DSH-R29` that its own section 4 never defined. The approved header
+  says so and adds no requirement.
+
+**A bug found on the way.** The Uncategorized row's "+$4,888.91" was money in and money out with no
+category added together, against `CAT-R31`. The deposits were also in no income figure.
+
+**What changed.**
+- **Backend.**
+  - `categories/domain/totals.py`: a row with no category goes on the side its sign says.
+    `UncategorizedTotal` gains `income`, and `amount` is the spending alone.
+  - `categories/api/facts.py`: answers `uncategorized.income_minor`.
+  - `shared/domain/totals.MonthTotals` gains `uncategorized_income` (default nought), and
+    `dashboard/api/facts.MonthTotalsFacts` answers it as `uncategorized_income_minor`.
+  - `dashboard/domain/panels.with_a_usual_to_be_over`: the categories panel drops a mark whose usual
+    is nothing. `INS-R17` is not touched.
+- **Frontend.**
+  - `dashboard/wording.ts` gains `spentWords` (no minus on money out; a refund keeps its plus),
+    `headerWords`, `cashFlowWords`, `dayWords`, `moreThanUsualWords` and `uncategorizedIncomeWords`,
+    and every sentence now matches the approved mocks.
+  - `Tiles.tsx`, `SidePanels.tsx`, `PanelFrame.tsx`, `SpendsChart.tsx`, `RunningBalance.tsx` and
+    `DashboardScreen.tsx` draw them:
+    - The bills link is in the panel's head: "5 due in the next 30 days · See all".
+    - The categories head carries the month and its count.
+    - A category with nothing spent is not listed, and Uncategorized keeps its row.
+    - The tiles of a new household are tagged "no figure yet", as `empty.html` draws them.
+  - `narration/SummaryCard.tsx` and `narration/wording.madeByWords`: the approved card words.
+  - `CategoriesScreen.tsx`: uncategorized money in, under *Income this month*.
+
+
+**Tests moved to the approved words.** None is loosened, and each still checks the same fact.
+- `DashboardScreen.test.tsx`:
+  - `DSH-S06`: the failure's words. The server's own message is now asserted *absent*, because the
+    approved `states.html` does not draw it.
+  - `DSH-S07`: the timeout's words.
+  - `DSH-S10`: a category row reads "$286.14" (`DSH-R09` as amended), and the change reads "+$100.00".
+  - `DSH-S11`: the mark reads "$100.00 more than usual".
+  - `DSH-S18`: the head and the three legend words.
+  - `DSH-S22`: the empty words. It also now checks the "no figure yet" tags and `empty.html`'s "See
+    all bills" link.
+  - `DSH-S26`: its October fixture gained the new field.
+- `SummaryCard.test.tsx`: `LLM-S16` (the spending tile reads "$3,932.96"), `LLM-S17` ("Written by
+  example-small, 15 Nov 2026, 15:00.") and `LLM-S15` (the discard's plain sentence).
+- These backend tests compare whole answers key for key, and each gained the new field with no
+  other change: `test_totals_api.py` (`CAT-S26`, `CAT-S29`), `test_months.py` (`DSH-S03`),
+  `test_panel_figures.py` (`DSH-S17`'s key set) and `test_panels.py` (`DSH-S13`, and `DSH-S05`'s
+  expected shape, read from the endpoint).
+- `CategoriesScreen.test.tsx` and `navigation.test.tsx`: the `uncategorized` fixtures.
+- `test_scripts.py`: `CAT` 35 → 36, `DSH` 28 → 31, total 382 → 386.
+
+**RED.**
+- `dash-words-red-be` exited 1 with `4 failed`, each for its own reason:
+  - `CAT-S36`, unit: `assert Money(...) == Money(...)`, because the two sides were netted.
+  - `CAT-S36`, route: the `uncategorized` dict lacked `income_minor`.
+  - `DSH-S30`: "a category with a usual of nothing was marked as over it".
+  - `DSH-S31`: `KeyError: 'uncategorized_income_minor'`.
+- `dash-words-red-fe2` exited 1 with `Tests 3 failed | 8 skipped (11)`: `Unable to find an element
+  with the text: $117.39`; `expected 'Shopping-$112.43over its usual ($300.…' to contain '$100.00 more
+  than usual'`; and `Unable to find … /more came in without a category/`.
+
+**GREEN.**
+- `dash-words-green-be2`: `exit=0`, `229 passed`. `dash-words-green-fe`: `exit=0`,
+  `Tests 88 passed (88)`.
+- `dash-words-slice2`: `exit=0`. Ruff and format were clean, mypy said "Success: no issues found in
+  678 source files", pytest `85 passed`, and vitest `Tests 34 passed (34)`.
+- `dash-words-gate` exited 0 with `GATE PASSED`. After it, the empty household's "no figure yet" tags
+  and its "See all bills" link were found missing from the screen, though both are in the approved
+  `empty.html`. They were added to the code and to `DSH-S22`, and the gate was run again.
+- `dash-words-gate2`: `finished name=dash-words-gate2 exit=0 seconds=160`, **`GATE PASSED`**:
+  - ruff "All checks passed!", "702 files already formatted", mypy "Success: no issues found in 702
+    source files";
+  - pytest `1692 passed`, the dashboard budget "1 passed", the ops tests "3 passed";
+  - `tsc --noEmit` clean, and vitest `Tests 335 passed (335)` across 52 files;
+  - `scenario coverage: 386 scenario tests, every spec covered`.
+- The "this screen failed" lines in the vitest output come from `AppShell.test.tsx`'s own
+  error-boundary test. They are printed on every run (three times in `fct-words-gate` too) and are not
+  failures.
+
+**Limits, stated.**
+- `INS-R17` still lists a category with no usual as above it on the Insights page; only the
+  dashboard drops that mark. Changing the rule would be a `007` amendment.
+- The minus is dropped only on the Dashboard's spending panels. Every other screen keeps it.
+- The categories head's count ("31 transactions") counts every row the month was made of, income
+  included (`CAT-R32`).
 

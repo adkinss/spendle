@@ -15,14 +15,12 @@
  * tile is headed **Spend** and the third **Net**, every figure is an actual, and no panel shows a
  * calendar month's net beside the third (`DSH-S03`, `DSH-S26`).
  */
-import type {
-  CashFlowFacts,
-  PartialReason,
-  PanelFacts,
-  PanelName,
-  StaleReason,
-} from "../../lib/api/dashboard";
-import { ageWords, moment } from "../forecast/wording";
+import type { CashFlowFacts, PartialReason, PanelFacts, PanelName } from "../../lib/api/dashboard";
+import { ageWords, moment, money, monthWords as monthWordsOf, postedWords } from "../forecast/wording";
+
+/** `DSH-R28`, `DSH-R21`: the third tile with no pay to measure a period by, in the approved words. */
+const NO_PAY_FOUND =
+  "No regular pay found yet. Connect a bank or import a file, and this will show how low your balance gets before payday.";
 
 // `SPD-R08`'s `money`, `SPD-R04`'s `postedWords` and the month helpers are the ones the money area and
 // the forecast already draw with, imported rather than written a second time.
@@ -51,16 +49,34 @@ export function titleOf(name: PanelName, monthHasBeenLived: boolean): string {
   return (monthHasBeenLived ? TITLES_OF_A_MONTH_LIVED[name] : undefined) ?? TITLES[name];
 }
 
-/** `DSH-R02`, `DSH-S03`, `DSH-S25`: what kind of figure a tile carries, under it. */
+/**
+ * `DSH-R02`, `DSH-S03`, `DSH-S25`: what kind of figure a tile carries, beside its heading.
+ *
+ * The approved folder says it in two words a household reads without a glossary: a figure is
+ * *actual* when it has happened, and an *estimate* when any of it is still to come — the spending
+ * tile's bills and projection, and the cash flow's running balance (the amendment of 2026-12-07).
+ */
 const KIND_WORDS: Record<string, string> = {
   ACTUAL: "actual",
-  ACTUAL_COMMITTED_PROJECTED: "actual + committed + projected",
-  PROJECTION: "projection",
+  ACTUAL_COMMITTED_PROJECTED: "estimate",
+  PROJECTION: "estimate",
 };
 
 /** `DSH-R10`: the kind of figure a tile carries, in words, or nothing where it is no tile. */
 export function kindWords(kind: string | null): string | null {
   return kind === null ? null : (KIND_WORDS[kind] ?? kind);
+}
+
+/**
+ * `SPD-R08`, `DSH-R09`: an amount under a heading that already says it is money going out.
+ *
+ * The spending tile and its parts, the category rows and the bills are all headed as money going
+ * out, so the minus would say twice what the heading says once. Money out is drawn without it and
+ * money in keeps its plus, because a refund that outweighs a category's spending is still money
+ * coming back (the amendment of 2026-12-07). The stored value keeps its sign (`SPD-R03`).
+ */
+export function spentWords(minorUnits: number): string {
+  return minorUnits > 0 ? money(minorUnits) : magnitudeWords(minorUnits);
 }
 
 /** `DSH-R13`, `SPD-R08`: a change as a share of the month before — one decimal, with its sign. */
@@ -88,46 +104,69 @@ export function magnitudeWords(minorUnits: number): string {
   }).format(Math.abs(minorUnits) / 100);
 }
 
+/**
+ * `SPD-R05`: the day an instant falls on where the household is — "20 Oct 2026" — with no time.
+ *
+ * An account that stopped updating is named with the day, as the approved `stale.html` writes it;
+ * the day is the household's own, so an instant late in the evening is not read as the next day.
+ */
+export function dayWords(instant: string, timeZone: string): string {
+  const when = new Date(instant);
+  if (Number.isNaN(when.getTime())) {
+    return instant;
+  }
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone,
+  }).format(when);
+}
+
+/** `DSH-R01`, `DSH-R03`: the line under the page's title — the month, then the last sync and its age. */
+export function headerWords(month: string | null, panel: PanelFacts | null, timeZone: string): string {
+  const shown = `${month === null ? "This month" : monthWordsOf(month)} at a glance.`;
+  return panel === null ? shown : `${shown} ${freshnessWords(panel, timeZone)}`;
+}
+
 /** `DSH-R03`: the last successful sync and its age, or that there has never been one. */
 export function freshnessWords(panel: PanelFacts, timeZone: string): string {
   const freshness = panel.freshness;
   if (freshness.has_never_succeeded || freshness.last_successful_sync_at === null) {
-    return "No sync has ever succeeded, so nothing here has come from a bank yet.";
+    return "Nothing has synced from your bank yet.";
   }
   const at = moment(freshness.last_successful_sync_at, timeZone);
   const age =
     freshness.age_seconds === null ? "just now" : `${ageWords(freshness.age_seconds)} ago`;
-  return `Last successful sync ${at} — ${age}.`;
+  return `Last synced ${at} (${age}).`;
 }
 
-/** `DSH-R22`, `SPD-R24`: why a panel's figures are stale, said on the panel itself. */
-const STALE_WORDS: Record<StaleReason, string> = {
-  NEVER_SYNCED: "No sync has ever succeeded, so these figures rest on nothing from a bank yet.",
-  SYNC_IS_OLD:
-    "These figures are stale: the last successful sync was more than 48 hours before this read, so anything bought since then is not in them.",
-  WAITING_FOR_THE_OWNER:
-    "The connection is waiting on its owner, so nothing has refreshed since the last successful sync.",
-};
-
-/** `DSH-R22`, `DSH-R12`: the one sentence a stale panel says, naming the sync it rests on. */
+/**
+ * `DSH-R22`, `DSH-R12`, `SPD-R24`: the one sentence a stale panel says, naming the sync it rests on.
+ *
+ * The approved `stale.html` table: a sync too old says so with its time, a connection waiting on
+ * its owner says it needs attention, and a household that never synced says nothing came yet. The
+ * connection's own state word is the Connections screen's, and is not repeated here.
+ */
 export function staleWords(panel: PanelFacts, timeZone: string): string | null {
   if (panel.stale === null) {
     return null;
   }
-  const said = STALE_WORDS[panel.stale] ?? panel.stale;
   const lastSync = panel.freshness.last_successful_sync_at;
-  const states = panel.freshness.states_that_cannot_refresh.join(", ");
-  const named = lastSync === null ? "" : ` The last successful sync was ${moment(lastSync, timeZone)}.`;
-  const holding = states === "" ? "" : ` The connection is in state ${states}.`;
-  return `${said}${named}${holding}`;
+  const at = lastSync === null ? null : moment(lastSync, timeZone);
+  if (panel.stale === "NEVER_SYNCED" || at === null) {
+    return "Nothing has synced from your bank yet.";
+  }
+  if (panel.stale === "WAITING_FOR_THE_OWNER") {
+    return `Your bank connection needs attention, so this hasn't updated since ${at}.`;
+  }
+  return `Out of date: last synced ${at}. Anything since then is missing.`;
 }
 
 /** `DSH-R12`, `FCT-R18`, `SYN-R45`: the reasons a panel's figures are genuinely incomplete. */
 const PARTIAL_WORDS: Record<PartialReason, string> = {
-  TOO_LITTLE_HISTORY:
-    "There is not yet three complete months to project from, so the projected part is not counted.",
-  A_SOURCE_STOPPED_REPORTING:
-    "An account the household syncs has stopped being reported, so what it holds is missing.",
+  TOO_LITTLE_HISTORY: "Based on less than 3 months of history.",
+  A_SOURCE_STOPPED_REPORTING: "An account stopped updating, so some money may be missing.",
 };
 
 /**
@@ -152,25 +191,21 @@ export function partialWords(
     if (stopped === undefined) {
       return PARTIAL_WORDS.A_SOURCE_STOPPED_REPORTING;
     }
-    const who = names.get(stopped.account_id) ?? "An account the household syncs";
-    const since = moment(stopped.last_reported_at, timeZone);
-    return `${who} has not been reported since ${since}, so what it holds is missing.`;
+    const who = names.get(stopped.account_id) ?? "An account";
+    const since = dayWords(stopped.last_reported_at, timeZone);
+    return `${who} hasn't updated since ${since}, so some money may be missing.`;
   });
 }
 
 /** `DSH-R21`, `SPD-R25`: what a panel says when the household has nothing to show yet. */
 const NOTHING_YET_WORDS: Record<PanelName, string> = {
-  income: "Add an account or connect a bank and this month's income will be totalled here.",
-  spend:
-    "Connect a bank or import a file and spending will be shown here, split into what has been spent, what a bill commits and what your history projects.",
-  cashflow:
-    "Import a file or connect an account. Then this panel will show the low point of the running balance over each pay period — no pay schedule can be read from this history yet, so none is invented for it.",
-  balance: "Add an account and the balance it carries will be drawn here, day by day.",
-  chart:
-    "Import a file or connect a bank and six months of history will be drawn here beside the forecast.",
-  bills: "Add a bill on the Bills screen and the ones falling due will be listed here.",
-  categories:
-    "Add an account or import a file and this month's spending will be shown category by category, largest first.",
+  income: "Add an account or connect a bank to see this month's income.",
+  spend: "Connect a bank or import a file to see this month's spending.",
+  cashflow: NO_PAY_FOUND,
+  balance: "Add an account to see its balance day by day.",
+  chart: "Import a file or connect a bank to see your spending month by month.",
+  bills: "Add a bill on the Bills page to see what's coming up.",
+  categories: "Add an account or import a file to see where this month's money went.",
 };
 
 /** `DSH-R21`: the way out of a panel that has nothing to show, rather than a nought. */
@@ -181,6 +216,20 @@ export function nothingYetWords(name: PanelName): string {
 /** `DSH-R19`, `DSH-S20`: a panel with nothing due says so rather than drawing an empty box. */
 export const NOTHING_DUE = "Nothing is due in the next 30 days.";
 
+/** `DSH-R13`, `CAT-R33`: the money that came in with no category, named on the income tile. */
+export function uncategorizedIncomeWords(minorUnits: number): string {
+  return `${money(minorUnits)} more came in without a category.`;
+}
+
+/** `DSH-R20`, `INS-R17`: how much more a category has spent than usual, on one line. */
+export function moreThanUsualWords(excessMinor: number): string {
+  return `${magnitudeWords(excessMinor)} more than usual`;
+}
+
+/** `DSH-R27`, `FCT-R05`: the running balance for a month already lived, which has no line. */
+export const NO_LINE_FOR_A_PAST_MONTH =
+  "The estimate starts today, so there's nothing to show for a past month.";
+
 /** `DSH-R19`, `BIL-R33`: one entry's state, its date and its account, as the one line it is drawn on. */
 export function billWords(
   stateText: string,
@@ -189,18 +238,31 @@ export function billWords(
   names: ReadonlyMap<string, string>,
 ): string {
   const account = accountId === null ? undefined : names.get(accountId);
-  return [stateText, dueDate, account].filter((one) => one !== undefined).join(" · ");
+  return [stateText, postedWords(dueDate), account]
+    .filter((one) => one !== undefined && one !== "")
+    .join(" · ");
 }
 
-/** `DSH-R24`, `DSH-R25`: the period a cash-flow figure is over, its pay day and its account. */
-export function cashFlowPeriodWords(figures: CashFlowFacts): string {
+/**
+ * `DSH-R24`, `DSH-R25`, `DSH-R28`: the line under the cash-flow figure, in the approved words.
+ *
+ * "Lowest on 24 Nov 2026, before your pay on 25 Nov 2026. Everyday Checking, $402.30 today." The
+ * low point's day, the pay it comes before and the account the line is drawn on, with the balance
+ * it starts from; the period's own first and last day are what those two dates already say.
+ */
+export function cashFlowWords(figures: CashFlowFacts): string {
   if (!figures.has_a_pay_schedule) {
-    return "No pay schedule can be read from this household's history yet.";
+    return NO_PAY_FOUND;
   }
-  const first = figures.period_first_day;
-  const last = figures.period_last_day;
-  const over = first === null || last === null ? undefined : `pay period ${first} to ${last}`;
-  const payDay = figures.next_pay_day === null ? undefined : `next pay ${figures.next_pay_day}`;
-  const account = figures.account_name === null ? undefined : figures.account_name;
-  return [over, payDay, account].filter((one) => one !== undefined).join(" · ");
+  const on = figures.low_point_on === null ? null : `Lowest on ${postedWords(figures.low_point_on)}`;
+  const pay =
+    figures.next_pay_day === null ? null : `before your pay on ${postedWords(figures.next_pay_day)}`;
+  const low = [on, pay].filter((one) => one !== null).join(", ");
+  const account =
+    figures.account_name === null
+      ? null
+      : figures.balance_it_starts_from_minor === null
+        ? `${figures.account_name}.`
+        : `${figures.account_name}, ${money(figures.balance_it_starts_from_minor)} today.`;
+  return [low === "" ? null : `${low}.`, account].filter((one) => one !== null).join(" ");
 }

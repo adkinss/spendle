@@ -68,7 +68,8 @@ export type MonthlyTotalsFacts = {
   income_minor: number;
   spending_minor: number;
   categories: CategoryFigureFacts[];
-  uncategorized: { amount_minor: number; counted: number };
+  /** `CAT-R33`: money out and money in with no category, never netted, and every such row counted. */
+  uncategorized: { amount_minor: number; income_minor: number; counted: number };
   accounts_without_rows: string[];
 };
 

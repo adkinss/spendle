@@ -140,7 +140,8 @@ describe("the summary card", () => {
     // And every figure it describes is exactly what it was: the three tiles, the chart, the balance,
     // the bills and the category rows (`LLM-R21` replaces none of them).
     expect(within(thePanel("Monthly Income")).getByText("$0.00")).toBeDefined();
-    expect(within(thePanel("Forecasted Spend")).getByText("-$3,932.96")).toBeDefined();
+    // `DSH-R09` as amended: the spending tile draws its money going out without a minus.
+    expect(within(thePanel("Forecasted Spend")).getByText("$3,932.96")).toBeDefined();
     expect(within(thePanel("Cash Flow")).getByText("-$64.20 shortfall")).toBeDefined();
     expect(within(thePanel("Spends & Forecast")).getByText("$3,932.96")).toBeDefined();
     expect(within(thePanel("Running Balance")).getByRole("img")).toBeDefined();
@@ -160,8 +161,7 @@ describe("the summary card", () => {
 
     // `LLM-R22`: 20:00 UTC is 15:00 in the household's own zone, and it is written there, in the
     // words the rest of the application writes an instant in (`SPD-R05`, `SPD-R06`).
-    expect(within(card).getByText(/example-small/)).toBeDefined();
-    expect(within(card).getByText(/15 Nov 2026, 15:00/)).toBeDefined();
+    expect(within(card).getByText("Written by example-small, 15 Nov 2026, 15:00.")).toBeDefined();
   });
 
   it("LLM-S07 a provider that did not answer says so, and the other seven panels keep their figures", async () => {
@@ -196,7 +196,7 @@ describe("the summary card", () => {
 
     expect(within(card).getByText("This summary was discarded")).toBeDefined();
     expect(
-      within(card).getByText(/it named an amount that is not in the figures it was given/),
+      within(card).getByText(/It mentioned an amount that isn’t on this page, so it wasn’t shown/),
     ).toBeDefined();
     // `LLM-R19`: the answer went whole, so no part of it is shown as though it were true.
     expect(card.textContent).not.toContain("November has cost");

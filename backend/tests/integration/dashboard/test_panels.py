@@ -341,6 +341,7 @@ async def test_DSH_S13_no_panel_shows_anything_of_an_account_the_viewer_may_not_
         "spending_minor": -8000,
         "income_minor": 0,
         "net_minor": -8000,
+        "uncategorized_income_minor": 0,
     }
 
 
@@ -445,6 +446,57 @@ async def test_DSH_R10_the_categories_panel_is_told_a_category_is_above_its_usua
         if one["category_id"] == groceries
     )
     assert row["amount_minor"] == -30_000, "the row is not the categories area's own figure"
+
+
+@pytest.mark.anyio
+async def test_DSH_S30_a_category_with_no_usual_carries_no_mark(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`DSH-S30`, `DSH-R20`: Shopping is $100.00 past a usual of $300.00; Dining has no usual.
+
+    Shopping spent 300.00 by the 15th of each of the three months behind November and 400.00 by
+    November's 15th, so it is 100.00 and 33 per cent past its usual, which clears both of
+    `INS-R17`'s bars. Dining spent nothing before November and 120.00 in it: the rule reads that as
+    120.00 and 100 per cent above a usual of nothing, and the panel draws no mark, because there is
+    no usual to be over. Housing spent nothing at all and is no mark either.
+    """
+    async with api.signed_in(app) as (client, token):
+        account_id = await an_account(client, token=token, name=CHECKING)
+        shopping = await the_category(client, "Shopping")
+        dining = await the_category(client, "Dining")
+        for on in ("2026-08-05", "2026-09-05", "2026-10-05"):
+            await a_month_in_one_category(
+                client,
+                token=token,
+                account_id=account_id,
+                category_id=shopping,
+                amount="-300.00",
+                on=on,
+            )
+        await a_month_in_one_category(
+            client,
+            token=token,
+            account_id=account_id,
+            category_id=shopping,
+            amount="-400.00",
+            on="2026-11-05",
+        )
+        await a_month_in_one_category(
+            client,
+            token=token,
+            account_id=account_id,
+            category_id=dining,
+            amount="-120.00",
+            on="2026-11-06",
+        )
+        panel = (await dashboard.read_panel(client, PanelName.CATEGORIES, month=NOVEMBER)).json()
+
+    assert [one["category_id"] for one in panel["over_usual"]] == [shopping], (
+        "a category with a usual of nothing was marked as over it"
+    )
+    marked = panel["over_usual"][0]
+    assert marked["usual_minor"] == -30_000
+    assert marked["excess_minor"] == 10_000, "the mark does not say how much more than usual"
 
 
 @pytest.mark.anyio
@@ -676,6 +728,8 @@ def a_month_of_the_categories_endpoint(month: str, *, of: dict[str, Any]) -> dic
         "spending_minor": of["spending_minor"],
         "income_minor": of["income_minor"],
         "net_minor": of["income_minor"] + of["spending_minor"],
+        # `CAT-R33`, `DSH-R13`: and the money in with no category, as the endpoint answers it.
+        "uncategorized_income_minor": of["uncategorized"]["income_minor"],
     }
 
 

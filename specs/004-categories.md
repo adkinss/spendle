@@ -4,6 +4,9 @@
 
 - **Code:** `CAT`
 - **Status:** draft for the user's approval, 2026-11-28.
+- **Amended:** 2026-12-07 by the user's approval of
+  `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md`, which amended `CAT-R33` and
+  added `CAT-S36`: money that comes in with no category is reported apart from uncategorized spending.
 - **Owns:** the category set, its defaults and its lifecycle, the rules that assign a category, the
   review queue for what no rule could categorize, and the monthly category totals the dashboard,
   forecast and insights read.
@@ -163,8 +166,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **CAT-R32** The answer for a month SHALL name the month, the household time zone, the count of
   transactions it covers, and any part of the viewer's scope it could not read, so an incomplete
   figure is never shown as a complete one (`SPD-R25`).
-- **CAT-R33** Uncategorized spending SHALL be reported separately from the categories, so an
-  incomplete categorization is visible rather than hidden (`SPD-R25`).
+- **CAT-R33** Uncategorized spending SHALL be reported separately from the categories, and money
+  coming in with no category SHALL be reported separately from that spending, so the two are never
+  netted against each other (`CAT-R31`), and an incomplete categorization is visible rather than
+  hidden (`SPD-R25`). *(Amended on 2026-12-07 by
+  `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md`, which added the money coming
+  in with no category.)*
 - **CAT-R34** A category's monthly figure SHALL be reproducible from the API, and the same figure
   SHALL be returned to the dashboard's panel and to the forecast (`SPD-R36`).
 - **CAT-R35** A month's category totals SHALL cover exactly the accounts the viewer may read, so two
@@ -292,4 +299,8 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **CAT-S31** *(R37)* GIVEN a household setup made, WHEN "Fees" is renamed to "Bank charges", THEN
   the category still records the name setup gave it, and a read that looks a category up by that
   recorded name still answers with that category's id.
+- **CAT-S36** *(R33)* GIVEN November rows of -4000 and +50000 with no category, WHEN the month's totals
+  are read, THEN uncategorized spending is -4000, uncategorized money in is +50000, neither is in the
+  other, and the count of uncategorized rows is 2. *(Added on 2026-12-07 by
+  `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md`.)*
 

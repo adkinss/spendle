@@ -37,6 +37,7 @@ from spendle.dashboard.domain.panels import (
     PartialReason,
     UpcomingFigures,
     the_months_behind_the_chart,
+    with_a_usual_to_be_over,
     with_the_spending_largest_first,
 )
 from spendle.shared.domain.above_usual import AboveItsUsual
@@ -129,7 +130,8 @@ class ReadPanel:
         # (`DSH-R02`, `SPD-R22`).
         over_usual: tuple[AboveItsUsual, ...] = ()
         if name is PanelName.CATEGORIES and selected == current:
-            over_usual = await self._above_usual(viewer=viewer)
+            # `DSH-R20`, `DSH-S30`: and only the marks that have a usual to be over.
+            over_usual = with_a_usual_to_be_over(await self._above_usual(viewer=viewer))
         return Panel(
             name=name,
             month=the_month_the_figures_are_about(figures),

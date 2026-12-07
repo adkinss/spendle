@@ -101,7 +101,7 @@ function theApp(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof s
         categories: [
           { category_id: "c-groceries", name: "Groceries", kind: "EXPENSE", amount_minor: -128431 },
         ],
-        uncategorized: { amount_minor: -31844, counted: 5 },
+        uncategorized: { amount_minor: -31844, income_minor: 0, counted: 5 },
         accounts_without_rows: [],
       },
     },

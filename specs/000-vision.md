@@ -95,7 +95,13 @@ subject to them, and each one is directly testable.
 - **SPD-R07** A household SHALL have exactly one display time zone and exactly one currency, both
   set at setup. Multi-currency and cross-currency totals are out of scope for the vision.
 - **SPD-R08** Money SHALL be rendered with a currency symbol, thousands separators, two decimals, and
-  an explicit sign for negative values and deltas, in tabular figures so columns align.
+  an explicit sign for negative values and deltas, in tabular figures so columns align. Where a
+  heading already says the amounts under it are money going out (a spending total, a category's
+  spending, a bill), money out SHALL be drawn without its minus and money in SHALL keep its plus. The
+  stored value keeps its sign everywhere (`SPD-R03`). Income, a net, a change and a balance always
+  show their sign. *(Amended on 2026-12-07 by
+  `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md`, which added the sentences
+  after the first.)*
 
 ### 3.2 People and access
 

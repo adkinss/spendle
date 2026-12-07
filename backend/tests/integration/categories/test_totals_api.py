@@ -77,7 +77,7 @@ async def test_CAT_S26_a_month_is_reproduced_from_the_endpoint(database: TestDat
     assert facts["spending_minor"] == -7500
     assert of_name(facts["categories"], name="Groceries")["amount_minor"] == -7500
     assert of_name(facts["categories"], name="Dining")["amount_minor"] == 0
-    assert facts["uncategorized"] == {"amount_minor": 0, "counted": 0}
+    assert facts["uncategorized"] == {"amount_minor": 0, "income_minor": 0, "counted": 0}
     assert facts["accounts_without_rows"] == []
 
 
@@ -104,8 +104,36 @@ async def test_CAT_S29_the_answer_names_the_month_the_count_and_what_is_uncatego
     assert facts["month"] == DECEMBER
     assert facts["time_zone"] == "America/New_York"
     assert facts["counted"] == 1
-    assert facts["uncategorized"] == {"amount_minor": -1200, "counted": 1}
+    assert facts["uncategorized"] == {"amount_minor": -1200, "income_minor": 0, "counted": 1}
     assert facts["spending_minor"] == 0, "uncategorized money is not part of spending (CAT-R33)"
+
+
+@pytest.mark.anyio
+async def test_CAT_S36_the_endpoint_answers_money_in_with_no_category_on_its_own(
+    database: TestDatabase,
+) -> None:
+    """`CAT-S36`, `CAT-R33`: -40.00 out and +500.00 in with no category, answered apart."""
+    app = app_on(database)
+    async with signed_in(app) as (browser, token):
+        account_id = await an_account(browser, token=token)
+        rows = (("-40.00", "Corner shop"), ("500.00", "Transfer from a friend"))
+        for amount, description in rows:
+            written = await create_transaction(
+                browser,
+                token=token,
+                account_id=account_id,
+                posted_date="2026-12-06",
+                amount=amount,
+                description=description,
+            )
+            assert written.status_code == 201, written.text
+
+        facts = (await read_totals(browser, month=DECEMBER)).json()
+
+    assert facts["uncategorized"] == {"amount_minor": -4000, "income_minor": 50000, "counted": 2}
+    assert facts["spending_minor"] == 0, "uncategorized money is not part of spending (CAT-R33)"
+    assert facts["income_minor"] == 0, "uncategorized money is not part of income (CAT-R33)"
+    assert facts["counted"] == 2
 
 
 @pytest.mark.anyio
