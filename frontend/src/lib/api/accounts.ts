@@ -232,7 +232,12 @@ export type TransactionFilters = {
   amount_to?: string | undefined;
   origin?: Origin | undefined;
   page?: number | undefined;
+  per_page?: number | undefined;
 };
+
+/** `ACC-R35`: the sizes the list is read at, and the size a read that names none gets. */
+export const TRANSACTION_PAGE_SIZES = [10, 20, 50, 100, 500] as const;
+export const TRANSACTIONS_PER_PAGE = 20;
 
 function write(method: string, body?: unknown): RequestInit {
   const headers = new Headers(csrfHeaders());
@@ -315,11 +320,11 @@ export const readMonth = (month: string): Promise<{ month: MonthFiguresFacts }> 
 /**
  * `ACC-R54`: the list's own rows, as the file a browser saves.
  *
- * A link rather than a call, and the filters are the list's own — with no page, because a file holds
- * every match rather than one page of them (the decision slice 2.10 records).
+ * A link rather than a call, and the filters are the list's own — with no page and no page size,
+ * because a file holds every match rather than one page of them (the decision slice 2.10 records).
  */
 export function exportCsvHref(filters: TransactionFilters): string {
-  const { page: _page, ...theFilters } = filters;
+  const { page: _page, per_page: _perPage, ...theFilters } = filters;
   return `/api/transactions.csv${query({ ...theFilters })}`;
 }
 

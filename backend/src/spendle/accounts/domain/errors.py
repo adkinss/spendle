@@ -429,23 +429,6 @@ class InvalidPageNumber(ValidationFailed):
         super().__init__(f"pages are counted from 1, and {page} is not one")
 
 
-class UnknownPageSize(ValidationFailed):
-    """`ACC-R57`: a page size the suggestions read does not offer.
-
-    The read names four sizes — 10, 50, 100 and 500 — because a member chooses how many pairs to
-    judge at once, and a size outside them is a request that cannot be obeyed rather than a page
-    that happens to be smaller or larger.
-    """
-
-    code = "unknown_page_size"
-    field = "per_page"
-
-    def __init__(self, per_page: int) -> None:
-        super().__init__(
-            f"the suggestions are read 10, 50, 100 or 500 pairs a page, and not {per_page}"
-        )
-
-
 class FileTooLarge(ValidationFailed):
     """`ACC-R44`: a file over the size an import reads, refused whole with the limit it broke."""
 

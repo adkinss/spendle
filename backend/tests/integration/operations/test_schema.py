@@ -29,7 +29,7 @@ import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from spendle.operations.adapters import tables
+import spendle.operations.adapters.tables as tables
 from spendle.operations.domain.jobs import JobName
 from tests.support.database import TestDatabase
 

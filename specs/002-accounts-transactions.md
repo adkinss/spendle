@@ -163,7 +163,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 ### 3.7 The transaction list
 
 - **ACC-R35** The list SHALL be ordered by posted date descending, then by creation time descending,
-  and SHALL be readable page by page with a stable order, so paging never repeats or skips a row.
+  and SHALL be readable page by page with a stable order, so paging never repeats or skips a row. The
+  read SHALL take a page size — 10, 20, 50, 100 or 500, and 20 when none is named — and SHALL answer
+  with `page.per_page` naming the size it used, so a screen can offer the choice without the size
+  becoming a filter.
 - **ACC-R36** The list SHALL be filterable by month or an explicit date range, by account, by
   category, by text over the description, payee and note, and by an amount range, and by origin.
   Filters SHALL combine with AND, and the response SHALL report the total count of matches.
@@ -364,6 +367,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   November and 1 December, WHEN the list and the month total are read for November, THEN the 30
   November transaction is in November and the 1 December one is not, and a transaction the source
   reported at 03:00 UTC on 1 December is stored as 30 November and is in November.
+
+- **ACC-S57** *(R35, R36)* GIVEN 120 transactions, WHEN the list is read with a page size of 100, THEN
+  the first page holds 100 rows and names 120 in total, the second page holds the remaining 20, no row
+  appears twice and none is missing; and WHEN a size the list does not offer is named, THEN the read is
+  refused with the reason and nothing is answered at another size; and WHEN the same selection is
+  exported, THEN the file still holds every match rather than the 100 rows in hand.
 
 ### 4.7 CSV import
 

@@ -222,7 +222,7 @@ describe("the transaction list", () => {
     });
   });
 
-  it("ACC-R38 shows the month's income, spending and net, and says what is not in them", async () => {
+  it("ACC-R38 shows the month's income, spending and net", async () => {
     theList();
     mountScreen(<TransactionsScreen />);
     await screen.findByText("Whole Foods Market");
@@ -230,8 +230,7 @@ describe("the transaction list", () => {
     expect(screen.getByText("+$620.00")).toBeDefined();
     expect(screen.getByText("-$462.67")).toBeDefined();
     expect(screen.getByText("+$157.33")).toBeDefined();
-    expect(screen.getByText(/Not counted/)).toBeDefined();
-    expect(screen.getByText(/both halves of a transfer|Two halves of a transfer/)).toBeDefined();
+    expect(screen.getByText("8 rows")).toBeDefined();
   });
 
   it("ACC-R23 draws a row left out of reports in the list, and says which it is", async () => {
@@ -483,8 +482,13 @@ describe("the transaction list", () => {
     expect(await screen.findByText(/Page 2 of 3/)).toBeDefined();
 
     // The page size is offered where a member would look for it, and the one picked is what travels.
-    expect((screen.getByLabelText("Rows a page") as HTMLSelectElement).value).toBe("50");
-    fireEvent.change(screen.getByLabelText("Rows a page"), { target: { value: "100" } });
+    // The list above has a picker of its own now, so this one is asked for by its pager's name.
+    const sizePicker = (): HTMLElement =>
+      within(screen.getByRole("group", { name: "The suggestions, page by page" })).getByLabelText(
+        "Rows per page",
+      );
+    expect((sizePicker() as HTMLSelectElement).value).toBe("50");
+    fireEvent.change(sizePicker(), { target: { value: "100" } });
     await waitFor(() => {
       const asked = callsTo(api.calls, "/transfers/suggestions").at(-1);
       expect(asked?.query.get("per_page")).toBe("100");
@@ -686,5 +690,104 @@ describe("the transaction list", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
     expect(screen.getByText("Whole Foods Market")).toBeDefined();
     expect(screen.queryByText("No transfer is waiting")).toBeNull();
+  });
+
+  it("draws the figures and both tables without the paragraphs that used to explain them", async () => {
+    theList({
+      "GET /accounts": { body: { accounts: [CHECKING, CARD] } },
+      "GET /transfers/suggestions": aPageOf([aPair("a-1", "a-2", 1)]),
+    });
+    mountScreen(<TransactionsScreen />);
+
+    // The figures and the pair are drawn…
+    await screen.findByText("MONEY OUT 1");
+    expect(screen.getByText("+$620.00")).toBeDefined();
+    expect(screen.getByText("8 rows")).toBeDefined();
+    // …and the prose that used to stand around them is not on the screen at all.
+    expect(screen.queryByText(/Filters combine/)).toBeNull();
+    expect(screen.queryByText(/Income and spending are summed/)).toBeNull();
+    expect(screen.queryByText(/Not counted/)).toBeNull();
+    expect(screen.queryByText(/Every pair Spendle found/)).toBeNull();
+    expect(screen.queryByText(/The tick in the heading ticks/)).toBeNull();
+  });
+
+  it("draws a row a file gave without naming the file on the row", async () => {
+    theList({
+      "GET /transactions": {
+        body: {
+          transactions: [
+            {
+              ...ROW,
+              id: "t-4",
+              description: "NORTHFIELD ONLINE PMT",
+              origin: "IMPORT",
+              import_file_name: "northfield-nov-2026.csv",
+              imported_by_member_id: "m-1",
+            },
+          ],
+          page: { number: 1, per_page: 20, rows: 1, pages: 1 },
+          total_count: 1,
+          month: MONTH,
+        },
+      },
+    });
+    mountScreen(<TransactionsScreen />);
+
+    const drawn = (await screen.findByText("NORTHFIELD ONLINE PMT")).closest("tr");
+    // Where the row came from is still said, in the column that says it…
+    expect(within(drawn as HTMLElement).getByText("Imported")).toBeDefined();
+    // …and the file it came from is not on the row.
+    expect(screen.queryByText(/northfield-nov-2026\.csv/)).toBeNull();
+    expect(screen.queryByText(/the date, amount and description are the file's/)).toBeNull();
+  });
+
+  it("ACC-R57 reads the list at the size the member chose, and starts that size at its first page", async () => {
+    const api = theList({
+      // The read answers the page and the size it was asked for, so both can be read off the screen.
+      "GET /transactions": (call) => ({
+        body: {
+          transactions: [ROW],
+          page: {
+            number: Number(call.query.get("page") ?? 1),
+            per_page: Number(call.query.get("per_page") ?? 20),
+            rows: 1,
+            pages: 3,
+          },
+          total_count: 120,
+          month: MONTH,
+        },
+      }),
+    });
+    mountScreen(<TransactionsScreen />);
+    await screen.findByText("Whole Foods Market");
+
+    const listPager = (): HTMLElement =>
+      screen.getByRole("group", { name: "The transactions, page by page" });
+    // The list is read twenty at a time unless the member says otherwise (`ACC-R35`), so the first
+    // read asks for no size at all and the picker shows the default.
+    expect(callsTo(api.calls, "/transactions")[0]?.query.get("per_page")).toBeNull();
+    expect((within(listPager()).getByLabelText("Rows per page") as HTMLSelectElement).value).toBe(
+      "20",
+    );
+
+    // Walk off the first page, so the size change has a page to leave behind.
+    fireEvent.click(within(listPager()).getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/transactions").at(-1)?.query.get("page")).toBe("2");
+    });
+
+    fireEvent.change(within(listPager()).getByLabelText("Rows per page"), {
+      target: { value: "100" },
+    });
+    await waitFor(() => {
+      const asked = callsTo(api.calls, "/transactions").at(-1);
+      expect(asked?.query.get("per_page")).toBe("100");
+      // A size of its own starts at the first page, as the suggestions' own picker does.
+      expect(asked?.query.get("page")).toBeNull();
+    });
+    // And the file is still of every match rather than of the page in hand (`ACC-R54`).
+    expect(screen.getByRole("link", { name: "Export as CSV" }).getAttribute("href") ?? "").not.toContain(
+      "per_page=",
+    );
   });
 });

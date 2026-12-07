@@ -9,18 +9,19 @@ rows the list would not.
 
 The list's filters are query words and nothing else: the month, a range (`from`/`to`, which Python
 will not let a parameter be called, so it is aliased here), an account, a category, a text over the
-description, payee and note, an amount range, an origin and a page. Every one of them is parsed by
-the domain (`spendle.accounts.domain.listing`), so a month that is not one, an amount that is not
-one, an origin that is not one of the three and filters that contradict each other are the same kind
-of refusal as everything else here — a `code` a client branches on and a sentence a member reads
-(`SPD-R27`) — rather than the framework's own idea of a well-formed query.
+description, payee and note, an amount range, an origin, a page and how big it is. Every one of them
+is parsed by the domain (`spendle.accounts.domain.listing`), so a month that is not one, an amount
+that is not one, an origin that is not one of the three, a page size the list does not read at, and
+filters that contradict each other are the same kind of refusal as everything else here — a `code` a
+client branches on and a sentence a member reads (`SPD-R27`) — rather than the framework's own idea
+of a well-formed query.
 
-The export takes the same words and one fewer: the page is not a filter, and a file holds every
-match rather than a window on it (`ACC-R54`).
+The export takes the same words and two fewer: neither the page nor its size is a filter, and a file
+holds every match rather than a window on it (`ACC-R54`).
 
 Nothing here decides what the list holds. What it does is name the viewer's zone in the month's
-facts (`SPD-R06`, `SPD-R07`), give the page the size `ACC-R35` fixes, and hand the export the media
-type and the file name a browser saves (`ACC-R55`).
+facts (`SPD-R06`, `SPD-R07`), give the page the size the request asked for (`ACC-R35`), and hand the
+export the media type and the file name a browser saves (`ACC-R55`).
 """
 
 from __future__ import annotations
@@ -66,8 +67,9 @@ def listings_router(
         amount_to: str | None = None,
         origin: str | None = None,
         page: int = 1,
+        per_page: int | None = None,
     ) -> Response:
-        """`ACC-S32` to `S36`, `ACC-R35` to `ACC-R38`: one page, its count, and the month."""
+        """`ACC-S32` to `S36`, `ACC-S57`, `ACC-R35` to `ACC-R38`: one page, its count, the month."""
         viewer = await viewer_for(request)
         held = await read_transactions(
             viewer=viewer,
@@ -82,6 +84,7 @@ def listings_router(
                 amount_to=amount_to,
                 origin=origin,
                 page=page,
+                per_page=per_page,
             ),
         )
         return JSONResponse(transactions_page_facts(held, time_zone=viewer.time_zone).model_dump())

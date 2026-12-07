@@ -28,7 +28,6 @@ from dataclasses import dataclass
 from spendle.accounts.application.accounts import readable_account
 from spendle.accounts.application.ports import Database, Repositories
 from spendle.accounts.domain.listing import (
-    PER_PAGE,
     Page,
     TransactionFilters,
     offset_for,
@@ -132,9 +131,9 @@ class ReadTransactions:
             rows=rows,
             page=Page(
                 number=filters.page,
-                per_page=PER_PAGE,
+                per_page=filters.per_page,
                 rows=len(rows),
-                pages=pages_for(total=total),
+                pages=pages_for(total=total, per_page=filters.per_page),
             ),
             total=total,
             month=figures,
@@ -162,8 +161,8 @@ class ReadTransactions:
             household_id=viewer.household_id,
             account_ids=account_ids,
             filters=filters,
-            limit=PER_PAGE,
-            offset=offset_for(filters.page),
+            limit=filters.per_page,
+            offset=offset_for(filters.page, filters.per_page),
         )
         return total, rows
 

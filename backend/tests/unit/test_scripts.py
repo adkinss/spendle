@@ -452,15 +452,16 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    assert total == 368, f"the specs define 368 scenarios; the checker counted {total}"
+    assert total == 369, f"the specs define 369 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         "IDN": 49,
-        # 56 after the user's amendments of 2026-12-06: `ACC-S53` added by
-        # `docs/amendments/002-accounts-transactions-deleted-and-duplicates.md` (D35), and
+        # 57 after the user's amendments of 2026-12-06: `ACC-S53` added by
+        # `docs/amendments/002-accounts-transactions-deleted-and-duplicates.md` (D35),
         # `ACC-S54` to `ACC-S56` by
-        # `docs/amendments/002-accounts-transactions-transfer-suggestions-at-scale.md` (D36).
-        "ACC": 56,
+        # `docs/amendments/002-accounts-transactions-transfer-suggestions-at-scale.md` (D36), and
+        # `ACC-S57` by `docs/amendments/002-accounts-transactions-list-page-size.md` (D37).
+        "ACC": 57,
         "SYN": 46,
         # 31 after the user's amendment of 2026-12-03 added `CAT-S31`
         # (`docs/amendments/004-the-name-setup-recorded.md`).

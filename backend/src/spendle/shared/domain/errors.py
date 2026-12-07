@@ -9,6 +9,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from spendle.shared.domain.viewer import Role
 
 
@@ -50,6 +52,23 @@ class ValidationFailed(SpendleError):
     """The input cannot mean anything, and the message says what was wrong with it."""
 
     code = "validation_failed"
+
+
+class UnknownPageSize(ValidationFailed):
+    """`ACC-R35`, `ACC-R57`: a page size a read does not offer.
+
+    The sizes a read offers are its own — a list of rows chooses differently from a list of pairs —
+    and they travel in the sentence, so a client that reads it can fix its request without another
+    round trip. A size outside them is a request that cannot be obeyed rather than a page that
+    happens to be smaller or larger, because the wrong window is worse than a refusal (`SPD-R26`).
+    """
+
+    code = "unknown_page_size"
+    field = "per_page"
+
+    def __init__(self, per_page: int, *, offered: Sequence[int]) -> None:
+        sizes = ", ".join(str(size) for size in offered[:-1])
+        super().__init__(f"a page is read at {sizes} or {offered[-1]}, and not at {per_page}")
 
 
 class InvalidMoney(ValidationFailed):

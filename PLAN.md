@@ -56,6 +56,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D34 | **Turning narration on carries the fingerprint of the payload the Owner was shown.** The preview answers the body with its SHA-256 fingerprint, the enable request must carry that fingerprint, and the server builds the body again and refuses when it no longer matches — so `LLM-R04`'s "has seen it and confirmed" is checked rather than trusted, and a body that has moved since it was drawn is shown again rather than assumed. Accepted with the plan of 2026-12-06 | `LLM-R04`, `LLM-R14` |
 | D35 | **A deleted row no longer blocks a reimport: the import restores it.** `ACC-R56` — an import that meets a row of its account whose delete is in force clears the mark and keeps every other value, so the transaction is back under its own id, rather than counting it a duplicate or writing a second row; the report and the preview name those rows restored. The two identity indexes stay unique over the whole table, because making them partial on live rows would make `ACC-R20`'s undo fail after a reimport, and one row per identity forever is the invariant that keeps both true. Chosen by the user on 2026-12-06 over the literal "store a fresh row", which the schema and the undo rule out, and over reviving on a sync, which would quietly undo a member's delete unattended. `docs/amendments/002-accounts-transactions-deleted-and-duplicates.md` carries it, **approved and applied to `specs/002` on 2026-12-06** | `ACC-R56`, `ACC-R46`, `ACC-R41`, `ACC-R47`, `ACC-S53` |
 | D36 | **The transfer suggestions are read a page at a time and answered in bulk.** `ACC-R57` gives the suggestions a page size of 10, 50, 100 or 500 (50 when none is named) and the page to answer with, answers with that page's pairs, the shape of the page and the total, and orders them with the most recent pair first, ties broken by the two ids; `ACC-R58` lets a member link or dismiss several chosen pairs at once, each pair by `ACC-R27`'s or `ACC-R30`'s own act, with a refused pair named and the others unaffected. The *A transfer we found* panel on the Transactions screen becomes a full-width table — a tick a row, the two presses above it, the page size at the pager's left and first/previous/next/last at its right — and *select all* ticks the page shown and says so, because the read is paged and a tick that spans pages a member has not seen is a link nobody chose. Chosen by the user on 2026-12-06; `docs/amendments/002-accounts-transactions-transfer-suggestions-at-scale.md` carries it, **approved and applied to `specs/002` on 2026-12-06** | `ACC-R57`, `ACC-R58`, `ACC-R30`, `ACC-S54`, `ACC-S55`, `ACC-S56` |
+| D37 | **The transaction list is read at the size the member chooses.** `ACC-R35` is re-worded: the read takes a page size — 10, 20, 50, 100 or 500, and 20 when none is named — and answers with `page.per_page` naming the size it used, so a screen can offer the choice without the size becoming a filter. `ACC-S57` is added: 120 rows at a size of 100 are two pages of 100 and 20 with none repeated and none missing, a size the list does not offer is refused with its reason, and the export still holds every match rather than the rows in hand. **Twenty stays the default *and* a choice**, so `ACC-S32`'s own arithmetic stays true as written and nothing a client does today changes. Chosen by the user on 2026-12-06, over the suggestions' four sizes with fifty as the default; `docs/amendments/002-accounts-transactions-list-page-size.md` carries it, **approved and applied to `specs/002` on 2026-12-06**. Slice 2.7's decision 3 — "the size is not a request's" — is superseded by this row | `ACC-R35`, `ACC-S32`, `ACC-S57` |
+
 
 
 **Screens are built inside their own phase's UI slice**, so a feature is usable the day it lands.
@@ -14588,4 +14590,115 @@ the operations tests `3 passed`, `tsc --noEmit` clean, **`306 passed (306)` over
 — the same 368 the guard counts, with `ACC` at 56. Nothing in the battery was skipped and no step was
 run by hand to make it pass.
 
+**The copy pass of 2026-12-06, on the member's own reading.** A review of the screen asked for less prose on
+it and two words changed. All of it is the screen's own words rather than a requirement's behaviour, so it
+went in without an amendment. Gone: the filters' explanation, the month figures' explanation, the two hints
+on the suggestions table, and the file line on an imported row (its source is still said, by the pill in
+its own column). Changed: *Categorise* → *Categorize* on a row's press, and the size label *Rows a page* →
+*Rows per page* in the shared `Pager`, so the suggestions' picker reads it too. The page-and-rows words are
+now centred in the pager, which is where the member asked for them.
+
+The RED was three failures for exactly the three changed expectations — `Unable to find a label with the
+text of: Rows per page`, and two `expected … to be null` for prose the screen still drew — over `19 passed`;
+verdict `finished name=ui-red exit=1 seconds=10`. The GREEN, `finished name=ui-green exit=0 seconds=10`,
+read `22 passed (22)` with `tsc --noEmit` silent. Five removals are pinned by a new test that asserts the
+paragraphs are *not* on the screen, and the imported row's by a test that asserts its pill is drawn and the
+file's name is not — so a later change that puts them back fails rather than passes quietly.
+
+The mocks were corrected with the screen in the same change — `transactions.html`, `suggestions.html`, and
+the label in `suggestions-states.html` — and re-rendered. This time the prose was visible in the captures,
+so `suggestions.*` and `transactions.*` came back as new images while `suggestions-states.*` did not: its
+label sits below the fold of its 1440x900 capture.
+
+The phase gate over all of it: `scripts/check.sh`, verdict `finished name=gate2 exit=0 seconds=151` —
+`ruff` and `mypy --strict` clean, **`1657 passed`** over the backend, the budget `1 passed`, the ops tests
+`3 passed`, `tsc --noEmit` clean, **`308 passed (308)`** over 51 `vitest` files (the copy pass's two new
+tests), `docker compose config` clean, `scenario coverage: 368 scenario tests, every spec covered`, and
+**`GATE PASSED`**.
+
+**One thing the review asked for that was already true.** The suggestions table's heading already counts
+every pair rather than the page's: it is drawn from the read's `total_count`, which the API works out as
+`len(found)` over the whole ordered list (`a_page_of` in `accounts/domain/transfers.py`), and the frontend
+test `ACC-R57 draws one page of pairs…` pins a heading of `A transfer we found — 120 suggested pairs` over a
+page that holds two rows — with the two-page backend scenario `ACC-S54` asserting the same total beside it.
+So no code moved for this one. If the number being read is a page-sized one, it is not what this build
+draws, and it is worth seeing the screen that drew it.
+
+**An amendment is proposed and awaiting the word: the transaction list's page size**
+(`docs/amendments/002-accounts-transactions-list-page-size.md`, proposed 2026-12-06, **not** approved and
+**not** implemented — no file in `specs/` has changed for it). The review asked for the *Rows per page*
+picker at the foot of the transaction list, and that cannot be built inside `002` as it stands: `ACC-S32`
+reads "paged 20 at a time", `PER_PAGE` is 20 in `accounts/domain/listing.py`, `GET /api/transactions` takes
+no `per_page`, and slice 2.7's decision 3 records that "the size is not a request's". The proposal gives the
+list a size — 10, 20, 50, 100 or 500, with twenty when none is named, so nothing a client does today
+changes — and names the alternative (the suggestions' four sizes with fifty as the default) as the one to
+confirm. Until it is approved the list's pager draws no picker, and the mock does not either.
+
+
+### A new surface outside the phase list — the list's page size, at the member's choice (**D37**,
+`ACC-R35`, `ACC-S57`)
+
+The second half of the review that produced the copy pass above: the member asked for the *Rows per page*
+picker at the foot of the transaction list, and none of it could be built inside `002` as it stood —
+`ACC-S32` read "paged 20 at a time", `PER_PAGE` was 20 in `accounts/domain/listing.py`,
+`GET /api/transactions` took no `per_page`, and slice 2.7's decision 3 recorded that "the size is not a
+request's". So the amendment was written first and approved before a line of it was built
+(`docs/amendments/002-accounts-transactions-list-page-size.md`), the user took the five-size reading, and
+`specs/002` gained the re-worded `ACC-R35` and `ACC-S57` with the scenario guard moved to **369 scenarios,
+`ACC` 57**.
+
+**One rule, one place.** The size rule moved out of `accounts/domain/transfers.py` into
+`spendle.shared.domain.pagination` as `parse_page_size(asked, offered=…, default=…)`, with
+`UnknownPageSize` beside it in `spendle.shared.domain.errors`; the suggestions' `parse_per_page` and the
+list's new one are each one call with their own numbers (four sizes at 50, five at 20). A second parser
+inside `listing.py` would have said the refusal's shape twice, and the shared module is where two lists can
+agree on it. `offset_for` and `pages_for` now take the size the read is using, `TransactionFilters`
+carries it, and `GET /api/transactions` reads `per_page` through the domain's parser — the same route with
+one new word.
+
+**RED.** `backend/tests/integration/accounts/test_transaction_list.py` gained `ACC-S57` and the frontend
+test file gained the picker's own test, and both were run before any of the code above was written: the
+backend read `1 failed, 50 passed` on `assert [20, 20] == [100, 20]` — the read ignoring a size it did not
+know — with verdict `finished name=d37-red exit=1 seconds=30`; the frontend read `1 failed | 22 passed` on
+`Unable to find a label with the text of: Rows per page`, verdict `finished name=d37-red-fe exit=1
+seconds=10`.
+
+**GREEN.** `scripts/check-slice.sh` over the four files, then `tsc --noEmit`: verdict
+`finished name=d37-green5 exit=0 seconds=40` — `ruff` and `mypy --strict` clean, **`66 passed`** over the
+backend, **`23 passed (23)`** over `vitest`, and `tsc` silent.
+
+**A latent mypy error, found and fixed rather than worked around.** The first green runs failed mypy on
+`tests/integration/operations/test_schema.py:32: Module "spendle.operations.adapters" has no attribute
+"tables"` — in the operations area, which nothing in this change touches. It was a cold-cache artefact of
+mypy's own first pass: checking that one file alone answered `Success`, and the error appeared only when
+the whole `src tests` tree was re-checked against an invalidated cache. A **fresh clone, with no
+`.mypy_cache` at all, would have met it**, so it was worth fixing rather than warming a cache: the import
+is now `import spendle.operations.adapters.tables as tables`, and a deliberately cold full run answers
+`Success: no issues found in 676 source files`.
+
+
+
+**Three decisions this slice made, all reversible.**
+
+1. **The size lives in the address** (`per_page`, beside `page`), as the page does and as the
+   suggestions' size does, so a list at 100 a page can be linked to and a reload lands where the member
+   was.
+2. **A size is not a filter.** Changing it returns to the first page, and a member who chose a hundred
+   rows a page *keeps* them while they narrow the list and while they clear the filters again — `apply`
+   and `clear` carry the size over, because choosing a size and then filtering must not silently undo the
+   choice.
+3. **The picker's label wraps its select rather than naming it by id.** A screen can now hold two of these
+   pickers — the list's and the suggestions' — and a fixed `id` would have been the same one twice.
+
+The mock was drawn with it: the list's own pager in `docs/mocks/phase-02-accounts/transactions.html` gains
+the picker at its left, as does the "paging over one crowded day" panel that draws the same control, and
+the folder was re-rendered. The picker sits below the fold of that page's 1440x900 capture, so the HTML is
+where it can be seen — the same limit the earlier correction to that page ran into.
+
+**The phase gate: `GATE PASSED`.** `scripts/check.sh` with no options, verdict
+`finished name=gate3 exit=0 seconds=150` — `ruff` and `mypy --strict` clean, **`1659 passed in 62.19s`**
+over the backend, the budget `1 passed`, the ops tests `3 passed`, `tsc --noEmit` clean, **`309 passed
+(309)`** over 51 `vitest` files, `docker compose config` clean, and
+`scenario coverage: 369 scenario tests, every spec covered` — the new `ACC-S57` included, and the guard's
+own total moved to 369 with `ACC` at 57.
 

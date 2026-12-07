@@ -14,8 +14,8 @@
  * The transfer suggestions are the screen's second half, in their own component
  * (`TransferSuggestions.tsx`, `ACC-R57` and `ACC-R58`): a page of pairs with a tick to the row, the
  * presses that answer the ticked ones in one go, and the page size and four pager buttons the
- * amendment added. What this screen keeps is the list itself, and its own pager, which now offers
- * First and Last as well.
+ * amendment added. What this screen keeps is the list itself, and its own pager, which offers First
+ * and Last as well as the size the member wants a page to hold (`ACC-R35`).
  *
  * Two limits are stated here rather than discovered later. A row's own facts do not say it is split
  * (`ACC-R18`), so the parts of the rows on this page *with no category of their own* are read to draw
@@ -32,6 +32,8 @@ import {
   type Origin,
   type TransactionFacts,
   type TransactionFilters,
+  TRANSACTION_PAGE_SIZES,
+  TRANSACTIONS_PER_PAGE,
   deleteTransaction,
   editTransaction,
   exportCsvHref,
@@ -94,10 +96,12 @@ const NO_FILTERS: Draft = {
 
 function filtersOf(params: URLSearchParams): TransactionFilters {
   const page = params.get("page");
+  const perPage = params.get("per_page");
   return {
-    // The page is asked for only when the address carries one, so a fresh list is one request with
-    // no page word in it at all.
+    // The page and its size are asked for only when the address carries them, so a fresh list is one
+    // request with neither word in it at all, and the API answers it twenty rows at a time.
     page: page === null ? undefined : Number(page),
+    per_page: perPage === null ? undefined : Number(perPage),
     month: params.get("month") ?? undefined,
     date_from: params.get("from") ?? undefined,
     date_to: params.get("to") ?? undefined,
@@ -210,17 +214,36 @@ export function TransactionsScreen(): JSX.Element {
         next.set(word, draft[word]);
       }
     }
-    setParams(next);
+    setParams(keepTheSize(next));
   }
 
   function clear(): void {
     setDraft({ ...NO_FILTERS });
-    setParams(new URLSearchParams());
+    setParams(keepTheSize(new URLSearchParams()));
+  }
+
+  function keepTheSize(into: URLSearchParams): URLSearchParams {
+    // A size is not a filter: a member who chose a hundred rows a page keeps them while they narrow
+    // the list and while they clear the filters again (`ACC-R35`).
+    const size = params.get("per_page");
+    if (size !== null) {
+      into.set("per_page", size);
+    }
+    return into;
   }
 
   function walkTo(page: number): void {
     const next = new URLSearchParams(params);
     next.set("page", String(page));
+    setParams(next);
+  }
+
+  function readAtSize(size: number): void {
+    const next = new URLSearchParams(params);
+    next.set("per_page", String(size));
+    // A size of its own is a list of its own: page 47 of twenty-row pages is not page 47 of
+    // five-hundred-row pages, so a new size starts at the first page.
+    next.delete("page");
     setParams(next);
   }
 
@@ -401,11 +424,6 @@ export function TransactionsScreen(): JSX.Element {
             </Button>
           </div>
         </form>
-        <Note>
-          Filters combine: every one of them narrows the same list (`ACC-R36`). The count below the
-          table is the count of matches over every page, not of the rows on this one, and the export
-          writes exactly this selection (`ACC-R54`).
-        </Note>
       </Section>
 
       {month === null ? null : (
@@ -427,17 +445,6 @@ export function TransactionsScreen(): JSX.Element {
             />
             <TotalsItem label="Net" value={money(month.net_minor, month.currency)} />
           </Totals>
-          <Note>
-            Income and spending are summed from these transactions, in minor units, and the same month
-            answers the dashboard with the same figure (`ACC-R38`). They are the month's own rather
-            than this selection's, and `ACC-R37` keeps every one of them inside the accounts and rows
-            you may read.
-          </Note>
-          <Note>
-            <strong className="text-text">Not counted:</strong> a row marked out of reports, which is
-            still in the list and in the balance (`ACC-R23`), and both halves of a transfer, which are
-            still in each account&apos;s list and balance (`ACC-R28`).
-          </Note>
         </Section>
       )}
 
@@ -486,11 +493,6 @@ export function TransactionsScreen(): JSX.Element {
                     {row.note === null ? null : (
                       <span className="block text-xs text-text-muted">{`note: ${row.note}`}</span>
                     )}
-                    {row.import_file_name === null ? null : (
-                      <span className="block text-xs text-text-muted">
-                        {`from ${row.import_file_name} · the date, amount and description are the file's`}
-                      </span>
-                    )}
                     {row.excluded_from_reports ? (
                       <span className="block text-xs text-text-muted">left out of reports</span>
                     ) : null}
@@ -511,7 +513,7 @@ export function TransactionsScreen(): JSX.Element {
                     {mayWrite ? (
                       <span className="flex flex-wrap gap-2">
                         <Link className={LINK_BUTTON} to={`/transactions/${row.id}/edit`}>
-                          {row.origin === "MANUAL" ? "Edit" : "Categorise"}
+                          {row.origin === "MANUAL" ? "Edit" : "Categorize"}
                         </Link>
                         <Link className={LINK_BUTTON} to={`/transactions/${row.id}/split`}>
                           Split
@@ -547,6 +549,9 @@ export function TransactionsScreen(): JSX.Element {
             onPage={walkTo}
             label="The transactions, page by page"
             edges
+            perPage={filters.per_page ?? TRANSACTIONS_PER_PAGE}
+            sizes={TRANSACTION_PAGE_SIZES}
+            onSize={readAtSize}
           />
         </Section>
       )}

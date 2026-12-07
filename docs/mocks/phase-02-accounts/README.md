@@ -192,3 +192,28 @@ First and Last as well, and its *A transfer we found* card became the same table
 the fold of the page's 1440x900 capture, so all three of its images came back byte for byte identical —
 the HTML is what changed, and `suggestions.html` is where the new table can be seen.
 
+## The copy pass of 2026-12-06, on the member's own reading
+
+Reviewing the Transactions screen, the member asked for less prose on it and for two words changed, and
+the pages here were corrected with the screen:
+
+- **Five explanatory paragraphs went.** The filters' own explanation and the month figures' explanation
+  on `transactions.html`; on the suggestions table the hint under its title and the two under its table.
+  What the figures are (`ACC-R38`) and what the tick covers (`ACC-R58`) are still said by the figures
+  themselves and by the review bar's `2 of 50 on this page ticked`.
+- **An imported row no longer names its file.** It says where it came from in its own source column
+  (`ACC-R23`'s pill) and nothing more.
+- **The press reads *Categorize***, and that is now the only spelling in the product: no screen and no page
+  here said *Categorise* once this page was corrected.
+- **The page size reads *Rows per page***, in all three pages that draw it.
+
+Not touched, deliberately: the state sheets' commentary under their captions, and the *What is in the
+month's figures, and what is not* panel of `transactions.html`. Those are the sheets explaining behaviour
+to a reviewer rather than repeating the screen's own copy.
+
+The transaction list's own *Rows per page* picker **is** drawn here, at its pager's left, because the
+amendment `docs/amendments/002-accounts-transactions-list-page-size.md` gave the list the size the
+suggestions already had — `ACC-R35` re-worded, `ACC-S57` added and recorded as **D37** in `PLAN.md`:
+five sizes, 10, 20, 50, 100 and 500, with twenty when none is named.
+
+

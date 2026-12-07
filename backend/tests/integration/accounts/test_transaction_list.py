@@ -482,3 +482,57 @@ async def test_ACC_R13_a_viewer_reads_the_list_and_the_month(
             assert listed["total_count"] == 1
             assert month["month"]["counted"] == 1
             assert month["month"]["spending_minor"] == -1234
+
+
+@pytest.mark.anyio
+async def test_ACC_S57_the_list_is_read_at_the_size_the_member_chose(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S57` with `ACC-R35`: the size is a request's now, and twenty is still what none gets.
+
+    Three things are read here. The same five sizes are answered, so a hundred rows a page is two
+    pages with none repeated and none missing. A request that names no size is answered twenty at a
+    time, exactly as it was before the size became a request's — which is what keeps `ACC-S32` true
+    as written. And a size the list does not offer is refused with its reason rather than quietly
+    answered at another size, because the wrong page is worse than a refusal.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        account_id = await an_account(sam, token=sam_token)
+        for number in range(120):
+            await accounts_api.add_transaction(
+                database,
+                account_id=account_id,
+                amount_minor=-100 - number,
+                description=f"Row {number}",
+                posted_date=WORKING_DAY,
+                created_at=NOW,
+            )
+        stored = {str(row["id"]) for row in await accounts_api.transaction_rows(database)}
+
+        first = body_of(await accounts_api.read_transaction_list(sam, per_page=100, page=1))
+        second = body_of(await accounts_api.read_transaction_list(sam, per_page=100, page=2))
+
+        assert [len(first["transactions"]), len(second["transactions"])] == [100, 20]
+        assert first["page"] == {"number": 1, "per_page": 100, "rows": 100, "pages": 2}
+        assert second["page"] == {"number": 2, "per_page": 100, "rows": 20, "pages": 2}
+        assert first["total_count"] == 120
+        assert second["total_count"] == 120
+        seen = [row["id"] for row in first["transactions"] + second["transactions"]]
+        assert len(set(seen)) == 120
+        assert set(seen) == stored
+
+        # A request that names no size is answered twenty at a time, as it always was.
+        unnamed = body_of(await accounts_api.read_transaction_list(sam, month="2026-11"))
+        assert unnamed["page"]["per_page"] == 20
+        assert len(unnamed["transactions"]) == 20
+        assert unnamed["page"]["pages"] == 6
+
+        # A size outside the five is a request that cannot be obeyed, not a smaller or larger page.
+        refused = await accounts_api.read_transaction_list(sam, per_page=25)
+        assert refused.status_code == 422, refused.text
+        assert refused.json()["error"]["code"] == "unknown_page_size"
+
+        # The file is of every match rather than of the hundred rows in hand (`ACC-R54`).
+        exported = await accounts_api.export_csv(sam, per_page=100)
+        assert exported.status_code == 200, exported.text
+        assert len(exported.text.strip().splitlines()) == 121

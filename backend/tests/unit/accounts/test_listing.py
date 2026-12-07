@@ -25,15 +25,17 @@ from spendle.accounts.domain.errors import (
 )
 from spendle.accounts.domain.listing import (
     NO_CATEGORY,
+    PAGE_SIZES,
     PER_PAGE,
     Page,
     offset_for,
     pages_for,
     parse_filters,
+    parse_per_page,
     the_month_it_totals,
 )
 from spendle.accounts.domain.transactions import Origin
-from spendle.shared.domain.errors import InvalidDate
+from spendle.shared.domain.errors import InvalidDate, UnknownPageSize
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth
 
@@ -45,10 +47,28 @@ FOOD = "2f1b0c6a-6f3a-4c9a-9d5e-2b1f4a7c8e10"
 def test_ACC_R35_a_page_holds_twenty_rows_and_the_pages_add_up() -> None:
     """`ACC-R35` with `ACC-S32`: fifty rows on one day are three pages of 20, 20 and 10."""
     assert PER_PAGE == 20
-    assert pages_for(total=50) == 3
-    assert offset_for(1) == 0
-    assert offset_for(2) == 20
-    assert offset_for(3) == 40
+    assert pages_for(total=50, per_page=PER_PAGE) == 3
+    assert offset_for(1, PER_PAGE) == 0
+    assert offset_for(2, PER_PAGE) == 20
+    assert offset_for(3, PER_PAGE) == 40
+
+
+def test_ACC_R35_the_size_is_a_requests_word_and_the_five_of_them_are_read() -> None:
+    """`ACC-R35` with `ACC-S57`: the five sizes, the default, and a size the list does not offer.
+
+    The arithmetic belongs to the size as much as to the page, so a hundred rows a page is two pages
+    of 100 and 20 — the same list `ACC-S32` reads twenty at a time when a request names no size.
+    """
+    assert PAGE_SIZES == (10, 20, 50, 100, 500)
+    assert parse_per_page(None) == PER_PAGE == 20
+    assert [parse_per_page(size) for size in PAGE_SIZES] == list(PAGE_SIZES)
+    assert pages_for(total=120, per_page=100) == 2
+    assert offset_for(2, 100) == 100
+
+    with pytest.raises(UnknownPageSize) as refusal:
+        parse_per_page(25)
+    assert refusal.value.code == "unknown_page_size"
+    assert refusal.value.field == "per_page"
 
 
 def test_ACC_R35_a_page_past_the_end_asks_for_a_row_that_is_not_there() -> None:
@@ -58,12 +78,12 @@ def test_ACC_R35_a_page_past_the_end_asks_for_a_row_that_is_not_there() -> None:
     between two requests: what a client gets is no rows and the true count, which is what tells it
     the list moved rather than that its request was wrong.
     """
-    assert pages_for(total=50) == 3
-    assert offset_for(4) == 60
-    assert offset_for(5) == 80
-    assert pages_for(total=0) == 0
-    assert pages_for(total=20) == 1
-    assert pages_for(total=21) == 2
+    assert pages_for(total=50, per_page=PER_PAGE) == 3
+    assert offset_for(4, PER_PAGE) == 60
+    assert offset_for(5, PER_PAGE) == 80
+    assert pages_for(total=0, per_page=PER_PAGE) == 0
+    assert pages_for(total=20, per_page=PER_PAGE) == 1
+    assert pages_for(total=21, per_page=PER_PAGE) == 2
 
 
 def test_ACC_R36_every_filter_is_read_and_they_stand_together() -> None:

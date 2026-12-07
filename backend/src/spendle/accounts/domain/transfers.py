@@ -33,9 +33,9 @@ from spendle.accounts.domain.errors import (
     TransactionAlreadyLinked,
     TransactionInTransfer,
     TransferNeedsTwoAccounts,
-    UnknownPageSize,
 )
 from spendle.accounts.domain.transactions import Transaction
+from spendle.shared.domain.pagination import parse_page_size
 
 #: `ACC-R30`: the amounts are exact opposites and the two dates are within three days of each other.
 TRANSFER_SUGGESTION_DAYS = 3
@@ -272,12 +272,12 @@ def parse_page(page: int | None) -> int:
 
 
 def parse_per_page(per_page: int | None) -> int:
-    """`ACC-R57`: the size a request asked for, which is one of four, or the default."""
-    if per_page is None:
-        return PER_PAGE
-    if per_page not in PAGE_SIZES:
-        raise UnknownPageSize(per_page)
-    return per_page
+    """`ACC-R57`: the size a request asked for, which is one of four, or the read's own default.
+
+    Which four, and which one a request that names none gets, are the suggestions' own numbers; the
+    shape of the refusal is the shared one (`spendle.shared.domain.pagination`).
+    """
+    return parse_page_size(per_page, offered=PAGE_SIZES, default=PER_PAGE)
 
 
 def a_page_of(found: Sequence[TransferSuggestion], *, page: int, per_page: int) -> SuggestionPage:

@@ -8,7 +8,7 @@ a count, and which month a list's total is of.
 Two decisions are the slice's rather than the spec's, and each is in its note. A request names a
 month *or* an explicit range, so one that names both is refused rather than silently obeyed one way;
 and a range holds no month, so such a list reports no total instead of one invented for it.
-Everything else here is quoted: `ACC-R35`'s twenty rows at a time, `ACC-R36`'s count over every
+Everything else here is quoted: `ACC-R35`'s order and its page sizes, `ACC-R36`'s count over every
 page, and `ACC-R38`'s month, which is the household's own (`SPD-R06`).
 """
 
@@ -25,10 +25,13 @@ from spendle.accounts.domain.errors import (
 from spendle.accounts.domain.transactions import Origin, parse_posted_date
 from spendle.shared.domain.errors import InvalidDate
 from spendle.shared.domain.money import Money
+from spendle.shared.domain.pagination import parse_page_size
 from spendle.shared.domain.timezone import YearMonth
 
-#: `ACC-R35` with `ACC-S32`: read twenty rows at a time, and the size is not a request's to choose.
+#: `ACC-R35`: twenty rows a page when a request names no size, and one of the five it may name.
 PER_PAGE = 20
+#: `ACC-R35`: the five sizes the list is read at — a member's choice of how much to see at once.
+PAGE_SIZES = (10, 20, 50, 100, 500)
 #: `ACC-R36`: the word a category filter uses to ask for the rows that carry no category at all.
 NO_CATEGORY = "none"
 #: How a month is written, so `2026-11` is one and `2026-1` is not.
@@ -51,6 +54,7 @@ class TransactionFilters:
     amount_to: Money | None = None
     origin: Origin | None = None
     page: int = 1
+    per_page: int = PER_PAGE
 
 
 @dataclass(frozen=True)
@@ -103,14 +107,15 @@ def parse_filters(
     amount_to: str | None = None,
     origin: str | None = None,
     page: int = 1,
+    per_page: int | None = None,
 ) -> TransactionFilters:
     """`ACC-R36`: the words of a request, read as the filters a list is read with.
 
     The four texts are parsed here (`SPD-R01`, `SPD-R04`), so the rules receive values rather than
-    strings, and what cannot mean anything is refused before a read: a page below the first, a month
-    beside a range, a range that ends before it starts, an amount range whose ends are the wrong way
-    round. A text of nothing but whitespace is no filter at all, because a search for nothing is not
-    a search.
+    strings, and what cannot mean anything is refused before a read: a page below the first, a size
+    the list does not read at, a month beside a range, a range that ends before it starts, an amount
+    range whose ends are the wrong way round. A text of nothing but whitespace is no filter at all,
+    because a search for nothing is not a search.
     """
     if page < 1:
         raise InvalidPageNumber(page)
@@ -144,6 +149,7 @@ def parse_filters(
         amount_to=highest,
         origin=None if origin is None else parse_origin(origin),
         page=page,
+        per_page=parse_per_page(per_page),
     )
 
 
@@ -158,16 +164,25 @@ def the_days_it_covers(filters: TransactionFilters) -> tuple[date | None, date |
     return filters.from_date, filters.to_date
 
 
-def offset_for(page: int) -> int:
+def offset_for(page: int, per_page: int) -> int:
     """`ACC-R35`: the row a page starts at, counting from none for the first."""
-    return (page - 1) * PER_PAGE
+    return (page - 1) * per_page
 
 
-def pages_for(*, total: int) -> int:
+def parse_per_page(per_page: int | None) -> int:
+    """`ACC-R35`: the size a request asked for, one of the five, or the list's own default.
+
+    Which five, and which one a request that names none gets, are the list's own numbers; the shape
+    of the refusal is the shared one (`spendle.shared.domain.pagination`).
+    """
+    return parse_page_size(per_page, offered=PAGE_SIZES, default=PER_PAGE)
+
+
+def pages_for(*, total: int, per_page: int) -> int:
     """`ACC-R36`: how many pages the matches take, which is none when nothing matches."""
     if total <= 0:
         return 0
-    return (total + PER_PAGE - 1) // PER_PAGE
+    return (total + per_page - 1) // per_page
 
 
 def the_month_it_totals(filters: TransactionFilters, *, current: YearMonth) -> YearMonth | None:

@@ -1,7 +1,7 @@
 """Paging: one shape for every list an endpoint returns.
 
-No requirement sets a page size, so nothing here has a default to hide one: a caller passes the
-window its own specification names (`000` section 7).
+The sizes a read offers are passed in rather than decided here (`ACC-R35`, `ACC-R57`): this module
+keeps the shape and the parsing, and each read names its own numbers (`000` section 7).
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from spendle.shared.domain.errors import ValidationFailed
+from spendle.shared.domain.errors import UnknownPageSize, ValidationFailed
 
 
 @dataclass(frozen=True)
@@ -24,6 +24,21 @@ class Page[T]:
     @property
     def has_more(self) -> bool:
         return self.offset + len(self.items) < self.total
+
+
+def parse_page_size(asked: int | None, *, offered: Sequence[int], default: int) -> int:
+    """The size a request asked its page to be read at (`ACC-R35`, `ACC-R57`).
+
+    Both numbers are the read's own: which sizes it answers at, and which one a request that names
+    none is answered at. A size the read does not offer is refused rather than answered at another
+    size, because the wrong window is worse than a refusal — a member reading page 3 of a list they
+    did not ask for would have no way to tell.
+    """
+    if asked is None:
+        return default
+    if asked not in offered:
+        raise UnknownPageSize(asked, offered=offered)
+    return asked
 
 
 def paginate[T](items: Sequence[T], *, limit: int, offset: int) -> Page[T]:

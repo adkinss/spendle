@@ -330,12 +330,12 @@ export function Pager({
       aria-label={label}
     >
       {sizePicker ? (
-        // One size picker to a page: the id is fixed, and no list here draws two of them at once.
-        <span className="flex items-center gap-2 text-text-muted">
-          <label htmlFor="rows-a-page">Rows a page</label>
+        // A label around the select rather than beside it: a screen can hold two of these pickers —
+        // the transaction list's and the suggestions' — and an `id` would be the same one twice.
+        <label className="flex items-center gap-2 text-text-muted">
+          Rows per page
           <select
             className={`${inputClass()} w-auto px-2 py-0.5 text-xs`}
-            id="rows-a-page"
             value={String(perPage)}
             onChange={(event) => onSize(Number(event.target.value))}
           >
@@ -345,9 +345,9 @@ export function Pager({
               </option>
             ))}
           </select>
-        </span>
+        </label>
       ) : null}
-      <span className="text-text-muted">{`Page ${number} of ${last} · ${rows} rows of ${totalCount}`}</span>
+      <span className="flex-1 text-center text-text-muted">{`Page ${number} of ${last} · ${rows} rows of ${totalCount}`}</span>
       <span className="flex flex-wrap gap-2">{walk}</span>
     </div>
   );

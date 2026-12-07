@@ -40,7 +40,7 @@ import {
   readTransferSuggestions,
 } from "../../lib/api/accounts";
 import { ApiError } from "../../lib/api/client";
-import { Banner, Button, Note, Pager, Placeholder, Section } from "../../components/ui/primitives";
+import { Banner, Button, Pager, Placeholder, Section } from "../../components/ui/primitives";
 import { money, postedWords } from "./wording";
 
 /** The two words the address carries, so the page and the size survive a reload and a shared link. */
@@ -183,11 +183,6 @@ export function TransferSuggestions({
   return (
     <Section>
       <h2 className="mt-0 mb-2 text-lg font-semibold">{pairsHeading(held.total_count)}</h2>
-      <Note>
-        Every pair Spendle found that no member has answered: amounts that are exact opposites,
-        accounts that differ, and dates within three days of each other (`ACC-R30`). Nothing is linked
-        until a member says so.
-      </Note>
 
       {held.total_count === 0 ? (
         <div className="mt-4">
@@ -364,13 +359,6 @@ export function TransferSuggestions({
           />
         </>
       )}
-
-      <Note>
-        The tick in the heading ticks the pairs on this page and says so; it does not reach a pair on
-        another page, because a tick a member cannot see is not a tick they made (`ACC-R58`). While a
-        pair is linked, both rows stay in their accounts&apos; lists and balances and neither counts as
-        income or spending (`ACC-R28`).
-      </Note>
     </Section>
   );
 }
