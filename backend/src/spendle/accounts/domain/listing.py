@@ -17,13 +17,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from spendle.accounts.domain.errors import (
+from spendle.accounts.domain.transactions import Origin, parse_posted_date
+from spendle.shared.domain.errors import (
     ContradictoryFilters,
+    InvalidDate,
     InvalidPageNumber,
     UnknownTransactionOrigin,
 )
-from spendle.accounts.domain.transactions import Origin, parse_posted_date
-from spendle.shared.domain.errors import InvalidDate
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.pagination import parse_page_size
 from spendle.shared.domain.timezone import YearMonth
@@ -164,11 +164,6 @@ def the_days_it_covers(filters: TransactionFilters) -> tuple[date | None, date |
     return filters.from_date, filters.to_date
 
 
-def offset_for(page: int, per_page: int) -> int:
-    """`ACC-R35`: the row a page starts at, counting from none for the first."""
-    return (page - 1) * per_page
-
-
 def parse_per_page(per_page: int | None) -> int:
     """`ACC-R35`: the size a request asked for, one of the five, or the list's own default.
 
@@ -176,13 +171,6 @@ def parse_per_page(per_page: int | None) -> int:
     of the refusal is the shared one (`spendle.shared.domain.pagination`).
     """
     return parse_page_size(per_page, offered=PAGE_SIZES, default=PER_PAGE)
-
-
-def pages_for(*, total: int, per_page: int) -> int:
-    """`ACC-R36`: how many pages the matches take, which is none when nothing matches."""
-    if total <= 0:
-        return 0
-    return (total + per_page - 1) // per_page
 
 
 def the_month_it_totals(filters: TransactionFilters, *, current: YearMonth) -> YearMonth | None:

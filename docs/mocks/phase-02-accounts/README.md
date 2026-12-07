@@ -166,7 +166,7 @@ The decisions to approve here, all reversible:
    half carries its account, its date, its description and its amount. The row's two presses are the same
    two presses a single suggestion had before (`ACC-R27`, `ACC-R30`).
 2. **The presses sit above the table and say what they will act on** — *Link 2 as transfers* and
-   *Dismiss 2*, beside "2 of 50 on this page ticked" (`ACC-R58`).
+   *Dismiss 2*, beside "2 of 20 on this page ticked" (`ACC-R58`).
 3. **"Select all" ticks the page shown, and says so.** The heading's tick and the line under the table
    both say *this page*: the read is paged, so a tick that spans pages a member has not seen has nothing
    honest to show it by. Raising the page size to 500 is the way to answer more at once.
@@ -201,7 +201,7 @@ the pages here were corrected with the screen:
 - **Five explanatory paragraphs went.** The filters' own explanation and the month figures' explanation
   on `transactions.html`; on the suggestions table the hint under its title and the two under its table.
   What the figures are (`ACC-R38`) and what the tick covers (`ACC-R58`) are still said by the figures
-  themselves and by the review bar's `2 of 50 on this page ticked`.
+  themselves and by the review bar's `2 of 20 on this page ticked`.
 - **An imported row no longer names its file.** It says where it came from in its own source column
   (`ACC-R23`'s pill) and nothing more.
 - **The press reads *Categorize***, and that is now the only spelling in the product: no screen and no page
@@ -218,3 +218,12 @@ suggestions already had — `ACC-R35` re-worded, `ACC-S57` added and recorded as
 five sizes, 10, 20, 50, 100 and 500, with twenty when none is named.
 
 
+
+## What D40 changed in these pages
+
+Twenty became the default page size for every paged table (`docs/amendments/002-accounts-transactions-transfer-suggestions-default-page-size-20.md`,
+recorded as **D40**), so this folder's two suggestions pages are re-rendered at that size: the pager's
+select shows **20** chosen, the review bar reads "2 of 20 on this page ticked", and the shape of the
+page is "Page 1 of 117 · 20 rows of 2,340" — the same 2,340 pairs, in more and shorter pages. The five
+sizes are unchanged, and fifty is still one a member may choose. The screen follows the API: a read
+that names no size gets the API's `PER_PAGE`, which is twenty.

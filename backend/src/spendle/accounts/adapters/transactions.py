@@ -35,15 +35,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.accounts.adapters import tables
+from spendle.accounts.adapters.searching import mentions
 from spendle.accounts.domain.listing import TransactionFilters, the_days_it_covers
 from spendle.accounts.domain.transactions import Origin, Transaction
 from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth
-
-#: The character `ILIKE` reads as a wildcard, escaped so a search is for the text itself
-#: (`ACC-R36`)
-_LIKE_ESCAPE = "\\"
 
 
 class SqlTransactions:
@@ -478,7 +475,7 @@ def _matching(
     if filters.without_a_category:
         conditions.append(tables.transactions.c.category_id.is_(None))
     if filters.text is not None:
-        conditions.append(_mentions(filters.text))
+        conditions.append(mentions(filters.text))
     if filters.amount_from is not None:
         conditions.append(tables.transactions.c.amount_minor >= filters.amount_from.minor_units)
     if filters.amount_to is not None:
@@ -486,25 +483,6 @@ def _matching(
     if filters.origin is not None:
         conditions.append(tables.transactions.c.origin == filters.origin.value)
     return conditions
-
-
-def _mentions(text: str) -> sa.ColumnElement[bool]:
-    """`ACC-R36`: a row whose description, payee or note holds this text, either case.
-
-    The needle is escaped, so a member searching for `100%` or `_` searches for those characters
-    rather than for `ILIKE`'s wildcards: what a screen's search box does with what was typed is
-    what this is, and nothing else. A row's payee or note being nothing is not a match, which is
-    the `or` over the three saying what it should.
-    """
-    escaped = text.replace(_LIKE_ESCAPE, _LIKE_ESCAPE * 2)
-    for wildcard in ("%", "_"):
-        escaped = escaped.replace(wildcard, f"{_LIKE_ESCAPE}{wildcard}")
-    needle = f"%{escaped}%"
-    return sa.or_(
-        tables.transactions.c.description.ilike(needle, escape=_LIKE_ESCAPE),
-        tables.transactions.c.payee.ilike(needle, escape=_LIKE_ESCAPE),
-        tables.transactions.c.note.ilike(needle, escape=_LIKE_ESCAPE),
-    )
 
 
 def _transaction(row: RowMapping) -> Transaction:

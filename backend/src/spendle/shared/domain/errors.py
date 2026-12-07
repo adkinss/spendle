@@ -71,6 +71,56 @@ class UnknownPageSize(ValidationFailed):
         super().__init__(f"a page is read at {sizes} or {offered[-1]}, and not at {per_page}")
 
 
+class InvalidPageNumber(ValidationFailed):
+    """`ACC-R35`, `CAT-R38`: a page below the first, which is not a page a paged read holds.
+
+    A read is counted from one, so nought and anything below it are a request that cannot be obeyed
+    rather than a page that happens to be empty — the difference every paged read keeps between a
+    page past the end, which is answered, and a page that is not a page.
+
+    It is here rather than in one area's errors because two reads earn it, the transaction list's
+    and the review queue's, and because a member meeting it should meet one sentence rather than
+    two.
+    """
+
+    code = "invalid_page_number"
+    field = "page"
+
+    def __init__(self, page: int) -> None:
+        super().__init__(f"pages are counted from 1, and {page} is not one")
+
+
+class ContradictoryFilters(ValidationFailed):
+    """`ACC-R36`, `CAT-R39`: filters that cannot stand together, with the field a form points at.
+
+    A range that ends before it starts and an amount range whose ends are the wrong way round are
+    one kind of mistake: the request names two things that cannot both be true, and what it would
+    match is not a list anybody asked for. The list has a third of its own — a month beside a range
+    — and it is the list's because the queue offers no month at all (`ACC-R36`, `CAT-R39`).
+    """
+
+    code = "contradictory_filters"
+
+    def __init__(self, message: str, *, field: str) -> None:
+        super().__init__(message)
+        self.field = field
+
+
+class UnknownTransactionOrigin(ValidationFailed):
+    """`ACC-R36`, `CAT-R39` with `SPD-R16`: a source that is not one of the three, such as `BANK`.
+
+    Every transaction records an origin — synced from a connection, imported from a file, or entered
+    by hand (`SPD-R16`) — and both reads may be narrowed by it, so the refusal the two requests
+    raise is one refusal rather than one each states for itself.
+    """
+
+    code = "unknown_transaction_origin"
+    field = "origin"
+
+    def __init__(self, value: str) -> None:
+        super().__init__(f"there is no transaction origin {value!r}")
+
+
 class InvalidMoney(ValidationFailed):
     """Text that is not an amount, or a value that is not minor units (`SPD-R01`, `SPD-R02`)."""
 

@@ -18,6 +18,10 @@ The four scenarios are held here as the acts behave:
 - `CAT-S24` — a member leaves a row uncategorized on purpose: it leaves the queue, and a rule that
   matches it afterwards does not fill it in on the next sync.
 - `CAT-S25` — a Viewer reads the queue and changes nothing in it.
+- `CAT-S34` — several chosen rows answered in one press (`CAT-R40`), each by its own act: a set that
+  makes four rows a member's own "Dining" and takes them out of the queue, one row refused with its
+  own reason while the others are answered, the same four left uncategorized on purpose, and a
+  Viewer's press of either action refused with nothing stored.
 
 One test here is not a scenario's: `CAT-R24`'s second half is that the queue is scoped, so a row of
 another member's private account is not a row this member's queue holds.
@@ -34,6 +38,7 @@ from starlette.types import ASGIApp
 
 from spendle.accounts.domain.accounts import Visibility
 from spendle.accounts.domain.transactions import Origin
+from spendle.categories.domain.queue import parse_queue_filters
 from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.errors import Forbidden
 from spendle.shared.domain.viewer import Role, Viewer
@@ -220,7 +225,7 @@ async def test_CAT_S22_the_queue_holds_the_uncategorized_rows_newest_first(
 
     sam_viewer = await the_viewer(database)
     async with categories.acts_on(database) as acts:
-        queue = await acts.read_queue(viewer=sam_viewer)
+        queue = await acts.read_queue(filters=parse_queue_filters(), viewer=sam_viewer)
 
     held = await rows_of(database, account_id)
     assert len(held) == 3
@@ -262,7 +267,7 @@ async def test_CAT_S23_setting_a_category_from_the_queue_takes_the_row_out(
             await a_sync_that_answered(sam, connection_id, token=sam_token)
             sam_viewer = await the_viewer(database)
             async with categories.acts_on(database) as acts:
-                before = await acts.read_queue(viewer=sam_viewer)
+                before = await acts.read_queue(filters=parse_queue_filters(), viewer=sam_viewer)
             assert before.count == 2
             coffee = next(one for one in before.rows if one.description == COFFEE)
 
@@ -272,7 +277,7 @@ async def test_CAT_S23_setting_a_category_from_the_queue_takes_the_row_out(
             assert saved.status_code == 200, saved.text
 
             async with categories.acts_on(database) as acts:
-                after = await acts.read_queue(viewer=sam_viewer)
+                after = await acts.read_queue(filters=parse_queue_filters(), viewer=sam_viewer)
 
     assert after.count == before.count - 1
     assert [one.transaction_id for one in after.rows] == [
@@ -310,10 +315,10 @@ async def test_CAT_S24_a_row_left_uncategorized_leaves_the_queue_and_stays_that_
 
             sam_viewer = await the_viewer(database)
             async with categories.acts_on(database) as acts:
-                before = await acts.read_queue(viewer=sam_viewer)
+                before = await acts.read_queue(filters=parse_queue_filters(), viewer=sam_viewer)
                 assert before.count == 1
                 await acts.leave_uncategorized(viewer=sam_viewer, transaction_id=left_alone)
-                after = await acts.read_queue(viewer=sam_viewer)
+                after = await acts.read_queue(filters=parse_queue_filters(), viewer=sam_viewer)
             assert after.count == 0
 
             decided = await accounts_support.transaction_row(database, left_alone)
@@ -334,7 +339,9 @@ async def test_CAT_S24_a_row_left_uncategorized_leaves_the_queue_and_stays_that_
             assert again.status_code == 200, again.text
 
             async with categories.acts_on(database) as acts:
-                still_empty = await acts.read_queue(viewer=sam_viewer)
+                still_empty = await acts.read_queue(
+                    filters=parse_queue_filters(), viewer=sam_viewer
+                )
 
     assert still_empty.count == 0
     after_the_sync = await rows_of(database, account_id)
@@ -372,7 +379,7 @@ async def test_CAT_S25_a_viewer_reads_the_queue_and_changes_nothing_in_it(
 
             jordan = await the_viewer(database, login_name="jordan", role=Role.VIEWER)
             async with categories.acts_on(database) as acts:
-                queue = await acts.read_queue(viewer=jordan)
+                queue = await acts.read_queue(filters=parse_queue_filters(), viewer=jordan)
                 assert queue.count == 2
                 with pytest.raises(Forbidden):
                     await acts.leave_uncategorized(
@@ -416,8 +423,171 @@ async def test_CAT_R24_the_queue_is_the_accounts_the_viewer_may_read(
     )
 
     async with categories.acts_on(database) as acts:
-        queue = await acts.read_queue(viewer=sam)
+        queue = await acts.read_queue(filters=parse_queue_filters(), viewer=sam)
 
     assert queue.count == 1
     assert [one.transaction_id for one in queue.rows] == [waiting_here]
     assert [one.account_id for one in queue.rows] == [mine]
+
+
+async def four_waiting_rows(
+    database: TestDatabase, account_id: str, *, description: str = "Row"
+) -> list[str]:
+    """Four transactions of one account, each waiting for a category (`CAT-R40`'s chosen set)."""
+    return [
+        await accounts_support.add_transaction(
+            database,
+            account_id=account_id,
+            amount_minor=-100 - number,
+            description=f"{description} {number}",
+        )
+        for number in range(4)
+    ]
+
+
+@pytest.mark.anyio
+async def test_CAT_S34_chosen_rows_are_answered_in_one_press(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`CAT-S34`, `CAT-R40` with `CAT-R25`, `CAT-R27`: four rows in one press, each by its own act.
+
+    The press is `SET_CATEGORY` with "Dining" and the four rows a member ticked, so each of the four
+    carries "Dining" as a member's own setting (`CAT-R36`) and leaves the queue — and a fifth row
+    nobody ticked is untouched, because only the rows that were chosen are answered. Then four other
+    rows are left uncategorized on purpose in one press: each records `REVIEWED`, which is
+    `CAT-R27`'s own act, and each leaves the queue.
+    """
+    async with api.joined(app) as (sam, sam_token):
+        dining = await the_category(database, DINING)
+        sam_viewer = await the_viewer(database)
+        account_id = await an_account(database, sam_viewer)
+        chosen = await four_waiting_rows(database, account_id)
+        not_chosen = await accounts_support.add_transaction(
+            database, account_id=account_id, amount_minor=-900, description="Not chosen"
+        )
+
+        pressed = await categories.answer_review_queue_bulk(
+            sam,
+            action="SET_CATEGORY",
+            category_id=dining,
+            transaction_ids=chosen,
+            token=sam_token,
+        )
+        after = await categories.read_review_queue(sam)
+
+    assert pressed.status_code == 200, pressed.text
+    answer = pressed.json()
+    assert answer["action"] == "SET_CATEGORY"
+    assert sorted(answer["answered"]) == sorted(chosen)
+    assert answer["refused"] == []
+    for one in chosen:
+        held = await accounts_support.transaction_row(database, one)
+        assert held is not None
+        assert str(held["category_id"]) == dining
+        assert held["category_source"] == CategorySource.MEMBER.value
+    # The row nobody ticked is as it was, and the four answered rows are out of the queue.
+    unharmed = await accounts_support.transaction_row(database, not_chosen)
+    assert unharmed is not None
+    assert unharmed["category_id"] is None
+    assert after.json()["count"] == 1
+    assert [one["id"] for one in after.json()["transactions"]] == [not_chosen]
+
+    # The same kind of press, the other action: four rows left uncategorized on purpose.
+    async with api.joined(app) as (sam, sam_token):
+        others = await four_waiting_rows(database, account_id, description="Left alone")
+        left = await categories.answer_review_queue_bulk(
+            sam,
+            action="LEAVE_UNCATEGORIZED",
+            transaction_ids=others,
+            token=sam_token,
+        )
+        still = await categories.read_review_queue(sam)
+
+    assert left.status_code == 200, left.text
+    assert left.json()["action"] == "LEAVE_UNCATEGORIZED"
+    assert sorted(left.json()["answered"]) == sorted(others)
+    assert left.json()["refused"] == []
+    for one in others:
+        decided = await accounts_support.transaction_row(database, one)
+        assert decided is not None
+        assert decided["category_id"] is None
+        assert decided["category_source"] == CategorySource.REVIEWED.value
+    assert [one["id"] for one in still.json()["transactions"]] == [not_chosen]
+
+
+@pytest.mark.anyio
+async def test_CAT_S34_a_refused_row_is_named_and_stops_nobody(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`CAT-S34`, `CAT-R40` with `CAT-R28`: one refused row among several, a Viewer answers none.
+
+    The fourth row carries a category by the time the press lands — a member set one from another
+    screen in between — so that row is refused with its own reason and its own name while the other
+    three are answered and recorded: a press is several of one act, and one row's refusal is a fact
+    about that row rather than about the press. `CAT-R28` is the other half: a Viewer's press of
+    either action is refused before anything is read, and nothing is stored.
+    """
+    await identity.add_member(database, login_name="jordan", created_at=NOW, role=Role.VIEWER)
+    async with api.joined(app) as (sam, sam_token):
+        dining = await the_category(database, DINING)
+        groceries = await the_category(database, GROCERIES)
+        sam_viewer = await the_viewer(database)
+        account_id = await an_account(database, sam_viewer)
+        chosen = await four_waiting_rows(database, account_id)
+        still_waiting = await accounts_support.add_transaction(
+            database, account_id=account_id, amount_minor=-900, description="Still waiting"
+        )
+        # `CAT-R40`: the row carries a category by the time the press lands.
+        changed = await accounts_support.edit_transaction(
+            sam, chosen[3], token=sam_token, category_id=groceries
+        )
+        assert changed.status_code == 200, changed.text
+
+        pressed = await categories.answer_review_queue_bulk(
+            sam,
+            action="SET_CATEGORY",
+            category_id=dining,
+            transaction_ids=chosen,
+            token=sam_token,
+        )
+
+    assert pressed.status_code == 200, pressed.text
+    answer = pressed.json()
+    assert sorted(answer["answered"]) == sorted(chosen[:3])
+    assert [one["transaction_id"] for one in answer["refused"]] == [chosen[3]]
+    assert answer["refused"][0]["code"] == "row_carries_a_category"
+    assert answer["refused"][0]["message"]
+    for one in chosen[:3]:
+        held = await accounts_support.transaction_row(database, one)
+        assert held is not None
+        assert str(held["category_id"]) == dining
+        assert held["category_source"] == CategorySource.MEMBER.value
+    # Nothing about the refused row changed: what it carries is what the member set there.
+    refused_row = await accounts_support.transaction_row(database, chosen[3])
+    assert refused_row is not None
+    assert str(refused_row["category_id"]) == groceries
+    assert refused_row["category_source"] == CategorySource.MEMBER.value
+
+    # `CAT-R28`: a Viewer answers none, either action, and nothing is stored.
+    async with api.joined(app, login_name="jordan") as (jordan, jordan_token):
+        a_set = await categories.answer_review_queue_bulk(
+            jordan,
+            action="SET_CATEGORY",
+            category_id=dining,
+            transaction_ids=[still_waiting],
+            token=jordan_token,
+        )
+        a_leaving = await categories.answer_review_queue_bulk(
+            jordan,
+            action="LEAVE_UNCATEGORIZED",
+            transaction_ids=[still_waiting],
+            token=jordan_token,
+        )
+
+    for refused_press in (a_set, a_leaving):
+        assert refused_press.status_code == 403, refused_press.text
+        assert refused_press.json()["error"]["code"] == "forbidden"
+    unchanged = await accounts_support.transaction_row(database, still_waiting)
+    assert unchanged is not None
+    assert unchanged["category_id"] is None
+    assert unchanged["category_source"] is None

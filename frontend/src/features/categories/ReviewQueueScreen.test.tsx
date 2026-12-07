@@ -1,10 +1,12 @@
 /**
- * Transactions → To review: the queue, the two acts in a row, and the three states.
+ * Transactions → To review: a paged, narrowable table whose rows are ticked and answered in bulk.
  *
- * `docs/mocks/phase-04-categories/review.html` is the reference. Its two decisions this file holds
- * are decision 2 — the queue lives in the money area, as this destination's third sub-navigation item
- * (`CAT-R26`) — and decision 4, that the row's one action is in the row: setting a category, or making
- * a rule from that transaction, without leaving the queue (`CAT-R25`, `CAT-R18`).
+ * `docs/mocks/phase-04-categories/review.html` and its `review-states.html` are the reference, and the
+ * decisions this file holds are D39's (`docs/amendments/004-categories-the-review-queue-at-scale.md`,
+ * `CAT-R25` re-worded): the queue is a table read a page at a time, it opens at twenty (D40), it is
+ * narrowed by the list's own five controls (`CAT-R39`), the presses above it answer the rows a member
+ * ticked (`CAT-R40`), and the row's own Save is disabled until the picker leaves *Choose a category…*
+ * with *Leave uncategorized* as the picker's second entry (`CAT-R25` with `CAT-R27`).
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
@@ -93,7 +95,18 @@ const COFFEE = {
   origin: "SYNC",
 };
 
-const QUEUE = { transactions: [HOMEDEPOT, COFFEE], count: 12 };
+/**
+ * `CAT-R26`, `CAT-R38`: the queue's own count and the narrowing's total are two figures.
+ *
+ * The scope holds 412 waiting, this page holds two of them and the narrowing takes twenty-one pages —
+ * which is what makes the difference visible in every test below.
+ */
+const QUEUE = {
+  transactions: [HOMEDEPOT, COFFEE],
+  page: { number: 1, per_page: 20, rows: 2, pages: 21 },
+  total_count: 412,
+  count: 412,
+};
 
 /** The queue as the API answers it, with a test's own overrides on top. */
 function theQueue(
@@ -104,43 +117,219 @@ function theQueue(
     "GET /me": { body: viewer(member) },
     "GET /review-queue": { body: QUEUE },
     "GET /categories": { body: { categories: [HOUSING, SHOPPING, DINING] } },
+    "GET /accounts": { body: { accounts: [] } },
     "GET /category-rules": { body: { rules: [rule(10, "ACTIVE"), rule(20, "PAUSED")] } },
     ...routes,
   });
+}
+
+/** The read a screen made, which is where the page, the size and the narrowings are visible. */
+function theRead(api: { calls: Parameters<typeof callsTo>[0] }): URLSearchParams {
+  const reads = callsTo(api.calls, "/review-queue");
+  const last = reads.at(-1);
+  if (last === undefined) {
+    throw new Error("the queue was never read");
+  }
+  return last.query;
 }
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** One row of the queue: the mock draws it as a grid of five cells, named for what it holds. */
+/** One waiting row: a table row now, named for what it holds (`CAT-R38`). */
 function rowOf(description: string): HTMLElement {
-  return screen.getByRole("group", { name: new RegExp(description) });
+  return screen.getByRole("row", { name: new RegExp(description) });
 }
 
 describe("the review queue", () => {
-  it("CAT-R24 CAT-R26 draws the waiting rows newest first with the count of them", async () => {
+  it("CAT-R24 CAT-R38 draws a page of the waiting rows, newest first, and both figures", async () => {
     theQueue();
     mountScreen(<ReviewQueueScreen />);
 
     expect(await screen.findByText("HOMEDEPOT #4471")).toBeDefined();
-    const rows = screen.getAllByRole("group", { name: /·/ });
+    // The head is the first row; the page's rows follow it, in the order the API sent them.
+    const rows = screen.getAllByRole("row").slice(1);
     expect(rows.map((row) => within(row).getByText(/HOMEDEPOT|COFFEE/).textContent)).toEqual([
       "HOMEDEPOT #4471",
       "SQ *COFFEE CO.",
     ]);
-    // `CAT-R26`: the count is the API's, and it is over the viewer's whole scope.
+    // `CAT-R26` is the scope's figure and `CAT-R38` the narrowing's: two figures, two questions.
     const waiting = screen.getByText("Waiting for a category").closest("div") as HTMLElement;
-    expect(within(waiting).getByText("12")).toBeDefined();
+    expect(within(waiting).getByText("412")).toBeDefined();
+    const matching = screen.getByText("Matching what you asked for").closest("div") as HTMLElement;
+    expect(within(matching).getByText("412")).toBeDefined();
   });
 
-  it("CAT-R25 CAT-S23 sets a category from the row, and the row leaves the queue", async () => {
+  it("CAT-R38 D40 opens at twenty and asks the read for no size of its own", async () => {
+    const api = theQueue();
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    // The default is the API's own (`PER_PAGE = 20`, D40), so a queue nobody has sized states none.
+    expect(theRead(api).get("per_page")).toBeNull();
+    // And the pager reads the answer's own page rather than a number of the screen's making.
+    expect(screen.getByText("Page 1 of 21 · 2 rows of 412")).toBeDefined();
+    expect((screen.getByLabelText("Rows per page") as HTMLSelectElement).value).toBe("20");
+    expect(screen.getByLabelText("Tick all 2 on this page")).toBeDefined();
+  });
+
+  it("CAT-R38 walks to another page in the address, and a page change forgets the ticks", async () => {
     let reads = 0;
     const api = theQueue({
-      // The queue is read again after the act, and what it answers is a smaller one.
       "GET /review-queue": () => {
         reads += 1;
-        return reads === 1 ? { body: QUEUE } : { body: { transactions: [COFFEE], count: 11 } };
+        return reads === 1
+          ? { body: QUEUE }
+          : {
+              body: {
+                ...QUEUE,
+                transactions: [COFFEE],
+                page: { number: 2, per_page: 20, rows: 1, pages: 21 },
+              },
+            };
+      },
+    });
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    fireEvent.click(screen.getByLabelText("Tick HOMEDEPOT #4471"));
+    expect(screen.getByText("1 of 2 on this page ticked")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    await waitFor(() => {
+      expect(theRead(api).get("page")).toBe("2");
+    });
+    // `CAT-R40`: a tick on a row nobody can see is a tick nobody can unmake.
+    expect(await screen.findByText("0 of 1 on this page ticked")).toBeDefined();
+    expect(screen.queryByText("HOMEDEPOT #4471")).toBeNull();
+  });
+
+  it("CAT-R39 narrows the queue and keeps the scope's count whole", async () => {
+    let reads = 0;
+    const api = theQueue({
+      "GET /review-queue": () => {
+        reads += 1;
+        return reads === 1
+          ? { body: QUEUE }
+          : {
+              body: {
+                transactions: [],
+                page: { number: 1, per_page: 20, rows: 0, pages: 1 },
+                total_count: 0,
+                count: 412,
+              },
+            };
+      },
+    });
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    fireEvent.change(screen.getByLabelText("Find in the description, payee or note"), {
+      target: { value: "Madrones" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+
+    await waitFor(() => {
+      expect(theRead(api).get("text")).toBe("Madrones");
+    });
+    // `SPD-R25` with `CAT-R39`: the queue is not empty, this search is, so it is not called empty.
+    expect(await screen.findByText("No rows match what you asked for")).toBeDefined();
+    expect(screen.queryByText("Nothing to review")).toBeNull();
+    const waiting = screen.getByText("Waiting for a category").closest("div") as HTMLElement;
+    expect(within(waiting).getByText("412")).toBeDefined();
+  });
+
+  it("CAT-R40 one press sets a category for the rows a member ticked", async () => {
+    const api = theQueue({
+      "POST /review-queue/bulk": {
+        body: { action: "SET_CATEGORY", answered: ["t-1", "t-2"], refused: [] },
+      },
+    });
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    const bar = screen.getByText("0 of 2 on this page ticked").closest("div") as HTMLElement;
+    // Nothing is ticked, so neither press would do anything and neither is offered.
+    expect(
+      (within(bar).getByRole("button", { name: "Set for 0 rows" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (within(bar).getByRole("button", { name: "Leave 0 uncategorized" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+
+    fireEvent.click(screen.getByLabelText("Tick all 2 on this page"));
+    expect(screen.getByText("2 of 2 on this page ticked")).toBeDefined();
+    fireEvent.change(screen.getByLabelText("The category the press sets"), {
+      target: { value: "c-dining" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Set for 2 rows" }));
+
+    await waitFor(() => {
+      const [pressed] = callsTo(api.calls, "/review-queue/bulk");
+      // One request, one act per row, and the rows are the ones ticked on the page shown.
+      expect(pressed?.body).toEqual({
+        action: "SET_CATEGORY",
+        transaction_ids: ["t-1", "t-2"],
+        category_id: "c-dining",
+      });
+    });
+  });
+
+  it("CAT-R40 names a refused row and leaves the answered ones standing", async () => {
+    const api = theQueue({
+      "POST /review-queue/bulk": {
+        body: {
+          action: "LEAVE_UNCATEGORIZED",
+          answered: ["t-2"],
+          refused: [
+            {
+              transaction_id: "t-1",
+              code: "already_categorized",
+              message: "That transaction already carries a category.",
+            },
+          ],
+        },
+      },
+    });
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    fireEvent.click(screen.getByLabelText("Tick all 2 on this page"));
+    fireEvent.click(screen.getByRole("button", { name: "Leave 2 uncategorized" }));
+
+    await waitFor(() => {
+      const [pressed] = callsTo(api.calls, "/review-queue/bulk");
+      expect(pressed?.body).toEqual({
+        action: "LEAVE_UNCATEGORIZED",
+        transaction_ids: ["t-1", "t-2"],
+      });
+    });
+    // The refusal is a fact about that row rather than about the press, so it is named beside it.
+    expect(await screen.findByText(/That transaction already carries a category\./)).toBeDefined();
+    // The answered row is gone from the next read, so its tick goes with it; the refused one keeps its.
+    expect((screen.getByLabelText("Tick HOMEDEPOT #4471") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Tick SQ *COFFEE CO.") as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText("1 of 2 on this page ticked")).toBeDefined();
+  });
+
+  it("CAT-R25 CAT-S23 records the row's own choice, and only when Save is pressed", async () => {
+    let reads = 0;
+    const api = theQueue({
+      "GET /review-queue": () => {
+        reads += 1;
+        return reads === 1
+          ? { body: QUEUE }
+          : {
+              body: {
+                ...QUEUE,
+                transactions: [COFFEE],
+                page: { number: 1, per_page: 20, rows: 1, pages: 21 },
+                total_count: 411,
+                count: 411,
+              },
+            };
       },
       "PATCH /transactions/t-1": { body: { transaction: { id: "t-1", category_id: "c-housing" } } },
     });
@@ -148,9 +337,26 @@ describe("the review queue", () => {
     await screen.findByText("HOMEDEPOT #4471");
 
     const row = rowOf("HOMEDEPOT");
-    fireEvent.change(within(row).getByLabelText("Category for HOMEDEPOT #4471"), {
-      target: { value: "c-housing" },
-    });
+    const picker = within(row).getByLabelText(
+      "Category for HOMEDEPOT #4471",
+    ) as HTMLSelectElement;
+    // The picker's own two entries first: what a waiting row says, then the deliberate leaving
+    // (`CAT-R25`), and only then the set of categories.
+    expect([...picker.options].map((option) => option.textContent)).toEqual([
+      "Choose a category…",
+      "Leave uncategorized",
+      "Housing",
+      "Shopping",
+      "Dining",
+    ]);
+    // A selection records nothing on its own, so the Save waits until the picker changes.
+    expect((within(row).getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.change(picker, { target: { value: "c-housing" } });
+    expect((within(row).getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
     fireEvent.click(within(row).getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -158,7 +364,45 @@ describe("the review queue", () => {
       // `CAT-R25` with `ACC-R22`: one field, so a payee or a note is never erased by this act.
       expect(changed?.body).toEqual({ category_id: "c-housing" });
     });
-    expect(await screen.findByText("11")).toBeDefined();
+    expect(screen.queryByText("HOMEDEPOT #4471")).toBeNull();
+    const waiting = screen.getByText("Waiting for a category").closest("div") as HTMLElement;
+    expect(within(waiting).getByText("411")).toBeDefined();
+  });
+
+  it("CAT-R25 CAT-R27 CAT-S24 leaves a row uncategorized from the picker's second entry", async () => {
+    let reads = 0;
+    const api = theQueue({
+      "GET /review-queue": () => {
+        reads += 1;
+        return reads === 1
+          ? { body: QUEUE }
+          : {
+              body: {
+                ...QUEUE,
+                transactions: [COFFEE],
+                page: { number: 1, per_page: 20, rows: 1, pages: 21 },
+                total_count: 411,
+                count: 411,
+              },
+            };
+      },
+      "POST /review-queue/t-1/leave-uncategorized": { status: 204 },
+    });
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    // The instant button the mock's change removed is gone, with its own one-click risk.
+    expect(screen.queryByRole("button", { name: "Leave uncategorized" })).toBeNull();
+    const row = rowOf("HOMEDEPOT");
+    fireEvent.change(within(row).getByLabelText("Category for HOMEDEPOT #4471"), {
+      target: { value: "LEAVE_UNCATEGORIZED" },
+    });
+    fireEvent.click(within(row).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/review-queue/t-1/leave-uncategorized").length).toBe(1);
+    });
+    expect(await screen.findByText(/Left uncategorized on purpose/)).toBeDefined();
     expect(screen.queryByText("HOMEDEPOT #4471")).toBeNull();
   });
 
@@ -194,42 +438,34 @@ describe("the review queue", () => {
     });
   });
 
-  it("CAT-R27 CAT-S24 leaves a row uncategorized on purpose, and it leaves the queue", async () => {
-    let reads = 0;
-    const api = theQueue({
-      "GET /review-queue": () => {
-        reads += 1;
-        return reads === 1 ? { body: QUEUE } : { body: { transactions: [COFFEE], count: 11 } };
-      },
-      "POST /review-queue/t-1/leave-uncategorized": { status: 204 },
-    });
-    mountScreen(<ReviewQueueScreen />);
-    await screen.findByText("HOMEDEPOT #4471");
-
-    fireEvent.click(within(rowOf("HOMEDEPOT")).getByRole("button", { name: "Leave uncategorized" }));
-
-    await waitFor(() => {
-      expect(callsTo(api.calls, "/review-queue/t-1/leave-uncategorized").length).toBe(1);
-    });
-    expect(await screen.findByText(/Left uncategorized on purpose/)).toBeDefined();
-    expect(screen.queryByText("HOMEDEPOT #4471")).toBeNull();
-  });
-
-  it("CAT-R28 a Viewer reads the queue and is offered no act in it", async () => {
+  it("CAT-R28 a Viewer reads the page and is offered no tick and no press", async () => {
     theQueue({}, PRIYA);
     mountScreen(<ReviewQueueScreen />);
 
     expect(await screen.findByText("HOMEDEPOT #4471")).toBeDefined();
+    // The controls are absent rather than disabled, because a control that cannot be used is a lie.
+    expect(screen.queryAllByRole("checkbox")).toEqual([]);
+    expect(screen.queryByLabelText("The category the press sets")).toBeNull();
+    expect(screen.queryByLabelText("Category for HOMEDEPOT #4471")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Make a rule" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Leave uncategorized" })).toBeNull();
     expect(screen.getByText("Read the queue, change nothing in it")).toBeDefined();
-    // Reading is what a Viewer has, and it keeps it: the rows and their amounts are drawn.
+    // Reading is what a Viewer has, and it keeps it: the page, its rows and its figures are drawn.
     expect(screen.getByText("-$86.12")).toBeDefined();
+    expect(screen.getByText("Page 1 of 21 · 2 rows of 412")).toBeDefined();
   });
 
-  it("says so when every transaction in your scope carries a category", async () => {
-    theQueue({ "GET /review-queue": { body: { transactions: [], count: 0 } } });
+  it("says the queue is empty only when the scope's own count is nought", async () => {
+    theQueue({
+      "GET /review-queue": {
+        body: {
+          transactions: [],
+          page: { number: 1, per_page: 20, rows: 0, pages: 1 },
+          total_count: 0,
+          count: 0,
+        },
+      },
+    });
     mountScreen(<ReviewQueueScreen />);
 
     expect(await screen.findByText("Nothing to review")).toBeDefined();

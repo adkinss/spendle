@@ -14761,4 +14761,136 @@ over the backend (up three: the two `ACC-S58` integration tests and the one unit
 `docker compose config` clean, and `scenario coverage: 370 scenario tests, every spec covered` — the new
 `ACC-S58` among them, with the guard's total at 370 and `ACC` at 58.
 
+### The *To review* queue at scale, and every table opening at twenty (**D39**, **D40**)
+
+**The specification half** (`ea38e19`). D39 re-words `CAT-R25` and adds `CAT-R38` to `R40` with
+`CAT-S32` to `S34`; D40 makes `ACC-R57`'s default twenty and supersedes the default half of D38. The
+guard moved to **373 scenarios / `CAT` 34** and was red on purpose until the tests below landed.
+
+**The backend half of D40** (`c65340e`). `PER_PAGE` becomes 20 in `accounts/domain/transfers.py`,
+and the two tests that stated the old number are corrected to the spec's — a test corrected to a
+requirement that changed, said out loud in the commit and in the test's own docstring. RED
+(`b1-red3`): `1 failed, 16 passed`, `> assert parse_per_page(None) == PER_PAGE == 20` /
+`E assert 50 == 20`; two earlier attempts died in my own lint. GREEN (`b1-green`): `exit=0`,
+`17 passed`. The frontend constant and the phase 2 mocks are deliberately **not** in that change:
+the folder is re-rendered and approved before the screen moves (`.clinerules` section 7).
+
+**The backend half of D39 — the queue** (this slice). Four things moved, and three of them are rules
+that a second read now earns:
+
+- **Three refusals, two arithmetic helpers and one text search moved to where two reads can share
+  them.** `InvalidPageNumber`, `ContradictoryFilters` and `UnknownTransactionOrigin` live in
+  `shared/domain/errors.py` now (as `UnknownPageSize`, `InvalidDate` and `InvalidMoney` already did),
+  `pages_for`/`offset_for` in `shared/domain/pagination.py`, `parse_calendar_date` in
+  `shared/domain/timezone.py` (with `accounts/domain/transactions.parse_posted_date` delegating to
+  it), and the list's `_mentions` became `accounts/adapters/searching.mentions`, used by both the
+  list and the queue. `tests/unit/accounts/test_listing.py`'s import block moved with them — the
+  assertions are untouched.
+- **Domain** (`categories/domain/queue.py`): `PER_PAGE = 20`, the five `PAGE_SIZES`, `SOURCES` (the
+  row's own three words, `ACC-R18`, held to that enum by a unit test), `QueueFilters` with its
+  `narrowing()`/`offset()`, `parse_queue_filters` mirroring the list's, and a `ReviewQueue` that is
+  now one page: its rows, `number`, `per_page`, the narrowing's `total`, `CAT-R26`'s `count` and a
+  `pages` property. The old test that read the count as `len(rows)` is rewritten: with `CAT-R38` the
+  count is the *scope's* and the page is not it.
+- **Port and adapter**: `WaitingTransactions` loses `waiting_in_the_scope_of` and gains
+  `count_in_scope` and `a_page_of_waiting(narrowing, limit, offset) -> Page[WaitingTransaction]`;
+  `SqlWaitingTransactions` grew `_joined`/`_waiting`/`_in_scope`/`_narrowed`/`_order`, so the count
+  and the page apply one clause and the text search is the list's own.
+- **Application and API**: `ReadReviewQueue` takes the filters and answers the page; the plural is a
+  new `AnswerReviewQueue` (`SET_CATEGORY` / `LEAVE_UNCATEGORIZED`, `QUEUE_ROW_REFUSALS`,
+  `RefusedRow`, `BulkQueueAnswers`), which resolves the category before reading any row and runs one
+  row's own rules per row; `POST /api/review-queue/bulk` and the read's nine query words are the two
+  routes, and `GET`'s answer now carries `page`, `total_count` and `count` — the queue's own
+  `QueuePageFacts` is the list's `PageFacts` shape stated again, because two areas may not import one
+  another's modules.
+- **Two refusals are new**: `RowCarriesASplit` and `NoCategoryToSet` (`CAT-R40`).
+
+**RED.** `b2-red` (ruff, my own docstrings), `b2-red2` — **mypy `--strict` naming the names the new
+tests use and the source did not yet have** (`parse_queue_filters`, `PAGE_SIZES`, `SOURCES`,
+`QueueFilters`), which is the rule's own "a missing module" RED; and `b2-red-pytest`, whose output is
+*not* the tests' failure but an `ImportError` from my own mid-flight move of the three refusals —
+said here rather than passed off as a RED. Then, to show the new tests bite rather than merely pass,
+a **mutation run** (`b2-mutation2`): the read route ignoring its query words and the press's set
+check inverted, and the tests answered `assert [20, 20, 20] == [50, 50, 20]` (CAT-S32), `Left
+contains 8 more items` (CAT-S33), `assert [] == [4 ids]` (CAT-S34's set) and a fourth failure on
+CAT-S34's refusal. Both mutations reverted.
+
+**GREEN.** `finished name=b2-green5 exit=0 seconds=20` — `ruff` check and format clean, `mypy
+--strict` clean, **`38 passed in 7.82s`** over the four named files (`test_queue.py`,
+`test_review_queue_paging.py`, `test_review_queue.py`, `test_listing.py`), identical to the run
+before the mutations. `scripts/check-scenarios.sh`: **`scenario coverage: 373 scenario tests, every
+spec covered`** — the step that was red on purpose is no longer red.
+
+**Not in this slice, and named so it is not discovered later.** The mocks (`review.html` redrawn and
+`review-states.html` added) and the frontend table are the next two slices, and the phase gate
+(`scripts/check.sh`) is theirs; `TRANSFER_SUGGESTIONS_PER_PAGE` and the phase 2 mocks still say fifty
+until that folder is re-approved. `tests/support/categories.Acts` did not gain the plural: it is
+proven through the real route (`test_review_queue.py`), which is where a press's own shape lives.
+
+**The phase gate for that backend half.** `b2-gate`: `finished name=b2-gate exit=0 seconds=150`,
+**`GATE PASSED`** in `/tmp/Spendle/b2-gate.log` — so the moved refusals, helpers and text search left
+nothing else behind in the accounts area, which is exactly what a shared module risks.
+
+**Slice C — the queue's mocks, drawn and approved.** `review.html` is redrawn as the paged, narrowed
+table D39 decided, and `review-states.html` is added; both are rendered to PNG at 1440x900, framed and
+at a phone width (`mocks-c`, `mocks-c2`, `mocks-c3`: `exit=0` each). Three things are worth recording:
+
+- **Two faults only the render could show**, which is the folder's own lesson twice more: the header's
+  pill still read *Priya · Viewer* on Sam's screen, and the tick table sat below the fold of the
+  1440x900 capture. The second is answered by **reordering the states sheet so it opens with the
+  refused-press state**, whose table is the one a reviewer needs to see; the main page's own capture
+  still shows the shell, the two figures, the filter bar and the bulk bar above the fold, and that
+  limitation is stated in the handoff rather than left to be discovered.
+- **The README's two notes the amendment names are corrected**: decision 12 no longer says the queue's
+  columns fold into two lines on a phone (they scroll, because the queue is a `money-table` with a tick
+  column now), and the `queue__row`-five-cells structural check is re-said for the table (body rows the
+  same width as the head, controls in the last cell).
+- **The member approved the pair on 2026-12-07**, which is what unblocked the frontend; the mock is now
+  the UI's reference and its look is what the screen was built against.
+
+**Slice D — the queue's frontend, and D40's frontend half.** `ReviewQueueScreen.tsx` is rebuilt: the
+read is paged (`page`, `per_page` and the five narrowings in the address, so a narrowed page can be
+linked to), it opens at twenty without stating a size, the table has a tick column whose heading is the
+page's own select-all, the bar sets or leaves the ticked rows in **one request**, the row's picker
+keeps *Choose a category…* first and *Leave uncategorized* second with its Save disabled until a choice
+is made, the two figures are drawn separately, and the shared `Pager` walks the narrowing's pages.
+`lib/api/categories.ts` gained `QueueFilters`, `ReviewQueueFacts` with `page`/`total_count`,
+`REVIEW_QUEUE_SIZES`, `REVIEW_QUEUE_PER_PAGE = 20` and `answerQueueRows`.
+
+- **RED, from the spec's scenarios** (`CAT-R24`, `CAT-R25`, `CAT-R38` to `CAT-R40`): `queue-red` —
+  `finished name=queue-red exit=1`, **`10 failed | 2 passed (12)`**, and the failures are the missing
+  mechanism rather than typos: *no element with the role "row"*, *no element with the text
+  "Page 1 of 21 · 2 rows of 412"*, *no label "Tick all 2 on this page"*, *no label "Find in the
+  description, payee or note"*, *no "0 of 2 on this page ticked"*, and — for the decision that removes
+  the instant button — *found multiple elements with the role "button" and name "Leave uncategorized"*.
+- **GREEN**: `queue-green` — `finished name=queue-green exit=0`, **`Tests 12 passed (12)`** with `ruff`,
+  `ruff format --check` and `tsc` clean over the changed files.
+- **One fault the mocks caught while the screen was being written, and it was a real bug**: the bulk
+  bar's picker must not carry the *Leave uncategorized* sentinel, because a press that read it would
+  send the sentinel as a category id. The bar names categories only and its leaving is its own press.
+  The same reading of the decision then moved the *row's* sentinel to the second position, and
+  `review.html` was corrected to match — **where a mock and a decision differ, the decision wins**.
+- **D40's frontend half**: `TRANSFER_SUGGESTIONS_PER_PAGE` is 20, and the phase 2 folder is re-rendered
+  at that size (`mocks-d`: `exit=0`, 16 pages over the two folders) — the pager shows **20** chosen,
+  "2 of 20 on this page ticked" and "Page 1 of 117 · 20 rows of 2,340", with the README saying what
+  changed and why. Fifty stays a size a member may choose, and the default is now one number in all
+  three paged tables.
+- **The phase gate, red first and then green.** `d40-gate` — `finished name=d40-gate exit=1`: the build
+  stopped on four real breaks, every one of them a consequence of the frontend half and none of them
+  hidden by a retry. `MoneyLayout` read the queue with `queryFn: readReviewQueue` and the read takes
+  filters now; `lib/api/categories.test.ts` called it with no arguments; `QueueFilters` did not satisfy
+  `exactOptionalPropertyTypes: true` (`TS2375`), which the accounts module answers by spelling out
+  `?: T | undefined` — so this module does too; and `navigation.test.tsx`'s stub answered the old
+  shape, without the page. All four are fixed in the source, not worked around.
+- **Then three tests that stated the number D40 changed**, and they are corrected to the spec's rather
+  than the code bent to them — the same correction the backend half made at `c65340e`, and said out
+  loud here and in each test's own comment: `TransactionsScreen.test.tsx` asserted the suggestions'
+  default was fifty in three places (the read's `per_page`, the size picker's opening value, and a read
+  that names no size). D40 makes that **twenty**, the member's own instruction, so the three assertions
+  and the fake's own fallback say twenty.
+- **GREEN**: `d40-gate3` — `finished name=d40-gate3 exit=0 seconds=150`, **`GATE PASSED`**, `Test Files
+  51 passed (51)`, `Tests 315 passed (315)`, and the operations tests `3 passed`. (The `Error: this
+  screen failed` lines in the log are a deliberately drawn error state inside a passing test: its fake
+  makes a screen throw so the banner can be asserted.)
+
 

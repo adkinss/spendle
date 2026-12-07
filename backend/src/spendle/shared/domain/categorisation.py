@@ -19,6 +19,9 @@ rule's decision needs eight of them, and both areas can name a type that is neit
 reason: `CAT-R24`'s queue is the categories area's, and the query that selects its rows is the
 accounts area's adapter's — so the record those rows come back as is one both areas can name,
 and neither reaches into the other's layers to get it (`tests/unit/test_layering.py`).
+`WaitingNarrowing` is here beside it and for the same reason, since D39: what a request narrowed the
+queue to (`CAT-R39`) is a value both areas speak, because the narrowing is the categories area's
+reading of a request and the conditions it becomes are the accounts area's query's.
 
 **A transaction a month's figure is made of** is the fourth, and it is the first two of those
 reasons again: `CAT-R29`'s totals are the categories area's, the rows are the accounts area's,
@@ -39,6 +42,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
+
+from spendle.shared.domain.money import Money
 
 
 class CategorySource(StrEnum):
@@ -105,6 +110,30 @@ class WaitingTransaction:
     account_name: str
     amount_minor: int
     origin: str
+
+
+@dataclass(frozen=True)
+class WaitingNarrowing:
+    """`CAT-R39`: what a request narrowed the queue to, as the accounts area's query reads it.
+
+    The five narrowings `ACC-R36` gives the transaction list, said of a row that carries no
+    category: a text found in the description, the payee or the note, an account, a source, a range
+    of posted dates and a range of amounts. They cross the port as values rather than as words — a
+    date is a date and an amount is its own minor units (`SPD-R04`, `SPD-R01`) — so the query
+    applies conditions rather than interpreting a request.
+
+    The two the queue does not offer are absent on purpose: the list's month, which exists for
+    `ACC-R38`'s total, and a category, because every row of the queue is a row that carries none.
+    """
+
+    text: str | None = None
+    account_id: str | None = None
+    #: `ACC-R18`, `SPD-R16`: the origin the row records, as the text the row stores.
+    origin: str | None = None
+    from_date: date | None = None
+    to_date: date | None = None
+    amount_from: Money | None = None
+    amount_to: Money | None = None
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — to review, the states</title>
+    <!--
+      The states of the To review queue that D39 makes worth seeing
+      (`docs/amendments/004-categories-the-review-queue-at-scale.md`, `CAT-R25` re-worded, `CAT-R38`,
+      `CAT-R39`, `CAT-R40`). The screen itself is `review.html`; this sheet is the same screen in the
+      states a member meets, drawn with the same controls and the same numbers so nothing has to be
+      imagined.
+
+      Six states the amendment named, and a seventh this page adds because the main page's own pager
+      cannot show it: a second page with a live First / Previous / Next / Last. Two of them are the
+      ones the amendment asked for by name: a narrowing that matches nothing, where the count stays
+      whole and the screen says no row matches rather than "Nothing to review" (`CAT-R39` with
+      `SPD-R25`), and a press where some rows were refused, where the refusals are named row by row
+      and the rows that were answered stand (`CAT-R40`).
+
+      What this sheet deliberately does not draw: the shell's own states — a sign-in that ended, a
+      connection that dropped — which are the phase 1 sheet's.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="categories.css" />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="rail" aria-label="Main sections">
+        <span class="rail__item" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="rail__item rail__item--active" aria-current="page" title="Transactions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h13l-3-3M20 16H7l3 3" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Bills">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Forecast">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l5-5 4 3 7-8" />
+            <path d="M16 7h4v4" />
+          </svg>
+        </span>
+        <span class="rail__item" title="Insights">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V10M12 20V5M19 20v-7" />
+          </svg>
+        </span>
+        <span class="rail__spacer"></span>
+        <span class="rail__item" title="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 17h16" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </span>
+      </nav>
+
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam &middot; Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">To review &mdash; the states</h1>
+          <p class="page__subtitle">
+            The same screen in the states a member meets. The count on the left of each caption is the
+            queue's own (`CAT-R26`, the whole scope's), and the figure beside it is what the narrowing
+            held (`CAT-R38`).
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item">Transactions</span>
+          <span class="subnav__item">Accounts</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            To review <span class="navcount">412</span>
+          </span>
+        </nav>
+
+        <section class="panel">
+          <p class="caption">
+            <strong>A press where some rows were refused.</strong> 412 waiting &middot; 6 matching.
+          </p>
+          <div class="review-bar">
+            <span class="review-bar__count">
+              4 of 6 on this page ticked &middot; Set Dining for 3, 1 refused: it already carries a
+              category
+            </span>
+            <span class="review-bar__actions">
+              <button class="button button--small" type="button">Try the 1 refused again</button>
+              <button class="button button--small" type="button">Clear the ticks</button>
+            </span>
+          </div>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col" class="cell--pick">
+                    <input type="checkbox" aria-label="Tick all 6 rows on this page" />
+                  </th>
+                  <th scope="col">Date</th>
+                  <th scope="col">What it is</th>
+                  <th scope="col">Account</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">What you can do</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick MADRONES 4021" />
+                  </td>
+                  <td>30 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 4021</span>
+                    <span class="cell__sub">answered &middot; Dining, set by Sam</span>
+                  </td>
+                  <td>Visa &bull;&bull;4412</td>
+                  <td class="amount money">&minus;$86.12</td>
+                  <td>
+                    <span class="cell__actions">Answered</span>
+                  </td>
+                </tr>
+                <tr class="row--refused">
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick MADRONES 4012" />
+                  </td>
+                  <td>28 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 4012</span>
+                    <span class="cell__sub">refused &middot; that transaction already carries a category</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td class="amount money">&minus;$54.30</td>
+                  <td>
+                    <span class="queue__acts">
+                      <button class="button button--small" type="button">Open the transaction</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick MADRONES 3998" />
+                  </td>
+                  <td>26 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 3998</span>
+                    <span class="cell__sub">answered &middot; Dining, set by Sam</span>
+                  </td>
+                  <td>Visa &bull;&bull;4412</td>
+                  <td class="amount money">&minus;$31.75</td>
+                  <td>
+                    <span class="cell__actions">Answered</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick MADRONES 4102" />
+                  </td>
+                  <td>24 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 4102</span>
+                    <span class="cell__sub">answered &middot; Dining, set by Sam</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td class="amount money">&minus;$12.44</td>
+                  <td>
+                    <span class="cell__actions">Answered</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            A press is several rows' own acts rather than one act of its own (`CAT-R40`), so the three
+            rows that were answerable are answered and recorded — Dining as the member's own setting
+            (`CAT-R36`) — and the refused row does not stop them. Its refusal is named beside it and
+            it keeps its tick, because its answer is still the member's to make; the three that were
+            answered leave the queue, so the next read holds three fewer and their ticks are gone.
+          </p>
+        </section>
+
+        <section class="panel">
+          <p class="caption">
+            <strong>A second page, and a live pager.</strong> 412 waiting &middot; 47 matching.
+          </p>
+          <div class="review-bar">
+            <span class="review-bar__count">
+              0 of 20 on this page ticked &middot; nothing to set or leave, so both presses are inert
+            </span>
+            <span class="review-bar__actions">
+              <button class="button button--small button--primary" type="button" disabled>Set for 0 rows</button>
+              <button class="button button--small" type="button" disabled>Leave 0 uncategorized</button>
+            </span>
+          </div>
+          <div class="pager">
+            <span class="pager__size">
+              <label for="s-page-size">Rows per page</label>
+              <select class="select" id="s-page-size">
+                <option>10</option>
+                <option selected>20</option>
+                <option>50</option>
+                <option>100</option>
+                <option>500</option>
+              </select>
+            </span>
+            <span class="pager__info">Page 2 of 3 &middot; 20 rows &middot; 47 matching &middot; the queue holds 412</span>
+            <span class="pager__buttons">
+              <button class="button button--small" type="button">First</button>
+              <button class="button button--small" type="button">Previous</button>
+              <button class="button button--small" type="button">Next</button>
+              <button class="button button--small" type="button">Last</button>
+            </span>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            The page's own number is `CAT-R24`'s order seen through a window: page 2 holds the 21st to
+            the 40th of the 47, none of the first page repeated and none of the 47 missed (`CAT-R38`).
+            The page, the size and the narrowings live in the address, so a narrowed queue can be
+            linked to and a reload lands where the member was; the ticks do not — they are forgotten
+            when the page, the size or the narrowing changes, because a tick on a row nobody can see
+            is a tick nobody can unmake. The press is inert until something is ticked.
+          </p>
+        </section>
+
+        <section class="panel">
+          <p class="caption">
+            <strong>A narrowing that matches nothing.</strong> 412 waiting &middot; 0 matching.
+          </p>
+          <div class="filters">
+            <div class="field filters__wide">
+              <label class="field__label" for="s-text">Find in the description, payee or note</label>
+              <input class="input" id="s-text" value="NO SUCH MERCHANT" />
+            </div>
+            <div class="filters__actions">
+              <button class="button button--primary" type="button">Apply filters</button>
+              <button class="button" type="button">Clear</button>
+            </div>
+          </div>
+          <div class="placeholder" style="margin-top: var(--space-4)">
+            <p class="placeholder__title">No rows match what you asked for</p>
+            <p style="margin: 0 0 var(--space-4)">
+              The queue still holds 412 transactions waiting for a category; this narrowing holds none
+              of them. Clear the filter to see them, or ask for something else (`CAT-R39`).
+            </p>
+            <button class="button" type="button">Clear the filters</button>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            The words matter: this is a list of no rows rather than an empty queue, so "Nothing to
+            review" is not drawn over a queue that still holds work, and the count keeps its 412
+            (`SPD-R25`). The pager says "Page 1 of 1 &middot; no rows &middot; the queue holds 412".
+          </p>
+        </section>
+
+        <section class="panel">
+          <p class="caption">
+            <strong>A read that could not be made.</strong> The count is unknown, not nought.
+          </p>
+          <div class="banner banner--alert">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 4l9 16H3z" />
+              <path d="M12 10v4M12 17.2v.1" />
+            </svg>
+            <div>
+              <p class="banner__title">The queue could not be read</p>
+              <p class="banner__body">The API refused this request (500).</p>
+              <p style="margin: var(--space-2) 0 0">
+                <button class="button button--small" type="button">Try again</button>
+              </p>
+            </div>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            The filter bar and the rest of the shell still work, and no figure is invented: an
+            unreadable queue is unknown rather than nought, so the sub-navigation keeps no count until
+            a read answers (`SPD-R25`). A refusal a member can act on — a size the queue does not read
+            at, a range the wrong way round — is the same banner with the refusal's own sentence.
+          </p>
+        </section>
+
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption"><strong>Loading.</strong> The page while the read is in flight.</p>
+            <div class="stack">
+              <div class="skeleton skeleton--title"></div>
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+            </div>
+            <p class="field__hint" style="margin-top: var(--space-3)">
+              The shell, the filter bar and the bulk bar are drawn from what is known already; only
+              the rows and the two figures wait. The size is the request's, so a page read at 20 shows
+              twenty skeleton rows rather than none (`CAT-R38`).
+            </p>
+          </section>
+
+          <section class="panel">
+            <p class="caption">
+              <strong>An empty queue.</strong> 0 waiting &middot; 0 matching.
+            </p>
+            <div class="placeholder">
+              <p class="placeholder__title">Nothing to review</p>
+              <p style="margin: 0 0 var(--space-4)">
+                Every transaction you may see carries a category, or has been left uncategorized on
+                purpose (`CAT-R26`). The next sync may bring more; a rule can answer those before they
+                arrive.
+              </p>
+              <button class="button" type="button">See the transactions</button>
+              <button class="button" type="button">Write a rule</button>
+            </div>
+            <p class="field__hint" style="margin-top: var(--space-3)">
+              This is the only state in which the queue is called empty, and it is called so only
+              because the count is nought — the state below has the same words available and
+              deliberately does not use them (`CAT-R39` with `SPD-R25`).
+            </p>
+          </section>
+        </div>
+
+        <section class="panel">
+          <p class="caption">
+            <strong>What a Viewer sees.</strong> The same queue, and nothing to answer it with.
+          </p>
+          <div class="banner">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 8v5M12 16.2v.1" />
+              <circle cx="12" cy="12" r="8.5" />
+            </svg>
+            <div>
+              <p class="banner__title">Read the queue, change nothing in it</p>
+              <p class="banner__body">
+                `CAT-R28`: a Viewer reads the queue and answers no row. The tick column, the bulk bar
+                and the row's picker are absent rather than disabled, and the refusal is the server's
+                if a request is made anyway.
+              </p>
+            </div>
+          </div>
+          <div class="table-scroll" style="margin-top: var(--space-3)">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">What it is</th>
+                  <th scope="col">Account</th>
+                  <th scope="col" class="amount">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>30 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 4021</span>
+                    <span class="cell__sub">synced from Northfield Bank &middot; no rule matched</span>
+                  </td>
+                  <td>Visa &bull;&bull;4412</td>
+                  <td class="amount money">&minus;$86.12</td>
+                </tr>
+                <tr>
+                  <td>28 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 4012</span>
+                    <span class="cell__sub">synced from Northfield Bank &middot; no rule matched</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td class="amount money">&minus;$54.30</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            A Viewer's count is the count over the accounts they may read, so two members with
+            different access read different queues and different figures (`CAT-R24`, `CAT-R26`).
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

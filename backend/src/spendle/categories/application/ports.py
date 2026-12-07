@@ -33,9 +33,11 @@ from spendle.shared.domain.categorisation import (
     CategorisableRow,
     CategorySource,
     CountedTransaction,
+    WaitingNarrowing,
     WaitingTransaction,
 )
 from spendle.shared.domain.exporting import AFile
+from spendle.shared.domain.pagination import Page
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.viewer import Viewer
 
@@ -206,19 +208,36 @@ class RuleTransactions(Protocol):
 
 @runtime_checkable
 class WaitingTransactions(Protocol):
-    """`CAT-R24`, `CAT-R26`: the transactions waiting for a category, as the queue reads them.
+    """`CAT-R24`, `CAT-R26`, `CAT-R38`, `CAT-R39`: the rows, counted and read a page at a time.
 
     The accounts area's rows again, and that area's own adapter is what the composition root hands
     in, over this transaction's own connection. `CAT-R24`'s two halves live on the other side of the
     port: which accounts a member may read is `ACC-R09` and `ACC-R11`, that area's rule, and so is
     what "waiting" means for a row that carries a split (`ACC-R31`, `ACC-R33`) — the query selects
     the rows, and `spendle.categories.domain.queue` says what a row of the answer is.
+
+    Three reads cross here since D39, and they are the transaction list's own three (`ACC-R35` to
+    `ACC-R39`): how many rows wait in the scope, which is `CAT-R26`'s count and is no narrowing's to
+    change, and one page of the rows a narrowing holds together with the total it holds (`CAT-R38`,
+    `CAT-R39`). Both are SQL over the accounts area's own tables, because that is where a page of a
+    long list belongs in this codebase and because the same list read whole and paged in Python
+    would be the same mistake at a second address.
     """
 
-    async def waiting_in_the_scope_of(
-        self, *, household_id: str, member_id: str
-    ) -> list[WaitingTransaction]:
-        """`CAT-R24`: the rows waiting for a category, newest first, and only the ones in scope."""
+    async def count_in_scope(self, *, household_id: str, member_id: str) -> int:
+        """`CAT-R26`: how many transactions wait for a category in this member's scope."""
+        ...
+
+    async def a_page_of_waiting(
+        self,
+        *,
+        household_id: str,
+        member_id: str,
+        narrowing: WaitingNarrowing,
+        limit: int,
+        offset: int,
+    ) -> Page[WaitingTransaction]:
+        """`CAT-R38`, `CAT-R39`: one page of the rows a narrowing holds, and the total it holds."""
         ...
 
 

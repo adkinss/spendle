@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
+from spendle.categories.application.queue import BulkQueueAnswers
 from spendle.categories.domain.acts import CategoryUsage
 from spendle.categories.domain.applications import (
     ApplicationPlan,
@@ -178,15 +179,35 @@ class WaitingTransactionFacts(BaseModel):
     origin: str
 
 
-class ReviewQueueFacts(BaseModel):
-    """`CAT-R24`, `CAT-R26`: the transactions waiting for a category, newest first, and the count.
+class QueuePageFacts(BaseModel):
+    """`CAT-R38`: where a page of the queue sits, and how many pages the narrowing takes.
 
-    The count is `CAT-R26`'s and it is returned beside the rows rather than derived by the screen,
-    because it is over the whole scope: a screen that showed part of the queue would still have to
-    report the whole figure.
+    The four numbers of `spendle.accounts.api.facts.PageFacts`, which the transaction list and the
+    suggestions answer with as well, so the same shape crosses the wire and a screen's pager is one
+    control rather than three. Two areas may not import one another's modules (`PLAN.md` section 3),
+    so the shape is stated here rather than imported, and the integration test that reads a page of
+    the queue holds the two answers to the same keys.
+    """
+
+    number: int
+    per_page: int
+    rows: int
+    pages: int
+
+
+class ReviewQueueFacts(BaseModel):
+    """`CAT-R24`, `CAT-R26`, `CAT-R38`: one page of the queue, its total, and the queue's count.
+
+    Two figures travel beside the page and they answer two different questions. `count` is
+    `CAT-R26`'s and it is over the *whole* scope: it is the figure a screen's nav item shows, and it
+    does not move when a member narrows the queue or turns a page (`CAT-R38`). `total_count` is what
+    the narrowing holds, which is what tells a pager how many pages there are — `ACC-R36`'s own name
+    for that figure, said of the queue.
     """
 
     transactions: list[WaitingTransactionFacts]
+    page: QueuePageFacts
+    total_count: int
     count: int
 
 
@@ -204,10 +225,49 @@ def waiting_transaction_facts(row: WaitingTransaction) -> WaitingTransactionFact
 
 
 def review_queue_facts(queue: ReviewQueue) -> ReviewQueueFacts:
-    """`CAT-R26`: the queue and the count it holds."""
+    """`CAT-R26`, `CAT-R38`: one page of the queue, the narrowing's total, and the scope's count."""
     return ReviewQueueFacts(
         transactions=[waiting_transaction_facts(one) for one in queue.rows],
+        page=QueuePageFacts(
+            number=queue.number,
+            per_page=queue.per_page,
+            rows=len(queue.rows),
+            pages=queue.pages,
+        ),
+        total_count=queue.total,
         count=queue.count,
+    )
+
+
+class RefusedRowFacts(BaseModel):
+    """`CAT-R40`: one chosen row a press refused, with the refusal's own code and its sentence.
+
+    The two words are the *row's* own refusal rather than the press's, which is what lets a screen
+    mark the row it belongs to and leave the answered rows standing.
+    """
+
+    transaction_id: str
+    code: str
+    message: str
+
+
+class BulkQueueAnswersFacts(BaseModel):
+    """`CAT-R40`: what one press did, row by row — the rows answered and the rows refused."""
+
+    action: str
+    answered: list[str]
+    refused: list[RefusedRowFacts]
+
+
+def bulk_queue_answers_facts(answers: BulkQueueAnswers) -> BulkQueueAnswersFacts:
+    """`CAT-R40`: one press's answer as a client reads it — what it did, and what it could not."""
+    return BulkQueueAnswersFacts(
+        action=answers.action,
+        answered=list(answers.answered),
+        refused=[
+            RefusedRowFacts(transaction_id=one.transaction_id, code=one.code, message=one.message)
+            for one in answers.refused
+        ],
     )
 
 

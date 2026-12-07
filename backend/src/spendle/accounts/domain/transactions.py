@@ -34,8 +34,8 @@ from spendle.accounts.domain.errors import (
     ZeroTransactionAmount,
 )
 from spendle.shared.domain.categorisation import CategorySource
-from spendle.shared.domain.errors import InvalidDate
 from spendle.shared.domain.money import Money
+from spendle.shared.domain.timezone import parse_calendar_date
 
 #: `ACC-R19`: a manual transaction's description is 1 to 200 characters.
 DESCRIPTION_MIN_LENGTH = 1
@@ -160,11 +160,14 @@ def check_description(description: str, *, manual: bool) -> str:
 
 
 def parse_posted_date(value: str) -> date:
-    """`SPD-R04`: a calendar date as a request carries one, or a refusal naming what was not one."""
-    try:
-        return date.fromisoformat(value)
-    except ValueError as exc:
-        raise InvalidDate(f"not a date: {value!r}") from exc
+    """`SPD-R04`: a calendar date as a request carries one, or a refusal naming what was not one.
+
+    The rule's one implementation is the shared layer's
+    (`spendle.shared.domain.timezone.parse_calendar_date`), because D39 gave the review queue the
+    same range of dates to read (`CAT-R39`); this name stays here as the way this area's own modules
+    reach for it.
+    """
+    return parse_calendar_date(value)
 
 
 def check_source_id(source_id: str | None) -> str | None:

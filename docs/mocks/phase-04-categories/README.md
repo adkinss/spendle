@@ -46,7 +46,8 @@ application draw every swatch from the one sheet.
 | `rules.html` | Settings → Categories → Rules: the seven rules in the order they are tried, each with its conditions said in words, its category, its state and what it matched; a rule made from a transaction; the preview of applying one to what already exists; the refusals a rule meets; and what pausing does and does not do | `CAT-R12`–`R15`, `R17`, `R19`; `CAT-S12`, `S13`, `S15`, `S21` |
 | `rule-editor.html` | One rule: its category, its priority, its state, its conditions as fields, the normalized form a description and payee are compared in, what it would match, and the three refusals — a taken priority, no conditions, an amount range the wrong way round | `CAT-R12`–`R14`, `R18`; `CAT-S10`, `S11`, `S14`, `S16` |
 | `apply-to-existing.html` | Applying a rule to transactions that already exist: the report that changes nothing and counts what would, the 5 it would skip and why, the second confirmation naming the count, the result, the undo as one act, the empty case, and a Viewer's refusal | `CAT-R20`–`R23`; `CAT-S17`–`S20` |
-| `review.html` | Transactions → To review: the queue newest first with the count on the item that opens it, the two acts in each row (set a category, make a rule from it), leaving one uncategorized on purpose, where the queue comes from, what a Viewer may do, and the empty, loading and failed states | `CAT-R24`–`R28`; `CAT-S22`–`S25` |
+| `review.html` | Transactions → To review: the queue as a paged table with a tick a row and its heading's select-all, the bar above it carrying the two presses over the ticks, the five narrowings as a filter bar, the row's picker with *Choose a category…* first and *Leave uncategorized* second and its Save disabled until one is chosen, the two figures — the scope's count and the narrowing's total — and the pager with the size selector and First / Previous / Next / Last | `CAT-R24`–`R28`, `R38`–`R40`; `CAT-S22`–`S25`, `S32`–`S34` |
+| `review-states.html` | The queue's own states: the page while the read is in flight; an empty queue; a narrowing that matches nothing while the count stays whole; a read that could not be made; a press where some rows were refused and are named row by row; a second page with a live pager and the presses inert; and what a Viewer sees, with the tick column and the presses absent | `CAT-R26`, `R28`, `R38`–`R40`; `CAT-S32`–`S34` |
 
 **The rest of the spec is tested, not drawn**, and that is deliberate: `CAT-S30` (the categories
 endpoint, the dashboard's panel and the forecast returning the identical figure, and two members with
@@ -108,9 +109,12 @@ coverage check requires it once `CAT` is in the run.
     input — the panel's hint carries the limit ("a household may hold 100 in all") — which is why
     slice 4.1's `CategoryLimitReached` has no `field` and `DuplicateCategoryName` has `name`. The
     refusals the delete meets name the act and are drawn as banners; the failed read is a banner too.
-12. **On a phone the queue's five columns become two lines**, and the tables scroll inside their
-    panels — the phase 1 and phase 2 decisions, unchanged. The category table, the rule table and the
-    skipped list are the ones that scroll.
+12. **On a phone the tables scroll inside their panels** — the phase 1 and phase 2 decisions,
+    unchanged — and **D39 corrected the second half of this decision**: the queue used to become two
+    lines, five grid cells folding into two, and since the queue is a `money-table` with a tick column
+    its columns scroll sideways instead, so a row's tick, its date, what it is, its account and its
+    amount stay one reading and the row's controls stay at the end of it. The category table, the rule
+    table, the skipped list and the queue are the ones that scroll.
 
 ## What the first render changed
 
@@ -123,7 +127,35 @@ Two faults, both mine, both caught by looking at the render rather than by readi
 - **The queue's third row lost a control.** An edit landed inside that row's action cell, so the row
   held four children where every other row held five, and the grid shifted by one cell for every row
   below it. The row's "Leave uncategorized" button is back, and the check that would have caught it —
-  every `queue__row` must hold exactly five cells — now runs over the folder.
+  every `queue__row` must hold exactly five cells — now runs over the folder. **D39 re-said that check
+  for the table** (`docs/amendments/004-categories-the-review-queue-at-scale.md`): the queue's rows are
+  `<tr>`s in a `money-table` now, so the structural check is that **the table's body rows all hold the
+  same number of cells as its head, and that the row's controls sit in the last of them** — one row
+  short of a cell would shift the rest of the table the way it shifted the grid.
+
+## What D39 changed, and what it left alone
+
+The queue is read a page at a time, narrowed and answered in bulk since D39, and this folder's two
+queue pages are drawn from that. Four things in them are the member's decisions rather than the
+spec's, and each is in the amendment:
+
+1. **The page opens at twenty** and the five sizes are the list's own (`CAT-R38`, D40) — so the pager
+   in `review.html` shows 20 chosen, and the second-page state shows page 2 of 3 of 47 rows at that
+   size.
+2. **Select-all ticks the page shown and says so** — the line above the table reads *All 4 on this
+   page*, and the heading's checkbox carries the same words, because a tick on a row nobody looked at
+   is how a wrong category gets set.
+3. **Two figures, two questions**: the scope's count (`CAT-R26`, the sub-navigation's own number) and
+   the narrowing's total (`CAT-R38`, what the pager counts in pages). The narrowing-that-matches-
+   nothing state is the one that makes the difference visible: 412 waiting, 0 matching, and *not*
+   "Nothing to review".
+4. **The row's controls are the picker, its Save and Make a rule.** *Leave uncategorized* is the
+   picker's second entry rather than a button of its own, the Save is disabled while *Choose a
+   category…* is held, and the old instant button is gone — the protection the member asked for.
+
+What D39 left alone: `CAT-R24`'s order (newest first) and scope; `CAT-R26`'s count; `CAT-R27`'s and
+`CAT-R36`'s one value for a deliberate leaving; `CAT-R18`'s rule from a row, which is still one row and
+still a button of the row's own.
 
 That is why this folder is rendered before it is approved: neither fault is visible in the HTML, and
 both are obvious in the PNG.

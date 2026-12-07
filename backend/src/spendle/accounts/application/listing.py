@@ -30,14 +30,13 @@ from spendle.accounts.application.ports import Database, Repositories
 from spendle.accounts.domain.listing import (
     Page,
     TransactionFilters,
-    offset_for,
-    pages_for,
     the_month_it_totals,
 )
 from spendle.accounts.domain.reporting import MonthFigures, month_figures
 from spendle.accounts.domain.transactions import Transaction
 from spendle.accounts.domain.visibility import visible_accounts
 from spendle.shared.domain.clock import Clock
+from spendle.shared.domain.pagination import offset_for, pages_for
 from spendle.shared.domain.timezone import YearMonth, current_year_month
 from spendle.shared.domain.viewer import Viewer
 

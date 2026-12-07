@@ -292,6 +292,8 @@ CATEGORY_TOTALS_PATH = f"{CATEGORIES_PATH}/totals"
 CATEGORY_RULES_PATH = "/api/category-rules"
 RULE_FROM_TRANSACTION_PATH = f"{CATEGORY_RULES_PATH}/from-transaction"
 REVIEW_QUEUE_PATH = "/api/review-queue"
+#: `CAT-R40`: one press that answers several chosen rows of the queue at once.
+REVIEW_QUEUE_BULK_PATH = f"{REVIEW_QUEUE_PATH}/bulk"
 
 
 def category_path(category_id: str) -> str:
@@ -529,9 +531,13 @@ async def undo_application(
     )
 
 
-async def read_review_queue(client: httpx.AsyncClient) -> httpx.Response:
-    """`GET /api/review-queue`: the transactions waiting for a category (`CAT-R24`, `CAT-R26`)."""
-    return await client.get(REVIEW_QUEUE_PATH)
+async def read_review_queue(client: httpx.AsyncClient, **asked: str | int) -> httpx.Response:
+    """`GET /api/review-queue`: the queue, one page of it, narrowed (`CAT-R24`, `CAT-R38`, `R39`).
+
+    The page, the size and the five narrowings are the request's own words (`CAT-R38`, `CAT-R39`),
+    so a test asks for a page the way a screen asks for one rather than reading the queue whole.
+    """
+    return await client.get(REVIEW_QUEUE_PATH, params=asked)
 
 
 async def leave_uncategorized(
@@ -539,3 +545,23 @@ async def leave_uncategorized(
 ) -> httpx.Response:
     """`POST /api/review-queue/{id}/leave-uncategorized` (`CAT-R27`)."""
     return await client.post(leave_uncategorized_path(transaction_id), headers=headers(token))
+
+
+async def answer_review_queue_bulk(
+    client: httpx.AsyncClient,
+    *,
+    action: str,
+    transaction_ids: list[str],
+    category_id: str | None = None,
+    token: str | None,
+) -> httpx.Response:
+    """`POST /api/review-queue/bulk`: several chosen rows answered in one press (`CAT-R40`).
+
+    The action is one of the two a press makes — `SET_CATEGORY` with the category to set, or
+    `LEAVE_UNCATEGORIZED` — and the rows are the ones a member ticked, so a test says what a member
+    pressed rather than leaving the route to work it out.
+    """
+    body: dict[str, object] = {"action": action, "transaction_ids": list(transaction_ids)}
+    if category_id is not None:
+        body["category_id"] = category_id
+    return await client.post(REVIEW_QUEUE_BULK_PATH, json=body, headers=headers(token))

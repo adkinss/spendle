@@ -1,23 +1,40 @@
 /**
- * Transactions → To review: the transactions no rule categorized, and the two acts in a row.
+ * Transactions → To review: a page of the transactions no rule categorized, narrowed and answered in bulk.
  *
- * `docs/mocks/phase-04-categories/review.html` is the reference, and two of its decisions are here.
- * The queue lives in the money area rather than in Settings — a change to the sub-navigation phase 2
- * approved — because the queue is about transactions (`CAT-R24`), and the count is a figure on that
- * item rather than a badge dot (`CAT-R26`, `SPD-R34`). And the row's one action is *in the row*
- * (`CAT-R25`): setting a category, or making a rule from that transaction, without leaving the queue.
+ * `docs/mocks/phase-04-categories/review.html` and its `review-states.html` are the reference, and
+ * D39's decisions are the whole of this screen's shape (`CAT-R25` re-worded, `CAT-R38` to `CAT-R40`;
+ * `docs/amendments/004-categories-the-review-queue-at-scale.md`). The queue is a table read a page at a
+ * time and it opens at twenty (`CAT-R38`, D40); it is narrowed by the transaction list's own five
+ * controls (`CAT-R39`) — no month and no category, because the queue is the month's own answer to
+ * "what has no category"; its rows are ticked and one press answers the ticked ones, row by row
+ * (`CAT-R40`); and the row's own action is a picker whose Save is disabled until a choice is made,
+ * with *Leave uncategorized* as its second entry (`CAT-R25` with `CAT-R27`) — the instant button this
+ * replaced took a row out of the queue on one stray click, with no undo of its own.
+ *
+ * Two figures sit above the table and they are not the same figure (`CAT-R26`, `CAT-R38`). The first is
+ * the count over the whole scope, which is the sub-navigation's own number and does not move when a
+ * member narrows the queue or turns a page; the second is what the narrowing holds, which is what the
+ * pager counts in pages. A narrowing that holds nothing keeps the first figure and says no *row*
+ * matches, rather than calling a queue that still holds work empty (`SPD-R25`).
  *
  * Setting a category is not this screen's act: `CAT-R25` says the action in a row is a transaction's
  * own edit (`ACC-R22`), so it is `setTransactionCategory`, which sends the one field and leaves the
- * payee, the note and the report flag as the row has them. What this area adds is the read and
- * `CAT-R27`'s explicit act, which is what stops a rule filling the row in on the next sync.
+ * payee, the note and the report flag as the row has them. Making a rule (`CAT-R18`) and `CAT-R27`'s
+ * explicit leaving are what this area adds, and since `CAT-R40` the leaving has a plural.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type JSX } from "react";
+import { useSearchParams } from "react-router";
 
-import { setTransactionCategory } from "../../lib/api/accounts";
+import { readAccounts, setTransactionCategory } from "../../lib/api/accounts";
 import {
+  type BulkQueueAnswerFacts,
+  type QueueAction,
+  type QueueFilters,
   type WaitingTransactionFacts,
+  REVIEW_QUEUE_PER_PAGE,
+  REVIEW_QUEUE_SIZES,
+  answerQueueRows,
   createRuleFromTransaction,
   leaveUncategorized,
   readCategories,
@@ -30,6 +47,7 @@ import {
   Button,
   Field,
   Note,
+  Pager,
   Placeholder,
   Section,
   Totals,
@@ -39,8 +57,71 @@ import {
 import { money, originWords, postedWords } from "../accounts/wording";
 import { useViewer } from "../identity/useViewer";
 
+/**
+ * The words the address carries, so a narrowed page of the queue can be linked to and a reload lands
+ * where the member was. The page and the size are the list's own words (`ACC-R35`), and the five
+ * narrowings are the list's own names for them (`CAT-R39`).
+ */
+const PAGE_WORD = "page";
+const SIZE_WORD = "per_page";
+const FILTER_WORDS = ["text", "account_id", "origin", "from", "to", "amount_from", "amount_to"] as const;
+type FilterWord = (typeof FILTER_WORDS)[number];
+type Draft = Record<FilterWord, string>;
+
+const NO_FILTERS: Draft = {
+  text: "",
+  account_id: "",
+  origin: "",
+  from: "",
+  to: "",
+  amount_from: "",
+  amount_to: "",
+};
+
+/**
+ * `CAT-R25`: the picker's second entry, and the word the row's Save reads to leave a row alone.
+ *
+ * It is the API's own action word (`CAT-R40`), and it can never be mistaken for a category: those are
+ * identifiers, and this is the one word the picker holds that names no category at all.
+ */
+const LEAVE_CHOICE = "LEAVE_UNCATEGORIZED";
+
+function filtersOf(params: URLSearchParams): QueueFilters {
+  const page = params.get(PAGE_WORD);
+  const perPage = params.get(SIZE_WORD);
+  return {
+    // The page and the size are asked for only when the address carries them, so a queue nobody has
+    // sized or turned is one request with neither word in it — read twenty rows at a time (D40).
+    page: page === null ? undefined : Number(page),
+    per_page: perPage === null ? undefined : Number(perPage),
+    text: params.get("text") ?? undefined,
+    account_id: params.get("account_id") ?? undefined,
+    origin: params.get("origin") ?? undefined,
+    date_from: params.get("from") ?? undefined,
+    date_to: params.get("to") ?? undefined,
+    amount_from: params.get("amount_from") ?? undefined,
+    amount_to: params.get("amount_to") ?? undefined,
+  };
+}
+
+function draftOf(params: URLSearchParams): Draft {
+  const draft: Draft = { ...NO_FILTERS };
+  for (const word of FILTER_WORDS) {
+    draft[word] = params.get(word) ?? "";
+  }
+  return draft;
+}
+
 function refusalOf(error: unknown): ApiError | null {
   return error instanceof ApiError ? error : null;
+}
+
+/** `CAT-R40`: what a press came to, in words — what it did, and what it could not do. */
+function answerWords(answer: BulkQueueAnswerFacts): string {
+  const done = answer.answered.length;
+  const head =
+    done === 0 ? "Nothing was answered" : `Answered ${String(done)} ${done === 1 ? "row" : "rows"}`;
+  return answer.refused.length === 0 ? head : `${head} · ${String(answer.refused.length)} refused`;
 }
 
 /** `CAT-R24`: where a row came from, which the queue shows so a synced row reads as one. */
@@ -138,42 +219,125 @@ function RuleFromRow({
 export function ReviewQueueScreen(): JSX.Element {
   const client = useQueryClient();
   const viewer = useViewer();
+  const [params, setParams] = useSearchParams();
+  const [draft, setDraft] = useState<Draft>(() => draftOf(params));
   const currency = viewer.data?.household.currency ?? "USD";
   const mayWrite = viewer.data !== undefined && viewer.data.member.role !== "VIEWER";
 
-  const queue = useQuery({ queryKey: ["review-queue"], queryFn: readReviewQueue });
-  const categories = useQuery({ queryKey: ["categories"], queryFn: readCategories });
-  const rules = useQuery({ queryKey: ["category-rules"], queryFn: readRules });
-
-  const [chosen, setChosen] = useState<Record<string, string>>({});
+  // The page and the size are the address's, so a narrowed page of the queue can be linked to; the
+  // tick set belongs to one page of it, because a tick on a row nobody can see is a tick nobody can
+  // unmake (`CAT-R40`).
+  const perPage = Number(params.get(SIZE_WORD) ?? REVIEW_QUEUE_PER_PAGE);
+  const onThisPage = `${params.get(PAGE_WORD) ?? "1"}/${String(perPage)}`;
+  const [ticks, setTicks] = useState<{ on: string; rows: string[] }>({ on: "", rows: [] });
+  const ticked = ticks.on === onThisPage ? ticks.rows : [];
+  // Each row's own picker, and the bar's own. A choice is a choice; the press is what records it.
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  const [setting, setSetting] = useState("");
   const [makingRule, setMakingRule] = useState<string | null>(null);
   const [leftAlone, setLeftAlone] = useState<WaitingTransactionFacts | null>(null);
   const [refused, setRefused] = useState<ApiError | null>(null);
 
-  const afterWriting = (): void => {
+  const queue = useQuery({
+    queryKey: ["review-queue", params.toString()],
+    queryFn: () => readReviewQueue(filtersOf(params)),
+    // The page a member is already reading stays while the next one is on its way.
+    placeholderData: keepPreviousData,
+  });
+  const categories = useQuery({ queryKey: ["categories"], queryFn: readCategories });
+  const rules = useQuery({ queryKey: ["category-rules"], queryFn: readRules });
+  // The account narrowing needs the accounts a member may see, which is the list's own read.
+  const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
+
+  const afterWriting = (rowId: string): void => {
     setMakingRule(null);
     setRefused(null);
+    // The row's picker goes back to what it says by not being set: a choice belongs to one press.
+    setChoices((given) => {
+      const next = { ...given };
+      delete next[rowId];
+      return next;
+    });
     void client.invalidateQueries();
   };
+
+  /** `CAT-R25`: the row's own Save, recording a category — or `CAT-R27`'s deliberate leaving. */
   const setCategory = useMutation({
-    mutationFn: (row: WaitingTransactionFacts) =>
-      setTransactionCategory(row.id, chosen[row.id] ?? null),
-    onSuccess: afterWriting,
-    onError: (error: unknown) => {
-      setRefused(refusalOf(error));
-    },
-  });
-  const leave = useMutation({
-    mutationFn: (row: WaitingTransactionFacts) => leaveUncategorized(row.id),
-    onSuccess: (_answer: void, row: WaitingTransactionFacts) => {
-      // The row leaves the queue, so what says it was left on purpose is the panel and not the row.
-      setLeftAlone(row);
-      afterWriting();
+    mutationFn: (pressed: { row: WaitingTransactionFacts; choice: string }) =>
+      pressed.choice === LEAVE_CHOICE
+        ? leaveUncategorized(pressed.row.id)
+        : setTransactionCategory(pressed.row.id, pressed.choice),
+    onSuccess: (_answer: unknown, pressed: { row: WaitingTransactionFacts; choice: string }) => {
+      if (pressed.choice === LEAVE_CHOICE) {
+        // The row leaves the queue, so what says it was left on purpose is the panel and not the row.
+        setLeftAlone(pressed.row);
+      }
+      afterWriting(pressed.row.id);
     },
     onError: (error: unknown) => {
       setRefused(refusalOf(error));
     },
   });
+
+  /** `CAT-R40`: one request for the rows a member ticked, answered and refused row by row. */
+  const pressRows = useMutation({
+    mutationFn: (pressed: { action: QueueAction; ids: string[]; categoryId?: string }) =>
+      answerQueueRows(pressed.action, pressed.ids, pressed.categoryId),
+    onSuccess: (done, pressed) => {
+      // An answered row is gone from the next read, so its tick goes with it; a refused row keeps its
+      // own, because its answer is still the member's to make.
+      const gone = new Set(done.answered);
+      setTicks({ on: onThisPage, rows: ticked.filter((id) => !gone.has(id)) });
+      afterWriting(pressed.ids[0] ?? "");
+    },
+    onError: (error: unknown) => {
+      setRefused(refusalOf(error));
+    },
+  });
+
+  function walkTo(number: number): void {
+    const next = new URLSearchParams(params);
+    next.set(PAGE_WORD, String(number));
+    setParams(next);
+  }
+
+  function readAtSize(size: number): void {
+    const next = new URLSearchParams(params);
+    next.set(SIZE_WORD, String(size));
+    // A size of its own is a list of its own, so a new size starts at the first page.
+    next.delete(PAGE_WORD);
+    setParams(next);
+  }
+
+  /** `CAT-R39`: the narrowings the member asked for, in the address, from its first page. */
+  function applyFilters(): void {
+    const next = new URLSearchParams(params);
+    for (const word of FILTER_WORDS) {
+      if (draft[word] === "") {
+        next.delete(word);
+      } else {
+        next.set(word, draft[word]);
+      }
+    }
+    next.delete(PAGE_WORD);
+    setParams(next);
+  }
+
+  function clearFilters(): void {
+    const next = new URLSearchParams(params);
+    for (const word of FILTER_WORDS) {
+      next.delete(word);
+    }
+    next.delete(PAGE_WORD);
+    setDraft({ ...NO_FILTERS });
+    setParams(next);
+  }
+
+  // One tick change at a time: a row's own tick, the heading's whole-page tick, and what a press
+  // leaves behind.
+  function tickOn(ids: string[]): void {
+    setTicks({ on: onThisPage, rows: ids });
+  }
 
   if (queue.isPending || viewer.isPending) {
     return (
@@ -199,8 +363,8 @@ export function ReviewQueueScreen(): JSX.Element {
     );
   }
 
-  const answer = queue.data;
-  if (answer === undefined) {
+  const held = queue.data;
+  if (held === undefined) {
     return (
       <Section>
         <span className="sr-only">Loading the queue</span>
@@ -208,42 +372,156 @@ export function ReviewQueueScreen(): JSX.Element {
       </Section>
     );
   }
-  const waiting = answer.transactions;
-  const held = categories.data?.categories ?? [];
+  const rows = held.transactions;
+  const offered = categories.data?.categories ?? [];
   const activeRules = (rules.data?.rules ?? []).filter((one) => one.state === "ACTIVE").length;
-  const oldest = waiting.at(-1) ?? null;
-  const worth = waiting.reduce((sum, row) => sum + row.amount_minor, 0);
+  // The rows arrive newest first (`CAT-R24`), so the last of the page's rows is the oldest it holds.
+  // The queue's own oldest is not on this page, so this figure says which page it is of.
+  const oldest = rows.at(-1) ?? null;
+
+  // What the last press could not do, row by row (`CAT-R40`): a refusal is a fact about that row.
+  const refusedRows = new Map(
+    (pressRows.data?.refused ?? []).map((one) => [one.transaction_id, one.message]),
+  );
+  // The rows a press is about are the ticked ones, in the order the page draws them.
+  const chosenIds = (): string[] => rows.filter((row) => ticked.includes(row.id)).map((row) => row.id);
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         <h1 className="m-0 text-2xl font-semibold">To review</h1>
         <p className="mt-1 text-sm text-text-muted">
-          Transactions no rule categorized, newest first, over the accounts you may read (CAT-R24).
+          Transactions no rule categorized, newest first, read a page at a time and narrowed
+          (CAT-R24, CAT-R38, CAT-R39).
         </p>
       </div>
 
       <Section>
         <Totals>
-          <TotalsItem label="Waiting for a category" value={String(answer.count)} />
+          {/* `CAT-R26` is the scope's figure; `CAT-R38`'s is the one the narrowing holds. */}
+          <TotalsItem label="Waiting for a category" value={String(held.count)} />
+          <TotalsItem label="Matching what you asked for" value={String(held.total_count)} />
           <TotalsItem
-            label="Oldest"
+            label="Oldest on this page"
             value={oldest === null ? "—" : postedWords(oldest.posted_date)}
           />
-          <TotalsItem label="Worth" value={money(worth, currency)} />
-          <TotalsItem label="Active rules" value={String(activeRules)} />
+          <TotalsItem label="Rules that could answer them" value={String(activeRules)} />
         </Totals>
         <Note>
-          The count reaches zero only when every transaction in your scope carries a category
-          (CAT-R26). A transaction a member explicitly leaves uncategorized is not waiting for one, so
-          it leaves the queue too (CAT-R27). A rule answers the transactions created after it, so an
-          empty queue is the state to aim for rather than the state to expect after a sync (CAT-R16).
+          Two figures, two questions (CAT-R26, CAT-R38). The first is the whole queue in your scope: it
+          reaches zero only when every transaction you may see carries a category, and it does not
+          move when you narrow the queue or turn a page. The second is what the narrowing holds, which
+          is what the pager below counts in pages — so a narrowing that holds nothing keeps the first.
         </Note>
+      </Section>
+
+      <Section>
+        {/* `CAT-R39`: the list's own five controls, and the two the list has and this queue does not
+            — a month, which exists there for the list's own total, and a category, because every row
+            here carries none. */}
+        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-4">
+          <Field label="Find in the description, payee or note" htmlFor="queue-text">
+            <input
+              className={inputClass()}
+              id="queue-text"
+              value={draft.text}
+              onChange={(event) => setDraft({ ...draft, text: event.target.value })}
+            />
+          </Field>
+          <Field label="Account" htmlFor="queue-account">
+            <select
+              className={inputClass()}
+              id="queue-account"
+              value={draft.account_id}
+              onChange={(event) => setDraft({ ...draft, account_id: event.target.value })}
+            >
+              <option value="">All accounts you may see</option>
+              {(accounts.data?.accounts ?? []).map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Source" htmlFor="queue-origin">
+            <select
+              className={inputClass()}
+              id="queue-origin"
+              value={draft.origin}
+              onChange={(event) => setDraft({ ...draft, origin: event.target.value })}
+            >
+              <option value="">Any source</option>
+              <option value="MANUAL">Entered by hand</option>
+              <option value="IMPORT">Imported from a file</option>
+              <option value="SYNC">Synced from a bank</option>
+            </select>
+          </Field>
+          <Field label="Posted from" htmlFor="queue-from">
+            <input
+              className={inputClass()}
+              id="queue-from"
+              type="date"
+              value={draft.from}
+              onChange={(event) => setDraft({ ...draft, from: event.target.value })}
+            />
+          </Field>
+          <Field label="Posted to" htmlFor="queue-to">
+            <input
+              className={inputClass()}
+              id="queue-to"
+              type="date"
+              value={draft.to}
+              onChange={(event) => setDraft({ ...draft, to: event.target.value })}
+            />
+          </Field>
+          <Field label="Amount from" htmlFor="queue-amount-from">
+            <input
+              className={inputClass()}
+              id="queue-amount-from"
+              value={draft.amount_from}
+              onChange={(event) => setDraft({ ...draft, amount_from: event.target.value })}
+            />
+          </Field>
+          <Field label="Amount to" htmlFor="queue-amount-to">
+            <input
+              className={inputClass()}
+              id="queue-amount-to"
+              value={draft.amount_to}
+              onChange={(event) => setDraft({ ...draft, amount_to: event.target.value })}
+            />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={applyFilters}>Apply filters</Button>
+            <Button variant="quiet" onClick={clearFilters}>
+              Clear
+            </Button>
+          </div>
+        </div>
       </Section>
 
       {refused === null ? null : <Banner title={refused.message} tone="alert" />}
 
-      {waiting.length === 0 ? (
+      {pressRows.data === undefined ? null : (
+        <Banner title={answerWords(pressRows.data)}>
+          Each row was answered on its own, and every row that was refused is named with its refusal,
+          so an act you did not get is never left unsaid (CAT-R40).
+        </Banner>
+      )}
+
+      {rows.length === 0 && held.count > 0 ? (
+        <Section>
+          {/* `SPD-R25` with `CAT-R39`: a narrowing that matches nothing is a list of no rows, and it
+              is not an empty queue — the queue still holds what it held. */}
+          <Placeholder title="No rows match what you asked for">
+            <p>
+              {`The queue still holds ${String(held.count)} transactions waiting for a category; this narrowing holds none of them. Clear the filters to see them, or ask for something else.`}
+            </p>
+          </Placeholder>
+          <div className="mt-4">
+            <Button onClick={clearFilters}>Clear the filters</Button>
+          </div>
+        </Section>
+      ) : rows.length === 0 ? (
         <Section>
           <Placeholder title="Nothing to review">
             <p>
@@ -254,71 +532,208 @@ export function ReviewQueueScreen(): JSX.Element {
         </Section>
       ) : (
         <Section>
-          <h2 className="mt-0 mb-4 text-lg font-semibold">{`Waiting — ${String(answer.count)}`}</h2>
-          <div className="flex flex-col gap-3">
-            {waiting.map((row) => (
-              <div key={row.id} className="flex flex-col gap-3">
-                <div
-                  role="group"
-                  aria-label={`${postedWords(row.posted_date)} · ${row.description}`}
-                  className="grid grid-cols-1 items-center gap-3 border-b border-line pb-3 md:grid-cols-[8rem_minmax(0,2fr)_minmax(0,1fr)_8rem_minmax(0,2fr)]"
+          <h2 className="mt-0 mb-2 text-lg font-semibold">{`Waiting — ${String(held.count)}`}</h2>
+          {/* `CAT-R40`: what the presses act on is the rows ticked on the page shown, said in words
+              beside them rather than left for a member to count for themselves. */}
+          {mayWrite ? (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface-high px-4 py-3">
+              <span className="text-sm text-text-muted">{`${String(ticked.length)} of ${String(rows.length)} on this page ticked`}</span>
+              <span className="flex flex-wrap items-center gap-2">
+                <select
+                  className={inputClass()}
+                  aria-label="The category the press sets"
+                  value={setting}
+                  onChange={(event) => setSetting(event.target.value)}
                 >
-                  <span className="text-sm">{postedWords(row.posted_date)}</span>
-                  <span className="flex flex-col">
-                    <span className="font-semibold">{row.description}</span>
-                    <span className="text-xs text-text-muted">{sourceWords(row)}</span>
-                  </span>
-                  <span className="text-sm">{row.account_name}</span>
-                  <span className="money text-sm font-semibold">
-                    {money(row.amount_minor, currency)}
-                  </span>
-                  <span className="flex flex-wrap items-center gap-2">
-                    {mayWrite ? (
-                      <>
-                        <select
-                          className={inputClass()}
-                          aria-label={`Category for ${row.description}`}
-                          value={chosen[row.id] ?? ""}
-                          onChange={(event) =>
-                            setChosen({ ...chosen, [row.id]: event.target.value })
-                          }
-                        >
-                          <option value="">Choose a category…</option>
-                          {held.map((category) => (
-                            <option key={category.id} value={category.id}>
-                              {category.name}
-                            </option>
-                          ))}
-                        </select>
-                        <Button
-                          onClick={() => setCategory.mutate(row)}
-                          disabled={setCategory.isPending}
-                        >
-                          Save
-                        </Button>
-                        <Button
-                          variant="quiet"
-                          onClick={() => setMakingRule((open) => (open === row.id ? null : row.id))}
-                        >
-                          Make a rule
-                        </Button>
-                        <Button
-                          variant="quiet"
-                          onClick={() => leave.mutate(row)}
-                          disabled={leave.isPending}
-                        >
-                          Leave uncategorized
-                        </Button>
-                      </>
-                    ) : null}
-                  </span>
-                </div>
-                {makingRule === row.id ? (
-                  <RuleFromRow row={row} currency={currency} onDone={afterWriting} />
-                ) : null}
-              </div>
-            ))}
+                  <option value="">Choose a category…</option>
+                  {offered.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+                {/* The bar's leaving is its own press, so this picker names categories only: a
+                    sentinel here would be a category id the API would have to refuse. */}
+                <Button
+                  disabled={ticked.length === 0 || setting === "" || pressRows.isPending}
+                  onClick={() =>
+                    pressRows.mutate({
+                      action: "SET_CATEGORY",
+                      ids: chosenIds(),
+                      categoryId: setting,
+                    })
+                  }
+                >
+                  {`Set for ${String(ticked.length)} rows`}
+                </Button>
+                <Button
+                  variant="quiet"
+                  disabled={ticked.length === 0 || pressRows.isPending}
+                  onClick={() =>
+                    pressRows.mutate({ action: "LEAVE_UNCATEGORIZED", ids: chosenIds() })
+                  }
+                >
+                  {`Leave ${String(ticked.length)} uncategorized`}
+                </Button>
+              </span>
+            </div>
+          ) : null}
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[64rem] border-collapse text-sm">
+              <caption className="mb-2 text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
+                {`All ${String(rows.length)} on this page · the queue holds ${String(held.count)}`}
+              </caption>
+              <thead>
+                <tr className="text-left text-text-muted">
+                  {mayWrite ? (
+                    <th scope="col" className="w-10 border-b border-line p-2 text-center">
+                      {/* `CAT-R40`: the heading's tick is this page's own select-all, and it says so
+                          — a press answers the page shown, never a row nobody has looked at. */}
+                      <input
+                        type="checkbox"
+                        aria-label={`Tick all ${String(rows.length)} on this page`}
+                        checked={ticked.length === rows.length}
+                        onChange={() => {
+                          tickOn(ticked.length === rows.length ? [] : rows.map((row) => row.id));
+                        }}
+                      />
+                    </th>
+                  ) : null}
+                  {[
+                    { heading: "Date", amount: false },
+                    { heading: "What it is", amount: false },
+                    { heading: "Account", amount: false },
+                    { heading: "Amount", amount: true },
+                  ].map((column) => (
+                    <th
+                      scope="col"
+                      className={`border-b border-line p-2 ${column.amount ? "text-right" : ""}`}
+                      key={column.heading}
+                    >
+                      {column.heading}
+                    </th>
+                  ))}
+                  {mayWrite ? (
+                    <th scope="col" className="border-b border-line p-2">
+                      What you can do
+                    </th>
+                  ) : null}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const reason = refusedRows.get(row.id);
+                  const choice = choices[row.id] ?? "";
+                  return (
+                    // `CAT-R40`: a refused row is marked in its own row, because the refusal is a
+                    // fact about that row rather than about the press.
+                    <tr key={row.id} className={reason === undefined ? "" : "bg-alert-soft"}>
+                      {mayWrite ? (
+                        <td className="border-b border-line p-2 text-center">
+                          <input
+                            type="checkbox"
+                            aria-label={`Tick ${row.description}`}
+                            checked={ticked.includes(row.id)}
+                            onChange={() =>
+                              tickOn(
+                                ticked.includes(row.id)
+                                  ? ticked.filter((each) => each !== row.id)
+                                  : [...ticked, row.id],
+                              )
+                            }
+                          />
+                        </td>
+                      ) : null}
+                      <td className="border-b border-line p-2">{postedWords(row.posted_date)}</td>
+                      <td className="border-b border-line p-2">
+                        <span className="block font-semibold">{row.description}</span>
+                        <span className="block text-xs text-text-muted">{sourceWords(row)}</span>
+                      </td>
+                      <td className="border-b border-line p-2">{row.account_name}</td>
+                      <td className="border-b border-line p-2 text-right">
+                        <span className="money">{money(row.amount_minor, currency)}</span>
+                      </td>
+                      {mayWrite ? (
+                        <td className="border-b border-line p-2">
+                          {reason === undefined ? null : (
+                            <span className="mb-2 block text-xs text-alert">{`Refused: ${reason}`}</span>
+                          )}
+                          <span className="flex flex-wrap items-center gap-2">
+                            {/* `CAT-R25`: *Choose a category…* first and *Leave uncategorized*
+                                second, then the set. The Save waits for a change, so neither a
+                                category nor a deliberate leaving is recorded by a stray click. */}
+                            <select
+                              className={inputClass()}
+                              aria-label={`Category for ${row.description}`}
+                              value={choice}
+                              onChange={(event) =>
+                                setChoices({ ...choices, [row.id]: event.target.value })
+                              }
+                            >
+                              <option value="">Choose a category…</option>
+                              <option value={LEAVE_CHOICE}>Leave uncategorized</option>
+                              {offered.map((category) => (
+                                <option key={category.id} value={category.id}>
+                                  {category.name}
+                                </option>
+                              ))}
+                            </select>
+                            <Button
+                              disabled={choice === "" || setCategory.isPending}
+                              onClick={() => setCategory.mutate({ row, choice })}
+                            >
+                              Save
+                            </Button>
+                            <Button
+                              variant="quiet"
+                              onClick={() =>
+                                setMakingRule((open) => (open === row.id ? null : row.id))
+                              }
+                            >
+                              Make a rule
+                            </Button>
+                          </span>
+                        </td>
+                      ) : null}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
+
+          {makingRule === null ? null : (
+            <div className="mt-4">
+              {rows
+                .filter((row) => row.id === makingRule)
+                .map((row) => (
+                  <RuleFromRow
+                    key={row.id}
+                    row={row}
+                    currency={currency}
+                    onDone={() => {
+                      afterWriting(row.id);
+                    }}
+                  />
+                ))}
+            </div>
+          )}
+
+          {/* `CAT-R38`: the page, the size, and First / Previous / Next / Last — the one pager all
+              three paged tables share, counted in the narrowing's pages rather than the scope's. */}
+          <Pager
+            number={held.page.number}
+            pages={held.page.pages}
+            rows={held.page.rows}
+            totalCount={held.total_count}
+            onPage={walkTo}
+            label="The queue, page by page"
+            edges
+            perPage={perPage}
+            sizes={REVIEW_QUEUE_SIZES}
+            onSize={readAtSize}
+          />
         </Section>
       )}
 

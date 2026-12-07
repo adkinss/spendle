@@ -20,9 +20,13 @@ category, a part of nothing, a set of parts that is not the whole they are parts
 the one state `ACC-R33` forbids — a transaction with a category and splits at once, which is the
 schema's backstop read back in the domain's words.
 
-Slice 2.7 adds the list's three: a source the origin filter does not know, a page below the first,
-and filters that cannot stand together — a month beside a range, a range that ends before it starts,
-an amount range the wrong way round (`ACC-R35`, `ACC-R36`).
+Slice 2.7 adds the list's three, and they live in `spendle.shared.domain.errors` rather than here:
+D39 gave the review queue the same window and the same narrowings, so a page below the first and two
+filters that cannot stand together (`CAT-R38`, `CAT-R39`) earn the same refusal as the list's, and
+the two reads answer one `code` and one sentence instead of stating one each. A source the origin
+filter does not know, a page below the first, and filters that cannot stand together — a month
+beside a range, a range that ends before it starts, an amount range the wrong way round (`ACC-R35`,
+`ACC-R36`).
 
 Slice 2.8 adds the import's ten: the two limits a file is refused whole for breaking (`ACC-R44`),
 the two ways a file is not a file of rows at all (`ACC-R45`), the five ways a mapping cannot be used
@@ -404,31 +408,6 @@ class TransactionIsBothCategorisedAndSplit(Conflict):
         )
 
 
-class UnknownTransactionOrigin(ValidationFailed):
-    """`ACC-R36` with `SPD-R16`: a source that is not one of the three, such as `BANK`."""
-
-    code = "unknown_transaction_origin"
-    field = "origin"
-
-    def __init__(self, value: str) -> None:
-        super().__init__(f"there is no transaction origin {value!r}")
-
-
-class InvalidPageNumber(ValidationFailed):
-    """`ACC-R35`: a page below the first, which is not a page this list holds.
-
-    The list is read twenty rows at a time and counted from one, so nought and anything below it are
-    a request that cannot be obeyed rather than a page that happens to be empty — the difference the
-    list keeps between a page past the end, which is answered, and a page that is not a page.
-    """
-
-    code = "invalid_page_number"
-    field = "page"
-
-    def __init__(self, page: int) -> None:
-        super().__init__(f"pages are counted from 1, and {page} is not one")
-
-
 class FileTooLarge(ValidationFailed):
     """`ACC-R44`: a file over the size an import reads, refused whole with the limit it broke."""
 
@@ -577,18 +556,3 @@ class UnknownDateOrder(ValidationFailed):
 
     def __init__(self, value: str) -> None:
         super().__init__(f"there is no date order {value!r}")
-
-
-class ContradictoryFilters(ValidationFailed):
-    """`ACC-R36`: filters that cannot stand together, with the field a form has to point at.
-
-    A month beside a range, a range that ends before it starts and an amount range whose ends are
-    the wrong way round are one kind of mistake: the request names two things that cannot both be
-    true, and what it would match is not a list anybody asked for.
-    """
-
-    code = "contradictory_filters"
-
-    def __init__(self, message: str, *, field: str) -> None:
-        super().__init__(message)
-        self.field = field

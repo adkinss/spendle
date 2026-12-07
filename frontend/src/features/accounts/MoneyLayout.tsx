@@ -30,8 +30,9 @@ export const MONEY_SECTIONS: NavSection[] = [
 
 export function MoneyLayout(): JSX.Element {
   // The count is read by the layout because the item is the layout's: a screen cannot put a figure
-  // beside a navigation item it does not draw.
-  const queue = useQuery({ queryKey: ["review-queue"], queryFn: readReviewQueue });
+  // beside a navigation item it does not draw. And it is read with no narrowing, because `CAT-R26`'s
+  // count is the whole scope's — the item says how much is waiting, not how much a filter found.
+  const queue = useQuery({ queryKey: ["review-queue"], queryFn: () => readReviewQueue({}) });
   const sections = MONEY_SECTIONS.map((section) =>
     section.path === REVIEW_PATH && queue.data !== undefined
       ? { ...section, count: queue.data.count }

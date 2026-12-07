@@ -133,7 +133,7 @@ function aPageOf(
       suggestions: pairs,
       page: {
         number: over.number ?? 1,
-        per_page: over.per_page ?? 50,
+        per_page: over.per_page ?? 20,
         rows: pairs.length,
         pages: over.pages ?? 1,
       },
@@ -431,7 +431,7 @@ describe("the transaction list", () => {
       "GET /transfers/suggestions": (call) =>
         aPageOf([aPair("a-1", "a-2", 1), aPair("a-1", "a-3", 2)], {
           number: Number(call.query.get("page") ?? 1),
-          per_page: Number(call.query.get("per_page") ?? 50),
+          per_page: Number(call.query.get("per_page") ?? 20),
           pages: 3,
           total_count: 120,
         }),
@@ -439,10 +439,10 @@ describe("the transaction list", () => {
     mountScreen(<TransactionsScreen />);
 
     // The count in the heading is every pair rather than the two on this page (`ACC-R57`), and a fresh
-    // read asks for the default fifty and no page at all.
+    // read asks for the default twenty and no page at all (D40: every paged table opens at twenty).
     expect(await screen.findByText("A transfer we found — 120 suggested pairs")).toBeDefined();
     expect(screen.getByText("Page 1 of 3 · 2 rows of 120")).toBeDefined();
-    expect(callsTo(api.calls, "/transfers/suggestions")[0]?.query.get("per_page")).toBe("50");
+    expect(callsTo(api.calls, "/transfers/suggestions")[0]?.query.get("per_page")).toBe("20");
     expect(callsTo(api.calls, "/transfers/suggestions")[0]?.query.get("page")).toBeNull();
 
     // All four ways through the list are on the page, and each moves where it says (`ACC-R57`).
@@ -465,7 +465,7 @@ describe("the transaction list", () => {
       "GET /transfers/suggestions": (call) =>
         aPageOf([aPair("a-1", "a-2", 1)], {
           number: Number(call.query.get("page") ?? 1),
-          per_page: Number(call.query.get("per_page") ?? 50),
+          per_page: Number(call.query.get("per_page") ?? 20),
           pages: 3,
           total_count: 120,
         }),
@@ -487,7 +487,7 @@ describe("the transaction list", () => {
       within(screen.getByRole("group", { name: "The suggestions, page by page" })).getByLabelText(
         "Rows per page",
       );
-    expect((sizePicker() as HTMLSelectElement).value).toBe("50");
+    expect((sizePicker() as HTMLSelectElement).value).toBe("20");
     fireEvent.change(sizePicker(), { target: { value: "100" } });
     await waitFor(() => {
       const asked = callsTo(api.calls, "/transfers/suggestions").at(-1);
@@ -502,7 +502,7 @@ describe("the transaction list", () => {
       "GET /transfers/suggestions": (call) =>
         aPageOf([aPair("a-1", "a-2", 1)], {
           number: Number(call.query.get("page") ?? 1),
-          per_page: Number(call.query.get("per_page") ?? 50),
+          per_page: Number(call.query.get("per_page") ?? 20),
           pages: 2,
           total_count: 40,
         }),
@@ -511,8 +511,8 @@ describe("the transaction list", () => {
     await screen.findByText("MONEY OUT 1");
 
     // The sizes the read takes are the sizes the picker offers (`ACC-R57`, `ACC-S58`): twenty joined
-    // the four the suggestions had — the transaction list above offers the same five — and fifty is
-    // still what a read that names no size gets.
+    // the four the suggestions had — the transaction list above offers the same five — and twenty is
+    // what a read that names no size gets since D40, with fifty still a size a member may choose.
     const sizePicker = (): HTMLSelectElement =>
       within(screen.getByRole("group", { name: "The suggestions, page by page" })).getByLabelText(
         "Rows per page",
@@ -524,7 +524,7 @@ describe("the transaction list", () => {
       "100",
       "500",
     ]);
-    expect(callsTo(api.calls, "/transfers/suggestions")[0]?.query.get("per_page")).toBe("50");
+    expect(callsTo(api.calls, "/transfers/suggestions")[0]?.query.get("per_page")).toBe("20");
 
     fireEvent.change(sizePicker(), { target: { value: "20" } });
     await waitFor(() => {

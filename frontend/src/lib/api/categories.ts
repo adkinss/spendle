@@ -144,8 +144,70 @@ export type WaitingTransactionFacts = {
   origin: string;
 };
 
-/** `CAT-R24`, `CAT-R26`: the waiting rows, newest first, and the count over the viewer's scope. */
-export type ReviewQueueFacts = { transactions: WaitingTransactionFacts[]; count: number };
+/**
+ * `CAT-R38`: where a page of the queue sits, and how many pages the narrowing takes.
+ *
+ * The same four numbers the transaction list and the suggestions answer with, stated here rather than
+ * imported from the accounts module: two areas do not reach into one another's modules, and the API
+ * states the same shape twice for the same reason (`QueuePageFacts` in `categories/api/facts.py`).
+ */
+export type QueuePageFacts = { number: number; per_page: number; rows: number; pages: number };
+
+/**
+ * `CAT-R24`, `CAT-R26`, `CAT-R38`: one page of the queue, two counts, and the page's own shape.
+ *
+ * `count` is `CAT-R26`'s and it is over the *whole* scope, so a screen's nav item and its first figure
+ * read it; `total_count` is what the narrowing holds, which is what the pager counts in pages. The two
+ * are different questions and a narrowing that matches nothing keeps its `count`.
+ */
+export type ReviewQueueFacts = {
+  transactions: WaitingTransactionFacts[];
+  page: QueuePageFacts;
+  total_count: number;
+  count: number;
+};
+
+/**
+ * `CAT-R39`: the five narrowings the queue reads, and the page it is read in.
+ *
+ * No month and no category: the list has both for its own reasons (`ACC-R38`'s total, `ACC-R36`'s
+ * category filter), and every row of the queue carries none. Every word is optional and spells out
+ * that it may be absent, which is the shape `exactOptionalPropertyTypes` asks for — a read that names
+ * no narrowing sends no query word at all rather than an empty one.
+ */
+export type QueueFilters = {
+  page?: number | undefined;
+  per_page?: number | undefined;
+  text?: string | undefined;
+  account_id?: string | undefined;
+  origin?: string | undefined;
+  date_from?: string | undefined;
+  date_to?: string | undefined;
+  amount_from?: string | undefined;
+  amount_to?: string | undefined;
+};
+
+/** `CAT-R40`: the two acts one press may make, as the request's own words. */
+export type QueueAction = "SET_CATEGORY" | "LEAVE_UNCATEGORIZED";
+
+/** `CAT-R40`: one chosen row a press refused, with the refusal's own code and its sentence. */
+export type RefusedRowFacts = { transaction_id: string; code: string; message: string };
+
+/** `CAT-R40`: what one press came to, row by row. */
+export type BulkQueueAnswerFacts = {
+  action: QueueAction;
+  answered: string[];
+  refused: RefusedRowFacts[];
+};
+
+/**
+ * `CAT-R38` with D40: the sizes the queue is read at, and the size a read that names none gets.
+ *
+ * The five are the transaction list's own (`ACC-R35`), and the default is twenty everywhere since D40,
+ * so a screen states a size only when a member chose one and the API's `PER_PAGE = 20` answers the rest.
+ */
+export const REVIEW_QUEUE_SIZES = [10, 20, 50, 100, 500] as const;
+export const REVIEW_QUEUE_PER_PAGE = 20;
 
 function write(method: string, body?: unknown): RequestInit {
   const headers = new Headers(csrfHeaders());
@@ -153,6 +215,20 @@ function write(method: string, body?: unknown): RequestInit {
     headers.set("content-type", "application/json");
   }
   return { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) };
+}
+
+/**
+ * Only the words that were asked for: the accounts module's own rule, stated here because a queue read
+ * that sent `text=` with nothing after it would be asking for a text of nothing (`SPD-R27`).
+ */
+function query(asked: Record<string, string | number | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(asked)) {
+    if (value !== undefined && value !== "") {
+      params.set(name, String(value));
+    }
+  }
+  return params.size === 0 ? "" : `?${params.toString()}`;
 }
 
 /* The set and the acts on a category (`CAT-R01` to `CAT-R11`). A Viewer reads all of it and is
@@ -245,8 +321,32 @@ export const undoApplication = (
 ): Promise<UndoneApplicationFacts> =>
   apiRequest(`category-rules/${ruleId}/applications/${applicationId}`, write("DELETE"));
 
-/* The review queue (`CAT-R24` to `CAT-R28`). The read takes no role, and the one act does. */
-export const readReviewQueue = (): Promise<ReviewQueueFacts> => apiRequest("review-queue");
+/* The review queue (`CAT-R24` to `CAT-R28`, and since D39 `CAT-R38` to `CAT-R40`). The read takes no
+   role, and the acts do: everything a Viewer may not do is refused by the API (`CAT-R28`). */
+export const readReviewQueue = (filters: QueueFilters): Promise<ReviewQueueFacts> =>
+  apiRequest(`review-queue${query({ ...filters })}`);
+
+/**
+ * `CAT-R40`: one press, answering several chosen rows — or the one row a row's own Save is.
+ *
+ * One request says what to do and to which rows, and the answer names the rows answered and the rows
+ * refused with their own refusals, so a screen can mark the refused row and leave the rest standing.
+ * A press that sets a category names it; a press that leaves rows uncategorized has nothing to name,
+ * which is why the field is absent rather than null — the same shape `CAT-R27`'s single-row act has.
+ */
+export const answerQueueRows = (
+  action: QueueAction,
+  transactionIds: string[],
+  categoryId?: string,
+): Promise<BulkQueueAnswerFacts> =>
+  apiRequest(
+    "review-queue/bulk",
+    write("POST", {
+      action,
+      transaction_ids: transactionIds,
+      ...(categoryId === undefined ? {} : { category_id: categoryId }),
+    }),
+  );
 
 /** `CAT-R27`: the row is left uncategorized on purpose, and no rule fills it in (`CAT-R36`). */
 export const leaveUncategorized = (transactionId: string): Promise<void> =>

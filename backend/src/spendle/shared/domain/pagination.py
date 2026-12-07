@@ -41,6 +41,22 @@ def parse_page_size(asked: int | None, *, offered: Sequence[int], default: int) 
     return asked
 
 
+def offset_for(page: int, per_page: int) -> int:
+    """`ACC-R35`, `CAT-R38`: the row a page starts at, counting from none for the first.
+
+    The arithmetic two paged reads share — a transaction list's and the review queue's — so that a
+    page is the same window whichever table it is a page of.
+    """
+    return (page - 1) * per_page
+
+
+def pages_for(*, total: int, per_page: int) -> int:
+    """`ACC-R36`, `CAT-R38`: how many pages the matches take, which is none when nothing matches."""
+    if total <= 0:
+        return 0
+    return (total + per_page - 1) // per_page
+
+
 def paginate[T](items: Sequence[T], *, limit: int, offset: int) -> Page[T]:
     """Take the window `offset` to `offset + limit` out of `items`."""
     if limit < 1:

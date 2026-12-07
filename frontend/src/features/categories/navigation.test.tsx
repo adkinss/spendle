@@ -53,6 +53,8 @@ function theApp(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof s
           },
         ],
         count: 12,
+        page: { number: 1, per_page: 20, rows: 1, pages: 1 },
+        total_count: 12,
       },
     },
     "GET /categories": {

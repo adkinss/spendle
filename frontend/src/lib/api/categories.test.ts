@@ -56,7 +56,7 @@ function bodyOf(init: RequestInit): unknown {
 
 describe("the categories client", () => {
   it("CAT-R11 reads the set, the queue and the rules from plain paths", async () => {
-    await readReviewQueue();
+    await readReviewQueue({});
     expect(call()[0]).toBe("/api/review-queue");
 
     await readMonthlyTotals("2026-11");

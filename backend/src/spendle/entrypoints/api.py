@@ -153,7 +153,13 @@ from spendle.categories.application.categories import (
     RecolorCategory,
     RenameCategory,
 )
-from spendle.categories.application.queue import LeaveUncategorized, ReadReviewQueue
+from spendle.categories.application.queue import (
+    LEAVE_UNCATEGORIZED,
+    SET_CATEGORY,
+    AnswerReviewQueue,
+    LeaveUncategorized,
+    ReadReviewQueue,
+)
 from spendle.categories.application.rules import (
     CreateRule,
     DeleteRule,
@@ -801,6 +807,12 @@ def build(
                 viewer_for=viewer_for,
                 read_review_queue=ReadReviewQueue(database=categories_database),
                 leave_uncategorized=LeaveUncategorized(database=categories_database),
+                set_category_several=AnswerReviewQueue(
+                    database=categories_database, action=SET_CATEGORY
+                ),
+                leave_uncategorized_several=AnswerReviewQueue(
+                    database=categories_database, action=LEAVE_UNCATEGORIZED
+                ),
             ),
             # The bills area's routes (`005`), which are the screens' own: the bills and the acts on
             # one (`BIL-R10` to `BIL-R21`), the dates and the state each is in (`BIL-R16`, `R29` to

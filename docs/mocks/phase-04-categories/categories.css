@@ -586,41 +586,62 @@ tr.row--state td {
 
 /* ── The review queue ────────────────────────────────────────────────────────────────────────── */
 
-/* One transaction waiting for a category, and the two acts it offers: set one, or make a rule from
-   it (`CAT-R25`). The act is in the row, so a member never has to leave the queue to answer it. */
-.queue__row {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr) 9rem 7rem 15rem;
-  gap: var(--space-3);
+/* Since D39 the queue is a paged table with a tick a row and presses over the ticks, so its rows are
+   a `money-table` with a tick column and its bar and pager are the suggestions' own
+   (`CAT-R38`, `CAT-R40`; `docs/amendments/004-categories-the-review-queue-at-scale.md`). Those
+   controls are stated here as the transaction list states them, so the two screens' controls are the
+   same controls — the queue's pages load this file, not the money area's. */
+
+/* The tick column, narrow and centred, and its heading is the page's own select-all — which ticks the
+   page shown and says so, because the read is paged (`CAT-R38`, `CAT-R40`). */
+table.ledger th.cell--pick,
+table.ledger td.cell--pick {
+  width: 2.5rem;
+  text-align: center;
+}
+
+table.ledger td.cell--pick input,
+table.ledger th.cell--pick input {
+  margin: 0;
+}
+
+/* The presses that answer several chosen rows at once (`CAT-R40`), above the table, where what they
+   will act on is what a member has just ticked. */
+.review-bar {
+  display: flex;
   align-items: center;
-  padding: var(--space-3) var(--space-3);
-  border-bottom: 1px solid var(--line);
-  min-width: 0;
-}
-
-.queue__head {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  border-bottom: 1px solid var(--line);
-}
-
-.queue__date {
-  color: var(--text-muted);
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
   font-size: var(--text-sm);
 }
 
-.queue__what {
+/* What the presses would act on, said in words beside them (`CAT-R40`): a count, not only a tick a
+   member has to count for themselves. */
+.review-bar__count {
+  color: var(--text-muted);
+}
+
+.review-bar__actions {
   display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.queue__amount {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+/* A row whose answer was refused, shown in place (`CAT-R40`): the refusal is a fact about that row
+   and not about the press, so the rest of the press stands and only this row is marked. */
+tr.row--refused td {
+  background: var(--alert-soft);
 }
 
+/* The row's own controls: the picker with its two entries, the Save that records the choice, and
+   Make a rule (`CAT-R25`). The Save is drawn disabled while the picker holds *Choose a category…*,
+   because a selection records nothing on its own. */
 .queue__acts {
   display: flex;
   align-items: center;
@@ -631,7 +652,69 @@ tr.row--state td {
 
 .queue__acts .select {
   width: auto;
-  min-width: 8rem;
+  min-width: 9rem;
+}
+
+/* ── Paging a page of the queue ─────────────────────────────────────────────────────────────── */
+
+/* The size a member may choose, the shape of the page, and First / Previous / Next / Last — the
+   suggestions' own pager, so all three paged tables are driven the same way (`CAT-R38`). */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+
+.pager__info {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.pager__buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The pager's left hand side: how many rows a page holds, beside what the page holds (`CAT-R38`). */
+.pager__size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.pager__size .select {
+  padding: 0.125rem var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* ── The queue's filter bar ─────────────────────────────────────────────────────────────────── */
+
+/* `CAT-R39`'s five narrowings — a text, an account, a source, and a range of dates and of amounts —
+   drawn as the transaction list draws its own bar, so the two screens' controls are the same
+   controls. The queue offers no month (it is the list's, for `ACC-R38`'s total) and no category
+   (every row of the queue carries none). */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.filters__wide {
+  grid-column: span 2;
+}
+
+.filters__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 /* A transaction a member has explicitly left uncategorized leaves the queue, and the line that says
@@ -653,25 +736,19 @@ tr.row--state td {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The queue's five columns do not fit a phone, so the row becomes two lines: what it is, then the
-     act. Nothing is dropped and no control moves out of reach. */
-  .queue__row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: var(--space-2);
+  /* The queue's columns do not fit a phone, so the table scrolls sideways rather than dropping a
+     column: a row's tick, its date, what it is, its account and its amount are one reading
+     (`CAT-R24`), and the row's controls stay at the end of it. */
+  .table-scroll {
+    overflow-x: auto;
   }
 
-  .queue__head {
-    display: none;
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .queue__date,
-  .queue__what {
-    grid-column: 1 / -1;
-  }
-
-  .queue__acts {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
+  .filters__wide {
+    grid-column: auto;
   }
 
   .cond-row {

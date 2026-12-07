@@ -29,12 +29,12 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from spendle.accounts.domain.errors import (
-    InvalidPageNumber,
     TransactionAlreadyLinked,
     TransactionInTransfer,
     TransferNeedsTwoAccounts,
 )
 from spendle.accounts.domain.transactions import Transaction
+from spendle.shared.domain.errors import InvalidPageNumber
 from spendle.shared.domain.pagination import parse_page_size
 
 #: `ACC-R30`: the amounts are exact opposites and the two dates are within three days of each other.

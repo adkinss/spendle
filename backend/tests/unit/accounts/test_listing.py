@@ -18,25 +18,25 @@ from datetime import date
 
 import pytest
 
-from spendle.accounts.domain.errors import (
-    ContradictoryFilters,
-    InvalidPageNumber,
-    UnknownTransactionOrigin,
-)
 from spendle.accounts.domain.listing import (
     NO_CATEGORY,
     PAGE_SIZES,
     PER_PAGE,
     Page,
-    offset_for,
-    pages_for,
     parse_filters,
     parse_per_page,
     the_month_it_totals,
 )
 from spendle.accounts.domain.transactions import Origin
-from spendle.shared.domain.errors import InvalidDate, UnknownPageSize
+from spendle.shared.domain.errors import (
+    ContradictoryFilters,
+    InvalidDate,
+    InvalidPageNumber,
+    UnknownPageSize,
+    UnknownTransactionOrigin,
+)
 from spendle.shared.domain.money import Money
+from spendle.shared.domain.pagination import offset_for, pages_for
 from spendle.shared.domain.timezone import YearMonth
 
 #: The month these tests call now, in the household's own zone (`SPD-R06`).

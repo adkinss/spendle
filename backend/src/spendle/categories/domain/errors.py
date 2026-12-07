@@ -14,7 +14,10 @@ its pair, a text with nothing in it, a range the wrong way round (`CAT-R13`), a 
 neither of the two (`CAT-R12`), and an account the household does not hold (`CAT-R13`). Slice 4.4
 adds the three a rule's application raises: one for an application that is not there, one for an
 application undone already, and one for the transaction a rule is to be made from. Slice 4.5 adds
-the one the review queue's act raises: a transaction that already carries a category.
+the one the review queue's act raises: a transaction that already carries a category. D39 adds the
+two the queue's answer over several rows raises: a chosen row whose value is in its parts (`CAT-R40`
+with `ACC-R31`, which is a row the queue never held) and a press that sets a category and named none
+(`CAT-R40`).
 
 `CategoryLimitReached` carries no field, deliberately: what is refused is the household's state
 rather than the value a member typed, so a form marks the act rather than an input, and the sentence
@@ -359,3 +362,36 @@ class RowCarriesACategory(Conflict):
 
     def __init__(self) -> None:
         super().__init__("That transaction already carries a category: change or clear it there.")
+
+
+class RowCarriesASplit(Conflict):
+    """`CAT-R40` with `ACC-R31`: a chosen row whose value is in its parts, so it is not a queue row.
+
+    The queue holds rows that carry no category and take one (`CAT-R24`), and a split row's whole
+    carries no category *and takes none*: its parts are its categorisation (`CAT-R29`), so a press
+    that set one on the whole would write a value nothing reads, and a press that left it alone
+    would record an act about a row the queue never held. A row's own controls cannot reach this
+    state — the queue never offers such a row — so this refusal is the plural's, and it is one row's
+    rather than the press's: the rows after it are still answered (`CAT-R40`).
+    """
+
+    code = "row_carries_a_split"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "That transaction's amount is in its parts: set each part's category there."
+        )
+
+
+class NoCategoryToSet(ValidationFailed):
+    """`CAT-R40`: a press that sets a category and named none, which is a press with nothing to do.
+
+    The one request a press cannot obey: `SET_CATEGORY` *is* the category it sets, so a request that
+    names none is refused rather than answered with a report of nothing (`SPD-R27`).
+    """
+
+    code = "no_category_to_set"
+    field = "category_id"
+
+    def __init__(self) -> None:
+        super().__init__("Say which category to set, or leave the rows uncategorized instead.")

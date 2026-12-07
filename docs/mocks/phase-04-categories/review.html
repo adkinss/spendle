@@ -6,15 +6,29 @@
     <title>Spendle — to review</title>
     <!--
       Transactions → To review (`specs/004-categories.md`). The queue of transactions no rule
-      categorized, newest first.
+      categorized, read a page at a time and narrowed, drawn as D39 settled it
+      (`docs/amendments/004-categories-the-review-queue-at-scale.md`).
 
-      Two things to approve here, and one is a change to an approved screen. First, **the money
-      area's sub-navigation gains a third item**, To review, with the count on it (`CAT-R26`): the
-      queue is about transactions, so it belongs where transactions are rather than in Settings,
-      where the set and the rules live. Phase 2 approved that sub-navigation with two items, so this
-      is a change to an approved page and it is drawn here for that reason. Second, **the queue's
-      one action is in the row** (`CAT-R25`): set a category, or make a rule from that transaction,
-      without leaving the queue.
+      Four things to approve here, and one of them is a change to an approved screen. First, **the
+      queue is a table now** — the same `money-table` the suggestions and the list are, with a tick a
+      row, its heading's select-all over the page shown, and a bar above it carrying the presses that
+      answer several chosen rows at once (`CAT-R38`, `CAT-R40`). Second, **it is read a page at a
+      time and opens at twenty** (`CAT-R38`, D40), with the size a member may choose and
+      First / Previous / Next / Last. Third, **it is narrowable** by a text, an account, a source, a
+      range of dates and a range of amounts (`CAT-R39`), drawn as the Transactions screen draws its
+      own bar so the two screens' controls are one set of controls. Fourth, **the row's controls
+      change and the instant button goes**: the picker keeps *Choose a category…* first and gains
+      *Leave uncategorized* second, and the row's Save is disabled while the picker holds the first,
+      so neither a category nor a deliberate leaving is recorded until the member presses
+      (`CAT-R25` with `CAT-R27`). That last one is why the old *Leave uncategorized* button is not
+      here: one stray click used to take a row out of the queue with no undo of its own.
+
+      Two figures sit above the table and they are not the same figure (`CAT-R26`, `CAT-R38`): the
+      queue's own count, which is the whole scope's and does not move when a member narrows or turns a
+      page, and the total the narrowing holds, which is what the pager is made of.
+
+      What this page deliberately does not draw: the month's category totals (`categories.html`), and
+      every state of the screen — those are `review-states.html`, which this change added.
     -->
     <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
     <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
@@ -81,7 +95,7 @@
           <span class="nav__item">Insights</span>
         </nav>
         <div class="header__end">
-          <span class="pill">Priya &middot; Viewer</span>
+          <span class="pill">Sam &middot; Owner</span>
         </div>
       </header>
 
@@ -89,8 +103,8 @@
         <div>
           <h1 class="page__title">To review</h1>
           <p class="page__subtitle">
-            Transactions no rule categorized, newest first, over the accounts you may read
-            (`CAT-R24`). This is Priya's screen: a Viewer reads the queue and changes nothing in it.
+            Transactions no rule categorized, newest first, read a page at a time and narrowed
+            (`CAT-R24`, `CAT-R38`, `CAT-R39`). This is Sam's screen: a Member, who answers rows in it.
           </p>
         </div>
 
@@ -98,7 +112,7 @@
           <span class="subnav__item">Transactions</span>
           <span class="subnav__item">Accounts</span>
           <span class="subnav__item subnav__item--active" aria-current="page">
-            To review <span class="navcount">12</span>
+            To review <span class="navcount">412</span>
           </span>
         </nav>
 
@@ -106,15 +120,15 @@
           <div class="totals">
             <span class="totals__item">
               <span class="totals__label">Waiting for a category</span>
-              <span class="totals__value">12</span>
+              <span class="totals__value">412</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">Oldest</span>
+              <span class="totals__label">Matching what you asked for</span>
+              <span class="totals__value">4</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Oldest waiting</span>
               <span class="totals__value totals__value--muted">21 Nov 2026</span>
-            </span>
-            <span class="totals__item">
-              <span class="totals__label">Worth</span>
-              <span class="totals__value totals__value--muted">&minus;$918.44</span>
             </span>
             <span class="totals__item">
               <span class="totals__label">Rules that could answer them</span>
@@ -122,169 +136,259 @@
             </span>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            The count reaches zero only when every transaction in your scope carries a category
-            (`CAT-R26`). A transaction a member explicitly leaves uncategorized is not waiting for
-            one, so it leaves the queue too (`CAT-R27`).
+            Two figures, two questions (`CAT-R26`, `CAT-R38`). <strong>412</strong> is the whole queue
+            in your scope — the sub-navigation's own number, which no narrowing and no page moves;
+            <strong>4</strong> is what this narrowing holds, which is what the pager counts in pages. A
+            narrowing that holds nothing keeps the 412: the queue is not empty, this search is.
           </p>
         </section>
 
         <section class="panel">
-          <div class="queue__row queue__head">
-            <span>Date</span>
-            <span>What it is</span>
-            <span>Account</span>
-            <span class="queue__amount">Amount</span>
-            <span class="queue__acts">What you can do</span>
-          </div>
-          <div class="queue__row">
-            <span class="queue__date">30 Nov 2026</span>
-            <span class="queue__what">
-              <span class="cell__name">HOMEDEPOT #4471</span>
-              <span class="cell__sub">synced from Northfield Bank &middot; no rule matched</span>
-            </span>
-            <span>Visa &bull;&bull;4412</span>
-            <span class="queue__amount money">&minus;$86.12</span>
-            <span class="queue__acts">
-              <select class="select" aria-label="Category for HOMEDEPOT #4471">
-                <option>Choose a category&hellip;</option>
-                <option>Housing</option>
-                <option>Shopping</option>
-                <option>Other Spending</option>
+          <div class="filters">
+            <div class="field filters__wide">
+              <label class="field__label" for="q-text">Find in the description, payee or note</label>
+              <input class="input" id="q-text" value="Madrones" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="q-account">Account</label>
+              <select class="select" id="q-account">
+                <option selected>All accounts you may see (4)</option>
+                <option>Everyday Checking</option>
+                <option>Holiday Savings</option>
+                <option>Rewards Card</option>
+                <option>Sam's own savings</option>
               </select>
-              <button class="button button--small" type="button">Save</button>
-              <button class="button button--small" type="button">Make a rule</button>
-              <button class="button button--small" type="button">Leave uncategorized</button>
-            </span>
-          </div>
-          <div class="queue__row">
-            <span class="queue__date">29 Nov 2026</span>
-            <span class="queue__what">
-              <span class="cell__name">SQ *COFFEE CO.</span>
-              <span class="cell__sub">synced &middot; the "Contains COFFEE" rule is paused</span>
-            </span>
-            <span>Everyday Checking</span>
-            <span class="queue__amount money">&minus;$4.75</span>
-            <span class="queue__acts">
-              <select class="select" aria-label="Category for SQ *COFFEE CO.">
-                <option selected>Dining</option>
-                <option>Groceries</option>
-                <option>Entertainment</option>
+            </div>
+            <div class="field">
+              <label class="field__label" for="q-origin">Source</label>
+              <select class="select" id="q-origin">
+                <option selected>Any source</option>
+                <option>Entered by hand</option>
+                <option>Imported from a file</option>
+                <option>Synced from a bank</option>
               </select>
-              <button class="button button--small button--primary" type="button">Save</button>
-              <button class="button button--small" type="button">Make a rule</button>
-              <button class="button button--small" type="button">Leave uncategorized</button>
-            </span>
-          </div>
-          <div class="queue__row">
-            <span class="queue__date">29 Nov 2026</span>
-            <span class="queue__what">
-              <span class="cell__name">AMZN Mktp US*2H4L9</span>
-              <span class="cell__sub">synced &middot; the "Contains AMAZON" rule is paused</span>
-            </span>
-            <span>Visa &bull;&bull;4412</span>
-            <span class="queue__amount money">&minus;$32.99</span>
-            <span class="queue__acts">
-              <select class="select" aria-label="Category for AMZN Mktp US*2H4L9">
-                <option>Choose a category&hellip;</option>
-                <option>Shopping</option>
-                <option>Other Spending</option>
-              </select>
-              <button class="button button--small" type="button">Save</button>
-              <button class="button button--small" type="button">Make a rule</button>
-              <button class="button button--small" type="button">Leave uncategorized</button>
-            </span>
-          </div>
-          <div class="queue__row">
-            <span class="queue__date">28 Nov 2026</span>
-            <span class="queue__what">
-              <span class="cell__name">SHELL OIL 574421</span>
-              <span class="cell__sub">synced &middot; no rule matched</span>
-            </span>
-            <span>Everyday Checking</span>
-            <span class="queue__amount money">&minus;$48.20</span>
-            <span class="queue__acts">
-              <select class="select" aria-label="Category for SHELL OIL 574421">
-                <option>Choose a category&hellip;</option>
-                <option>Transportation</option>
-                <option>Other Spending</option>
-              </select>
-              <button class="button button--small" type="button">Save</button>
-              <button class="button button--small" type="button">Make a rule</button>
-              <button class="button button--small" type="button">Leave uncategorized</button>
-            </span>
-          </div>
-          <div class="queue__row">
-            <span class="queue__date">26 Nov 2026</span>
-            <span class="queue__what">
-              <span class="cell__name">ZELLE PAYMENT TO J. OKAFOR</span>
-              <span class="cell__sub">hand-entered &middot; no rule matched</span>
-            </span>
-            <span>Everyday Checking</span>
-            <span class="queue__amount money">&minus;$120.00</span>
-            <span class="queue__acts">
-              <select class="select" aria-label="Category for ZELLE PAYMENT TO J. OKAFOR">
-                <option>Choose a category&hellip;</option>
-                <option>Other Spending</option>
-                <option>Fees</option>
-              </select>
-              <button class="button button--small" type="button">Save</button>
-              <button class="button button--small" type="button">Make a rule</button>
-              <button class="button button--small" type="button">Leave uncategorized</button>
-            </span>
-          </div>
-          <div class="queue__row">
-            <span class="queue__date">21 Nov 2026</span>
-            <span class="queue__what">
-              <span class="cell__name">INTEREST CHARGE-PURCHASES</span>
-              <span class="cell__sub">synced &middot; no rule matched</span>
-            </span>
-            <span>Visa &bull;&bull;4412</span>
-            <span class="queue__amount money">&minus;$12.44</span>
-            <span class="queue__acts">
-              <select class="select" aria-label="Category for INTEREST CHARGE-PURCHASES">
-                <option>Choose a category&hellip;</option>
-                <option>Fees</option>
-                <option>Other Spending</option>
-              </select>
-              <button class="button button--small" type="button">Save</button>
-              <button class="button button--small" type="button">Make a rule</button>
-              <button class="button button--small" type="button">Leave uncategorized</button>
-            </span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="q-from">Posted from</label>
+              <input class="input" id="q-from" value="2026-11-01" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="q-to">Posted to</label>
+              <input class="input" id="q-to" value="2026-11-30" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="q-amount-from">Amount from</label>
+              <input class="input input--amount" id="q-amount-from" value="-200.00" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="q-amount-to">Amount to</label>
+              <input class="input input--amount" id="q-amount-to" value="0.00" />
+            </div>
+            <div class="filters__actions">
+              <button class="button button--primary" type="button">Apply filters</button>
+              <button class="button" type="button">Clear</button>
+            </div>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            Six of the twelve are drawn here; the rest are the same row. Newest first, and the dates
-            are the household's own calendar days in America/New_York (`CAT-R24`, `SPD-R06`).
+            `CAT-R39`'s five narrowings. The queue offers no month (the list's, for `ACC-R38`'s total)
+            and no category (every row here carries none).
           </p>
         </section>
 
-              <button class="button button--small" type="button">Leave uncategorized</button>
+        <section class="panel">
+          <div class="review-bar">
+            <span class="review-bar__count">4 of 4 on this page ticked &middot; the 4 rows this narrowing holds</span>
+            <span class="review-bar__actions">
+              <select class="select" aria-label="The category the press sets">
+                <option selected>Dining</option>
+                <option>Groceries</option>
+                <option>Shopping</option>
+                <option>Entertainment</option>
+              </select>
+              <button class="button button--small button--primary" type="button">Set for 4 rows</button>
+              <button class="button button--small" type="button">Leave 4 uncategorized</button>
             </span>
           </div>
 
+          <p class="field__hint" style="margin-bottom: var(--space-3)">
+            All 4 on this page &middot; select-all ticks the page shown and says so, because the read
+            is paged: a tick on a row nobody looked at is how a wrong category gets set, and a member
+            who wants more at once raises the page size to 500 (`CAT-R40`).
+          </p>
+
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col" class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick all 4 rows on this page" />
+                  </th>
+                  <th scope="col">Date</th>
+                  <th scope="col">What it is</th>
+                  <th scope="col">Account</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">What you can do</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick MADRONES 4021" />
+                  </td>
+                  <td>30 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 4021</span>
+                    <span class="cell__sub">synced from Northfield Bank &middot; no rule matched</span>
+                  </td>
+                  <td>Visa &bull;&bull;4412</td>
+                  <td class="amount money">&minus;$86.12</td>
+                  <td>
+                    <span class="queue__acts">
+                      <select class="select" aria-label="Category for MADRONES 4021">
+                        <option>Choose a category&hellip;</option>
+                        <option>Leave uncategorized</option>
+                        <option selected>Dining</option>
+                        <option>Groceries</option>
+                      </select>
+                      <button class="button button--small button--primary" type="button">Save</button>
+                      <button class="button button--small" type="button">Make a rule</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick MADRONES 4012" />
+                  </td>
+                  <td>28 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 4012</span>
+                    <span class="cell__sub">synced from Northfield Bank &middot; no rule matched</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td class="amount money">&minus;$54.30</td>
+                  <td>
+                    <span class="queue__acts">
+                      <select class="select" aria-label="Category for MADRONES 4012">
+                        <option>Choose a category&hellip;</option>
+                        <option>Leave uncategorized</option>
+                        <option selected>Dining</option>
+                        <option>Groceries</option>
+                      </select>
+                      <button class="button button--small button--primary" type="button">Save</button>
+                      <button class="button button--small" type="button">Make a rule</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick MADRONES 3998" />
+                  </td>
+                  <td>26 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 3998</span>
+                    <span class="cell__sub">synced from Northfield Bank &middot; no rule matched</span>
+                  </td>
+                  <td>Visa &bull;&bull;4412</td>
+                  <td class="amount money">&minus;$31.75</td>
+                  <td>
+                    <span class="queue__acts">
+                      <select class="select" aria-label="Category for MADRONES 3998">
+                        <option selected>Choose a category&hellip;</option>
+                        <option>Leave uncategorized</option>
+                        <option>Dining</option>
+                        <option>Groceries</option>
+                      </select>
+                      <button class="button button--small" type="button" disabled>Save</button>
+                      <button class="button button--small" type="button">Make a rule</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick MADRONES 4102" />
+                  </td>
+                  <td>24 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 4102</span>
+                    <span class="cell__sub">synced from Northfield Bank &middot; no rule matched</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td class="amount money">&minus;$12.44</td>
+                  <td>
+                    <span class="queue__acts">
+                      <select class="select" aria-label="Category for MADRONES 4102">
+                        <option selected>Choose a category&hellip;</option>
+                        <option>Leave uncategorized</option>
+                        <option>Dining</option>
+                        <option>Groceries</option>
+                      </select>
+                      <button class="button button--small" type="button" disabled>Save</button>
+                      <button class="button button--small" type="button">Make a rule</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pager">
+            <span class="pager__size">
+              <label for="q-page-size">Rows per page</label>
+              <select class="select" id="q-page-size">
+                <option>10</option>
+                <option selected>20</option>
+                <option>50</option>
+                <option>100</option>
+                <option>500</option>
+              </select>
+            </span>
+            <span class="pager__info">
+              Page 1 of 1 &middot; 4 rows &middot; the queue holds 412
+            </span>
+            <span class="pager__buttons">
+              <button class="button button--small" type="button" disabled>First</button>
+              <button class="button button--small" type="button" disabled>Previous</button>
+              <button class="button button--small" type="button" disabled>Next</button>
+              <button class="button button--small" type="button" disabled>Last</button>
+            </span>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            Four rows at twenty a page is one page, so the four buttons are inert here — a narrowing
+            that holds more than a page turns them live, and `review-states.html` draws that. The size
+            opens at twenty (`CAT-R38`, D40: every table which pages opens at twenty) and fifty stays
+            a size a member may choose.
+          </p>
+        </section>
 
         <div class="grid-split">
           <div class="grid-split__side">
             <section class="panel">
-              <h2 class="panel__title" style="margin-bottom: var(--space-2)">The two acts in the row</h2>
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">What a row offers now</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                `CAT-R25`: setting a category answers this transaction, and making a rule from it
-                answers every one like it afterwards. Both are in the row, so neither means leaving
-                the queue.
+                `CAT-R25`: one action in the row sets this transaction's category, or leaves it
+                uncategorized on purpose (`CAT-R27`), and, as a second choice, makes a rule from that
+                transaction (`CAT-R18`). Neither of the first two records anything until the member
+                presses.
               </p>
               <div class="stack">
                 <div class="state">
                   <p class="state__text">
-                    <strong>Set a category.</strong> One choice and one Save. The transaction leaves
-                    the queue and the count falls by one (`CAT-S23`). A rule is not applied to it
-                    afterwards, because it now carries a category of its own (`CAT-R16`).
+                    <strong>The picker.</strong> <em>Choose a category&hellip;</em> is its first entry
+                    and what a waiting row shows; <em>Leave uncategorized</em> is its second. The row's
+                    Save is disabled while the picker holds the first, so a selection is a selection
+                    and the press is what records it — a category as the member's own setting
+                    (`CAT-R36`), or `CAT-R27`'s deliberate leaving. The button that used to do the
+                    second one instantly is gone, which is the point: a stray click took a row out of
+                    the queue, and that act has no undo of its own.
                   </p>
                 </div>
                 <div class="state">
                   <p class="state__text">
-                    <strong>Make a rule from it.</strong> The description, payee and account of this
+                    <strong>Make a rule.</strong> The description, payee and account of this
                     transaction fill the rule's conditions in, and the member confirms it before it is
-                    created (`CAT-R18`). The rule does not reach back into stored transactions unless
-                    it is applied explicitly (`CAT-R20`).
+                    created (`CAT-R18`). It is not a plural and not a press a member wants to make
+                    twenty times over, so it stays a button of the row's own. A rule does not reach back
+                    into stored transactions unless it is applied explicitly (`CAT-R20`).
                   </p>
                 </div>
               </div>
@@ -292,24 +396,28 @@
 
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">
-                Leaving one uncategorized, on purpose
+                One press over several chosen rows
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                `CAT-R27`: some transactions are nobody's spending to name — a reimbursement, a
-                transfer's other leg, a cash withdrawal. Saying so is an act, and the act is what
-                takes the row out of the queue.
+                `CAT-R40`: the bar above the table sets one category for the rows a member ticked, or
+                leaves them uncategorized on purpose (`CAT-R27`). Each is several of one row's own act
+                rather than an act of the press's, so each row is applied and recorded as its own —
+                `ACC-R22`'s meaning for a set, `CAT-R36`'s `MEMBER`, and `CAT-R27`'s `REVIEWED` for a
+                leaving.
               </p>
               <div class="left-alone">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                      stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
                   <path d="M5 12h14" />
                 </svg>
-                Left uncategorized on purpose. No rule fills it in, now or on the next sync
-                (`CAT-R17`, `CAT-R24`).
+                Answered row by row: Set Dining for 3 &middot; 1 refused — it already carries a category
+                (`CAT-R40`).
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
-                It is still uncategorized spending, and it is still reported as such in the month's
-                totals — the queue and the figures answer different questions (`CAT-R33`).
+                A refused row is named with its refusal and keeps its tick, because its answer is still
+                the member's to make; an answered row is gone from the next read, so its tick goes with
+                it. Only the rows that were chosen are answered, and a Viewer's press answers none
+                (`CAT-R28`).
               </p>
             </section>
           </div>
@@ -357,49 +465,13 @@
         </div>
 
 
-        <div class="grid-2">
-          <section class="panel">
-            <p class="caption">
-              <strong>Empty.</strong> Every transaction in your scope carries a category.
-            </p>
-            <div class="placeholder">
-              <p class="placeholder__title">Nothing to review</p>
-              <p style="margin: 0 0 var(--space-4)">
-                Every transaction you may see carries a category, or has been left uncategorized on
-                purpose. The next sync may bring more; a rule can answer those before they arrive.
-              </p>
-              <button class="button" type="button">See the transactions</button>
-              <button class="button" type="button">Write a rule</button>
-            </div>
-          </section>
-
-          <section class="panel">
-            <p class="caption"><strong>Loading.</strong> The queue while it is read.</p>
-            <div class="stack">
-              <div class="skeleton skeleton--title"></div>
-              <div class="skeleton skeleton--line"></div>
-              <div class="skeleton skeleton--line"></div>
-              <div class="skeleton skeleton--line"></div>
-            </div>
-          </section>
-        </div>
-
         <section class="panel">
-          <p class="caption"><strong>Error.</strong> The read failed; the rest of the shell works.</p>
-          <div class="banner banner--alert">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
-              <path d="M12 4l9 16H3z" />
-              <path d="M12 10v4M12 17.2v.1" />
-            </svg>
-            <div>
-              <p class="banner__title">The queue could not be read</p>
-              <p class="banner__body">The API refused this request (500).</p>
-              <p style="margin: var(--space-2) 0 0">
-                <button class="button button--small" type="button">Try again</button>
-              </p>
-            </div>
-          </div>
+          <p class="caption">
+            <strong>The states.</strong> The states this change makes worth seeing — a read in flight,
+            an empty queue, a narrowing that matches nothing while the count stays whole, a read that
+            could not be made, a press where some rows were refused, and what a Viewer sees — are
+            drawn on their own sheet, <strong>review-states.html</strong>, which this change added.
+          </p>
         </section>
       </main>
     </div>

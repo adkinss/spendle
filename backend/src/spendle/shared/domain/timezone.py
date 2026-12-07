@@ -115,6 +115,19 @@ class YearMonth:
         return self.first_day() <= value <= self.last_day()
 
 
+def parse_calendar_date(value: str) -> date:
+    """`SPD-R04`: a calendar date as a request carries one, or a refusal naming what was not one.
+
+    One implementation of the rule, so that the two reads narrowed by a range of dates — the
+    transaction list's (`ACC-R36`) and the review queue's (`CAT-R39`) — read the text the same way
+    and refuse it with the same sentence.
+    """
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise InvalidDate(f"not a date: {value!r}") from exc
+
+
 def current_year_month(clock: Clock, zone: Zone) -> YearMonth:
     """`SPD-R06`: "this month" means the month where the household is."""
     return YearMonth.from_date(to_local(clock.now(), zone).date())

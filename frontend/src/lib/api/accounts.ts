@@ -108,12 +108,13 @@ export type TransferSuggestionsPageFacts = {
 };
 
 /**
- * `ACC-R57` with `ACC-S58` (D38): the sizes the suggestions may be read at — the transaction list's
- * own five, twenty among them since the member asked for it here too — and the size a read that
- * names none gets, which is still fifty.
+ * `ACC-R57` with `ACC-S58` (D38), and D40's default: the sizes the suggestions may be read at — the
+ * transaction list's own five, twenty among them since the member asked for it here too — and the size
+ * a read that names none gets, which is twenty since D40, when twenty became the default every paged
+ * table opens at.
  */
 export const TRANSFER_SUGGESTION_SIZES = [10, 20, 50, 100, 500] as const;
-export const TRANSFER_SUGGESTIONS_PER_PAGE = 50;
+export const TRANSFER_SUGGESTIONS_PER_PAGE = 20;
 
 /** `ACC-R58`: the two words a press speaks, and the two names the schema gives a pair. */
 export type BulkAction = "LINK" | "DISMISS";
