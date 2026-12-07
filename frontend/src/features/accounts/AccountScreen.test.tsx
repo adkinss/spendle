@@ -325,6 +325,11 @@ describe("one account", () => {
     expect(within(panel).queryByRole("columnheader", { name: "Actions" })).toBeNull();
     expect(within(panel).queryAllByRole("checkbox").length).toBe(0);
 
+    // `ACC-R62`: the Amount heading sits over its right-aligned figures.
+    expect(within(panel).getByRole("columnheader", { name: "Amount" }).className).toContain(
+      "text-right",
+    );
+
     // The narrowings are the list's own, and the total that comes back is the narrowing's own.
     fireEvent.change(within(panel).getByLabelText("Find in the description, payee or note"), {
       target: { value: "coffee" },

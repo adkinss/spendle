@@ -76,6 +76,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   account (`ACC-R12`), and SHALL open at twenty rows a page when no size is named. The account's own
   panel of them SHALL be read-only: it SHALL offer no tick, no act on a row, no bulk press and no
   select-all, because the acts on a row belong to the list (`ACC-R20`, `ACC-R28`).
+- **ACC-R62** *(added 2026-12-07)* A column that holds money SHALL be right-justified in its heading row
+  as its figures are in its rows: on the transactions list, on the active accounts list, and on one
+  account's recent transactions, the heading of the amount column — *Amount* on the two transaction
+  tables and *Balance* on the accounts table — SHALL sit over the figures beneath it rather than at the
+  column's left edge (`SPD-R08`).
 
 ### 3.2 Visibility and access to an account
 
@@ -433,7 +438,7 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **ACC-S49** *(R51)* GIVEN an OFX file whose currency is `EUR`, WHEN it is imported, THEN it is
   refused naming the currency and nothing is stored.
 
-### 4.9 The ending acts, one account's own rows, and a delete (`ACC-R59` to `R61`, added 2026-12-07)
+### 4.9 The ending acts, one account's own rows, a delete, and a money column's heading (`ACC-R59` to `R62`, added 2026-12-07)
 
 - **ACC-S59** *(R59)* GIVEN an active account that may be archived and a manual account with no
   transactions that may be deleted, WHEN either act's control is pressed, THEN nothing is sent and a
@@ -464,3 +469,6 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   same id, with every value it had, a category a member had set among them, unchanged — the report
   names it restored and not a duplicate, and the account still holds one row of that identity, not
   two.
+- **ACC-S62** *(R62)* GIVEN the transactions list, the active accounts list and one account's recent
+  transactions, WHEN each table is drawn, THEN the heading of its money column is right-justified, so it
+  sits over the figures beneath it and not over the width to their left.

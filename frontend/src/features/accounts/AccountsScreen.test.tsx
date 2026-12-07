@@ -129,6 +129,12 @@ describe("the accounts screen", () => {
 
     const checking = screen.getByText("Everyday Checking").closest("tr");
     expect(within(checking as HTMLElement).getByText(/as of 29 Nov 2026/)).toBeDefined();
+
+    // `ACC-R62`: the Balance heading sits over its right-aligned figures.
+    const activePanel = screen.getByText("Active accounts").closest("section") as HTMLElement;
+    expect(
+      within(activePanel).getByRole("columnheader", { name: "Balance" }).className,
+    ).toContain("text-right");
   });
 
   it("ACC-R02 draws a credit card's negative balance as money owed", async () => {

@@ -492,7 +492,11 @@ export function TransactionsScreen(): JSX.Element {
               <tr className="text-left text-text-muted">
                 {["Date", "Description", "Account", "Category", "Source", "Amount", "Actions"].map(
                   (heading) => (
-                    <th scope="col" className="border-b border-line p-2" key={heading}>
+                    <th
+                      scope="col"
+                      className={`border-b border-line p-2${heading === "Amount" ? " text-right" : ""}`}
+                      key={heading}
+                    >
                       {heading}
                     </th>
                   ),

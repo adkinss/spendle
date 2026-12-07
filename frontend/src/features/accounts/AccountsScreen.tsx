@@ -253,7 +253,11 @@ export function AccountsScreen(): JSX.Element {
             <thead>
               <tr className="text-left text-text-muted">
                 {["Account", "Owner", "Visibility", "Balance", "Actions"].map((heading) => (
-                  <th scope="col" className="border-b border-line p-2" key={heading}>
+                  <th
+                    scope="col"
+                    className={`border-b border-line p-2${heading === "Balance" ? " text-right" : ""}`}
+                    key={heading}
+                  >
                     {heading}
                   </th>
                 ))}

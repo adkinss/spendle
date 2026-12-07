@@ -868,6 +868,14 @@ describe("the transaction list", () => {
     mountScreen(<TransactionsScreen />);
     await screen.findByText("Whole Foods Market");
 
+    // `ACC-R62`: the Amount heading sits over its right-aligned figures.
+    const listTable = screen
+      .getByText("Transactions, newest posted first")
+      .closest("table") as HTMLElement;
+    expect(within(listTable).getByRole("columnheader", { name: "Amount" }).className).toContain(
+      "text-right",
+    );
+
     const listPager = (): HTMLElement =>
       screen.getByRole("group", { name: "The transactions, page by page" });
     // The list is read twenty at a time unless the member says otherwise (`ACC-R35`), so the first
