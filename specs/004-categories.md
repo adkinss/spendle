@@ -142,6 +142,14 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   refused SHALL NOT stop the others, and the answer SHALL name each refused row with its refusal, so a
   member is never told an act they did not get took place. Only the rows a member chose SHALL be answered,
   and a `VIEWER` SHALL answer none (`CAT-R28`).
+- **CAT-R41** The queue's table SHALL draw the same columns on every page, whatever words a page's rows
+  carry: its column widths SHALL be taken from the table's heading row (`table-layout: fixed`) rather
+  than from the rows beneath it, and the description's column SHALL be the one that takes the width the
+  fixed columns leave. The last column, which holds a row's picker and its two presses, SHALL be no
+  wider than they need, and its controls SHALL be right-justified so the column's right edge sits over
+  the pager's buttons below it. *(Added on 2026-12-07 by the user's approval of
+  `docs/amendments/004-categories-the-review-queue-table-columns.md`, which the member's report of the
+  *Waiting* table's shifting columns and last-column gap needed.)*
 
 ### 3.4 Monthly totals, which the forecast and dashboard both read
 
@@ -256,6 +264,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   nothing about it changed; and WHEN the same four rows are left uncategorized on purpose in one press,
   THEN each records `REVIEWED` as its own act and each leaves the queue; and WHEN a `VIEWER` presses
   either, THEN it is refused and nothing is stored (`ACC-S11`).
+- **CAT-S35** *(R41)* GIVEN two pages of the queue whose rows carry descriptions of different lengths,
+  WHEN each page is drawn, THEN every column of the first page has the width of the same column of the
+  second — the description column taking what the fixed columns leave — and the last column is only as
+  wide as its picker and presses need, with those presses right-justified.
 
 ### 4.4 Monthly totals
 

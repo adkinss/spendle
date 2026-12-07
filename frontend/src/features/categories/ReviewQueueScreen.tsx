@@ -567,7 +567,11 @@ export function ReviewQueueScreen(): JSX.Element {
           ) : null}
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[64rem] border-collapse text-sm">
+            {/* The columns are fixed so a shorter description on one page does not move them on the
+                next: `table-fixed` reads the widths from this heading row, the description column takes
+                what the fixed columns leave, and the last column is only as wide as the picker and its
+                two presses need, right-justified so it sits over the pager's buttons below. */}
+            <table className="w-full min-w-[64rem] table-fixed border-collapse text-sm">
               <caption className="mb-2 text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
                 {`All ${String(rows.length)} on this page · the queue holds ${String(held.count)}`}
               </caption>
@@ -588,21 +592,22 @@ export function ReviewQueueScreen(): JSX.Element {
                     </th>
                   ) : null}
                   {[
-                    { heading: "Date", amount: false },
-                    { heading: "What it is", amount: false },
-                    { heading: "Account", amount: false },
-                    { heading: "Amount", amount: true },
+                    { heading: "Date", amount: false, width: "w-28" },
+                    // No width: the description is the column that grows and shrinks with the page.
+                    { heading: "What it is", amount: false, width: "" },
+                    { heading: "Account", amount: false, width: "w-60" },
+                    { heading: "Amount", amount: true, width: "w-28" },
                   ].map((column) => (
                     <th
                       scope="col"
-                      className={`border-b border-line p-2 ${column.amount ? "text-right" : ""}`}
+                      className={`border-b border-line p-2 ${column.width} ${column.amount ? "text-right" : ""}`}
                       key={column.heading}
                     >
                       {column.heading}
                     </th>
                   ))}
                   {mayWrite ? (
-                    <th scope="col" className="border-b border-line p-2">
+                    <th scope="col" className="w-80 border-b border-line p-2 text-right">
                       What you can do
                     </th>
                   ) : null}
@@ -646,7 +651,7 @@ export function ReviewQueueScreen(): JSX.Element {
                           {reason === undefined ? null : (
                             <span className="mb-2 block text-xs text-alert">{`Refused: ${reason}`}</span>
                           )}
-                          <span className="flex flex-wrap items-center gap-2">
+                          <span className="flex flex-wrap items-center justify-end gap-2">
                             {/* `CAT-R25`: *Choose a category…* first and *Leave uncategorized*
                                 second, then the set. The Save waits for a change, so neither a
                                 category nor a deliberate leaving is recorded by a stray click. */}
