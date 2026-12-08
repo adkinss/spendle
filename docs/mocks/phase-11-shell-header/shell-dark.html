@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the header-only shell, dark</title>
+    <!--
+      The shell with the icon rail withdrawn and the header as the whole navigation, in the theme
+      Spendle ships first (`SPD-R35`). The five money destinations of `docs/research/discovery.md`
+      section 4 stay in the top bar — Dashboard, Transactions, Bills, Forecast, Insights, in that
+      order — and the screen you are on is marked by the underline as well as the colour, so the state
+      survives greyscale (`SPD-R34`).
+
+      At the header's end, to the right of the theme control, is the member's own menu: a button
+      carrying the signed-in member's display name in words (`SPD-R37`) and a disclosure caret. The
+      panel it opens (see `shell-menu.html`) holds Settings and Sign out. No figure below is drawn,
+      because no figure may be shown that is not derived from stored data (`SPD-R21`); the sheet shows
+      the header change and nothing else.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="header.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active" aria-current="page">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+
+        <div class="header__end">
+          <!-- The theme control, unchanged: it names the theme it switches to in words (`SPD-R37`). -->
+          <button class="button" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" />
+            </svg>
+            Light theme
+          </button>
+
+          <!-- The member's menu, closed. The button is the signed-in member's own name, right-justified
+               and to the right of the theme control; the caret says it opens something. -->
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg class="usermenu__caret" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                   aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Dashboard</h1>
+          <p class="page__subtitle">One navigation, in the header. The icon rail is gone.</p>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">What changed in the shell</h2>
+          <p>
+            The header is now the whole navigation: Dashboard, Transactions, Bills, Forecast and
+            Insights, with the screen you are on marked by the underline as well as the colour.
+          </p>
+          <p>
+            Settings has moved into the member's own menu at the top right — the name beside the theme
+            control. Pressing the name opens Settings and Sign out.
+          </p>
+          <p>
+            The sign-out under Settings → Profile &amp; sessions is unchanged; the menu's is a second,
+            nearer way to the same act.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

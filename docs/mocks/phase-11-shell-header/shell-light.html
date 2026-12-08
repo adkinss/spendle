@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the header-only shell, light</title>
+    <!--
+      The same shell in the light theme, which `SPD-R35` requires from the same tokens: not one value
+      is invented for it and no screen is redesigned. It is `shell-dark.html` with the theme attribute
+      changed and the theme control's words changed to the theme it would switch to, so the two
+      captures differ in exactly the thing under review.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="header.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active" aria-current="page">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+
+        <div class="header__end">
+          <button class="button" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
+            </svg>
+            Dark theme
+          </button>
+
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg class="usermenu__caret" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                   aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Dashboard</h1>
+          <p class="page__subtitle">One navigation, in the header. The icon rail is gone.</p>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">What changed in the shell</h2>
+          <p>
+            The header is now the whole navigation: Dashboard, Transactions, Bills, Forecast and
+            Insights, with the screen you are on marked by the underline as well as the colour.
+          </p>
+          <p>
+            Settings has moved into the member's own menu at the top right — the name beside the theme
+            control. Pressing the name opens Settings and Sign out.
+          </p>
+          <p>
+            The sign-out under Settings → Profile &amp; sessions is unchanged; the menu's is a second,
+            nearer way to the same act.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

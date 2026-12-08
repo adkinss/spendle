@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the header-only shell, the member's menu open</title>
+    <!--
+      `shell-dark.html` with the member's menu open, so the one thing this capture adds is the thing
+      under review: the panel beside the member's name. It holds the two entries the amendment names —
+      Settings, wearing the settings glyph the rail used, and Sign out (`IDN-R36`) — and nothing else.
+
+      Settings is not a sixth destination in the top bar: it lives here and only here, which is the
+      user's own answer to decision 1 of `README.md`. The button is marked open by its border colour
+      and by `aria-expanded`, and the panel is a raised surface with a border, so the open state is a
+      shape as well as a colour (`SPD-R34`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="header.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item nav__item--active" aria-current="page">Dashboard</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+
+        <div class="header__end">
+          <button class="button" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" />
+            </svg>
+            Light theme
+          </button>
+
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="true">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg class="usermenu__caret" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                   aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            <div class="usermenu__panel" role="menu" aria-label="Account">
+              <a class="usermenu__item" role="menuitem" href="/settings">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" aria-hidden="true">
+                  <path d="M4 7h16M4 17h16" />
+                  <circle cx="9" cy="7" r="2.5" />
+                  <circle cx="15" cy="17" r="2.5" />
+                </svg>
+                Settings
+              </a>
+              <span class="usermenu__sep" aria-hidden="true"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Dashboard</h1>
+          <p class="page__subtitle">One navigation, in the header. The icon rail is gone.</p>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">What changed in the shell</h2>
+          <p>
+            The header is now the whole navigation: Dashboard, Transactions, Bills, Forecast and
+            Insights, with the screen you are on marked by the underline as well as the colour.
+          </p>
+          <p>
+            Settings has moved into the member's own menu at the top right — the name beside the theme
+            control. Pressing the name opens Settings and Sign out.
+          </p>
+          <p>
+            The sign-out under Settings → Profile &amp; sessions is unchanged; the menu's is a second,
+            nearer way to the same act.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

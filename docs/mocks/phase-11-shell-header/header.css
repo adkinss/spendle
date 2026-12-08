@@ -1,0 +1,285 @@
+/*
+ * Spendle — the header-only shell with the member's menu
+ * docs/mocks/phase-11-shell-header/header.css
+ *
+ * The phase 0 shell drew an icon rail beside a header (`docs/mocks/phase-00-foundation/sheet.css`).
+ * This sheet reworks the header alone: the rail is withdrawn, the five money destinations stay in the
+ * top bar, and the settings entry moves into a right-justified member menu beside the theme control
+ * (`docs/amendments/000-vision-shell-header-and-user-menu.md`).
+ *
+ * Every colour and size is a token the folder links — `../phase-00-foundation/tokens.css` holds them
+ * and nothing here invents one (`SPD-R34`, `SPD-R35`). The classes are the same names the phase 0
+ * sheet used, so the two sheets can be read side by side; only `.app`, `.main`'s `grid-area`, and the
+ * `.usermenu*` block differ.
+ */
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Money and every figure in a column: tabular figures, so the digits line up (`SPD-R08`). */
+.money {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ── The shell ─────────────────────────────────────────────────────────────────────────────────── */
+
+/* One column now: the header, then the page. The header's row is `auto` rather than a fixed height,
+   because on a phone the header wraps to two rows and has to grow to fit them; its own `min-height`
+   keeps it the phase 0 height on every wider screen (`SPD-R34`). The track is `minmax(0, 1fr)` for
+   the phase 1 reason — a wide table must scroll inside its own panel rather than widen the page. */
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: var(--header-height);
+  padding: 0 var(--space-6);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brand__mark {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.brand__name {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* The five money destinations. The active one is marked by a shape — the underline — as well as a
+   colour, and it is now the only mark, because the rail's bar is gone (`SPD-R34`). */
+.nav__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  position: relative;
+  text-decoration: none;
+}
+
+.nav__item--active {
+  color: var(--accent-text);
+}
+
+.nav__item--active::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-3) -0.9rem;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+.header__end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* ── Controls ──────────────────────────────────────────────────────────────────────────────────── */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+/* The member's own menu. Its button carries the signed-in member's name in words (`SPD-R37`), and the
+   panel it opens holds Settings and Sign out. It sits to the right of the theme control and is the
+   last thing in the header. */
+.usermenu {
+  position: relative;
+}
+
+.usermenu__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+/* Open, the button keeps a shape as well as the colour, so the state is not carried by colour alone
+   (`SPD-R34`). */
+.usermenu__button[aria-expanded="true"] {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+
+.usermenu__name {
+  font-weight: var(--weight-semibold);
+}
+
+.usermenu__caret {
+  color: var(--text-muted);
+}
+
+.usermenu__panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 13rem;
+  padding: var(--space-2);
+  background: var(--surface-high);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  z-index: var(--z-menu);
+}
+
+.usermenu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.usermenu__sep {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--line);
+}
+
+/* ── The page ──────────────────────────────────────────────────────────────────────────────────── */
+
+/* The main region is a column flex box, so a block in it must be told it may be narrower than its own
+   content; otherwise a table sets the width of the whole page instead of scrolling in its panel
+   (`SPD-R34`). */
+.main {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: var(--width-content);
+  min-width: 0;
+}
+
+.page__title {
+  font-size: var(--text-2xl);
+  line-height: 2rem;
+  font-weight: var(--weight-semibold);
+  margin: 0;
+}
+
+.page__subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+.panel__title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.panel p {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.panel p:last-child {
+  margin-bottom: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ── A phone (`SPD-R34`) ─────────────────────────────────────────────────────────────────────────
+   The rail used to carry navigation below the `md` breakpoint, and the header nav was hidden there.
+   With the rail gone the header keeps every destination, so on a phone it wraps to two rows: the
+   brand mark and the two controls on the first, the five destinations on the second, wrapping onto a
+   second line if they must — so nothing is clipped, nothing hides behind a second menu, and nothing
+   needs scrolling to be reached. The "Spendle" wordmark is dropped because the mark alone is the
+   brand at this width, which is what keeps the theme control's words beside it (`SPD-R37`). */
+@media (max-width: 47.999rem) {
+  .header {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .brand__name {
+    display: none;
+  }
+
+  .nav {
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .nav__item {
+    white-space: nowrap;
+  }
+
+  .nav__item--active::after {
+    inset: auto var(--space-3) 0.1rem;
+  }
+}
