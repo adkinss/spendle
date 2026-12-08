@@ -27,7 +27,8 @@ body {
 }
 
 /* The active destination is marked by a shape as well as a colour, so the state survives greyscale
-   (`SPD-R34`): an underline in the header, a bar in the rail. */
+   (`SPD-R34`): an underline in the header, which is the whole navigation now the rail is gone
+   (`docs/amendments/000-vision-shell-header-and-user-menu.md`). */
 .nav-active::after {
   content: "";
   position: absolute;
@@ -37,14 +38,13 @@ body {
   background: var(--color-primary);
 }
 
-.rail-active::before {
-  content: "";
-  position: absolute;
-  left: -0.75rem;
-  width: 0.25rem;
-  height: 1.5rem;
-  border-radius: var(--radius-full);
-  background: var(--color-primary);
+/* On a phone the destinations wrap to a row of their own in the header, where there is no single row
+   for the marker to hang below, so it sits at the item's own edge (`SPD-R34`,
+   `docs/mocks/phase-11-shell-header/`). */
+@media (max-width: 63.999rem) {
+  .nav-active::after {
+    inset: auto 0.75rem 0.1rem;
+  }
 }
 
 /* Loading: the shape of what is coming, so nothing jumps when the content arrives. */

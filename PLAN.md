@@ -67,6 +67,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D45 | **The Forecast page is written in plain words, its money headings sit over their figures, and it names the next sync.** The member's instruction of 2026-12-07 asked for the page's descriptions to be "easy to understand by a non-technical person … Less is better", for the five Income and Spend headings to be right-justified, and for the "How fresh the input is, and what may be named as missing" box to become "the last successful sync date and time and the amount of time left before next sync". Asked how the next sync is found, the member chose the server (`SYN-R46`) over the screen. `FCT-R28` now forbids a count of nothing ("no bills", "no categories") and gives each empty part a plain sentence; `FCT-R30` names the next scheduled sync (the sync hour today if it has not passed, otherwise tomorrow, by the local date) or says none is scheduled when no connection can sync (`SYN-R26`); `FCT-R39` right-justifies the five money headings. The box's table is gone; `FCT-R25`, which it explained, is unchanged. Approved on 2026-12-07; `docs/amendments/006-forecast-plain-words-and-next-sync.md` carries it, **approved and applied to `specs/006` in the same change** | `FCT-R28`, `FCT-R30`, `FCT-R39`, `FCT-S35` to `S38` |
 | D46 | **The Dashboard is written in plain words, money going out is drawn without its minus where the heading already says so, and money that came in with no category is reported apart from uncategorized spending.** The member's instruction of 2026-12-07 asked for the Dashboard's text to be easy for a non-technical person and short, asked what a negative Forecasted Spend meant, and reported the orange line under a category. Asked how far to drop the minus, the member chose to drop it where the heading says the money is going out (the Forecasted Spend tile and its parts, the Categorized Spending rows, the Upcoming Bills amounts), keeping it on income, Net, the comparison, Cash Flow and the running balance; a refund in a spending row keeps its `+`. The "+$4,888.91" on Uncategorized was found to be deposits and spending netted together, against `CAT-R31`: `UncategorizedTotal` now keeps the spending in `amount` and the money in as `income`, the categories route answers `uncategorized.income_minor`, `MonthTotals` carries `uncategorized_income`, and the income panel answers `uncategorized_income_minor` so Monthly Income can say "+$X more came in without a category. Review". The over-usual mark is one line, "▲ $X more than usual", and the dashboard drops a mark whose usual is nothing (`with_a_usual_to_be_over`); `INS-R17` and the Insights page are unchanged, a stated limit. Categories with nothing spent are not listed; dates read "19 Nov 2026". Approved on 2026-12-07; `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` carries it, **approved and applied to `specs/000`, `004` and `008` in the same change** | `SPD-R08`, `CAT-R33`, `DSH-R09`, `DSH-R13`, `DSH-R20`, `CAT-S36`, `DSH-S29` to `S31` |
 | D47 | **The Insights list is written in plain words, each finding's facts are labelled rows, and the three acts on a card are icon buttons.** The member's instruction of 2026-12-07 asked for the Insights page's text below the title, its foot and its "Showing…" line to be improved, for each alert's facts to be presented rather than run together into one long line, for the "Why?" link to become a *Review* button, for Dismiss, Snooze and Review to be icon buttons with hover text, and for "Open, For You" and "Hidden From You" to stop sounding like a machine; asked how far the pass should reach, the member chose the list only. Two rules were added: `INS-R32`, a type is named in plain words ("Spending more than usual") and carries its identifier only where a test or a log needs it, and `INS-R33`, a card sets out its estimate, its confidence with its measure, its evidence and its time as labelled rows, and an act on a card is an icon button carrying its words (`SPD-R37`). `INS-R04`'s estimate now reads "about $X a month" so the word that marks it a guess is three letters rather than ten; `INS-R11` now updates a stored finding when **the rule's own wording** changes as well as when its evidence moves, keyed to the same fingerprint a dismissal is, so a reworded rule reaches a household that already holds its finding and a dismissal survives it; and `INS-R30` names the last sync **once for the whole list** rather than on every card, which put it on `TheList` and its answer. The six rules' sentences and confidence notes are rewritten in plain words, with `date.isoformat()`'s "2026-11-19" becoming "19 Nov 2026" through a new `the_day_in_words`. The list's header, its one "Could save" figure (the two count totals went, because the chips carry them), its one short showing line, its **By type** table of each type's counts, its empty and failed words, and the `insights.html`/`dismissed.html`/`states.html`/`viewer.html` mocks all follow. `docs/mocks/phase-07-insights/` is the drawing; the rules page and the one-finding page keep their own text and take only the new names and sentences, a stated limit. The scenario count moved from 386 to 390, and `INS` from 34 to 38. |
+| D48 | **The icon rail is withdrawn: the header is the whole navigation, and Settings and Sign out live in a right-justified member's menu beside the theme control.** The member's report of 2026-12-08: *"I don't see the value of having a left-side vertical menu bar AND a top menu bar in the app. I prefer to keep the top menu and would like the side menu to go away. The settings icon in the side menu would need to be added to the top menu. I propose that a user profile be added to the top menu, right-justified, and to the right of the light/dark theme button. It would be the name of the logged in user and clicking it would have the Settings link in it, as well as the sign out option (don't remove the sign out capability under \"Profile & sessions\")."* Asked where the settings entry should live, the member chose **inside the member's menu only** — no sixth destination in the top bar — so `NAV` is unchanged and `DESTINATIONS.settings` is reached from the menu alone. There is no rail below the `lg` breakpoint to carry navigation (`AppShell.tsx` hid the header nav there under `hidden … md:flex`), so the header wraps to two rows — the brand mark and the two controls, then the five destinations — and the "Spendle" wordmark is dropped at a phone width (`SPD-R34`). The member's button carries their display name in words with a disclosure caret (`SPD-R37`) and no name is invented while `/api/me` is in flight (`SPD-R25`); the menu's Sign out is `IDN-R36`'s act, and the page's own Sign out under Settings → Profile & sessions is untouched. Approved on 2026-12-08; `docs/amendments/000-vision-shell-header-and-user-menu.md` carries it and `docs/mocks/phase-11-shell-header/` is the drawing | `SPD-R34`, `SPD-R35`, `SPD-R37`, `IDN-R36` |
+
 
 
 
@@ -15708,4 +15710,61 @@ quotes now.
   time to measure the sync against.
 - `INS-R26`'s hidden count and its reasons are on the Dismissed and Snoozed chips rather than in a total
   of their own, which is where the amendment's own decision 1 put them.
+
+---
+
+### The header-only shell and the member's menu (D48), 2026-12-08
+
+**Built.** The icon rail is withdrawn and the header is the whole navigation
+(`docs/amendments/000-vision-shell-header-and-user-menu.md`, drawn in `docs/mocks/phase-11-shell-header/`).
+Files changed:
+
+- `frontend/src/app/AppShell.tsx`: the rail `<nav aria-label="Main sections">` and its `RailItem` go, the
+  grid becomes one column (`grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr]`), Settings leaves the top bar,
+  and the header wraps below `lg` — the wordmark dropped at a phone width — so the five destinations keep
+  a home on a phone (`SPD-R34`).
+- `frontend/src/app/UserMenu.tsx` (new): the member's menu — their display name in words with a
+  disclosure caret (`SPD-R37`), opening to Settings (`/settings`) and Sign out (`IDN-R36`). It invents no
+  name while `/api/me` is in flight (`SPD-R25`), and closes on the button, on either entry, on Escape and
+  on a click outside it.
+- `frontend/src/app/icons.tsx`: `CaretGlyph`, the one new standard mark.
+- `frontend/src/app/index.css`: the dead `.rail-active` rule goes, and the active underline moves to the
+  item's own edge below `lg`. `frontend/src/app/routes.tsx`: the `settings` comment corrected.
+- `frontend/src/app/AppShell.test.tsx`: the rail assertions go and six menu/responsive tests arrive.
+- Corrections carried in: `docs/research/discovery.md` section 4, and decision 4 of
+  `docs/mocks/phase-00-foundation/README.md`.
+
+**RED.** `shell-red` exited 1: `Tests 6 failed | 10 passed (16)`. The six failures are exactly the new
+behaviour — the rail still present, no member menu, no member name, no Escape or outside dismissal, no
+sign-out navigation, and the old header classes — and the ten that passed are the shell's pre-existing
+behaviour, so the new tests test the new thing rather than their own doubles. **This red was produced
+after the implementation was written**, by putting `HEAD`'s `AppShell.tsx` back for one run and then
+restoring this change's file byte-for-byte (`sha256 e18bb027…` on both sides): a deviation from section
+4's red-before-green order, recorded rather than hidden.
+
+**GREEN.** `shell-slice` exited 0 (`Tests 16 passed (16)`), `shell-tsc` exited 0 with no diagnostics, and
+`shell-gate` exited 0, **`GATE PASSED`**:
+
+- ruff "All checks passed!", format clean, mypy "Success: no issues found in 702 source files";
+- pytest `1693 passed`; the dashboard budget "1 passed"; the ops tests "3 passed";
+- `tsc --noEmit` clean, and vitest `Test Files 52 passed (52)`, `Tests 344 passed (344)` — six more than
+  the previous change's 338, which is this change's six new tests;
+- `scenario coverage: 390 scenario tests, every spec covered`.
+
+**Limits, stated.**
+
+- The menu closes on Escape and on a click outside it, which the application's three dialogs deliberately
+  do not (decision 6 of the `002` amendment of 2026-12-07). A menu is not a dialog, there is only one of
+  it, and it is dismissible by choice; the dialogs are untouched.
+- The menu is deliberately not `role="menu"`: that role promises arrow-key navigation and a trapped
+  focus, neither of which is implemented, so its two entries are an ordinary link and an ordinary button.
+- The menu's Sign out returns the member to `/sign-in`; the page's own Sign out under Settings →
+  Profile & sessions is unchanged and, as before it, does not navigate. The two are the same act
+  (`IDN-R36`), and that difference is pre-existing rather than introduced here.
+- The five destination glyphs (`DashboardGlyph` … `InsightsGlyph`) are no longer drawn by any component
+  now that the rail is gone. They are kept as the shared drawing set; say if they should be removed.
+- The drawing wraps below `md` and the implementation below `lg`, because one row stops fitting sooner
+  than the drawing's breakpoint; no capture shows the difference (390px and 1440px fall either side of
+  both).
+
 

@@ -29,8 +29,10 @@ export type Destination = {
 };
 
 /**
- * The six destinations. `settings` is in the rail only: it is not a money screen, and the approved
- * mock puts it there. The order is the order both the header and the rail show.
+ * The six destinations. `settings` is not one of the money destinations in `NAV`: it is reached from
+ * the member's own menu at the header's end, because it is not a money screen
+ * (`docs/amendments/000-vision-shell-header-and-user-menu.md`). The order of `NAV` is the order the
+ * header draws.
  */
 export const DESTINATIONS = {
   dashboard: { path: "/", label: "Dashboard" },

@@ -1,4 +1,4 @@
-/** The rail's glyphs, the same six drawings the approved mock uses, so nothing here is new art. */
+/** The destinations' glyphs, the same six drawings the approved mock uses, so nothing here is new art. */
 import type { JSX, ReactNode } from "react";
 
 function Glyph({ size, children }: { size: number; children: ReactNode }): JSX.Element {
@@ -87,6 +87,19 @@ export function MoonGlyph({ size = 16 }: { size?: number }): JSX.Element {
   return (
     <Glyph size={size}>
       <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
+    </Glyph>
+  );
+}
+
+/*
+ * The disclosure caret the member's menu opens with (`docs/mocks/phase-11-shell-header/`). It is the
+ * one new standard mark this change adds, drawn in the same 24-unit stroke as the sun and the moon
+ * beside it, so it is a shared glyph rather than new art direction.
+ */
+export function CaretGlyph({ size = 16 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M6 9l6 6 6-6" />
     </Glyph>
   );
 }

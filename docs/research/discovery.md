@@ -155,8 +155,11 @@ can be added later. Facts gathered from `https://www.simplefin.org/protocol.html
 
 Also from the mock:
 
-- **Navigation:** Dashboard, Transactions, Bills, Forecast and Insights, with a narrow left icon rail
-  for the same destinations plus a settings entry.
+- **Navigation:** Dashboard, Transactions, Bills, Forecast and Insights in the header. The mock also
+  draws a narrow left icon rail for the same destinations plus a settings entry — **withdrawn on
+  2026-12-08** (`docs/amendments/000-vision-shell-header-and-user-menu.md`): the header is now the
+  whole navigation, and Settings sits in the member's own menu beside the theme control, as
+  `docs/mocks/phase-11-shell-header/` draws it.
 - **Dashboard anatomy:** a month filter and a refresh control; tiles for Monthly Income, Forecasted
   Spend, Potential Savings and Monthly Progress (a slider from 50% to High); a **Spends & Forecast**
   panel carrying a twelve-month stacked bar chart of actual spend with a forecast line and a hatched

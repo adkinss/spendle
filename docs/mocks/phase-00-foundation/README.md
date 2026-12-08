@@ -46,7 +46,11 @@ Supporting files: `tokens.css` (the tokens themselves, with every measured ratio
    palette, and it is added for `SPD-R34`.
 4. **The navigation**: Dashboard, Transactions, Bills, Forecast, Insights in the header, the same
    five plus Settings in the icon rail (`docs/research/discovery.md` section 4). Settings is a rail
-   entry only, because it is not a money screen.
+   entry only, because it is not a money screen. **Corrected on 2026-12-08:** the icon rail is
+   withdrawn and Settings moved into the member's own menu beside the theme control
+   (`docs/amendments/000-vision-shell-header-and-user-menu.md`, drawn in
+   `docs/mocks/phase-11-shell-header/`). This sheet is left exactly as the phase 0 drawing that was
+   approved, and the correction is recorded here rather than redrawn into it.
 5. **The logo redraw**: the arm proportions, the eye's size and position, the round stroke ends, the
    gradient's direction and the tagline's letterspacing. The wordmark and the tagline are live text
    in the UI font, not outlines, so they stay readable and selectable.
