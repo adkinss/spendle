@@ -132,26 +132,27 @@ def _the_finding(*, first: BillRow, second: BillRow) -> Finding:
     )
     smaller = min(abs(_the_monthly_amount_of(first)), abs(_the_monthly_amount_of(second)))
     apart = _how_far_apart(first=first, second=second)
+    # `INS-R03`: the amount the sentence prints for each bill is a figure of that bill's own row.
+    first_monthly = Figure(
+        amount=Money.from_minor(abs(_the_monthly_amount_of(first))), from_evidence=(one,)
+    )
+    second_monthly = Figure(
+        amount=Money.from_minor(abs(_the_monthly_amount_of(second))), from_evidence=(other,)
+    )
     return Finding(
         rule=RuleName.DUPLICATE_SUBSCRIPTION,
         severity=Severity.WARNING,
         confidence=_the_confidence_of(apart=apart),
-        confidence_measure=(
-            f"the two amounts are {apart}% apart, the larger being the base (INS-R16)"
-        ),
+        confidence_measure=f"the two prices are {apart}% apart",
         explanation=the_sentence(
-            one,
-            " and ",
-            other,
-            " are two subscriptions in one category, ",
-            f"{apart}% apart, ",
-            # `INS-R03`: the amount the sentence prints is a figure of its own two rows — the
-            # smaller of the two monthly amounts, which is what `INS-R16` makes the estimate.
-            Figure(
-                amount=Money.from_minor(smaller),
-                from_evidence=(one, other),
-            ),
-            " a month, an estimate",
+            first.label,
+            " (",
+            first_monthly,
+            " a month) and ",
+            second.label,
+            " (",
+            second_monthly,
+            " a month) are similar subscriptions in the same category.",
         ),
         evidence=(one, other),
         dedup_key=the_dedup_key(

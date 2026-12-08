@@ -47,6 +47,7 @@ from spendle.insights.domain.the_list import (
 )
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.pagination import paginate
+from spendle.shared.domain.syncing import SyncedData
 from spendle.shared.domain.viewer import Viewer
 
 
@@ -77,7 +78,7 @@ class ReadTheList:
     ) -> TheList:
         """`INS-R26` to `INS-R29`: one page of the rows asked for, with the totals and counts."""
         async with self._database.repositories() as repositories:
-            ordered = await the_rows_a_member_sees(
+            ordered, synced = await the_rows_a_member_sees(
                 repositories, viewer=viewer, now=self._clock.now()
             )
         looked_at = the_rows_a_member_asked_for(ordered, InsightFilters(state=filters.state))
@@ -88,6 +89,7 @@ class ReadTheList:
             totals=the_totals_of(ordered),
             savings=the_savings_of(looked_at),
             per_rule=the_counts_per_rule(ordered),
+            last_successful_sync_at=synced.last_successful_sync_at,
         )
 
 
@@ -109,7 +111,7 @@ class ReadTheOpenOnes:
     async def __call__(self, *, viewer: Viewer) -> tuple[Insight, ...]:
         """`INS-R22`: every open finding of this member's, alerts first."""
         async with self._database.repositories() as repositories:
-            ordered = await the_rows_a_member_sees(
+            ordered, _ = await the_rows_a_member_sees(
                 repositories, viewer=viewer, now=self._clock.now()
             )
         open_ones = the_rows_a_member_asked_for(ordered, InsightFilters(state=State.OPEN))
@@ -118,7 +120,7 @@ class ReadTheOpenOnes:
 
 async def the_rows_a_member_sees(
     repositories: Repositories, *, viewer: Viewer, now: datetime
-) -> list[SeenInsight]:
+) -> tuple[list[SeenInsight], SyncedData]:
     """`INS-R13`, `INS-R23`, `INS-R27`: the findings this member may read, in the list's own order.
 
     The whole of what a read of the list does before it pages or filters: the household's findings,
@@ -150,4 +152,4 @@ async def the_rows_a_member_sees(
             the_state_a_member_sees(insight=one, act=acts.get(one.id), now=now, synced=synced)
             for one in in_reach
         ]
-    )
+    ), synced

@@ -452,7 +452,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    assert total == 386, f"the specs define 386 scenarios; the checker counted {total}"
+    assert total == 390, f"the specs define 390 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         "IDN": 49,
@@ -486,7 +486,10 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `FCT-S35` to `FCT-S38`: the next sync, the plain statement and the right-justified
         # headings.
         "FCT": 38,
-        "INS": 34,
+        # 38 after the user's amendment of 2026-12-07,
+        # `docs/amendments/007-insights-plain-words-and-a-readable-card.md` (D47): `INS-S35` to
+        # `INS-S38`, the plain type names, the labelled rows and the sync named once.
+        "INS": 38,
         # 31 after the user's amendment of 2026-12-07,
         # `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` (D46): `DSH-S29`
         # to `DSH-S31`, spending without its minus, the over-usual mark and money with no category.

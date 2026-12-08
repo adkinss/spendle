@@ -124,6 +124,8 @@ class TheListFacts(BaseModel):
     hidden: list[HiddenCountFacts]
     savings: EstimateFacts
     per_rule: list[RuleCountFacts]
+    #: `INS-R30`: the sync the whole list rests on, named once rather than on every card.
+    last_successful_sync_at: str | None
 
 
 def _an_instant(one: datetime | None) -> str | None:
@@ -199,4 +201,5 @@ def the_list_facts(held: TheList) -> TheListFacts:
             RuleCountFacts(rule=one.rule.value, raised=one.raised, withheld=one.withheld)
             for one in held.per_rule
         ],
+        last_successful_sync_at=_an_instant(held.last_successful_sync_at),
     )

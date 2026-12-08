@@ -160,10 +160,12 @@ def the_engine_run(
     One insight per deduplication key (`SPD-R19`): the first finding to reach a key is the one
     that answers for it, so two rules reaching one finding leave one row. A key the household
     already holds keeps its id and the instant it was raised, and is updated when its evidence
-    has moved (`INS-R11`) or when it had been withdrawn and its finding is back — a finding
-    found again is one a member reads again, and `SPD-R19` forbids raising a second row under
-    the same key. A key nothing found this run is withdrawn, and a row already withdrawn whose
-    finding is still not found is left as it is rather than restamped every run (`INS-R12`).
+    has moved (`INS-R11`), when the rule now says something the row does not say — a reworded
+    sentence, a different severity, a new estimate — or when it had been withdrawn and its finding
+    is back (`INS-R11`, `INS-S35`); a finding found again is one a member reads again, and
+    `SPD-R19` forbids raising a second row under the same key. A key nothing found this run is
+    withdrawn, and a row already withdrawn whose finding is still not found is left as it is rather
+    than restamped every run (`INS-R12`).
     """
     now = clock.now()
     held = {one.dedup_key: one for one in known}
@@ -181,8 +183,8 @@ def the_engine_run(
                 raised.append(
                     _a_new_insight(household_id=household_id, finding=finding, now=now, clock=clock)
                 )
-            elif existing.is_open and (
-                the_evidence_fingerprint(finding.evidence) == existing.evidence_fingerprint
+            elif existing.is_open and _is_as_the_rule_renders_it(
+                existing=existing, finding=finding
             ):
                 unchanged.append(existing)
             else:
@@ -218,6 +220,28 @@ def run_the_engine[Survey](
         reports=run_the_rules(rules=rules, survey=survey),
         known=known,
         clock=clock,
+    )
+
+
+def _is_as_the_rule_renders_it(*, existing: Insight, finding: Finding) -> bool:
+    """`INS-R11`, `INS-S35`: whether a stored row already says exactly what the rule says now.
+
+    The evidence is the first thing compared, and the fingerprint is how: two readings of the same
+    rows answer with one fingerprint. What the row *says* about them is the rest — the severity, the
+    certainty and the measure behind it, the sentence, the estimate — because a rule whose wording
+    was rewritten by an amendment must reach a finding already stored, or a household would go on
+    reading the sentence the rule no longer says. Everything compared here is outside the
+    fingerprint a member's dismissal or snooze is keyed to (`states.py`), so a row updated for its
+    words alone stays dismissed for whoever hid it.
+    """
+    if the_evidence_fingerprint(finding.evidence) != existing.evidence_fingerprint:
+        return False
+    return (
+        existing.severity == finding.severity
+        and existing.confidence == finding.confidence
+        and existing.confidence_measure == finding.confidence_measure
+        and existing.explanation == finding.explanation.reads_as()
+        and existing.estimate == finding.estimate
     )
 
 

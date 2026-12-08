@@ -54,7 +54,6 @@ from spendle.insights.domain.insight import (
     transaction_evidence,
 )
 from spendle.insights.domain.rates import the_monthly_amount
-from spendle.insights.domain.rules.wording import the_count_in_words
 from spendle.insights.domain.survey import FeeRow, SpendingRow, Survey
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth
@@ -131,16 +130,17 @@ def _the_finding(*, fees: FeeRow, rows: tuple[SpendingRow, ...]) -> Finding:
         severity=_the_severity_of(average=average),
         confidence=_the_confidence_of(months=months, one_amount=one_amount),
         confidence_measure=(
-            f"{_the_months_in_words(months)} of {_the_amounts_in_words(one_amount=one_amount)}, "
+            f"{_the_amounts_in_words(one_amount=one_amount)} in each of {months} months, "
             f"{_the_bar_in_words(average=average)}"
         ),
         explanation=the_sentence(
-            fees.label,
-            " has cost ",
+            "You've paid ",
             spent,
-            f" over {THE_WINDOW_IN_DAYS} days — ",
+            " in ",
+            fees.label,
+            f" over the last {THE_WINDOW_IN_DAYS} days, about ",
             average,
-            " a month in fees.",
+            " a month.",
         ),
         evidence=spent.from_evidence,
         dedup_key=the_dedup_key(rule=RuleName.BANK_FEES, identifies=[fees.category_id]),
@@ -155,16 +155,9 @@ def _the_months_covered(*, rows: Sequence[SpendingRow]) -> int:
     return len({YearMonth.from_date(one.posted_date) for one in rows})
 
 
-def _the_months_in_words(months: int) -> str:
-    """`INS-R20`: the months the fees reach, as the measure says it."""
-    if months == 1:
-        return f"{the_count_in_words(months)} month"
-    return f"{the_count_in_words(months)} months"
-
-
 def _the_amounts_in_words(*, one_amount: bool) -> str:
     """`INS-R05`, `INS-R20`: whether the fees are all one amount, as the measure says it."""
-    return "one fee" if one_amount else "fees that moved about"
+    return "the same fee" if one_amount else "fees that moved about"
 
 
 def _the_bar_in_words(*, average: Figure) -> str:

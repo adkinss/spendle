@@ -190,19 +190,17 @@ def _the_raised(
         rule=RuleName.CATEGORY_ABOVE_USUAL,
         severity=Severity.ALERT,
         confidence=_the_confidence_of(percent=percent, months=months),
-        confidence_measure=(
-            f"the average of {months} complete months at {usual.reads_as} a month; "
-            f"{spent.reads_as} so far is {percent}% more"
-        ),
+        confidence_measure=f"{months} full months of history, {percent}% more than usual",
         explanation=the_sentence(
-            row.label,
-            " is ",
+            "You've spent ",
             spent,
+            " on ",
+            row.label,
             " so far this month, ",
             excess,
-            " above its usual ",
+            " more than the usual ",
             usual,
-            f" a month (the average of {months} complete months)",
+            " by this date.",
         ),
         evidence=(*_the_month_as_evidence(row=row), *_the_months_as_evidence(row=row)),
         dedup_key=the_dedup_key(rule=RuleName.CATEGORY_ABOVE_USUAL, identifies=[row.category_id]),

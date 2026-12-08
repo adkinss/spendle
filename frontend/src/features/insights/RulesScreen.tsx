@@ -32,7 +32,7 @@ import type { RuleName } from "../../lib/api/insights";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { InsightCard } from "./InsightCard";
 import { INSIGHTS_PATH } from "./routes";
-import { RULE_THRESHOLDS, ruleCountWords } from "./wording";
+import { RULE_THRESHOLDS, ruleCountWords, ruleWords } from "./wording";
 
 /** `INS-R27`, `INS-R28`: the one row each rule's own card draws, of the whole state it asked for. */
 const ONE_ROW = 1;
@@ -52,7 +52,7 @@ function SilentRule({ rule, counts }: { rule: RuleName; counts: string }): JSX.E
   return (
     <li className="rounded-lg border border-dashed border-line-strong bg-surface p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-xs text-text-muted">{rule}</span>
+        <span className="text-xs font-semibold text-text-muted">{ruleWords(rule)}</span>
         <span className="inline-block rounded-full border border-dotted border-line-strong px-2 py-0.5 text-xs text-text-muted">
           Silent
         </span>
@@ -153,10 +153,18 @@ export function RulesScreen(): JSX.Element {
             return raised === undefined ? (
               <SilentRule key={rule} rule={rule} counts={counts} />
             ) : (
-              <InsightCard key={rule} seen={raised} zone={zone}>
-                <span>{RULE_THRESHOLDS[rule]}</span>
-                <span className="font-semibold">{counts}</span>
-              </InsightCard>
+              <InsightCard
+                key={rule}
+                seen={raised}
+                zone={zone}
+                note={
+                  <>
+                    {" "}
+                    {RULE_THRESHOLDS[rule]}{" "}
+                    <span className="font-semibold">{counts}</span>
+                  </>
+                }
+              />
             );
           })}
         </ul>

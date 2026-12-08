@@ -254,7 +254,7 @@ class EstimatePeriod(StrEnum):
     @property
     def in_words(self) -> str:
         """`INS-R04`: how a screen names the period beside the amount."""
-        return "a month" if self is EstimatePeriod.MONTH else "one payment"
+        return "a month" if self is EstimatePeriod.MONTH else "once"
 
 
 @dataclass(frozen=True)
@@ -272,8 +272,13 @@ class Estimate:
 
     @property
     def in_words(self) -> str:
-        """`INS-R04`, `SPD-R23`: the amount, the period it is for, and the word "estimate"."""
-        return f"{self.amount.format()} {self.period.in_words}, an estimate"
+        """`INS-R04`, `SPD-R23`: the amount, the period it is for, and the word "about".
+
+        The word is what marks it an estimate: `SPD-R23` forbids presenting the figure as money a
+        member has already saved, and "about" says so in three letters where "an estimate" needed
+        ten and ran a card's row onto a second line (`INS-R33`).
+        """
+        return f"about {self.amount.format()} {self.period.in_words}"
 
 
 @dataclass(frozen=True)

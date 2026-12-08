@@ -51,6 +51,7 @@ from spendle.insights.domain.insight import (
     transaction_evidence,
 )
 from spendle.insights.domain.rates import the_monthly_amount
+from spendle.insights.domain.rules.wording import the_day_in_words
 from spendle.insights.domain.survey import BillRow, PaymentRow, RecordedPrice, Survey
 from spendle.shared.domain.money import Money
 
@@ -182,32 +183,30 @@ def _the_confidence_of(
     else:
         confidence = Confidence.LOW
     payments = "payment" if len(seen) == 1 else "payments"
-    measure = (
-        f"the amount moved {abs(moved.amount.minor_units)} minor units, {percent}% of the old "
-        f"amount, over {len(seen)} {payments} at the old amount"
-    )
+    measure = f"{len(seen)} {payments} at the old price, up {percent}%"
     return confidence, measure
 
 
 def _the_sentence_of(
     *, bill: BillRow, was: Evidence, now: Evidence, moved: Figure, price: RecordedPrice
 ) -> Sentence:
-    """`INS-R15`, `INS-R03`: one sentence naming both amounts, the day and what a member did.
+    """`INS-R15`, `INS-R03`: one sentence naming the rise, both amounts and the day.
 
     The two amounts are the finding's own rows and the difference is its own figure, so what the
     sentence prints and what the finding rests on cannot drift apart (`INS-R03`); the words around
-    them are the rule's own.
+    them are the rule's own. The day is the day a person reads rather than `date.isoformat()`'s,
+    which is a database's form (`INS-R33`). Whether the entry was accepted or merely recorded is
+    not in the sentence: it is a fact about the household's own answer, and the finding is the same
+    finding either way.
     """
     return the_sentence(
         bill.label,
-        " rose from ",
+        " went up ",
+        moved,
+        ", from ",
         was,
         " to ",
         now,
-        " a month, ",
-        moved,
-        " more, ",
-        "accepted" if price.is_accepted else "recorded",
-        " on ",
-        price.changed_on.isoformat(),
+        " a month, on ",
+        the_day_in_words(price.changed_on),
     )

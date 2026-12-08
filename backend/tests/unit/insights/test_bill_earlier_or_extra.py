@@ -116,8 +116,9 @@ def test_INS_S20_a_monthly_bill_paid_twice_in_one_window_names_both_of_them() ->
     assert set(found.explanation.rests_on()) <= set(found.evidence)
     read = found.explanation.reads_as()
     assert "64.50" in read
-    assert "2026-11-19" in read
-    assert "2026-11-23" in read
+    # The days are the days a person reads, not `date.isoformat()`'s (`INS-R33`).
+    assert "19 Nov 2026" in read
+    assert "23 Nov 2026" in read
 
 
 def test_a_window_one_payment_pays_raises_nothing() -> None:

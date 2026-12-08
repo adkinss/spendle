@@ -28,25 +28,35 @@ import { Link } from "react-router";
 import {
   Banner,
   Button,
+  IconButton,
+  IconLink,
   Placeholder,
   Section,
   Totals,
   TotalsItem,
 } from "../../components/ui/primitives";
+import { ClockGlyph, DismissGlyph, MagnifierGlyph } from "../../app/icons";
 import { dismissInsight, readInsights, RULES, snoozeInsight } from "../../lib/api/insights";
-import type { RuleCountFacts, RuleName, SeenInsightFacts, TheListFacts } from "../../lib/api/insights";
+import type { RuleName, SeenInsightFacts, TheListFacts } from "../../lib/api/insights";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { InsightCard } from "./InsightCard";
 import { INSIGHTS_PATH, THE_RULES_PATH } from "./routes";
 import {
+  BY_TYPE_HEAD,
+  CARD_ACTS,
   CHIPS,
   chipWords,
+  COULD_NOT_READ_BODY,
+  COULD_NOT_READ_TITLE,
+  headerWords,
   hiddenCount,
   hiddenTotal,
-  hiddenWords,
-  moment,
+  NO_INSIGHTS_AFTER,
+  NO_INSIGHTS_WORDS,
+  NOTHING_MATCHES_WORDS,
   savingsLabel,
   showingWords,
+  ruleWords,
   type Chip,
 } from "./wording";
 
@@ -54,10 +64,6 @@ import {
 const PAGE_SIZE = 25;
 /** `INS-R24`: the window a card's one-press snooze takes, which is the approved page's own example. */
 const A_SNOOZE_FROM_A_CARD = 30;
-
-function refusalOf(error: unknown): string | null {
-  return error instanceof Error ? error.message : null;
-}
 
 /** `INS-R26`, `INS-R28`: the count one chip carries, which is the answer's rather than the page's. */
 function countFor(chip: Chip, answer: TheListFacts): number {
@@ -68,13 +74,6 @@ function countFor(chip: Chip, answer: TheListFacts): number {
     return answer.open_total + hiddenTotal(answer.hidden);
   }
   return hiddenCount(answer.hidden, chip);
-}
-
-/** `INS-R28`: each rule's own line, with what it holds for this member and nothing it cannot hold. */
-function countsLine(perRule: RuleCountFacts[]): string {
-  return perRule
-    .map((one) => `${one.rule} ${String(one.raised)} open, ${String(one.withheld)} hidden`)
-    .join(" · ");
 }
 
 export function InsightsScreen(): JSX.Element {
@@ -134,8 +133,8 @@ export function InsightsScreen(): JSX.Element {
     return (
       <div className="flex flex-col gap-4">
         {heading}
-        <Banner title="The insights could not be read" tone="alert">
-          {refusalOf(theList.error)}
+        <Banner title={COULD_NOT_READ_TITLE} tone="alert">
+          {COULD_NOT_READ_BODY}
         </Banner>
         <div>
           <Button onClick={() => void theList.refetch()}>Try again</Button>
@@ -151,23 +150,14 @@ export function InsightsScreen(): JSX.Element {
 
   const hidden = hiddenTotal(answer.hidden);
   const theWholeListIsEmpty = answer.open_total === 0 && hidden === 0;
-  const synced = answer.insights[0]?.last_successful_sync_at ?? null;
   const inTheHiddenStates = chip === "DISMISSED" || chip === "SNOOZED";
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         {heading}
-        <p className="mt-1 text-sm text-text-muted">
-          {"What the household's own data made worth telling you. "}
-          {String(answer.open_total)}
-          {" are open for you"}
-          {hidden === 0 ? "" : ` and ${String(hidden)} are hidden by your own answers`}
-          {". The six rules ran over your stored data and changed nothing in it"}
-          {synced === null
-            ? "."
-            : `, and the data behind these findings was last synced ${moment(synced, zone)}.`}
-        </p>
+        {/* `INS-R30`, `INS-S38`: the sync every finding rests on, said once for the whole list. */}
+        <p className="mt-1 text-sm text-text-muted">{headerWords(answer, zone)}</p>
       </div>
 
       <Section>
@@ -207,7 +197,7 @@ export function InsightsScreen(): JSX.Element {
               className="text-xs font-semibold uppercase tracking-wide text-text-muted"
               htmlFor="insight-rule"
             >
-              Rule
+              Type
             </label>
             <select
               id="insight-rule"
@@ -218,55 +208,52 @@ export function InsightsScreen(): JSX.Element {
               }}
               className="rounded-md border border-line-strong bg-surface-high px-3 py-2 text-sm text-text"
             >
-              <option value="">All six rules</option>
+              <option value="">All types</option>
               {RULES.map((one) => (
                 <option key={one} value={one}>
-                  {one}
+                  {ruleWords(one)}
                 </option>
               ))}
             </select>
           </div>
 
+          {/* `INS-R29`, `SPD-R23`: the one figure beside the filter, named for the state being looked
+              at and never as money already saved. The two counts went: the chips carry them. */}
           <Totals>
-            <TotalsItem label="Open, for you" value={String(answer.open_total)} />
-            <TotalsItem
-              label={`Hidden from you · ${hiddenWords(answer.hidden)}`}
-              value={String(hidden)}
-            />
             <TotalsItem label={savingsLabel(chip)} value={answer.savings.in_words} />
           </Totals>
         </div>
 
         {answer.insights.length === 0 ? (
-          <Placeholder
-            title={theWholeListIsEmpty ? "No insights" : "Nothing is in what you asked for"}
-          >
+          <Placeholder title={theWholeListIsEmpty ? NO_INSIGHTS_WORDS : NOTHING_MATCHES_WORDS}>
             {theWholeListIsEmpty
-              ? "Every rule ran and none of them found anything worth telling you: no category is above its usual by both thresholds, no price has moved, no bill was paid twice in one window, no repeating charge waits for an answer, and no fee is worth a word."
-              : "No finding is in the state and rule you asked for. The counts above are the whole list's, and no rule is silenced by a filter."}
+              ? NO_INSIGHTS_AFTER
+              : "The counts beside the filter are the whole list's, and no type is silenced by it."}
           </Placeholder>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          <ul aria-label="The findings" className="m-0 flex list-none flex-col gap-3 p-0">
             {answer.insights.map((seen) => (
               <InsightCard key={seen.insight.id} seen={seen} zone={zone}>
-                <Button
-                  onClick={() => {
-                    dismiss.mutate(seen.insight.id);
-                  }}
-                >
-                  Dismiss
-                </Button>
-                <Button
-                  variant="quiet"
+                {/* `INS-R33`, `SPD-R37`: three icon buttons, each carrying its words twice. */}
+                <IconLink label={CARD_ACTS.review} to={`${INSIGHTS_PATH}/${seen.insight.id}`}>
+                  <MagnifierGlyph />
+                </IconLink>
+                <IconButton
+                  label={CARD_ACTS.snooze}
                   onClick={() => {
                     snooze.mutate(seen.insight.id);
                   }}
                 >
-                  Snooze
-                </Button>
-                <Link className="text-accent-text" to={`${INSIGHTS_PATH}/${seen.insight.id}`}>
-                  Why?
-                </Link>
+                  <ClockGlyph />
+                </IconButton>
+                <IconButton
+                  label={CARD_ACTS.dismiss}
+                  onClick={() => {
+                    dismiss.mutate(seen.insight.id);
+                  }}
+                >
+                  <DismissGlyph />
+                </IconButton>
               </InsightCard>
             ))}
           </ul>
@@ -300,20 +287,45 @@ export function InsightsScreen(): JSX.Element {
           </div>
         )}
 
+        {/* `INS-R28`: what each type raised for this member and what they have hidden of it, as a
+            small table rather than one sentence of six identifiers and twelve numbers. */}
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <caption className="sr-only">What each type raised for you, and what you have hidden</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="border-b border-line py-1 text-left font-semibold">
+                  {BY_TYPE_HEAD}
+                </th>
+                <th scope="col" className="border-b border-line py-1 text-right font-semibold">
+                  Open
+                </th>
+                <th scope="col" className="border-b border-line py-1 text-right font-semibold">
+                  Hidden
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {answer.per_rule.map((one) => (
+                <tr key={one.rule}>
+                  <td className="py-1">{ruleWords(one.rule)}</td>
+                  <td className="py-1 text-right tabular-nums">{String(one.raised)}</td>
+                  <td className="py-1 text-right tabular-nums">{String(one.withheld)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <p className="mt-3 mb-0 text-sm text-text-muted">
-          {"Each rule reports what it raised for you and what you have hidden: "}
-          {countsLine(answer.per_rule)}
-          {". What each rule raised, and the bar it has to clear, is on "}
           <Link className="text-accent-text" to={THE_RULES_PATH}>
-            what each rule raised
+            How each type is found
           </Link>
           .
         </p>
 
         {inTheHiddenStates ? (
           <p className="mt-3 mb-0 text-sm text-text-muted">
-            Each of these is hidden from you alone: the same finding stays open for every other
-            member, because hiding one changes no money and nobody else&apos;s view.
+            Hidden only for you. Others in your household still see them.
           </p>
         ) : null}
       </Section>

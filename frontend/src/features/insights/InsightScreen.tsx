@@ -40,6 +40,7 @@ import {
   raisedWords,
   rowsOfKind,
   RULE_THRESHOLDS,
+  ruleWords,
   severityGlyph,
   severitySkin,
   sumOf,
@@ -158,7 +159,7 @@ export function InsightScreen(): JSX.Element {
             <span aria-hidden="true">{severityGlyph(insight.severity)}</span>{" "}
             <span>{insight.severity_text}</span>
           </span>
-          <span className="font-mono text-xs text-text-muted">{insight.rule}</span>
+          <span className="text-xs font-semibold text-text-muted">{ruleWords(insight.rule)}</span>
         </div>
         <p className="mt-3 mb-0 text-lg">{insight.explanation}</p>
         <p className="mt-2 mb-0 text-sm text-text-muted">

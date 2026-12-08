@@ -34,9 +34,9 @@ export const THE_ZONE = "America/New_York";
 /**
  * `SPD-R08`, `Money.format`: symbol, separators, two decimals, and a sign only when negative.
  *
- * An estimate is a positive amount, so its own label carries no `+`: the backend's `Estimate.in_words`
- * prints `Money.format()`'s default, and its tests pin `"$95.00 a month, an estimate"`
- * (`backend/tests/unit/insights/test_engine.py`).
+ * An estimate is a positive amount, so its own label carries no `+`, and since 2026-12-07 the word
+ * that marks it a guess is "about": the backend's `Estimate.in_words` prints `Money.format()`'s
+ * default with that word in front (`insights/domain/insight.py`, `INS-R04`).
  */
 function amountInWords(minorUnits: number): string {
   const whole = Math.floor(Math.abs(minorUnits) / 100);
@@ -50,11 +50,11 @@ export function anEstimate(
   amountMinor: number,
   period: EstimateFacts["period"] = "MONTH",
 ): EstimateFacts {
-  const forWhat = period === "MONTH" ? "a month" : "one payment";
+  const forWhat = period === "MONTH" ? "a month" : "once";
   return {
     amount_minor: amountMinor,
     period,
-    in_words: `${amountInWords(amountMinor)} ${forWhat}, an estimate`,
+    in_words: `about ${amountInWords(amountMinor)} ${forWhat}`,
   };
 }
 
@@ -80,9 +80,9 @@ const ABOVE_USUAL: InsightFacts = {
   severity: "ALERT",
   severity_text: "Alert",
   confidence: "HIGH",
-  confidence_measure: "three complete months averaged, and the excess is 33.3 per cent of the baseline",
+  confidence_measure: "3 full months of history, 33% more than usual",
   explanation:
-    "Shopping is $400.00 in the first 16 days of December, $100.00 above its three-month baseline.",
+    "You've spent $400.00 on Shopping so far this month, $100.00 more than the usual $300.00 by this date.",
   evidence: [
     aTransaction("tx_8f21c9", "TARGET", "2026-12-02", -18450),
     aTransaction("tx_5b7d04", "AMAZON MARKETPLACE", "2026-12-06", -12999),
@@ -102,9 +102,9 @@ const BROADBAND: InsightFacts = {
   severity: "ALERT",
   severity_text: "Alert",
   confidence: "HIGH",
-  confidence_measure: "one bill, one window, one amount",
+  confidence_measure: "the second payment matches the first",
   explanation:
-    "BROADBAND was paid twice for one bill — $64.50 on 19 November, $64.50 again on 23 November.",
+    "BROADBAND was paid twice for one bill: $64.50 on 19 Nov 2026 and $64.50 on 23 Nov 2026.",
   evidence: [
     aTransaction("tx_1a2b3c", "BROADBAND", "2026-11-19", -6450),
     aTransaction("tx_4d5e6f", "BROADBAND", "2026-11-23", -6450),
@@ -120,9 +120,9 @@ const DUPLICATE: InsightFacts = {
   severity: "WARNING",
   severity_text: "Warning",
   confidence: "MEDIUM",
-  confidence_measure: "22.3 per cent apart",
+  confidence_measure: "the two prices are 22% apart",
   explanation:
-    "Two subscriptions in Subscriptions, 22.3 per cent apart: NETFLIX at $18.00 a month and DISNEY PLUS at $13.99.",
+    "NETFLIX ($18.00 a month) and DISNEY PLUS ($13.99 a month) are similar subscriptions in the same category.",
   evidence: [aBill("b-netflix", "NETFLIX", -1800), aBill("b-disney", "DISNEY PLUS", -1399)],
   estimate: anEstimate(1399),
   raised_at: "2026-11-29T18:00:00-05:00",
@@ -135,9 +135,9 @@ const CLEANPRO: InsightFacts = {
   severity: "WARNING",
   severity_text: "Warning",
   confidence: "MEDIUM",
-  confidence_measure: "four occurrences, all one amount",
+  confidence_measure: "4 charges, all the same amount",
   explanation:
-    "CLEANPRO has charged $95.00 a month four times since July, and no member has answered it.",
+    "CLEANPRO has charged $95.00 a month four times since July, and isn't one of your bills yet.",
   evidence: [
     aTransaction("tx_c1a001", "CLEANPRO", "2026-07-31", -9500),
     aTransaction("tx_c1a002", "CLEANPRO", "2026-08-31", -9500),
@@ -155,9 +155,8 @@ const NETFLIX_PRICE: InsightFacts = {
   severity: "WARNING",
   severity_text: "Warning",
   confidence: "HIGH",
-  confidence_measure: "11 occurrences at the old amount, moved 12.6 per cent",
-  explanation:
-    "NETFLIX rose from $15.99 to $18.00 a month, and the household accepted it on 30 November.",
+  confidence_measure: "11 payments at the old price, up 12%",
+  explanation: "NETFLIX went up $2.01, from $15.99 to $18.00 a month, on 30 Nov 2026.",
   evidence: [aBill("b-netflix", "NETFLIX", -1800)],
   estimate: anEstimate(201),
   raised_at: "2026-11-05T06:05:00-05:00",
@@ -170,8 +169,8 @@ const FEES: InsightFacts = {
   severity: "INFO",
   severity_text: "Info",
   confidence: "HIGH",
-  confidence_measure: "three months of one fee, under $50.00 a month",
-  explanation: "Fees & charges has cost $90.00 over 90 days — $30.00 a month in maintenance fees.",
+  confidence_measure: "the same fee in each of 3 months, under $50.00 a month",
+  explanation: "You've paid $90.00 in Fees & charges over the last 90 days, about $30.00 a month.",
   evidence: [
     aTransaction("tx_fee001", "MONTHLY MAINTENANCE FEE", "2026-09-19", -3000),
     aTransaction("tx_fee002", "MONTHLY MAINTENANCE FEE", "2026-10-19", -3000),
@@ -188,8 +187,8 @@ const THERAPY: InsightFacts = {
   severity: "WARNING",
   severity_text: "Warning",
   confidence: "HIGH",
-  confidence_measure: "9 occurrences at the old amount, moved 5.9 per cent",
-  explanation: "THERAPY rose from $170.00 to $180.00 a month, and the household accepted it on 30 November.",
+  confidence_measure: "9 payments at the old price, up 5%",
+  explanation: "THERAPY went up $10.00, from $170.00 to $180.00 a month, on 30 Nov 2026.",
   evidence: [aBill("b-therapy", "THERAPY", -18000)],
   estimate: anEstimate(1000),
   raised_at: "2026-12-16T06:05:00-05:00",
@@ -270,6 +269,7 @@ export function anAnswerFrom(
       raised: every.filter((one) => one.insight.rule === rule && one.state === "OPEN").length,
       withheld: every.filter((one) => one.insight.rule === rule && one.state !== "OPEN").length,
     })),
+    last_successful_sync_at: SYNCED,
     ...over,
   };
 }

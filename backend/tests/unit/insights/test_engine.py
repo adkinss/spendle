@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from spendle.insights.domain.engine import (
@@ -59,7 +59,9 @@ from spendle.insights.domain.insight import (
     total_of,
     transaction_evidence,
 )
+from spendle.insights.domain.states import State, dismissing, the_state_a_member_sees
 from spendle.shared.domain.money import Money
+from spendle.shared.domain.syncing import SyncedData
 from spendle.shared.domain.timezone import YearMonth
 from tests.support.fixed_clock import FixedClock
 
@@ -580,7 +582,7 @@ def test_INS_S04_an_estimate_is_a_whole_number_of_minor_units_a_month_and_says_s
     assert estimate.amount == Money.from_minor(9500)
     assert isinstance(estimate.amount.minor_units, int)
     assert estimate.period is EstimatePeriod.MONTH
-    assert estimate.in_words == "$95.00 a month, an estimate"
+    assert estimate.in_words == "about $95.00 a month"
 
 
 def test_INS_S05_confidence_comes_from_the_rules_own_measure() -> None:
@@ -722,6 +724,60 @@ def test_INS_S10_one_rule_failing_leaves_the_others_and_is_recorded_against_it()
     assert outcome.reports[1].findings == ()
     assert len(outcome.reports[2].findings) == 1
     assert len(outcome.insights) == 2
+
+
+def test_INS_S35_a_reworded_rule_updates_a_stored_finding_and_a_dismissal_survives() -> None:
+    """`INS-R11`, `INS-S35`: a change in the sentence updates the row in place, and it stays
+    dismissed.
+
+    A finding already stored keeps the sentence the rule rendered when it was raised. When the
+    rule's own wording changes — which is what the member asked for on 2026-12-07 — the row has
+    to take the new sentence, or the household would keep reading the old one for ever. Nothing
+    about the finding changes: its id, its raised time and the fingerprint of its evidence are the
+    same, so a member's dismissal, which is keyed to that fingerprint (`INS-R23`), still holds.
+
+    The rule driven here is this file's own miniature, as every engine test's is; the ruled-upon
+    sentences are slice 7.3's, and that a dismissal is kept in a table is 7.2's.
+    """
+    clock = FixedClock.at(2026, 12, 16, 8, 0, time_zone="America/New_York")
+    rules = (RepeatingCharges(),)
+
+    first = run_the_engine(
+        household_id=HOUSEHOLD,
+        rules=rules,
+        survey=the_survey(charges=cleanpro()),
+        known=(),
+        clock=clock,
+    )
+    (insight,) = first.raised
+    dismissed = dismissing(insight=insight, member_id="sam", reason=None, at=clock.now())
+    # The row as a member read it before the rule was reworded.
+    stored = replace(insight, explanation="CLEANPRO has charged $95.00 a month, 4 times.")
+
+    clock.advance(timedelta(days=1))
+    second = run_the_engine(
+        household_id=HOUSEHOLD,
+        rules=rules,
+        survey=the_survey(charges=cleanpro()),
+        known=(stored,),
+        clock=clock,
+    )
+
+    assert second.raised == ()
+    (updated,) = second.updated
+    assert updated.id == insight.id
+    assert updated.raised_at == insight.raised_at
+    assert updated.evidence_fingerprint == insight.evidence_fingerprint
+    assert updated.explanation == insight.explanation
+    assert updated.explanation != stored.explanation
+
+    seen = the_state_a_member_sees(
+        insight=updated,
+        act=dismissed,
+        now=clock.now(),
+        synced=SyncedData(last_successful_sync_at=clock.now()),
+    )
+    assert seen.state is State.DISMISSED
 
 
 def test_INS_S11_changed_evidence_updates_the_insight_and_keeps_its_identity() -> None:

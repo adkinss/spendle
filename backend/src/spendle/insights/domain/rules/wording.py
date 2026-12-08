@@ -16,6 +16,8 @@ section 3). Rendering an instant is `SPD-R05`'s own business and is not what thi
 
 from __future__ import annotations
 
+from datetime import date
+
 #: `INS-R03`: the months as a sentence writes them, January first.
 MONTHS_IN_WORDS = (
     "January",
@@ -77,3 +79,31 @@ def the_times_in_words(count: int) -> str:
 def the_month_in_words(month: int) -> str:
     """`INS-R03`, `INS-R19`: one calendar month's name, January first, as a sentence writes it."""
     return MONTHS_IN_WORDS[month - 1]
+
+
+#: `INS-R18`, `INS-R15`: the months as a date writes them, January first.
+MONTHS_ABBREVIATED = (
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+)
+
+
+def the_day_in_words(day: date) -> str:
+    """`INS-R03`, `INS-R15`, `INS-R18`: one calendar day as a person reads it — "19 Nov 2026".
+
+    A sentence used to print a date as `date.isoformat()`, which is the form a database writes
+    rather than the form a person reads, and it was the worst example of the engineer's voice the
+    member found on these cards on 2026-12-07. This is the same rendering the screens use for an
+    instant's own day (`SPD-R05` is the instant; a bill's date is a day).
+    """
+    return f"{day.day} {MONTHS_ABBREVIATED[day.month - 1]} {day.year}"

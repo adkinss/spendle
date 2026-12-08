@@ -99,15 +99,16 @@
             <li class="insight insight--warning">
               <div class="insight__head">
                 <span class="pill pill--sev-warning">&#9670; Warning</span>
-                <span class="insight__rule">PRICE_INCREASED</span>
+                <span class="insight__name">Price went up</span>
               </div>
               <div>
                 <p class="insight__say">
-                  <strong>NETFLIX</strong> rose from <span class="money">$15.99</span> to
-                  <span class="money">$18.00</span> a month, and the household accepted it on 30 November.
+                  <strong>NETFLIX</strong> went up <span class="money">$2.01</span>, from
+                  <span class="money">$15.99</span> to <span class="money">$18.00</span> a month, on
+                  30 Nov 2026.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for an accepted or recorded price change on a confirmed bill &middot; confidence High &mdash; 11 occurrences at the old amount, moved 12.6 per cent</span>
+                  <span class="insight__fact">looks for an accepted or recorded price change on a confirmed bill &middot; High: 11 payments at the old price, up 12%</span>
                 </p>
               </div>
               <div class="insight__est">
@@ -119,16 +120,16 @@
             <li class="insight insight--warning">
               <div class="insight__head">
                 <span class="pill pill--sev-warning">&#9670; Warning</span>
-                <span class="insight__rule">DUPLICATE_SUBSCRIPTION</span>
+                <span class="insight__name">Similar subscriptions</span>
               </div>
               <div>
                 <p class="insight__say">
-                  Two subscriptions in <strong>Subscriptions</strong>, 22.3 per cent apart:
-                  <strong>NETFLIX</strong> at <span class="money">$18.00</span> a month and
-                  <strong>DISNEY PLUS</strong> at <span class="money">$13.99</span>.
+                  <strong>NETFLIX</strong> (<span class="money">$18.00</span> a month) and
+                  <strong>DISNEY PLUS</strong> (<span class="money">$13.99</span> a month) are similar
+                  subscriptions in the same category.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for two confirmed Subscription bills sharing a category and within 25 per cent of each other &middot; confidence Medium &mdash; 22.3 per cent apart</span>
+                  <span class="insight__fact">looks for two confirmed Subscription bills sharing a category and within 25 per cent of each other &middot; Medium: the two prices are 22% apart</span>
                 </p>
               </div>
               <div class="insight__est">
@@ -140,15 +141,16 @@
             <li class="insight insight--alert">
               <div class="insight__head">
                 <span class="pill pill--sev-alert">&#9650; Alert</span>
-                <span class="insight__rule">CATEGORY_ABOVE_USUAL</span>
+                <span class="insight__name">Spending more than usual</span>
               </div>
               <div>
                 <p class="insight__say">
-                  <strong>Shopping</strong> is <span class="money">$400.00</span> in the first 16 days of
-                  December, <span class="money">$100.00</span> above its three-month baseline.
+                  You&rsquo;ve spent <span class="money">$400.00</span> on <strong>Shopping</strong> so far this
+                  month, <span class="money">$100.00</span> more than the usual
+                  <span class="money">$300.00</span> by this date.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for this month so far at least 25 per cent and at least $50.00 above the same point in the last three months &middot; confidence High &mdash; three months averaged</span>
+                  <span class="insight__fact">looks for this month so far at least 25 per cent and at least $50.00 above the same point in the last three months &middot; High: 3 full months of history, 33% more than usual</span>
                 </p>
               </div>
               <div class="insight__est">
@@ -160,16 +162,15 @@
             <li class="insight insight--alert">
               <div class="insight__head">
                 <span class="pill pill--sev-alert">&#9650; Alert</span>
-                <span class="insight__rule">BILL_EARLIER_OR_EXTRA</span>
+                <span class="insight__name">Bill paid twice</span>
               </div>
               <div>
                 <p class="insight__say">
-                  <strong>BROADBAND</strong> was paid twice for one bill &mdash;
-                  <span class="money">$64.50</span> on 19 November, <span class="money">$64.50</span>
-                  again on 23 November.
+                  <strong>BROADBAND</strong> was paid twice for one bill: <span class="money">$64.50</span> on
+                  19 Nov 2026 and <span class="money">$64.50</span> on 23 Nov 2026.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for two transactions paying one bill inside a single window &middot; confidence High &mdash; one bill, one window, one amount; today&rsquo;s run failed and is recorded</span>
+                  <span class="insight__fact">looks for two transactions paying one bill inside a single window &middot; High: the second payment matches the first; today&rsquo;s run failed and is recorded</span>
                 </p>
               </div>
               <div class="insight__est">
@@ -181,15 +182,15 @@
             <li class="insight insight--warning">
               <div class="insight__head">
                 <span class="pill pill--sev-warning">&#9670; Warning</span>
-                <span class="insight__rule">NEW_REPEATING_CHARGE</span>
+                <span class="insight__name">New repeating charge</span>
               </div>
               <div>
                 <p class="insight__say">
-                  <strong>CLEANPRO</strong> has charged <span class="money">$95.00</span> a month four
-                  times since July, and no member has answered it.
+                  <strong>CLEANPRO</strong> has charged <span class="money">$95.00</span> a month four times
+                  since July, and isn&rsquo;t one of your bills yet.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for a candidate found in the last 60 days that no member has answered &middot; confidence Medium &mdash; four occurrences, all one amount</span>
+                  <span class="insight__fact">looks for a candidate found in the last 60 days that no member has answered &middot; Medium: 4 charges, all the same amount</span>
                 </p>
               </div>
               <div class="insight__est">
@@ -201,15 +202,15 @@
             <li class="insight insight--info">
               <div class="insight__head">
                 <span class="pill pill--sev-info">&#9679; Info</span>
-                <span class="insight__rule">BANK_FEES</span>
+                <span class="insight__name">Bank fees</span>
               </div>
               <div>
                 <p class="insight__say">
-                  <strong>Fees &amp; charges</strong> has cost <span class="money">$90.00</span> over 90
-                  days &mdash; <span class="money">$30.00</span> a month in maintenance fees.
+                  You&rsquo;ve paid <span class="money">$90.00</span> in <strong>Fees &amp; charges</strong> over
+                  the last 90 days, about <span class="money">$30.00</span> a month.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for spending in the fees category setup created, over the last 90 days &middot; confidence High &mdash; three months of one fee, under $50.00 a month</span>
+                  <span class="insight__fact">looks for spending in the fees category setup created, over the last 90 days &middot; High: the same fee in each of 3 months, under $50.00 a month</span>
                 </p>
               </div>
               <div class="insight__est">

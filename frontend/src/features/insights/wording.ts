@@ -77,7 +77,28 @@ const CONFIDENCE_WORDS: Record<InsightFacts["confidence"], string> = {
 
 /** `INS-R05`, decision 3: the word for how sure a rule is, with the measure it came from beside it. */
 export function confidenceWords(insight: InsightFacts): string {
-  return `confidence ${CONFIDENCE_WORDS[insight.confidence]} — ${insight.confidence_measure}`;
+  return `${CONFIDENCE_WORDS[insight.confidence]}: ${insight.confidence_measure}`;
+}
+
+/**
+ * `INS-R32`: each rule's own plain name, which is what a member reads.
+ *
+ * The spec's identifiers are what a test, a log or a support question quotes; a card, a filter and a
+ * page of one finding name the type in words a person would say out loud. Held here once so the
+ * list, the chooser, the finding's page and the rules page cannot name one type two ways.
+ */
+const RULE_WORDS: Record<RuleName, string> = {
+  CATEGORY_ABOVE_USUAL: "Spending more than usual",
+  BILL_EARLIER_OR_EXTRA: "Bill paid twice",
+  DUPLICATE_SUBSCRIPTION: "Similar subscriptions",
+  NEW_REPEATING_CHARGE: "New repeating charge",
+  PRICE_INCREASED: "Price went up",
+  BANK_FEES: "Bank fees",
+};
+
+/** The words one type is named in. */
+export function ruleWords(rule: RuleName): string {
+  return RULE_WORDS[rule];
 }
 
 /** `INS-R26`, `INS-R28`: the four things a member can be looking at, as the approved page draws them. */
@@ -110,7 +131,7 @@ export function savingsStateWords(chip: Chip): string {
 
 /** `INS-R29`, `SPD-R23`: the label the estimate is introduced by, never as money already saved. */
 export function savingsLabel(chip: Chip): string {
-  return `Estimated savings, ${savingsStateWords(chip)} · not saved yet`;
+  return chip === "OPEN" ? "Could save" : `Could save (${savingsStateWords(chip)})`;
 }
 
 /** `INS-R26`: how many the answer says are hidden under one state. */
@@ -121,13 +142,6 @@ export function hiddenCount(hidden: HiddenCountFacts[], state: "DISMISSED" | "SN
 /** `INS-R26`: the count of everything hidden from this member, added up. */
 export function hiddenTotal(hidden: HiddenCountFacts[]): number {
   return hidden.reduce((sum, one) => sum + one.count, 0);
-}
-
-/** `INS-R26`: the two reasons a finding is hidden from this member, and their counts. */
-export function hiddenWords(hidden: HiddenCountFacts[]): string {
-  return `${String(hiddenCount(hidden, "DISMISSED"))} dismissed, ${String(
-    hiddenCount(hidden, "SNOOZED"),
-  )} snoozed`;
 }
 
 /**
@@ -161,12 +175,17 @@ export function evidenceWords(rows: EvidenceFacts[]): string {
     const words = KIND_WORDS[kind];
     parts.push(`${String(count)} ${count === 1 ? words[0] : words[1]}`);
   }
-  return parts.length === 0 ? "no rows" : parts.join(" · ");
+  return parts.length === 0 ? "no rows" : parts.join(", ");
 }
 
 /** `INS-R09`: when the engine raised this finding, in the member's own zone. */
 export function raisedWords(insight: InsightFacts, zone: string): string {
   return `raised ${moment(insight.raised_at, zone)}`;
+}
+
+/** `INS-R09`, `INS-R33`: the moment a card's "Found" row names, which is when it was raised. */
+export function foundWords(insight: InsightFacts, zone: string): string {
+  return moment(insight.raised_at, zone);
 }
 
 /**
@@ -192,10 +211,21 @@ export function hiddenStateWords(seen: SeenInsightFacts, zone: string): string |
     return null;
   }
   const act = seen.state === "DISMISSED" ? "Dismissed" : "Snoozed";
+  return `${act} ${byYouWords(seen, zone)}`;
+}
+
+/**
+ * `INS-R22`, `INS-R33`: the act as the reader's own — the time they set it, and the reason they gave.
+ *
+ * The member is the reader, so the act is said to be theirs rather than naming a person: a read of this
+ * list is the reader's own (`INS-R22`), and the answer carries no other member's name at all. It is the
+ * value of a card's own row, whose label already says which act it was (`INS-R33`).
+ */
+export function byYouWords(seen: SeenInsightFacts, zone: string): string {
   const when = seen.set_at === null ? "" : ` on ${moment(seen.set_at, zone)}`;
   const why =
     seen.reason === null || seen.reason === "" ? "" : ` — “${seen.reason.replaceAll('"', "'")}”`;
-  return `${act} by you${when}${why}`;
+  return `by you${when}${why}`;
 }
 
 /**
@@ -207,11 +237,11 @@ export function hiddenStateWords(seen: SeenInsightFacts, zone: string): string |
 export function backWords(seen: SeenInsightFacts, zone: string): string | null {
   if (seen.state === "SNOOZED") {
     return seen.snoozed_until === null
-      ? "open again for you when this window ends"
-      : `open again for you on ${moment(seen.snoozed_until, zone)}`;
+      ? "when this window ends"
+      : `on ${moment(seen.snoozed_until, zone)}`;
   }
   if (seen.state === "DISMISSED") {
-    return "back for you as a new finding if its evidence changes";
+    return "if anything about it changes";
   }
   return null;
 }
@@ -220,12 +250,57 @@ export function backWords(seen: SeenInsightFacts, zone: string): string | null {
 export function showingWords(answer: TheListFacts): string {
   const from = answer.insights.length === 0 ? 0 : answer.offset + 1;
   const to = answer.offset + answer.insights.length;
-  return (
-    `Showing ${String(from)}–${String(to)} of ${String(answer.total)} · ` +
-    `${String(answer.limit)} to a page · ordered by severity, then the newest first within each — ` +
-    "paging keeps that order, so nothing is met twice."
-  );
+  return `Showing ${String(from)}–${String(to)} of ${String(answer.total)}, most urgent first.`;
 }
+
+/**
+ * `INS-R30`: the one line under the title, which names the sync every finding in the list rests on.
+ *
+ * It is said once for the whole list rather than on each card, because every finding rests on the same
+ * data. A household nothing has ever synced for has no instant to name, and the absence is said in
+ * words rather than drawn as an em dash that could be read as a time (`SPD-R25`).
+ */
+export function headerWords(answer: TheListFacts, zone: string): string {
+  const intro = "Things in your spending worth a second look.";
+  return answer.last_successful_sync_at === null
+    ? `${intro} Nothing has synced from your bank yet.`
+    : `${intro} Last synced ${moment(answer.last_successful_sync_at, zone)}.`;
+}
+
+/** `INS-R33`: the four labels an insight's own facts are set out under, on the card. */
+export const ROW_LABELS = {
+  couldSave: "Could save",
+  howSure: "How sure",
+  basedOn: "Based on",
+  found: "Found",
+  dismissed: "Dismissed",
+  snoozed: "Snoozed",
+  back: "Back",
+} as const;
+
+/**
+ * `INS-R33`, `SPD-R37`: the words the three acts on a card carry, which are both their accessible
+ * name and their tooltip. The clock says "later" without saying a window, so the words carry it.
+ */
+export const CARD_ACTS = {
+  review: "Review",
+  snooze: "Snooze for 30 days",
+  dismiss: "Dismiss",
+} as const;
+
+/** `INS-R06`, `INS-R10`, `SPD-R25`: what a list with nothing in it says, and why it is not a failure. */
+export const NO_INSIGHTS_WORDS = "Nothing to look at right now.";
+export const NO_INSIGHTS_AFTER = "New ones show up here after each sync.";
+
+/** `INS-R28`, `SPD-R25`: a filter that matched nothing. */
+export const NOTHING_MATCHES_WORDS = "Nothing matches this filter.";
+
+/** `SPD-R25`, `SPD-R27`: a read that could not be made, in words that do not leak the server's own. */
+export const COULD_NOT_READ_TITLE = "Couldn't load insights.";
+export const COULD_NOT_READ_BODY = "Nothing was changed.";
+
+/** `INS-R28`: the head of the counts-by-type table that replaced the one-line list of six rules. */
+export const BY_TYPE_HEAD = "Type";
 
 /**
  * `INS-R15` to `INS-R20`: the bar each rule has to clear, in the spec's own terms.

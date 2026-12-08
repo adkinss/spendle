@@ -214,3 +214,29 @@ export function WandGlyph({ size = 18 }: { size?: number }): JSX.Element {
   );
 }
 
+/*
+ * `INS-R33`: the two acts on an insight's card. The magnifier is *Review*, which opens the finding's
+ * own page; the clock is *Snooze for 30 days*, the window the list's one-press snooze takes. They are
+ * drawn in the same 24-unit stroke as the eleven above, and the mock folder draws the same paths
+ * (`docs/mocks/phase-07-insights/insights.html`).
+ */
+
+export function MagnifierGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M15.6 15.6L20 20" />
+    </Glyph>
+  );
+}
+
+export function ClockGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7v5.5l3.5 2" />
+    </Glyph>
+  );
+}
+
+

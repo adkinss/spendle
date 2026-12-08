@@ -43,7 +43,7 @@ describe("the evidence behind one finding", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "The evidence behind one finding" }),
     ).toBeDefined();
-    expect(screen.getByText(/CATEGORY_ABOVE_USUAL/)).toBeDefined();
+    expect(screen.getByText(/Spending more than usual/)).toBeDefined();
 
     // The month's own rows, their heading and the sum: `INS-R02` asks for rows, not for a count of them.
     expect(rows.getAllByRole("row")).toHaveLength(5);
@@ -78,7 +78,7 @@ describe("the evidence behind one finding", () => {
     expect(await screen.findByText("What the estimate is")).toBeDefined();
     expect(screen.getByText("$400.00")).toBeDefined();
     expect(screen.getByText("$300.00")).toBeDefined();
-    expect(screen.getByText("$100.00 a month, an estimate")).toBeDefined();
+    expect(screen.getByText("about $100.00 a month")).toBeDefined();
     expect(screen.getByText(/Whole minor units, derived from the two tables above/)).toBeDefined();
   });
 
@@ -94,6 +94,6 @@ describe("the evidence behind one finding", () => {
     expect(rows.getByText("-$31.99")).toBeDefined();
     // No months behind it means no second table and no subtraction invented to fill the gap.
     expect(screen.queryByRole("table", { name: "The months it is measured against" })).toBeNull();
-    expect(screen.getByText("$13.99 a month, an estimate")).toBeDefined();
+    expect(screen.getByText("about $13.99 a month")).toBeDefined();
   });
 });

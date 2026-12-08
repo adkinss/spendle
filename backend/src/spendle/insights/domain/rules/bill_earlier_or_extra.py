@@ -37,7 +37,6 @@ from spendle.insights.domain.insight import (
     Estimate,
     EstimatePeriod,
     Evidence,
-    Figure,
     Finding,
     Piece,
     RuleName,
@@ -47,7 +46,7 @@ from spendle.insights.domain.insight import (
     the_sentence,
     transaction_evidence,
 )
-from spendle.insights.domain.rules.wording import the_times_in_words
+from spendle.insights.domain.rules.wording import the_day_in_words, the_times_in_words
 from spendle.insights.domain.survey import PaymentRow, Survey, WindowOfPayments
 from spendle.shared.domain.money import Money
 
@@ -83,20 +82,17 @@ def _the_finding(*, window: WindowOfPayments, paid: tuple[PaymentRow, ...]) -> F
     expected = paid[0]
     second = paid[1]
     rows = tuple(_the_row(one=payment) for payment in paid)
-    amount = Figure(
-        amount=Money.from_minor(abs(second.amount_minor)),
-        from_evidence=rows,
-    )
     apart = _how_far_apart(expected=expected, second=second)
     return Finding(
         rule=RuleName.BILL_EARLIER_OR_EXTRA,
         severity=Severity.ALERT,
         confidence=_the_confidence_of(apart=apart),
         confidence_measure=(
-            f"the second payment is {abs(second.amount_minor)} minor units against the first's "
-            f"{abs(expected.amount_minor)}, {apart}% apart"
+            "the second payment matches the first"
+            if apart == 0
+            else f"the second payment is {apart}% away from the first"
         ),
-        explanation=_the_sentence_of(window=window, paid=paid, amount=amount),
+        explanation=_the_sentence_of(window=window, paid=paid),
         evidence=rows,
         dedup_key=the_dedup_key(
             rule=RuleName.BILL_EARLIER_OR_EXTRA,
@@ -139,23 +135,22 @@ def _the_confidence_of(*, apart: int) -> Confidence:
     return Confidence.LOW
 
 
-def _the_sentence_of(
-    *, window: WindowOfPayments, paid: tuple[PaymentRow, ...], amount: Figure
-) -> Sentence:
-    """`INS-R18`, `INS-R03`: one sentence naming every payment of the window and the extra's amount.
+def _the_sentence_of(*, window: WindowOfPayments, paid: tuple[PaymentRow, ...]) -> Sentence:
+    """`INS-R18`, `INS-R03`: one sentence naming every payment of the window.
 
     Each payment is printed from its own row, so `INS-S20`'s "names both transactions" is a fact
-    about the pieces rather than a promise about the wording; the amount the sentence prints last is
-    the estimate, which is a figure of those same rows.
+    about the pieces rather than a promise about the wording, and each date is the day a person
+    reads rather than `date.isoformat()`'s (`INS-R33`). The extra's amount is not repeated after
+    them: it is one of the payments the sentence has already named, and the card's own row says what
+    it is worth (`INS-R04`).
     """
     pieces: list[Piece] = [
         window.label,
-        f" was paid {the_times_in_words(len(paid))} inside one billing window: ",
+        f" was paid {the_times_in_words(len(paid))} for one bill: ",
     ]
     for index, payment in enumerate(paid):
         if index:
             pieces.append(" and " if index == 1 else ", ")
         pieces.append(_the_row(one=payment))
-        pieces.append(f" on {payment.posted_date.isoformat()}")
-    pieces.extend([", ", amount, " more, one payment, an estimate"])
+        pieces.append(f" on {the_day_in_words(payment.posted_date)}")
     return the_sentence(*pieces)

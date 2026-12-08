@@ -206,7 +206,7 @@ def test_six_rows_of_one_amount_are_the_surer_reading() -> None:
 
     assert findings[0].confidence is Confidence.HIGH
     assert four[0].confidence is Confidence.MEDIUM
-    assert "one amount" in findings[0].confidence_measure
+    assert "the same amount" in findings[0].confidence_measure
 
 
 def test_amounts_that_moved_about_are_the_weaker_reading() -> None:
@@ -224,7 +224,7 @@ def test_amounts_that_moved_about_are_the_weaker_reading() -> None:
 
     assert len(findings) == 1
     assert findings[0].confidence is Confidence.LOW
-    assert "one amount" not in findings[0].confidence_measure
+    assert "the same amount" not in findings[0].confidence_measure
 
 
 def test_a_candidate_with_no_rows_is_not_a_finding_at_all() -> None:

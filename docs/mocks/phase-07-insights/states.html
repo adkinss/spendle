@@ -113,17 +113,29 @@
             <div>
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Nothing to say</h2>
               <div class="empty">
-                <p class="empty__title">No insights</p>
+                <p class="empty__title">Nothing to look at right now</p>
                 <p class="empty__body">
-                  Every rule ran and none of them found anything worth telling you: no category is
-                  above its usual by both thresholds, no price has moved, no bill was paid twice in
-                  one window, no repeating charge waits for an answer, and no fee is worth a word.
-                  Last checked 16 December 2026, 06:05.
+                  New ones show up here after each sync. Last synced 16 Dec 2026, 06:00.
                 </p>
               </div>
               <p class="note-line">
                 <strong>This is not the same as a rule that failed</strong> &mdash; and no screen lets
                 the two read alike.
+              </p>
+            </div>
+
+            <div>
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">A list that couldn't be read</h2>
+              <div class="banner banner--alert">
+                <div>
+                  <p class="banner__title">Couldn&rsquo;t load insights</p>
+                  <p class="banner__body">Nothing was changed. Try again.</p>
+                </div>
+              </div>
+              <p class="note-line">
+                <strong>A failed read keeps the old words and the old shapes</strong> &mdash; it never
+                shows the server&rsquo;s own message, which reads as gibberish to anyone who is not
+                looking at the code.
               </p>
             </div>
           </div>
@@ -135,7 +147,7 @@
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">A rule that failed</h2>
               <div class="banner banner--alert">
                 <div>
-                  <p class="banner__title">BILL_EARLIER_OR_EXTRA failed at 06:05 today</p>
+                  <p class="banner__title">Bill paid twice failed at 06:05 today</p>
                   <p class="banner__body">
                     It raised an error while reading stored data. Nothing was written, and the other
                     five rules ran to the end.
@@ -146,7 +158,7 @@
                 <tbody>
                   <tr>
                     <td><span class="cell__name">Recorded</span></td>
-                    <td colspan="3">written against the rule with the time it happened, so this morning&rsquo;s silence cannot be read as nothing to say; the list reports it in that rule&rsquo;s counts</td>
+                    <td colspan="3">written against the rule with the time it happened, so this morning&rsquo;s silence cannot be read as nothing to say; the list reports it in that type&rsquo;s counts</td>
                   </tr>
                   <tr>
                     <td><span class="cell__name">Its finding</span></td>
@@ -162,7 +174,7 @@
                 <tbody>
                   <tr>
                     <td><span class="cell__name">Raised</span></td>
-                    <td colspan="3">TRAVEL &mdash; CATEGORY_ABOVE_USUAL, an alert on 3 December 2026 at 06:05</td>
+                    <td colspan="3">TRAVEL &mdash; Spending more than usual, an alert on 3 December 2026 at 06:05</td>
                   </tr>
                   <tr>
                     <td><span class="cell__name">Withdrawn</span></td>

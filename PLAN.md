@@ -65,7 +65,9 @@ change to the spec or to this plan, and needs the user's approval first.
 | D43 | **The review queue's table draws the same columns on every page, and its last column is only as wide as the picker and presses it holds.** `CAT-R41` is a new rule of `004`: the queue's table SHALL take its column widths from the heading row (`table-layout: fixed`), so a page of shorter descriptions does not move them, and the description column SHALL take what the fixed columns leave; the last column — the row's picker and its two icon presses — SHALL be no wider than they need and right-justified, so it sits over the pager's buttons below. The member reported on 2026-12-07 that "the column width in the 'Waiting' table annoys me. When going from page to page, the widths change … the last column [shows] a noticeable gap … I would like to see columns be the same across all pages", and the approved mock's own `categories.css` already gives `td:last-child` and `.queue__acts` the right alignment the screen had drifted from. Approved on 2026-12-07; `docs/amendments/004-categories-the-review-queue-table-columns.md` carries it, **approved and applied to `specs/004` in the same change** | `CAT-R41`, `CAT-R25`, `CAT-R38` |
 | D44 | **A table's money column keeps its heading over its figures.** `ACC-R62` is a new rule of `002`: on the transactions list, the active accounts list and one account's recent transactions, the column that holds money SHALL be right-justified in its heading row as its figures are in its rows, so *Amount* (both transaction tables) and *Balance* (the accounts table) sit over the numbers and not over the width to their left (`SPD-R08`). The member's report of 2026-12-07: "the 'Transactions, Newest Posted First' table should have 'Amount' title right-justified so it sits above the dollar amounts … the 'Active accounts' table should have 'Balance' title right-justified … [and the] 'Recent transactions' table … 'Amount' title should be right-justified as well." The design's own rule already right-aligns `table.money-table th.amount` alongside `td.amount`; the phase-02 mocks had `.amount` on the figures but not on the *Balance* and *Amount* headings, and the screens right-aligned no heading at all. Approved on 2026-12-07; `docs/amendments/002-accounts-transactions-money-headings-over-figures.md` carries it, **approved and applied to `specs/002` in the same change** | `ACC-R62`, `SPD-R08` |
 | D45 | **The Forecast page is written in plain words, its money headings sit over their figures, and it names the next sync.** The member's instruction of 2026-12-07 asked for the page's descriptions to be "easy to understand by a non-technical person … Less is better", for the five Income and Spend headings to be right-justified, and for the "How fresh the input is, and what may be named as missing" box to become "the last successful sync date and time and the amount of time left before next sync". Asked how the next sync is found, the member chose the server (`SYN-R46`) over the screen. `FCT-R28` now forbids a count of nothing ("no bills", "no categories") and gives each empty part a plain sentence; `FCT-R30` names the next scheduled sync (the sync hour today if it has not passed, otherwise tomorrow, by the local date) or says none is scheduled when no connection can sync (`SYN-R26`); `FCT-R39` right-justifies the five money headings. The box's table is gone; `FCT-R25`, which it explained, is unchanged. Approved on 2026-12-07; `docs/amendments/006-forecast-plain-words-and-next-sync.md` carries it, **approved and applied to `specs/006` in the same change** | `FCT-R28`, `FCT-R30`, `FCT-R39`, `FCT-S35` to `S38` |
-| D46 | **The Dashboard is written in plain words, money going out is drawn without its minus where the heading already says so, and money that came in with no category is reported apart from uncategorized spending.** The member's instruction of 2026-12-07 asked for the Dashboard's text to be easy for a non-technical person and short, asked what a negative Forecasted Spend meant, and reported the orange line under a category. Asked how far to drop the minus, the member chose to drop it where the heading says the money is going out (the Forecasted Spend tile and its parts, the Categorized Spending rows, the Upcoming Bills amounts), keeping it on income, Net, the comparison, Cash Flow and the running balance; a refund in a spending row keeps its `+`. The \"+$4,888.91\" on Uncategorized was found to be deposits and spending netted together, against `CAT-R31`: `UncategorizedTotal` now keeps the spending in `amount` and the money in as `income`, the categories route answers `uncategorized.income_minor`, `MonthTotals` carries `uncategorized_income`, and the income panel answers `uncategorized_income_minor` so Monthly Income can say \"+$X more came in without a category. Review\". The over-usual mark is one line, \"▲ $X more than usual\", and the dashboard drops a mark whose usual is nothing (`with_a_usual_to_be_over`); `INS-R17` and the Insights page are unchanged, a stated limit. Categories with nothing spent are not listed; dates read \"19 Nov 2026\". Approved on 2026-12-07; `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` carries it, **approved and applied to `specs/000`, `004` and `008` in the same change** | `SPD-R08`, `CAT-R33`, `DSH-R09`, `DSH-R13`, `DSH-R20`, `CAT-S36`, `DSH-S29` to `S31` |
+| D46 | **The Dashboard is written in plain words, money going out is drawn without its minus where the heading already says so, and money that came in with no category is reported apart from uncategorized spending.** The member's instruction of 2026-12-07 asked for the Dashboard's text to be easy for a non-technical person and short, asked what a negative Forecasted Spend meant, and reported the orange line under a category. Asked how far to drop the minus, the member chose to drop it where the heading says the money is going out (the Forecasted Spend tile and its parts, the Categorized Spending rows, the Upcoming Bills amounts), keeping it on income, Net, the comparison, Cash Flow and the running balance; a refund in a spending row keeps its `+`. The "+$4,888.91" on Uncategorized was found to be deposits and spending netted together, against `CAT-R31`: `UncategorizedTotal` now keeps the spending in `amount` and the money in as `income`, the categories route answers `uncategorized.income_minor`, `MonthTotals` carries `uncategorized_income`, and the income panel answers `uncategorized_income_minor` so Monthly Income can say "+$X more came in without a category. Review". The over-usual mark is one line, "▲ $X more than usual", and the dashboard drops a mark whose usual is nothing (`with_a_usual_to_be_over`); `INS-R17` and the Insights page are unchanged, a stated limit. Categories with nothing spent are not listed; dates read "19 Nov 2026". Approved on 2026-12-07; `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` carries it, **approved and applied to `specs/000`, `004` and `008` in the same change** | `SPD-R08`, `CAT-R33`, `DSH-R09`, `DSH-R13`, `DSH-R20`, `CAT-S36`, `DSH-S29` to `S31` |
+| D47 | **The Insights list is written in plain words, each finding's facts are labelled rows, and the three acts on a card are icon buttons.** The member's instruction of 2026-12-07 asked for the Insights page's text below the title, its foot and its "Showing…" line to be improved, for each alert's facts to be presented rather than run together into one long line, for the "Why?" link to become a *Review* button, for Dismiss, Snooze and Review to be icon buttons with hover text, and for "Open, For You" and "Hidden From You" to stop sounding like a machine; asked how far the pass should reach, the member chose the list only. Two rules were added: `INS-R32`, a type is named in plain words ("Spending more than usual") and carries its identifier only where a test or a log needs it, and `INS-R33`, a card sets out its estimate, its confidence with its measure, its evidence and its time as labelled rows, and an act on a card is an icon button carrying its words (`SPD-R37`). `INS-R04`'s estimate now reads "about $X a month" so the word that marks it a guess is three letters rather than ten; `INS-R11` now updates a stored finding when **the rule's own wording** changes as well as when its evidence moves, keyed to the same fingerprint a dismissal is, so a reworded rule reaches a household that already holds its finding and a dismissal survives it; and `INS-R30` names the last sync **once for the whole list** rather than on every card, which put it on `TheList` and its answer. The six rules' sentences and confidence notes are rewritten in plain words, with `date.isoformat()`'s "2026-11-19" becoming "19 Nov 2026" through a new `the_day_in_words`. The list's header, its one "Could save" figure (the two count totals went, because the chips carry them), its one short showing line, its **By type** table of each type's counts, its empty and failed words, and the `insights.html`/`dismissed.html`/`states.html`/`viewer.html` mocks all follow. `docs/mocks/phase-07-insights/` is the drawing; the rules page and the one-finding page keep their own text and take only the new names and sentences, a stated limit. The scenario count moved from 386 to 390, and `INS` from 34 to 38. |
+
 
 
 
@@ -15590,4 +15592,120 @@ category added together, against `CAT-R31`. The deposits were also in no income 
 - The minus is dropped only on the Dashboard's spending panels. Every other screen keeps it.
 - The categories head's count ("31 transactions") counts every row the month was made of, income
   included (`CAT-R32`).
+
+
+### The Insights list in plain words, a card that can be read, and three icon acts (D47, 2026-12-07)
+
+**What the member asked.** The Insights page's text below the title, its foot and its "Showing…" line
+improved; each alert's facts presented rather than run together into one long line; the "Why?" link
+made a *Review* button; Dismiss, Snooze and Review drawn as icon buttons with hover text; and "Open,
+For You" / "Hidden From You" to stop sounding like a machine. Asked how far the pass should reach, the
+member chose **the Insights list only**: the one-finding page and the *What each rule looked at* page
+keep their own text and take only the new type names and finding sentences.
+
+The amendment (`docs/amendments/007-insights-plain-words-and-a-readable-card.md`) and the redrawn mocks
+in `docs/mocks/phase-07-insights/` were approved with "Approved — apply the specs, then the tests and
+code".
+
+The amendment is applied:
+- `INS-R04`, `INS-R11` and `INS-R30` are amended; `INS-R32` and `INS-R33` are new; `INS-S35` to `S38`
+  are added. The scenario count moved from 386 to 390, and `INS` from 34 to 38.
+
+**What changed.**
+- **Specs.** `specs/007-insights.md` takes the three amendments, the two new rules and the four new
+  scenarios, under an "Amended" header line.
+- **Backend.**
+  - `insights/domain/insight.py`: `Estimate.in_words` reads "about $X a month" / "about $X once", so
+    the word that marks it a guess is three letters rather than ten (`INS-R04`).
+  - `insights/domain/engine.py`: `_is_as_the_rule_renders_it` decides whether a stored row already
+    says what the rule says now — its evidence fingerprint, its severity, its confidence and measure,
+    its sentence, its estimate. A row that differs in any of those is updated in place, keeping its id
+    and its raised time (`INS-R11`, `INS-S35`). Everything compared is outside the fingerprint a
+    member's dismissal is keyed to, so a reworded rule cannot reopen a hidden finding.
+  - The six rules' sentences and confidence notes are rewritten —
+    `price_increased.py`, `duplicate_subscription.py`, `category_above_usual.py`,
+    `bill_earlier_or_extra.py`, `new_repeating_charge.py`, `bank_fees.py` — and
+    `rules/wording.py` gains `the_day_in_words`, so a bill's date reads "19 Nov 2026" rather than
+    `date.isoformat()`'s `2026-11-19`.
+  - `insights/domain/the_list.py` and `application/the_list.py`: `TheList` carries
+    `last_successful_sync_at`, and `the_rows_a_member_sees` answers with the sync beside its rows, so
+    the list can name it once even when its page is empty (`INS-R30`).
+  - `insights/api/facts.py`: the list answer carries `last_successful_sync_at`.
+- **Frontend.**
+  - `features/insights/wording.ts`: the plain type names (`ruleWords`), the card's row labels
+    (`ROW_LABELS`), the three acts' words (`CARD_ACTS`), `headerWords`, `foundWords`, `byYouWords`, the
+    one-line `showingWords`, the shortened `backWords`, "Could save" for `savingsLabel`, the "By type"
+    head, and the empty and failed words. `confidenceWords` now reads "High: …" rather than
+    "confidence High — …", and `evidenceWords` joins with commas.
+  - `InsightCard.tsx`: the card is a column of labelled rows (`INS-R33`) with the type's plain name
+    (`INS-R32`), and an optional `note` slot for the rules page.
+  - `InsightsScreen.tsx`: the header, the one "Could save" figure, the short showing line, the By-type
+    table, the shortened notes, the empty and failed words, the named findings list, and the three acts
+    as `IconButton`/`IconLink` — a magnifier *Review*, a clock *Snooze for 30 days*, a cross *Dismiss*.
+  - `InsightScreen.tsx`, `EvidenceScreen.tsx` and `RulesScreen.tsx`: the plain type names in place of
+    the monospaced identifiers.
+  - `app/icons.tsx`: two glyphs, `MagnifierGlyph` and `ClockGlyph`, drawn in the file's stroke style.
+- **Mocks.** `insights.html`, `dismissed.html`, `states.html` and `viewer.html` were redrawn, and
+  `insight.html`, `rules.html` and `evidence.html` took the new names and sentences. `insights.css`
+  gained the row list, the icon button, the drawn tooltip and the By-type table; the folder's README
+  says so. The folder was re-rendered.
+
+
+**Tests moved to the approved wording.** None is loosened, and each still checks the same fact.
+- Backend: `test_engine.py` (`INS-S04`'s estimate label, and the new `INS-S35`), and the rule test
+  files whose assertions pinned a word of the old sentence or measure. `test_price_increased.py`
+  needed none, because its assertions are the amounts, which the new sentence still names;
+  `test_category_above_usual.py`, `test_bill_earlier_or_extra.py`, `test_new_repeating_charge.py` and
+  `test_bank_fees.py` each moved one or two substrings. `test_the_api.py`'s estimate label and its
+  `"estimate" in in_words` became "about", and its list-answer key set gained
+  `last_successful_sync_at`. `test_the_savings.py`'s `THE_TOTAL_IN_WORDS` moved.
+- Frontend: `test/insights.ts` (every sentence, every measure, and `anEstimate`), and
+  `InsightsScreen.test.tsx`, `InsightScreen.test.tsx`, `EvidenceScreen.test.tsx` and
+  `RulesScreen.test.tsx`. The list's `theCard` helper now reads inside the named findings list, because
+  a `<dl>` also answers to the `list` role; the strip's "Could save" and the card's own "Could save" row
+  are read apart from each other; and the three new scenarios are named id-first so the coverage
+  checker counts them.
+- `test_scripts.py`: `INS` 34 → 38, total 386 → 390.
+
+**RED.**
+- `ins-red-be2` exited 1 with `1 failed, 16 passed`: `INS-S35` failed with
+  `ValueError: not enough values to unpack (expected 1, got 0)`, because the engine kept the stored
+  row unchanged.
+- `ins-red-fe2` exited 1 with `Tests 3 failed | 7 passed (10)`: the three new scenarios each failed for
+  its own reason — no "Spending more than usual", no "Things in your spending worth a second look…",
+  and no row labels.
+
+**GREEN.**
+- `ins-be-all2`: `backend/tests/unit` and `backend/tests/integration` — `1694 passed`, with ruff,
+  format and mypy clean.
+- `ins-fe4`: the insights and dashboard slices — `Test Files 5 passed (5)`, `Tests 32 passed (32)`.
+- `ins-gate3`: `finished name=ins-gate3 exit=0`, **`GATE PASSED`**:
+  - ruff "All checks passed!", format clean, mypy "Success: no issues found in 702 source files";
+  - pytest `1693 passed`; the dashboard budget "1 passed"; the ops tests "3 passed";
+  - `tsc --noEmit` clean, and vitest `Tests 338 passed (338)` across 52 files;
+  - `scenario coverage: 390 scenario tests, every spec covered`.
+- One earlier run, `ins-gate2`, failed on
+  `test_IDN_R34_the_three_refusals_take_about_the_same_time`, which times three sign-in refusals
+  against each other (0.10s, 0.17s, 0.33s on a busy machine). Nothing in this change touches the
+  identity area, and it passed on the re-run. It is recorded here rather than hidden.
+
+**A mock figure corrected.** The drawn confidence note for a price rise said "up 13%"; the rule
+computes `abs(moved) * 100 // old`, which for $15.99 to $18.00 is **12**. The mock, the amendment and
+the test fixture now all say 12, so the drawing and the arithmetic agree.
+
+**A docs correction carried in.** The D46 row of `PLAN.md` (committed in `d9d3dea`) held literal
+backslash-escaped quotes (`\"+$4,888.91\"`) in the markdown, so they rendered as `\"`. They are plain
+quotes now.
+
+**Limits, stated.**
+- The rules page and the one-finding page keep their own text, so the list's link leads to a page still
+  headed "What each rule looked at". That is the member's own choice of scope, and the next pass's work.
+- A saved finding takes the new sentence on the engine's next run — after a sync, an import, or the
+  daily run (`INS-R09`). Nothing rewrites stored rows on deploy.
+- The list reads about three cards per 1440×900 capture where it read six, because each fact is on its
+  own row. The member asked for that ("space is less of an issue here").
+- No "(2 hours ago)" under the title: the answer names the sync, and nothing in it names the current
+  time to measure the sync against.
+- `INS-R26`'s hidden count and its reasons are on the Dismissed and Snoozed chips rather than in a total
+  of their own, which is where the amendment's own decision 1 put them.
 

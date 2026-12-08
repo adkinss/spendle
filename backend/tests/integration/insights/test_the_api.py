@@ -194,7 +194,8 @@ async def test_INS_S29_to_S34_the_route_answers_what_the_read_answers(
         read.savings.period.value,
     )
     assert (facts["savings"]["amount_minor"], facts["savings"]["period"]) == (10899, "MONTH")
-    assert "estimate" in facts["savings"]["in_words"]
+    # `INS-R04`: the label carries the word that marks it a guess, which is now "about".
+    assert "about" in facts["savings"]["in_words"]
 
     # Each rule's own line (`INS-R28`), all six of them, noughts and all.
     assert the_per_rule(facts) == [
@@ -230,7 +231,7 @@ async def test_INS_S29_to_S34_the_route_answers_what_the_read_answers(
     assert the_estimate(the_alert["insight"]["estimate"]) == (
         9000,
         "MONTH",
-        "$90.00 a month, an estimate",
+        "about $90.00 a month",
     )
     assert the_alert["insight"]["raised_at"] == findings[0].raised_at.isoformat()
     assert the_alert["state"] == "OPEN"

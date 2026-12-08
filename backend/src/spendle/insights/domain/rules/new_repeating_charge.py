@@ -52,7 +52,6 @@ from spendle.insights.domain.insight import (
 )
 from spendle.insights.domain.rates import the_monthly_amount
 from spendle.insights.domain.rules.wording import (
-    the_count_in_words,
     the_month_in_words,
     the_times_in_words,
 )
@@ -130,9 +129,7 @@ def _the_finding(*, row: CandidateRow) -> Finding:
         rule=RuleName.NEW_REPEATING_CHARGE,
         severity=Severity.WARNING,
         confidence=_the_confidence_of(rows=rows),
-        confidence_measure=(
-            f"{the_count_in_words(len(rows))} occurrences, {_the_amounts_in_words(rows=rows)}"
-        ),
+        confidence_measure=f"{len(rows)} charges, {_the_amounts_in_words(rows=rows)}",
         explanation=the_sentence(
             row.label,
             " has charged ",
@@ -140,7 +137,7 @@ def _the_finding(*, row: CandidateRow) -> Finding:
             " a month ",
             the_times_in_words(len(rows)),
             f" since {the_month_in_words(rows[0].posted_date.month)}, ",
-            "and no member has answered it.",
+            "and isn't one of your bills yet.",
         ),
         evidence=_the_evidence(rows=rows),
         dedup_key=the_dedup_key(rule=RuleName.NEW_REPEATING_CHARGE, identifies=[row.candidate_id]),
@@ -154,7 +151,7 @@ def _the_finding(*, row: CandidateRow) -> Finding:
 def _the_amounts_in_words(*, rows: Sequence[SpendingRow]) -> str:
     """`INS-R05`, `INS-R19`: whether the group's rows are all one amount, as the measure says it."""
     amounts = {one.amount_minor for one in rows}
-    return "all one amount" if len(amounts) == 1 else "amounts that moved about"
+    return "all the same amount" if len(amounts) == 1 else "amounts that moved about"
 
 
 def _the_confidence_of(*, rows: Sequence[SpendingRow]) -> Confidence:

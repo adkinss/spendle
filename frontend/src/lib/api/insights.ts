@@ -99,6 +99,8 @@ export type TheListFacts = {
   hidden: HiddenCountFacts[];
   savings: EstimateFacts;
   per_rule: RuleCountFacts[];
+  /** `INS-R30`: the sync the whole list rests on, named once rather than on every card. */
+  last_successful_sync_at: string | null;
 };
 
 /** `INS-R27`, `INS-R28`: the window and the two filters a read of the list carries. */

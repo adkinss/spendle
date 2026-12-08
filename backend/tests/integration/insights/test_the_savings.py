@@ -54,7 +54,7 @@ LAST_SYNC = NOW - FIVE_HOURS
 THE_MONTHLY_ESTIMATES = (300, 1599, 9000)
 THE_TOTAL_OF_THE_THREE = 10899
 #: `INS-S32`: what the three come to, as `SPD-R08` writes an amount and `SPD-R23` labels it.
-THE_TOTAL_IN_WORDS = "$108.99 a month, an estimate"
+THE_TOTAL_IN_WORDS = "about $108.99 a month"
 #: The fourth finding's monthly estimate: it is dismissed, so it is in the whole list's total only.
 A_MONTHLY_ESTIMATE_THAT_IS_HIDDEN = 2500
 THE_TOTAL_OF_EVERYTHING_MONTHLY = THE_TOTAL_OF_THE_THREE + A_MONTHLY_ESTIMATE_THAT_IS_HIDDEN

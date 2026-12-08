@@ -25,7 +25,7 @@ import type { EvidenceFacts } from "../../lib/api/insights";
 import { useViewer } from "../identity/useViewer";
 import { oneInsightPath } from "./routes";
 import { Working } from "./Working";
-import { averageOf, magnitudeInWords, money, postedWords, rowsOfKind, sumOf } from "./wording";
+import { averageOf, magnitudeInWords, money, postedWords, rowsOfKind, ruleWords, sumOf } from "./wording";
 
 function refusalOf(error: unknown): string | null {
   return error instanceof Error ? error.message : null;
@@ -160,7 +160,7 @@ export function EvidenceScreen(): JSX.Element {
       <div>
         {heading}
         <p className="mt-1 text-sm text-text-muted">
-          <span className="font-mono text-xs">{insight.rule}</span>
+          <span className="text-xs font-semibold">{ruleWords(insight.rule)}</span>
           {" — the rows this finding rests on, and the arithmetic its estimate is. Nothing here is a summary of the data: these are the rows, and "}
           <Link className="text-accent-text" to={oneInsightPath(insight.id)}>
             the finding itself

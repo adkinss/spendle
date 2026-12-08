@@ -99,11 +99,12 @@
             <div>
               <div class="row" style="gap: var(--space-3); align-items: baseline">
                 <span class="pill pill--sev-alert">&#9650; Alert</span>
-                <span class="insight__rule">CATEGORY_ABOVE_USUAL</span>
+                <span class="insight__name">Spending more than usual</span>
               </div>
               <p class="insight__say" style="font-size: var(--text-lg); margin: var(--space-3) 0 0">
-                <strong>Shopping</strong> is <span class="money">$400.00</span> in the first 16 days of
-                December, <span class="money">$100.00</span> above its three-month baseline.
+                You&rsquo;ve spent <span class="money">$400.00</span> on <strong>Shopping</strong> so far this
+                month, <span class="money">$100.00</span> more than the usual
+                <span class="money">$300.00</span> by this date.
               </p>
               <p class="note-line">
                 The sentence the engine wrote, carrying the figures of its own evidence &mdash; never a
@@ -139,13 +140,13 @@
             <tbody>
               <tr>
                 <td><span class="cell__name">Rule</span></td>
-                <td>CATEGORY_ABOVE_USUAL &mdash; a named, separately tested function, silent when both of its thresholds are not met</td>
+                <td>Spending more than usual &mdash; a named, separately tested function (<span class="insight__rule">CATEGORY_ABOVE_USUAL</span>), silent when both of its thresholds are not met</td>
                 <td><span class="cell__name">Severity</span></td>
                 <td><span class="pill pill--sev-alert">&#9650; Alert</span> &mdash; named in words, with its own glyph and border, never carried by colour alone</td>
               </tr>
               <tr>
                 <td><span class="cell__name">Confidence</span></td>
-                <td>High &mdash; three complete months averaged, and the excess is 33.3 per cent of the baseline</td>
+                <td>High &mdash; 3 full months of history, 33% more than usual</td>
                 <td><span class="cell__name">Raised</span></td>
                 <td>16 December 2026, 06:05, the run after the 06:00 sync; the data behind it is that sync, two hours before this read</td>
               </tr>

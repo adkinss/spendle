@@ -217,7 +217,7 @@ def test_the_confidence_names_the_months_the_baseline_was_averaged_from() -> Non
     found = the_findings(Survey(categories=(a_category(),)))[0]
 
     assert found.confidence is Confidence.MEDIUM
-    assert "3 complete months" in found.confidence_measure
+    assert "3 full months" in found.confidence_measure
 
 
 def test_further_above_an_average_of_three_months_is_the_surer_reading() -> None:

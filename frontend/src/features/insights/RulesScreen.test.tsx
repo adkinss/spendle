@@ -21,8 +21,12 @@ import { callsTo, stubApi } from "../../test/apiFake";
 import { anAnswerFrom, theApi } from "../../test/insights";
 import { mountScreen } from "../../test/mount";
 import { RULES } from "../../lib/api/insights";
-import { RULE_THRESHOLDS } from "./wording";
+import type { RuleName } from "../../lib/api/insights";
+import { RULE_THRESHOLDS, ruleWords } from "./wording";
 import { RulesScreen } from "./RulesScreen";
+
+/** `INS-R32`: the six types in the order `RULES` names them, each in the words a member reads. */
+const PLAIN = RULES.map((rule) => ruleWords(rule));
 
 function theScreen(): ReturnType<typeof stubApi> {
   const api = stubApi(theApi());
@@ -31,13 +35,15 @@ function theScreen(): ReturnType<typeof stubApi> {
 }
 
 /**
- * One rule's own card, found by the rule it names.
+ * One rule's own card, found by the type it names.
  *
- * Unlike the list, this page names a rule exactly once — in the card's own header — so the rule's name
- * is a unique handle here, and it is the card that is read from it rather than the whole screen.
+ * Unlike the list, this page names a type exactly once — in the card's own header — so the name is a
+ * unique handle here, and it is the card that is read from it rather than the whole screen. The
+ * identifier arrives as the handle every other part of this file uses (`RULES`, `per_rule`), and the
+ * card itself names the type in plain words (`INS-R32`).
  */
 function theCard(rule: string): HTMLElement {
-  const card = screen.getByText(rule).closest("li");
+  const card = screen.getByText(ruleWords(rule as RuleName)).closest("li");
   if (card === null) {
     throw new Error(`no card holds ${rule}`);
   }
@@ -65,15 +71,8 @@ describe("what each rule looked at", () => {
     // name into the sentence beside it and a pattern that guessed at capitals would guess wrong.
     const named = screen
       .getAllByRole("listitem")
-      .map((card) => RULES.find((rule) => (card.textContent ?? "").includes(rule)) ?? "");
-    expect(named).toEqual([
-      "PRICE_INCREASED",
-      "DUPLICATE_SUBSCRIPTION",
-      "CATEGORY_ABOVE_USUAL",
-      "BILL_EARLIER_OR_EXTRA",
-      "NEW_REPEATING_CHARGE",
-      "BANK_FEES",
-    ]);
+      .map((card) => PLAIN.find((name) => (card.textContent ?? "").includes(name)) ?? "");
+    expect(named).toEqual([...PLAIN]);
 
     // Each card carries the bar its rule has to clear, in the requirement's own terms (decision 6).
     for (const rule of RULES) {
@@ -106,23 +105,19 @@ describe("what each rule looked at", () => {
 
     // The measure a rule's confidence came from is what only the answer brings, so it is what is waited
     // for (`INS-R05`); the instants follow once the household's own zone has arrived.
-    await screen.findByText(
-      "confidence High — three complete months averaged, and the excess is 33.3 per cent of the baseline",
-    );
+    await screen.findByText("High: 3 full months of history, 33% more than usual");
     const shopping = theCard("CATEGORY_ABOVE_USUAL");
 
     // `INS-R02`: the rows behind it, counted by kind, so the finding names what it rests on.
-    expect(within(shopping).getByText("3 transactions · 3 months")).toBeDefined();
+    expect(within(shopping).getByText("3 transactions, 3 months")).toBeDefined();
     // `INS-R05`, decision 3: confidence as a word with the measure it came from beside it.
     expect(
-      within(shopping).getByText(
-        "confidence High — three complete months averaged, and the excess is 33.3 per cent of the baseline",
-      ),
+      within(shopping).getByText("High: 3 full months of history, 33% more than usual"),
     ).toBeDefined();
-    // `INS-R04`: the estimate as the answer's own label, so no screen can drop the word "estimate".
-    expect(within(shopping).getByText("$100.00 a month, an estimate")).toBeDefined();
+    // `INS-R04`: the estimate as the answer's own label, so no screen can present it as money saved.
+    expect(within(shopping).getByText("about $100.00 a month")).toBeDefined();
     expect(within(shopping).getByText("Alert")).toBeDefined();
-    expect(within(shopping).getByText("raised 16 Dec 2026, 06:05")).toBeDefined();
+    expect(within(shopping).getByText("16 Dec 2026, 06:05")).toBeDefined();
 
     // A rule's card draws the finding it raised for this member **in whatever state their own act left
     // it** — this page asks for the whole list and not only the open one (`INS-R22`) — so the double
@@ -130,12 +125,12 @@ describe("what each rule looked at", () => {
     const double = theCard("BILL_EARLIER_OR_EXTRA");
     expect(
       within(double).getByText(
-        "BROADBAND was paid twice for one bill — $64.50 on 19 November, $64.50 again on 23 November.",
+        "BROADBAND was paid twice for one bill: $64.50 on 19 Nov 2026 and $64.50 on 23 Nov 2026.",
       ),
     ).toBeDefined();
-    expect(await within(double).findByText(/Dismissed by you on 5 Dec 2026, 09:12/)).toBeDefined();
+    expect(await within(double).findByText(/by you on 5 Dec 2026, 09:12/)).toBeDefined();
     expect(within(double).getByText(/I have asked Fibre Net for the refund/)).toBeDefined();
-    expect(within(double).getByText("$64.50 one payment, an estimate")).toBeDefined();
+    expect(within(double).getByText("about $64.50 once")).toBeDefined();
 
     // The three severities the six rules carry are words on the page (`INS-R31`, `INS-S34`).
     expect(screen.getAllByText("Alert")).toHaveLength(2);
@@ -158,8 +153,7 @@ describe("what each rule looked at", () => {
 
     // A silence is not a finding with a nought in it: no sentence, no severity and no estimate are drawn
     // for a rule whose threshold was not met (`INS-R06`, `INS-S02`).
-    expect(screen.queryByText(/a month, an estimate/)).toBeNull();
-    expect(screen.queryByText(/one payment, an estimate/)).toBeNull();
+    expect(screen.queryByText(/^about \$/)).toBeNull();
     expect(screen.queryAllByText("Alert")).toHaveLength(0);
     expect(screen.queryAllByText("Warning")).toHaveLength(0);
     expect(screen.queryAllByText("Info")).toHaveLength(0);
@@ -173,9 +167,7 @@ describe("what each rule looked at", () => {
     // so nothing jumps when the cards arrive.
     expect(screen.getByText("Loading the rules")).toBeDefined();
 
-    await screen.findByText(
-      "confidence High — three complete months averaged, and the excess is 33.3 per cent of the baseline",
-    );
+    await screen.findByText("High: 3 full months of history, 33% more than usual");
     // One read per rule of version 1, asking for the whole state — no `state` filter, because a rule's
     // own card draws the finding it raised for this member however they answered it (`INS-R22`) — and
     // asking for one row, because the order the answer comes in puts the finding to draw first.

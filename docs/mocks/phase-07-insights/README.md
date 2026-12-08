@@ -153,7 +153,29 @@ One fault, and it needed a phone width to see it, which is why the render alone 
   shown to be a phone fix and nothing else. **The fix was reviewed and the folder approved on
   2026-12-03.**
 
-## What is deliberately not here
+## The second pass: plain words and a card that can be read (approved 2026-12-07)
+
+`docs/amendments/007-insights-plain-words-and-a-readable-card.md` (**D47**), **approved by the user on
+2026-12-07 ("Approved — apply the specs, then the tests and code")**. `insights.html`, `dismissed.html`
+and `states.html` were redrawn with it, and `insight.html`, `rules.html` and `evidence.html` took the
+new plain type names and finding sentences. The amendment carries the words and the reasons; in short:
+
+- each card draws its facts as **labelled rows** — Could save · How sure · Based on · Found — instead
+  of one line of small print (`INS-R33`);
+- each type is named in **plain words** ("Spending more than usual", "Price went up") and never by its
+  identifier (`INS-R32`);
+- the three acts are **icon buttons** — a magnifier *Review*, a clock *Snooze for 30 days*, a cross
+  *Dismiss* — each carrying its words as its hover text and its accessible name (`SPD-R37`);
+- the last sync is said **once under the title** (`INS-R30`), and the two count totals become one
+  **Could save**;
+- the foot becomes a **By type** table of each type's counts, and the "Showing…" line is one short
+  sentence.
+
+**The capture now shows fewer cards.** The change the member asked for — a fact per line rather than
+five on one — makes a card taller, so the list reads in about three cards per 1440x900 capture where it
+used to read in six. That is the cost of the readability, and the member asked for it ("space is less
+of an issue here").
+
 
 - **No budget, no target and no "over budget" state.** Version 1 has no budgets (`000` section 5);
   `CATEGORY_ABOVE_USUAL` is measured against the household's own history instead (`INS-R17`).

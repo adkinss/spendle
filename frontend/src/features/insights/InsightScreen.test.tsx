@@ -40,18 +40,16 @@ describe("one finding taken apart", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "One finding taken apart" }),
     ).toBeDefined();
-    expect(screen.getByText("CATEGORY_ABOVE_USUAL")).toBeDefined();
+    expect(screen.getByText("Spending more than usual")).toBeDefined();
     // `INS-R03`: the engine's own sentence, which is the finding.
     expect(
       screen.getByText(
-        "Shopping is $400.00 in the first 16 days of December, $100.00 above its three-month baseline.",
+        "You've spent $400.00 on Shopping so far this month, $100.00 more than the usual $300.00 by this date.",
       ),
     ).toBeDefined();
     // `INS-R05`: the confidence, with the measure it came from beside it.
     expect(
-      screen.getByText(
-        "confidence High — three complete months averaged, and the excess is 33.3 per cent of the baseline",
-      ),
+      screen.getByText("High: 3 full months of history, 33% more than usual"),
     ).toBeDefined();
     // `INS-R06`: the bar this rule had to clear, which is what makes the finding weighable.
     expect(screen.getByText(/looks for this month so far at least 25 per cent/)).toBeDefined();
@@ -75,7 +73,7 @@ describe("one finding taken apart", () => {
     expect(screen.getByText("$400.00")).toBeDefined();
     expect(screen.getByText("−")).toBeDefined();
     expect(screen.getByText("$300.00")).toBeDefined();
-    expect(screen.getByText("$100.00 a month, an estimate")).toBeDefined();
+    expect(screen.getByText("about $100.00 a month")).toBeDefined();
     expect(screen.getByText(/it is not money already saved/)).toBeDefined();
   });
 
@@ -99,7 +97,7 @@ describe("one finding taken apart", () => {
     });
     // The act's answer is the row itself, so the page says what it now is (`INS-R22`, `INS-R24`).
     expect(await screen.findByText(/Snoozed by you on 16 Dec 2026, 08:00/)).toBeDefined();
-    expect(screen.getByText(/open again for you on 30 Dec 2026, 08:00/)).toBeDefined();
+    expect(screen.getByText(/on 30 Dec 2026, 08:00/)).toBeDefined();
 
     // A dismissal needs no reason at all, and asks none of the window's own words (`INS-R23`).
     fireEvent.change(screen.getByLabelText("Why are you hiding it? (optional)"), {

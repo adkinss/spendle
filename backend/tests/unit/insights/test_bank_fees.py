@@ -132,7 +132,7 @@ def test_INS_S23_ninety_days_of_fees_names_its_rows_and_its_monthly_average() ->
     assert "30.00" in read
     assert "90 days" in read
     assert found.confidence is Confidence.HIGH
-    assert "three months of one fee" in found.confidence_measure
+    assert "the same fee in each of 3 months" in found.confidence_measure
     assert "under $50.00 a month" in found.confidence_measure
 
 

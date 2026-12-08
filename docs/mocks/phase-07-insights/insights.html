@@ -91,16 +91,14 @@
         <div>
           <h1 class="page__title">Insights</h1>
           <p class="page__subtitle">
-            What the household&rsquo;s own data made worth telling you. Six rules ran after the 06:00
-            sync: two of these findings were raised then, one rule failed and is recorded, and the rest
-            stand from earlier runs.
+            Things in your spending worth a second look. Last synced 16 Dec 2026, 06:00.
           </p>
         </div>
 
         <section class="panel" style="padding-bottom: var(--space-4)">
           <div class="filters" style="margin-bottom: var(--space-2)">
             <div class="filter">
-              <span class="filter__label">State</span>
+              <span class="filter__label">Show</span>
               <span class="filter__choices">
                 <span class="filter__choice filter__choice--active">Open <span class="filter__count">4</span></span>
                 <span class="filter__choice">Dismissed <span class="filter__count">1</span></span>
@@ -109,209 +107,267 @@
               </span>
             </div>
             <div class="filter">
-              <span class="filter__label">Rule</span>
+              <span class="filter__label">Type</span>
               <span class="filter__choices">
-                <span class="filter__choice">All six rules &#9662;</span>
+                <span class="filter__choice">All types &#9662;</span>
               </span>
             </div>
             <ul class="sums" style="margin-left: auto; border-top: 0; padding-top: 0">
               <li class="sums__item">
-                <span class="sums__label">Open, for you</span>
-                <span class="sums__value">4</span>
-              </li>
-              <li class="sums__item">
-                <span class="sums__label">Hidden from you &middot; 1 dismissed, 1 snoozed</span>
-                <span class="sums__value">2</span>
-              </li>
-              <li class="sums__item">
-                <span class="sums__label">Estimated savings, open &middot; a month, not saved yet</span>
-                <span class="sums__value money">$146.00</span>
+                <span class="sums__label">Could save</span>
+                <span class="sums__value money">about $146.00 a month</span>
               </li>
             </ul>
           </div>
 
           <ul class="list">
-            <li class="insight insight--alert">
-              <div class="insight__head">
+            <li class="insight insight--stacked insight--alert">
+              <div class="insight__top">
                 <span class="pill pill--sev-alert">&#9650; Alert</span>
-                <span class="insight__rule">CATEGORY_ABOVE_USUAL</span>
-              </div>
-              <div>
-                <p class="insight__say">
-                  <strong>Shopping</strong> is <span class="money">$400.00</span> in the first 16 days of
-                  December, <span class="money">$100.00</span> above its three-month baseline.
-                </p>
-                <p class="insight__facts">
-                  <span class="insight__fact">3 transactions</span>
-                  <span class="insight__fact">confidence High</span>
-                  <span class="insight__fact">raised 16 Dec 06:05</span>
-                  <span class="insight__fact">synced 16 Dec 06:00</span>
-                  <span class="insight__acts">
-                    <button class="button button--small" type="button">Dismiss</button>
-                    <button class="button button--small" type="button">Snooze</button>
-                    <a class="link" href="insight.html">Why?</a>
+                <span class="insight__name">Spending more than usual</span>
+                <span class="insight__acts">
+                  <span class="tooltip">
+                    <button class="iconbutton" type="button" title="Review" aria-label="Review">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M15.6 15.6L20 20" /></svg>
+                    </button>
+                    <span class="tooltip__bubble">Review</span>
                   </span>
-                </p>
+                  <button class="iconbutton" type="button" title="Snooze for 30 days" aria-label="Snooze for 30 days">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5.5l3.5 2" /></svg>
+                  </button>
+                  <button class="iconbutton" type="button" title="Dismiss" aria-label="Dismiss">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </span>
               </div>
-              <div class="insight__est">
-                <span class="insight__estfig money">$100.00</span>
-                <span class="insight__estwhat">estimated, a month</span>
-              </div>
+              <p class="insight__say">
+                You&rsquo;ve spent <span class="money">$400.00</span> on <strong>Shopping</strong> so far this
+                month, <span class="money">$100.00</span> more than the usual
+                <span class="money">$300.00</span> by this date.
+              </p>
+              <dl class="rows">
+                <dt>Could save</dt>
+                <dd class="money">about $100.00 a month</dd>
+                <dt>How sure</dt>
+                <dd>High: 3 full months of history, 33% more than usual</dd>
+                <dt>Based on</dt>
+                <dd>3 transactions, 3 months</dd>
+                <dt>Found</dt>
+                <dd>16 Dec 2026, 06:05</dd>
+              </dl>
             </li>
 
-            <li class="insight insight--alert">
-              <div class="insight__head">
+            <li class="insight insight--stacked insight--alert">
+              <div class="insight__top">
                 <span class="pill pill--sev-alert">&#9650; Alert</span>
-                <span class="insight__rule">BILL_EARLIER_OR_EXTRA</span>
+                <span class="insight__name">Bill paid twice</span>
+                <span class="insight__acts">
+                  <button class="iconbutton" type="button" title="Review" aria-label="Review">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M15.6 15.6L20 20" /></svg>
+                  </button>
+                  <button class="iconbutton" type="button" title="Snooze for 30 days" aria-label="Snooze for 30 days">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5.5l3.5 2" /></svg>
+                  </button>
+                  <button class="iconbutton" type="button" title="Dismiss" aria-label="Dismiss">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </span>
               </div>
-              <div>
-                <p class="insight__say">
-                  <strong>BROADBAND</strong> was paid twice for one bill &mdash;
-                  <span class="money">$64.50</span> on 19 November, <span class="money">$64.50</span>
-                  again on 23 November.
-                </p>
-                <p class="insight__facts">
-                  <span class="insight__fact">2 transactions</span>
-                  <span class="insight__fact">confidence High</span>
-                  <span class="insight__fact">raised 24 Nov 06:05</span>
-                  <span class="insight__fact">synced 16 Dec 06:00</span>
-                  <span class="insight__acts">
-                    <button class="button button--small" type="button">Dismiss</button>
-                    <button class="button button--small" type="button">Snooze</button>
-                    <a class="link" href="insight.html">Why?</a>
-                  </span>
-                </p>
-              </div>
-              <div class="insight__est">
-                <span class="insight__estfig money">$64.50</span>
-                <span class="insight__estwhat">estimated, one payment</span>
-              </div>
+              <p class="insight__say">
+                <strong>BROADBAND</strong> was paid twice for one bill: <span class="money">$64.50</span> on
+                19 Nov 2026 and <span class="money">$64.50</span> on 23 Nov 2026.
+              </p>
+              <dl class="rows">
+                <dt>Could save</dt>
+                <dd class="money">about $64.50 once</dd>
+                <dt>How sure</dt>
+                <dd>High: the second payment matches the first</dd>
+                <dt>Based on</dt>
+                <dd>2 transactions</dd>
+                <dt>Found</dt>
+                <dd>24 Nov 2026, 06:05</dd>
+              </dl>
             </li>
 
-            <li class="insight insight--warning">
-              <div class="insight__head">
+            <li class="insight insight--stacked insight--warning">
+              <div class="insight__top">
                 <span class="pill pill--sev-warning">&#9670; Warning</span>
-                <span class="insight__rule">DUPLICATE_SUBSCRIPTION</span>
+                <span class="insight__name">Similar subscriptions</span>
+                <span class="insight__acts">
+                  <button class="iconbutton" type="button" title="Review" aria-label="Review">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M15.6 15.6L20 20" /></svg>
+                  </button>
+                  <button class="iconbutton" type="button" title="Snooze for 30 days" aria-label="Snooze for 30 days">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5.5l3.5 2" /></svg>
+                  </button>
+                  <button class="iconbutton" type="button" title="Dismiss" aria-label="Dismiss">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </span>
               </div>
-              <div>
-                <p class="insight__say">
-                  Two subscriptions in <strong>Subscriptions</strong>, 22.3 per cent apart:
-                  <strong>NETFLIX</strong> at <span class="money">$18.00</span> a month and
-                  <strong>DISNEY PLUS</strong> at <span class="money">$13.99</span>.
-                </p>
-                <p class="insight__facts">
-                  <span class="insight__fact">2 bills</span>
-                  <span class="insight__fact">confidence Medium</span>
-                  <span class="insight__fact">raised 29 Nov 18:00</span>
-                  <span class="insight__fact">synced 16 Dec 06:00</span>
-                  <span class="insight__acts">
-                    <button class="button button--small" type="button">Dismiss</button>
-                    <button class="button button--small" type="button">Snooze</button>
-                    <a class="link" href="insight.html">Why?</a>
-                  </span>
-                </p>
-              </div>
-              <div class="insight__est">
-                <span class="insight__estfig money">$13.99</span>
-                <span class="insight__estwhat">estimated, a month &mdash; the smaller</span>
-              </div>
+              <p class="insight__say">
+                <strong>NETFLIX</strong> (<span class="money">$18.00</span> a month) and
+                <strong>DISNEY PLUS</strong> (<span class="money">$13.99</span> a month) are similar
+                subscriptions in the same category.
+              </p>
+              <dl class="rows">
+                <dt>Could save</dt>
+                <dd class="money">about $13.99 a month</dd>
+                <dt>How sure</dt>
+                <dd>Medium: the two prices are 22% apart</dd>
+                <dt>Based on</dt>
+                <dd>2 bills</dd>
+                <dt>Found</dt>
+                <dd>29 Nov 2026, 18:00</dd>
+              </dl>
             </li>
 
-            <li class="insight insight--warning">
-              <div class="insight__head">
+            <li class="insight insight--stacked insight--warning">
+              <div class="insight__top">
                 <span class="pill pill--sev-warning">&#9670; Warning</span>
-                <span class="insight__rule">NEW_REPEATING_CHARGE</span>
+                <span class="insight__name">New repeating charge</span>
+                <span class="insight__acts">
+                  <button class="iconbutton" type="button" title="Review" aria-label="Review">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M15.6 15.6L20 20" /></svg>
+                  </button>
+                  <button class="iconbutton" type="button" title="Snooze for 30 days" aria-label="Snooze for 30 days">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5.5l3.5 2" /></svg>
+                  </button>
+                  <button class="iconbutton" type="button" title="Dismiss" aria-label="Dismiss">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </span>
               </div>
-              <div>
-                <p class="insight__say">
-                  <strong>CLEANPRO</strong> has charged <span class="money">$95.00</span> a month four
-                  times since July, and no member has answered it.
-                </p>
-                <p class="insight__facts">
-                  <span class="insight__fact">4 transactions</span>
-                  <span class="insight__fact">confidence Medium</span>
-                  <span class="insight__fact">raised 29 Nov 12:00</span>
-                  <span class="insight__fact">synced 16 Dec 06:00</span>
-                  <span class="insight__acts">
-                    <button class="button button--small" type="button">Dismiss</button>
-                    <button class="button button--small" type="button">Snooze</button>
-                    <a class="link" href="insight.html">Why?</a>
-                  </span>
-                </p>
-              </div>
-              <div class="insight__est">
-                <span class="insight__estfig money">$95.00</span>
-                <span class="insight__estwhat">estimated, a month</span>
-              </div>
+              <p class="insight__say">
+                <strong>CLEANPRO</strong> has charged <span class="money">$95.00</span> a month four times
+                since July, and isn&rsquo;t one of your bills yet.
+              </p>
+              <dl class="rows">
+                <dt>Could save</dt>
+                <dd class="money">about $95.00 a month</dd>
+                <dt>How sure</dt>
+                <dd>Medium: 4 charges, all the same amount</dd>
+                <dt>Based on</dt>
+                <dd>4 transactions</dd>
+                <dt>Found</dt>
+                <dd>29 Nov 2026, 12:00</dd>
+              </dl>
             </li>
 
-            <li class="insight insight--warning">
-              <div class="insight__head">
+            <li class="insight insight--stacked insight--warning">
+              <div class="insight__top">
                 <span class="pill pill--sev-warning">&#9670; Warning</span>
-                <span class="insight__rule">PRICE_INCREASED</span>
+                <span class="insight__name">Price went up</span>
+                <span class="insight__acts">
+                  <button class="iconbutton" type="button" title="Review" aria-label="Review">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M15.6 15.6L20 20" /></svg>
+                  </button>
+                  <button class="iconbutton" type="button" title="Snooze for 30 days" aria-label="Snooze for 30 days">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5.5l3.5 2" /></svg>
+                  </button>
+                  <button class="iconbutton" type="button" title="Dismiss" aria-label="Dismiss">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </span>
               </div>
-              <div>
-                <p class="insight__say">
-                  <strong>NETFLIX</strong> rose from <span class="money">$15.99</span> to
-                  <span class="money">$18.00</span> a month, and the household accepted it on 30 November.
-                </p>
-                <p class="insight__facts">
-                  <span class="insight__fact">1 price entry</span>
-                  <span class="insight__fact">11 occurrences at the old amount</span>
-                  <span class="insight__fact">raised 5 Nov, updated 30 Nov</span>
-                  <span class="insight__fact">synced 16 Dec 06:00</span>
-                  <span class="insight__acts">
-                    <button class="button button--small" type="button">Dismiss</button>
-                    <button class="button button--small" type="button">Snooze</button>
-                    <a class="link" href="insight.html">Why?</a>
-                  </span>
-                </p>
-              </div>
-              <div class="insight__est">
-                <span class="insight__estfig money">$2.01</span>
-                <span class="insight__estwhat">estimated, a month</span>
-              </div>
+              <p class="insight__say">
+                <strong>NETFLIX</strong> went up <span class="money">$2.01</span>, from
+                <span class="money">$15.99</span> to <span class="money">$18.00</span> a month, on
+                30 Nov 2026.
+              </p>
+              <dl class="rows">
+                <dt>Could save</dt>
+                <dd class="money">about $2.01 a month</dd>
+                <dt>How sure</dt>
+                <dd>High: 11 payments at the old price, up 12%</dd>
+                <dt>Based on</dt>
+                <dd>1 bill, 1 transaction</dd>
+                <dt>Found</dt>
+                <dd>5 Nov 2026, updated 30 Nov 2026</dd>
+              </dl>
             </li>
 
-            <li class="insight insight--info">
-              <div class="insight__head">
+            <li class="insight insight--stacked insight--info">
+              <div class="insight__top">
                 <span class="pill pill--sev-info">&#9679; Info</span>
-                <span class="insight__rule">BANK_FEES</span>
+                <span class="insight__name">Bank fees</span>
+                <span class="insight__acts">
+                  <button class="iconbutton" type="button" title="Review" aria-label="Review">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M15.6 15.6L20 20" /></svg>
+                  </button>
+                  <button class="iconbutton" type="button" title="Snooze for 30 days" aria-label="Snooze for 30 days">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5.5l3.5 2" /></svg>
+                  </button>
+                  <button class="iconbutton" type="button" title="Dismiss" aria-label="Dismiss">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </span>
               </div>
-              <div>
-                <p class="insight__say">
-                  <strong>Fees &amp; charges</strong> has cost <span class="money">$90.00</span> over 90
-                  days &mdash; <span class="money">$30.00</span> a month in maintenance fees.
-                </p>
-                <p class="insight__facts">
-                  <span class="insight__fact">3 transactions</span>
-                  <span class="insight__fact">confidence High</span>
-                  <span class="insight__fact">raised 16 Dec 06:05</span>
-                  <span class="insight__fact">synced 16 Dec 06:00</span>
-                  <span class="insight__acts">
-                    <button class="button button--small" type="button">Dismiss</button>
-                    <button class="button button--small" type="button">Snooze</button>
-                    <a class="link" href="insight.html">Why?</a>
-                  </span>
-                </p>
-              </div>
-              <div class="insight__est">
-                <span class="insight__estfig money">$30.00</span>
-                <span class="insight__estwhat">estimated, a month</span>
-              </div>
+              <p class="insight__say">
+                You&rsquo;ve paid <span class="money">$90.00</span> in <strong>Fees &amp; charges</strong> over
+                the last 90 days, about <span class="money">$30.00</span> a month.
+              </p>
+              <dl class="rows">
+                <dt>Could save</dt>
+                <dd class="money">about $30.00 a month</dd>
+                <dt>How sure</dt>
+                <dd>High: the same fee in each of 3 months, under $50.00 a month</dd>
+                <dt>Based on</dt>
+                <dd>3 transactions</dd>
+                <dt>Found</dt>
+                <dd>16 Dec 2026, 06:05</dd>
+              </dl>
             </li>
           </ul>
 
+          <p class="note-line">Showing 1&ndash;6 of 6, most urgent first.</p>
+
+          <div class="table-scroll" style="margin-top: var(--space-3)">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Type</th>
+                  <th scope="col" class="amount">Open</th>
+                  <th scope="col" class="amount">Hidden</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Spending more than usual</td>
+                  <td class="amount">1</td>
+                  <td class="amount">0</td>
+                </tr>
+                <tr>
+                  <td>Bill paid twice</td>
+                  <td class="amount">0</td>
+                  <td class="amount">1</td>
+                </tr>
+                <tr>
+                  <td>Similar subscriptions</td>
+                  <td class="amount">1</td>
+                  <td class="amount">0</td>
+                </tr>
+                <tr>
+                  <td>New repeating charge</td>
+                  <td class="amount">0</td>
+                  <td class="amount">1</td>
+                </tr>
+                <tr>
+                  <td>Price went up</td>
+                  <td class="amount">1</td>
+                  <td class="amount">0</td>
+                </tr>
+                <tr>
+                  <td>Bank fees</td>
+                  <td class="amount">1</td>
+                  <td class="amount">0</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <p class="note-line">
-            Showing 1&ndash;6 of 6 &middot; 25 to a page &middot; ordered by severity, then newest first
-            within each &mdash; paging keeps that order, so nothing is met twice.
-          </p>
-          <p class="note-line">
-            Each rule reports what it raised and what it withheld: PRICE_INCREASED 1/0 &middot;
-            DUPLICATE_SUBSCRIPTION 1/0 &middot; CATEGORY_ABOVE_USUAL 1/11 &middot;
-            BILL_EARLIER_OR_EXTRA 1/0, its last run failed and is recorded &middot;
-            NEW_REPEATING_CHARGE 1/2 &middot; BANK_FEES 1/0. What each rule looked at, and why it was
-            silent, is on <a class="link" href="rules.html">what each rule looked at</a>.
+            Each of these was raised for you, and this is what you have hidden of each.
+            <a class="link" href="rules.html">How each type is found</a>.
           </p>
         </section>
       </main>

@@ -4,6 +4,11 @@
 
 - **Code:** `INS`
 - **Status:** draft for the user's approval, 2026-11-28.
+- **Amended:** 2026-12-07 by the user's approval of
+  `docs/amendments/007-insights-plain-words-and-a-readable-card.md`, which amended `INS-R04`,
+  `INS-R11` and `INS-R30`, added `INS-R32` and `INS-R33`, and added `INS-S35` to `S38`. The member
+  asked for the list to read plainly, for a card's facts to be set out rather than run together, for
+  the three acts to be icon buttons carrying their words, and for the last sync to be named once.
 - **Owns:** the rules that produce findings, the evidence each one must carry, the severity and
   confidence they carry, the savings estimate, and how a finding is dismissed or snoozed.
 
@@ -46,7 +51,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **INS-R03** An insight's explanation SHALL name the figures it rests on, and those figures SHALL be
   those of its evidence, so the two can never disagree (`SPD-R36`).
 - **INS-R04** A savings estimate SHALL be a whole number of minor units per month, SHALL be labelled
-  as an estimate, and SHALL be derived from the evidence rather than guessed (`SPD-R01`).
+  as an estimate, and SHALL be derived from the evidence rather than guessed (`SPD-R01`). Its label
+  SHALL read "about $X a month" — or "about $X once" for a one-off — so it is short enough to fit on a
+  card, and the word "about" is what marks it an estimate. *(Amended on 2026-12-07.)*
 - **INS-R05** An insight's confidence SHALL come from the rule's own definition — how many occurrences
   it saw, how far the amount moved, or how many months it averaged.
 - **INS-R06** Every rule SHALL be a named, separately tested function, and a rule SHALL be silent when
@@ -64,7 +71,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **INS-R10** One rule failing SHALL NOT stop the others, and a failing rule SHALL be recorded so that
   silence from it is never mistaken for having nothing to say (`SPD-R27`).
 - **INS-R11** An insight whose evidence has changed SHALL keep its identity and update its evidence,
-  explanation and figures, rather than appear twice.
+  explanation and figures, rather than appear twice. A change in an insight's wording, its severity or
+  its estimate SHALL also update it in place, for the same reason: the sentence a member reads is the
+  rule's own rendering, and a rule reworded must reach a finding already stored. A member's dismissal
+  or snooze SHALL NOT be undone by a wording change, because its evidence has not moved (`INS-R23`,
+  `INS-R24`). *(Amended on 2026-12-07.)*
 - **INS-R12** An insight whose evidence has gone SHALL be withdrawn, and the withdrawal SHALL be
   recorded rather than the row silently deleted (`SPD-R28`).
 - **INS-R13** An insight built from a private account the viewer may not read SHALL NOT be returned to
@@ -121,9 +132,18 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   the viewer is looking at, and the screen SHALL name the period, so a total is never presented as
   money already saved (`SPD-R23`).
 - **INS-R30** Every insight SHALL name when the data behind it was last refreshed, by naming the last
-  successful sync (`SPD-R24`).
+  successful sync (`SPD-R24`). The list SHALL name that sync **once for the whole list**, because every
+  finding in it rests on the same data, and an insight's own page SHALL still name it. *(Amended on
+  2026-12-07.)*
 - **INS-R31** An insight SHALL be readable as text, with its severity named in words and not shown by
   color alone (`SPD-R34`).
+- **INS-R32** A rule SHALL be named to a member in plain words ("Spending more than usual"), SHALL be
+  shown in those words wherever the list, a card or a filter names it, and SHALL carry its identifier
+  ("CATEGORY_ABOVE_USUAL") only where a test or a log needs it.
+- **INS-R33** An insight's card SHALL set out what it carries as **labelled rows** — the estimate, the
+  confidence with its measure, the rows it rests on, when it was found — rather than as one line of
+  facts; an act on a card SHALL be an icon button carrying its words (`SPD-R37`); and a one-off
+  estimate SHALL NOT be presented as a monthly one (`INS-R04`, `SPD-R23`).
 
 
 ---
@@ -223,4 +243,17 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   is read, THEN it names that sync.
 - **INS-S34** *(R31)* GIVEN insights of each severity, WHEN the list is rendered, THEN each severity is
   readable as text and the rows differ without relying on color.
+- **INS-S35** *(R11)* GIVEN a stored `BANK_FEES` finding whose explanation was rendered by an older
+  wording, WHEN the engine runs with the same evidence, THEN the row keeps its id and its raised time
+  and its explanation is the new sentence, and GIVEN a member who dismissed it, THEN it stays dismissed
+  for them.
+- **INS-S36** *(R32)* GIVEN a list holding one finding per rule, WHEN it is drawn, THEN each card names
+  its rule in plain words ("Spending more than usual", "Price went up") and none carries an identifier
+  such as `CATEGORY_ABOVE_USUAL`.
+- **INS-S37** *(R33)* GIVEN a card with an estimate, a confidence, evidence and a time, WHEN it is
+  drawn, THEN each is a labelled row — "Could save", "How sure", "Based on", "Found" — and the three
+  acts are buttons whose words are "Review", "Snooze for 30 days" and "Dismiss", each also carrying
+  them as its accessible name.
+- **INS-S38** *(R30)* GIVEN a list whose findings share one sync, WHEN it is drawn, THEN the last sync
+  is named once under the title and not on each card.
 

@@ -19,6 +19,16 @@ import { mountScreen } from "../../test/mount";
 import { RULES } from "../../lib/api/insights";
 import { InsightsScreen } from "./InsightsScreen";
 
+/** `INS-R32`: the six types in the words a member reads, in the order the answer carries them. */
+const PLAIN = [
+  "Spending more than usual",
+  "Bill paid twice",
+  "Similar subscriptions",
+  "New repeating charge",
+  "Price went up",
+  "Bank fees",
+];
+
 function theScreen(): ReturnType<typeof stubApi> {
   const api = stubApi(theApi());
   mountScreen(<InsightsScreen />, { route: "/insights", at: "/insights" });
@@ -32,7 +42,7 @@ function theScreen(): ReturnType<typeof stubApi> {
  * whole screen would meet two of them; a card is a list item, and that is where this looks.
  */
 function theCard(rule: string): HTMLElement {
-  const named = within(screen.getByRole("list")).getByText(rule);
+  const named = within(screen.getByRole("list", { name: "The findings" })).getByText(rule);
   const card = named.closest("li");
   if (card === null) {
     throw new Error(`no card holds ${rule}`);
@@ -59,33 +69,38 @@ describe("the insights list", () => {
     expect(screen.getByRole("button", { name: "Open 4" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "All 6" }).getAttribute("aria-pressed")).toBe("false");
 
-    // The rule filter offers all six rules and the whole list, and asks for nothing until it is used.
-    const rules = screen.getByLabelText("Rule");
-    expect(rules.tagName).toBe("SELECT");
-    expect(within(rules).getAllByRole("option")).toHaveLength(7);
+    // The type filter offers all six types and the whole list, and asks for nothing until it is used.
+    // `INS-R32`: the choice names a type in plain words rather than by its identifier.
+    const types = screen.getByLabelText("Type");
+    expect(types.tagName).toBe("SELECT");
+    expect(within(types).getAllByRole("option")).toHaveLength(7);
 
-    // The totals are beside the chips: what is open for this member, what is hidden from them and
-    // why, and the month's estimate (`INS-R26`, `INS-R29`).
-    expect(screen.getByText("Open, for you")).toBeDefined();
-    expect(screen.getByText("Hidden from you · 1 dismissed, 1 snoozed")).toBeDefined();
-    expect(screen.getByText("Estimated savings, open · not saved yet")).toBeDefined();
-    expect(screen.getByText("$146.00 a month, an estimate")).toBeDefined();
+    // One figure stands beside the filter: the estimate for the state being looked at, named so it is
+    // never read as money already saved (`INS-R29`, `SPD-R23`). The two counts went, because the four
+    // chips carry them (`INS-R26`).
+    expect(screen.getByText("about $146.00 a month").closest("div")?.textContent).toContain(
+      "Could save",
+    );
 
-    // One card per open finding, and the four rules that have one open for this member.
+    // One card per open finding, and the four types that have one open for this member.
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
-    for (const rule of [
-      "CATEGORY_ABOVE_USUAL",
-      "DUPLICATE_SUBSCRIPTION",
-      "PRICE_INCREASED",
-      "BANK_FEES",
+    for (const type of [
+      "Spending more than usual",
+      "Similar subscriptions",
+      "Price went up",
+      "Bank fees",
     ]) {
-      expect(theCard(rule)).toBeDefined();
+      expect(theCard(type)).toBeDefined();
     }
-    // The line under the list names every rule and what it holds for this member, and points at the
-    // page that takes each rule apart (`INS-R28`).
-    expect(screen.getByText(/PRICE_INCREASED 1 open, 0 hidden/)).toBeDefined();
-    expect(screen.getByText(/BILL_EARLIER_OR_EXTRA 0 open, 1 hidden/)).toBeDefined();
-    expect(screen.getByRole("link", { name: "what each rule raised" }).getAttribute("href")).toBe(
+    // `INS-R28`, `INS-R32`: each type's own two counts are a small table rather than a line of six
+    // identifiers, and the page that takes each type apart is linked beneath it.
+    const byType = screen.getByRole("table", {
+      name: "What each type raised for you, and what you have hidden",
+    });
+    expect(within(byType).getByRole("row", { name: /Price went up/ })).toBeDefined();
+    const twicePaid = within(byType).getByRole("row", { name: /Bill paid twice/ });
+    expect(within(twicePaid).getByText("1")).toBeDefined();
+    expect(screen.getByRole("link", { name: "How each type is found" }).getAttribute("href")).toBe(
       "/insights/rules",
     );
   });
@@ -96,25 +111,16 @@ describe("the insights list", () => {
     fireEvent.click(await screen.findByRole("button", { name: "All 6" }));
 
     // The window the answer names is what says the second read has landed (`INS-R27`).
-    await screen.findByText(/Showing 1–6 of 6 · 25 to a page/);
-    // Each card's own rule, read out of the vocabulary rather than out of a shape of text: a rule's
+    await screen.findByText(/Showing 1–6 of 6, most urgent first/);
+    // Each card's own type, read out of the vocabulary rather than out of a shape of text: a type's
     // name runs into the sentence beside it, so a pattern that guessed at capitals would guess wrong.
     const named = screen
       .getAllByRole("listitem")
-      .map((card) => RULES.find((rule) => (card.textContent ?? "").includes(rule)) ?? "");
-    expect(named).toEqual([
-      "CATEGORY_ABOVE_USUAL",
-      "BILL_EARLIER_OR_EXTRA",
-      "DUPLICATE_SUBSCRIPTION",
-      "NEW_REPEATING_CHARGE",
-      "PRICE_INCREASED",
-      "BANK_FEES",
-    ]);
+      .map((card) => PLAIN.find((name) => (card.textContent ?? "").includes(name)) ?? "");
+    expect(named).toEqual([...PLAIN]);
     // The note names the window that was read and the order it came in, because `INS-R27`'s order is
     // the answer's rather than the screen's.
-    expect(
-      screen.getByText(/Showing 1–6 of 6 · 25 to a page · ordered by severity, then the newest first/),
-    ).toBeDefined();
+    expect(screen.getByText(/Showing 1–6 of 6, most urgent first\./)).toBeDefined();
   });
 
   it("INS-R01 INS-R04 INS-R30 INS-R31 INS-S01 INS-S04 INS-S33 INS-S34 draws every fact of a card", async () => {
@@ -122,36 +128,38 @@ describe("the insights list", () => {
 
     // The instants are drawn once the household's own zone has arrived from `GET /api/me`
     // (`SPD-R06`), so the card is read after one of the findings' own measures has been drawn.
-    await screen.findByText(
-      "confidence High — three complete months averaged, and the excess is 33.3 per cent of the baseline",
-    );
-    const shopping = theCard("CATEGORY_ABOVE_USUAL");
+    await screen.findByText("High: 3 full months of history, 33% more than usual");
+    const shopping = theCard("Spending more than usual");
 
-    // `INS-R31`, `INS-S34`: the severity is a word, in its own pill, beside the rule's own name.
+    // `INS-R31`, `INS-S34`: the severity is a word, in its own pill, beside the type's own plain name.
     expect(within(shopping).getByText("Alert")).toBeDefined();
+    expect(within(shopping).getByText("Spending more than usual")).toBeDefined();
     // `INS-R03`: the sentence is the engine's own, carrying the figures of its own evidence.
     expect(
       within(shopping).getByText(
-        "Shopping is $400.00 in the first 16 days of December, $100.00 above its three-month baseline.",
+        "You've spent $400.00 on Shopping so far this month, $100.00 more than the usual $300.00 by this date.",
       ),
     ).toBeDefined();
+    // `INS-R33`: each fact is a labelled row of its own rather than one line of small print.
+    expect(within(shopping).getByText("Could save")).toBeDefined();
+    expect(within(shopping).getByText("How sure")).toBeDefined();
+    expect(within(shopping).getByText("Based on")).toBeDefined();
+    expect(within(shopping).getByText("Found")).toBeDefined();
     // `INS-R02`, `INS-R05`: what the finding rests on, and how sure the rule that raised it is.
-    expect(within(shopping).getByText("3 transactions · 3 months")).toBeDefined();
+    expect(within(shopping).getByText("3 transactions, 3 months")).toBeDefined();
     expect(
-      within(shopping).getByText(
-        "confidence High — three complete months averaged, and the excess is 33.3 per cent of the baseline",
-      ),
+      within(shopping).getByText("High: 3 full months of history, 33% more than usual"),
     ).toBeDefined();
-    // `INS-R09`, `INS-R30`, `INS-S33`: when it was raised, and the sync behind its data, in the
-    // household's own zone.
-    expect(within(shopping).getByText("raised 16 Dec 2026, 06:05")).toBeDefined();
-    expect(within(shopping).getByText("synced 16 Dec 2026, 06:00")).toBeDefined();
+    // `INS-R09`, `INS-S33`: when it was raised, in the household's own zone. The sync is not here:
+    // `INS-R30` names it once for the whole list.
+    expect(within(shopping).getByText("16 Dec 2026, 06:05")).toBeDefined();
+    expect(within(shopping).queryByText(/synced /)).toBeNull();
     // `INS-R04`, `SPD-R23`: the estimate with the answer's own label on it.
-    expect(within(shopping).getByText("$100.00 a month, an estimate")).toBeDefined();
-    // `INS-R25`, decision 7: the two acts and the way into the page that takes the finding apart.
+    expect(within(shopping).getByText("about $100.00 a month")).toBeDefined();
+    // `INS-R25`, `INS-R33`, `SPD-R37`: the three acts, each an icon button carrying its words.
     expect(within(shopping).getByRole("button", { name: "Dismiss" })).toBeDefined();
-    expect(within(shopping).getByRole("button", { name: "Snooze" })).toBeDefined();
-    expect(within(shopping).getByRole("link", { name: "Why?" }).getAttribute("href")).toBe(
+    expect(within(shopping).getByRole("button", { name: "Snooze for 30 days" })).toBeDefined();
+    expect(within(shopping).getByRole("link", { name: "Review" }).getAttribute("href")).toBe(
       "/insights/b41d0e2a-6f5c-4a1e-9d7b-2c8f0a5e13a4",
     );
 
@@ -167,39 +175,42 @@ describe("the insights list", () => {
 
     // The open state is the month's estimates of the four open findings, and the one-off of the
     // dismissed double payment is not a rate at all (`INS-R29`, `INS-S32`).
-    await screen.findByText("$146.00 a month, an estimate");
+    await screen.findByText("about $146.00 a month");
 
     fireEvent.click(screen.getByRole("button", { name: "Snoozed 1" }));
-    expect(await screen.findByText("Estimated savings, snoozed · not saved yet")).toBeDefined();
-    // The strip's own savings follow the state the member is looking at, and the card carries the same
-    // label, because both draw the answer's `in_words` rather than a caption of their own.
+    expect(await screen.findByText("Could save (snoozed)")).toBeDefined();
+    // The strip's own estimate follows the state the member is looking at, and the card carries the
+    // same label, because both draw the answer's `in_words` rather than a caption of their own.
+    expect(screen.getByText("Could save (snoozed)").closest("div")?.textContent).toContain(
+      "about $95.00 a month",
+    );
     expect(
-      screen.getByText("Estimated savings, snoozed · not saved yet").closest("div")?.textContent,
-    ).toContain("$95.00 a month, an estimate");
-    expect(
-      within(theCard("NEW_REPEATING_CHARGE")).getByText("$95.00 a month, an estimate"),
+      within(theCard("New repeating charge")).getByText("about $95.00 a month"),
     ).toBeDefined();
-    expect(await screen.findByText(/Snoozed by you on 2 Dec 2026, 20:41/)).toBeDefined();
+    // `INS-R22`, `INS-R33`: the act is a labelled row, with the time it was set and the reason given.
+    expect(await screen.findByText(/by you on 2 Dec 2026, 20:41/)).toBeDefined();
     expect(screen.getByText(/I will look at this after the holidays/)).toBeDefined();
-    expect(screen.getByText(/open again for you on 1 Jan 2027, 20:41/)).toBeDefined();
+    expect(screen.getByText(/on 1 Jan 2027, 20:41/)).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Dismissed 1" }));
-    expect(await screen.findByText("Estimated savings, dismissed · not saved yet")).toBeDefined();
+    expect(await screen.findByText("Could save (dismissed)")).toBeDefined();
     // A one-off contributes nothing to a monthly total rather than contributing itself.
-    expect(screen.getByText("$0.00 a month, an estimate")).toBeDefined();
-    expect(await screen.findByText(/Dismissed by you on 5 Dec 2026, 09:12/)).toBeDefined();
+    expect(screen.getByText("about $0.00 a month")).toBeDefined();
+    expect(await screen.findByText(/by you on 5 Dec 2026, 09:12/)).toBeDefined();
     expect(screen.getByText(/I have asked Fibre Net for the refund/)).toBeDefined();
   });
 
   it("INS-R22 INS-R25 INS-S25 INS-S28 hides a finding from the member who asked, and no one else", async () => {
     const api = theScreen();
 
-    // The card is read once the list has arrived: a rule's name is in the chooser too, so this waits
+    // The card is read once the list has arrived: a type's name is in the chooser too, so this waits
     // inside the list itself (`INS-R28`).
-    await within(await screen.findByRole("list")).findByText("CATEGORY_ABOVE_USUAL");
-    const shopping = theCard("CATEGORY_ABOVE_USUAL");
+    await within(await screen.findByRole("list", { name: "The findings" })).findByText(
+      "Spending more than usual",
+    );
+    const shopping = theCard("Spending more than usual");
 
-    // A card's two buttons are one press each: a dismissal carries no reason, because the reason is
+    // A card's buttons are one press each: a dismissal carries no reason, because the reason is
     // optional in the route's own body, and a snooze takes the approved page's own 30 days.
     fireEvent.click(within(shopping).getByRole("button", { name: "Dismiss" }));
     await waitFor(() => {
@@ -212,7 +223,7 @@ describe("the insights list", () => {
     ).toEqual({});
 
     fireEvent.click(
-      within(theCard("DUPLICATE_SUBSCRIPTION")).getByRole("button", { name: "Snooze" }),
+      within(theCard("Similar subscriptions")).getByRole("button", { name: "Snooze for 30 days" }),
     );
     await waitFor(() => {
       expect(
@@ -230,26 +241,27 @@ describe("the insights list", () => {
     expect(screen.getByRole("button", { name: "Snoozed 2" })).toBeDefined();
     expect(
       screen.queryByText(
-        "Two subscriptions in Subscriptions, 22.3 per cent apart: NETFLIX at $18.00 a month and DISNEY PLUS at $13.99.",
+        "NETFLIX ($18.00 a month) and DISNEY PLUS ($13.99 a month) are similar subscriptions in the same category.",
       ),
     ).toBeNull();
-    // The rule filter still offers every rule, because a rule is not hidden with a finding.
-    expect(within(screen.getByLabelText("Rule")).getAllByRole("option")).toHaveLength(7);
+    // The type filter still offers every type, because a type is not hidden with a finding.
+    expect(within(screen.getByLabelText("Type")).getAllByRole("option")).toHaveLength(7);
   });
 
   it("INS-R06 INS-R10 SPD-R25 INS-S02 draws the empty state when every rule found nothing", async () => {
     stubApi(theApi({ "GET /insights": { body: anAnswerFrom([], []) } }));
     mountScreen(<InsightsScreen />, { route: "/insights", at: "/insights" });
 
-    expect(await screen.findByText("No insights")).toBeDefined();
-    expect(
-      screen.getByText(/Every rule ran and none of them found anything worth telling you/),
-    ).toBeDefined();
-    // Nothing is drawn as a finding, and every rule is still named with its own noughts: a rule that
-    // looked and found nothing is not a rule that failed (`INS-R06`, `INS-R10`).
+    expect(await screen.findByText("Nothing to look at right now.")).toBeDefined();
+    expect(screen.getByText("New ones show up here after each sync.")).toBeDefined();
+    // Nothing is drawn as a finding, and every type is still named with its own noughts: a type that
+    // looked and found nothing is not a type that failed (`INS-R06`, `INS-R10`).
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
-    expect(screen.getByText(/CATEGORY_ABOVE_USUAL 0 open, 0 hidden/)).toBeDefined();
-    expect(screen.getByText(/BANK_FEES 0 open, 0 hidden/)).toBeDefined();
+    const byType = screen.getByRole("table", {
+      name: "What each type raised for you, and what you have hidden",
+    });
+    expect(within(byType).getByRole("row", { name: /Spending more than usual/ })).toBeDefined();
+    expect(within(byType).getByRole("row", { name: /Bank fees/ })).toBeDefined();
   });
 
   it("SPD-R25 SPD-R27 shows the shape of what is coming, and names a failure of its own", async () => {
@@ -267,7 +279,72 @@ describe("the insights list", () => {
       }),
     );
     mountScreen(<InsightsScreen />, { route: "/insights", at: "/insights" });
-    expect(await screen.findByText("The insights could not be read")).toBeDefined();
+    expect(await screen.findByText("Couldn't load insights.")).toBeDefined();
+    expect(screen.getByText("Nothing was changed.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
+  });
+
+
+  it("INS-S36 INS-R32 names each type in plain words and never by its identifier", async () => {
+    theScreen();
+
+    // The six types are all held at once, because the Open tab holds only the four this member has not
+    // answered (`INS-R28`).
+    fireEvent.click(await screen.findByRole("button", { name: "All 6" }));
+    const findings = await screen.findByRole("list", { name: "The findings" });
+    await within(findings).findByText("New repeating charge");
+    // Each type is named in the words a member reads rather than in the spec's own identifier
+    // (`INS-R32`). The type's name is on the filter's own choices as well, so this reads inside a card.
+    for (const name of PLAIN) {
+      expect(within(theCard(name)).getByText(name)).toBeDefined();
+    }
+    // No card carries an identifier: `CATEGORY_ABOVE_USUAL` and the rest are for a test, a log or a
+    // support question, and never for the screen.
+    for (const identifier of RULES) {
+      expect(within(findings).queryByText(identifier)).toBeNull();
+    }
+  });
+
+  it("INS-S37 INS-R33 sets out a card's facts as labelled rows with three icon acts", async () => {
+    theScreen();
+
+    // The card is read once the list has arrived.
+    const findings = await screen.findByRole("list", { name: "The findings" });
+    await within(findings).findByText("Spending more than usual");
+    const shopping = theCard("Spending more than usual");
+    // The type's own plain name is the card's own heading (`INS-R32`).
+    expect(within(shopping).getByText("Spending more than usual")).toBeDefined();
+    // Each fact is a label of its own, read down rather than run into one line: the estimate, the
+    // confidence with its measure, the rows it rests on, and when it was found (`INS-R33`).
+    for (const label of ["Could save", "How sure", "Based on", "Found"]) {
+      expect(within(shopping).getByText(label)).toBeDefined();
+    }
+    expect(within(shopping).getByText("about $100.00 a month")).toBeDefined();
+    expect(
+      within(shopping).getByText("High: 3 full months of history, 33% more than usual"),
+    ).toBeDefined();
+    // The three acts are icon buttons whose words are their accessible name and their tooltip
+    // (`SPD-R37`), and Review opens the finding's own page.
+    expect(within(shopping).getByRole("button", { name: "Snooze for 30 days" })).toBeDefined();
+    expect(within(shopping).getByRole("button", { name: "Dismiss" })).toBeDefined();
+    expect(within(shopping).getByRole("link", { name: "Review" }).getAttribute("href")).toBe(
+      "/insights/b41d0e2a-6f5c-4a1e-9d7b-2c8f0a5e13a4",
+    );
+  });
+
+  it("INS-S38 INS-R30 names the last sync once, under the title, and not on every card", async () => {
+    theScreen();
+
+    // The list has to have arrived before the header can be read, because the header names the sync
+    // the answer carries (`INS-R30`).
+    await screen.findByRole("list", { name: "The findings" });
+
+    expect(
+      await screen.findByText(
+        "Things in your spending worth a second look. Last synced 16 Dec 2026, 06:00.",
+      ),
+    ).toBeDefined();
+    // Every finding rests on the same sync, so the card carries none of its own (`INS-R30`).
+    expect(screen.queryByText(/^synced /)).toBeNull();
   });
 });

@@ -122,9 +122,9 @@
   list-style: none;
 }
 
-/* Three columns: the severity mark and the rule, the sentence with the facts and the acts under
-   it, and the estimate. A card carries its own severity word, glyph and border style, so the three
-   sorts of card are told apart with colour thrown away (`INS-R31`, `SPD-R34`). */
+/* The older three-part card, drawn as three columns: the severity mark with the type's name, the
+   sentence with its facts and acts under it, and the estimate. The rules page and the one-finding
+   page still draw this in the current pass. */
 .insight {
   display: grid;
   grid-template-columns: 10rem minmax(0, 1fr) 13rem;
@@ -136,6 +136,17 @@
   border-left-width: 3px;
   border-radius: var(--radius-md);
   min-width: 0;
+}
+
+/* `INS-R33`: the list's own card. A card is read top to bottom — the severity mark with the type's
+   plain name and the three acts, the sentence, and then the facts as labelled rows — rather than
+   five facts run together. The three sorts of card are told apart with colour thrown away
+   (`INS-R31`, `SPD-R34`). */
+.insight--stacked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
 }
 
 .insight--alert {
@@ -157,6 +168,42 @@
   background: var(--surface-high);
 }
 
+.insight__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* `INS-R32`: the rule's own plain name — "Spending more than usual" — and never its identifier. */
+.insight__name {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.insight__say {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.insight__say .money {
+  font-weight: var(--weight-semibold);
+}
+
+/* `INS-R33`: the facts are labelled rows, read down rather than across. Each row is a label and a
+   value, so the estimate, the confidence, the evidence and the time are four things a member can
+   find rather than one line they have to parse. */
+.rows {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.125rem var(--space-3);
+  font-size: var(--text-xs);
+}
+
+/* The rules page and the one-finding page keep the older three-part card in this pass, so the pieces
+   it draws are kept here beside the new ones: a head, a line of facts and an estimate. */
 .insight__head {
   display: flex;
   flex-direction: column;
@@ -172,15 +219,6 @@
   word-break: break-all;
 }
 
-.insight__say {
-  margin: 0;
-  font-size: var(--text-sm);
-}
-
-.insight__say .money {
-  font-weight: var(--weight-semibold);
-}
-
 .insight__facts {
   margin: var(--space-1) 0 0;
   color: var(--text-muted);
@@ -191,8 +229,6 @@
   gap: 0 var(--space-2);
 }
 
-/* The facts are separated by a middot rather than by a list marker, so the row reads as one line of
-   small print (`INS-R01`: everything an insight carries, on the card that carries it). */
 .insight__fact + .insight__fact::before {
   content: "· ";
 }
@@ -216,14 +252,68 @@
   font-size: var(--text-xs);
 }
 
-/* The two acts sit at the end of the facts line, so a card is as tall as its sentence and one row
-   of small print and no taller — six of them then read in one capture. */
+.rows dt {
+  color: var(--text-muted);
+}
+
+.rows dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rows dd.money {
+  font-weight: var(--weight-semibold);
+}
+
+/* The three acts, at the end of the card's head row. An icon button carries its words as its title
+   and its accessible name (`SPD-R37`), so the drawing alone never names it. */
 .insight__acts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   margin-left: auto;
+}
+
+.iconbutton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  color: var(--text);
+  cursor: default;
+}
+
+.iconbutton svg {
+  display: block;
+}
+
+/* The balloon is the mock's own commentary: a rendered PNG cannot show a browser's own tooltip, so
+   one button here draws its hover text. In the application the tooltip is the `title` attribute and
+   the accessible name, and this balloon is not shipped. */
+.tooltip {
+  position: relative;
+}
+
+.tooltip__bubble {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 2;
+  padding: 0.25rem var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  color: var(--text);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
 }
 
 .link {
@@ -543,8 +633,8 @@ table.fields .cell__name {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* A card's three columns become the three lines of a card: the severity mark, the sentence, and
-     the estimate with its acts. Nothing is dropped. */
+  /* A card's rows become one column, so a label sits above its value; the acts wrap under the
+     severity mark and the type's name. Nothing is dropped. */
   .insight {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -554,8 +644,23 @@ table.fields .cell__name {
     text-align: left;
   }
 
+  .rows {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 var(--space-3);
+  }
+
+  .rows dt {
+    margin-top: var(--space-1);
+  }
+
   .insight__acts {
-    justify-content: flex-start;
+    margin-left: 0;
+  }
+
+  /* A drawn tooltip would cover the sentence at this width, so the phone capture leaves it out. The
+     words are still the button's own `title` and its accessible name, which is what ships. */
+  .tooltip__bubble {
+    display: none;
   }
 
   /* The filter row becomes a column of its own rows, so the label sits above its choices and the

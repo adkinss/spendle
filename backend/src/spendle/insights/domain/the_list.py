@@ -40,6 +40,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 from spendle.insights.domain.insight import (
     Estimate,
@@ -124,6 +125,10 @@ class TheList:
     totals: Totals
     savings: Estimate
     per_rule: tuple[RuleCount, ...]
+    #: `INS-R30`: the sync the whole list rests on, so a screen can name it **once** rather than on
+    #: every card — and so an empty list can still say when its data was last refreshed. It is the
+    #: same instant the rows carry, read once (`INS-R33`).
+    last_successful_sync_at: datetime | None = None
 
 
 def the_order_of(seen: Sequence[SeenInsight]) -> list[SeenInsight]:
