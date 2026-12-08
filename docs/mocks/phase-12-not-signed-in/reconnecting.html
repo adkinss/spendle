@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — trying again</title>
+    <!--
+      What a member sees when the API does not answer while the application opens (`IDN-R56`), and the
+      page that has to be approved most carefully on this sheet.
+
+      The tempting rule — "a failure sends the member to the sign-in page" — is the one that gets this
+      case wrong. Nothing here knows whether the member is signed in, so the page says so, tries again
+      on its own at 1, 2, 4, 8 and 15 seconds, and offers no way to sign in at all.
+
+      A restart is not a sign-out: sessions are rows in Postgres (`IDN-R38`) and the browser still holds
+      the cookie that names one, so the member is carried through the gap rather than out of it.
+
+      Dark theme.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-01-identity/identity.css" />
+    <link rel="stylesheet" href="signin.css" />
+  </head>
+  <body>
+    <div class="auth">
+      <div class="auth__column">
+        <div class="auth__brand">
+          <img class="auth__brand-mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="auth__brand-name">Spendle</span>
+        </div>
+
+        <div class="panel auth__card" role="status">
+          <h1 class="panel__title">Checking your sign-in</h1>
+          <p class="checking__body">
+            Spendle is asking the API who this browser is signed in as.
+          </p>
+
+          <div class="banner">
+            <div>
+              <p class="banner__title">Spendle is not answering yet</p>
+              <p class="banner__body">
+                The API has not answered, so Spendle does not know who you are signed in as. Nothing
+                has been changed and no stored data has been lost.
+              </p>
+            </div>
+          </div>
+
+          <p class="retry-line">
+            Trying again on its own — <b>attempt 3 of 5</b>, next try in 4 seconds.
+          </p>
+
+          <div class="retry-row">
+            <button class="button" type="button">Try again now</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="auth__side">
+        <section>
+          <p class="caption"><strong>What is happening.</strong></p>
+          <ol class="steps">
+            <li>
+              <span>
+                Your session is still in this browser: the cookie is <code>HttpOnly</code> and only the
+                browser reads it (`IDN-R39`).
+              </span>
+            </li>
+            <li>
+              <span>
+                The API has not answered, so the one question this page asks — who is signed in —
+                has no answer yet.
+              </span>
+            </li>
+            <li>
+              <span>
+                The page asks again on its own at <span class="route">1</span>
+                <span class="route">2</span> <span class="route">4</span> <span class="route">8</span>
+                <span class="route">15</span> seconds — about half a minute in all (`IDN-R56`).
+              </span>
+            </li>
+            <li>
+              <span>
+                The moment the API answers, you carry on to the page you asked for. You are not asked to
+                sign in, and no page of this flow offers to.
+              </span>
+            </li>
+          </ol>
+        </section>
+
+        <section>
+          <p class="caption"><strong>A restart is not a sign-out.</strong></p>
+          <p class="note">
+            Sessions are rows in the database (`IDN-R38`), and the row is found by hashing the cookie's
+            token under a secret that comes from the environment and does not change when the API
+            restarts. The session the browser holds is therefore still there when the API is back — the
+            gap is all that has to be survived, and surviving it is what this page does.
+          </p>
+        </section>
+
+        <section>
+          <p class="caption"><strong>What it will not do.</strong></p>
+          <p class="note">
+            It will not say you are signed out, and it will not send you to the sign-in page. A failure
+            to reach the API is not the API's answer about who you are, and treating the two as the same
+            thing would sign a member out of their own browser every time the API restarted.
+          </p>
+        </section>
+
+        <section>
+          <p class="caption"><strong>If it never answers.</strong></p>
+          <p class="note">
+            When the five attempts are spent the page stops trying on its own and says so, with the way
+            to try again beside it — <span class="route">no-answer.html</span>.
+          </p>
+        </section>
+      </aside>
+    </div>
+  </body>
+</html>

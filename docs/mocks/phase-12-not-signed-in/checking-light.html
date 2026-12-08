@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — checking your sign-in (light)</title>
+    <!--
+      The same page as `checking.html` with the theme changed and nothing else (`SPD-R35`): the
+      markup is identical, so the two captures differ in exactly the thing under review. Spendle
+      ships dark first, and the light theme replaces the tokens rather than redrawing the state.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-01-identity/identity.css" />
+    <link rel="stylesheet" href="signin.css" />
+  </head>
+  <body>
+    <div class="auth">
+      <div class="auth__column">
+        <div class="auth__brand">
+          <img class="auth__brand-mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="auth__brand-name">Spendle</span>
+        </div>
+
+        <div class="panel auth__card" role="status">
+          <h1 class="panel__title">Checking your sign-in</h1>
+          <p class="checking__body">
+            Spendle is asking the API who this browser is signed in as. The answer decides what you
+            see next.
+          </p>
+
+          <div class="checking__shape" aria-hidden="true">
+            <div class="skeleton skeleton--line" style="width: 9rem"></div>
+            <div class="skeleton checking__input"></div>
+            <div class="skeleton skeleton--line" style="width: 7rem"></div>
+            <div class="skeleton checking__input"></div>
+            <div class="skeleton checking__button"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="auth__side">
+        <section>
+          <p class="caption"><strong>The light theme, the same state.</strong></p>
+          <p class="note">
+            The panel, its border, the muted sentence and the two skeleton shades are all tokens, so
+            the state keeps its contrast at or above WCAG AA on the light surfaces without a single
+            value of its own (`SPD-R34`, `SPD-R35`).
+          </p>
+        </section>
+
+        <section>
+          <p class="caption"><strong>Why the shape is drawn at all.</strong></p>
+          <p class="note">
+            The skeleton is the shape of the form that is coming, so the page does not jump when the
+            sign-in panel replaces it. It carries no figure and no number, because a placeholder is
+            not data (`SPD-R21`).
+          </p>
+        </section>
+      </aside>
+    </div>
+  </body>
+</html>

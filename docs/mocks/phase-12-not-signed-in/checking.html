@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — checking your sign-in</title>
+    <!--
+      The moment between asking for a page and the API answering who is signed in (`IDN-R58`,
+      `IDN-R54`). It is drawn in the frame of the screens before sign-in — the brand, one column the
+      width of a form — because the shell is exactly what the answer has not yet permitted.
+
+      The state is named in words rather than carried by a spinner (`SPD-R25`, `SPD-R37`), and the
+      skeleton below it is the shape of the form that is coming, so nothing jumps when it arrives.
+
+      Dark theme. The same page in the light theme is `checking-light.html`.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-01-identity/identity.css" />
+    <link rel="stylesheet" href="signin.css" />
+  </head>
+  <body>
+    <div class="auth">
+      <div class="auth__column">
+        <div class="auth__brand">
+          <img class="auth__brand-mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="auth__brand-name">Spendle</span>
+        </div>
+
+        <div class="panel auth__card" role="status">
+          <h1 class="panel__title">Checking your sign-in</h1>
+          <p class="checking__body">
+            Spendle is asking the API who this browser is signed in as. The answer decides what you
+            see next.
+          </p>
+
+          <div class="checking__shape" aria-hidden="true">
+            <div class="skeleton skeleton--line" style="width: 9rem"></div>
+            <div class="skeleton checking__input"></div>
+            <div class="skeleton skeleton--line" style="width: 7rem"></div>
+            <div class="skeleton checking__input"></div>
+            <div class="skeleton checking__button"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="auth__side">
+        <section>
+          <p class="caption"><strong>The three answers, and the page each one gives.</strong></p>
+          <ol class="steps">
+            <li>
+              <span>
+                <strong>A member is signed in.</strong> The shell is drawn and the page you asked for
+                fills in — the checking state was a moment, not a screen you stay on.
+              </span>
+            </li>
+            <li>
+              <span>
+                <strong>No session, or one that has ended.</strong> The sign-in page is drawn in place
+                of the page you asked for (`IDN-R54`, `IDN-R40`).
+              </span>
+            </li>
+            <li>
+              <span>
+                <strong>No household yet.</strong> The setup page is drawn instead, because there is no
+                member to sign in before a household exists (`IDN-R55`, `IDN-R01`).
+              </span>
+            </li>
+          </ol>
+        </section>
+
+        <section>
+          <p class="caption"><strong>What this state is not.</strong></p>
+          <p class="note">
+            It is not the shell with a spinner in it. The five money destinations, the theme control
+            and the member's menu all lead nowhere for a member with no session, so drawing them on
+            hope would be a navigation to nowhere (`SPD-R34`). It is not a blank page either: a page
+            that shows nothing says nothing, and this one says what it is waiting for (`SPD-R25`).
+          </p>
+        </section>
+
+        <section>
+          <p class="caption"><strong>A failure that is not an answer.</strong></p>
+          <p class="note">
+            If the API cannot be reached at all then nothing here knows whether you are signed in, and
+            the page says so rather than sending you to sign in over a restart. That state, and the
+            retries that come before it, are drawn in <span class="route">reconnecting.html</span> and
+            <span class="route">no-answer.html</span> (`IDN-R56`).
+          </p>
+        </section>
+      </aside>
+    </div>
+  </body>
+</html>

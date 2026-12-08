@@ -6,12 +6,15 @@
  * than under a field, and the ask of `IDN-R31` answers the same sentence whether or not the login
  * name exists.
  */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider, createMemoryRouter } from "react-router";
 
 import { stubApi } from "../../test/apiFake";
-import { mountScreen } from "../../test/mount";
+import { mountScreen, testQueryClient } from "../../test/mount";
 import { JoinScreen, NewPasswordScreen } from "./LinkScreens";
 import { SignInScreen } from "./SignInScreen";
+
 
 const REFUSED =
   "Those details did not work. The login name or the password did not match, or that member is not" +
@@ -90,10 +93,12 @@ describe("the sign-in screen", () => {
     await waitFor(() => {
       expect(screen.getByText(ASK_ANSWER)).toBeTruthy();
     });
-    // The ask carries no session and no token: the member asking cannot sign in (`IDN-R31`).
-    expect(api.calls[0]?.path).toBe("/reset-asks");
-    expect(api.calls[0]?.body).toEqual({ login_name: "rowena" });
-    expect(api.calls[0]?.headers.get("X-CSRF-Token")).toBeNull();
+    // The ask carries no session and no token: the member asking cannot sign in (`IDN-R31`). The
+    // screen also reads who is signed in now (`IDN-R57`), so the ask is found by its path rather than
+    // by being the first call the screen makes; what is asserted of it is unchanged.
+    const asked = api.calls.find((call) => call.path === "/reset-asks");
+    expect(asked?.body).toEqual({ login_name: "rowena" });
+    expect(asked?.headers.get("X-CSRF-Token")).toBeNull();
   });
 });
 
@@ -192,3 +197,102 @@ describe("the link pages", () => {
     expect(posted?.body).toEqual({ new_password: "a-brand-new-passphrase" });
   });
 });
+
+/**
+ * Where signing in leaves the member (`IDN-R58`, `IDN-R57`).
+ *
+ * The page that was asked for rides through the sign-in page in the address, and signing in returns
+ * the member to it — or to the Dashboard when there is nothing to return to, or when the address is not
+ * a path of this application. The same rule read the other way is why a member who is already signed in
+ * and asks for the sign-in page is sent on rather than shown the form.
+ *
+ * The destinations here are stand-ins: what is under test is the address the router ends on.
+ */
+const A_SIGNED_IN_MEMBER = {
+  household: {
+    id: "h-1",
+    name: "The Smiths",
+    currency: "USD",
+    time_zone: "UTC",
+    created_at: "2026-11-29T12:00:00+00:00",
+  },
+  member: {
+    id: "m-1",
+    login_name: "sam",
+    display_name: "Sam Rivera",
+    role: "OWNER",
+    status: "ACTIVE",
+    created_at: "2026-11-29T12:00:00+00:00",
+  },
+  time_zone: "UTC",
+};
+
+/** The sign-in screen at an address, with the two destinations it can land on beside it. */
+function showSignInAt(entry: string, signedIn: boolean): void {
+  stubApi({
+    "GET /me": signedIn
+      ? { body: A_SIGNED_IN_MEMBER }
+      : { status: 401, body: { error: { code: "session_expired", message: "ended" } } },
+    "POST /sign-in": { status: 201, body: { member: A_SIGNED_IN_MEMBER.member, csrf_token: "t" } },
+  });
+  render(
+    <QueryClientProvider client={testQueryClient()}>
+      <RouterProvider
+        router={createMemoryRouter(
+          [
+            { path: "/sign-in", element: <SignInScreen /> },
+            { path: "/", element: <span>the dashboard</span> },
+            { path: "/insights", element: <span>the insights page</span> },
+          ],
+          { initialEntries: [entry] },
+        )}
+      />
+    </QueryClientProvider>,
+  );
+}
+
+describe("where signing in leaves the member", () => {
+  async function signIn(): Promise<void> {
+    await screen.findByRole("heading", { name: "Sign in" });
+    // The screen carries two forms and both have a login name, so the fields are read from the form
+    // that is being filled.
+    const form = screen.getByRole("button", { name: "Sign in" }).closest("form");
+    fireEvent.change(within(form as HTMLFormElement).getByLabelText("Login name"), {
+      target: { value: "sam" },
+    });
+    fireEvent.change(within(form as HTMLFormElement).getByLabelText("Password"), {
+      target: { value: PASSWORD },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  }
+
+  it("IDN-S50 IDN-R58 returns the member to the page they asked for", async () => {
+    showSignInAt("/sign-in?next=%2Finsights", false);
+    await signIn();
+
+    expect(await screen.findByText("the insights page")).toBeTruthy();
+  });
+
+  it("IDN-S51 IDN-R58 lands the member on the Dashboard when there is nothing to return to", async () => {
+    showSignInAt("/sign-in", false);
+    await signIn();
+
+    expect(await screen.findByText("the dashboard")).toBeTruthy();
+  });
+
+  it("IDN-S52 IDN-R58 discards a remembered page that is not a path of this application", async () => {
+    showSignInAt("/sign-in?next=https%3A%2F%2Fevil.com", false);
+    await signIn();
+
+    expect(await screen.findByText("the dashboard")).toBeTruthy();
+    expect(screen.queryByText("the insights page")).toBeNull();
+  });
+
+  it("IDN-S57 sends a member who is already signed in on, rather than showing the form", async () => {
+    showSignInAt("/sign-in?next=%2Finsights", true);
+
+    expect(await screen.findByText("the insights page")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Sign in" })).toBeNull();
+  });
+});
+

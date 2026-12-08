@@ -18,10 +18,10 @@ import {
   endOtherSessions,
   endOwnSession,
   readOwnSessions,
-  signOut,
 } from "../../lib/api/identity";
 import { Banner, Button, Field, Note, Panel, inputClass } from "../../components/ui/primitives";
 import { moment } from "./wording";
+import { useSignOut } from "./useSignOut";
 import { useViewer, zoneOf } from "./useViewer";
 import { zoneNames } from "../../lib/zoneNames";
 
@@ -59,7 +59,8 @@ export function ProfileScreen(): JSX.Element {
     onSuccess: afterWriting,
   });
   const endOthers = useMutation({ mutationFn: () => endOtherSessions(), onSuccess: afterWriting });
-  const leave = useMutation({ mutationFn: () => signOut() });
+  // `IDN-R59`: the same way out the member's own menu offers, so the two cannot behave differently.
+  const leave = useSignOut();
 
   if (viewer.isPending) {
     return (

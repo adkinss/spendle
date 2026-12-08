@@ -7,12 +7,15 @@
  * audit trail is drawn from the kinds the API answers rather than from a sentence the API does not
  * send — with a refusal shown in the API's own words when a Member or a Viewer asks for it.
  */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider, createMemoryRouter } from "react-router";
 
 import { stubApi } from "../../test/apiFake";
-import { mountScreen } from "../../test/mount";
+import { mountScreen, testQueryClient } from "../../test/mount";
 import { AuditScreen } from "./AuditScreen";
 import { ProfileScreen } from "./ProfileScreen";
+
 
 const SAM = {
   id: "m-1",
@@ -104,6 +107,42 @@ describe("the profile and sessions screen", () => {
       new_password: "a-different-long-passphrase",
     });
     await screen.findByText(/Every other session of yours has ended/);
+  });
+
+  it("IDN-S58 IDN-R59 signs out, lands on the sign-in page, and keeps nothing of the member", async () => {
+    // `IDN-R59`: the page's own Sign out is the same act as the member's menu offers, and both end at
+    // the sign-in page with the cache emptied — so nothing read for the member who left can be shown to
+    // the next one to sign in at this browser.
+    const api = stubApi({
+      "GET /me": { body: VIEWER },
+      "GET /me/sessions": { body: SESSIONS },
+      "POST /sign-out": { status: 204 },
+    });
+    const client = testQueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider
+          router={createMemoryRouter(
+            [
+              { path: "/settings/profile", element: <ProfileScreen /> },
+              { path: "/sign-in", element: <span>the sign-in page</span> },
+            ],
+            { initialEntries: ["/settings/profile"] },
+          )}
+        />
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole("heading", { name: "Where you are signed in" });
+    // The screen has read the member, so the answer is cached, as every screen's answers are.
+    expect(client.getQueryData(["me"])).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect(await screen.findByText("the sign-in page")).toBeTruthy();
+    expect(api.calls.some((call) => call.method === "POST" && call.path === "/sign-out")).toBe(true);
+    expect(client.getQueryData(["me"])).toBeUndefined();
+    expect(client.getQueryData(["me", "sessions"])).toBeUndefined();
   });
 });
 

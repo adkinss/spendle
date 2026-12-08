@@ -10,12 +10,13 @@
  * without a session, the ask is recorded for an Owner to answer, and the answer is the identical
  * sentence whether or not the login name exists — which is why this screen never says whether it did.
  */
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 
 import { ApiError } from "../../lib/api/client";
 import { askForReset, signIn, type SignInSubmission } from "../../lib/api/identity";
+import { landingAfterSignIn } from "../../lib/auth/returnTo";
 import { AuthFrame } from "./AuthFrame";
 import {
   AuthTitle,
@@ -25,10 +26,13 @@ import {
   Panel,
   inputClass,
 } from "../../components/ui/primitives";
-import { SETUP_LANDING } from "./routes";
+import { useViewer } from "./useViewer";
 
 export function SignInScreen(): JSX.Element {
   const navigate = useNavigate();
+  const here = useLocation();
+  const client = useQueryClient();
+  const viewer = useViewer();
   const [credentials, setCredentials] = useState<SignInSubmission>({
     login_name: "",
     password: "",
@@ -37,12 +41,24 @@ export function SignInScreen(): JSX.Element {
   const signInNow = useMutation({
     mutationFn: signIn,
     onSuccess: () => {
-      void navigate(SETUP_LANDING);
+      // Every answer cached before this sign-in belongs to the browser rather than to the member — the
+      // refusal that sent them here included — so none of it is left behind, and the gate's next ask is
+      // a fresh one (`IDN-R59`). Then the member goes to the page they asked for, or to the Dashboard
+      // (`IDN-R58`).
+      client.removeQueries();
+      void navigate(landingAfterSignIn(here.search), { replace: true });
     },
   });
   const ask = useMutation({ mutationFn: askForReset });
 
   const refused = signInNow.error instanceof ApiError ? signInNow.error.message : null;
+
+  // `IDN-R57`: a member who is already signed in is sent on rather than shown the form. Nothing is
+  // claimed while `/api/me` has not answered, and nothing is claimed when it failed — the member whose
+  // session has ended is exactly who this page is for.
+  if (viewer.data !== undefined) {
+    return <Navigate to={landingAfterSignIn(here.search)} replace />;
+  }
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();

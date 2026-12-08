@@ -8,9 +8,10 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { readMe } from "../../lib/api/identity";
+import { THE_VIEWER_KEY } from "../../lib/auth/refusals";
 
 export function useViewer(): ReturnType<typeof useQuery<Awaited<ReturnType<typeof readMe>>>> {
-  return useQuery({ queryKey: ["me"], queryFn: readMe });
+  return useQuery({ queryKey: THE_VIEWER_KEY, queryFn: readMe });
 }
 
 /** The zone to show an instant in: the member's own, or the browser's until it is known. */

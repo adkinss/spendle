@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the page a member who is not signed in lands on</title>
+    <!--
+      Where a member who is not signed in ends up (`IDN-R54`, `IDN-R58`), and where they end up on
+      signing out (`IDN-R59`).
+
+      Nothing about this screen is new: it is the approved sign-in page of
+      `docs/mocks/phase-01-identity/sign-in.html`, drawn in its ordinary state — no refusal in the
+      banner, because nothing has been refused. It is here because the *arrival* is what this
+      amendment changes, and a review that cannot see where the member lands cannot approve the rule
+      that sends them there.
+
+      The column beside it walks the flow, so the address the member asked for, the address they are
+      given, and the address signing in returns them to can be read in one glance. The page the member
+      asked for rides in the address as `?next=`, which is what makes it survive a reload.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-01-identity/identity.css" />
+    <link rel="stylesheet" href="signin.css" />
+  </head>
+  <body>
+    <div class="auth">
+      <div class="auth__column">
+        <div class="auth__brand">
+          <img class="auth__brand-mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="auth__brand-name">Spendle</span>
+        </div>
+
+        <form class="panel auth__card">
+          <h1 class="panel__title">Sign in</h1>
+
+          <div class="form">
+            <div class="field">
+              <label class="field__label" for="signin-login">Login name</label>
+              <input class="input" id="signin-login" name="login_name" type="text" />
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="signin-password">Password</label>
+              <input class="input" id="signin-password" name="password" type="password" />
+            </div>
+
+            <div class="form__actions">
+              <button class="button button--primary" type="submit">Sign in</button>
+              <a href="#reset" style="color: var(--accent-text); font-size: var(--text-sm)">
+                I cannot sign in — ask for a reset link
+              </a>
+            </div>
+          </div>
+        </form>
+
+        <p class="note">
+          The same words answer an unknown login name, a wrong password and a deactivated member. Five
+          failures within fifteen minutes lock that login name, and five from one address lock that
+          address, both for fifteen minutes; a locked attempt gives this same message, and the lock
+          clears on its own.
+        </p>
+      </div>
+
+      <aside class="auth__side">
+        <section>
+          <p class="caption"><strong>What just happened.</strong></p>
+          <ol class="steps">
+            <li>
+              <span>
+                You asked for <span class="route">/insights</span> — from the navigation, from a
+                bookmark, or by opening the application at its root.
+              </span>
+            </li>
+            <li>
+              <span>
+                The API answered that this browser carries no session: <span class="route">401</span>
+                <span class="route">session_expired</span> (`IDN-R40`).
+              </span>
+            </li>
+            <li>
+              <span>
+                This page is drawn in its place, and the shell is not drawn at all (`IDN-R54`). There
+                is no error banner, because nothing failed: the API answered truthfully.
+              </span>
+            </li>
+            <li>
+              <span>
+                The page you asked for rides in the address:
+                <span class="route">/sign-in?next=%2Finsights</span>. That is what makes it survive a
+                reload of this page (`IDN-R58`).
+              </span>
+            </li>
+            <li>
+              <span>
+                Signing in returns you to <span class="route">/insights</span>. Asked for nothing but
+                the root, it lands you on the Dashboard (`IDN-R58`).
+              </span>
+            </li>
+          </ol>
+        </section>
+
+        <section>
+          <p class="caption"><strong>What is remembered, and what is refused.</strong></p>
+          <p class="note">
+            Only a path of this application is ever remembered. An absolute URL, an address on another
+            host, or one of this application's own sign-in, setup, invitation and reset pages is
+            discarded, and the member lands on the Dashboard instead — so a crafted link cannot decide
+            where a signed-in member is sent (`IDN-R58`).
+          </p>
+        </section>
+
+        <section>
+          <p class="caption"><strong>Signing out lands here as well.</strong></p>
+          <p class="note">
+            Both ways to sign out — the member's own menu at the header's end, and the <em>Sign out</em>
+            beside the sessions of Settings → Profile &amp; sessions — end the session, leave the member
+            on this page with nothing remembered, and discard everything cached about them, so the next
+            member to sign in at this browser sees their own figures and none of the last one's
+            (`IDN-R59`).
+          </p>
+        </section>
+
+        <section>
+          <p class="caption"><strong>Nothing about this screen changed.</strong></p>
+          <p class="note">
+            The panel, the fields, the button, the link and the paragraph under it are phase 1's,
+            approved and untouched: this amendment changes which address a member arrives here from,
+            and nothing about what they find when they do.
+          </p>
+        </section>
+      </aside>
+    </div>
+  </body>
+</html>

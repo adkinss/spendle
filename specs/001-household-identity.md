@@ -185,6 +185,42 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Two more are u
   application SHALL have no route that deletes one.
 - **IDN-R53** Only an `ACTIVE` Owner SHALL be able to read the audit trail.
 
+### 3.11 A member who is not signed in
+
+- **IDN-R54** The application SHALL determine whether a member is signed in before it draws any screen
+  of the shell, by asking for the viewer identity (`IDN-R48`). It SHALL draw the shell only when that
+  ask is answered `200`; when it is refused `401` it SHALL show the sign-in page in place of the page
+  that was asked for; and it SHALL treat every other answer as the failure of `SPD-R27` rather than as
+  a member who is not signed in.
+- **IDN-R55** While the instance holds no household (`IDN-R01`, answered `409`), the application SHALL
+  show the setup page rather than the sign-in page, because no member can sign in before a household
+  exists.
+- **IDN-R56** A failure that is not the API's answer about identity SHALL NOT end a session in the
+  browser's view and SHALL NOT send the member to the sign-in page. An answer that is not reached, a
+  `502`, `503` or `504` from whatever stands in front of the API, or a body that cannot be read SHALL
+  be retried while the application opens, at 1, 2, 4, 8 and 15 seconds after the previous attempt —
+  about thirty seconds in all — and the member SHALL be told that the application is trying again. If
+  the API answers during those attempts the member SHALL be carried on to the page they asked for
+  without signing in. When the attempts are spent the state SHALL say that the API could not be
+  reached (`SPD-R27`) and SHALL offer to try again; it SHALL NOT offer to sign in.
+- **IDN-R57** When a screen's own read or write is refused `401` while the member is using the
+  application, the application SHALL ask for the viewer identity once more before acting on it. It
+  SHALL take the member to the sign-in page only when that second ask is refused `401` as well; when
+  the second ask is answered `200` the screen SHALL stay where it is, so that one stray refusal cannot
+  sign a member out of a session that is alive. A member who is already signed in and asks for the
+  sign-in page SHALL be sent on to the page they asked for, and SHALL NOT be shown the sign-in form.
+- **IDN-R58** When the application is about to show the sign-in page in place of another page, it SHALL
+  remember that page so that a successful sign-in returns the member to it, and it SHALL land the
+  member on the Dashboard when there is no such page. The remembered page SHALL be a path within this
+  application: an address that is not one — an absolute URL, an address on another host, or one of the
+  application's own sign-in, setup, invitation and reset pages — SHALL be discarded in favour of the
+  Dashboard.
+- **IDN-R59** Signing out SHALL end the session (`IDN-R36`), SHALL leave the member on the sign-in
+  page with no page to return to, and SHALL discard everything the application has cached about the
+  member, so that no figure read for one member is ever shown to the next. The rule SHALL hold wherever
+  the act is taken: the member's menu at the header's end, and the *Sign out* beside the sessions of
+  `IDN-R43`.
+
 ---
 
 ## 4. Acceptance Scenarios
@@ -332,3 +368,34 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Two more are u
   it, THEN no such route exists and the record is unchanged.
 - **IDN-S49** *(R53)* GIVEN a `MEMBER` and a `VIEWER`, WHEN each asks to read the audit trail, THEN
   both are refused, and WHEN an Owner asks, THEN it is returned.
+
+### 4.9 A member who is not signed in
+
+- **IDN-S50** *(R54, R58)* GIVEN a browser that carries no session, WHEN it asks for `/insights`, THEN
+  the checking state is shown and then the sign-in page, no screen of the shell is drawn at any point,
+  and a successful sign-in returns the member to `/insights`.
+- **IDN-S51** *(R54, R58)* GIVEN a browser that carries no session, WHEN it asks for the application's
+  root, THEN the sign-in page is shown, and a successful sign-in lands the member on the Dashboard.
+- **IDN-S52** *(R58)* GIVEN a browser that carries no session and a remembered page that is not a path
+  of this application — an absolute URL, an address on another host, or one of the application's own
+  sign-in, setup, invitation and reset pages — WHEN the member signs in, THEN the Dashboard is shown
+  and no other address is.
+- **IDN-S53** *(R55)* GIVEN an instance that holds no household (`IDN-R01`), WHEN any page of the
+  application is asked for, THEN the setup page is shown and the sign-in page is not.
+- **IDN-S54** *(R56)* GIVEN an API that does not answer while the application opens, WHEN it answers
+  before the attempts are spent, THEN the shell and the page that was asked for are shown, the member
+  is not asked to sign in, and no sign-in page appears at any point.
+- **IDN-S55** *(R56)* GIVEN an API that does not answer at all, WHEN the attempts are spent, THEN the
+  state names the failure, offers to try again, and does not offer to sign in.
+- **IDN-S56** *(R57)* GIVEN a signed-in member whose session has ended, WHEN a screen's read is refused
+  `401`, THEN the viewer identity is asked once more, and the member is taken to the sign-in page with
+  the page they were on remembered; and GIVEN a member whose read is refused `401` by a fault that the
+  second ask answers `200`, THEN the screen stays where it is and the member stays signed in.
+- **IDN-S57** *(R57)* GIVEN a signed-in member, WHEN any page of the application is asked for, THEN
+  that page is shown and no sign-in page appears — including the sign-in page itself, which sends them
+  on to the page they asked for, or the Dashboard.
+- **IDN-S58** *(R59)* GIVEN a signed-in member, WHEN they sign out from the member's menu, THEN the
+  session ends, the sign-in page is shown, and everything cached about them is discarded; and WHEN they
+  sign out from Settings → Profile & sessions, THEN the same, so that a second member signing in at the
+  same browser is shown their own figures and none of the first member's.
+

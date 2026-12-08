@@ -1,0 +1,129 @@
+/*
+ * Spendle — a member who is not signed in
+ * docs/mocks/phase-12-not-signed-in/signin.css
+ *
+ * The phase 1 sheets already draw everything these screens are made of: the auth frame, the brand
+ * lockup, the panels, the buttons, the banners and the fields are `../phase-01-identity/identity.css`,
+ * and the skeleton shapes are `../phase-00-foundation/sheet.css`. Every page here loads those three
+ * sheets first, so nothing is repeated and nothing can drift.
+ *
+ * This file adds the one thing that is new: the state a member sees for the moment between asking for
+ * a page and the API answering who they are (`IDN-R58`), and the small flow strip the review reads
+ * the two landing pages by.
+ */
+
+/* ── The checking state (`IDN-R58`) ─────────────────────────────────────────────────────────────── */
+
+/* It is drawn in the frame of the screens before sign-in, because the shell is exactly what the
+   answer has not yet permitted. The panel's own words come first: a state is named, never implied by
+   a spinner (`SPD-R25`, `SPD-R37`). */
+.checking__body {
+  margin: calc(var(--space-1) * -1) 0 var(--space-6);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The shape of the form that is coming, so nothing jumps when the answer arrives. It is drawn
+   quietly: the skeleton is a placeholder, not a figure, and it carries no number (`SPD-R21`). */
+.checking__shape {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+
+.checking__input {
+  height: 2.25rem;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.checking__button {
+  height: 2.25rem;
+  width: 8rem;
+  border-radius: var(--radius-md);
+}
+
+/* ── The retrying state, and the state once the attempts are spent (`IDN-R56`) ──────────────────── */
+
+/* `SPD-R27`: the failure is named and contained, and the way to try again is beside it. What it does
+   not do is claim anything about the session, because it does not know. */
+.retry-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+
+/* The progress of the automatic retries, so a member can see that something is happening and that the
+   application has not given up (`IDN-R56`). The count is a step, not a figure about money. */
+.retry-line {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-high);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.retry-line b {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/* ── The flow strip ─────────────────────────────────────────────────────────────────────────────── */
+
+/* A caption block, in the manner of the phase 0 and phase 11 sheets: what the reviewer has to be able
+   to read at a glance is the step the page is and the step that follows it. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.steps > li::before {
+  counter-increment: step;
+  content: counter(step);
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.steps > li strong {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/* A route, written the way a route is written. */
+.route {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  padding: 0.1rem var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface-high);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}

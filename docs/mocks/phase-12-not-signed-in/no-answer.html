@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the API still has not answered</title>
+    <!--
+      The same screen as `reconnecting.html` after the five attempts of `IDN-R56` are spent: the API
+      still has not answered, so the page stops trying on its own, names the failure (`SPD-R27`) and
+      offers the way to try again.
+
+      What it still does not do is offer to sign in. The member's session may be perfectly alive; the
+      page simply cannot ask the question that would find out. Nothing here is a claim about the
+      session, and that is the whole point of drawing this state separately from the sign-in page.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-01-identity/identity.css" />
+    <link rel="stylesheet" href="signin.css" />
+  </head>
+  <body>
+    <div class="auth">
+      <div class="auth__column">
+        <div class="auth__brand">
+          <img class="auth__brand-mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="auth__brand-name">Spendle</span>
+        </div>
+
+        <div class="panel auth__card">
+          <h1 class="panel__title">Checking your sign-in</h1>
+
+          <div class="banner banner--alert" role="alert">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              style="color: var(--alert); flex: none"
+              aria-hidden="true"
+            >
+              <path d="M12 3l9 16H3z" />
+              <path d="M12 9v5M12 17.5v.5" />
+            </svg>
+            <div>
+              <p class="banner__title">Spendle could not reach its own API</p>
+              <p class="banner__body">
+                The page is here, but the API has not answered after several tries, so Spendle does not
+                know who you are signed in as. Nothing has been changed and no stored data has been
+                lost.
+              </p>
+            </div>
+          </div>
+
+          <div class="retry-row">
+            <button class="button button--primary" type="button">Try again</button>
+            <span class="note" style="border: 0; padding: 0; background: none">
+              The page you asked for is where you will land once the API answers.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="auth__side">
+        <section>
+          <p class="caption"><strong>Why this is not the sign-in page.</strong></p>
+          <p class="note">
+            Two failures would look identical to a member and are not the same thing: the API saying
+            "there is no session", and the API not saying anything. Only the first is a sign-out. This
+            page is the second, and sending the member to sign in for it would throw away a session that
+            may be perfectly alive (`IDN-R56`).
+          </p>
+        </section>
+
+        <section>
+          <p class="caption"><strong>What happens next.</strong></p>
+          <p class="note">
+            Trying again re-asks the one question. If the answer is "a member is signed in", the shell
+            and the page that was asked for arrive and this state is gone. If the answer is "no
+            session", the sign-in page arrives instead, with the page that was asked for remembered
+            (`IDN-R58`). Either way the member is not asked to guess which one it was.
+          </p>
+        </section>
+
+        <section>
+          <p class="caption"><strong>What has not changed.</strong></p>
+          <p class="note">
+            Nothing was written and nothing was lost: the only requests this state makes are reads. The
+            session, if there is one, is still where it was, and the browser still holds its cookie.
+          </p>
+        </section>
+      </aside>
+    </div>
+  </body>
+</html>

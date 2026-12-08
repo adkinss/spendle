@@ -452,10 +452,15 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    assert total == 390, f"the specs define 390 scenarios; the checker counted {total}"
+    assert total == 399, f"the specs define 399 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
-        "IDN": 49,
+        # 58 after the user's amendment of 2026-12-08,
+        # `docs/amendments/001-household-identity-a-member-who-is-not-signed-in.md` (D49):
+        # `IDN-S50` to `IDN-S58`: the gate in front of the shell, the page a member is returned
+        # to, the retries across a restart, and the two ways to sign out. It drafted a tenth,
+        # `IDN-S59`, which was folded into `IDN-S58` because it said the same thing.
+        "IDN": 58,
         # 62 after the user's amendments of 2026-12-06 and 2026-12-07: `ACC-S53` added by
         # `docs/amendments/002-accounts-transactions-deleted-and-duplicates.md` (D35),
         # `ACC-S54` to `ACC-S56` by

@@ -24,12 +24,11 @@
  * inside the panel, and neither is implemented here; the two items are an ordinary link and an ordinary
  * button, reached with Tab, which is what `aria-expanded`/`aria-controls` describe honestly.
  */
-import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type JSX } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 
+import { useSignOut } from "../features/identity/useSignOut";
 import { useViewer } from "../features/identity/useViewer";
-import { signOut } from "../lib/api/identity";
 import { CaretGlyph, SettingsGlyph } from "./icons";
 
 const BUTTON = "flex items-center gap-2 rounded-md border px-3 py-2 text-sm";
@@ -37,19 +36,12 @@ const ITEM = "flex items-center gap-2 rounded-md px-3 py-2 text-sm text-text";
 
 export function UserMenu(): JSX.Element {
   const viewer = useViewer();
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const held = useRef<HTMLDivElement>(null);
   const name = viewer.data?.member.display_name ?? null;
 
-  const leave = useMutation({
-    mutationFn: () => signOut(),
-    // The session ends on the server (`IDN-R36`); coming back here would only show a page whose reads
-    // all fail, so the member is taken to the sign-in screen.
-    onSuccess: () => {
-      void navigate("/sign-in");
-    },
-  });
+  // `IDN-R59`: one way out, shared with the Sign out beside the sessions of Profile & sessions.
+  const leave = useSignOut();
 
   // A click outside the menu, and Escape, close it. The listeners are added only while it is open.
   useEffect(() => {

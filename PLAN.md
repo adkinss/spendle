@@ -68,6 +68,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D46 | **The Dashboard is written in plain words, money going out is drawn without its minus where the heading already says so, and money that came in with no category is reported apart from uncategorized spending.** The member's instruction of 2026-12-07 asked for the Dashboard's text to be easy for a non-technical person and short, asked what a negative Forecasted Spend meant, and reported the orange line under a category. Asked how far to drop the minus, the member chose to drop it where the heading says the money is going out (the Forecasted Spend tile and its parts, the Categorized Spending rows, the Upcoming Bills amounts), keeping it on income, Net, the comparison, Cash Flow and the running balance; a refund in a spending row keeps its `+`. The "+$4,888.91" on Uncategorized was found to be deposits and spending netted together, against `CAT-R31`: `UncategorizedTotal` now keeps the spending in `amount` and the money in as `income`, the categories route answers `uncategorized.income_minor`, `MonthTotals` carries `uncategorized_income`, and the income panel answers `uncategorized_income_minor` so Monthly Income can say "+$X more came in without a category. Review". The over-usual mark is one line, "▲ $X more than usual", and the dashboard drops a mark whose usual is nothing (`with_a_usual_to_be_over`); `INS-R17` and the Insights page are unchanged, a stated limit. Categories with nothing spent are not listed; dates read "19 Nov 2026". Approved on 2026-12-07; `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` carries it, **approved and applied to `specs/000`, `004` and `008` in the same change** | `SPD-R08`, `CAT-R33`, `DSH-R09`, `DSH-R13`, `DSH-R20`, `CAT-S36`, `DSH-S29` to `S31` |
 | D47 | **The Insights list is written in plain words, each finding's facts are labelled rows, and the three acts on a card are icon buttons.** The member's instruction of 2026-12-07 asked for the Insights page's text below the title, its foot and its "Showing…" line to be improved, for each alert's facts to be presented rather than run together into one long line, for the "Why?" link to become a *Review* button, for Dismiss, Snooze and Review to be icon buttons with hover text, and for "Open, For You" and "Hidden From You" to stop sounding like a machine; asked how far the pass should reach, the member chose the list only. Two rules were added: `INS-R32`, a type is named in plain words ("Spending more than usual") and carries its identifier only where a test or a log needs it, and `INS-R33`, a card sets out its estimate, its confidence with its measure, its evidence and its time as labelled rows, and an act on a card is an icon button carrying its words (`SPD-R37`). `INS-R04`'s estimate now reads "about $X a month" so the word that marks it a guess is three letters rather than ten; `INS-R11` now updates a stored finding when **the rule's own wording** changes as well as when its evidence moves, keyed to the same fingerprint a dismissal is, so a reworded rule reaches a household that already holds its finding and a dismissal survives it; and `INS-R30` names the last sync **once for the whole list** rather than on every card, which put it on `TheList` and its answer. The six rules' sentences and confidence notes are rewritten in plain words, with `date.isoformat()`'s "2026-11-19" becoming "19 Nov 2026" through a new `the_day_in_words`. The list's header, its one "Could save" figure (the two count totals went, because the chips carry them), its one short showing line, its **By type** table of each type's counts, its empty and failed words, and the `insights.html`/`dismissed.html`/`states.html`/`viewer.html` mocks all follow. `docs/mocks/phase-07-insights/` is the drawing; the rules page and the one-finding page keep their own text and take only the new names and sentences, a stated limit. The scenario count moved from 386 to 390, and `INS` from 34 to 38. |
 | D48 | **The icon rail is withdrawn: the header is the whole navigation, and Settings and Sign out live in a right-justified member's menu beside the theme control.** The member's report of 2026-12-08: *"I don't see the value of having a left-side vertical menu bar AND a top menu bar in the app. I prefer to keep the top menu and would like the side menu to go away. The settings icon in the side menu would need to be added to the top menu. I propose that a user profile be added to the top menu, right-justified, and to the right of the light/dark theme button. It would be the name of the logged in user and clicking it would have the Settings link in it, as well as the sign out option (don't remove the sign out capability under \"Profile & sessions\")."* Asked where the settings entry should live, the member chose **inside the member's menu only** — no sixth destination in the top bar — so `NAV` is unchanged and `DESTINATIONS.settings` is reached from the menu alone. There is no rail below the `lg` breakpoint to carry navigation (`AppShell.tsx` hid the header nav there under `hidden … md:flex`), so the header wraps to two rows — the brand mark and the two controls, then the five destinations — and the "Spendle" wordmark is dropped at a phone width (`SPD-R34`). The member's button carries their display name in words with a disclosure caret (`SPD-R37`) and no name is invented while `/api/me` is in flight (`SPD-R25`); the menu's Sign out is `IDN-R36`'s act, and the page's own Sign out under Settings → Profile & sessions is untouched. Approved on 2026-12-08; `docs/amendments/000-vision-shell-header-and-user-menu.md` carries it and `docs/mocks/phase-11-shell-header/` is the drawing | `SPD-R34`, `SPD-R35`, `SPD-R37`, `IDN-R36` |
+| D49 | **A member who is not signed in is never shown the shell: the application asks who is signed in before it draws anything, tells four answers apart, and carries a member through a restart rather than signing them out of one.** The user's three instructions of 2026-12-08: *"It should be possible to determine if a user is authenticated or not. Unauthenticated users should be dropped into a sign-in page."*, *"If API restarts invalidates something and the user has a cached session, there should be a way to retry the cached key to reauthenticate them so they don't go to the sign-in page."*, and *"After sign-in, the user should be put back to the page they were on, or be sent to the Dashboard page if it is unclear where they were before."* Asked whether the middle one meant riding out restarts or a credential that outlives them, the user chose **ride out restarts**: a restart does not end a session — the session is a row in Postgres and the browser still holds the cookie that names it — so `IDN-R56` retries at 1, 2, 4, 8 and 15 seconds (the timings are a rule, because no child specification may leave a threshold to be chosen silently) and the state it shows never offers to sign in. **No "remember me" credential is built.** `IDN-R54` draws the shell only for a `200` and reads every other answer as itself; `IDN-R55` sends an instance with no household to setup; `IDN-R57` asks once more before acting on a `401`, and sends a member who is already signed in away from the sign-in page; `IDN-R58` remembers the page asked for in `?next=`, as a path of this application and nothing else; and `IDN-R59` makes both sign-outs one hook that empties the cache. Approved on 2026-12-08; `docs/amendments/001-household-identity-a-member-who-is-not-signed-in.md` carries it and `docs/mocks/phase-12-not-signed-in/` is the drawing | `IDN-R54` to `IDN-R59`, `SPD-R25`, `SPD-R27` |
+
 
 
 
@@ -15766,5 +15768,77 @@ restoring this change's file byte-for-byte (`sha256 e18bb027…` on both sides):
 - The drawing wraps below `md` and the implementation below `lg`, because one row stops fitting sooner
   than the drawing's breakpoint; no capture shows the difference (390px and 1440px fall either side of
   both).
+
+---
+
+### The gate, the remembered page, and one sign-out (D49), 2026-12-08
+
+**Spec and drawing first, then tests, then code.** `docs/mocks/phase-12-not-signed-in/` was sent back
+once by the user with three requirements, redrawn and approved; the amendment is
+`docs/amendments/001-household-identity-a-member-who-is-not-signed-in.md` (`IDN-R54` to `IDN-R59`,
+`IDN-S50` to `IDN-S59`). The API is untouched: the whole change is what the browser does with the four
+answers it already receives, and the user chose to ride out restarts rather than build a long-lived
+credential that would survive a session the server has really ended.
+
+**RED.** `shell-red2` exited 1: `Test Files 5 failed (5)`, `Tests 5 failed | 16 passed (21)`.
+
+- `frontend/src/lib/auth/returnTo.test.ts`, `frontend/src/lib/auth/refusals.test.ts` and
+  `frontend/src/app/SignedInGate.test.tsx` could not resolve their imports — the modules do not exist
+  yet, which is the honest reason for those three files and the one the rule names.
+- The five failures are the new behaviour, each for its own reason: `IDN-S58` (Profile & sessions'
+  *Sign out* does not navigate, and the cache is not emptied), and `IDN-S50`, `IDN-S51`, `IDN-S52` and
+  `IDN-S57` (signing in does not return the member to the page they asked for, does not discard a
+  remembered page that is not a path of this application, and a member who is already signed in is
+  shown the sign-in form).
+- The sixteen that passed are the tests already in those two files, whose behaviour this change does
+  not touch — so the new tests are testing the new thing rather than the old.
+
+**GREEN.** `shell-green3` exited 0 (`Test Files 6 passed (6)`, `Tests 52 passed (52)`), `shell-tsc3`
+exited 0 with no diagnostics, and `shell-gate3` exited 0, **`GATE PASSED`**:
+
+- ruff "All checks passed!", format clean, mypy "Success: no issues found in 702 source files";
+- pytest `1693 passed`; the dashboard budget "1 passed"; the ops tests "3 passed";
+- `tsc --noEmit` clean, and vitest `Test Files 55 passed (55)`, `Tests 364 passed (364)` — twenty more
+  tests than the previous change's 344, across three new files;
+- `scenario coverage: 399 scenario tests, every spec covered`.
+
+**What was found while building it, and said out loud.**
+
+- **A loop that would have asked in a circle.** The first wiring made *any* `401` make the viewer's
+  answer stale — including the viewer's own `401`. On the sign-in page that is a `401`, an invalidate, a
+  refetch and a `401` again, for as long as the member stays there. `onRequestFailed` now takes the key
+  of the request that failed and leaves the viewer's own refusal alone; `IDN-S56` covers it, and the
+  test was written with the guard rather than before it.
+- **The sign-in screen's own read had to be dropped, not merely refetched.** A stale errored `["me"]`
+  answer stays `isError` while the refetch is in flight, so the gate would have bounced the member
+  straight back to sign-in after a successful sign-in. `SignInScreen` therefore clears the query cache
+  on success before it navigates.
+- **One pre-existing test moved, for a reason that is not about this change's behaviour.**
+  `SignInScreen.test.tsx`'s reset-ask test asserted `api.calls[0]` was `/reset-asks`; the screen now
+  also reads `/me`, so the ask is found by its path instead. What that test asserts of the ask — its
+  body, and that it carries no token (`IDN-R31`) — is unchanged. This is the only existing test edited.
+- **One scenario of the draft did not land as its own.** The amendment drafted `IDN-S59` (a second
+  member signing in sees their own figures and none of the first's). That is what `IDN-S58`'s cache
+  clause is for, and a scenario exists to have a test of its own, so the words were folded into
+  `IDN-S58`. `IDN` therefore grew from 49 scenarios to 58, not 59, and the total from 390 to 399;
+  `backend/tests/unit/test_scripts.py` pins both, with the reason written beside them.
+
+**Limits, stated.**
+
+- **No "remember me" credential.** A session the server has really ended — a changed `SESSION_SECRET`, a
+  restored database, an expiry, a password change made elsewhere — cannot be retried back to life, and
+  the user declined the credential that would do it. Those cases go to the sign-in page, which is
+  correct and is what `IDN-R40` and `IDN-R54` say.
+- **The retries are bounded at about half a minute.** A restart longer than that ends the auto-retry and
+  shows the state with *Try again*; the member is not asked to sign in, but they do have to press it.
+- **The gate's read is per page-load, not per navigation.** Once the shell is drawn, the viewer's answer
+  is the cache's for its `staleTime`; a session that ends mid-use is caught by `IDN-R57`'s re-ask on the
+  next refused request, not the instant it ends.
+- **`SETUP_LANDING` is unchanged.** The setup screen still lands a newly set-up household on its member
+  list; only sign-in was given the page asked for.
+- **Nothing here is visible in the API.** No route, status or refusal changed; the backend is untouched,
+  and every scenario proves a browser behaviour rather than a server one.
+
+
 
 
