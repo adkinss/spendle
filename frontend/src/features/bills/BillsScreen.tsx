@@ -8,8 +8,9 @@
  * words, which is how an overdue bill is visible at all (decision 4). A bill's account and category
  * sit under its name rather than in columns of their own (decision 5). A paused bill stays in the
  * list with its own state, and a `DISMISSED` bill is never drawn, because nothing in `005` moves a
- * confirmed bill to it (decision 6). And a Viewer sees no control at all — no Add, no Open — because
- * `BIL-R15` gives a Viewer the read and nothing else (decisions 13 and 14).
+ * confirmed bill to it (decision 6). And a Viewer sees no control at all — no Add, and the bill's own
+ * name drawn as plain text rather than as the link a member who may act reads (`BIL-R15`, decisions
+ * 13 and 14).
  *
  * `BIL-R36` is why the list says nothing about what it left out: a bill on an account a member may
  * not read is not in their list, and the list makes no mention of it (`SPD-R12`).
@@ -32,10 +33,6 @@ const LINK_BUTTON =
   "inline-block rounded-md border border-primary-strong bg-primary-strong px-4 py-2 text-sm font-semibold text-on-primary";
 const QUIET_LINK =
   "inline-block rounded-md border border-line-strong px-4 py-2 text-sm font-semibold text-text";
-
-function refusalOf(error: unknown): string | null {
-  return error instanceof Error ? error.message : null;
-}
 
 /** One bill's row: its name and where it sits, its cadence, its amount, its next date and its state. */
 function Row({
@@ -68,7 +65,7 @@ function Row({
       </td>
       <td className="border-b border-line p-2">
         {next === null ? (
-          <span className="text-text-muted">nothing due</span>
+          <span className="text-text-muted">&mdash;</span>
         ) : (
           <>
             <span>{postedWords(next.due_date)}</span>
@@ -79,13 +76,6 @@ function Row({
         )}
       </td>
       <td className="border-b border-line p-2">{billStateWords(bill.state)}</td>
-      {mayAct ? (
-        <td className="border-b border-line p-2">
-          <Link className="text-sm text-accent-text" to={`${BILLS_PATH}/${bill.id}`}>
-            Open
-          </Link>
-        </td>
-      ) : null}
     </tr>
   );
 }
@@ -113,9 +103,9 @@ export function BillsScreen(): JSX.Element {
     return (
       <div className="flex flex-col gap-4">
         <h1 className="m-0 text-2xl font-semibold">Bills</h1>
-        <Banner title="The bills could not be read" tone="alert">
-          {refusalOf(bills.error)}
-        </Banner>
+        {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
+            section 2): the server's own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load your bills." tone="alert" />
         <div>
           <Button onClick={() => void bills.refetch()}>Try again</Button>
         </div>
@@ -124,9 +114,7 @@ export function BillsScreen(): JSX.Element {
   }
 
   const held = bills.data?.bills ?? [];
-  const headings = mayAct
-    ? ["Bill", "Cadence", "Expected", "Next date", "State", "Actions"]
-    : ["Bill", "Cadence", "Expected", "Next date", "State"];
+  const headings = ["Bill", "How often", "Amount", "Next due", "Status"];
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -134,14 +122,12 @@ export function BillsScreen(): JSX.Element {
         <div>
           <h1 className="m-0 text-2xl font-semibold">Bills</h1>
           <p className="mt-1 text-sm text-text-muted">
-            What this household pays again: the bill or subscription, how often it comes round, what
-            it is expected to cost and which account it leaves. The list is in the order the next
-            date falls due, soonest first.
+            Bills and subscriptions that repeat, soonest due first.
           </p>
         </div>
         {mayAct ? (
           <Link className={LINK_BUTTON} to={`${BILLS_PATH}/new`}>
-            Add a bill by hand
+            Add a bill
           </Link>
         ) : null}
       </div>
@@ -149,18 +135,14 @@ export function BillsScreen(): JSX.Element {
       {held.length === 0 ? (
         <Section>
           <Placeholder title="No bills yet">
-            <p>
-              Detection finds groups to confirm, and a bill can also be added by hand. Until one is
-              confirmed or made, nothing is committed and the forecast has nothing of this area to
-              count.
-            </p>
+            <p>Confirm one Spendle found, or add one yourself.</p>
             {mayAct ? (
               <p className="mt-4 flex flex-wrap justify-center gap-3">
                 <Link className={LINK_BUTTON} to={`${BILLS_PATH}/candidates`}>
-                  Go to the findings
+                  See suggestions
                 </Link>
                 <Link className={QUIET_LINK} to={`${BILLS_PATH}/new`}>
-                  Add a bill by hand
+                  Add a bill
                 </Link>
               </p>
             ) : null}
@@ -168,7 +150,9 @@ export function BillsScreen(): JSX.Element {
         </Section>
       ) : (
         <Section className="min-w-0">
-          <h2 className="mt-0 mb-4 text-lg font-semibold">{`The bills (${String(held.length)})`}</h2>
+          <h2 className="mt-0 mb-4 text-lg font-semibold">{`${String(held.length)} ${
+            held.length === 1 ? "bill" : "bills"
+          }`}</h2>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[52rem] border-collapse text-sm">
               <thead>
@@ -188,12 +172,8 @@ export function BillsScreen(): JSX.Element {
             </table>
           </div>
           <Note>
-            Every bill here is one a member confirmed or made by hand. A bill on an account a member
-            may not read is not in their list at all, and the list says nothing about what it left
-            out. A date nobody paid, whose window has closed, says so in words on the
-            date — and it is still there, because nothing rolls a bill&apos;s dates
-            forward behind a member&apos;s back. A paused bill keeps its dates and its history and
-            stops being counted as committed money.
+            Only bills you confirmed or added by hand are here. A paused bill keeps its dates and its
+            history, and isn&apos;t counted in your forecast.
           </Note>
         </Section>
       )}

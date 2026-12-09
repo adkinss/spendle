@@ -80,11 +80,13 @@ function PaidCell({
 function Suggestion({
   candidate,
   labels,
+  matchText,
   onLink,
   busy,
 }: {
   candidate: LinkCandidateFacts;
   labels: Labels;
+  matchText: string;
   onLink: (transactionId: string) => void;
   busy: boolean;
 }): JSX.Element {
@@ -99,7 +101,7 @@ function Suggestion({
         </span>
       </span>
       <span className="text-sm text-alert">
-        {candidate.failed.map((condition) => conditionWords(condition)).join("; ")}
+        {candidate.failed.map((condition) => conditionWords(condition, matchText)).join("; ")}
       </span>
       <Button variant="quiet" onClick={() => onLink(candidate.transaction_id)} disabled={busy}>
         Link
@@ -167,9 +169,7 @@ export function BillScreen(): JSX.Element {
     return (
       <div className="flex flex-col gap-4">
         <h1 className="m-0 text-2xl font-semibold">A bill</h1>
-        <Banner title="This bill could not be read" tone="alert">
-          {refusalOf(bill.error) ?? "No bill is held under this id."}
-        </Banner>
+        <Banner title="Couldn't load this bill." tone="alert" />
         <div>
           <Button variant="quiet" onClick={() => navigate(BILLS_PATH)}>
             Back to the bills
@@ -194,9 +194,7 @@ export function BillScreen(): JSX.Element {
         <p className="mt-1 text-sm text-text-muted">
           {`${labels.accountName(held.account_id)} · ${labels.categoryName(
             held.category_id,
-          )} · ${billCadenceWords(
-            held,
-          )}. Its dates, the state of each, and the payment behind the ones already settled.`}
+          )} · ${billCadenceWords(held)}`}
         </p>
       </div>
 
@@ -208,12 +206,12 @@ export function BillScreen(): JSX.Element {
         ))}
 
       <Section className="min-w-0">
-        <h2 className="mt-0 mb-4 text-lg font-semibold">{`Its dates (${String(itsDates.length)})`}</h2>
+        <h2 className="mt-0 mb-4 text-lg font-semibold">Due dates</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[52rem] border-collapse text-sm">
             <thead>
               <tr className="text-left text-text-muted">
-                {["Date", "Expected", "State", "What paid it"]
+                {["Date", "Amount", "Status", "Paid by"]
                   .concat(mayAct ? ["Actions"] : [])
                   .map((heading) => (
                     <th scope="col" className="border-b border-line p-2" key={heading}>
@@ -249,7 +247,7 @@ export function BillScreen(): JSX.Element {
                           )}, ${dayWords(occurrence.skipped_at ?? "", zone)}`}
                         </span>
                       ) : (
-                        <span className="text-xs text-text-muted">nothing yet</span>
+                        <span className="text-xs text-text-muted">&mdash;</span>
                       )}
                     </td>
                     {mayAct ? (
@@ -287,38 +285,31 @@ export function BillScreen(): JSX.Element {
           </table>
         </div>
         <Note>
-          Twelve dates, from the bill&apos;s first due date forward for twelve months, with the ones
-          already past kept rather than trimmed away. The amount shown is the date&apos;s
-          own. Unlinking the payment puts the date back to open and changes nothing else, and a
-          member&apos;s own unlink is remembered.
+          Twelve due dates, past ones kept. Unlinking a payment reopens the date and changes nothing
+          else.
         </Note>
       </Section>
 
       <Section>
-        <h2 className="mt-0 mb-4 text-lg font-semibold">The bill</h2>
+        <h2 className="mt-0 mb-4 text-lg font-semibold">Details</h2>
         <ul className="flex flex-col gap-2 text-sm">
           {(
             [
-              ["Description", held.description],
-              ["Kind", kindWords(held.kind)],
-              ["Expected amount", money(held.expected_amount_minor, "USD")],
-              ["Cadence", billCadenceWords(held)],
-              ["Next due date", postedWords(held.next_due_date)],
+              ["Name", held.description],
+              ["Type", kindWords(held.kind)],
+              ["Amount", money(held.expected_amount_minor, "USD")],
+              ["How often", billCadenceWords(held)],
+              ["Next due", postedWords(held.next_due_date)],
               ["Account", labels.accountName(held.account_id)],
               ["Category", labels.categoryName(held.category_id)],
-              ["Match text", held.match_text],
+              ["Matches payments named", held.match_text],
               [
-                "Amount tolerance",
+                "Allowed difference",
                 toleranceWords(held.expected_amount_minor, held.amount_tolerance_percent),
               ],
-              ["State", billStateWords(held.state)],
-              [
-                "Came from",
-                held.candidate_id === null
-                  ? "a member's own hand"
-                  : "a finding detection made",
-              ],
-              ["Made", moment(held.created_at, zone)],
+              ["Status", billStateWords(held.state)],
+              ["Came from", held.candidate_id === null ? "you added it" : "a suggestion"],
+              ["Added", moment(held.created_at, zone)],
             ] as [string, string][]
           ).map(([label, value]) => (
             <li key={label} className="flex justify-between gap-4 border-b border-line pb-1">
@@ -333,22 +324,22 @@ export function BillScreen(): JSX.Element {
               className="inline-block rounded-md border border-line-strong px-4 py-2 text-sm font-semibold text-text"
               to={`${BILLS_PATH}/${held.id}/edit`}
             >
-              Change this bill
+              Edit
             </Link>
             {held.state === "PAUSED" ? (
               <Button onClick={() => resume.mutate()} disabled={resume.isPending}>
-                Resume it
+                Resume
               </Button>
             ) : (
               <Button onClick={() => pause.mutate()} disabled={pause.isPending}>
-                Pause it
+                Pause
               </Button>
             )}
             <Link
               className="inline-block rounded-md border border-line-strong px-4 py-2 text-sm font-semibold text-text"
               to={`${BILLS_PATH}/${held.id}/prices`}
             >
-              Its price history
+              Price history
             </Link>
           </div>
         ) : null}
@@ -358,7 +349,7 @@ export function BillScreen(): JSX.Element {
         <Section>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="m-0 text-lg font-semibold">
-              {`Near a date, and did not pay it (${String(candidates.data?.candidates.length ?? 0)})`}
+              {`Possible payments (${String(candidates.data?.candidates.length ?? 0)})`}
             </h2>
             <Button variant="quiet" onClick={() => setLinking(null)}>
               Close
@@ -372,14 +363,14 @@ export function BillScreen(): JSX.Element {
               key={candidate.transaction_id}
               candidate={candidate}
               labels={labels}
+              matchText={held.match_text}
               onLink={(transactionId) => link.mutate(transactionId)}
               busy={link.isPending}
             />
           ))}
           <Note>
-            A candidate is offered when four things line up: the amount&apos;s room, the account, the
-            match text and the &quot;leave out of reports&quot; mark. Linking one is your own act, and
-            a payment outside the tolerance never pays a date on its own.
+            Linking a payment is your own act: a payment the allowed difference refuses never pays a
+            date on its own.
           </Note>
         </Section>
       )}

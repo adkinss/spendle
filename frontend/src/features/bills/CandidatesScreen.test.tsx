@@ -153,15 +153,19 @@ describe("the findings screen", () => {
     theScreen();
     atTheFindings();
 
-    expect(await screen.findByText("Found (1)")).toBeDefined();
+    expect(await screen.findByText("1 suggestion")).toBeDefined();
     expect(screen.getByText("DISNEY PLUS")).toBeDefined();
-    expect(screen.getByText("Rewards Card · kept from the group's rows")).toBeDefined();
+    expect(screen.getByText("Rewards Card · Spendle reads this as DISNEY PLUS")).toBeDefined();
     expect(screen.getByText("Monthly on the 9th")).toBeDefined();
-    expect(screen.getByText("3 rows")).toBeDefined();
-    expect(screen.getByText("-$13.99 latest")).toBeDefined();
-    expect(screen.getByText("last posted 9 Nov 2026")).toBeDefined();
-    expect(screen.getByText("seen 29 Nov 2026, 06:20")).toBeDefined();
+    expect(screen.getByText("3 payments")).toBeDefined();
+    expect(screen.getByText("latest -$13.99")).toBeDefined();
+    expect(screen.getByText("last paid 9 Nov 2026")).toBeDefined();
+    // The run's own instant of the last run goes: a member weighs the last payment, not the run.
+    expect(screen.queryByText("seen 29 Nov 2026, 06:20")).toBeNull();
     expect(screen.getByText("Confirm")).toBeDefined();
+    expect(
+      screen.getByText("Confirm opens it with these details filled in, and every one of them can be changed."),
+    ).toBeDefined();
   });
 
   it("BIL-R11 BIL-R12 dismisses a finding against its own id", async () => {
@@ -196,5 +200,20 @@ describe("the findings screen", () => {
     atTheFindings();
 
     expect(await screen.findByText("Nothing to confirm")).toBeDefined();
+    expect(screen.getByText("Suggestions appear here after each sync.")).toBeDefined();
+  });
+
+  it("draws one short banner and a Try again when the read fails, never the server's sentence", async () => {
+    theScreen({
+      "GET /bill-candidates": {
+        status: 500,
+        body: { error: { code: "internal_error", message: "The API did not answer this request (500)." } },
+      },
+    });
+    atTheFindings();
+
+    expect(await screen.findByText("Couldn't load suggestions.")).toBeDefined();
+    expect(screen.queryByText("The API did not answer this request (500).")).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   });
 });

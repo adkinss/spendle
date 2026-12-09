@@ -89,11 +89,19 @@ describe("the confirm sheet", () => {
     atTheFinding();
 
     expect(await screen.findByText("Confirm DISNEY PLUS")).toBeDefined();
-    expect((screen.getByLabelText("Description") as HTMLInputElement).value).toBe("DISNEY PLUS");
-    expect((screen.getByLabelText("Expected amount") as HTMLInputElement).value).toBe("-13.99");
-    expect((screen.getByLabelText("Cadence") as HTMLSelectElement).value).toBe("MONTHLY");
+    // The sentence the approved confirm.html draws, from the suggestion's own evidence.
+    expect(
+      screen.getByText(
+        "3 payments of -$13.99 from Rewards Card, every month on the 9th. The last was 9 Nov 2026.",
+      ),
+    ).toBeDefined();
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("DISNEY PLUS");
+    expect((screen.getByLabelText("Amount") as HTMLInputElement).value).toBe("-13.99");
+    expect((screen.getByLabelText("How often") as HTMLSelectElement).value).toBe("MONTHLY");
     expect((screen.getByLabelText("Account") as HTMLSelectElement).value).toBe("a-2");
-    expect(screen.getByText("prefilled from the finding's merchant")).toBeDefined();
+    // One line says where all four came from, rather than a hint beside each field.
+    expect(screen.getByText("these come from the suggestion")).toBeDefined();
+    expect(screen.getByText("Worked out from the last payment, 9 Nov 2026")).toBeDefined();
   });
 
   it("BIL-R11 confirms against the finding's own id", async () => {
@@ -120,7 +128,7 @@ describe("the confirm sheet", () => {
     });
     atTheFinding();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Confirm and work out its dates" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
     await waitFor(() => {
       const call = callsTo(api.calls, "/bill-candidates/cand-1/confirm")[0];
       expect(call).toBeDefined();
@@ -132,6 +140,6 @@ describe("the confirm sheet", () => {
     theScreen({ "GET /bill-candidates": { body: { candidates: [] } } });
     atTheFinding();
 
-    expect(await screen.findByText("This finding has already been answered")).toBeDefined();
+    expect(await screen.findByText("Already answered")).toBeDefined();
   });
 });

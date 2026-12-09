@@ -66,7 +66,7 @@ function Row({
           ) : (
             <span className="text-xs text-text-muted">
               {dismissal.restored_at === null
-                ? "the window has run out"
+                ? "back in suggestions"
                 : `restored ${dayWords(dismissal.restored_at, zone)}`}
             </span>
           )}
@@ -107,9 +107,7 @@ export function DismissedScreen(): JSX.Element {
     return (
       <div className="flex flex-col gap-4">
         <h1 className="m-0 text-2xl font-semibold">Dismissed</h1>
-        <Banner title="The dismissals could not be read" tone="alert">
-          {refusalOf(dismissals.error)}
-        </Banner>
+        <Banner title="Couldn't load your dismissals." tone="alert" />
         <div>
           <Button onClick={() => void dismissals.refetch()}>Try again</Button>
         </div>
@@ -118,16 +116,16 @@ export function DismissedScreen(): JSX.Element {
   }
 
   const held = dismissals.data?.dismissals ?? [];
-  const headings = mayAct
-    ? ["Merchant", "Cadence", "Account", "Dismissed by", "Proposed again from", "Actions"]
-    : ["Merchant", "Cadence", "Account", "Dismissed by", "Proposed again from"];
+  // The approved `dismissed.html` draws five named columns and one unnamed cell for the act, which
+  // is what the sheet's own column row lists.
+  const headings = ["Merchant", "How often", "Account", "Dismissed", "Comes back"];
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         <h1 className="m-0 text-2xl font-semibold">Dismissed</h1>
         <p className="mt-1 text-sm text-text-muted">
-          Groups a member has answered with &quot;no&quot;: they are not proposed again for six
-          months, and any member may put one back into the findings by hand, at any time.
+          Suggestions you&apos;ve said no to. They don&apos;t come back for six months, and you can
+          restore one at any time.
         </p>
       </div>
 
@@ -138,25 +136,20 @@ export function DismissedScreen(): JSX.Element {
       {held.length === 0 ? (
         <Section>
           <Placeholder title="Nothing dismissed">
-            <p>
-              Every finding detection makes is waiting on the findings screen, and nothing has been
-              answered with &quot;no&quot;.
-            </p>
+            <p>Suggestions you say no to are listed here.</p>
             <p className="mt-4 flex justify-center">
               <Link
                 className="inline-block rounded-md border border-primary-strong bg-primary-strong px-4 py-2 text-sm font-semibold text-on-primary"
                 to={`${BILLS_PATH}/candidates`}
               >
-                Go to the findings
+                See suggestions
               </Link>
             </p>
           </Placeholder>
         </Section>
       ) : (
         <Section className="min-w-0">
-          <h2 className="mt-0 mb-4 text-lg font-semibold">
-            {`Away, with the date they come back (${String(held.length)})`}
-          </h2>
+          <h2 className="mt-0 mb-4 text-lg font-semibold">{`${String(held.length)} dismissed`}</h2>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[52rem] border-collapse text-sm">
               <thead>
@@ -166,6 +159,7 @@ export function DismissedScreen(): JSX.Element {
                       {heading}
                     </th>
                   ))}
+                  {mayAct ? <th scope="col" className="border-b border-line p-2" /> : null}
                 </tr>
               </thead>
               <tbody>
@@ -185,10 +179,8 @@ export function DismissedScreen(): JSX.Element {
             </table>
           </div>
           <Note>
-            A dismissal is against the merchant, the account and the cadence together, so
-            dismissing a group on one account says nothing about the same merchant on another.
-            Restoring one ends the dismissal; the group itself is untouched, and the next run that
-            finds it proposes it again.
+            Dismissing is about one merchant, one account and one schedule together, so the same
+            merchant on another account is unaffected. Restore puts it back in To confirm.
           </Note>
         </Section>
       )}

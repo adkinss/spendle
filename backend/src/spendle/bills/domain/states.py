@@ -172,8 +172,10 @@ def the_state_text(state: State, *, days_until_due: int) -> str:
     """`BIL-R31`: the words this state is read as, the due-soon one naming the days.
 
     `R31`'s "SHALL name the days remaining" is the number `days_until_due` carries, and it counts
-    single days as "1 day": a date falling due today says so rather than counting nought, and a date
-    whose window is still open behind it names the days it has slipped by.
+    single days as "1 day": a date falling due today says so rather than counting zero, and a date
+    whose window is still open behind it names the days it has slipped by — the same number with the
+    other sign, worded "3 days late" rather than "3 days past"
+    (`docs/amendments/000-vision-plain-words-second-pass.md` section 6).
     """
     if state is not State.DUE_SOON:
         return THE_TEXT_OF[state]
@@ -183,7 +185,7 @@ def the_state_text(state: State, *, days_until_due: int) -> str:
     plural = "" if days == 1 else "s"
     if days_until_due > 0:
         return f"Due in {days} day{plural}"
-    return f"{days} day{plural} past"
+    return f"{days} day{plural} late"
 
 
 def as_shown(occurrence: Occurrence, *, bill: Bill, on: date) -> ShownOccurrence:

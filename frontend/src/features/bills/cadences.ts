@@ -12,5 +12,5 @@ export const CADENCES: { value: Cadence; label: string }[] = [
   { value: "FORTNIGHTLY", label: "Every 2 weeks" },
   { value: "MONTHLY", label: "Monthly" },
   { value: "QUARTERLY", label: "Quarterly" },
-  { value: "ANNUAL", label: "Annual" },
+  { value: "ANNUAL", label: "Yearly" },
 ];

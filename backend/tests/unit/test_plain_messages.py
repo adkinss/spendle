@@ -33,7 +33,6 @@ it could reach would demand sentences no slice of this pass writes: the checks t
 `ValueError` or `TypeError` for a programmer's mistake, which section 6 keeps; the sentences only
 whoever starts the application or runs its commands reads, which no screen shows; and the areas and
 mock folders this pass does not reach, which section 8 and section 9 name.
-pass does not reach, which section 8 and section 9 name.
 """
 
 from __future__ import annotations

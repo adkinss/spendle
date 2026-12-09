@@ -128,7 +128,11 @@ describe("the next thirty days", () => {
   it("BIL-R33 BIL-R32 lists each date with its bill, amount, state and account", async () => {
     theScreen();
 
-    expect(await screen.findByText("Coming up (3 dates)")).toBeDefined();
+    expect(await screen.findByText("3 due dates")).toBeDefined();
+    expect(
+      screen.getByText("Bills due in the next 30 days, in date order."),
+    ).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Status" })).toBeDefined();
     const rows = screen.getAllByRole("row");
     expect(rows).toHaveLength(4); // the header and three dates
 
@@ -141,5 +145,27 @@ describe("the next thirty days", () => {
     expect(screen.getByText("Paused")).toBeDefined();
     expect(screen.getAllByText("Everyday Checking").length).toBeGreaterThan(0);
     expect(screen.getAllByText("-$6.00").length).toBe(2);
+    expect(
+      screen.getByText("Paid and skipped dates aren't shown — they need nothing from you."),
+    ).toBeDefined();
+  });
+
+  it("says so when nothing falls due in the thirty days", async () => {
+    theScreen({ "GET /bills/upcoming": { body: { entries: [] } } });
+
+    expect(await screen.findByText("Nothing due in the next 30 days")).toBeDefined();
+  });
+
+  it("draws one short banner and a Try again when the read fails", async () => {
+    theScreen({
+      "GET /bills/upcoming": {
+        status: 500,
+        body: { error: { code: "internal_error", message: "The API did not answer this request (500)." } },
+      },
+    });
+
+    expect(await screen.findByText("Couldn't load the due dates.")).toBeDefined();
+    expect(screen.queryByText("The API did not answer this request (500).")).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   });
 });

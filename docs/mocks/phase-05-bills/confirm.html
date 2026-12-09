@@ -115,7 +115,6 @@
                     <option>Bill</option>
                     <option selected>Subscription</option>
                   </select>
-                  <span class="field__hint">what the household calls it, and nothing more</span>
                 </label>
               </div>
 
@@ -131,7 +130,7 @@
                     <option>Every 2 weeks</option>
                     <option selected>Monthly on the 9th</option>
                     <option>Quarterly</option>
-                    <option>Annual</option>
+                    <option>Yearly</option>
                     <option>Once</option>
                   </select>
                 </label>
@@ -141,10 +140,7 @@
                 <label class="field">
                   <span class="field__label">First due date</span>
                   <input class="input money" type="text" value="9 Dec 2026" />
-                  <span class="field__hint">
-                    the next 9th after the group's last payment on 9 November &mdash; twelve dates are
-                    worked out from here
-                  </span>
+                  <span class="field__hint">Worked out from the last payment, 9 Nov 2026</span>
                 </label>
                 <label class="field">
                   <span class="field__label">Account</span>
@@ -167,15 +163,12 @@
                     <option>Utilities</option>
                     <option>No category</option>
                   </select>
-                  <span class="field__hint">optional; it does not change what matches a date</span>
+                  <span class="field__hint">Optional</span>
                 </label>
                 <label class="field">
                   <span class="field__label">Matches payments named</span>
                   <input class="input" type="text" value="DISNEY PLUS" />
-                  <span class="field__hint">
-                    compared against a transaction's merchant and its description
-                  </span>
-                </label>
+                                  </label>
               </div>
 
               <div class="field-row">
@@ -185,18 +178,13 @@
                     <option selected>10% &mdash; $12.59 to $15.39</option>
                     <option>Exact amount only &mdash; $13.99 only</option>
                   </select>
-                  <span class="field__hint">
-                    the room a payment has around a date's amount; a payment outside it
-                    never pays a date on its own
-                  </span>
-                </label>
+                                  </label>
                 <span class="field">
                   <span class="field__label">From a suggestion</span>
                   <span class="fixed-value">
-                    <span>DISNEY PLUS, Rewards Card, monthly</span>
-                    <span class="pill">Found 29 Nov 2026</span>
+                    <span>DISNEY PLUS, Rewards Card, every month</span>
+                    <span class="pill">29 Nov 2026</span>
                   </span>
-                  <span class="field__hint">the bill names it, so a run does not propose it again</span>
                 </span>
               </div>
 
@@ -212,9 +200,8 @@
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Twelve due dates</h2>
               <p class="field__hint" style="margin-bottom: var(--space-3)">
-                The dates are worked out from the first due date forward for twelve months and
-                marks the ones already past. A monthly bill keeps the 9th in every one of them; a bill
-                dated the 31st falls on the last day of the month February and April cannot give it
+                Twelve due dates, counting on from the first. A bill dated the 31st falls on the last
+                day of a shorter month.
                
               </p>
               <ul class="viewpanel__lines money">
@@ -236,10 +223,7 @@
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">What this saves</h2>
               <p class="field__hint">
-                The bill, its twelve dates and one record in the audit trail naming the member who
-                confirmed it, as one act. The finding itself stays where it is:
-                the bill names it, which is what stops the next run proposing the same group again,
-                and what lets a member read afterwards where the bill came from.
+                Confirming saves the bill, its twelve due dates and one line in the Activity log.
               </p>
             </section>
           </div>

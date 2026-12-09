@@ -40,11 +40,11 @@ export const BILL_STATE_WORDS: Record<BillState, string> = {
  * screen reports (`spendle.bills.api.facts`).
  */
 export const CONDITION_WORDS: Record<Condition, string> = {
-  SAME_ACCOUNT: "another account",
-  WITHIN_TOLERANCE: "outside the amount's tolerance",
-  MATCH_TEXT: "its text does not match",
+  SAME_ACCOUNT: "different account",
+  WITHIN_TOLERANCE: "amount is out",
+  MATCH_TEXT: "name doesn't match",
   IN_WINDOW: "outside the date's window",
-  NOT_SETTLED: "it already pays another date",
+  NOT_SETTLED: "already pays another date",
   COUNTED_IN_REPORTS: "marked leave out of reports",
 };
 
@@ -55,7 +55,20 @@ function word(words: Record<string, string>, value: string): string {
 
 export const kindWords = (kind: BillKind): string => word(KIND_WORDS, kind);
 export const billStateWords = (state: BillState): string => word(BILL_STATE_WORDS, state);
-export const conditionWords = (condition: Condition): string => word(CONDITION_WORDS, condition);
+
+/**
+ * The reason one payment near a date did not pay it.
+ *
+ * `MATCH_TEXT` is the only one of the four that is about a fact a member knows: the approved
+ * `link.html` draws "name doesn't match NETFLIX", naming the bill's own payment name rather than the
+ * word "text", so the bill's match text is passed in and named.
+ */
+export function conditionWords(condition: Condition, matchText: string): string {
+  if (condition === "MATCH_TEXT") {
+    return `name doesn't match ${matchText}`;
+  }
+  return word(CONDITION_WORDS, condition);
+}
 
 /** The ordinal a member writes: the 1st, the 2nd, the 3rd, the 22nd, the 31st. */
 export function ordinal(day: number): string {
@@ -100,7 +113,7 @@ function weekdayName(dueDate: string): string {
 export function cadenceWords(cadence: Cadence | null, day: number | null): string {
   switch (cadence) {
     case null:
-      return "One-off — one date";
+      return "Once";
     case "WEEKLY":
       return "Weekly";
     case "FORTNIGHTLY":
@@ -110,7 +123,32 @@ export function cadenceWords(cadence: Cadence | null, day: number | null): strin
     case "QUARTERLY":
       return day === null ? "Quarterly" : `Quarterly on the ${ordinal(day)}`;
     case "ANNUAL":
-      return day === null ? "Annual" : `Annual on the ${ordinal(day)}`;
+      return day === null ? "Yearly" : `Yearly on the ${ordinal(day)}`;
+  }
+}
+
+/**
+ * `BIL-R03`: the same cadence in the middle of a sentence, as the approved `confirm.html` writes it.
+ *
+ * The confirm sheet introduces a suggestion rather than filling a column — "3 payments of −$13.99
+ * from Rewards Card, every month on the 9th" — so the cadence is said in lower case and in words
+ * there, and this is the one place that sentence is composed.
+ */
+export function cadenceInASentence(cadence: Cadence | null, day: number | null): string {
+  const kept = day === null ? "" : ` on the ${ordinal(day)}`;
+  switch (cadence) {
+    case null:
+      return "once";
+    case "WEEKLY":
+      return "every week";
+    case "FORTNIGHTLY":
+      return "every 2 weeks";
+    case "MONTHLY":
+      return `every month${kept}`;
+    case "QUARTERLY":
+      return `every 3 months${kept}`;
+    case "ANNUAL":
+      return `every year${kept}`;
   }
 }
 
@@ -124,22 +162,23 @@ export function billCadenceWords(bill: BillFacts): string {
 
 /**
  * `BIL-R23`: the tolerance drawn as the two amounts it means (`docs/mocks/phase-05-bills/README.md`,
- * decision 11), because the amount is what a member weighs. A tolerance of nought per cent is
+ * decision 11), because the amount is what a member weighs. A tolerance of zero per cent is
  * `BIL-R23`'s exact match, which is the same field's other value rather than a second control.
  *
- * The two bounds carry the amount's own sign, so a bill of `-$15.99` at 10 per cent reads
- * `-$14.39 to -$17.59`, which is what the approved `bill.html` draws.
+ * The two bounds carry the amount's own sign, so a bill of `-$15.99` at 10% reads
+ * `-$14.39 to -$17.59`, which is what the approved `bill.html` draws; the exact one names the single
+ * amount it allows rather than repeating the word "only".
  */
 export function toleranceWords(expectedMinor: number, percent: number): string {
   if (percent === 0) {
-    return `Exact match — ${money(expectedMinor, "USD")} only`;
+    return `Exact amount only — ${money(expectedMinor, "USD")}`;
   }
   const direction = expectedMinor < 0 ? -1 : 1;
   const magnitude = Math.abs(expectedMinor);
   const room = Math.round((magnitude * percent) / 100);
   const low = money(direction * (magnitude - room), "USD");
   const high = money(direction * (magnitude + room), "USD");
-  return `${String(percent)} per cent — ${low} to ${high}`;
+  return `${String(percent)}% — ${low} to ${high}`;
 }
 
 /**

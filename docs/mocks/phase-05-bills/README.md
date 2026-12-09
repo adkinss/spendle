@@ -179,3 +179,19 @@ days** with a **Status** column. *Due in 3 days* and *Due today* keep their word
 became *3 days late*, so the days a bill names are still named. The screens are drawn by these pages;
 the words they repeat live in `wording.ts` when they are built.
 
+**Slice 15.1 finished the rows the first redraw left** (2026-12-09, the same day). The list's six
+columns became the five of section 3.1 with no *Actions* column, because a bill's own name is the link
+— *Cadence · Expected · Next date · State* are **How often · Amount · Next due · Status** here and on
+`viewer.html`, `states.html` and the bill's own dates table, whose *Expected · State · What paid it*
+are **Amount · Status · Paid by** and whose unanswered cell is a dash rather than "nothing yet". A
+failed read is one short banner — **Couldn't load your bills.** and **Try again**, with the server's
+own sentence gone — on `viewer.html`. `candidates.html` names its first column **Suggestion**, puts the
+amount before the word (*latest −$13.99*), and drops the panel about what a run does, which section 3.2
+replaces with one sentence. `confirm.html` drops every prefill hint but *these come from the
+suggestion*, keeps **Optional** on the category, and replaces its two panels with *Twelve due dates,
+counting on from the first...* and *Confirming saves the bill, its twelve due dates and one line in the
+Activity log.* `bill.html`'s subtitle is the three facts and no sentence, its *Allowed difference* is
+**10% — −$14.39 to −$17.59**, and its last row is *Added by*. `prices.html`'s subtitle is *Price
+changes Spendle has noticed. Nothing changes until you accept one.* and its accepted pill is **Amount
+now**, the same words the header's own figure carries.
+

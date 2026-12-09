@@ -160,9 +160,17 @@ describe("one bill", () => {
 
     expect((await screen.findAllByText("NETFLIX")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Subscription").length).toBeGreaterThan(0);
-    expect(screen.getByText("Its dates (3)")).toBeDefined();
-    // `BIL-R10`, `BIL-R23`: the record names the match text and the tolerance as two amounts.
-    expect(screen.getByText("10 per cent — -$14.39 to -$17.59")).toBeDefined();
+    expect(screen.getByText("Due dates")).toBeDefined();
+    // `BIL-R29`, `BIL-R31`: the four columns the approved bill.html draws.
+    expect(screen.getByRole("columnheader", { name: "Amount" })).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Status" })).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Paid by" })).toBeDefined();
+    expect(screen.queryByRole("columnheader", { name: "Expected" })).toBeNull();
+    // `BIL-R10`, `BIL-R23`: the record names the payment name to match and the allowed difference as
+    // two amounts.
+    expect(screen.getByText("Matches payments named")).toBeDefined();
+    expect(screen.getByText("Allowed difference")).toBeDefined();
+    expect(screen.getByText("10% — -$14.39 to -$17.59")).toBeDefined();
     // `BIL-R29`, `BIL-R31`: each date carries its own state in words.
     expect(screen.getByText("Paid")).toBeDefined();
     expect(screen.getByText("Due in 5 days")).toBeDefined();
@@ -171,6 +179,61 @@ describe("one bill", () => {
     expect(await screen.findByText("NETFLIX -$18.00")).toBeDefined();
     // `BIL-R30`: a skipped date names who skipped it.
     expect(screen.getByText("Skipped by m-2, 28 Nov 2026")).toBeDefined();
+    // An open date's payment cell reads as a dash rather than as a sentence about nothing yet.
+    expect(screen.queryByText("nothing yet")).toBeNull();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    // The record's own field names, in the words the approved Details list uses.
+    expect(screen.getByText("Name")).toBeDefined();
+    expect(screen.getByText("How often")).toBeDefined();
+    expect(screen.getByText("Next due")).toBeDefined();
+    expect(screen.getByText("Came from")).toBeDefined();
+    expect(screen.queryByText("Description")).toBeNull();
+    expect(screen.queryByText("Expected amount")).toBeNull();
+  });
+
+  it("BIL-R22 words each reason a payment near a date did not pay it", async () => {
+    theScreen(VIEWER, {
+      "GET /bill-occurrences/o-2/link-candidates": {
+        body: {
+          candidates: [
+            {
+              transaction_id: "tx-9",
+              account_id: "a-2",
+              posted_date: "2026-12-04",
+              amount_minor: -1609,
+              description: "NETFLIX",
+              left_out_of_reports: false,
+              failed: ["WITHIN_TOLERANCE"],
+            },
+            {
+              transaction_id: "tx-10",
+              account_id: "a-2",
+              posted_date: "2026-12-05",
+              amount_minor: -1599,
+              description: "DISNEY PLUS",
+              left_out_of_reports: false,
+              failed: ["MATCH_TEXT", "SAME_ACCOUNT"],
+            },
+          ],
+        },
+      },
+    });
+    atTheBill();
+
+    // The fixture's first open date is the only one with a candidate read stubbed, so exactly one
+    // payment can be linked, and the panel opens on the date's own id.
+    const opens = await screen.findAllByRole("button", { name: "Link a payment" });
+    expect(opens).toHaveLength(1);
+    fireEvent.click(opens[0] as HTMLElement);
+    expect(await screen.findByText("Possible payments (2)")).toBeDefined();
+    // `BIL-R22`: the reason names what it is about, and the payment name that did not match.
+    expect(screen.getByText("amount is out")).toBeDefined();
+    expect(screen.getByText("name doesn't match NETFLIX; different account")).toBeDefined();
+    expect(
+      screen.getByText(
+        "Linking a payment is your own act: a payment the allowed difference refuses never pays a date on its own.",
+      ),
+    ).toBeDefined();
   });
 
   it("BIL-R21 BIL-R26 offers a member the acts, and unlinks against the date's own id", async () => {
@@ -181,8 +244,10 @@ describe("one bill", () => {
     });
     atTheBill();
 
-    // `BIL-R21`: a confirmed bill can be paused.
-    expect(await screen.findByRole("button", { name: "Pause it" })).toBeDefined();
+    // `BIL-R21`: a confirmed bill can be paused, edited and its prices read.
+    expect(await screen.findByRole("button", { name: "Pause" })).toBeDefined();
+    expect(screen.getByText("Edit")).toBeDefined();
+    expect(screen.getByText("Price history")).toBeDefined();
     // `BIL-R26`: an open date can be linked or skipped.
     expect(screen.getAllByRole("button", { name: "Link a payment" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: "Skip" }).length).toBeGreaterThan(0);
@@ -197,9 +262,9 @@ describe("one bill", () => {
     theScreen({ ...VIEWER, member: { ...VIEWER.member, role: "VIEWER" } });
     atTheBill();
 
-    expect(await screen.findByText("Its dates (3)")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Pause it" })).toBeNull();
+    expect(await screen.findByText("Due dates")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Unlink" })).toBeNull();
-    expect(screen.queryByText("Change this bill")).toBeNull();
+    expect(screen.queryByText("Edit")).toBeNull();
   });
 });

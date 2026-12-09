@@ -233,8 +233,8 @@ def test_BIL_R31_the_due_soon_text_names_the_days_remaining() -> None:
     assert the_state_text(State.DUE_SOON, days_until_due=0) == "Due today"
     assert the_state_text(State.DUE_SOON, days_until_due=1) == "Due in 1 day"
     assert the_state_text(State.DUE_SOON, days_until_due=3) == "Due in 3 days"
-    assert the_state_text(State.DUE_SOON, days_until_due=-1) == "1 day past"
-    assert the_state_text(State.DUE_SOON, days_until_due=-3) == "3 days past"
+    assert the_state_text(State.DUE_SOON, days_until_due=-1) == "1 day late"
+    assert the_state_text(State.DUE_SOON, days_until_due=-3) == "3 days late"
 
 
 def test_BIL_R33_the_upcoming_list_covers_thirty_days_in_date_order() -> None:

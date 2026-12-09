@@ -18,8 +18,8 @@ import { ApiError } from "../../lib/api/client";
 import { THE_BILLS_HINT } from "../getting-started/hints";
 import { Banner, Button, Note, Placeholder, Section } from "../../components/ui/primitives";
 import { BulbGlyph } from "../../app/icons";
-import { money, moment, postedWords } from "../accounts/wording";
-import { useViewer, zoneOf } from "../identity/useViewer";
+import { money, postedWords } from "../accounts/wording";
+import { useViewer } from "../identity/useViewer";
 import { BILLS_PATH } from "./BillsLayout";
 import { useLabels, type Labels } from "./names";
 import { cadenceWords } from "./wording";
@@ -31,14 +31,12 @@ function refusalOf(error: unknown): string | null {
 function Finding({
   candidate,
   labels,
-  zone,
   mayAct,
   onDismiss,
   busy,
 }: {
   candidate: CandidateFacts;
   labels: Labels;
-  zone: string;
   mayAct: boolean;
   onDismiss: (candidate: CandidateFacts) => void;
   busy: boolean;
@@ -48,18 +46,14 @@ function Finding({
       <span>
         <span className="font-semibold">{candidate.merchant}</span>
         <span className="block text-xs text-text-muted">
-          {`${labels.accountName(candidate.account_id)} · kept from the group's rows`}
+          {`${labels.accountName(candidate.account_id)} · Spendle reads this as ${candidate.merchant}`}
         </span>
       </span>
-      <span>
-        {cadenceWords(candidate.cadence, candidate.day)}
-        <span className="block text-xs text-text-muted">kept from the group&apos;s rows</span>
-      </span>
+      <span>{cadenceWords(candidate.cadence, candidate.day)}</span>
       <span className="flex flex-col text-sm text-text-muted">
-        <span>{`${String(candidate.occurrences)} rows`}</span>
-        <span>{`${money(candidate.expected_amount_minor, "USD")} latest`}</span>
-        <span>{`last posted ${postedWords(candidate.last_posted_date)}`}</span>
-        <span>{`seen ${moment(candidate.last_seen_at, zone)}`}</span>
+        <span>{`${String(candidate.occurrences)} payments`}</span>
+        <span>{`latest ${money(candidate.expected_amount_minor, "USD")}`}</span>
+        <span>{`last paid ${postedWords(candidate.last_posted_date)}`}</span>
       </span>
       {mayAct ? (
         <span className="flex flex-wrap gap-2">
@@ -96,14 +90,13 @@ export function CandidatesScreen(): JSX.Element {
       void client.invalidateQueries();
     },
   });
-  const zone = zoneOf(viewer.data);
 
   if (candidates.isPending) {
     return (
       <div className="flex flex-col gap-4">
         <h1 className="m-0 text-2xl font-semibold">To confirm</h1>
         <Section>
-          <span className="sr-only">Loading the findings</span>
+          <span className="sr-only">Loading the suggestions</span>
           <div className="skeleton h-48" aria-hidden="true" />
         </Section>
       </div>
@@ -114,9 +107,7 @@ export function CandidatesScreen(): JSX.Element {
     return (
       <div className="flex flex-col gap-4">
         <h1 className="m-0 text-2xl font-semibold">To confirm</h1>
-        <Banner title="The findings could not be read" tone="alert">
-          {refusalOf(candidates.error)}
-        </Banner>
+        <Banner title="Couldn't load suggestions." tone="alert" />
         <div>
           <Button onClick={() => void candidates.refetch()}>Try again</Button>
         </div>
@@ -130,9 +121,7 @@ export function CandidatesScreen(): JSX.Element {
       <div>
         <h1 className="m-0 text-2xl font-semibold">To confirm</h1>
         <p className="mt-1 text-sm text-text-muted">
-          Payments that repeat, found among the household&apos;s transactions by detection. Each one
-          is a proposal: no bill exists until a member confirms it, and nothing detection does changes
-          a transaction.
+          Payments that look like they repeat. Confirm one to turn it into a bill.
         </p>
       </div>
 
@@ -153,34 +142,26 @@ export function CandidatesScreen(): JSX.Element {
       {held.length === 0 ? (
         <Section>
           <Placeholder title="Nothing to confirm">
-            <p>
-              Detection found no repeating group that no bill has come from yet. A group a member has
-              answered is not here: a confirmed one has a bill, and a dismissed one is away for six
-              months.
-            </p>
+            <p>Suggestions appear here after each sync.</p>
           </Placeholder>
         </Section>
       ) : (
         <Section className="min-w-0">
-          <h2 className="mt-0 mb-2 text-lg font-semibold">{`Found (${String(held.length)})`}</h2>
+          <h2 className="mt-0 mb-2 text-lg font-semibold">{`${String(held.length)} ${
+            held.length === 1 ? "suggestion" : "suggestions"
+          }`}</h2>
           {held.map((candidate) => (
             <Finding
               key={candidate.id}
               candidate={candidate}
               labels={labels}
-              zone={zone}
               mayAct={mayAct}
               onDismiss={(one) => dismiss.mutate(one)}
               busy={dismiss.isPending}
             />
           ))}
           <Note>
-            Only the four facts a candidate holds are shown, so the run can be checked: what the
-            merchant normalizes to, the cadence and the day the group keeps, the number of
-            rows it saw, and the amount of the most recent one. Confirming opens the finding with
-            those four already filled in, and every one of them stays editable. A run writes one
-            finding per merchant, account and cadence however often it runs, and changes no
-            transaction.
+            Confirm opens it with these details filled in, and every one of them can be changed.
           </Note>
         </Section>
       )}

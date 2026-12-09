@@ -23,8 +23,9 @@ import { readAccounts } from "../../lib/api/accounts";
 import { type Cadence, confirmCandidate, dismissCandidate, readCandidates } from "../../lib/api/bills";
 import { ApiError } from "../../lib/api/client";
 import { Banner, Button, Field, Section, inputClass } from "../../components/ui/primitives";
-import { postedWords } from "../accounts/wording";
+import { money, postedWords } from "../accounts/wording";
 import { CADENCES } from "./cadences";
+import { cadenceInASentence } from "./wording";
 
 function refusalOf(error: unknown): string | null {
   return error instanceof ApiError ? error.message : null;
@@ -81,7 +82,7 @@ export function ConfirmScreen(): JSX.Element {
   if (candidates.isPending) {
     return (
       <Section>
-        <span className="sr-only">Loading the finding</span>
+        <span className="sr-only">Loading the suggestion</span>
         <div className="skeleton h-64" aria-hidden="true" />
       </Section>
     );
@@ -90,14 +91,13 @@ export function ConfirmScreen(): JSX.Element {
   if (candidate === undefined || form === null) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="m-0 text-2xl font-semibold">Confirm a finding</h1>
-        <Banner title="This finding has already been answered" tone="alert">
-          No finding with this id is waiting on a decision. A bill came from it, or a member dismissed
-          it, so there is nothing to confirm here.
+        <h1 className="m-0 text-2xl font-semibold">Confirm a suggestion</h1>
+        <Banner title="Already answered" tone="alert">
+          A bill came from it, or a member said no to it, so there&apos;s nothing to confirm here.
         </Banner>
         <div>
           <Button variant="quiet" onClick={() => navigate("/bills/candidates")}>
-            Back to the findings
+            Back to the suggestions
           </Button>
         </div>
       </div>
@@ -105,17 +105,19 @@ export function ConfirmScreen(): JSX.Element {
   }
 
   const account = (accounts.data?.accounts ?? []).find((one) => one.id === form.account_id);
-  const cadenceLabel =
-    CADENCES.find((each) => each.value === candidate.cadence)?.label ?? candidate.cadence;
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         <h1 className="m-0 text-2xl font-semibold">{`Confirm ${form.description}`}</h1>
         <p className="mt-1 text-sm text-text-muted">
-          {`${String(candidate.occurrences)} payments on ${account?.name ?? form.account_id}, ${cadenceLabel}.
-          Confirming makes a bill of this and works out its dates; dismissing instead records that
-          this household does not want it proposed again.`}
+          {`${String(candidate.occurrences)} payments of ${money(
+            candidate.expected_amount_minor,
+            "USD",
+          )} from ${account?.name ?? form.account_id}, ${cadenceInASentence(
+            candidate.cadence,
+            candidate.day,
+          )}. The last was ${postedWords(candidate.last_posted_date)}.`}
         </p>
       </div>
 
@@ -136,9 +138,9 @@ export function ConfirmScreen(): JSX.Element {
           }}
         >
           <Field
-            label="Description"
+            label="Name"
             htmlFor="confirm-description"
-            hint="prefilled from the finding's merchant"
+            hint="these come from the suggestion"
           >
             <input
               id="confirm-description"
@@ -147,11 +149,7 @@ export function ConfirmScreen(): JSX.Element {
               onChange={(event) => setHeld({ ...form, description: event.target.value })}
             />
           </Field>
-          <Field
-            label="Expected amount"
-            htmlFor="confirm-amount"
-            hint="prefilled from the group's most recent payment"
-          >
+          <Field label="Amount" htmlFor="confirm-amount">
             <input
               id="confirm-amount"
               className={`money ${inputClass()}`}
@@ -159,7 +157,7 @@ export function ConfirmScreen(): JSX.Element {
               onChange={(event) => setHeld({ ...form, expected_amount: event.target.value })}
             />
           </Field>
-          <Field label="Cadence" htmlFor="confirm-cadence" hint="prefilled from the finding">
+          <Field label="How often" htmlFor="confirm-cadence">
             <select
               id="confirm-cadence"
               className={inputClass()}
@@ -173,7 +171,7 @@ export function ConfirmScreen(): JSX.Element {
               ))}
             </select>
           </Field>
-          <Field label="Account" htmlFor="confirm-account" hint="prefilled from the group">
+          <Field label="Account" htmlFor="confirm-account">
             <select
               id="confirm-account"
               className={inputClass()}
@@ -190,9 +188,7 @@ export function ConfirmScreen(): JSX.Element {
           <Field
             label="First due date"
             htmlFor="confirm-first-date"
-            hint={`worked out by the server from the finding's last payment on ${postedWords(
-              candidate.last_posted_date,
-            )}; twelve dates follow it`}
+            hint={`Worked out from the last payment, ${postedWords(candidate.last_posted_date)}`}
           >
             <input
               id="confirm-first-date"
@@ -203,10 +199,10 @@ export function ConfirmScreen(): JSX.Element {
           </Field>
           <div className="flex flex-wrap gap-3">
             <Button type="submit" disabled={confirm.isPending}>
-              Confirm and work out its dates
+              Confirm
             </Button>
             <Button variant="quiet" onClick={() => dismiss.mutate()} disabled={dismiss.isPending}>
-              Dismiss this finding
+              Dismiss
             </Button>
           </div>
         </form>

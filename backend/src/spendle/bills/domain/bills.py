@@ -403,12 +403,13 @@ def parse_next_due_date(value: str) -> date:
     branches on and a sentence a member reads (`SPD-R27`) rather than the framework's own idea of a
     body. A date the request *omitted*, or named as nothing on a change, is the refusal
     `checked_next_due_date` makes — a bill always has a next date, so there is no nothing for it to
-    be set to.
+    be set to. The sentence names the shape a member has to type rather than the value that was
+    refused, which is section 6's rule for a refusal a member can act on.
     """
     try:
         return date.fromisoformat(value)
     except ValueError as refused:
-        raise InvalidDate(f"not a date: {value!r}") from refused
+        raise InvalidDate("Enter the date as YYYY-MM-DD.") from refused
 
 
 def paused(bill: Bill) -> Bill:

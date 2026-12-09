@@ -85,16 +85,24 @@ describe("the bill form", () => {
     const api = theScreen({ "POST /bills": { body: { bill: NETFLIX } } });
     mountScreen(<BillFormScreen />, { route: "/bills/new", at: "/bills/new" });
 
-    fireEvent.change(await screen.findByLabelText("Description"), {
+    expect(await screen.findByRole("heading", { name: "Add a bill" })).toBeDefined();
+    expect(screen.getByText("Every detail can be changed later.")).toBeDefined();
+    expect(screen.getByText("Name it as you'd recognise it")).toBeDefined();
+    expect(screen.getByText("Twelve due dates are set from here")).toBeDefined();
+    expect(screen.getByText("Optional. No account means the whole household")).toBeDefined();
+    expect(screen.getByText("The payment name to match")).toBeDefined();
+    expect(screen.getByText("How far off the amount may be")).toBeDefined();
+
+    fireEvent.change(await screen.findByLabelText("Name"), {
       target: { value: "PASSPORT" },
     });
-    fireEvent.change(screen.getByLabelText("Expected amount"), {
+    fireEvent.change(screen.getByLabelText("Amount"), {
       target: { value: "-130.00" },
     });
     fireEvent.change(screen.getByLabelText("First due date"), {
       target: { value: "2027-01-20" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Add the bill" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add bill" }));
 
     await waitFor(() => {
       const call = callsTo(api.calls, "/bills")[0];
@@ -110,10 +118,16 @@ describe("the bill form", () => {
     });
     mountScreen(<BillFormScreen />, { route: "/bills/:billId/edit", at: "/bills/b-1/edit" });
 
-    // The form prefills from the bill's own facts.
-    expect((await screen.findByLabelText("Description") as HTMLInputElement).value).toBe("NETFLIX");
-    fireEvent.change(screen.getByLabelText("Expected amount"), { target: { value: "-20.00" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save the change" }));
+    // The form prefills from the bill's own facts, and its heading names the bill.
+    expect(await screen.findByRole("heading", { name: "Edit NETFLIX" })).toBeDefined();
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("NETFLIX");
+    // `BIL-R21`: what a pause does, in one line beside the form.
+    expect(screen.getByText("Paused bills")).toBeDefined();
+    expect(
+      screen.getByText("A paused bill keeps its dates and its history, and isn't counted in your forecast."),
+    ).toBeDefined();
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "-20.00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       const call = api.calls.find((each) => each.method === "PATCH" && each.path === "/bills/b-1");

@@ -127,7 +127,13 @@ describe("the bills list", () => {
   it("BIL-R10 BIL-R21 BIL-R29 BIL-R31 draws each bill with its cadence, amount, next date and state", async () => {
     theScreen();
 
-    expect(await screen.findByText("The bills (2)")).toBeDefined();
+    expect(await screen.findByText("2 bills")).toBeDefined();
+    // `BIL-R10`: the five columns the approved list draws, and the way in beside them.
+    expect(screen.getByRole("columnheader", { name: "How often" })).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Amount" })).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Next due" })).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Status" })).toBeDefined();
+    expect(screen.getByText("Add a bill")).toBeDefined();
     // `BIL-R10`: the name, and the account and category under it.
     expect(screen.getByText("NETFLIX")).toBeDefined();
     expect(screen.getAllByText("Rewards Card · Subscriptions").length).toBe(2);
@@ -140,7 +146,7 @@ describe("the bills list", () => {
     expect(screen.getByText("Due in 5 days")).toBeDefined();
     // `BIL-R21`: a paused bill stays in the list with its own state.
     expect(screen.getAllByText("Paused").length).toBeGreaterThan(0);
-    expect(screen.getByText("Annual on the 5th")).toBeDefined();
+    expect(screen.getByText("Yearly on the 5th")).toBeDefined();
   });
 
   it("BIL-R15 BIL-R36 BIL-R37 offers a Viewer the read and no control at all", async () => {
@@ -148,11 +154,12 @@ describe("the bills list", () => {
     theScreen(viewer);
 
     // The data is read and drawn.
-    expect(await screen.findByText("The bills (2)")).toBeDefined();
+    expect(await screen.findByText("2 bills")).toBeDefined();
     expect(screen.getByText("NETFLIX")).toBeDefined();
-    // Decision 13: no Add, no Open — the control is absent, not disabled.
-    expect(screen.queryByText("Add a bill by hand")).toBeNull();
-    expect(screen.queryByText("Open")).toBeNull();
+    // Decision 13: no Add, and no link to open — the bill's name is the link for a member who may
+    // act, and a Viewer is offered plain text. The control is absent, not disabled.
+    expect(screen.queryByText("Add a bill")).toBeNull();
+    expect(screen.queryByRole("link", { name: "NETFLIX" })).toBeNull();
     expect(screen.queryByRole("columnheader", { name: "Actions" })).toBeNull();
   });
 
@@ -160,12 +167,13 @@ describe("the bills list", () => {
     theScreen(VIEWER, { "GET /bills": { body: { bills: [] } } });
 
     expect(await screen.findByText("No bills yet")).toBeDefined();
-    expect(screen.getByText("Go to the findings")).toBeDefined();
+    expect(screen.getByText("Confirm one Spendle found, or add one yourself.")).toBeDefined();
+    expect(screen.getByText("See suggestions")).toBeDefined();
     // The header's control and the empty state's both offer the way in.
-    expect(screen.getAllByText("Add a bill by hand").length).toBe(2);
+    expect(screen.getAllByText("Add a bill").length).toBe(2);
   });
 
-  it("shows the API's refusal rather than the list when the read fails", async () => {
+  it("draws one short banner and a Try again when the read fails, never the server's sentence", async () => {
     theScreen(VIEWER, {
       "GET /bills": {
         status: 500,
@@ -173,8 +181,11 @@ describe("the bills list", () => {
       },
     });
 
-    expect(await screen.findByText("The bills could not be read")).toBeDefined();
-    expect(screen.getByText("The API did not answer this request (500).")).toBeDefined();
-    expect(screen.queryByText("The bills (2)")).toBeNull();
+    expect(await screen.findByText("Couldn't load your bills.")).toBeDefined();
+    // Section 2 of the plain-words sheet: a failed read is one short banner rather than the
+    // server's own sentence, which says nothing a member can act on.
+    expect(screen.queryByText("The API did not answer this request (500).")).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
+    expect(screen.queryByText("2 bills")).toBeNull();
   });
 });

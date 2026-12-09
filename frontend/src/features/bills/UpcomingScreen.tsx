@@ -21,10 +21,6 @@ import { BILLS_PATH } from "./BillsLayout";
 import { useLabels } from "./names";
 import { StatePill } from "./StatePill";
 
-function refusalOf(error: unknown): string | null {
-  return error instanceof Error ? error.message : null;
-}
-
 export function UpcomingScreen(): JSX.Element {
   const viewer = useViewer();
   const labels = useLabels();
@@ -47,9 +43,7 @@ export function UpcomingScreen(): JSX.Element {
     return (
       <div className="flex flex-col gap-4">
         <h1 className="m-0 text-2xl font-semibold">Next 30 days</h1>
-        <Banner title="The dates could not be read" tone="alert">
-          {refusalOf(upcoming.error)}
-        </Banner>
+        <Banner title="Couldn't load the due dates." tone="alert" />
         <div>
           <Button onClick={() => void upcoming.refetch()}>Try again</Button>
         </div>
@@ -62,29 +56,21 @@ export function UpcomingScreen(): JSX.Element {
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         <h1 className="m-0 text-2xl font-semibold">Next 30 days</h1>
-        <p className="mt-1 text-sm text-text-muted">
-          Every date the household&apos;s bills fall due on in the next thirty days, in date order,
-          with the bill, the amount, the date, the state and the account of each.
-        </p>
+        <p className="mt-1 text-sm text-text-muted">Bills due in the next 30 days, in date order.</p>
       </div>
 
       {held.length === 0 ? (
         <Section>
-          <Placeholder title="Nothing coming up">
-            <p>
-              No bill falls due in the next thirty days. A date a member has already paid or skipped
-              is not here, because it needs nothing from them.
-            </p>
-          </Placeholder>
+          <Placeholder title="Nothing due in the next 30 days" />
         </Section>
       ) : (
         <Section className="min-w-0">
-          <h2 className="mt-0 mb-4 text-lg font-semibold">{`Coming up (${String(held.length)} dates)`}</h2>
+          <h2 className="mt-0 mb-4 text-lg font-semibold">{`${String(held.length)} due dates`}</h2>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[48rem] border-collapse text-sm">
               <thead>
                 <tr className="text-left text-text-muted">
-                  {["Date", "Bill", "Amount", "State", "Account"].map((heading) => (
+                  {["Date", "Bill", "Amount", "Status", "Account"].map((heading) => (
                     <th scope="col" className="border-b border-line p-2" key={heading}>
                       {heading}
                     </th>
@@ -118,12 +104,7 @@ export function UpcomingScreen(): JSX.Element {
               </tbody>
             </table>
           </div>
-          <Note>
-            The list is of dates, not of bills, so a bill that comes round more than once in the
-            thirty days is here each time. A date outside the thirty days is absent, and a
-            paused bill&apos;s date reads as paused rather than as overdue, because a paused bill is
-            not overdue.
-          </Note>
+          <Note>Paid and skipped dates aren&apos;t shown — they need nothing from you.</Note>
         </Section>
       )}
     </div>

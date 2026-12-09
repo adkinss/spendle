@@ -2742,9 +2742,15 @@ writes its tests first, runs them failing, records the failure here, then change
   slices still have to change, with the forecast already green and the five holding cases green. It
   turns green a slice at a time. See section 7 for the failures themselves, the three exemptions and
   the two readings this adds to the sheet.
-- [ ] **15.1 Bills.** The eight screens, `wording.ts`'s condition words and tolerance line, `cadences.ts`
-  and `StatePill.tsx`; the server's refusals in `bills/domain/errors.py` and `bills/domain/bills.py`,
-  and the bill state text; the mocks of `phase-05-bills/` if a drawing moves.
+- [x] **15.1 Bills. Done on 2026-12-09.** The eight screens, `wording.ts`'s condition words and
+  tolerance line, `cadences.ts`, and `StatePill.tsx`'s job of reading the server's text; the server's
+  refusals in `bills/domain/errors.py` and `bills/domain/bills.py`, and the bill state text in
+  `bills/domain/states.py`; and the rows of `docs/mocks/phase-05-bills/` that the first redraw left,
+  corrected and re-rendered. **RED** `slice15.1-red exit=1` — the tests first, `9 failed, 19 passed` —
+  and `slice15.1-red-fe exit=1`, `28 failed`; **GREEN** `slice15.1-fe-final exit=0`, `Test Files 8
+  passed (8)` and `Tests 33 passed (33)`, with `tsc --noEmit` clean (`slice15.1-types2 exit=0`), and
+  the guard's own `[bills]` case green inside `slice15.1b exit=1`, whose seven remaining failures are
+  the areas 15.2 to 15.4 have still to change. See the slice 15.1 note.
 - [ ] **15.2 The Forecast's and the Insights' detail pages.** `CommittedScreen`, `ProjectedScreen`,
   `IncomeScreen`, `ExcludedScreen`, `monthly.tsx`, `wording.ts`; `InsightScreen`, `EvidenceScreen`,
   `RulesScreen`, `wording.ts`; the two sentences `insights/domain/engine.py` returns with a rule number
@@ -16592,6 +16598,102 @@ and `bills/domain/bills.py` with the bill state text — the sentences this note
 
 **Nothing is committed.** The change set is the four files (the two guards, their two test files and
 `setup.ts`) and this plan's own record.
+
+### The bills, in plain words (slice 15.1 of **D56**), 2026-12-09
+
+**What the slice changed.** Nineteen files do the work and every one of them is wording.
+`cadences.ts`'s five labels lose `Annual` for **Yearly**; `wording.ts` loses `One-off — one date` for
+**Once**, `10 per cent — …` for **10% — …**, `Exact match — $15.99 only` for **Exact amount only —
+$15.99**, and its four condition words become **amount is out**, **different account**, **name doesn't
+match NETFLIX** (the bill's own match text, passed in, so the reason names the fact a member can
+check) and **marked leave out of reports**. The eight screens lose their paragraphs for one sentence
+each, their six-argument list headings for the approved five (the *Actions* column and its *Open* link
+are gone, because a bill's name is the link), *Its dates (12)* for **Due dates**, *The bill* for
+**Details**, *Description · Kind · Expected amount · Cadence · Next due date · State* for **Name ·
+Type · Amount · How often · Next due · Status**, *the hour the sync runs* hints for one line each, and
+*Change this bill · Pause it · Its price history* for **Edit · Pause · Price history**. Every failed
+read becomes one short banner — **Couldn't load your bills.**, **Couldn't load suggestions.**, and the
+same shape on the other six — with a **Try again** and the server's own sentence gone, which is section
+2's rule for a read rather than for an act. The server's four red lines are reworded: a bill's amount
+is refused with **Enter an amount other than zero.**, a tolerance with **The amount may vary by 0% to
+100%, and 150% is outside that.**, a kind with **The type must be Bill or Subscription.**, a cadence
+with **How often must be Weekly, Every 2 weeks, Monthly, Quarterly or Yearly.**, a candidate that is
+already a bill with **This is already a bill. Edit or delete the bill instead.**, a date that is not
+one with **Enter the date as YYYY-MM-DD.**, and the due-soon text's other sign is **3 days late**
+rather than **3 days past** (`bills/domain/states.py`).
+
+**The tests were moved first, and both halves are on record.** Eight frontend test files and one
+backend file moved to the approved words and were run before a line of the screens changed:
+`slice15.1-red exit=1` — `9 failed, 19 passed` — whose failures are the guard's `[bills]` case naming
+its four red lines (`bills/domain/bills.py:411`'s `not a date: {value!r}` among them) and
+`test_states.py`'s `assert '1 day past' == '1 day late'`; and `slice15.1-red-fe exit=1` — `28 failed`
+— every case of the bills screens, each for the right reason: a heading that says `The bills (2)`, a
+button that says `Add a bill by hand`, a label that says `Description`. Then the code, and
+`slice15.1-fe-final exit=0` — `Test Files 8 passed (8)`, `Tests 33 passed (33)` — with the frontend's
+own `pnpm tsc --noEmit` clean (`slice15.1-types2 exit=0`) and, in front of pytest, `ruff check`,
+`ruff format --check` and `mypy --strict` all clean over `src` and `tests`. **One test line was
+corrected while it was being written, not to make a test pass**: the new link-panel case clicked
+`findAllByRole(...)[0]`, which `tsc` reads as possibly undefined — it now asserts the panel's own one
+candidate and clicks it with the `as HTMLElement` cast the identity tests already use. The guard's own
+case is green in
+the same day's `slice15.1b`: **`test_the_sentences_of_an_area_are_plain[bills]` no longer fails**, and
+the seven failures left are the insights', identity's, operations', narration's, categories', sync's
+and shared cases — 15.2 to 15.4's work, each still naming the line it is waiting on.
+
+**Six readings this slice takes where the sheet is a list rather than a sentence**, each written where
+it belongs so a later pass can overrule it:
+
+- **the six banners the sheet does not name.** Section 2 gives the shape and one example
+  ("Couldn't load your bills.") and section 3.2 a second ("Couldn't load suggestions."); the dismissed,
+  due-dates, bill, form and price screens have no row of their own, so each says the same shape with
+  its own noun — *Couldn't load your dismissals.*, *Couldn't load the due dates.*, *Couldn't load this
+  bill.*, *Couldn't load the price history.*. A read that failed is not a refusal a member can act on,
+  so the server's sentence is dropped rather than kept;
+- **the confirm sheet's sentence needs a lower-case cadence.** Section 3.3 writes "every month on the
+  9th" in the middle of a sentence while the column words are "Monthly on the 5th" — so `wording.ts`
+  gains one small function, `cadenceInASentence`, and the sentence a member reads is the approved one
+  word for word. The bill page's subtitle keeps the column words ("Monthly on the 5th"), because
+  section 3.6's own field list keeps them there;
+- **the tolerance refusal keeps the figure it refused.** Section 6's example drops it ("The amount may
+  vary by 0% to 100%."), and section 6's own next rule asks a refusal to say what is wrong with what
+  was sent — so the sentence names both: "…, and 150% is outside that.";
+- **"Added by" is not drawn, because nothing carries it.** Section 3.6's field list ends *Added ·
+  Added by*, and `BillFacts` has `created_at` and no member: the Details list draws **Added** with the
+  instant and draws no member, rather than inventing one. The mock may draw more than the API holds;
+  the screen may not;
+- **a dismissal's own cell still shows a member id.** The approved `dismissed.html` draws "Alex Chen,
+  14 Oct 2026" where the screen draws "m-2, 14 Oct 2026", and section 3.4's column row does not name
+  that cell: naming a member is a lookup no slice of this pass lists, so it is left as it is and
+  recorded here rather than changed quietly;
+- **`BillsLayout.tsx` needed no change at all.** Section 8 lists it, and section 1 answers why it does
+  not move: "Bills' own sub-navigation keeps **Bills / To confirm / Dismissed / Next 30 days**". The
+  same holds for `StatePill.tsx`, whose words are the server's own (`BIL-R31`) and so changed in
+  `bills/domain/states.py` rather than here.
+
+**The mocks were finished, not just corrected.** The first redraw of `phase-05-bills` left rows of
+section 3's tables in their old words, and this slice's own rule is that a page is corrected when a
+drawing moves (`docs/amendments/000-vision-plain-words-second-pass.md` section 9). They are done now:
+the list's columns and its *Once* row, `viewer.html`'s columns and its one-banner failure,
+`states.html`'s two tables, `candidates.html`'s first column and its amount order and the run panel
+section 3.2 replaces, `confirm.html`'s hints and its two panels, `bill.html`'s subtitle and its
+Details rows and its *10% — −$14.39 to −$17.59*, `dismissed.html`'s note, `bill-form.html`'s date
+label, and `prices.html`'s subtitle and its *Amount now* pill. Thirty-two files changed — those nine
+pages, twenty-two of their PNGs, and the README's pass section, which now records what this slice
+finished — and the folder was re-rendered by `render15.1-mocks`, `exit=0` in forty seconds.
+
+**What 15.2 does next.** The Forecast's and the Insights' detail pages: `CommittedScreen`,
+`ProjectedScreen`, `IncomeScreen`, `ExcludedScreen`, `monthly.tsx` and their `wording.ts`; then
+`InsightScreen`, `EvidenceScreen`, `RulesScreen` and theirs; and the two sentences
+`insights/domain/engine.py` returns with a rule number in them, of which the guard's red `[insights]`
+case names the first today — `':'a finding with no evidence a person can read (INS-R02)'` at its line
+145.
+
+**Nothing is committed.** The change set is 56 files: the bills feature's ten sources (eight screens,
+`wording.ts`, `cadences.ts`), its eight tests, the server's three domain modules and two backend test
+files (one of them the guard, whose docstring had a line repeated by the slice-15.0 edit and lost it
+here), the phase-05 mocks' 32 changed files, and this plan's own record.
+
+
 
 
 

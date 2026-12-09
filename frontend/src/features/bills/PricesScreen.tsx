@@ -51,7 +51,7 @@ function Entry({
       <span className="flex items-center gap-4">
         <span>
           <span className="money text-lg">{money(change.previous_amount_minor, "USD")}</span>
-          <span className="block text-xs text-text-muted">what the date expected</span>
+          <span className="block text-xs text-text-muted">Was</span>
         </span>
         <span aria-hidden="true">&rarr;</span>
         <span>
@@ -62,18 +62,18 @@ function Entry({
                   change.accepted_at ?? "",
                   zone,
                 )}`
-              : "what the payment was"}
+              : "Now"}
           </span>
         </span>
       </span>
-      <span className="text-xs text-text-muted">{`recorded ${postedWords(change.changed_on)}`}</span>
+      <span className="text-xs text-text-muted">{`noticed ${postedWords(change.changed_on)}`}</span>
       {accepted ? (
         <span className="inline-block rounded-full border border-positive px-2 py-0.5 text-xs text-positive">
-          The bill&apos;s amount
+          Amount now
         </span>
       ) : mayAct ? (
         <Button onClick={() => onAccept(change)} disabled={busy}>
-          Make it the bill&apos;s amount
+          Use this amount
         </Button>
       ) : null}
     </div>
@@ -112,9 +112,7 @@ export function PricesScreen(): JSX.Element {
   if (bill.error !== null && bill.error !== undefined) {
     return (
       <div className="flex flex-col gap-4">
-        <Banner title="This bill could not be read" tone="alert">
-          {refusalOf(bill.error)}
-        </Banner>
+        <Banner title="Couldn't load this bill." tone="alert" />
         <div>
           <Button variant="quiet" onClick={() => navigate(BILLS_PATH)}>
             Back to the bills
@@ -131,7 +129,7 @@ export function PricesScreen(): JSX.Element {
       <div>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="m-0 text-2xl font-semibold">
-            {`${held?.description ?? "A bill"} — its price history`}
+            {held === undefined ? "Price history" : `${held.description} price history`}
           </h1>
           {held === undefined ? null : (
             <span className="inline-block rounded-full border border-line-strong px-2 py-0.5 text-xs text-text-muted">
@@ -140,8 +138,7 @@ export function PricesScreen(): JSX.Element {
           )}
         </div>
         <p className="mt-1 text-sm text-text-muted">
-          What this bill has cost, what it costs now, and which of the two a member has made the
-          bill&apos;s own expectation.
+          Price changes Spendle has noticed. Nothing changes until you accept one.
         </p>
       </div>
 
@@ -152,11 +149,11 @@ export function PricesScreen(): JSX.Element {
       <Section>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="m-0 text-lg font-semibold">
-            {`Prices it moved to (${String(changes.length)})`}
+            {`${String(changes.length)} ${changes.length === 1 ? "price change" : "price changes"}`}
           </h2>
           <span>
             <span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">
-              The bill expected
+              Amount now
             </span>
             <span className="money text-xl font-semibold">
               {held === undefined ? "—" : money(held.expected_amount_minor, "USD")}
@@ -164,11 +161,8 @@ export function PricesScreen(): JSX.Element {
           </span>
         </div>
         {changes.length === 0 ? (
-          <Placeholder title="No prices yet">
-            <p>
-              A price is recorded when a payment outside the bill&apos;s tolerance is tied to one of
-              its dates by hand.
-            </p>
+          <Placeholder title="No price changes yet">
+            <p>One appears when you link a payment for a different amount.</p>
           </Placeholder>
         ) : (
           changes.map((change) => (
@@ -184,10 +178,8 @@ export function PricesScreen(): JSX.Element {
           ))
         )}
         <Note>
-          An entry is a record and not a change: the bill&apos;s own amount stays where it was until a
-          member makes an entry the bill&apos;s amount. Accepting moves the open
-          dates with the amount and leaves a settled date keeping what it was paid at, and no date is
-          re-matched.
+          Only you change a bill&apos;s amount. Accepting one moves the due dates that aren&apos;t
+          paid yet.
         </Note>
       </Section>
     </div>

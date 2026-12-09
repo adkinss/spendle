@@ -161,10 +161,8 @@ export function BillFormScreen(): JSX.Element {
   if (editing && original === undefined) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="m-0 text-2xl font-semibold">Change a bill</h1>
-        <Banner title="This bill could not be read" tone="alert">
-          {refusalOf(bill.error) ?? "No bill is held under this id."}
-        </Banner>
+        <h1 className="m-0 text-2xl font-semibold">Edit a bill</h1>
+        <Banner title="Couldn't load this bill." tone="alert" />
       </div>
     );
   }
@@ -173,12 +171,9 @@ export function BillFormScreen(): JSX.Element {
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         <h1 className="m-0 text-2xl font-semibold">
-          {editing ? `Change ${original?.description ?? "a bill"}` : "Add a bill by hand"}
+          {editing ? `Edit ${original?.description ?? "a bill"}` : "Add a bill"}
         </h1>
-        <p className="mt-1 text-sm text-text-muted">
-          A bill can come from a finding detection made, or from a member&apos;s own hand; and every
-          fact of it stays changeable afterwards.
-        </p>
+        <p className="mt-1 text-sm text-text-muted">Every detail can be changed later.</p>
       </div>
 
       {save.error === null || save.error === undefined ? null : (
@@ -193,7 +188,7 @@ export function BillFormScreen(): JSX.Element {
             save.mutate(form);
           }}
         >
-          <Field label="Description" htmlFor="bill-description" hint="what the household calls it">
+          <Field label="Name" htmlFor="bill-description" hint="Name it as you'd recognise it">
             <input
               id="bill-description"
               className={inputClass()}
@@ -201,7 +196,7 @@ export function BillFormScreen(): JSX.Element {
               onChange={(event) => setHeld({ ...form, description: event.target.value })}
             />
           </Field>
-          <Field label="Kind" htmlFor="bill-kind">
+          <Field label="Type" htmlFor="bill-kind">
             <select
               id="bill-kind"
               className={inputClass()}
@@ -212,7 +207,7 @@ export function BillFormScreen(): JSX.Element {
               <option value="SUBSCRIPTION">Subscription</option>
             </select>
           </Field>
-          <Field label="Expected amount" htmlFor="bill-amount" hint="as a member would write it">
+          <Field label="Amount" htmlFor="bill-amount">
             <input
               id="bill-amount"
               className={`money ${inputClass()}`}
@@ -221,9 +216,9 @@ export function BillFormScreen(): JSX.Element {
             />
           </Field>
           <Field
-            label="Cadence"
+            label="How often"
             htmlFor="bill-cadence"
-            hint="a one-off carries no cadence and exactly one date"
+            hint="Once needs exactly one date"
           >
             <select
               id="bill-cadence"
@@ -241,16 +236,16 @@ export function BillFormScreen(): JSX.Element {
                   {each.label}
                 </option>
               ))}
-              <option value="">One-off — no cadence</option>
+              <option value="">Once</option>
             </select>
           </Field>
           <Field
-            label={editing ? "Next due date" : "First due date"}
+            label={editing ? "Next due" : "First due date"}
             htmlFor="bill-date"
             hint={
               editing
-                ? "the dates already paid stay as they are; the open ones are worked out again from here"
-                : "twelve months of dates are worked out forward from here"
+                ? "Paid dates stay; the open ones are worked out again from here"
+                : "Twelve due dates are set from here"
             }
           >
             <input
@@ -264,7 +259,7 @@ export function BillFormScreen(): JSX.Element {
           <Field
             label="Account"
             htmlFor="bill-account"
-            hint="optional; a bill with no account is the household's"
+            hint="Optional. No account means the whole household"
           >
             <select
               id="bill-account"
@@ -280,7 +275,7 @@ export function BillFormScreen(): JSX.Element {
               ))}
             </select>
           </Field>
-          <Field label="Category" htmlFor="bill-category" hint="optional">
+          <Field label="Category" htmlFor="bill-category" hint="Optional">
             <select
               id="bill-category"
               className={inputClass()}
@@ -296,9 +291,9 @@ export function BillFormScreen(): JSX.Element {
             </select>
           </Field>
           <Field
-            label="Match text"
+            label="Matches payments named"
             htmlFor="bill-match"
-            hint="compared against a transaction's merchant and its description"
+            hint="The payment name to match"
           >
             <input
               id="bill-match"
@@ -308,9 +303,9 @@ export function BillFormScreen(): JSX.Element {
             />
           </Field>
           <Field
-            label="Amount tolerance"
+            label="Allowed difference"
             htmlFor="bill-tolerance"
-            hint="the room a payment has around a date's amount"
+            hint="How far off the amount may be"
           >
             <select
               id="bill-tolerance"
@@ -320,13 +315,13 @@ export function BillFormScreen(): JSX.Element {
                 setHeld({ ...form, amount_tolerance_percent: Number(event.target.value) })
               }
             >
-              <option value="10">10 per cent</option>
-              <option value="0">Exact match</option>
+              <option value="10">10%</option>
+              <option value="0">Exact amount only</option>
             </select>
           </Field>
           <div className="flex flex-wrap gap-3">
             <Button type="submit" disabled={save.isPending}>
-              {editing ? "Save the change" : "Add the bill"}
+              {editing ? "Save" : "Add bill"}
             </Button>
             <Button variant="quiet" onClick={() => navigate("/bills")}>
               Cancel
@@ -337,12 +332,9 @@ export function BillFormScreen(): JSX.Element {
 
       {editing ? (
         <Section>
-          <h2 className="mt-0 mb-2 text-lg font-semibold">What a pause does, and does not</h2>
+          <h2 className="mt-0 mb-2 text-lg font-semibold">Paused bills</h2>
           <Note>
-            A paused bill keeps its dates, its history and its price history; it stops being counted
-            as committed money by the forecast, its dates read as paused rather than overdue, and
-            resuming it counts it again. Nothing is deleted, and a resume is
-            one press, not a re-entry — it is on the bill&apos;s own screen.
+            A paused bill keeps its dates and its history, and isn&apos;t counted in your forecast.
           </Note>
         </Section>
       ) : null}

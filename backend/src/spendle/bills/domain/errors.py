@@ -47,7 +47,7 @@ class CandidateNotFound(NotFound):
     code = "candidate_not_found"
 
     def __init__(self) -> None:
-        super().__init__("There is no such candidate.")
+        super().__init__("There is no such suggestion.")
 
 
 class DismissalNotFound(NotFound):
@@ -72,7 +72,7 @@ class CandidateIsAlreadyABill(Conflict):
     code = "candidate_is_already_a_bill"
 
     def __init__(self) -> None:
-        super().__init__("That candidate is already a bill: change or delete the bill instead.")
+        super().__init__("This is already a bill. Edit or delete the bill instead.")
 
 
 class DismissalAlreadyRestored(Conflict):
@@ -231,13 +231,18 @@ class PriceAlreadyAccepted(Conflict):
 
 
 class InvalidBillDescription(ValidationFailed):
-    """`BIL-R10`: a bill's description is not a blank one (`ACC-R19`'s own rule for a typed one)."""
+    """`BIL-R10`: a bill's description is not a blank one (`ACC-R19`'s own rule for a typed one).
+
+    The field keeps its API name, but the sentence says the word the screen does: a bill's own form
+    asks for its **Name** (`docs/amendments/000-vision-plain-words-second-pass.md` section 6 keeps a
+    field name out of what a member reads).
+    """
 
     code = "invalid_bill_description"
     field = "description"
 
     def __init__(self) -> None:
-        super().__init__("A bill needs a description of 1 to 200 characters.")
+        super().__init__("A bill needs a name of 1 to 200 characters.")
 
 
 class InvalidBillMatchText(ValidationFailed):
@@ -247,21 +252,22 @@ class InvalidBillMatchText(ValidationFailed):
     field = "match_text"
 
     def __init__(self) -> None:
-        super().__init__("A bill needs a match text of 1 to 200 characters.")
+        super().__init__("A bill needs a payment name to match, of 1 to 200 characters.")
 
 
 class InvalidBillAmount(ValidationFailed):
-    """`BIL-R10`, `SPD-R01`: an expected amount is minor units, and nought is not an amount.
+    """`BIL-R10`, `SPD-R01`: an expected amount is minor units, and zero is not an amount.
 
-    A bill expects money to leave an account, so the amount is signed and not nought — the same
-    shape `ACC-R19` gives a transaction's own amount, where a row of nought is refused as well.
+    A bill expects money to leave an account, so the amount is signed and not zero — the same shape
+    `ACC-R19` gives a transaction's own amount, where a row of zero is refused as well. The sentence
+    is the one section 6 gives this refusal by name.
     """
 
     code = "invalid_bill_amount"
     field = "expected_amount_minor"
 
     def __init__(self) -> None:
-        super().__init__("A bill expects a signed amount of minor units, and it is not nought.")
+        super().__init__("Enter an amount other than zero.")
 
 
 class InvalidNextDueDate(ValidationFailed):
@@ -280,11 +286,13 @@ class InvalidNextDueDate(ValidationFailed):
 
 
 class InvalidAmountTolerance(ValidationFailed):
-    """`BIL-R23`: the room around an expected amount is nought to a hundred per cent.
+    """`BIL-R23`: the room around an expected amount is zero to a hundred per cent.
 
-    Below nought is not a tolerance at all, and above a hundred would match every amount whatever
-    it was — the two ends are the values that mean something, and an exact match is the nought
-    one.
+    Below zero is not a tolerance at all, and above a hundred would match every amount whatever it
+    was — the two ends are the values that mean something, and an exact amount is the zero one. The
+    sentence keeps the value that was sent as well as the range, because knowing which figure was
+    refused is what tells a member what to fix (section 6 of the word sheet,
+    `docs/amendments/000-vision-plain-words-second-pass.md`).
     """
 
     code = "invalid_amount_tolerance"
@@ -292,28 +300,32 @@ class InvalidAmountTolerance(ValidationFailed):
 
     def __init__(self, *, percent: int) -> None:
         self.percent = percent
-        super().__init__(
-            f"An amount tolerance is 0 to 100 per cent, and {percent} is outside that."
-        )
+        super().__init__(f"The amount may vary by 0% to 100%, and {percent}% is outside that.")
 
 
 class UnknownBillKind(ValidationFailed):
-    """`BIL-R10`: a kind outside the two — `BILL` or `SUBSCRIPTION`."""
+    """`BIL-R10`: a kind outside the two — `BILL` or `SUBSCRIPTION`.
+
+    A role is a word rather than a code, and so is this: the sentence names the two values as the
+    form's own select draws them, which is section 6's rule for a value a member picks.
+    """
 
     code = "unknown_bill_kind"
     field = "kind"
 
     def __init__(self, value: str) -> None:
-        super().__init__(f"there is no bill kind {value!r}: a bill is a BILL or a SUBSCRIPTION")
+        super().__init__("The type must be Bill or Subscription.")
 
 
 class UnknownBillCadence(ValidationFailed):
-    """`BIL-R02`, `BIL-R10`: a cadence outside the five the requirement names."""
+    """`BIL-R02`, `BIL-R10`: a cadence outside the five the requirement names.
+
+    The five are named as `cadences.ts` labels them, with `Annual` written as **Yearly** — section 2
+    of the word sheet renames it and the two places have to agree.
+    """
 
     code = "unknown_bill_cadence"
     field = "cadence"
 
     def __init__(self, value: str) -> None:
-        super().__init__(
-            f"there is no cadence {value!r}: use WEEKLY, FORTNIGHTLY, MONTHLY, QUARTERLY or ANNUAL"
-        )
+        super().__init__("How often must be Weekly, Every 2 weeks, Monthly, Quarterly or Yearly.")

@@ -86,7 +86,16 @@ describe("the dismissed screen", () => {
     theScreen();
     atTheDismissals();
 
-    expect(await screen.findByText("Away, with the date they come back (1)")).toBeDefined();
+    expect(await screen.findByText("1 dismissed")).toBeDefined();
+    expect(
+      screen.getByText(
+        "Suggestions you've said no to. They don't come back for six months, and you can restore one at any time.",
+      ),
+    ).toBeDefined();
+    // The five columns the approved dismissed.html draws, plus the act for a member who may take it.
+    expect(screen.getByRole("columnheader", { name: "How often" })).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Dismissed" })).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Comes back" })).toBeDefined();
     expect(screen.getByText("CINEMA CLUB")).toBeDefined();
     expect(screen.getByText("Monthly")).toBeDefined();
     expect(screen.getByText("Rewards Card")).toBeDefined();
@@ -94,6 +103,24 @@ describe("the dismissed screen", () => {
     expect(screen.getByText("m-2, 14 Oct 2026")).toBeDefined();
     // The date the window comes off (`BIL-R12`).
     expect(screen.getByText("14 Apr 2027")).toBeDefined();
+    expect(
+      screen.getByText(
+        "Dismissing is about one merchant, one account and one schedule together, so the same merchant on another account is unaffected. Restore puts it back in To confirm.",
+      ),
+    ).toBeDefined();
+  });
+
+  it("BIL-R12 reads a dismissal whose window has run out as back in the suggestions", async () => {
+    theScreen({
+      "GET /bill-dismissals": {
+        body: { dismissals: [{ ...THE_DISMISSAL, in_force: false, restored_at: null }] },
+      },
+    });
+    atTheDismissals();
+
+    expect(await screen.findByText("1 dismissed")).toBeDefined();
+    expect(screen.getByText("back in suggestions")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
   });
 
   it("BIL-R12 restores a dismissal against its own id", async () => {
@@ -122,5 +149,21 @@ describe("the dismissed screen", () => {
     atTheDismissals();
 
     expect(await screen.findByText("Nothing dismissed")).toBeDefined();
+    expect(screen.getByText("Suggestions you say no to are listed here.")).toBeDefined();
+    expect(screen.getByText("See suggestions")).toBeDefined();
+  });
+
+  it("draws one short banner and a Try again when the read fails", async () => {
+    theScreen({
+      "GET /bill-dismissals": {
+        status: 500,
+        body: { error: { code: "internal_error", message: "The API did not answer this request (500)." } },
+      },
+    });
+    atTheDismissals();
+
+    expect(await screen.findByText("Couldn't load your dismissals.")).toBeDefined();
+    expect(screen.queryByText("The API did not answer this request (500).")).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   });
 });
