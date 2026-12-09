@@ -2376,13 +2376,14 @@ Spec: `009-operations.md`, all 31 scenarios.
 Mocks: `docs/mocks/phase-09-operations/` — Settings, Audit view, Export, Connection states. **Stop for
 approval.**
 
-**The folder is drawn and rendered, and it is waiting for the user's review**: `p9-mocks2 exit=0`,
-six pages and eighteen PNGs, listed with the spec ids each page shows in the folder's `README.md`,
-which also puts six questions to the review. Two of them were answered *before* a page could be
-drawn, because a page could not be drawn honestly without them: how a dump is made (**D20**, the
-pinned `postgresql-client-16`) and whether detailed logging is a household setting (**D21**, and
-`docs/amendments/009-operations-log-detail.md`, approved the same day and landed in `specs/009`).
-Nothing of this phase is built until the folder is approved or corrected.
+**The folder was approved, and the phase was built from it**: `p9-mocks2 exit=0`, six pages and
+eighteen PNGs, listed with the spec ids each page shows in the folder's `README.md`, which put six
+questions to the review — and all six were answered with the approval, so the pages stand as drawn.
+Two of them were answered *before* a page could be drawn, because a page could not be drawn honestly
+without them: how a dump is made (**D20**, the pinned `postgresql-client-16`) and whether detailed
+logging is a household setting (**D21**, and `docs/amendments/009-operations-log-detail.md`, approved
+the same day and landed in `specs/009`). The screens were written from the folder in slice 9.8, whose
+note is in section 7.
 
 *(The slice ranges were corrected on 2026-12-05, before any of them was started: `9.1`'s "`S01` to
 `S09`" and `9.2`'s own list both claimed `S06` to `S08`, so each scenario was in two slices and the
@@ -2606,6 +2607,117 @@ unchanged. The folder is the UI's reference, so a screen and its test may be wri
   existing at all — and the four type errors, the sixteen, then seven, then one test that the built
   screens corrected are written out in section 7's note. **Then the full gate, a handoff and a stop.**
   Version 1 is complete.
+
+### Phase 11 — The header-only shell and the member's menu `[x]`
+Spec: **no new rule, and no file under `/specs` changed.** `docs/amendments/000-vision-shell-header-and-user-menu.md`
+is a change of *design*, and what it touches in `/specs` are the rules that already govern every control —
+`SPD-R34`, `SPD-R35`, `SPD-R37` — plus `IDN-R36` for the sign-out the menu offers.
+Mocks: `docs/mocks/phase-11-shell-header/` — the rail withdrawn, the header as the whole navigation, and
+the member's own menu at its end. **Approved on 2026-12-08** (D48), and the shell was written from it.
+
+- [x] **11.1 The header and the member's menu.** **Done on 2026-12-08**: the rail `<nav>` and its
+  `RailItem` go from `AppShell.tsx`, the grid becomes one column, Settings leaves the top bar, and the
+  header wraps below `lg` — the wordmark dropped at a phone width — so the five destinations keep a home
+  on a phone (`SPD-R34`); `UserMenu.tsx` arrives with the member's display name in words, a disclosure
+  caret (`SPD-R37`) and no invented name while `/api/me` is in flight (`SPD-R25`); `CaretGlyph` joins the
+  icon set. **This slice's RED was produced after the implementation was written** — `HEAD`'s
+  `AppShell.tsx` put back for one run and this change's file restored byte-for-byte (`sha256
+  e18bb027…` on both sides), a deviation from section 4's red-before-green order, recorded rather than
+  hidden: `shell-red exited 1` with `Tests 6 failed | 10 passed (16)`, the six failures being exactly the
+  new behaviour and the ten passing ones the shell's pre-existing behaviour. **GREEN** `shell-slice
+  exit=0` (`Tests 16 passed (16)`), `shell-tsc exit=0` with no diagnostics, and `shell-gate exit=0`,
+  **`GATE PASSED`**: ruff "All checks passed!", format clean, mypy "Success: no issues found in 702
+  source files", pytest `1693 passed`, the dashboard budget "1 passed", the ops tests "3 passed",
+  `tsc --noEmit` clean, vitest `52 passed (52)` files and `344 passed (344)` tests, and "scenario
+  coverage: 390 scenario tests, every spec covered". See section 7's note for the limits — the menu
+  closes on Escape and on a click outside where the three dialogs deliberately do not, and the five
+  destination glyphs are kept although no component draws them now.
+
+### Phase 12 — A member who is not signed in `[x]`
+Spec: `docs/amendments/001-household-identity-a-member-who-is-not-signed-in.md` amends
+`specs/001-household-identity.md` with section 3.11 (`IDN-R54` to `IDN-R59`) and section 4.9 (`IDN-S50`
+to `IDN-S58`).
+Mocks: `docs/mocks/phase-12-not-signed-in/` — the gate, the state it shows while it asks, and the two
+states it shows when the API cannot be asked. **Sent back once by the user with three requirements,
+redrawn and approved.**
+
+- [x] **12.1 The gate, the remembered page and one sign-out.** **Done on 2026-12-08**: `SignedInGate.tsx`
+  asks who is signed in before anything is drawn, tells the four answers apart, and retries at 1, 2, 4, 8
+  and 15 seconds (`IDN-R56`); `returnTo.ts` keeps the page asked for as a path of this application and
+  nothing else (`IDN-R58`); `useSignOut.ts` makes the menu's and the profile page's sign-outs one act
+  that empties the cache (`IDN-R59`); and `SignInScreen.tsx` lands a member on the remembered page or the
+  Dashboard. **The API is untouched** — no route, status or refusal changed. **RED** `shell-red2 exited
+  1`: `Test Files 5 failed (5)`, `Tests 5 failed | 16 passed (21)`, three of those files for the honest
+  reason that their modules do not exist yet and the five failures the new behaviour. **GREEN**
+  `shell-green3 exit=0` (`Test Files 6 passed (6)`, `Tests 52 passed (52)`), `shell-tsc3 exit=0`, and
+  `shell-gate3 exit=0`, **`GATE PASSED`**: mypy "702 source files", pytest `1693 passed`, vitest
+  `55 passed (55)` files and `364 passed (364)` tests — twenty more than phase 11's 344 — and "scenario
+  coverage: 399 scenario tests, every spec covered". **One scenario of the draft did not land as its
+  own**: `IDN-S59` was folded into `IDN-S58`, so `IDN` grew from 49 to 58 and the total from 390 to 399.
+  See section 7's note for the loop that would have asked in a circle, the one pre-existing test that
+  moved, and the limits, chief among them that no "remember me" credential is built.
+
+### Phase 13 — The Accounts destination `[x]`
+Spec: `specs/011-accounts-destination.md`, all 13 scenarios (`NAV-R01` to `NAV-R18`).
+Mocks: `docs/mocks/phase-13-accounts-destination/` — a move of screens already approved, carried with
+its wording pass. **Approved by the user on 2026-12-08.**
+
+- [x] **13.1 The move.** **Done on 2026-12-08**: Accounts becomes a destination of the header, its area
+  holds exactly **Accounts** and **To review**, the pairs' table leaves the transaction list for
+  `AccountsReviewScreen.tsx`, the two pages are titled *Transfers to review* and *Transactions to
+  review*, and the retired addresses answer with the not-found state with every link inside the
+  application corrected in the same change (`NAV-R16`, `NAV-R17`). **The backend is untouched** — the
+  count is `ACC-R57`'s and the queue is `CAT-R38`'s. **RED** `nav-13-1-red exited 1`: `Test Files 8
+  failed (8)`, `Tests 20 failed | 63 passed (83)`, one of those files for the honest reason that its
+  module does not exist and the rest the new behaviour. **GREEN** `nav-13-1-green2 exit=0` (`Test Files
+  8 passed (8)`, `Tests 98 passed (98)`) and `nav-13-1-back2 exit=0`.
+- [x] **13.2 The words.** The strings section 5 of the specification names, carried from the mock:
+  `nav-13-2-slice exit=0` (`Test Files 10 passed (10)`).
+- [x] **The change's gate.** `nav-13-gate2 exit=0`, **`GATE PASSED`**: mypy "702 source files", pytest
+  `1693 passed`, vitest `57 passed (57)` files and `387 passed (387)` tests, and "scenario coverage: 412
+  scenario tests, every spec covered" — run as `scripts/check.sh --only IDN ACC SYN CAT BIL FCT INS DSH
+  OPS LLM NAV`, because the option names what the change implements. The scenario pins moved 399 → 424
+  with `NAV`: 13 and `GST`: 12, `GST`'s twelve pinned although nothing tested them yet. See section 7's
+  note: eight existing test files were edited rather than the three the mock sheet expected, eleven
+  transfer tests moved to the new page with their names and every assertion unchanged, three of this
+  change's own tests were wrong and were corrected, and six strings of the mock's wording table were
+  left alone because the specification does not name them.
+
+### Phase 14 — The getting started guide `[x]`
+Spec: `specs/012-getting-started.md`, all 13 scenarios (`GST-R01` to `GST-R20`), amended **before any
+test was written** by `docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`.
+Mocks: `docs/mocks/phase-14-getting-started/` — the guide page, the Dashboard's card, the three hints
+and the situations. **Approved on 2026-12-08**, and its drawings were then corrected to match the
+specification and re-rendered (`gst-14-mocks5 exit=0`, nine pages and 27 captures).
+
+- [x] **14.0 The date-range words the guide needed (`D52`).** **Done on 2026-12-08**: `theWords` in
+  `lib/api/accounts.ts` and `lib/api/categories.ts` is now the one place a screen's filters become a
+  request, because the frontend sent `date_from`/`date_to` where the API reads `from`/`to` and an unknown
+  query word is ignored — so narrowing by a date range silently answered the *unnarrowed* rows on the
+  transaction list, on one account's panel and on the review queue. **No spec changed**: both specs
+  already required the narrowing. **RED** `d52-red exit=1`: `Tests 2 failed | 33 passed (35)`, both
+  `expected null to be '2026-09-01'`. **GREEN** `d52-green exit=0`: `Tests 46 passed (46)`.
+- [x] **14.1 The nine steps and the page.** **RED** `gst-14-1-red exit=1`: `Failed to resolve import
+  "./GettingStartedScreen"` — the page did not exist. **GREEN** `gst-14-1-green5 exit=0` (`Tests 13
+  passed (13)`), and `gst-14-1-types2 exit=0` for `tsc --noEmit`.
+- [x] **14.2 The card and the menu entry.** **RED** `gst-14-2-red2 exit=1`: exactly the four new tests
+  failed, with the 33 existing ones green. **GREEN** `gst-14-2-green2 exit=0` (`Test Files 2 passed (2)`,
+  `Tests 37 passed (37)`).
+- [x] **14.3 The three hints.** **RED** `gst-14-3-red exit=1`: `Tests 5 failed | 37 passed (42)` — the
+  five that expect a hint to be drawn. **GREEN** `gst-14-3-green4 exit=0` (`Test Files 3 passed (3)`,
+  `Tests 42 passed (42)`).
+- [x] **The change's gate, and the drawings.** `gst-14-gate exit=0`, **`GATE PASSED`**: mypy "702 source
+  files", pytest `1693 passed`, vitest `58 passed (58)` files and `419 passed (419)` tests, and "scenario
+  coverage: 425 scenario tests, every spec covered" — run as `scripts/check.sh --only IDN ACC SYN CAT BIL
+  FCT INS DSH OPS LLM NAV GST`, which named `GST` for the first time. The scenario count moved 424 → 425
+  and `GST` 12 → 13. The drawings then followed the specification in the four places they were behind —
+  the queue's line naming what the window leaves behind (`GST-R14`), the card drawing the step's own
+  sentence (`GST-R09`) and carrying its own *Hide guide* (`GST-R12`), and every step carrying its button
+  including a done one (`GST-R10`) — with the situations split into one sheet each so that every one fits
+  a 1440x900 capture. **No application code changed for any of that**: the change set is the mock folder
+  and section 7's note. See section 7 for the six of this change's own tests that were wrong and were
+  corrected, and the limits, among them that a Member's steps 1 to 3 are judged from the accounts list
+  because a Member may not read the connections.
 
 ---
 

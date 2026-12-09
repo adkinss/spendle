@@ -4,11 +4,11 @@ These are the screens of `specs/009-operations.md` (code `OPS`), drawn before an
 Phase 9 implements all 31 of the spec's scenarios, and **approval of this folder is the gate before any
 UI test or UI code is written** (`.clinerules` section 7, `PLAN.md` section 5 step 2).
 
-**Drawn on 2026-12-05: six pages, eighteen images, three questions (two already answered).** The two
-questions that had to be answered before a page could be drawn were put to the user the same day and
-answered — the dump's tool, and whether detailed logging is a household setting — and both answers are
-recorded in `PLAN.md` as **D20** and **D21** and in
-`docs/amendments/009-operations-log-detail.md`. **Five things remain for review**, in the table below.
+**Drawn on 2026-12-05: six pages, eighteen images, and six questions put to the user — beside the two
+answered before any page could be drawn.** The two were put to the user the same day and answered —
+the dump's tool, and whether detailed logging is a household setting — and both answers are recorded in
+`PLAN.md` as **D20** and **D21** and in `docs/amendments/009-operations-log-detail.md`. **All six were
+answered with the folder's approval**, in the table below.
 
 ## How they are rendered
 
@@ -81,5 +81,10 @@ Both were put to the user on 2026-12-05, because a page could not be drawn hones
 5. **`connection-states.html`** — what a lost encryption key costs, and where the key must be kept.
 6. **`states.html`** — the four states, and where each job's outcome is read.
 
-**This folder is waiting for approval.** Nothing is built from it yet: no UI test and no UI code for
-phase 9 exists, and none is written until this folder is approved or corrected.
+**Approved, and the phase was built from it.** The six questions above were answered with the approval,
+the pages stand as drawn, and the screens were written from them in slice 9.8 — Settings → Household
+with its five settings and the trail a change leaves, the time zone's two steps, the audit view's dates
+and pager, the export page with its ten files, and the connection state a restore onto a different key
+leaves (`PLAN.md` section 7, "Phase 9, slice 9.8 — the operations UI, and phase 9's full gate").
+`states.html` stays a review sheet for comparing the four states, because those states belong to the
+screens rather than being screens of their own.
