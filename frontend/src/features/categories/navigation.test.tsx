@@ -135,7 +135,7 @@ afterEach(() => {
 });
 
 describe("where the categories screens are reached from", () => {
-  it("decision 1 draws Categories in Settings, with the set and the rules under it", async () => {
+  it("decision 1 draws Categories in Settings, with the list and the rules under it", async () => {
     theApp();
     mount([settingsRoutes], { at: "/settings/categories" });
 
@@ -143,9 +143,9 @@ describe("where the categories screens are reached from", () => {
     expect(within(settings).getByRole("link", { name: "Categories" })).toBeDefined();
     expect(within(settings).getByRole("link", { name: "Members" })).toBeDefined();
 
-    // The second level the mock draws: the set, and the rules with how many there are.
+    // The second level the mock draws: the list, and the rules with how many there are.
     const categories = await screen.findByRole("navigation", { name: "Categories" });
-    expect(within(categories).getByRole("link", { name: "The set" })).toBeDefined();
+    expect(within(categories).getByRole("link", { name: "Categories" })).toBeDefined();
     expect(within(categories).getByRole("link", { name: /Rules/ })).toBeDefined();
     await waitFor(() => {
       expect(within(categories).getByText("1")).toBeDefined();

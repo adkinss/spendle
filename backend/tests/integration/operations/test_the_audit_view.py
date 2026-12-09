@@ -243,7 +243,8 @@ async def test_OPS_S28_a_member_is_refused_and_a_window_that_runs_backwards_is_r
             refused = await api.read_audit(member, limit=PAGE, offset=0)
             assert refused.status_code == 403
             assert refused.json()["error"]["code"] == "forbidden"
-            assert "MEMBER" in refused.json()["error"]["message"]
+            assert "Only an Owner" in refused.json()["error"]["message"]
+            assert "MEMBER" not in refused.json()["error"]["message"]
             assert "events" not in refused.json()
 
         # `OPS-R36`: the window is the caller's to name, so a read that names none is refused.

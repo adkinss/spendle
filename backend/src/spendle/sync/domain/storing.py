@@ -84,10 +84,10 @@ def a_storable_transaction(
     """
     amount = money_of(reported.amount)
     if amount.is_zero:
-        raise UnstorableTransaction(f"an amount of {reported.amount} is not a transaction")
+        raise UnstorableTransaction(f"An amount of {reported.amount} is not a transaction.")
     if not reported.description.strip():
         raise UnstorableTransaction(
-            f"the transaction {reported.id} has no description, and a row needs one"
+            f"The transaction {reported.id} has no description, and a row needs one."
         )
     return SyncedTransaction(
         id=id,

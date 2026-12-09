@@ -8,28 +8,26 @@
  * application together, and `CAT-R22` makes the report say how many it skipped *for each reason* —
  * a row a member set and a row carrying a split are two figures, not one.
  *
- * The rows the report names carry the transaction ids the API answers with: the report is about how
- * many, and a screen that wanted a description and a date for each would be asking for facts that
- * answer does not hold (`CAT-R22`).
+ * The figures are the whole of what the screen says about the rows: a table of skipped transaction
+ * ids was drawn until slice 15.4 and removed, because the counts above it already say why and an
+ * internal id tells a member nothing (`docs/amendments/000-vision-plain-words-second-pass.md`
+ * section 5.13).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type JSX } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import {
-  type CategoryFacts,
   type RuleApplicationFacts,
-  type SkippedFacts,
   applyRule,
   readCategories,
   readOneRule,
   undoApplication,
 } from "../../lib/api/categories";
 import { ApiError } from "../../lib/api/client";
-import { Banner, Button, Note, Placeholder, Section } from "../../components/ui/primitives";
+import { Banner, Button, Placeholder, Section } from "../../components/ui/primitives";
 import { useViewer } from "../identity/useViewer";
 import { RULES_PATH } from "./RulesScreen";
-import { colorToken, skipWords } from "./wording";
 
 const LINK_BUTTON =
   "rounded-md border border-line-strong px-4 py-2 text-sm font-semibold text-text";
@@ -53,40 +51,6 @@ function Figure({
       <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">{label}</span>
       <span className={`money ${largest ? "text-3xl" : "text-xl"} font-semibold`}>{value}</span>
     </div>
-  );
-}
-
-/** Why one matched row may not be changed: the reason's own words, and what it carries (`CAT-R22`). */
-function SkippedRow({
-  one,
-  categories,
-}: {
-  one: SkippedFacts;
-  categories: CategoryFacts[];
-}): JSX.Element {
-  const carried =
-    one.category_id === null ? undefined : categories.find((c) => c.id === one.category_id);
-  return (
-    <tr>
-      <td className="border-b border-line p-2">{one.transaction_id.slice(0, 8)}</td>
-      <td className="border-b border-line p-2">
-        {one.category_id === null ? (
-          <span className="text-xs text-text-muted">a split: its parts carry the categories</span>
-        ) : (
-          <span className="flex items-center gap-2">
-            {carried === undefined ? null : (
-              <span
-                aria-hidden="true"
-                className="inline-block size-2.5 rounded-full"
-                style={{ background: colorToken(carried.color) }}
-              />
-            )}
-            <span>{carried?.name ?? one.category_id.slice(0, 8)}</span>
-          </span>
-        )}
-      </td>
-      <td className="border-b border-line p-2">{skipWords(one.reason)}</td>
-    </tr>
   );
 }
 
@@ -147,9 +111,13 @@ export function ApplyScreen(): JSX.Element {
     // is what is missing — so a Viewer's attempt is refused by the API and said in its words.
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="m-0 text-2xl font-semibold">Apply a rule to existing transactions</h1>
+        <h1 className="m-0 text-2xl font-semibold">Apply this rule to past transactions</h1>
         <Banner
-          title={failed.status === 403 ? "This is a Member's act" : "The report could not be read"}
+          title={
+            failed.status === 403
+              ? "Only Members and Owners can do this"
+              : "Couldn't load what would change."
+          }
           tone="alert"
         >
           {failed.message}
@@ -181,21 +149,15 @@ export function ApplyScreen(): JSX.Element {
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         <h1 className="m-0 text-2xl font-semibold">
-          {`Apply this rule to existing transactions`}
+          {`Apply this rule to past transactions`}
         </h1>
-        <p className="mt-1 text-sm text-text-muted">
-          A rule applies to new transactions by itself. This is the second act: giving it to the ones
-          already stored, with the count in front of you first.
-        </p>
+        <p className="mt-1 text-sm text-text-muted">Check what will change, then apply.</p>
       </div>
 
       {shown.changed === 0 ? (
         <Section>
           <Placeholder title="Nothing to apply">
-            <p>
-              Every transaction this rule matches either already carries its category or carries one
-              a member set. The rule still runs on transactions created from now on.
-            </p>
+            <p>Every matching transaction already has this category.</p>
           </Placeholder>
           <div className="mt-4">
             <Link className={LINK_BUTTON} to={RULES_PATH}>
@@ -205,41 +167,28 @@ export function ApplyScreen(): JSX.Element {
         </Section>
       ) : (
         <Section>
-          <h2 className="mt-0 mb-4 text-lg font-semibold">The report, which changes nothing</h2>
-          <p className="mt-0 text-sm text-text-muted">
-            This is the answer to the first request. Nothing has been written yet, and asking again
-            would return the same figures.
-          </p>
+          <h2 className="mt-0 mb-4 text-lg font-semibold">What will change</h2>
+          <p className="mt-0 text-sm text-text-muted">Nothing has changed yet.</p>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <Figure label="Would change" value={String(shown.changed)} largest />
+            <Figure label="Will change" value={String(shown.changed)} largest />
+            <Figure label="Skipped — set by hand" value={String(shown.skipped_a_member_set)} />
+            <Figure label="Skipped — split" value={String(shown.skipped_a_split)} />
             <Figure
-              label="Skipped, a member set the category"
-              value={String(shown.skipped_a_member_set)}
-            />
-            <Figure label="Skipped, it carries a split" value={String(shown.skipped_a_split)} />
-            <Figure
-              label={`Already carrying ${carriedBy?.name ?? categoryId.slice(0, 8)}`}
+              label={`Already ${carriedBy?.name ?? categoryId.slice(0, 8)}`}
               value={String(shown.already_carried.length)}
             />
-            <Figure label="Accounts it looked at" value={String(shown.accounts_looked_at)} />
+            <Figure label="Accounts checked" value={String(shown.accounts_looked_at)} />
           </div>
           <p className="mt-4 mb-0 text-xs text-text-muted">
-            {`The ${String(skippedCount)} are skipped for two reasons, and the report says how many for each: `}
-            {`${String(shown.skipped_a_member_set)} carry a category a member chose by hand, which a rule never overwrites, and `}
-            {`${String(shown.skipped_a_split)} carry a split, whose value is in its parts and which takes no whole category. `}
-            {`The ${String(shown.accounts_looked_at)} accounts are the ones you may read: the application counts and changes nothing you may not see.`}
+            {`${String(skippedCount)} are skipped: ${String(shown.skipped_a_member_set)} have a category you set yourself, `}
+            {`and ${String(shown.skipped_a_split)} are split transactions.`}
           </p>
         </Section>
       )}
 
       {shown.changed === 0 || applied !== null ? null : (
         <Section>
-          <h2 className="mt-0 mb-2 text-lg font-semibold">
-            The confirmation, which is the second request
-          </h2>
-          <Note>
-            {`Applying is one act over ${String(shown.changed)} transactions, recorded in the audit trail with the rule and the count.`}
-          </Note>
+          <h2 className="mt-0 mb-2 text-lg font-semibold">The confirmation</h2>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => confirm.mutate()} disabled={confirm.isPending}>
               {`Apply to ${String(shown.changed)} transactions`}
@@ -248,18 +197,16 @@ export function ApplyScreen(): JSX.Element {
               Cancel
             </Button>
           </div>
-          <p className="mt-3 mb-0 text-xs text-text-muted">
-            {`The whole application can be undone as one act afterwards, restoring the category every one of the ${String(shown.changed)} had before.`}
-          </p>
+          <p className="mt-3 mb-0 text-xs text-text-muted">You can undo this straight after.</p>
         </Section>
       )}
 
       {applied === null ? null : (
         <Section>
-          <h2 className="mt-0 mb-4 text-lg font-semibold">The result, and the undo</h2>
+          <h2 className="mt-0 mb-4 text-lg font-semibold">Done</h2>
           <p className="mt-0 text-sm text-text-muted">
-            {`After the second request: ${String(applied.changed)} transactions now carry ${carriedBy?.name ?? applied.category_id.slice(0, 8)}, `}
-            {`${String(skippedCount)} were skipped, and the audit trail holds one record naming the rule, the count and you.`}
+            {`${String(applied.changed)} transactions now have ${carriedBy?.name ?? applied.category_id.slice(0, 8)}. `}
+            {`${String(skippedCount)} were skipped.`}
           </p>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <Figure label="Changed" value={String(applied.changed)} largest />
@@ -270,7 +217,7 @@ export function ApplyScreen(): JSX.Element {
               onClick={() => undo.mutate(applied.application_id ?? "")}
               disabled={undo.isPending || undone !== null}
             >
-              Undo this application
+              Undo
             </Button>
             <Link className={LINK_BUTTON} to="/transactions">
               See the transactions
@@ -283,39 +230,11 @@ export function ApplyScreen(): JSX.Element {
           {undone === null ? null : (
             <div className="mt-4">
               <Banner title={`${String(undone.restored)} transactions restored`}>
-                {`Application ${undone.applicationId}: every category the application changed is back as it was, and `}
-                {`the ${String(skippedCount)} the report skipped were never part of the application, so the undo cannot move them.`}
+                Undo puts every category back the way it was. The{" "}
+                {`${String(skippedCount)} the report skipped were never part of the application, so the undo cannot move them.`}
               </Banner>
             </div>
           )}
-        </Section>
-      )}
-
-      {shown.skipped.length === 0 ? null : (
-        <Section>
-          <h2 className="mt-0 mb-2 text-lg font-semibold">{`The ${String(shown.skipped.length)} it would skip`}</h2>
-          <Note>Named, so the count is checkable rather than trusted.</Note>
-          <table className="mt-4 w-full min-w-[32rem] border-collapse text-sm">
-            <thead>
-              <tr className="text-left text-text-muted">
-                {["Transaction", "Carries", "Because"].map((heading) => (
-                  <th scope="col" className="border-b border-line p-2" key={heading}>
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.skipped.map((one) => (
-                <SkippedRow one={one} categories={categories.data?.categories ?? []} />
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-3 mb-0 text-xs text-text-muted">
-            A skipped row is left exactly as it is, for one of two reasons: the category a
-            member chose is not a value this act may improve on, and a split row&apos;s value
-            is in its parts, so it takes no whole category.
-          </p>
         </Section>
       )}
 

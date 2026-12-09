@@ -115,15 +115,15 @@ describe("the rules screen", () => {
     theRules();
     mountScreen(<RulesScreen />);
 
-    await screen.findByText("Contains TRADER JOE");
-    // The order is read off the table itself, in the order the rows are drawn in: the priority is
+    await screen.findByText("Name contains TRADER JOE");
+    // The order is read off the table itself, in the order the rows are drawn in: the order is
     // each row's leading figure (`CAT-R15`).
     const priorities = screen
       .getAllByRole("row")
       .slice(1)
       .map((row) => within(row).getByText(/^\d+$/).textContent);
     expect(priorities).toEqual(["10", "20", "60"]);
-    expect(screen.getByText(/lowest first, and the first match wins/)).toBeDefined();
+    expect(screen.getByText(/Lower numbers run first and the first match wins/)).toBeDefined();
   });
 
   it("CAT-R13 says each rule's conditions in words, and the category it assigns", async () => {
@@ -132,11 +132,11 @@ describe("the rules screen", () => {
     await screen.findByRole("table");
 
     const atTen = rowOf("10");
-    expect(within(atTen).getByText("Starts with WHOLE FOODS")).toBeDefined();
+    expect(within(atTen).getByText("Name starts with WHOLE FOODS")).toBeDefined();
     expect(within(atTen).getByText("Groceries")).toBeDefined();
     const atSixty = rowOf("60");
-    expect(within(atSixty).getByText("Contains AMAZON")).toBeDefined();
-    expect(within(atSixty).getByText("Amount between -$200.00 and -$10.00")).toBeDefined();
+    expect(within(atSixty).getByText("Name contains AMAZON")).toBeDefined();
+    expect(within(atSixty).getByText("Amount -$200.00 to -$10.00")).toBeDefined();
     expect(within(atSixty).getByText("Shopping")).toBeDefined();
   });
 
@@ -144,7 +144,7 @@ describe("the rules screen", () => {
     theRules();
     mountScreen(<RulesScreen />);
 
-    await screen.findByText("Contains AMAZON");
+    await screen.findByText("Name contains AMAZON");
     const paused = rowOf("60");
     expect(within(paused).getByText("Paused")).toBeDefined();
     expect(within(paused).getByRole("button", { name: "Resume" })).toBeDefined();
@@ -157,7 +157,7 @@ describe("the rules screen", () => {
       "POST /category-rules/r-1/state": { body: { rule: { ...AT_10, state: "PAUSED" } } },
     });
     mountScreen(<RulesScreen />);
-    await screen.findByText("Contains TRADER JOE");
+    await screen.findByText("Name contains TRADER JOE");
 
     fireEvent.click(within(rowOf("10")).getByRole("button", { name: "Pause" }));
 
@@ -171,18 +171,18 @@ describe("the rules screen", () => {
     theRules({}, VIV);
     mountScreen(<RulesScreen />);
 
-    await screen.findByText("Contains TRADER JOE");
+    await screen.findByText("Name contains TRADER JOE");
     expect(screen.queryByRole("button", { name: "New rule" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
-    expect(screen.getByText("A Viewer reads this list and nothing else")).toBeDefined();
+    expect(screen.getByText("View only.")).toBeDefined();
   });
 
   it("CAT-R13 says how many of the household's categories no rule names", async () => {
     theRules();
     mountScreen(<RulesScreen />);
 
-    expect(await screen.findByText("Categories no rule names")).toBeDefined();
+    expect(await screen.findByText("Categories without a rule")).toBeDefined();
     expect(screen.getByText("2 of 4")).toBeDefined();
   });
 
@@ -194,7 +194,7 @@ describe("the rules screen", () => {
       },
     });
     mountScreen(<RulesScreen />);
-    await screen.findByText("Contains TRADER JOE");
+    await screen.findByText("Name contains TRADER JOE");
 
     fireEvent.click(within(rowOf("10")).getByRole("button", { name: "Delete" }));
 
@@ -205,7 +205,7 @@ describe("the rules screen", () => {
     theRules({ "GET /category-rules": { body: { rules: [] } } });
     mountScreen(<RulesScreen />);
 
-    expect(await screen.findByText("No rules yet")).toBeDefined();
+    expect(await screen.findByText("Nothing here yet")).toBeDefined();
     expect(screen.getByRole("button", { name: "Create a rule" })).toBeDefined();
   });
 
@@ -216,9 +216,11 @@ describe("the rules screen", () => {
     // `NAV-R13`: the message names the queue in full, because "To review" alone would no longer say
     // which of the two queues it means.
     expect(
-      await screen.findByText(/lands in Transactions to review until someone categorizes it/),
+      await screen.findByText(
+        /wait in Transactions to review until a rule or a person gives them a category/,
+      ),
     ).toBeDefined();
-    expect(screen.queryByText(/lands in To review until someone categorizes it/)).toBeNull();
+    expect(screen.queryByText(/wait in To review until/)).toBeNull();
     // And the way there is still the queue's own address, which this change did not move. The empty
     // state offers it twice — once with the screen's own acts, once under the panel — so every one of
     // them is read.

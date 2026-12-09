@@ -35,20 +35,16 @@ class ConnectionState(StrEnum):
 #: `SYN-R30`, `SYN-R31`: what each state means, in the words a screen names it with. The screen is
 #: slice 3.9's; the sentence is the spec's, kept here so no screen invents a second one.
 MEANING: dict[ConnectionState, str] = {
-    ConnectionState.ACTIVE: (
-        "Syncing normally: the last run finished on time and nothing needs doing."
-    ),
+    ConnectionState.ACTIVE: "Everything is working. Spendle checks the bank once a day.",
     ConnectionState.NEEDS_ATTENTION: (
-        "The last attempt failed. Nothing was lost and nothing was changed, and Spendle will try"
-        " again at the next daily run."
+        "The bank didn't answer. Nothing was lost, and Spendle tries again at the next daily sync."
     ),
     ConnectionState.PAYMENT_DUE: (
-        "The SimpleFIN Bridge subscription has lapsed. This is a billing problem rather than a"
-        " bug, and nothing is retried until it is settled."
+        "SimpleFIN Bridge says its subscription has lapsed. That's a billing problem at SimpleFIN,"
+        " not a fault in Spendle."
     ),
     ConnectionState.NEEDS_REATTACH: (
-        "The credential was refused or revoked, so a new setup token is needed before Spendle"
-        " calls this bank again."
+        "The bank refuses the sign-in Spendle holds. Only a new setup token fixes it."
     ),
     ConnectionState.DISCONNECTED: "The member removed this connection.",
 }

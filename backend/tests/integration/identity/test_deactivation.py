@@ -232,5 +232,6 @@ async def test_IDN_R46_reactivation_is_refused_by_role_and_for_a_member_who_is_n
 
             assert refused.status_code == 403
             assert refused.json()["error"]["code"] == "forbidden"
-            assert "MEMBER" in refused.json()["error"]["message"]
+            assert "Only an Owner" in refused.json()["error"]["message"]
+            assert "MEMBER" not in refused.json()["error"]["message"]
         assert (await identity.member_row(database, "alex"))["status"] == "DEACTIVATED"

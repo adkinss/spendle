@@ -82,19 +82,21 @@ class SetupTokenUnreadable(ValidationFailed):
     code = "setup_token_unreadable"
     field = "setup_token"
 
-    def __init__(self, problem: str) -> None:
-        super().__init__(f"This is not a setup token: {problem}.")
-        self.problem = problem
+    def __init__(self, sentence: str) -> None:
+        super().__init__(sentence)
 
 
 class InvalidClaimAddress(ValidationFailed):
-    """`SYN-R02`: a token that decodes to something that is not an `https` claim address. A scheme
+    """`SYN-R02`: a token that decodes to something that is not an `https` address. A scheme
     that is not `https`, no scheme at all, no host and a port that is not a number are one refusal,
-    because they are one thing to the member: the token does not name an address Spendle will claim.
+    because they are one thing to the member: the token does not name an address Spendle will call.
     It is raised before anything is sent, so a crafted token reaches nowhere at all. The address it
     carries is the redacted one (`SYN-R11`), which is what the caller hands it: a token that decodes
     to an address with credentials in it, or with the Bridge's one-time token in its path, is still
     a token, and a refusal may not be the place that credential is written down.
+
+    The sentence reads `A setup token names an address, and <host> <problem>.`, which is section 6's
+    own example of the fragment `it is not Base64` becoming a sentence, applied to the address.
     """
 
     code = "invalid_claim_address"
@@ -102,7 +104,7 @@ class InvalidClaimAddress(ValidationFailed):
 
     def __init__(self, address: str, problem: str) -> None:
         shown = f"{address!r} " if address else "this one "
-        super().__init__(f"A setup token names a claim address, and {shown}{problem}.")
+        super().__init__(f"A setup token names an address, and {shown}{problem}.")
         self.address = address
         self.problem = problem
 
@@ -335,7 +337,7 @@ class SyncAlreadyRunning(Conflict):
     code = "sync_already_running"
 
     def __init__(self) -> None:
-        super().__init__("a sync of this connection is already running")
+        super().__init__("This connection is already syncing.")
 
 
 class SyncTooSoon(Conflict):
@@ -355,9 +357,7 @@ class SyncTooSoon(Conflict):
 
     def __init__(self, *, last_run_at: datetime, next_allowed_at: datetime, zone: str) -> None:
         super().__init__(
-            "A sync runs at most once an hour for each connection: the last one was at"
-            f" {as_moment(last_run_at, zone)}, and the next is allowed at"
-            f" {as_moment(next_allowed_at, zone)}."
+            f"A sync runs once an hour. You can sync again at {as_moment(next_allowed_at, zone)}."
         )
         self.last_run_at = last_run_at
         self.next_allowed_at = next_allowed_at

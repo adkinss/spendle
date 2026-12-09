@@ -100,7 +100,7 @@ def checked_target(
             raise UncategorizedTargetNotAllowed(split_parts=usage.split_parts, rules=usage.rules)
         return None
     if target.id == deleted.id:
-        raise TargetIsTheDeletedCategory(deleted.name)
+        raise TargetIsTheDeletedCategory
     if target.kind is not deleted.kind:
         raise TargetOfAnotherKind(deleted.kind, target.kind)
     return target

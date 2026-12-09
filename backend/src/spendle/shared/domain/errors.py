@@ -68,7 +68,7 @@ class UnknownPageSize(ValidationFailed):
 
     def __init__(self, per_page: int, *, offered: Sequence[int]) -> None:
         sizes = ", ".join(str(size) for size in offered[:-1])
-        super().__init__(f"a page is read at {sizes} or {offered[-1]}, and not at {per_page}")
+        super().__init__(f"Show {sizes} or {offered[-1]} per page.")
 
 
 class InvalidPageNumber(ValidationFailed):
@@ -87,7 +87,7 @@ class InvalidPageNumber(ValidationFailed):
     field = "page"
 
     def __init__(self, page: int) -> None:
-        super().__init__(f"pages are counted from 1, and {page} is not one")
+        super().__init__("The page must be 1 or more.")
 
 
 class ContradictoryFilters(ValidationFailed):
@@ -118,7 +118,7 @@ class UnknownTransactionOrigin(ValidationFailed):
     field = "origin"
 
     def __init__(self, value: str) -> None:
-        super().__init__(f"there is no transaction origin {value!r}")
+        super().__init__("The origin must be Synced, Imported or Hand.")
 
 
 class InvalidMoney(ValidationFailed):

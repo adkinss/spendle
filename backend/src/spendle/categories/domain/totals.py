@@ -169,15 +169,18 @@ def parse_month(value: str) -> YearMonth:
     does not reach into another area's layers (`PLAN.md` section 3), and the few lines it costs are
     the same price the three areas already pay for their own viewer protocol.
     """
-    parts = value.split("-")
+    written = value
+    parts = written.split("-")
     if len(parts) != _MONTH_PARTS or not all(part.isdigit() for part in parts):
-        raise InvalidDate(f"not a month: {value!r}")
+        raise InvalidDate(f"That is not a month: {written!r}. A month is written like 2026-11.")
     if len(parts[1]) != _MONTH_DIGITS:
-        raise InvalidDate(f"not a month: {value!r}")
+        raise InvalidDate(f"That is not a month: {written!r}. A month is written like 2026-11.")
     try:
         return YearMonth(int(parts[0]), int(parts[1]))
     except InvalidDate as exc:
-        raise InvalidDate(f"not a month: {value!r}") from exc
+        raise InvalidDate(
+            f"That is not a month: {written!r}. A month is written like 2026-11."
+        ) from exc
 
 
 def monthly_totals(

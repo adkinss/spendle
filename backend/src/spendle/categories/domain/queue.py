@@ -129,14 +129,16 @@ def parse_queue_filters(
     named_to = None if to_date is None else parse_calendar_date(to_date)
     if named_from is not None and named_to is not None and named_from > named_to:
         raise ContradictoryFilters(
-            f"a range that ends on {named_to} before it starts on {named_from} holds no days",
+            f"The dates run the wrong way: the range ends on {named_to} before it starts on"
+            f" {named_from}. Swap them.",
             field="from",
         )
     lowest = None if amount_from is None else Money.parse(amount_from)
     highest = None if amount_to is None else Money.parse(amount_to)
     if lowest is not None and highest is not None and lowest > highest:
         raise ContradictoryFilters(
-            f"an amount range from {lowest.format()} to {highest.format()} holds nothing",
+            f"The amount range runs the wrong way: {lowest.format()} is above"
+            f" {highest.format()}. Swap them.",
             field="amount_from",
         )
     return QueueFilters(

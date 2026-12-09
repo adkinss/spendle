@@ -1,11 +1,11 @@
 /**
- * Map accounts: what the connection's bank reported, and the three decisions about each account.
+ * Choose accounts: what the connection's bank reported, and the three decisions about each account.
  *
  * `docs/mocks/phase-03-simplefin/map-accounts.html` is the reference. What is proved here is what
  * only a screen can be held to: that every row states its outcome in a few words rather than by a
  * colour (`SYN-R15`, `SYN-R16`, `SYN-R45`), that a duplicate names the connection that already
- * holds the account (`SYN-R19`), that the mapping form sends the four fields the act takes
- * (`SYN-R15`), and that a refusal arrives in the API's own sentence.
+ * holds the account (`SYN-R19`), that the form sends the four fields the act takes (`SYN-R15`), and
+ * that a refusal arrives in the API's own sentence.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
@@ -133,18 +133,18 @@ describe("the map accounts screen", () => {
     atTheScreen();
 
     expect(await screen.findByText("Reported accounts")).toBeDefined();
-    expect(screen.getByText("Reported last on 29 Nov 2026, 06:14. The source's own account id is kept with each row, because two banks may use the same name for different accounts.")).toBeDefined();
+    expect(screen.getByText("Last checked 29 Nov 2026, 06:14.")).toBeDefined();
 
     const mapped = screen.getByText("Everyday Checking", { selector: "span" }).closest("tr");
-    expect(within(mapped as HTMLElement).getByText(/Checking · Shared · syncing/)).toBeDefined();
+    expect(within(mapped as HTMLElement).getByText(/synced · shared · Sam Rivera/)).toBeDefined();
 
-    // `SYN-R16`: an ignored account created nothing, and can still be mapped.
+    // `SYN-R16`: an ignored account created nothing, and can still be added.
     const ignored = screen.getByText("Holiday Savings").closest("tr") as HTMLElement;
-    expect(within(ignored).getByText("Ignored · nothing created · can be mapped later")).toBeDefined();
-    expect(within(ignored).getByRole("button", { name: "Map" })).toBeDefined();
+    expect(within(ignored).getByText("Ignored — you can add it later")).toBeDefined();
+    expect(within(ignored).getByRole("button", { name: "Add" })).toBeDefined();
 
     // The counts above the table are the rows' own (`SYN-R14`), and the totals are the API's.
-    expect(screen.getByText("Reported again by another connection")).toBeDefined();
+    expect(screen.getByText("Also at Coastal Credit Union")).toBeDefined();
     expect(screen.getAllByText("5").length).toBeGreaterThan(0);
   });
 
@@ -153,12 +153,12 @@ describe("the map accounts screen", () => {
     atTheScreen();
 
     const duplicate = (await screen.findByText("Rewards Card")).closest("tr") as HTMLElement;
-    expect(within(duplicate).getByText("Already mapped from Coastal Credit Union")).toBeDefined();
+    expect(within(duplicate).getByText("Already synced from Coastal Credit Union")).toBeDefined();
 
     const gone = screen.getByText("Visa ••4412").closest("tr") as HTMLElement;
-    expect(within(gone).getByText(/no longer reported/)).toBeDefined();
+    expect(within(gone).getByText(/no longer at the bank/)).toBeDefined();
     // `SYN-R20`: the way out of a mapping is here, and it keeps the linked account's history.
-    expect(within(gone).getByRole("button", { name: "Unmap" })).toBeDefined();
+    expect(within(gone).getByRole("button", { name: "Stop syncing" })).toBeDefined();
   });
 
   it("SYN-R15 maps one account, sending the four fields the act takes", async () => {
@@ -170,7 +170,7 @@ describe("the map accounts screen", () => {
     atTheScreen();
 
     const ignored = (await screen.findByText("Holiday Savings")).closest("tr") as HTMLElement;
-    fireEvent.click(within(ignored).getByRole("button", { name: "Map" }));
+    fireEvent.click(within(ignored).getByRole("button", { name: "Add" }));
 
     // The form arrives filled in with the bank's own name for the account (`SYN-R15`).
     const name = await screen.findByLabelText("Name");
@@ -178,7 +178,7 @@ describe("the map accounts screen", () => {
     fireEvent.change(name, { target: { value: "Rainy Day Savings" } });
     fireEvent.change(screen.getByLabelText("Type"), { target: { value: "SAVINGS" } });
     fireEvent.change(screen.getByLabelText("Visibility"), { target: { value: "PRIVATE" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create the account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add account" }));
 
     await waitFor(() => {
       expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-3/map").length).toBe(1);
@@ -205,8 +205,8 @@ describe("the map accounts screen", () => {
     atTheScreen();
 
     const ignored = (await screen.findByText("Holiday Savings")).closest("tr") as HTMLElement;
-    fireEvent.click(within(ignored).getByRole("button", { name: "Map" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Create the account" }));
+    fireEvent.click(within(ignored).getByRole("button", { name: "Add" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add account" }));
 
     expect(
       await screen.findByText("this reported account is already mapped, to the account named above"),
@@ -229,8 +229,8 @@ describe("the map accounts screen", () => {
     atTheScreen();
 
     const euro = (await screen.findByText("Euro Travel")).closest("tr") as HTMLElement;
-    fireEvent.click(within(euro).getByRole("button", { name: "Map" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Create the account" }));
+    fireEvent.click(within(euro).getByRole("button", { name: "Add" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add account" }));
 
     // The sentence is the API's, and it is drawn where the account is listed (`SYN-R17`).
     const sentence = await screen.findByText(
@@ -249,7 +249,7 @@ describe("the map accounts screen", () => {
     atTheScreen();
 
     const mapped = (await screen.findByText("Everyday Checking")).closest("tr") as HTMLElement;
-    fireEvent.click(within(mapped).getByRole("button", { name: "Unmap" }));
+    fireEvent.click(within(mapped).getByRole("button", { name: "Stop syncing" }));
 
     await waitFor(() => {
       expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-1/unmap").length).toBe(1);
@@ -273,6 +273,6 @@ describe("the map accounts screen", () => {
     });
     atTheScreen();
 
-    expect(await screen.findByText("Nothing reported yet")).toBeDefined();
+    expect(await screen.findByText("Nothing yet")).toBeDefined();
   });
 });

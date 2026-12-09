@@ -114,10 +114,11 @@ describe("the rule editor", () => {
   it("CAT-R15 says where the rule sits in the order it is tried in", async () => {
     theEditorOfARule();
 
-    expect(await screen.findByText(/Priority 10 of 2 rules/)).toBeDefined();
-    expect(screen.getByText(/stored with Groceries/)).toBeDefined();
-    expect(screen.getByLabelText("Category it assigns")).toBeDefined();
-    expect((screen.getByLabelText("Priority") as HTMLInputElement).value).toBe("10");
+    expect(
+      await screen.findByText(/Transactions that match every condition below get Groceries/),
+    ).toBeDefined();
+    expect(screen.getByLabelText("Set category to")).toBeDefined();
+    expect((screen.getByLabelText("Order") as HTMLInputElement).value).toBe("10");
   });
 
   it("CAT-R14 draws what a description is compared as, and says the stored one is untouched", async () => {
@@ -143,7 +144,7 @@ describe("the rule editor", () => {
     });
     await screen.findByLabelText("Value of condition 1");
 
-    fireEvent.change(screen.getByLabelText("Category it assigns"), {
+    fireEvent.change(screen.getByLabelText("Set category to"), {
       target: { value: "c-dining" },
     });
     fireEvent.change(screen.getByLabelText("Value of condition 1"), {
@@ -169,25 +170,25 @@ describe("the rule editor", () => {
     });
   });
 
-  it("CAT-R12 refuses a priority another rule holds, at the priority field", async () => {
+  it("CAT-R12 refuses an order another rule holds, at the order field", async () => {
     theEditorOfARule({
       "PATCH /category-rules/r-1": {
         status: 409,
         body: {
           error: {
             code: "rule_priority_taken",
-            message: "Priority 20 belongs to another rule.",
+            message: "Order 20 is taken.",
             field: "priority",
           },
         },
       },
     });
-    await screen.findByLabelText("Priority");
+    await screen.findByLabelText("Order");
 
-    fireEvent.change(screen.getByLabelText("Priority"), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "20" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Priority 20 belongs to another rule.")).toBeDefined();
+    expect(await screen.findByText("Order 20 is taken.")).toBeDefined();
   });
 
   it("CAT-R13 adds an amount range whose halves may be left out", async () => {
@@ -198,7 +199,7 @@ describe("the rule editor", () => {
     });
     await screen.findByLabelText("Value of condition 1");
 
-    fireEvent.click(screen.getByRole("button", { name: "Add an amount range" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Amount" }));
     fireEvent.change(screen.getByLabelText("Minimum of condition 2"), {
       target: { value: "-200.00" },
     });
@@ -224,7 +225,7 @@ describe("the rule editor", () => {
         body: {
           error: {
             code: "rule_range_is_backwards",
-            message: "The minimum is above the maximum, so nothing could ever match.",
+            message: "The minimum is above the maximum. Swap them.",
             field: "amount_min_minor",
           },
         },
@@ -232,16 +233,14 @@ describe("the rule editor", () => {
     });
     await screen.findByLabelText("Value of condition 1");
 
-    fireEvent.click(screen.getByRole("button", { name: "Add an amount range" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Amount" }));
     fireEvent.change(screen.getByLabelText("Minimum of condition 2"), {
       target: { value: "1000.00" },
     });
     fireEvent.change(screen.getByLabelText("Maximum of condition 2"), { target: { value: "5.00" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(
-      await screen.findByText("The minimum is above the maximum, so nothing could ever match."),
-    ).toBeDefined();
+    expect(await screen.findByText("The minimum is above the maximum. Swap them.")).toBeDefined();
   });
 
   it("CAT-R13 refuses a rule with no condition at all, in the API's own words", async () => {
@@ -249,7 +248,7 @@ describe("the rule editor", () => {
       "PATCH /category-rules/r-1": {
         status: 400,
         body: {
-          error: { code: "rule_needs_a_condition", message: "A rule needs at least one condition." },
+          error: { code: "rule_needs_a_condition", message: "A rule needs a condition." },
         },
       },
     });
@@ -258,16 +257,16 @@ describe("the rule editor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove condition 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("A rule needs at least one condition.")).toBeDefined();
+    expect(await screen.findByText("A rule needs a condition.")).toBeDefined();
   });
 
   it("CAT-R19 CAT-S15 a Viewer reads one rule and is offered no act on it", async () => {
     theEditorOfARule({}, VIV);
-    await screen.findByLabelText("Priority");
+    await screen.findByLabelText("Order");
 
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete this rule" })).toBeNull();
-    expect(screen.getByText("Read only")).toBeDefined();
+    expect(screen.getByText("View only.")).toBeDefined();
   });
 
   it("CAT-R12 creates a rule where no rule is yet", async () => {
@@ -278,10 +277,10 @@ describe("the rule editor", () => {
       at: "/settings/categories/rules/new",
       route: "/settings/categories/rules/new",
     });
-    await screen.findByLabelText("Category it assigns");
+    await screen.findByLabelText("Set category to");
 
-    fireEvent.change(screen.getByLabelText("Priority"), { target: { value: "30" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add a description test" }));
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Description" }));
     fireEvent.change(screen.getByLabelText("Value of condition 1"), { target: { value: "COFFEE" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -303,7 +302,7 @@ describe("the rule editor", () => {
 
   it("CAT-R19 deletes the rule the editor was opened on", async () => {
     const api = theEditorOfARule({ "DELETE /category-rules/r-1": { status: 204 } });
-    await screen.findByLabelText("Priority");
+    await screen.findByLabelText("Order");
 
     fireEvent.click(screen.getByRole("button", { name: "Delete this rule" }));
 
@@ -322,9 +321,9 @@ describe("the rule editor", () => {
       at: "/settings/categories/rules/r-1",
       route: "/settings/categories/rules/:ruleId",
     });
-    await screen.findByLabelText("Priority");
+    await screen.findByLabelText("Order");
 
-    fireEvent.click(screen.getByRole("button", { name: "Pause this rule" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pause rule" }));
 
     await waitFor(() => {
       expect(callsTo(api.calls, "/category-rules/r-1/state").length).toBe(1);

@@ -55,7 +55,7 @@ export const settingsRoutes: RouteObject = {
     // sub-navigation, and `SettingsLayout` is what draws it.
     connectionsRoutes,
     // The same arrangement for `004`'s two screens, whose sub-navigation is their own layout
-    // (decision 1 of the phase 4 mock sheet): Settings → Categories → The set | Rules.
+    // (decision 1 of the phase 4 mock sheet): Settings → Categories → Categories | Rules.
     categoriesRoutes,
     // And for `010`'s one screen, which is the last section the sub-navigation was waiting for:
     // Settings → Narration, the four settings and the record each call leaves (`LLM-R03`, `LLM-R24`).

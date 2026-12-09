@@ -46,21 +46,23 @@ class Money:
         return cls(minor_units=minor_units)
 
     @classmethod
-    def parse(cls, value: str) -> Money:
+    def parse(cls, typed: str) -> Money:
         """Turn text from outside into minor units, rounding half away from zero (`SPD-R02`).
 
-        A float is refused: a monetary value is never a floating-point number (`SPD-R01`).
+        A float is refused: a monetary value is never a floating-point number (`SPD-R01`). Text that
+        is not an amount is refused with what the member typed quoted back at them, which is section
+        6's own rule for a value a person sent rather than a code the API holds.
         """
-        if not isinstance(value, str):
+        if not isinstance(typed, str):
             raise TypeError("Money.parse takes text; a money value is never a float (SPD-R01)")
-        match = _PARSE_RE.match(value)
+        match = _PARSE_RE.match(typed)
         body = match.group(2).replace(",", "") if match else ""
         if not body or not _BODY_RE.fullmatch(body) or not any(char.isdigit() for char in body):
-            raise InvalidMoney(f"not an amount: {value!r}")
+            raise InvalidMoney(f"That is not an amount: {typed!r}.")
         try:
             amount = Decimal(body)
         except InvalidOperation as exc:  # pragma: no cover - the shape above already allows it
-            raise InvalidMoney(f"not an amount: {value!r}") from exc
+            raise InvalidMoney(f"That is not an amount: {typed!r}.") from exc
         if match is not None and match.group(1) == "-":
             amount = -amount
         cents = amount.quantize(_CENT, rounding=ROUND_HALF_UP)

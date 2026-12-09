@@ -91,10 +91,11 @@ async def test_OPS_S25_every_member_reads_the_settings_and_only_an_owner_changes
                     browser, name="Somewhere Else", time_zone=CHICAGO, token=token
                 )
 
-                # `OPS-R35`, `IDN-R50`: the refusal names the role that may not change a setting.
+                # `OPS-R35`, `IDN-R50`: the refusal names the role that may act, in words.
                 assert refused.status_code == 403
                 assert refused.json()["error"]["code"] == "forbidden"
-                assert role in refused.json()["error"]["message"]
+                assert "Only an Owner" in refused.json()["error"]["message"]
+                assert role not in refused.json()["error"]["message"]
 
         # All three saw the same five settings, and none of the refusals moved one.
         assert seen[0] == seen[1] == seen[2]
@@ -124,15 +125,22 @@ async def test_OPS_S26_the_time_zone_change_is_shown_first_and_confirmed_separat
         assert shown["from_zone"] == NEW_YORK
         assert shown["to_zone"] == CHICAGO
         rows = {row["label"]: row for row in shown["moves"]}
-        assert set(rows) == {"Month boundaries", "Daily sync hour", "Backup hour", "Days remaining"}
+        assert set(rows) == {
+            "A payment just after midnight lands in a different month",
+            "The daily sync hour, in the household's own zone",
+            "The backup hour, in the household's own zone",
+            "Days left in the month",
+        }
 
         # `SPD-R06`: 06:00 is the household's own hour, so it stays 06:00 while the instant moves,
         # and `today_at` resolves each zone's own offset — 11:00 UTC becomes 12:00 UTC.
-        assert rows["Daily sync hour"]["now"] == "06:00 EST · 11:00 UTC"
-        assert rows["Daily sync hour"]["then"] == "06:00 CST · 12:00 UTC"
+        own_hour = rows["The daily sync hour, in the household's own zone"]
+        assert own_hour["now"] == "06:00 EST · 11:00 UTC"
+        assert own_hour["then"] == "06:00 CST · 12:00 UTC"
         # A month boundary is the household's own midnight, so one instant is two local moments.
-        assert rows["Month boundaries"]["now"] == "1 Nov 2026, 00:00"
-        assert rows["Month boundaries"]["then"] == "31 Oct 2026, 23:00"
+        boundary = rows["A payment just after midnight lands in a different month"]
+        assert boundary["now"] == "1 Nov 2026, 00:00"
+        assert boundary["then"] == "31 Oct 2026, 23:00"
 
         # Looking changes nothing, and a move that is not confirmed is refused with nothing written.
         unconfirmed = await api.change_household(

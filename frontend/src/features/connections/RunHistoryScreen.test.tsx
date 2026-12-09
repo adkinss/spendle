@@ -1,5 +1,5 @@
 /**
- * Run history: the last thirty syncs of one connection, and the manual sync's own limit.
+ * Sync history: the last thirty syncs of one connection, and the manual sync's own limit.
  *
  * `docs/mocks/phase-03-simplefin/run-history.html` is the reference. What is proved here is that a
  * run is a row of counts with the source's own sentence and never a transaction description
@@ -38,7 +38,7 @@ const NORTHFIELD = {
   id: "c-1",
   name: "Northfield Bank",
   state: "NEEDS_ATTENTION",
-  state_text: "The last attempt failed. Nothing was lost and nothing was changed.",
+  state_text: "The bank didn't answer. Nothing was lost, and Spendle tries again at the next daily sync.",
   created_by_member_id: "m-1",
   created_at: "2026-11-03T12:00:00+00:00",
   last_successful_sync_at: "2026-11-27T06:14:00+00:00",
@@ -115,22 +115,21 @@ afterEach(() => {
 });
 
 describe("the run history screen", () => {
-  it("SYN-R47 SYN-R48 SYN-R49 counts each run, newest first, with a failure's own sentence", async () => {
+  it("SYN-R47 SYN-R48 SYN-R49 counts each sync, newest first, with a failure's own sentence", async () => {
     theScreen();
     atTheRuns();
 
-    expect(await screen.findByText("Runs")).toBeDefined();
+    expect(await screen.findByText("Syncs")).toBeDefined();
     const rows = screen.getAllByRole("row");
-    expect(rows).toHaveLength(4); // the header and three runs
+    expect(rows).toHaveLength(4); // the header and three syncs
 
-    // `SYN-R47`: the counts explain the run, and the row is what the record holds.
+    // `SYN-R47`: the counts explain the sync, and the row is what the record holds.
     const newest = rows[1] as HTMLElement;
     expect(newest.textContent).toContain("Succeeded");
     expect(newest.textContent).toContain("29 Nov 2026, 09:00");
-    expect(newest.textContent).toContain("29 Nov 2026, 09:01");
 
     const quiet = rows[2] as HTMLElement;
-    expect(quiet.textContent).toContain("A quiet day: nothing new.");
+    expect(quiet.textContent).toContain("Nothing new.");
 
     // `SYN-R49`: the source's own sentence, and no description of anything that was stored.
     const failed = rows[3] as HTMLElement;
@@ -146,7 +145,7 @@ describe("the run history screen", () => {
     atTheRuns();
 
     // The limit is the answer's own field, printed rather than worked out (`SYN-R46`).
-    expect(await screen.findByText("Manual sync allowed from")).toBeDefined();
+    expect(await screen.findByText("Sync by hand from")).toBeDefined();
     expect(screen.getAllByText("29 Nov 2026, 10:00").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
@@ -155,27 +154,29 @@ describe("the run history screen", () => {
     });
   });
 
-  it("SYN-R26 says why a run did not happen in the connection's own words", async () => {
+  it("SYN-R26 says why a sync did not happen in the connection's own words", async () => {
     theScreen();
     atTheRuns();
 
     expect(
-      await screen.findByText("The last attempt failed. Nothing was lost and nothing was changed."),
+      await screen.findByText(
+        "The bank didn't answer. Nothing was lost, and Spendle tries again at the next daily sync.",
+      ),
     ).toBeDefined();
     expect(screen.getByText("Needs attention")).toBeDefined();
   });
 
-  it("SYN-R48 SYN-R01 shows a Member the API's refusal rather than the runs", async () => {
+  it("SYN-R48 SYN-R01 shows a Member the refused read rather than the syncs", async () => {
     theScreen({
       "GET /connections/c-1/runs": {
         status: 403,
-        body: { error: { code: "forbidden", message: "a MEMBER may not manage a connection" } },
+        body: { error: { code: "forbidden", message: "Only an Owner can manage connections." } },
       },
     });
     atTheRuns();
 
-    expect(await screen.findByText("a MEMBER may not manage a connection")).toBeDefined();
-    expect(screen.queryByText("Runs")).toBeNull();
+    expect(await screen.findByText("Couldn't load sync history.")).toBeDefined();
+    expect(screen.queryByText("Syncs")).toBeNull();
   });
 
   it("says so when the connection has never synced", async () => {
@@ -186,7 +187,7 @@ describe("the run history screen", () => {
     });
     atTheRuns();
 
-    expect(await screen.findByText("No runs yet")).toBeDefined();
+    expect(await screen.findByText("No syncs yet")).toBeDefined();
     expect(screen.getAllByText("never").length).toBeGreaterThan(0);
   });
 });

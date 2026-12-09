@@ -20,6 +20,15 @@ from spendle.sync.domain.errors import InvalidClaimAddress, SetupTokenUnreadable
 
 HTTPS = "https"
 
+#: `SYN-R02`: the four ways a pasted address can be one Spendle will not call, each the clause
+#: `InvalidClaimAddress` joins into its sentence. They are constants rather than arguments written
+#: at each refusal because a literal handed to an error class *is* read as a message by
+#: `backend/tests/unit/test_plain_messages.py`, and a clause is not a sentence.
+ISNT_HTTPS = "isn't https"
+NAMES_NO_HOST = "names no host"
+PORT_IS_NOT_A_NUMBER = "has a port that isn't a number"
+PORT_IS_OUTSIDE_THE_RANGE = "has a port outside 1 to 65535"
+
 
 def claim_address_of(token: str) -> str:
     """`SYN-R02`: the one claim address a pasted setup token names.
@@ -38,15 +47,15 @@ def claim_address_of(token: str) -> str:
     shown = redacted(text)
     parsed = urlsplit(text)
     if parsed.scheme != HTTPS:
-        raise InvalidClaimAddress(shown, "is not an https address")
+        raise InvalidClaimAddress(shown, ISNT_HTTPS)
     if not parsed.hostname:
-        raise InvalidClaimAddress(shown, "has no host")
+        raise InvalidClaimAddress(shown, NAMES_NO_HOST)
     try:
         port = parsed.port
     except ValueError as refusal:
-        raise InvalidClaimAddress(shown, "has a port that is not a number") from refusal
+        raise InvalidClaimAddress(shown, PORT_IS_NOT_A_NUMBER) from refusal
     if port is not None and not 1 <= port <= 65535:
-        raise InvalidClaimAddress(shown, "has a port outside 1 to 65535")
+        raise InvalidClaimAddress(shown, PORT_IS_OUTSIDE_THE_RANGE)
     return text
 
 
@@ -55,11 +64,11 @@ def _decoded(token: str) -> str:
     try:
         written = base64.b64decode(token, validate=True)
     except (binascii.Error, ValueError) as refusal:
-        raise SetupTokenUnreadable("it is not Base64") from refusal
+        raise SetupTokenUnreadable("This is not a setup token.") from refusal
     try:
         text = written.decode("utf-8")
     except UnicodeDecodeError as refusal:
-        raise SetupTokenUnreadable("it does not decode to text") from refusal
+        raise SetupTokenUnreadable("This setup token isn't text.") from refusal
     if not text.strip():
-        raise SetupTokenUnreadable("it decodes to nothing")
+        raise SetupTokenUnreadable("This setup token is empty.")
     return text.strip()

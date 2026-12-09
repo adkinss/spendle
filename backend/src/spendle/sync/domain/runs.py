@@ -86,7 +86,7 @@ class SyncRun:
     def __post_init__(self) -> None:
         """`SYN-R47`: a run's end is after its start, in both directions of the rule."""
         if self.ended_at < self.started_at:
-            raise Conflict("a run cannot end before it starts")
+            raise Conflict("A run cannot end before it starts.")
 
     @classmethod
     def succeeded(
@@ -131,7 +131,7 @@ class SyncRun:
         exists to prevent.
         """
         if not error_text.strip():
-            raise Conflict("a failed run says what failed, and this one has nothing to say")
+            raise Conflict("A failed run has to say what failed.")
         return cls(
             id=id,
             connection_id=connection_id,

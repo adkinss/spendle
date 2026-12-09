@@ -236,8 +236,9 @@ async def test_CAT_S06_a_target_of_the_other_kind_is_refused_naming_both_kinds(
     assert refused.value.code == "target_of_another_kind"
     assert refused.value.category_kind is CategoryKind.EXPENSE
     assert refused.value.target_kind is CategoryKind.INCOME
-    assert "EXPENSE" in refused.value.message
-    assert "INCOME" in refused.value.message
+    assert "Kinds must match" in refused.value.message
+    assert "EXPENSE" not in refused.value.message
+    assert "INCOME" not in refused.value.message
     assert await categories_api.count_of(database, "categories") == 2
     held = await accounts_api.transaction_row(database, transaction_id)
     assert held is not None

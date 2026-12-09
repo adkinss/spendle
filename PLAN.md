@@ -2777,12 +2777,21 @@ writes its tests first, runs them failing, records the failure here, then change
   `tsc --noEmit` clean (`slice15.3-types exit=0`), and the guard's `[identity]`, `[operations]` and
   `[narration]` cases green inside `slice15.3-be-final3 exit=1`, whose three remaining failures are
   the categories, sync and shared areas 15.4 owns. See the slice 15.3 note.
-- [ ] **15.4 Connections, Choose accounts, Sync history, Categories, Rules.** The connections and
-  categories screens, `sync/domain/states.py`'s five sentences, the categories and shared server text,
-  and the mocks of `phase-03-simplefin/`, `phase-04-categories/` and `phase-09-operations/` where a
-  drawing moves — with the two defects 15.3 left here: `ApplyScreen.tsx`'s transaction-id column and
-  the missing `key` on its skipped rows. **The last slice: the full `scripts/check.sh`, with zero
-  failures.**
+- [x] **15.4 Connections, Choose accounts, Sync history, Categories, Rules. Done on 2026-12-09.** The
+  connections and categories screens with their `wording.ts`, the state pill's duplicate phrase and the
+  attempt outcomes, `sync/domain/states.py`'s five sentences, the setup-token refusals and the two
+  rule refusals the sheet renames, the categories and shared server text, and the rows of
+  `docs/mocks/phase-03-simplefin/` and `docs/mocks/phase-04-categories/` that the first redraw left,
+  corrected and re-rendered — and the two defects 15.3 handed on, which were both `ApplyScreen.tsx`'s
+  skipped-row table and are closed with it. **RED** `guard15.4-before exit=1` — `3 failed, 12 passed`,
+  the categories, sync and shared areas section 9 gives this slice — and, for the screens' tests against
+  the twelve pre-change sources, `slice15.4-red-fe exit=1`, `Test Files 8 failed (8)`,
+  `Tests 54 failed | 13 passed (67)`. **GREEN** `slice15.4-be3 exit=0` over `205 passed`, with `ruff`
+  clean and `mypy --strict` clean; `slice15.4-fe2 exit=0`, `Test Files 13 passed (13)` and
+  `Tests 128 passed (128)`, with `tsc --noEmit` clean (`types15.4c exit=0`); and the mocks re-rendered
+  (`mocks15.4-render exit=0`, thirty captures). **The last slice, so the full battery:** `gate15.4d
+  exit=0` — `GATE PASSED`, `1713 passed`, `Test Files 59 passed (59)`, `Tests 441 passed (441)`,
+  `429 scenario tests, every spec covered`. See the slice 15.4 note.
 
 ---
 
@@ -16904,6 +16913,144 @@ files; `lib/api/client.ts` and its test; `AppShell.test.tsx`; `narration/domain/
 `narration/domain/settings.py` with the three narration integration test files; `preview.html` aside,
 the three corrected mock pages and two mock READMEs with ten rendered images;
 `specs/001-household-identity.md`'s one line; and this plan's own record.
+
+### The connections, the categories and the shared text, in plain words (slice 15.4 of **D56**), 2026-12-09
+
+**What moved.** The connections' five screens and their `wording.ts`: the sub-line is *Spendle can read
+your accounts and never move money*; the totals are *Accounts synced* and *Syncs daily at*; the card's
+line reads *Added … by Sam · 3 accounts*; the pill is the state's own word with no second phrase beside
+it, and the card's fields are **Last try**, **Reported by the bank** and **Accounts**, in the sheet's own
+counts (*6 found · 3 synced · 1 ignored · 2 not set up*, and *(no longer at the bank)*); an attempt's
+outcome is **worked**, **refused — the bridge subscription has lapsed**, **refused — the bank no longer
+accepts the sign-in**, **the bank didn't answer** or **the bank's reply wasn't readable**; a staged token
+is *Not checked yet* with **Check connection** and **Remove**; a removed or refused connection offers
+**Reconnect**; the disconnect panel is the one sentence about the sign-in and the accounts that stay; and
+the last two notes are *You can sync once an hour.* and *Your bank sign-in is stored encrypted and never
+shown again.* Choose accounts and Sync history are the two screens' names everywhere. The reported
+table's columns are Account · Currency · Balance · In Spendle, with *Add* / *Stop syncing* / *Ignore*;
+its totals are **Found · Added · Ignored · Not added · Also at …**; the In Spendle cell says *synced ·
+shared · Sam*; and the note under it says *Last checked …*. On the sync history the columns are Started ·
+Result · New · Skipped · Rejected · Balances · What happened, the heading and the empty state are
+**Syncs**, and a quiet sync says *Nothing new.*
+
+The categories' five screens and their `wording.ts`: the sub-navigation's *The set* is **Categories**,
+the page says *Group your spending and income. Everyone in the household shares the same list.*, the
+totals name **Transactions this month**, and the table's columns are Category · Kind · Spent · Received ·
+Rules · Actions, with the Uncategorized row marked *not a category*. The new-category panel is *A new
+category for spending or income.* with **Add category**; the three row panels say *Renaming keeps every
+transaction, rule and bill it names.*, *Used by 12 transactions, 2 split parts, 1 rule and 3 bills.
+Everything that names it moves to the category you pick.* and *Another category of the same kind, or
+uncategorized.*; and the Viewer's banner is **View only.** On the rules list the columns are Order ·
+Matches · Category · Status, a condition reads *Name contains TRADER JOE* or *Amount −$200.00 to
+−$10.00*, **Apply to existing** is **Apply to past transactions**, and the notes become *Lower numbers
+run first and the first match wins.* and *Every condition must match.* The editor's sub-line is
+*Transactions that match every condition below get Groceries.*, its fields are **Set category to**,
+**Order** and **Status**, its four condition buttons are **+ Description · + Payee · + Amount ·
++ Account**, *What a match is compared against* is **How matching works**, and the save panel is
+**Save** with the paragraph gone. The apply screen's report is **What will change** with the figures
+**Will change · Skipped — set by hand · Skipped — split · Already Groceries · Accounts checked**, its
+confirmation says *You can undo this straight after.*, its result panel is **Done** with **Undo**, and
+its Viewer refusal is **Only Members and Owners can do this**.
+
+**The server text.** `sync/domain/states.py`'s five sentences are section 6's own — *Everything is
+working. Spendle checks the bank once a day.*, *The bank didn't answer. Nothing was lost, and Spendle
+tries again at the next daily sync.*, *SimpleFIN Bridge says its subscription has lapsed. That's a
+billing problem at SimpleFIN, not a fault in Spendle.*, *The bank refuses the sign-in Spendle holds.
+Only a new setup token fixes it.* — and the refusal a role meets is *Only an Owner can manage
+connections.* A setup token that cannot be read is refused with *This is not a setup token.*, *This
+setup token isn't text.* or *This setup token is empty.*, and one that names an unusable address with
+*A setup token names an address, and …* — section 6's own example applied to the address, with the
+four clauses held as constants because a literal handed to an error class *is* read as a message by the
+guard. `A sync runs once an hour. You can sync again at 29 Nov 2026, 07:14.` replaces the two-moment
+sentence, a sync already running says *This connection is already syncing.*, and the two internal run
+guards are sentences. The shared text is where nine screens meet: *Show 20, 50 or 100 per page.*,
+*The page must be 1 or more.*, *The origin must be Synced, Imported or Hand.*, *That is not an amount:
+'abc'.*, *There is no time zone called 'Mars/Olympus'.*, *That is not a date: 'yesterday'.*,
+*The month must be 1 to 12.*, *The year must be 1 or later.*, *Send the time with its time zone.* and
+*Viewers can't write.* The categories text is *The kind must be Income or Expense.*, *The colour must be
+one of the eight in the palette.*, *Choose a different category: a category cannot take its own rows.*,
+*Kinds must match. Choose a category of the same kind, or uncategorized.*, *The test must be Contains,
+Starts with or Equals.*, *The status must be Active or Paused.*, *A deactivated Member can't create a
+category.*, *Viewers can't change categories.*, *Order 20 is taken. Choose another.*, *The minimum is
+above the maximum. Swap them.*, *A rule needs a condition.*, *That is not a month: '11-2026'. A month is
+written like 2026-11.* and the two range sentences that now begin with a capital.
+
+**One dead export went with them.** `MAPPING_WORDS` and `mappingWords` had no importer on any screen —
+the reported table draws its own phrases — and a pass that renamed every word around them would have left
+the old ones standing in a file nothing read, so they were deleted rather than reworded.
+
+**Four readings worth saying out loud.** The sync history's third total is **Syncs daily at** with the
+household's own hour, not the sheet's *Next sync* with an instant: no route answers when the next daily
+run is, and the screen's own rule is that the schedule is the server's rather than a time it works out,
+so the item says the hour it does know (and the mock was corrected to match). The page-number refusal is
+*The page must be 1 or more.*, because section 6's example sentence — *Show 20, 50 or 100 per page.* —
+names what a list offers per page and is the *size* refusal's words, which it now has. **Balance** is
+drawn from the linked Spendle account, and a row that has no account yet shows *—*: no reported balance
+is stored, so the drawing was corrected rather than the screen inventing one. And the mock's pager
+(*Newer* / *Older*) is not drawn by the screen, because the read answers the last thirty syncs and
+nothing pages them — what the screen says is *8 of the last 30 syncs*, which is the fact behind it.
+
+**The tests that were corrected, said out loud.** Seven assertions that a refusal by role prints the code
+the API branches on — `MEMBER`, `VIEWER` — now assert the role in words and that no raw code is in the
+sentence; that is section 6's rule and the opposite is what they held. The three setup-token cases assert
+the new sentences' own words (*not a setup token*, *text*, *empty*) rather than *Base64* and *nothing*,
+which the sheet retires. `ApplyScreen.test.tsx`'s case that named the five skipped rows now asserts the
+two counts and the one sentence they became: the table was removed, because a transaction id tells a
+member nothing. The sync history's *Ended* and *Updated* columns are gone from the sheet, so the two
+assertions on them went with the columns. Four screens' failed-read cases assert *Couldn't load
+connections.* / *…these accounts.* / *…sync history.* / *…categories.* / *…rules.* / *…this rule.*
+instead of the API's sentence, which section 2's one shape retires — the same correction 15.3 made on its
+screens. And the categories page's month assertion moved to the count, because the month label is the
+panel title *Transactions this month* now.
+
+**The mocks.** Both folders were re-rendered: `mocks15.4-render exit=0` in thirty seconds, which captures
+every page of `phase-03-simplefin/` and `phase-04-categories/` at 1440x900, in a browser-window frame and
+at a phone width, and writes a `Screenshot saved to:` line for each into
+`/tmp/Spendle/mocks15.4-render.log`. The redraw had left a handful of old words standing, and each is now
+the sheet's: the state pill's *· syncing normally* and *· the last attempt failed* are gone; an attempt's
+outcome is **worked** and **the bank didn't answer**; the refused token's field error is the server's own
+sentence; `map-accounts.html`'s last column is headed **Actions**; the rules page's refused order reads
+**Order 20 is taken.** and its Viewer banner is **View only.**; the rule editor's two refusals are the
+server's sentences. One drawing was corrected to the specification rather than to the sheet:
+`categories.html`'s Uncategorized row said *To review*, and `NAV-R13` requires a page outside the money
+area to name the queue **Transactions to review**. Each README gained a *What the redraw left behind*
+paragraph, so the drawing and the corrected screen are read as one.
+
+**The green.** `slice15.4-be3 exit=0` — `205 passed in 8.60s` — over the guard and the sync, categories
+and shared units, with `ruff check`, `ruff format --check` and `mypy --strict` clean in the same run; and
+`slice15.4-fe2 exit=0` — `Test Files 13 passed (13)`, `Tests 128 passed (128)` — over both features'
+tests and the shell's, with `tsc --noEmit` clean (`types15.4c exit=0`). Before them,
+`slice15.4-fe1 exit=1` failed on one fixture of my own making: the connections test's *Old Savings* card
+carried a shortened state sentence where the five-state case asserts the server's whole one.
+
+**The full battery, and the eighteen tests it caught.** This is the last slice of the pass, so the gate
+is `scripts/check.sh`, and its first run — `gate15.4` — ended `18 failed, 1695 passed`: every one of the
+eighteen was a *test* holding a sentence this pass had moved, and eleven of them were 15.3's, which that
+slice's own named-path gate never read. They moved the same way this slice's did, and none was weakened:
+seven role assertions (`assert "MEMBER" in …` and four like it) now check that the role that may act is
+named and the code is not; `test_the_settings.py`'s time-zone rows now use the four labels
+`identity/domain/time_zone_change.py` was given in 15.3; the export README's assertion follows the
+sentence 15.3 rewrote; the transfer-suggestions size case checks the sizes offered instead of the size
+refused; `test_claim.py` checks *not a setup token* in place of *Base64*; and the categories' kind
+refusal checks *Kinds must match* with neither code in it. `gate15.4b` then ended `2 failed, 1711 passed`
+on two of those assertions I had not yet reached, and **`gate15.4d exit=0`** ends the pass on the tree as
+it stands: **`GATE PASSED`**, `1713 passed`, `Test Files 59 passed (59)`, `Tests 441 passed (441)` and
+`429 scenario tests, every spec covered`.
+
+**The two defects 15.3 handed on are closed.** Both were `ApplyScreen.tsx`'s skipped-row table — the
+transaction-id column and the missing React `key` on its rows — and section 5.13 removes the table, so
+neither the column nor the rows exist. Nothing else of sections 5.1 to 5.13 is outstanding, and with
+this slice the whole pass is built.
+
+**Nothing is committed.** The change set is 77 files: the connections feature's five sources, three test
+files, its `wording.ts` and `routes.tsx`; the categories feature's five sources, five test files,
+`wording.ts` and `routes.tsx`; one comment in `identity/routes.tsx`; sixteen backend modules across
+`sync/domain`, `categories/domain` and `shared/domain`; eighteen backend test files; three mock pages
+and a README in `phase-03-simplefin/`, three and a README in `phase-04-categories/`; the eleven images
+the renderer rewrote out of thirty captures, the rest having rendered byte-identical; and this plan's own
+two edits.
+
+
 
 
 

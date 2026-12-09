@@ -19,7 +19,7 @@ import { ReviewQueueScreen } from "./ReviewQueueScreen";
 import { RuleEditorScreen } from "./RuleEditorScreen";
 import { RulesScreen } from "./RulesScreen";
 
-/** The set, the rules, and the two screens a rule opens. */
+/** The list, the rules, and the two screens a rule opens. */
 export const categoriesRoutes: RouteObject = {
   path: "categories",
   element: <CategoriesLayout />,

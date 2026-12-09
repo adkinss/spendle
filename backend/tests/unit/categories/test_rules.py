@@ -352,13 +352,14 @@ def test_CAT_S21_a_paused_rule_is_passed_over_and_the_next_one_matches() -> None
 
 
 def test_CAT_R19_a_viewer_creates_no_rule() -> None:
-    """`CAT-R19`, `IDN-R12`: the role is refused by name, and before anything else is read."""
+    """`CAT-R19`, `IDN-R12`: the role is refused in words, and before anything else is read."""
     viewer = actor("member-vic", role=Role.VIEWER)
 
     with pytest.raises(Forbidden) as refused:
         make_rule(conditions=RuleConditions(), by=viewer)
 
-    assert Role.VIEWER.value in str(refused.value)
+    assert "Viewer" in str(refused.value)
+    assert Role.VIEWER.value not in str(refused.value)
     # The same call by an Owner and by a Member is made; the pause and the delete are the acts',
     # because they reach a rule that exists (`tests/integration/categories/test_rules.py`).
     for allowed in (Role.OWNER, Role.MEMBER):

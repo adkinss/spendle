@@ -24,13 +24,13 @@ def parse_zone(name: Zone) -> ZoneInfo:
     try:
         return ZoneInfo(name)
     except (ZoneInfoNotFoundError, ValueError) as exc:
-        raise InvalidTimeZone(f"not a known time zone: {name!r}") from exc
+        raise InvalidTimeZone(f"There is no time zone called {name!r}.") from exc
 
 
 def to_local(instant: datetime, zone: Zone) -> datetime:
     """`SPD-R05`: the instant as the household's clock shows it, DST included."""
     if instant.tzinfo is None:
-        raise InvalidInstant("the instant has no zone; instants are stored in UTC (SPD-R05)")
+        raise InvalidInstant("Send the time with its time zone.")
     return instant.astimezone(parse_zone(zone))
 
 
@@ -79,9 +79,9 @@ class YearMonth:
 
     def __post_init__(self) -> None:
         if not 1 <= self.month <= 12:
-            raise InvalidDate(f"month out of range: {self.month}")
+            raise InvalidDate("The month must be 1 to 12.")
         if self.year < 1:
-            raise InvalidDate(f"year out of range: {self.year}")
+            raise InvalidDate("The year must be 1 or later.")
 
     def __str__(self) -> str:
         return f"{self.year:04d}-{self.month:02d}"
@@ -115,17 +115,18 @@ class YearMonth:
         return self.first_day() <= value <= self.last_day()
 
 
-def parse_calendar_date(value: str) -> date:
+def parse_calendar_date(typed: str) -> date:
     """`SPD-R04`: a calendar date as a request carries one, or a refusal naming what was not one.
 
     One implementation of the rule, so that the two reads narrowed by a range of dates — the
     transaction list's (`ACC-R36`) and the review queue's (`CAT-R39`) — read the text the same way
-    and refuse it with the same sentence.
+    and refuse it with the same sentence. The sentence quotes what was sent, which section 6 allows
+    of a value a member typed.
     """
     try:
-        return date.fromisoformat(value)
+        return date.fromisoformat(typed)
     except ValueError as exc:
-        raise InvalidDate(f"not a date: {value!r}") from exc
+        raise InvalidDate(f"That is not a date: {typed!r}.") from exc
 
 
 def current_year_month(clock: Clock, zone: Zone) -> YearMonth:

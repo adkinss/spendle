@@ -34,7 +34,7 @@ NAME_MAX_LENGTH = 64
 def require_an_owner(viewer: Viewer) -> None:
     """`SYN-R01`, `IDN-R50`: only an active Owner manages a connection, and the refusal says so."""
     if viewer.role is not Role.OWNER:
-        raise Forbidden(f"a {viewer.role.value} may not manage a connection", viewer.role)
+        raise Forbidden("Only an Owner can manage connections.", viewer.role)
 
 
 @dataclass(frozen=True)

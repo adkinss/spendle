@@ -356,4 +356,4 @@ async def test_OPS_S24_two_exports_hold_the_same_rows_and_the_readme_describes_e
         for column in the_headers_of(first, file_name):
             assert column in readme, f"the README does not describe {file_name}'s {column}"
     # And it says what is never in an export, which a reader of it is entitled to know.
-    assert "password hash" in readme
+    assert "never in an export" in readme

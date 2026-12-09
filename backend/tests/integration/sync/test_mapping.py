@@ -486,6 +486,7 @@ async def test_SYN_R01_a_member_and_a_viewer_may_neither_read_nor_decide_a_mappi
             for answer in refused:
                 assert answer.status_code == 403, answer.text
                 assert answer.json()["error"]["code"] == "forbidden"
-                assert role.value in answer.json()["error"]["message"]
+                assert "Only an Owner" in answer.json()["error"]["message"]
+                assert role.value not in answer.json()["error"]["message"]
 
         assert await identity.count(database, "accounts") == 0

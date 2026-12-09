@@ -1,5 +1,5 @@
 /**
- * Settings → Connections → Map accounts: what the bank reported, and what became of each account.
+ * Settings → Connections → Choose accounts: what the bank reported, and what became of each account.
  *
  * `docs/mocks/phase-03-simplefin/map-accounts.html` is the reference, and its decisions are what
  * this file holds: the table takes the full width and every row states its outcome in a few words
@@ -42,7 +42,7 @@ import {
 } from "../../components/ui/primitives";
 import {
   TYPE_WORDS,
-  typeWords,
+  money,
   visibilityWords,
 } from "../accounts/wording";
 import { useViewer, zoneOf } from "../identity/useViewer";
@@ -76,35 +76,36 @@ function reasonOf(error: unknown): string {
 /**
  * What a reported account became, in a few words (`SYN-R15`, `SYN-R16`, `SYN-R45`).
  *
- * The mapped row names the Spendle account it feeds — its name, its type and who may see it, read
- * from the accounts area's own list rather than kept a second time here — and the two marks a row
- * can carry: that the source has stopped reporting it, and that only the first mapping of a shared
- * account syncs.
+ * The mapped row names the Spendle account it feeds — its name, then how it stands: *synced*, who
+ * may see it and whose it is, read from the accounts area's own list rather than kept a second time
+ * here — and the two marks a row can carry: that the source has stopped reporting it, and that the
+ * bank account two connections share is synced by the first of them.
  */
 function inSpendleWords(
   account: ReportedAccountFacts,
   linked: AccountFacts | undefined,
   connections: { id: string; name: string }[],
+  ownerName: (memberId: string) => string,
 ): string {
   if (account.duplicate_of_connection_id !== null) {
     const holder = connections.find((one) => one.id === account.duplicate_of_connection_id);
-    return `Already mapped from ${holder?.name ?? account.duplicate_of_connection_id.slice(0, 8)}`;
+    return `Already synced from ${holder?.name ?? account.duplicate_of_connection_id.slice(0, 8)}`;
   }
   if (account.state === "IGNORED") {
-    return "Ignored · nothing created · can be mapped later";
+    return "Ignored — you can add it later";
   }
   if (account.state !== "MAPPED") {
-    return "Not mapped · nothing stored";
+    return "Not added";
   }
   const name = linked?.name ?? account.spendle_account_id?.slice(0, 8) ?? "a linked account";
-  const what = [
-    linked === undefined ? null : typeWords(linked.type),
-    linked === undefined ? null : visibilityWords(linked.visibility),
-  ]
-    .filter((one): one is string => one !== null && one !== "")
-    .join(" · ");
-  const syncing = account.no_longer_reported ? "no longer reported" : "syncing";
-  return `${name}${what === "" ? "" : ` · ${what}`} · ${syncing}`;
+  const parts = [
+    name,
+    "synced",
+    linked === undefined ? null : visibilityWords(linked.visibility).toLowerCase(),
+    linked === undefined ? null : ownerName(linked.owner_member_id),
+    account.no_longer_reported ? "no longer at the bank" : null,
+  ];
+  return parts.filter((one): one is string => one !== null && one !== "").join(" · ");
 }
 
 export function ReportedAccountsScreen(): JSX.Element {
@@ -182,10 +183,10 @@ export function ReportedAccountsScreen(): JSX.Element {
   if (reported.error !== null && reported.error !== undefined) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="m-0 text-2xl font-semibold">Map accounts</h1>
-        <Banner title="The reported accounts could not be read" tone="alert">
-          {refusalOf(reported.error)}
-        </Banner>
+        <h1 className="m-0 text-2xl font-semibold">Choose accounts</h1>
+        {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
+            section 2): the server's own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load these accounts." tone="alert" />
         <div>
           <Button onClick={() => void reported.refetch()}>Try again</Button>
         </div>
@@ -203,6 +204,20 @@ export function ReportedAccountsScreen(): JSX.Element {
     id: one.id,
     name: one.name,
   }));
+  const ownerName = (memberId: string): string =>
+    owners.find((one) => one.id === memberId)?.display_name ?? memberId.slice(0, 8);
+  const linkedFor = (one: ReportedAccountFacts): AccountFacts | undefined =>
+    linked.find((account) => account.id === one.spendle_account_id);
+  // `SYN-R19`: the other connections that already sync an account this bank also reports, named in
+  // the totals rather than in a sentence (`SYN-R14`).
+  const alsoAt = [
+    ...new Set(
+      rows
+        .map((one) => one.duplicate_of_connection_id)
+        .filter((one): one is string => one !== null)
+        .map((one) => named.find((each) => each.id === one)?.name ?? one.slice(0, 8)),
+    ),
+  ];
 
   function submitMapping(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -214,10 +229,10 @@ export function ReportedAccountsScreen(): JSX.Element {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h1 className="m-0 text-2xl font-semibold">Map accounts</h1>
+        <h1 className="m-0 text-2xl font-semibold">Choose accounts</h1>
         <p className="mt-1 text-sm text-text-muted">
-          {`${view?.reported_by ?? "The bank"} reports ${counts?.reported ?? 0} accounts. Spendle
-          tracks the ones you map, and it syncs nothing else.`}
+          {`${view?.reported_by ?? "The bank"} reports ${String(counts?.reported ?? 0)} accounts.
+          Spendle syncs only the ones you add here.`}
         </p>
       </div>
 
@@ -226,37 +241,27 @@ export function ReportedAccountsScreen(): JSX.Element {
 
       <Section>
         <Totals>
-          <TotalsItem
-            label={`Reported by ${view?.reported_by ?? "the bank"}`}
-            value={String(counts?.reported ?? 0)}
-          />
-          <TotalsItem label="Mapped" value={String(counts?.mapped ?? 0)} />
+          <TotalsItem label="Found" value={String(counts?.reported ?? 0)} />
+          <TotalsItem label="Added" value={String(counts?.mapped ?? 0)} />
           <TotalsItem label="Ignored" value={String(counts?.ignored ?? 0)} />
-          <TotalsItem label="Not tracked" value={String(counts?.not_tracked ?? 0)} />
+          <TotalsItem label="Not added" value={String(counts?.not_tracked ?? 0)} />
           <TotalsItem
-            label="Reported again by another connection"
+            label={alsoAt.length === 0 ? "Also at another connection" : `Also at ${alsoAt.join(", ")}`}
             value={String(counts?.duplicates ?? 0)}
           />
         </Totals>
         <Note>
-          {`Reported last on ${momentOrNever(view?.last_reported_at ?? null, zone)}. The source's own
-          account id is kept with each row, because two banks may use the same name for different
-          accounts.`}
+          {`Last checked ${momentOrNever(view?.last_reported_at ?? null, zone)}.`}
         </Note>
       </Section>
 
       {rows.length === 0 ? (
         <Section>
-          <Placeholder title="Nothing reported yet">
-            <p>
-              The bank answers with its account list on the first sync. Nothing is stored until you
-              map an account, and an account you ignore creates nothing at all.
-            </p>
+          <Placeholder title="Nothing yet">
+            <p>The bank sends its account list on the first sync.</p>
           </Placeholder>
         </Section>
       ) : null}
-
-
 
       {rows.length === 0 ? null : (
         <Section className="min-w-0">
@@ -265,13 +270,11 @@ export function ReportedAccountsScreen(): JSX.Element {
             <table className="w-full min-w-[48rem] border-collapse text-sm">
               <thead>
                 <tr className="text-left text-text-muted">
-                  {["Reported account", "Reported by", "Currency", "In Spendle", "Actions"].map(
-                    (heading) => (
-                      <th scope="col" className="border-b border-line p-2" key={heading}>
-                        {heading}
-                      </th>
-                    ),
-                  )}
+                  {["Account", "Currency", "Balance", "In Spendle", "Actions"].map((heading) => (
+                    <th scope="col" className="border-b border-line p-2" key={heading}>
+                      {heading}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -279,24 +282,26 @@ export function ReportedAccountsScreen(): JSX.Element {
                   <tr key={one.id}>
                     <td className="border-b border-line p-2">
                       <span className="block font-semibold">{one.name}</span>
-                      <span className="block text-xs text-text-muted">
-                        {`source id ${one.source_account_id}`}
-                      </span>
                     </td>
-                    <td className="border-b border-line p-2">{view?.reported_by ?? "—"}</td>
                     <td className="border-b border-line p-2">{one.currency}</td>
+                    {/* `SYN-R14`: the balance is the Spendle account's own, and a row that has no
+                        account yet has no balance to show — no reported balance is stored. */}
+                    <td className="money border-b border-line p-2 text-right">
+                      {linkedFor(one)?.balance === null || linkedFor(one)?.balance === undefined
+                        ? "—"
+                        : money(
+                            linkedFor(one)?.balance?.minor_units ?? 0,
+                            linkedFor(one)?.balance?.currency ?? one.currency,
+                          )}
+                    </td>
                     <td className="border-b border-line p-2">
-                      {inSpendleWords(
-                        one,
-                        linked.find((account) => account.id === one.spendle_account_id),
-                        named,
-                      )}
+                      {inSpendleWords(one, linkedFor(one), named, ownerName)}
                     </td>
                     <td className="border-b border-line p-2">
                       <span className="flex flex-wrap gap-2">
                         {one.state === "MAPPED" ? (
                           <Button variant="quiet" onClick={() => unmap.mutate(one.id)} disabled={busy}>
-                            Unmap
+                            Stop syncing
                           </Button>
                         ) : (
                           <>
@@ -308,7 +313,7 @@ export function ReportedAccountsScreen(): JSX.Element {
                                 setMappingFor(one.id);
                               }}
                             >
-                              Map
+                              Add
                             </Button>
                             {one.state === "IGNORED" ? null : (
                               <Button
@@ -337,27 +342,26 @@ export function ReportedAccountsScreen(): JSX.Element {
             </table>
           </div>
           <Note>
-            Only mapped accounts are synced, and one reported account maps to exactly one
-            Spendle account: mapping the same one twice is refused, and an account two connections
-            share is a duplicate that only the first mapping syncs. A mapping can
-            be removed at any time — unmapping stops the syncing and keeps the whole history
+            Only the accounts you add are synced, and one bank account becomes exactly one Spendle
+            account: adding the same one twice is refused, and an account two connections share is
+            added by the first one only. You can stop syncing an account at any time, and its whole
+            history stays.
           </Note>
         </Section>
       )}
       {mappingFor === null ? null : (
         <Section>
           <h2 className="mt-0 mb-2 text-lg font-semibold">
-            {`Map ${rows.find((one) => one.id === mappingFor)?.name ?? "this account"}`}
+            {`Add ${rows.find((one) => one.id === mappingFor)?.name ?? "this account"}`}
           </h2>
           <Note>
-            Mapping creates one new linked account in Spendle and remembers the bank&apos;s own id
-            for it. Its balance and transactions arrive with the next sync.
+            It becomes a Spendle account, and its balance and transactions arrive at the next sync.
           </Note>
           <form className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2" onSubmit={submitMapping}>
             <Field
               label="Name"
               htmlFor="mapping-name"
-              hint="The bank calls it this, and the name is yours to change — it is a Spendle account like any other."
+              hint="The bank's name for it, and yours to change"
               error={
                 refusedRow !== null &&
                 refusedRow.id === mappingFor &&
@@ -378,7 +382,7 @@ export function ReportedAccountsScreen(): JSX.Element {
             <Field
               label="Type"
               htmlFor="mapping-type"
-              hint="The source reports a name and a currency and no type, so this starts at Checking and is yours to set."
+              hint="The bank doesn't say which type this is"
             >
               <select
                 className={inputClass()}
@@ -400,14 +404,14 @@ export function ReportedAccountsScreen(): JSX.Element {
                 value={held.visibility}
                 onChange={(event) => setHeld({ ...held, visibility: event.target.value })}
               >
-                <option value="SHARED">Shared — every member of the household may see it</option>
-                <option value="PRIVATE">Private — only you, and the members you grant</option>
+                <option value="SHARED">Shared — everyone in the household</option>
+                <option value="PRIVATE">Private — only you and the people you choose</option>
               </select>
             </Field>
             <Field
               label="Owning member"
               htmlFor="mapping-owner"
-              hint="The owner answers whose account this is; a Viewer's access is decided by the account's visibility."
+              hint="Who the account belongs to"
             >
               <select
                 className={inputClass()}
@@ -427,7 +431,7 @@ export function ReportedAccountsScreen(): JSX.Element {
             </Field>
             <div className="flex items-end gap-3 md:col-span-2">
               <Button type="submit" disabled={busy}>
-                Create the account
+                Add account
               </Button>
               <Button
                 variant="quiet"
@@ -438,7 +442,7 @@ export function ReportedAccountsScreen(): JSX.Element {
                 }}
                 disabled={busy}
               >
-                Ignore this account instead
+                Ignore
               </Button>
             </div>
           </form>

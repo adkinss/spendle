@@ -186,8 +186,9 @@ async def test_IDN_S11_a_member_is_refused_by_role_and_no_record_changes(
             for refused in (role, settings, listing, deactivation):
                 assert refused.status_code == 403
                 assert refused.json()["error"]["code"] == "forbidden"
-                # `IDN-R50`: the refusal names the role that may not act.
-                assert "MEMBER" in refused.json()["error"]["message"]
+                # `IDN-R50`, section 6: the refusal names the role that may act, in words.
+                assert "Only an Owner" in refused.json()["error"]["message"]
+                assert "MEMBER" not in refused.json()["error"]["message"]
             assert await identity.rows(database, tables.members) == members_before
             assert await identity.the_household(database) == household_before
             assert await identity.audit_rows(database) == trail_before
@@ -218,7 +219,8 @@ async def test_IDN_S13_a_member_changes_their_own_name_and_zone_and_not_their_ro
             refused = await api.change_role(client, alex, role="OWNER", token=token)
             assert refused.status_code == 403
             assert refused.json()["error"]["code"] == "forbidden"
-            assert "MEMBER" in refused.json()["error"]["message"]
+            assert "Only an Owner" in refused.json()["error"]["message"]
+            assert "MEMBER" not in refused.json()["error"]["message"]
             # A body that carries a role at all is not a profile, and changes nothing (`IDN-R13`).
             carrying_role = await api.change_me(
                 client,

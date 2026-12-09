@@ -169,7 +169,8 @@ def test_CAT_S03_a_viewer_creating_a_category_is_refused_by_role_before_anything
     with pytest.raises(Forbidden) as refused:
         create_category(name="groceries", kind="BOTH", held=[held_category("Groceries")], by=viewer)
 
-    assert Role.VIEWER.value in str(refused.value)
+    assert "Viewer" in str(refused.value)
+    assert Role.VIEWER.value not in str(refused.value)
     made = create_category(name="Travel", by=actor("member-alex", role=Role.MEMBER))
     assert made.name == "Travel"
 
@@ -270,13 +271,15 @@ def test_CAT_R06_a_viewer_creates_nothing_and_a_deactivated_member_creates_none(
 
     with pytest.raises(Forbidden) as refused:
         require_a_writer(actor("member-vic", role=Role.VIEWER))
-    assert Role.VIEWER.value in str(refused.value)
+    assert "Viewer" in str(refused.value)
+    assert Role.VIEWER.value not in str(refused.value)
     with pytest.raises(Forbidden):
         require_a_creator(actor("member-kim", is_active=False))
     # A Viewer who is not active is refused by role first, which is `IDN-R50`'s order.
     with pytest.raises(Forbidden) as refused:
         require_a_creator(actor("member-kim", role=Role.VIEWER, is_active=False))
-    assert Role.VIEWER.value in str(refused.value)
+    assert "Viewer" in str(refused.value)
+    assert Role.VIEWER.value not in str(refused.value)
 
 
 def test_CAT_R07_a_kind_is_one_of_the_two_and_a_made_category_is_never_edited_in_place() -> None:

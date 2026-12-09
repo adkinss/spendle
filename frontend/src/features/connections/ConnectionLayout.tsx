@@ -1,5 +1,5 @@
 /**
- * One connection, and the two screens under it: Map accounts and Run history.
+ * One connection, and the two screens under it: Choose accounts and Sync history.
  *
  * Decision 3 of `docs/mocks/phase-03-simplefin/README.md`: a connection has a second level, with the
  * connection's name carried above it so a screen always says which bank it is about. Choosing what
@@ -34,9 +34,7 @@ export function ConnectionLayout(): JSX.Element {
 
   if (connections.error instanceof ApiError) {
     return (
-      <Banner title="The connection could not be read" tone="alert">
-        {connections.error.message}
-      </Banner>
+      <Banner title="Couldn't load this connection." tone="alert" />
     );
   }
 
@@ -44,7 +42,7 @@ export function ConnectionLayout(): JSX.Element {
     return (
       <Placeholder title="No such connection">
         <p>
-          This household holds no connection with that id — or the one it held has been abandoned,
+          This household holds no connection with that id — or the one it held has been removed,
           which deletes it rather than marking it.
         </p>
       </Placeholder>
@@ -56,8 +54,8 @@ export function ConnectionLayout(): JSX.Element {
       <SectionNav
         label={held.name}
         sections={[
-          { path: `/settings/connections/${held.id}/map-accounts`, label: "Map accounts" },
-          { path: `/settings/connections/${held.id}/runs`, label: "Run history" },
+          { path: `/settings/connections/${held.id}/map-accounts`, label: "Choose accounts" },
+          { path: `/settings/connections/${held.id}/runs`, label: "Sync history" },
         ]}
       />
       <Note>{`Everything here is about ${held.name}.`}</Note>

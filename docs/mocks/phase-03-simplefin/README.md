@@ -150,3 +150,15 @@ saying plainly that the fault is SimpleFIN's. The bank's own source ids are gone
 `map-accounts.html`, and the sync history's *Ended* and *Updated* columns are gone, leaving the counts
 that mean something.
 
+**What the redraw left behind, and slice 15.4 put right** (2026-12-09). The first pass drew the new
+sentences but kept a few of the old ones beside them: the state pill still read *Active · syncing
+normally* with its phrase, so the pill is now the state's own word and the sentence under it says the
+rest (`SYN-R30`); an attempt's outcome still said *succeeded* and *failed*, where the sheet's own words
+are **worked** and **the bank didn't answer**; the refused token's field error was a sentence of the
+mock's invention and now reads the server's own — *A setup token names an address, and
+`bridge.example` isn't `https`.*; and `map-accounts.html`'s last column had no heading and now says
+**Actions**. Two drawings were corrected to what the screen can really show, and both are said out
+loud: the sync history's third total read *Next sync* with an instant, which no read answers — the
+screen names the household's own daily hour under **Syncs daily at** — and the pill that once carried a
+second phrase beside it now carries the state alone.
+

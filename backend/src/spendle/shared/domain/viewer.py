@@ -24,6 +24,24 @@ class Role(StrEnum):
         """A Viewer reads shared data and writes none of it (`SPD-R10`)."""
         return self is not Role.VIEWER
 
+    @property
+    def word(self) -> str:
+        """`SPD-R10`: the role as a sentence says it — Owner, Member or Viewer, never `OWNER`.
+
+        `docs/amendments/000-vision-plain-words-second-pass.md` section 6 holds a refusal to words
+        rather than to the code the API branches on, so a sentence that names a role reads `Viewer`
+        and a client still branches on `role`.
+        """
+        return ROLE_WORDS[self]
+
+
+#: `SPD-R10`: the three roles as a member reads them, which every refusal that names one uses.
+ROLE_WORDS: dict[Role, str] = {
+    Role.OWNER: "Owner",
+    Role.MEMBER: "Member",
+    Role.VIEWER: "Viewer",
+}
+
 
 @dataclass(frozen=True)
 class Viewer:
@@ -35,6 +53,11 @@ class Viewer:
     time_zone: str
 
     def require_can_write(self) -> None:
-        """Refuse a Viewer before anything else happens, naming the role (`IDN-R50`)."""
+        """Refuse a Viewer before anything else happens, naming the role (`IDN-R50`).
+
+        The sentence is section 6's own example of a refusal by role: *Viewers can't write.*, with
+        the role in words rather than the `VIEWER` the API branches on. Only a Viewer is ever
+        refused, so the sentence names no other role.
+        """
         if not self.role.can_write:
-            raise Forbidden(f"a {self.role.value} may not write", self.role)
+            raise Forbidden("Viewers can't write.", self.role)

@@ -88,9 +88,9 @@ export function RulesScreen(): JSX.Element {
     return (
       <div className="flex flex-col gap-6">
         <h1 className="m-0 text-2xl font-semibold">Rules</h1>
-        <Banner title="The rules could not be read" tone="alert">
-          {unreadable}
-        </Banner>
+        {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
+            section 2): the server's own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load rules." tone="alert" />
         <div>
           <Button onClick={() => void rules.refetch()}>Try again</Button>
         </div>
@@ -116,8 +116,7 @@ export function RulesScreen(): JSX.Element {
       <div>
         <h1 className="m-0 text-2xl font-semibold">Rules</h1>
         <p className="mt-1 text-sm text-text-muted">
-          What gives a new transaction its category. A rule runs when a transaction is created, and
-          only when it carries no category at that moment.
+          Rules give new transactions a category automatically.
         </p>
         {mayWrite ? (
           <div className="mt-4 flex flex-wrap gap-2">
@@ -135,14 +134,13 @@ export function RulesScreen(): JSX.Element {
           <TotalsItem label="Active" value={String(active)} />
           <TotalsItem label="Paused" value={String(held.length - active)} />
           <TotalsItem
-            label="Categories no rule names"
+            label="Categories without a rule"
             value={`${String(unnamed)} of ${String(heldCategories.length)}`}
           />
         </Totals>
         <Note>
-          Rules are tried in priority order, lowest first, and the first match wins: the rest are not
-          evaluated for that transaction. A rule never overwrites a category a member has
-          set, and no import or sync applies one to a transaction that already carries a category
+          Lower numbers run first and the first match wins. A rule never changes a category you set
+          yourself.
         </Note>
       </Section>
 
@@ -150,10 +148,10 @@ export function RulesScreen(): JSX.Element {
 
       {held.length === 0 ? (
         <Section>
-          <Placeholder title="No rules yet">
+          <Placeholder title="Nothing here yet">
             <p>
-              Every new transaction lands in Transactions to review until someone categorizes it. A
-              rule is how that stops being a daily job.
+              Transactions wait in Transactions to review until a rule or a person gives them a
+              category.
             </p>
           </Placeholder>
           {mayWrite ? (
@@ -171,7 +169,7 @@ export function RulesScreen(): JSX.Element {
           <table className="w-full min-w-[48rem] border-collapse text-sm">
             <thead>
               <tr className="text-left text-text-muted">
-                {["Priority", "Rule", "Category", "State", "Actions"].map((heading) => (
+                {["Order", "Matches", "Category", "Status", "Actions"].map((heading) => (
                   <th scope="col" className="border-b border-line p-2" key={heading}>
                     {heading}
                   </th>
@@ -244,7 +242,7 @@ export function RulesScreen(): JSX.Element {
                           variant="quiet"
                           onClick={() => void navigate(`${RULES_PATH}/${rule.id}/apply`)}
                         >
-                          Apply to existing
+                          Apply to past transactions
                         </Button>
                         <Button variant="quiet" onClick={() => remove.mutate(rule.id)}>
                           Delete
@@ -257,20 +255,14 @@ export function RulesScreen(): JSX.Element {
             </tbody>
           </table>
           <Note>
-            Every condition on a rule has to hold: a description test, a payee test, an
-            amount range or an account, and several together. Description and payee are compared
-            without regard to case or punctuation, and the stored description is never rewritten
-           Applying a rule to transactions that already exist is a second, explicit act
-           and it changes nothing a member set.
+            Every condition must match. Matching ignores case and punctuation.
           </Note>
         </Section>
       )}
 
       {!mayWrite ? (
         <Section>
-          <Banner title="A Viewer reads this list and nothing else">
-            Creating, changing, pausing and deleting a rule are all refused for you.
-          </Banner>
+          <Banner title="View only.">You can read the list, and not change it.</Banner>
         </Section>
       ) : null}
     </div>

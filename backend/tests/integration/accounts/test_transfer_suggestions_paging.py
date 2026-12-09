@@ -270,5 +270,5 @@ async def test_ACC_S58_a_size_the_suggestions_do_not_offer_is_refused(
         error = refused.json()["error"]
         assert error["code"] == "unknown_page_size"
         assert "10, 20, 50, 100 or 500" in error["message"], refused.text
-        assert "not at 25" in error["message"], refused.text
+        assert "per page" in error["message"], refused.text
         assert "suggestions" not in refused.json(), "nothing is answered at another size"

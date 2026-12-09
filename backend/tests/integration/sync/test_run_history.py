@@ -225,7 +225,8 @@ async def test_SYN_S45_an_owner_reads_the_last_thirty_runs_and_a_member_or_viewe
                 refused = await sync.read_runs(them, connection_id, token=their_token)
             assert refused.status_code == 403, refused.text
             assert refused.json()["error"]["code"] == "forbidden"
-            assert role.value in refused.json()["error"]["message"]
+            assert "Only an Owner" in refused.json()["error"]["message"]
+            assert role.value not in refused.json()["error"]["message"]
 
 
 @pytest.mark.anyio

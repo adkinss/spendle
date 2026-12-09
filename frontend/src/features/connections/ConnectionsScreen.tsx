@@ -49,11 +49,6 @@ import { moment, momentOrNever, outcomeWords, syncHourWords } from "./wording";
 
 const LINK_BUTTON = "rounded-md border border-line-strong px-4 py-2 text-sm font-semibold text-text";
 
-/** The refusal a screen shows, in the API's own words (`SPD-R27`, `IDN-R50`). */
-function refusalOf(error: unknown): string | null {
-  return error instanceof ApiError ? error.message : null;
-}
-
 /** The name of the member a connection was made by, or their id shortened (`IDN-R11`). */
 function memberName(members: MemberFacts[], memberId: string): string {
   return members.find((one) => one.id === memberId)?.display_name ?? memberId.slice(0, 8);
@@ -103,10 +98,13 @@ function ConnectionCard({
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="m-0 text-lg font-semibold">{connection.name}</h2>
         <span className="text-xs text-text-muted">
-          {`Created ${moment(connection.created_at, timeZone)} by ${memberName(
+          {`Added ${moment(connection.created_at, timeZone)} by ${memberName(
             members,
             connection.created_by_member_id,
           )}`}
+          {counted === undefined
+            ? ""
+            : ` · ${String(counted.mapped)} ${counted.mapped === 1 ? "account" : "accounts"}`}
         </span>
       </div>
 
@@ -115,7 +113,7 @@ function ConnectionCard({
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex flex-col gap-1 text-sm">
           <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            Last attempt
+            Last try
           </span>
           <span>
             {`${momentOrNever(connection.last_attempt_at, timeZone)} — ${outcomeWords(
@@ -130,18 +128,23 @@ function ConnectionCard({
           <span>
             {counted === undefined
               ? "reading…"
-              : `${counted.reported} accounts · ${counted.mapped} mapped · ${counted.ignored} ignored · ${counted.not_tracked} not tracked`}
+              : `${String(counted.reported)} found · ${String(counted.mapped)} synced · ${String(
+                  counted.ignored,
+                )} ignored · ${String(counted.not_tracked)} not set up`}
           </span>
         </div>
         <div className="flex flex-col gap-1 text-sm md:col-span-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            Accounts mapped
+            Accounts
           </span>
           <span>
             {mapped.length === 0
               ? "none yet"
               : mapped
-                  .map((one) => `${one.name}${one.no_longer_reported ? " (no longer reported)" : ""}`)
+                  .map(
+                    (one) =>
+                      `${one.name}${one.no_longer_reported ? " (no longer at the bank)" : ""}`,
+                  )
                   .join(", ")}
           </span>
         </div>
@@ -152,15 +155,15 @@ function ConnectionCard({
       {staged ? (
         <div className="flex flex-col gap-3 rounded-md border border-line-strong bg-surface-high p-4">
           <p className="m-0 text-sm">
-            {`Claimed, and not called yet. Validating makes one call that proves the credential works;
-            abandoning deletes the staged credential and takes ${connection.name} with it.`}
+            Not checked yet. <strong>Check connection</strong> makes one call to prove it works;{" "}
+            <strong>Remove</strong> deletes it.
           </p>
           <span className="flex flex-wrap gap-2">
             <Button onClick={acts.validate} disabled={busy}>
-              Validate
+              Check connection
             </Button>
             <Button variant="quiet" onClick={acts.abandon} disabled={busy}>
-              Abandon
+              Remove
             </Button>
           </span>
         </div>
@@ -197,7 +200,7 @@ function ConnectionCard({
         {connection.state === "DISCONNECTED" ? (
           <>
             <Button onClick={acts.reattach} disabled={busy}>
-              Connect this bank again
+              Reconnect
             </Button>
             <Link className={LINK_BUTTON} to="/accounts">
               Read the accounts
@@ -209,17 +212,17 @@ function ConnectionCard({
               {connection.state === "PAYMENT_DUE" ? "Check again now" : "Sync now"}
             </Button>
             <Link className={LINK_BUTTON} to={`/settings/connections/${connection.id}/map-accounts`}>
-              Map accounts
+              Choose accounts
             </Link>
             <Link className={LINK_BUTTON} to={`/settings/connections/${connection.id}/runs`}>
-              Run history
+              Sync history
             </Link>
             <Button variant="quiet" onClick={() => setRenaming(!renaming)} disabled={busy}>
               Rename
             </Button>
             {connection.state === "NEEDS_REATTACH" ? (
               <Button onClick={acts.reattach} disabled={busy}>
-                Use a new setup token
+                Reconnect
               </Button>
             ) : null}
             <Button variant="quiet" onClick={acts.disconnect} disabled={busy}>
@@ -229,11 +232,7 @@ function ConnectionCard({
         )}
       </div>
 
-      <Note>
-        A manual sync is allowed once an hour per connection, and asking before then is refused
-        rather than queued. The daily schedule, the sync hour and the limit are the
-        server&apos;s rather than this screen&apos;s.
-      </Note>
+      <Note>You can sync once an hour.</Note>
     </Section>
   );
 }
@@ -334,9 +333,9 @@ export function ConnectionsScreen(): JSX.Element {
     return (
       <div className="flex min-w-0 flex-col gap-6">
         <h1 className="m-0 text-2xl font-semibold">Connections</h1>
-        <Banner title="The connections could not be read" tone="alert">
-          {refusalOf(connections.error)}
-        </Banner>
+        {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
+            section 2): the server's own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load connections." tone="alert" />
         <div>
           <Button onClick={() => void connections.refetch()}>Try again</Button>
         </div>
@@ -359,8 +358,7 @@ export function ConnectionsScreen(): JSX.Element {
       <div>
         <h1 className="m-0 text-2xl font-semibold">Connections</h1>
         <p className="mt-1 text-sm text-text-muted">
-          The banks Spendle reads from. A connection is read-only: it can bring balances and
-          transactions in, and it can never move money.
+          The banks Spendle reads from. Spendle can read your accounts and never move money.
         </p>
       </div>
 
@@ -372,26 +370,19 @@ export function ConnectionsScreen(): JSX.Element {
       <Section>
         <Totals>
           <TotalsItem label="Connections" value={`${active} active · ${held.length - active} not`} />
-          <TotalsItem label="Accounts fed by them" value={String(fed)} />
+          <TotalsItem label="Accounts synced" value={String(fed)} />
           <TotalsItem
-            label="Syncs every day at"
+            label="Syncs daily at"
             value={syncHour === undefined ? "—" : syncHourWords(syncHour)}
           />
           <TotalsItem label="Last sync" value={momentOrNever(lastSync ?? null, zone)} />
         </Totals>
-        <Note>
-          The daily schedule, the sync hour and the rate limit are the server&apos;s rather than this
-          screen&apos;s, and every time here is the household&apos;s own zone.
-        </Note>
       </Section>
 
       {held.length === 0 ? (
         <Section>
-          <Placeholder title="No connections yet">
-            <p>
-              Spendle works without one: a manual account, an imported file and a hand-entered
-              transaction all live here already.
-            </p>
+          <Placeholder title="No banks connected">
+            <p>You can still add an account by hand or import a file.</p>
           </Placeholder>
         </Section>
       ) : null}
@@ -422,10 +413,8 @@ export function ConnectionsScreen(): JSX.Element {
         <Section>
           <h2 className="mt-0 mb-2 text-lg font-semibold">Disconnect</h2>
           <Note>
-            Disconnecting deletes the stored credential in the same step that marks the connection
-            removed, and records one line in the audit trail. The accounts it fed stay
-            exactly where they are: their whole history is kept and they are marked as no longer
-            syncing.
+            Spendle forgets the bank&apos;s sign-in and stops syncing. The accounts and everything in
+            them stay exactly as they are.
           </Note>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => disconnect.mutate(disconnecting)} disabled={busy}>
@@ -441,15 +430,13 @@ export function ConnectionsScreen(): JSX.Element {
       <Section>
         <h2 className="mt-0 mb-2 text-lg font-semibold">Add a connection</h2>
         <Note>
-          {`You hold ${held.length} of the 5 connections a household may have. Adding
-          one is these three steps and one outbound request: get a setup token from the bridge, paste
-          it here, and Spendle proves the link works.`}
+          {`${String(held.length)} of 5 connections used. Get a setup token from SimpleFIN Bridge,
+          paste it below, and connect.`}
         </Note>
         <form className="mt-4 flex flex-col gap-3" onSubmit={submitClaim}>
           <Field
             label="Setup token"
             htmlFor="setup-token"
-            hint="The token is Base64. Spendle decodes it to one claim address, accepts it only if that address is https, and sends the token nowhere else."
             error={refusal !== null && refusal.field === "setup_token" ? refusal.message : null}
           >
             <textarea
@@ -462,7 +449,7 @@ export function ConnectionsScreen(): JSX.Element {
           </Field>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy}>
-              {reattaching === null ? "Claim this token" : "Use this token"}
+              {reattaching === null ? "Connect" : "Reconnect"}
             </Button>
             {reattaching === null ? null : (
               <Button variant="quiet" onClick={() => setReattaching(null)}>
@@ -471,10 +458,7 @@ export function ConnectionsScreen(): JSX.Element {
             )}
           </div>
         </form>
-        <Note>
-          The answer is the Access URL, which is stored encrypted and never shown again — not here,
-          not masked, not anywhere.
-        </Note>
+        <Note>Your bank sign-in is stored encrypted and never shown again.</Note>
       </Section>
     </div>
   );

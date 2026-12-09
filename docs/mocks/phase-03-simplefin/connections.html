@@ -125,7 +125,7 @@
         <section class="panel">
           <div class="conn__head">
             <h2 class="conn__name">Northfield Bank</h2>
-            <span class="pill pill--positive">Active · syncing normally</span>
+            <span class="pill pill--positive">Active</span>
             <span class="conn__meta">Added 3 Nov 2026 by Sam · 3 accounts</span>
           </div>
           <div class="state">
@@ -139,7 +139,7 @@
             </span>
             <span class="kv__item">
               <span class="kv__label">Last try</span>
-              <span class="kv__value">29 Nov 2026, 06:14 — succeeded</span>
+              <span class="kv__value">29 Nov 2026, 06:14 — worked</span>
             </span>
             <span class="kv__item">
               <span class="kv__label">Accounts</span>
@@ -166,7 +166,7 @@
         <section class="panel">
           <div class="conn__head">
             <h2 class="conn__name">Coastal Credit Union</h2>
-            <span class="pill pill--alert">Needs attention · the last attempt failed</span>
+            <span class="pill pill--alert">Needs attention</span>
             <span class="conn__meta">Added 12 Nov 2026 by Sam · 1 account</span>
           </div>
           <div class="state">
@@ -180,7 +180,7 @@
             </span>
             <span class="kv__item">
               <span class="kv__label">Last try</span>
-              <span class="kv__value kv__value--alert">29 Nov 2026, 06:14 — failed</span>
+              <span class="kv__value kv__value--alert">29 Nov 2026, 06:14 — the bank didn't answer</span>
             </span>
             <span class="kv__item">
               <span class="kv__label">Reported by the bank</span>
@@ -269,9 +269,8 @@
                   <label class="field__label" for="refused-token">Setup token</label>
                   <textarea class="input input--invalid" id="refused-token" rows="2">http://bridge.example/claim/abc</textarea>
                   <span class="field__error">
-                    This decodes to <code>http://</code>. Spendle accepts only <code>https</code>,
-                    and made no request.
-                  </span>
+                    A setup token names an address, and
+                    <code>bridge.example</code> isn't <code>https</code>.</span>
                 </div>
                 <div class="field">
                   <label class="field__label" for="not-base64">Setup token</label>

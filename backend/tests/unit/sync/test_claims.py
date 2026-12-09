@@ -56,13 +56,17 @@ def test_a_pasted_token_is_read_with_the_whitespace_a_paste_leaves() -> None:
 @pytest.mark.parametrize(
     ("token", "fragment"),
     [
-        ("not-a-token!!", "Base64"),
+        ("not-a-token!!", "not a setup token"),
         (base64.b64encode(b"\xff\xfe\x00\x01").decode("ascii"), "text"),
-        (setup_token_for("   "), "nothing"),
+        (setup_token_for("   "), "empty"),
     ],
 )
 def test_a_token_that_cannot_be_read_is_refused(token: str, fragment: str) -> None:
-    """`SYN-R02`: a token that is not Base64, is not text, or names nothing, is refused."""
+    """`SYN-R02`: a token that is not Base64, is not text, or names nothing, is refused.
+
+    The sentence says which of the three it was in the words section 6 approves, so each case checks
+    that its own sentence is the one that arrived.
+    """
     with pytest.raises(SetupTokenUnreadable) as refused:
         claim_address_of(token)
     assert fragment in str(refused.value)
@@ -132,11 +136,17 @@ def test_SYN_S12_redaction_is_total_so_every_url_can_be_written_down() -> None:
 
 @pytest.mark.parametrize("role", [Role.MEMBER, Role.VIEWER])
 def test_SYN_R01_only_an_owner_manages_a_connection(role: Role) -> None:
-    """`SYN-R01`, `IDN-R50`: a MEMBER and a VIEWER are refused, and the refusal names the role."""
+    """`SYN-R01`, `IDN-R50`: a Member and a Viewer are refused, and the sentence names who may act.
+
+    Section 6 of the plain-words amendment: the sentence says the role in words and never the code
+    the API branches on, so the assertion is that the Owner is named and no `MEMBER` or `VIEWER` is
+    in it.
+    """
     with pytest.raises(Forbidden) as refused:
         require_an_owner(a_viewer(role=role))
     assert refused.value.role is role
-    assert role.value in str(refused.value)
+    assert "Only an Owner" in str(refused.value)
+    assert role.value not in str(refused.value)
 
 
 def test_SYN_R01_an_owner_may_manage_a_connection() -> None:

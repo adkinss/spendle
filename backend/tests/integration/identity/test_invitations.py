@@ -226,8 +226,9 @@ async def test_IDN_S11_a_member_may_not_invite_and_nothing_is_stored(
             for refused in (made, listing):
                 assert refused.status_code == 403
                 assert refused.json()["error"]["code"] == "forbidden"
-                # `IDN-R50`: the refusal names the role that may not act.
-                assert "MEMBER" in refused.json()["error"]["message"]
+                # `IDN-R50`, section 6: the refusal names the role that may act, in words.
+                assert "Only an Owner" in refused.json()["error"]["message"]
+                assert "MEMBER" not in refused.json()["error"]["message"]
             assert await identity.count(database, "invites") == 0
             assert await identity.audit_rows(database) == trail_before
 

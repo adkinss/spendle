@@ -311,13 +311,12 @@ export function RuleEditorScreen(): JSX.Element {
     );
   }
 
-  const unreadable = held.error instanceof ApiError ? held.error.message : null;
-  if (unreadable !== null) {
+  if (held.error instanceof ApiError) {
     return (
       <div className="flex flex-col gap-6">
-        <Banner title="This rule could not be read" tone="alert">
-          {unreadable}
-        </Banner>
+        {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
+            section 2): the server's own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load this rule." tone="alert" />
         <div>
           <Link className={LINK_BUTTON} to={RULES_PATH}>
             Back to the rules
@@ -329,7 +328,6 @@ export function RuleEditorScreen(): JSX.Element {
 
   const heldConditions = conditions ?? [];
   const chosenCategory: CategoryFacts | undefined = knownCategories.find((one) => one.id === chosen);
-  const count = (rules.data?.rules.length ?? 0) + (creating ? 1 : 0);
   const taken = (rules.data?.rules ?? [])
     .filter((one) => one.id !== ruleId)
     .map((one) => String(one.priority))
@@ -395,18 +393,16 @@ export function RuleEditorScreen(): JSX.Element {
           {creating ? "New rule" : `Rule for ${chosenCategory?.name ?? "a category"}`}
         </h1>
         <p className="mt-1 text-sm text-text-muted">
-          {`Priority ${priority === "" ? "—" : priority} of ${String(count)} rules. `}
-          {`A transaction matching every condition below is stored with ${chosenCategory?.name ?? "this category"}, `}
-          and the rules after this one are not tried for it.
+          {`Transactions that match every condition below get ${chosenCategory?.name ?? "this category"}.`}
         </p>
       </div>
 
       <Section>
         <div className="flex flex-wrap items-end gap-4">
           <Field
-            label="Category it assigns"
+            label="Set category to"
             htmlFor="rule-category"
-            hint="The household's own set."
+            hint="The household's own list."
           >
             <select
               className={inputClass()}
@@ -423,9 +419,9 @@ export function RuleEditorScreen(): JSX.Element {
             </select>
           </Field>
           <Field
-            label="Priority"
+            label="Order"
             htmlFor="rule-priority"
-            hint={`Lowest is tried first, and one priority belongs to one rule. Taken: ${taken === "" ? "none yet" : taken}.`}
+            hint={`Lower numbers run first. Taken: ${taken === "" ? "none yet" : taken}.`}
             error={refused?.field === "priority" ? refused.message : null}
           >
             <input
@@ -438,7 +434,7 @@ export function RuleEditorScreen(): JSX.Element {
             />
           </Field>
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-semibold">State</span>
+            <span className="text-sm font-semibold">Status</span>
             <span className="flex items-center gap-2">
               <Pill>{stateWords(rule?.state ?? "ACTIVE")}</Pill>
               {mayWrite && !creating ? (
@@ -448,23 +444,18 @@ export function RuleEditorScreen(): JSX.Element {
                     changeState.mutate(rule?.state === "ACTIVE" ? "PAUSED" : "ACTIVE")
                   }
                 >
-                  {rule?.state === "ACTIVE" ? "Pause this rule" : "Resume this rule"}
+                  {rule?.state === "ACTIVE" ? "Pause rule" : "Resume rule"}
                 </Button>
               ) : null}
             </span>
-            <span className="text-xs text-text-muted">
-              A paused rule is skipped for new transactions, and what it matched before stays as it is
-            </span>
+            <span className="text-xs text-text-muted">Paused rules are skipped.</span>
           </div>
         </div>
       </Section>
 
       <Section>
         <h2 className="mt-0 mb-2 text-lg font-semibold">Conditions</h2>
-        <Note>
-          Every condition has to hold. A description test, a payee test, an amount range and
-          an account are the four kinds, and one rule may hold several.
-        </Note>
+        <Note>All of them must match.</Note>
         <div className="mt-4 flex flex-col gap-3">
           {heldConditions.map((condition, index) => (
             <ConditionRow
@@ -486,22 +477,20 @@ export function RuleEditorScreen(): JSX.Element {
         {mayWrite ? (
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="quiet" onClick={() => addCondition("description")}>
-              Add a description test
+              + Description
             </Button>
             <Button variant="quiet" onClick={() => addCondition("payee")}>
-              Add a payee test
+              + Payee
             </Button>
             <Button variant="quiet" onClick={() => addCondition("amount")}>
-              Add an amount range
+              + Amount
             </Button>
             <Button variant="quiet" onClick={() => addCondition("account")}>
-              Add an account
+              + Account
             </Button>
           </div>
         ) : null}
-        <p className="mt-3 mb-0 text-xs text-text-muted">
-          An amount range has a minimum and a maximum, either of which may be left out.
-        </p>
+        <p className="mt-3 mb-0 text-xs text-text-muted">Leave either end of an amount blank.</p>
         {amountRefused === null ? null : (
           <div className="mt-4">
             <Banner title="That is not an amount" tone="alert">
@@ -517,10 +506,10 @@ export function RuleEditorScreen(): JSX.Element {
       </Section>
 
       <Section>
-        <h2 className="mt-0 mb-2 text-lg font-semibold">What a match is compared against</h2>
+        <h2 className="mt-0 mb-2 text-lg font-semibold">How matching works</h2>
         <Note>
-          Matching ignores case, punctuation and repeated spaces, so the same merchant still matches
-          however your bank wrote it. The description itself is never rewritten.
+          Matching ignores case, punctuation and extra spaces. Your transaction text is never
+          rewritten.
         </Note>
         <div className="mt-4 flex flex-col gap-2">
           {heldConditions
@@ -553,18 +542,11 @@ export function RuleEditorScreen(): JSX.Element {
 
       {creating ? null : (
         <Section>
-          <h2 className="mt-0 mb-2 text-lg font-semibold">
-            Applying this rule to what already exists
-          </h2>
-          <Note>
-            A rule applies to new transactions by itself. Applying it to ones already stored is a
-            second, explicit act: its report changes nothing, and the act names the count it
-            would change before it runs. The figure counts only what you may see, and it
-            leaves out the rows a member has already categorized.
-          </Note>
+          <h2 className="mt-0 mb-2 text-lg font-semibold">Apply this rule to past transactions</h2>
+          <Note>Nothing changes until you confirm, and you see the count first.</Note>
           <div className="mt-4">
             <Link className={LINK_BUTTON} to={`${RULES_PATH}/${ruleId ?? ""}/apply`}>
-              Apply to existing…
+              Apply to past transactions…
             </Link>
           </div>
         </Section>
@@ -572,7 +554,7 @@ export function RuleEditorScreen(): JSX.Element {
 
       {mayWrite ? (
         <Section>
-          <h2 className="mt-0 mb-2 text-lg font-semibold">Saving this rule</h2>
+          <h2 className="mt-0 mb-2 text-lg font-semibold">Save</h2>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={save.isPending}>
               Save
@@ -586,10 +568,6 @@ export function RuleEditorScreen(): JSX.Element {
               </Button>
             )}
           </div>
-          <p className="mt-3 mb-0 text-xs text-text-muted">
-            Saving changes what happens to transactions created from now on. It does not touch a
-            transaction already stored, and it does not overwrite a category a member has set
-          </p>
           {refused === null || refused.field !== null ? null : (
             <div className="mt-4">
               <Banner title={refused.message} tone="alert" />
@@ -598,9 +576,7 @@ export function RuleEditorScreen(): JSX.Element {
         </Section>
       ) : (
         <Section>
-          <Banner title="Read only">
-            A Viewer cannot create, change, pause or delete a rule.
-          </Banner>
+          <Banner title="View only.">You can read the rule, and not change it.</Banner>
         </Section>
       )}
     </form>

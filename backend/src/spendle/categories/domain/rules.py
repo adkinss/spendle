@@ -73,7 +73,7 @@ def parse_state(value: RuleState | str) -> RuleState:
     try:
         return RuleState(value)
     except ValueError as exc:
-        raise UnknownRuleState(value) from exc
+        raise UnknownRuleState from exc
 
 
 @dataclass(frozen=True)
@@ -226,7 +226,7 @@ def parse_test(value: RuleTest | str | None, *, field: str) -> RuleTest | None:
     try:
         return RuleTest(value)
     except ValueError as exc:
-        raise UnknownRuleTest(field, value) from exc
+        raise UnknownRuleTest(field) from exc
 
 
 def check_test(

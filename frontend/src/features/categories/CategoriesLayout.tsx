@@ -1,7 +1,7 @@
 /**
- * Categories, and the two screens inside it: the set, and the rules that fill it.
+ * Categories, and the two screens inside it: the list, and the rules that fill it.
  *
- * Decision 1 of `docs/mocks/phase-04-categories/README.md`: the set lives in Settings as a new item
+ * Decision 1 of `docs/mocks/phase-04-categories/README.md`: the list lives in Settings as a new item
  * and the rules hang under it as a second level, the same arrangement phase 3 used for a connection's
  * two screens. A category is household configuration every member reads (`CAT-R11`), and a rule
  * exists only to give a transaction a category, so they are one destination rather than two.
@@ -23,7 +23,7 @@ export const CATEGORIES_PATH = "/settings/categories";
 export function CategoriesLayout(): JSX.Element {
   const rules = useQuery({ queryKey: ["category-rules"], queryFn: readRules });
   const sections: NavSection[] = [
-    { path: CATEGORIES_PATH, label: "The set", exact: true },
+    { path: CATEGORIES_PATH, label: "Categories", exact: true },
     {
       path: `${CATEGORIES_PATH}/rules`,
       label: "Rules",

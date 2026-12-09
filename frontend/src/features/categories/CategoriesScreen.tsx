@@ -43,7 +43,7 @@ import {
   TotalsItem,
   inputClass,
 } from "../../components/ui/primitives";
-import { money, monthWords } from "../accounts/wording";
+import { money } from "../accounts/wording";
 import { useViewer } from "../identity/useViewer";
 import {
   COLOR_TOKENS,
@@ -138,7 +138,7 @@ function RenamePanel({
       <Field
         label={`Rename ${category.name}`}
         htmlFor={`rename-${category.id}`}
-        hint="1 to 40 characters, and unlike any other name in the household."
+        hint="Up to 40 characters, and unlike any other name you have"
         error={refused?.field === "name" ? refused.message : null}
       >
         <input
@@ -148,6 +148,7 @@ function RenamePanel({
           onChange={(event) => setName(event.target.value)}
         />
       </Field>
+      <Note>Renaming keeps every transaction, rule and bill it names.</Note>
       <span className="flex flex-wrap gap-2">
         <Button onClick={() => save.mutate()} disabled={save.isPending}>
           Save name
@@ -203,10 +204,11 @@ function DeletePanel({
   const names =
     counts === undefined
       ? "Reading what it names…"
-      : `It names ${countWords(counts.transactions, "transaction", "transactions")}, ` +
+      : `Used by ${countWords(counts.transactions, "transaction", "transactions")}, ` +
         `${countWords(counts.split_parts, "split part", "split parts")}, ` +
-        `${countWords(counts.rules, "rule condition", "rule conditions")} and ` +
-        `${countWords(counts.bills, "bill", "bills")} today.`;
+        `${countWords(counts.rules, "rule", "rules")} and ` +
+        `${countWords(counts.bills, "bill", "bills")}. Everything that names it moves to the ` +
+        "category you pick.";
 
   return (
     <div className="flex flex-col gap-3">
@@ -221,7 +223,7 @@ function DeletePanel({
       <Field
         label="Move them to"
         htmlFor={`target-${category.id}`}
-        hint="Another category of the same kind, or uncategorized. The target is recorded in the audit trail."
+        hint="Another category of the same kind, or uncategorized."
       >
         <select
           className={inputClass()}
@@ -337,14 +339,13 @@ export function CategoriesScreen(): JSX.Element {
     );
   }
 
-  const unreadable = categories.error instanceof ApiError ? categories.error.message : null;
-  if (unreadable !== null) {
+  if (categories.error instanceof ApiError) {
     return (
       <div className="flex flex-col gap-6">
         <h1 className="m-0 text-2xl font-semibold">Categories</h1>
-        <Banner title="The categories could not be read" tone="alert">
-          {unreadable}
-        </Banner>
+        {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
+            section 2): the server's own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load categories." tone="alert" />
         <div>
           <Button onClick={() => void categories.refetch()}>Try again</Button>
         </div>
@@ -441,8 +442,7 @@ export function CategoriesScreen(): JSX.Element {
       <div>
         <h1 className="m-0 text-2xl font-semibold">Categories</h1>
         <p className="mt-1 text-sm text-text-muted">
-          The buckets every transaction belongs to. Every member of the household reads the same set,
-          with the same names and colours.
+          Group your spending and income. Everyone in the household shares the same list.
         </p>
       </div>
 
@@ -455,7 +455,7 @@ export function CategoriesScreen(): JSX.Element {
           <TotalsItem label="Income" value={String(incomeCount)} />
           <TotalsItem label="Expense" value={String(held.length - incomeCount)} />
           <TotalsItem
-            label={`${monthWords(figures?.month ?? month)}, covered`}
+            label="Transactions this month"
             value={`${String(figures?.counted ?? 0)} transactions`}
           />
           <TotalsItem
@@ -463,22 +463,12 @@ export function CategoriesScreen(): JSX.Element {
             value={money(figures?.uncategorized.amount_minor ?? 0, currency)}
           />
         </Totals>
-        <Note>
-          {`${monthWords(figures?.month ?? month)}, in the household's own zone `}
-          {`${figures?.time_zone ?? "—"}, over the ${String(figures?.counted ?? 0)} transactions of the accounts you may read. `}
-          The same figure is what the dashboard&apos;s panel and the forecast read, from one
-          computation rather than three. Uncategorized spending is reported on its own line
-          rather than folded into a category, so an incomplete set is visible.
-        </Note>
       </Section>
 
       {held.length === 0 ? (
         <Section>
           <Placeholder title="No categories yet">
-            <p>
-              Setup creates fourteen, and a household may delete them all and start again. Until one
-              exists, every transaction is uncategorized.
-            </p>
+            <p>Every transaction is uncategorized until you add one.</p>
           </Placeholder>
           {mayWrite ? (
             <div className="mt-4">
@@ -488,25 +478,17 @@ export function CategoriesScreen(): JSX.Element {
                   document.getElementById("new-name")?.focus();
                 }}
               >
-                Create a category
+                Add a category
               </Button>
             </div>
           ) : null}
         </Section>
       ) : (
         <Section>
-          <h2 className="mt-0 mb-4 text-lg font-semibold">The set</h2>
           <table className="w-full min-w-[48rem] border-collapse text-sm">
             <thead>
               <tr className="text-left text-text-muted">
-                {[
-                  "Category",
-                  "Kind",
-                  "Spent this month",
-                  "Income this month",
-                  "Named by rules",
-                  "Actions",
-                ].map((heading) => (
+                {["Category", "Kind", "Spent", "Received", "Rules", "Actions"].map((heading) => (
                   <th scope="col" className="border-b border-line p-2" key={heading}>
                     {heading}
                   </th>
@@ -518,7 +500,7 @@ export function CategoriesScreen(): JSX.Element {
               <tr key="uncategorized">
                 <td className="border-b border-line p-2">
                   <span className="block font-semibold">Uncategorized</span>
-                  <span className="block text-xs text-text-muted">a state, not a category row</span>
+                  <span className="block text-xs text-text-muted">not a category</span>
                 </td>
                 <td className="border-b border-line p-2">—</td>
                 <td className="money border-b border-line p-2 text-right">
@@ -533,7 +515,7 @@ export function CategoriesScreen(): JSX.Element {
                 <td className="border-b border-line p-2">—</td>
                 <td className="border-b border-line p-2">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span>{`${String(figures?.uncategorized.counted ?? 0)} transactions`}</span>
+                    <span>{`${String(figures?.uncategorized.counted ?? 0)} this month`}</span>
                     {/* `NAV-R13`: outside the money area the queue is named in full, because "To
                         review" alone does not say which of the two queues it means. */}
                     <Link className={LINK_BUTTON} to="/transactions/review">
@@ -546,11 +528,8 @@ export function CategoriesScreen(): JSX.Element {
             </tbody>
           </table>
           <Note>
-            Fourteen categories is what setup creates, and the household may hold 100 in all
-           A category&apos;s colour comes from the chart palette, and two may share one
-           Spending excludes the parts of a transfer and every transaction marked
-            &quot;leave out of reports&quot;, and a refund reduces spending rather than counting as
-            income.
+            Setup starts you with fourteen. You can rename, recolour or delete any of them, up to 100
+            in all.
           </Note>
         </Section>
       )}
@@ -558,15 +537,12 @@ export function CategoriesScreen(): JSX.Element {
       {mayWrite ? (
         <Section>
           <h2 className="mt-0 mb-4 text-lg font-semibold">New category</h2>
-          <Note>
-            An active Member may create one; a Viewer may not. The name is unique in the
-            household without regard to case, across both kinds.
-          </Note>
+          <Note>A new category for spending or income.</Note>
           <form className="mt-4 flex flex-wrap items-end gap-4" onSubmit={submit}>
             <Field
               label="Name"
               htmlFor="new-name"
-              hint="1 to 40 characters. A name already in use is refused."
+              hint="Up to 40 characters, and unlike any other name you have"
               error={refused?.field === "name" ? refused.message : null}
             >
               <input
@@ -579,7 +555,7 @@ export function CategoriesScreen(): JSX.Element {
             <Field
               label="Kind"
               htmlFor="new-kind"
-              hint="Fixed at creation: a category never changes kind."
+              hint="Can't be changed later"
             >
               <select
                 className={inputClass()}
@@ -599,13 +575,12 @@ export function CategoriesScreen(): JSX.Element {
                 label="Colour of the new category"
               />
               <span className="text-xs text-text-muted">
-                Eight colours, from the project&apos;s chart palette. Two categories may
-                share one, so no colour is reserved.
+                Two categories can share a colour.
               </span>
             </div>
             <div className="flex items-end gap-2">
               <Button type="submit" disabled={add.isPending}>
-                Create category
+                Add category
               </Button>
               <Button variant="quiet" onClick={() => setDraft(A_NEW_CATEGORY)}>
                 Cancel
@@ -620,10 +595,7 @@ export function CategoriesScreen(): JSX.Element {
         </Section>
       ) : (
         <Section>
-          <Banner title="Read only">
-            A Viewer cannot create, rename, recolour or delete a category, and cannot create, change,
-            pause or delete a rule.
-          </Banner>
+          <Banner title="View only.">You can read the list, and not change it.</Banner>
         </Section>
       )}
     </div>

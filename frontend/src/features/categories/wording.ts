@@ -128,11 +128,11 @@ export function amountText(minorUnits: number | null): string {
 /**
  * `CAT-R13`: a rule's conditions, each in the words the list and the editor draw them in.
  *
- * The four alternatives are `CONTAINS`, `EQUALS` and `STARTS_WITH` on a description or a payee, an
- * amount range, and an account — and a rule may hold several, all of which have to hold. Every line
- * is a fact the rule carries; none is invented here. An account crosses as its id, so the caller
- * hands in the name it knows (`CAT-R11`, decision 9 of the phase 2 mock sheet: an id a screen does
- * not know is shown as itself rather than hidden).
+ * The four alternatives are `CONTAINS`, `EQUALS` and `STARTS_WITH` on the description or the payee,
+ * an amount range, and an account — and a rule may hold several, all of which have to hold. Every
+ * line is a fact the rule carries; none is invented here. An account crosses as its id, so the
+ * caller hands in the name it knows (`CAT-R11`, decision 9 of the phase 2 mock sheet: an id a screen
+ * does not know is shown as itself rather than hidden).
  */
 export function conditionWords(
   rule: {
@@ -149,7 +149,7 @@ export function conditionWords(
 ): string[] {
   const lines: string[] = [];
   if (rule.description_test !== null && rule.description_value !== null) {
-    lines.push(`${testWords(rule.description_test)} ${rule.description_value}`);
+    lines.push(`Name ${testWords(rule.description_test).toLowerCase()} ${rule.description_value}`);
   }
   if (rule.payee_test !== null && rule.payee_value !== null) {
     lines.push(`Payee ${testWords(rule.payee_test).toLowerCase()} ${rule.payee_value}`);
@@ -157,7 +157,7 @@ export function conditionWords(
   const least = rule.amount_min_minor;
   const most = rule.amount_max_minor;
   if (least !== null && most !== null) {
-    lines.push(`Amount between ${money(least, currency)} and ${money(most, currency)}`);
+    lines.push(`Amount ${money(least, currency)} to ${money(most, currency)}`);
   } else if (least !== null) {
     lines.push(`Amount at least ${money(least, currency)}`);
   } else if (most !== null) {

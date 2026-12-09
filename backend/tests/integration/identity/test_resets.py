@@ -129,8 +129,10 @@ async def test_IDN_R27_only_an_owner_makes_a_reset_link_and_only_for_a_member_of
             refused = await api.create_reset_link(member_browser, alex, token=member_token)
             assert refused.status_code == 403
             assert refused.json()["error"]["code"] == "forbidden"
-            # `IDN-R50`: the refusal names the role, and carries no data about the member.
-            assert "MEMBER" in refused.json()["error"]["message"]
+            # `IDN-R50`, section 6: the refusal names the role that may act, and carries no data
+            # about the member.
+            assert "Only an Owner" in refused.json()["error"]["message"]
+            assert "MEMBER" not in refused.json()["error"]["message"]
             assert "alex" not in refused.text
 
         missing = await api.create_reset_link(owner, str(uuid.uuid4()), token=owner_token)

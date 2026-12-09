@@ -98,7 +98,8 @@ async def test_SYN_S01_a_member_and_a_viewer_may_not_claim_a_token(
                 refused = await sync.claim_connection(client, setup_token=token, token=their_token)
             assert refused.status_code == 403, refused.text
             assert refused.json()["error"]["code"] == "forbidden"
-            assert role.value in refused.json()["error"]["message"]
+            assert "Only an Owner" in refused.json()["error"]["message"]
+            assert role.value not in refused.json()["error"]["message"]
         assert bank.requests == (), "a claim reached the bank for a member who may not claim"
 
 
@@ -131,7 +132,7 @@ async def test_SYN_S03_a_token_that_is_not_base64_is_refused(app: ASGIApp) -> No
             refused = await sync.claim_connection(sam, setup_token=NOT_A_TOKEN, token=sam_token)
         assert refused.status_code == 422, refused.text
         assert refused.json()["error"]["field"] == "setup_token"
-        assert "Base64" in refused.json()["error"]["message"]
+        assert "not a setup token" in refused.json()["error"]["message"]
         assert bank.requests == (), "a request was made for a token that names no address"
 
 

@@ -1,5 +1,5 @@
 /**
- * Settings → Connections → Run history: the last thirty syncs of one connection, newest first.
+ * Settings → Connections → Sync history: the last thirty syncs of one connection, newest first.
  *
  * `docs/mocks/phase-03-simplefin/run-history.html` is the reference, and its decisions are what this
  * file holds: a run is a row of counts rather than a narrative — added, updated, duplicates,
@@ -54,7 +54,7 @@ export function RunHistoryScreen(): JSX.Element {
   if (runs.isPending) {
     return (
       <Section>
-        <span className="sr-only">Loading the runs</span>
+        <span className="sr-only">Loading the syncs</span>
         <div className="skeleton h-40" aria-hidden="true" />
       </Section>
     );
@@ -64,10 +64,10 @@ export function RunHistoryScreen(): JSX.Element {
   if (runs.error !== null && runs.error !== undefined) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="m-0 text-2xl font-semibold">Run history</h1>
-        <Banner title="The runs could not be read" tone="alert">
-          {refusalOf(runs.error)}
-        </Banner>
+        <h1 className="m-0 text-2xl font-semibold">Sync history</h1>
+        {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
+            section 2): the server's own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load sync history." tone="alert" />
         <div>
           <Button onClick={() => void runs.refetch()}>Try again</Button>
         </div>
@@ -84,38 +84,32 @@ export function RunHistoryScreen(): JSX.Element {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h1 className="m-0 text-2xl font-semibold">Run history</h1>
+        <h1 className="m-0 text-2xl font-semibold">Sync history</h1>
         <p className="mt-1 text-sm text-text-muted">
-          {`The last 30 syncs of ${connection?.name ?? "this connection"}, newest first. Every run
-          leaves a record here, whether it worked or not.`}
+          {`The last 30 syncs of ${connection?.name ?? "this connection"}, newest first.`}
         </p>
       </div>
 
       {sync.error === null || sync.error === undefined ? null : (
-        <Banner title={refusalOf(sync.error) ?? "The sync was refused"} tone="alert" />
+        <Banner title={refusalOf(sync.error) ?? "The sync couldn't be started."} tone="alert" />
       )}
 
       <Section>
         <Totals>
           <TotalsItem
-            label="Last run"
+            label="Last sync"
             value={newest === null ? "never" : moment(newest.started_at, zone)}
           />
-          <TotalsItem label="Outcome" value={newest === null ? "—" : runWords(newest.outcome)} />
+          <TotalsItem label="Result" value={newest === null ? "—" : runWords(newest.outcome)} />
           <TotalsItem
-            label="Syncs every day at"
+            label="Syncs daily at"
             value={syncHour === undefined ? "—" : syncHourWords(syncHour)}
           />
           <TotalsItem
-            label="Manual sync allowed from"
+            label="Sync by hand from"
             value={momentOrNever(runs.data?.next_manual_sync_allowed_at ?? null, zone)}
           />
         </Totals>
-        <Note>
-          The window a run asks for covers 7 days before the last successful sync, so a transaction
-          that posts late is still caught. The schedule and the hour between manual
-          syncs are the server&apos;s rather than this screen&apos;s.
-        </Note>
       </Section>
 
       {connection === undefined ? null : (
@@ -136,68 +130,51 @@ export function RunHistoryScreen(): JSX.Element {
 
       {held.length === 0 ? (
         <Section>
-          <Placeholder title="No runs yet">
-            <p>
-              A connection that has been claimed and validated but never synced has this screen
-              empty and its first run ahead of it. A first sync asks for the last 90 days
-            </p>
+          <Placeholder title="No syncs yet">
+            <p>The first sync brings in the last 90 days.</p>
           </Placeholder>
         </Section>
       ) : null}
 
       {held.length === 0 ? null : (
         <Section className="min-w-0">
-          <h2 className="mt-0 mb-2 text-lg font-semibold">Runs</h2>
-          <Note>
-            Each run names the counts that explain it. &quot;Updated&quot; is in the
-            record even though a sync never rewrites a stored row: it adds what is new and skips what
-            it already has.
-          </Note>
+          <h2 className="mt-0 mb-2 text-lg font-semibold">Syncs</h2>
+          <Note>Each sync names the counts that explain it.</Note>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[56rem] border-collapse text-sm">
               <thead>
                 <tr className="text-left text-text-muted">
-                  {[
-                    "Started",
-                    "Ended",
-                    "Outcome",
-                    "Added",
-                    "Updated",
-                    "Duplicates",
-                    "Rejected",
-                    "Snapshots",
-                    "What happened",
-                  ].map((heading) => (
-                    <th scope="col" className="border-b border-line p-2" key={heading}>
-                      {heading}
-                    </th>
-                  ))}
+                  {["Started", "Result", "New", "Skipped", "Rejected", "Balances", "What happened"].map(
+                    (heading) => (
+                      <th scope="col" className="border-b border-line p-2" key={heading}>
+                        {heading}
+                      </th>
+                    ),
+                  )}
                 </tr>
               </thead>
               <tbody>
                 {held.map((one) => (
                   <tr key={one.id}>
                     <td className="border-b border-line p-2">{moment(one.started_at, zone)}</td>
-                    <td className="border-b border-line p-2">{moment(one.ended_at, zone)}</td>
                     <td className="border-b border-line p-2">{runWords(one.outcome)}</td>
                     <td className="border-b border-line p-2">{one.added}</td>
-                    <td className="border-b border-line p-2">{one.updated}</td>
                     <td className="border-b border-line p-2">{one.duplicates}</td>
                     <td className="border-b border-line p-2">{one.rejected}</td>
                     <td className="border-b border-line p-2">{one.snapshots}</td>
                     {/* `SYN-R47`, `SYN-R49`: the source's own sentence, and never a description. */}
                     <td className="border-b border-line p-2">
-                      {one.error_text ?? (one.added === 0 ? "A quiet day: nothing new." : "—")}
+                      {one.error_text ?? (one.added === 0 ? "Nothing new." : "—")}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <Note>{`${String(held.length)} of the last 30 syncs`}</Note>
           <Note>
-            A run record explains what happened with counts and the source&apos;s own error text. It
-            holds no transaction description and no credential, and runs older
-            than thirty are not kept.
+            A sync records its times, its result, the counts above and the bank&apos;s own error text.
+            It never records a transaction description or a bank sign-in.
           </Note>
         </Section>
       )}

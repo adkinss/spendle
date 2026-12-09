@@ -536,12 +536,14 @@ async def test_CAT_S15_a_viewer_creates_pauses_resumes_and_deletes_no_rule(
                 priority=20,
                 conditions=RuleConditions(account_id=categories.new_id()),
             )
-        assert Role.VIEWER.value in str(refused.value)
+        assert "Viewer" in str(refused.value)
+        assert Role.VIEWER.value not in str(refused.value)
         with pytest.raises(Forbidden) as refused:
             await acts.set_rule_state(
                 viewer=household.viewer, rule_id=theirs, state=RuleState.PAUSED
             )
-        assert Role.VIEWER.value in str(refused.value)
+        assert "Viewer" in str(refused.value)
+        assert Role.VIEWER.value not in str(refused.value)
         with pytest.raises(Forbidden):
             await acts.delete_rule(viewer=household.viewer, rule_id=theirs)
 

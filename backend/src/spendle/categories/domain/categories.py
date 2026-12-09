@@ -137,7 +137,7 @@ def require_a_writer(actor: Actor) -> None:
     row, exactly as `ACC-R05`'s own creator check does.
     """
     if not actor.role.can_write:
-        raise Forbidden(f"a {actor.role.value} may not change a category", actor.role)
+        raise Forbidden("Viewers can't change categories.", actor.role)
 
 
 def require_a_creator(actor: Actor) -> None:
@@ -149,7 +149,7 @@ def require_a_creator(actor: Actor) -> None:
     """
     require_a_writer(actor)
     if not actor.is_active:
-        raise Forbidden(f"a deactivated {actor.role.value} may not create a category", actor.role)
+        raise Forbidden(f"A deactivated {actor.role.word} can't create a category.", actor.role)
 
 
 def parse_category_kind(value: CategoryKind | str) -> CategoryKind:
@@ -159,7 +159,7 @@ def parse_category_kind(value: CategoryKind | str) -> CategoryKind:
     try:
         return CategoryKind(value)
     except ValueError as exc:
-        raise UnknownCategoryKind(value) from exc
+        raise UnknownCategoryKind from exc
 
 
 def parse_category_color(value: CategoryColor | str) -> CategoryColor:
@@ -174,7 +174,7 @@ def parse_category_color(value: CategoryColor | str) -> CategoryColor:
     try:
         return CategoryColor(value)
     except ValueError as exc:
-        raise UnknownCategoryColor(value) from exc
+        raise UnknownCategoryColor from exc
 
 
 def check_category_name(name: str, *, held_names: Sequence[str]) -> str:

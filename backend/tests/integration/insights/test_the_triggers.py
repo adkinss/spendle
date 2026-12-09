@@ -273,5 +273,6 @@ async def test_INS_R09_a_viewer_may_not_ask_and_no_engine_runs(
 
             assert refused.status_code == 403, refused.text
             assert refused.json()["error"]["code"] == "forbidden"
-            assert "VIEWER" in refused.json()["error"]["message"]
+            assert "Viewer" in refused.json()["error"]["message"]
+            assert "VIEWER" not in refused.json()["error"]["message"]
             assert (await insights.read_the_list(robin, limit=A_PAGE)).json()["insights"] == []

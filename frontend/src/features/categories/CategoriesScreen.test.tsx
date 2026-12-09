@@ -83,7 +83,7 @@ const TOTALS = {
   accounts_without_rows: [],
 };
 
-/** The set as the API answers it, with a test's own overrides on top. */
+/** The list as the API answers it, with a test's own overrides on top. */
 function theSet(
   routes: Parameters<typeof stubApi>[0] = {},
   member: typeof SAM = SAM,
@@ -135,10 +135,10 @@ describe("the categories screen", () => {
 
     expect(await screen.findByText("Groceries")).toBeDefined();
     expect(screen.getByText("+$4,820.00")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Create category" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add category" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
-    expect(screen.getByText("Read only")).toBeDefined();
+    expect(screen.getByText("View only.")).toBeDefined();
   });
 
   it("CAT-R03 CAT-R33 reports the month's figures with the basis they were computed on", async () => {
@@ -149,10 +149,10 @@ describe("the categories screen", () => {
     // The figure is drawn twice, and both are the same fact: on the panel's own line (`CAT-R33`) and
     // on the uncategorized row of the table, which the mock draws as a state with the month's total.
     expect(screen.getAllByText("-$318.44").length).toBe(2);
-    // `CAT-R32`: the answer names the month and the count it covers, and both the figure and the note
-    // under it say so — a panel that showed a number without its basis would be an incomplete figure
-    // read as a complete one.
-    expect(screen.getAllByText(/November 2026/).length).toBeGreaterThan(0);
+    // `CAT-R32`: the answer names the month and the count it covers, and the screen says the figure is
+    // this month's over that count — a panel that showed a number without its basis would be an
+    // incomplete figure read as a complete one.
+    expect(screen.getAllByText("Transactions this month").length).toBe(1);
     expect(screen.getAllByText(/214 transactions/).length).toBeGreaterThan(0);
     expect(screen.getByText(/of 100/)).toBeDefined();
   });
@@ -174,7 +174,7 @@ describe("the categories screen", () => {
     await screen.findByText("Groceries");
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "groceries" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create category" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add category" }));
 
     expect(
       await screen.findByText("This household already has a category called Groceries."),
@@ -197,7 +197,7 @@ describe("the categories screen", () => {
     await screen.findByText("Groceries");
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Garden" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create category" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add category" }));
 
     expect(
       await screen.findByText("A household may hold 100 categories, and this one holds 100."),
@@ -217,7 +217,7 @@ describe("the categories screen", () => {
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Garden" } });
     const picker = screen.getByRole("group", { name: "Colour of the new category" });
     fireEvent.click(within(picker).getByRole("button", { name: "Colour Blue" }));
-    fireEvent.click(screen.getByRole("button", { name: "Create category" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add category" }));
 
     await waitFor(() => {
       const [made] = callsTo(api.calls, "/categories").filter((call) => call.method === "POST");
@@ -234,7 +234,7 @@ describe("the categories screen", () => {
 
     expect(
       await screen.findByText(
-        "It names 12 transactions, 2 split parts, 1 rule condition and 3 bills today.",
+        "Used by 12 transactions, 2 split parts, 1 rule and 3 bills. Everything that names it moves to the category you pick.",
       ),
     ).toBeDefined();
     expect(callsTo(api.calls, "/categories/c-groceries").length).toBe(1);
@@ -257,7 +257,7 @@ describe("the categories screen", () => {
 
     fireEvent.click(within(rowOf("Groceries")).getByRole("button", { name: "Delete" }));
     await screen.findByText(
-      "It names 12 transactions, 2 split parts, 1 rule condition and 3 bills today.",
+      "Used by 12 transactions, 2 split parts, 1 rule and 3 bills. Everything that names it moves to the category you pick.",
     );
     fireEvent.click(screen.getByRole("button", { name: "Delete Groceries" }));
 
@@ -278,7 +278,7 @@ describe("the categories screen", () => {
     await screen.findByText("Groceries");
 
     fireEvent.click(within(rowOf("Groceries")).getByRole("button", { name: "Delete" }));
-    await screen.findByText(/It names 12 transactions/);
+    await screen.findByText(/Used by 12 transactions/);
     fireEvent.change(screen.getByLabelText("Move them to"), { target: { value: "uncategorized" } });
     fireEvent.click(screen.getByRole("button", { name: "Delete Groceries" }));
 
@@ -335,7 +335,7 @@ describe("the categories screen", () => {
     mountScreen(<CategoriesScreen />);
 
     expect(await screen.findByText("No categories yet")).toBeDefined();
-    expect(screen.getByRole("button", { name: "Create category" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Add category" })).toBeDefined();
   });
 
   it("shows a failed read as a banner and offers to try it again", async () => {
@@ -347,7 +347,7 @@ describe("the categories screen", () => {
     });
     mountScreen(<CategoriesScreen />);
 
-    expect(await screen.findByText("The categories could not be read")).toBeDefined();
+    expect(await screen.findByText("Couldn't load categories.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   });
 });

@@ -10,7 +10,7 @@
  * again: the approved phase 3 mocks draw an instant day-first with a 24-hour time ("29 Nov 2026,
  * 06:14"), and an area that borrowed another's format would move when that one did.
  */
-import type { AttemptOutcome, ConnectionState, MappingState } from "../../lib/api/connections";
+import type { AttemptOutcome, ConnectionState } from "../../lib/api/connections";
 
 /** `SYN-R29`: the five states, named as `failure-states.html` names them. */
 export const STATE_WORDS: Record<ConnectionState, string> = {
@@ -21,23 +21,14 @@ export const STATE_WORDS: Record<ConnectionState, string> = {
   DISCONNECTED: "Disconnected",
 };
 
-/** The one-line phrase beside the state, which is the pill `failure-states.html` draws. */
-export const STATE_SHORT: Record<ConnectionState, string> = {
-  ACTIVE: "Syncing normally",
-  NEEDS_ATTENTION: "The last attempt failed",
-  PAYMENT_DUE: "The bridge subscription has lapsed",
-  NEEDS_REATTACH: "The credential was refused or revoked",
-  DISCONNECTED: "A member removed it",
-};
-
 /** What the last attempt came to (`SYN-R07`), which is the outcome and not the state it left. */
 export const OUTCOME_WORDS: Record<AttemptOutcome, string> = {
-  SUCCEEDED: "succeeded",
-  PAYMENT_REQUIRED: "refused: the bridge's subscription has lapsed",
-  CREDENTIAL_REFUSED: "refused: the credential is no longer accepted",
+  SUCCEEDED: "worked",
+  PAYMENT_REQUIRED: "refused — the bridge subscription has lapsed",
+  CREDENTIAL_REFUSED: "refused — the bank no longer accepts the sign-in",
   REFUSED: "refused",
-  UNAVAILABLE: "the bank did not answer",
-  UNREADABLE: "the answer could not be read",
+  UNAVAILABLE: "the bank didn't answer",
+  UNREADABLE: "the bank's reply wasn't readable",
   REPORTED_AN_ERROR: "the answer named this connection as one it could not serve",
 };
 
@@ -47,24 +38,15 @@ export const RUN_WORDS: Record<string, string> = {
   FAILED: "Failed",
 };
 
-/** `SYN-R15`, `SYN-R16`: what the Owner decided about a reported account, in words. */
-export const MAPPING_WORDS: Record<MappingState, string> = {
-  UNMAPPED: "Not mapped",
-  MAPPED: "Mapped",
-  IGNORED: "Ignored",
-};
-
 /** The word a fact is said in, or the fact itself when this screen has no word for it (`SPD-R34`). */
 function word(words: Record<string, string>, value: string): string {
   return words[value] ?? value;
 }
 
 export const stateWords = (state: ConnectionState): string => word(STATE_WORDS, state);
-export const stateShort = (state: ConnectionState): string => word(STATE_SHORT, state);
 export const outcomeWords = (outcome: string | null): string =>
   outcome === null ? "no attempt yet" : word(OUTCOME_WORDS, outcome);
 export const runWords = (outcome: string): string => word(RUN_WORDS, outcome);
-export const mappingWords = (state: MappingState): string => word(MAPPING_WORDS, state);
 
 /** `SPD-R05`, `SPD-R06`: an instant in the household's zone, as the mocks draw one. */
 export function moment(instant: string, timeZone: string): string {

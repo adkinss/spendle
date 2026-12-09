@@ -306,3 +306,12 @@ after `</main>`, with the collection panels nested inside it), and step three's 
 never filled, its figures sitting in the same stranded tail. Both are put back where they belong, and
 the page now closes once.
 
+**What the redraw left behind, and slice 15.4 put right** (2026-12-09). Three sentences survived the
+first pass in the older words: the rules page's refused order read *Priority 20 is taken* where the
+column it names is **Order**; its Viewer banner still said *A Viewer reads this list and nothing else*,
+which is now **View only.** with the sentence a Viewer is owed; and the rule editor's two refusals were
+the sentences of the earlier draft, where the server now says *Order 20 is taken. Choose another.* and
+*The minimum is above the maximum. Swap them.* One drawing was corrected to the specification rather
+than to the sheet: `categories.html`'s uncategorized row said *To review*, and `NAV-R13` requires a page
+outside the money area to name the queue **Transactions to review**.
+

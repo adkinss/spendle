@@ -44,8 +44,8 @@ class UnknownCategoryKind(ValidationFailed):
     code = "unknown_category_kind"
     field = "kind"
 
-    def __init__(self, value: str) -> None:
-        super().__init__(f"there is no category kind {value!r}")
+    def __init__(self) -> None:
+        super().__init__("The kind must be Income or Expense.")
 
 
 class UnknownCategoryColor(ValidationFailed):
@@ -54,8 +54,8 @@ class UnknownCategoryColor(ValidationFailed):
     code = "unknown_category_color"
     field = "color"
 
-    def __init__(self, value: str) -> None:
-        super().__init__(f"there is no palette colour {value!r}")
+    def __init__(self) -> None:
+        super().__init__("The colour must be one of the eight in the palette.")
 
 
 class InvalidCategoryName(ValidationFailed):
@@ -137,8 +137,8 @@ class TargetIsTheDeletedCategory(Conflict):
 
     code = "target_is_the_deleted_category"
 
-    def __init__(self, name: str) -> None:
-        super().__init__(f"{name} cannot be its own target: choose another category.")
+    def __init__(self) -> None:
+        super().__init__("Choose a different category: a category cannot take its own rows.")
 
 
 class TargetOfAnotherKind(Conflict):
@@ -153,10 +153,7 @@ class TargetOfAnotherKind(Conflict):
     def __init__(self, category_kind: CategoryKind, target_kind: CategoryKind) -> None:
         self.category_kind = category_kind
         self.target_kind = target_kind
-        super().__init__(
-            f"An {category_kind.value} category cannot move its rows to an {target_kind.value} one:"
-            " choose a category of the same kind, or uncategorized."
-        )
+        super().__init__("Kinds must match. Choose a category of the same kind, or uncategorized.")
 
 
 class UncategorizedTargetNotAllowed(Conflict):
@@ -203,10 +200,7 @@ class RuleNeedsACondition(ValidationFailed):
     code = "rule_needs_a_condition"
 
     def __init__(self) -> None:
-        super().__init__(
-            "A rule needs at least one condition: a description, a payee, an amount range, or an"
-            " account."
-        )
+        super().__init__("A rule needs a condition.")
 
 
 class UnknownRuleTest(ValidationFailed):
@@ -214,9 +208,9 @@ class UnknownRuleTest(ValidationFailed):
 
     code = "unknown_rule_test"
 
-    def __init__(self, field: str, value: str) -> None:
+    def __init__(self, field: str) -> None:
         self.field = field
-        super().__init__(f"there is no rule test {value!r}: use CONTAINS, EQUALS or STARTS_WITH")
+        super().__init__("The test must be Contains, Starts with or Equals.")
 
 
 class RuleTestIsIncomplete(ValidationFailed):
@@ -257,9 +251,7 @@ class RuleRangeIsBackwards(ValidationFailed):
         self.minimum = minimum
         self.maximum = maximum
         self.field = "amount_min_minor"
-        super().__init__(
-            f"The amount range runs the wrong way: {minimum} is above {maximum}. Swap them."
-        )
+        super().__init__("The minimum is above the maximum. Swap them.")
 
 
 class RulePriorityTaken(Conflict):
@@ -275,9 +267,7 @@ class RulePriorityTaken(Conflict):
 
     def __init__(self, priority: int) -> None:
         self.priority = priority
-        super().__init__(
-            f"Priority {priority} belongs to another rule. One priority, one rule: choose another."
-        )
+        super().__init__(f"Order {priority} is taken. Choose another.")
 
 
 class UnknownRuleState(ValidationFailed):
@@ -286,8 +276,8 @@ class UnknownRuleState(ValidationFailed):
     code = "unknown_rule_state"
     field = "state"
 
-    def __init__(self, value: str) -> None:
-        super().__init__(f"there is no rule state {value!r}: a rule is ACTIVE or PAUSED")
+    def __init__(self) -> None:
+        super().__init__("The status must be Active or Paused.")
 
 
 class UnknownRuleAccount(ValidationFailed):

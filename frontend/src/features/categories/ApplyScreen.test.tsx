@@ -1,6 +1,6 @@
 /**
- * Applying a rule to transactions that already exist: the report, the second confirmation, the
- * result and the undo. `docs/mocks/phase-04-categories/apply-to-existing.html` is the reference.
+ * Applying a rule to past transactions: the report, the second confirmation, the result and the
+ * undo. `docs/mocks/phase-04-categories/apply-to-existing.html` is the reference.
  *
  * Three decisions of the mock sheet are held here. The first request changes nothing and says what
  * would (`CAT-R20`), the second confirmation names the count in the button so the act and its size
@@ -118,44 +118,43 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("applying a rule to what already exists", () => {
+describe("applying a rule to past transactions", () => {
   it("CAT-R20 reports what it would change before anything changes", async () => {
     const api = theApplyScreen();
 
-    expect(await screen.findByText("The report, which changes nothing")).toBeDefined();
-    expect(screen.getByText("Would change")).toBeDefined();
+    expect(await screen.findByText("What will change")).toBeDefined();
+    expect(screen.getByText("Will change")).toBeDefined();
     expect(screen.getByText("35")).toBeDefined();
     // The report is the same request without the confirmation, and it is what the screen opens on.
     const [asked] = callsTo(api.calls, "/category-rules/r-1/applications");
     expect(asked?.body).toEqual({ confirm: false });
-    expect(screen.getByText(/Nothing has been written yet/)).toBeDefined();
+    expect(screen.getByText(/Nothing has changed yet/)).toBeDefined();
   });
 
-  it("CAT-R22 says how many it skipped for each reason, and names the rows", async () => {
+  it("CAT-R22 says how many it skipped for each reason, in one sentence", async () => {
     theApplyScreen();
-    await screen.findByText("The report, which changes nothing");
+    await screen.findByText("What will change");
 
-    const memberSet = screen
-      .getByText("Skipped, a member set the category")
-      .closest("div") as HTMLElement;
+    const memberSet = screen.getByText("Skipped — set by hand").closest("div") as HTMLElement;
     expect(within(memberSet).getByText("3")).toBeDefined();
-    const split = screen.getByText("Skipped, it carries a split").closest("div") as HTMLElement;
+    const split = screen.getByText("Skipped — split").closest("div") as HTMLElement;
     expect(within(split).getByText("2")).toBeDefined();
 
-    // The five rows are named, so the counts are checkable rather than trusted.
-    expect(screen.getAllByText("a member set this").length).toBe(3);
-    expect(screen.getAllByText("it carries a split").length).toBe(2);
-    // The three rows a member set all carry the same category, and each row names it.
-    expect(screen.getAllByText("Dining").length).toBe(3);
+    // The two reasons are two facts and the report says how many rows carry each — named in one
+    // sentence rather than in a table of transaction ids, which told a member nothing (section 5.13).
+    expect(
+      screen.getByText(
+        "5 are skipped: 3 have a category you set yourself, and 2 are split transactions.",
+      ),
+    ).toBeDefined();
   });
 
   it("CAT-R23 says how many accounts it looked at, and nothing about one it may not see", async () => {
     theApplyScreen();
-    await screen.findByText("The report, which changes nothing");
+    await screen.findByText("What will change");
 
-    const scope = screen.getByText("Accounts it looked at").closest("div") as HTMLElement;
+    const scope = screen.getByText("Accounts checked").closest("div") as HTMLElement;
     expect(within(scope).getByText("2")).toBeDefined();
-    expect(screen.getByText(/counts and changes nothing you may not see/)).toBeDefined();
     expect(screen.queryByText(/hidden/i)).toBeNull();
   });
 
@@ -166,7 +165,7 @@ describe("applying a rule to what already exists", () => {
           ? { body: { application: { ...REPORT, application_id: "app-9" } } }
           : { body: { application: REPORT } },
     });
-    await screen.findByText("The report, which changes nothing");
+    await screen.findByText("What will change");
 
     fireEvent.click(screen.getByRole("button", { name: "Apply to 35 transactions" }));
 
@@ -176,8 +175,8 @@ describe("applying a rule to what already exists", () => {
       );
       expect(applied).toBeDefined();
     });
-    expect(await screen.findByText("The result, and the undo")).toBeDefined();
-    expect(screen.getByText(/35 transactions now carry Groceries/)).toBeDefined();
+    expect(await screen.findByText("Done")).toBeDefined();
+    expect(screen.getByText(/35 transactions now have Groceries/)).toBeDefined();
     expect(screen.getByText(/5 were skipped/)).toBeDefined();
   });
 
@@ -191,18 +190,18 @@ describe("applying a rule to what already exists", () => {
         body: { application_id: "app-9", restored: 35, transactions: ["t-1", "t-2"] },
       },
     });
-    await screen.findByText("The report, which changes nothing");
+    await screen.findByText("What will change");
     fireEvent.click(screen.getByRole("button", { name: "Apply to 35 transactions" }));
-    await screen.findByText("The result, and the undo");
+    await screen.findByText("Done");
 
-    fireEvent.click(screen.getByRole("button", { name: "Undo this application" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
 
     expect(await screen.findByText(/35 transactions restored/)).toBeDefined();
-    expect(screen.getByText(/app-9/)).toBeDefined();
     const [undone] = callsTo(api.calls, "/category-rules/r-1/applications/app-9");
     expect(undone?.method).toBe("DELETE");
-    // The 5 the report skipped were never part of the application, and the panel says so.
+    // The 5 the report skipped were never part of the application, and the banner says so.
     expect(screen.getByText(/never part of the application/)).toBeDefined();
+    expect(screen.getByText(/Undo puts every category back the way it was/)).toBeDefined();
   });
 
   it("says so when the rule would change nothing that already exists", async () => {
@@ -223,14 +222,14 @@ describe("applying a rule to what already exists", () => {
         "POST /category-rules/r-1/applications": {
           status: 403,
           body: {
-            error: { code: "forbidden", message: "Only an active member may apply a rule." },
+            error: { code: "forbidden", message: "Viewers can't change categories." },
           },
         },
       },
       { ...SAM, id: "m-3", role: "VIEWER" },
     );
 
-    expect(await screen.findByText("This is a Member's act")).toBeDefined();
-    expect(screen.getByText("Only an active member may apply a rule.")).toBeDefined();
+    expect(await screen.findByText("Only Members and Owners can do this")).toBeDefined();
+    expect(screen.getByText("Viewers can't change categories.")).toBeDefined();
   });
 });

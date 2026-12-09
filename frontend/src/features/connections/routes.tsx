@@ -3,8 +3,8 @@
  *
  * Everything is under `/settings/connections`, which is where the approved mock sheet puts it
  * (decision 1): a connection is household configuration, and Settings is where configuration lives,
- * so the rail and the header are exactly as phase 0 approved them. The second level — Map accounts
- * and Run history — hangs off one connection, because choosing what to track and reading what
+ * so the rail and the header are exactly as phase 0 approved them. The second level — Choose accounts
+ * and Sync history — hangs off one connection, because choosing what to track and reading what
  * happened are two different jobs (decision 3).
  *
  * The subtree is mounted by `features/identity/routes.tsx`, under the `settings` route, because
