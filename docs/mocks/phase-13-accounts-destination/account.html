@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — one account</title>
+    <!--
+      One account, under the Accounts destination (`NAV-R14`, `R17`): the address moved from
+      `/transactions/accounts/{id}` to `/accounts/{id}`, and nothing about the screen changed.
+
+      It is `../phase-02-accounts/account.html` as it was approved on 2026-12-07: the balance with
+      the day it was taken (`ACC-R15`), the balance snapshots keeping the one in use apart from the
+      one written later (`ACC-R14`, decision 3), the account's recent rows read twenty at a time by
+      the list's own narrowings and read-only (`ACC-R60`), the visibility control with its Save
+      (`ACC-R09`), and the two acts that end an account behind a typed confirmation (`ACC-R59`).
+
+      The one thing to read here is the sub-navigation: it is the Accounts area's, so **Accounts** is
+      the item marked and the address — not a remembered choice — is what marks it (`R05`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row-head">
+          <div>
+            <h1 class="page__title">Everyday Checking</h1>
+            <p class="page__subtitle">
+              Checking · Northfield Bank · Shared
+            </p>
+          </div>
+          <div class="row-head__actions">
+            <button class="button" type="button">Rename</button>
+            <button class="button" type="button">Archive this account</button>
+            <button class="button button--danger" type="button">Delete this account</button>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Accounts">
+          <span class="subnav__item subnav__item--active" aria-current="page">Accounts</span>
+          <span class="subnav__item">
+            To review
+            <span class="subnav__count">214</span>
+          </span>
+        </nav>
+
+        <div class="grid-2">
+          <section class="panel">
+            <span class="balance">
+              <span class="money balance__figure">+$3,182.44</span>
+              <span class="balance__when">
+                Balance on 8 Dec 2026 &middot; synced today at 06:00
+              </span>
+            </span>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-4)">Balance history</h2>
+            <div class="table-scroll">
+              <table class="plain">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col" class="amount">Balance</th>
+                    <th scope="col">Current</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>8 Dec 2026</td>
+                    <td class="amount money">+$3,182.44</td>
+                    <td>Current</td>
+                  </tr>
+                  <tr>
+                    <td>7 Dec 2026</td>
+                    <td class="amount money">+$2,905.10</td>
+                    <td><span class="subnav__unread">Older, not used</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">
+            Recent transactions
+          </h2>
+          <div class="table-scroll">
+            <table class="plain">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="amount">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>6 Dec 2026</td>
+                  <td>
+                    <span class="cell__name">NORTHFIELD ONLINE PMT</span>
+                    <span class="cell__sub">Transfer with Rewards Card</span>
+                  </td>
+                  <td>Transfer</td>
+                  <td class="amount money">&minus;$1,250.00</td>
+                </tr>
+                <tr>
+                  <td>5 Dec 2026</td>
+                  <td>
+                    <span class="cell__name">WHOLE FOODS MARKET 10421</span>
+                    <span class="cell__sub">Synced from Northfield Bank</span>
+                  </td>
+                  <td>Groceries</td>
+                  <td class="amount money">&minus;$128.44</td>
+                </tr>
+                <tr>
+                  <td>4 Dec 2026</td>
+                  <td>
+                    <span class="cell__name">NORTHWEST POWER &amp; LIGHT</span>
+                    <span class="cell__sub">Left out of reports</span>
+                  </td>
+                  <td>Utilities</td>
+                  <td class="amount money">&minus;$96.20</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pager">
+            <span class="pager__info">
+              Rows per page
+              <select class="select" aria-label="Rows per page">
+                <option>10</option>
+                <option selected>20</option>
+                <option>50</option>
+                <option>100</option>
+                <option>500</option>
+              </select>
+              &middot; Page 1 of 93 &middot; 1,842 transactions
+            </span>
+            <span class="pager__buttons">
+              <button class="button button--small" type="button">First</button>
+              <button class="button button--small" type="button">Previous</button>
+              <button class="button button--small" type="button">Next</button>
+              <button class="button button--small" type="button">Last</button>
+            </span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
+

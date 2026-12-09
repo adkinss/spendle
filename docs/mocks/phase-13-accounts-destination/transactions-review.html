@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — transactions to review</title>
+    <!--
+      The queue `CAT-R24` owns, after the move (`NAV-R07`, `R12`, `R18`): the address is unchanged at
+      `/transactions/review`, the item that opens it still reads **To review**, and the page's own
+      title is now **Transactions to review**.
+
+      The queue itself is `../phase-04-categories/review.html` as it was approved on 2026-12-02 and
+      re-paged by the amendment of 2026-12-06: the two counts (the scope's and the narrowing's), the
+      filter bar, a tick a row with the heading's select-all, the two bulk presses, the row's picker
+      with *Choose a category…* first and *Leave uncategorized* second, and the pager.
+
+      What to read here is only the heading and the item above it: the item says which area this is,
+      the heading says which queue in full (`R12`), and the title a member sees sits beside the
+      Accounts area's **Transfers to review**.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Transactions to review</h1>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item">Transactions</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            To review
+            <span class="subnav__count">6,012</span>
+          </span>
+        </nav>
+
+        <section class="panel">
+          <div class="totals">
+            <span class="totals__item">
+              <span class="totals__label">Need a category</span>
+              <span class="totals__value money">6,012</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Match your filters</span>
+              <span class="totals__value money">1,240</span>
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="filters">
+            <span class="field">
+              <label class="field__label" for="q-from">Posted from</label>
+              <input class="field__input" id="q-from" type="date" value="2026-09-01" />
+            </span>
+            <span class="field">
+              <label class="field__label" for="q-to">Posted to</label>
+              <input class="field__input" id="q-to" type="date" value="2026-12-08" />
+            </span>
+            <span class="field">
+              <label class="field__label" for="q-text">Find in the description</label>
+              <input class="field__input" id="q-text" type="search" value="" />
+            </span>
+            <span class="field__actions">
+              <button class="button button--small" type="button">Clear the filters</button>
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="review-bar">
+            <span class="review-bar__count">2 selected</span>
+            <span class="review-bar__actions">
+              <select class="select" aria-label="Choose a category for the selected rows">
+                <option>Choose a category…</option>
+                <option>Groceries</option>
+                <option>Dining</option>
+                <option>Leave uncategorized</option>
+              </select>
+              <button class="button button--small button--primary" type="button">Save 2</button>
+            </span>
+          </div>
+          <div class="table-scroll">
+            <table class="plain">
+              <thead>
+                <tr>
+                  <th scope="col" class="pick">
+                    <input type="checkbox" aria-label="Tick every row on this page" />
+                  </th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">Account</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="pick"><input type="checkbox" checked aria-label="Tick MADRONES" /></td>
+                  <td>6 Dec 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES</span>
+                    <span class="cell__sub">Synced from Northfield Bank</span>
+                  </td>
+                  <td>Rewards Card</td>
+                  <td class="amount money">&minus;$68.20</td>
+                  <td>
+                    <select class="select" aria-label="Choose a category">
+                      <option>Choose a category…</option>
+                      <option>Leave uncategorized</option>
+                      <option>Groceries</option>
+                      <option>Dining</option>
+                    </select>
+                  </td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button"
+                              title="Save" aria-label="Save">Save</button>
+                      <button class="button button--small button--quiet" type="button"
+                              title="Make a rule" aria-label="Make a rule">Make a rule</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="pick">
+                    <input type="checkbox" aria-label="Tick NOODLE HOUSE #212" />
+                  </td>
+                  <td>5 Dec 2026</td>
+                  <td>
+                    <span class="cell__name">NOODLE HOUSE #212</span>
+                    <span class="cell__sub">Synced from Northfield Bank</span>
+                  </td>
+                  <td>Rewards Card</td>
+                  <td class="amount money">&minus;$42.10</td>
+                  <td>
+                    <select class="select" aria-label="Choose a category">
+                      <option>Choose a category…</option>
+                      <option>Leave uncategorized</option>
+                      <option>Dining</option>
+                    </select>
+                  </td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button"
+                              title="Save" aria-label="Save">Save</button>
+                      <button class="button button--small button--quiet" type="button"
+                              title="Make a rule" aria-label="Make a rule">Make a rule</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span class="pager__info">
+              Rows per page
+              <select class="select" aria-label="Rows per page">
+                <option>10</option>
+                <option selected>20</option>
+                <option>50</option>
+                <option>100</option>
+                <option>500</option>
+              </select>
+              &middot; 1,240 transactions
+            </span>
+            <span class="pager__buttons">
+              <button class="button button--small" type="button">First</button>
+              <button class="button button--small" type="button">Previous</button>
+              <button class="button button--small" type="button">Next</button>
+              <button class="button button--small" type="button">Last</button>
+            </span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

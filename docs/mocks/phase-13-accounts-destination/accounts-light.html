@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — accounts</title>
+    <!--
+      The Accounts destination (`NAV-R01`, `R04`, `R14`): the accounts list of `ACC-R01` to `R17`,
+      lifted out of the money area and given a destination of its own, with the suggested transfers
+      as the second item of the area.
+
+      The list itself is unchanged from `../phase-02-accounts/accounts.html` — the net worth with the
+      count of accounts it covers (`ACC-R17`), the active list with its owner, its visibility and a
+      balance carrying the day it was taken (`ACC-R16`), and the archived list of its own
+      (`ACC-R06`). What is new is only where it lives: the sixth destination in the header, and the
+      two-item sub-navigation beneath it.
+
+      Two figures to read and approve. The To review item carries **214**, the number of pairs
+      `ACC-R57` answers with over the whole scope, drawn in text beside the item's words
+      (`NAV-R06`, `SPD-R34`). And the page is titled **Accounts**, not "Accounts area" — the title is
+      the screen's own name (`NAV-R07`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row-head">
+          <div>
+            <h1 class="page__title">Accounts</h1>
+            <p class="page__subtitle">
+              Your accounts and their balances.
+            </p>
+          </div>
+          <div class="row-head__actions">
+            <button class="button" type="button">Archived accounts</button>
+            <button class="button button--primary" type="button">Add an account</button>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Accounts">
+          <span class="subnav__item subnav__item--active" aria-current="page">Accounts</span>
+          <span class="subnav__item">
+            To review
+            <span class="subnav__count">214</span>
+          </span>
+        </nav>
+
+        <section class="panel">
+          <span class="balance">
+            <span class="money balance__figure">+$12,480.31</span>
+            <span class="balance__when">Net worth &middot; 4 accounts</span>
+          </span>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">Your accounts</h2>
+          <div class="table-scroll">
+            <table class="plain">
+              <thead>
+                <tr>
+                  <th scope="col">Account</th>
+                  <th scope="col">Owner</th>
+                  <th scope="col">Visibility</th>
+                  <th scope="col">Last synced</th>
+                  <th scope="col" class="amount">Balance</th>
+                  <th scope="col">Open</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="cell__name">Everyday Checking</span>
+                    <span class="cell__sub">Checking &middot; Northfield Bank</span>
+                  </td>
+                  <td>Sam Rivera</td>
+                  <td>Shared</td>
+                  <td>Today, 06:00</td>
+                  <td class="amount money">+$3,182.44</td>
+                  <td><a class="button button--small" href="account.html">Open</a></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Rewards Card</span>
+                    <span class="cell__sub">Credit card &middot; Northfield Bank</span>
+                  </td>
+                  <td>Sam Rivera</td>
+                  <td>Shared</td>
+                  <td>Today, 06:00</td>
+                  <td class="amount money">&minus;$1,940.08</td>
+                  <td><a class="button button--small" href="account.html">Open</a></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Holiday Savings</span>
+                    <span class="cell__sub">Savings &middot; Northfield Bank</span>
+                  </td>
+                  <td>Sam Rivera</td>
+                  <td>Shared</td>
+                  <td>Today, 06:00</td>
+                  <td class="amount money">+$9,400.00</td>
+                  <td><a class="button button--small" href="account.html">Open</a></td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="cell__name">Sam's own savings</span>
+                    <span class="cell__sub">Savings &middot; private to you</span>
+                  </td>
+                  <td>Sam Rivera</td>
+                  <td>Private</td>
+                  <td>Never synced</td>
+                  <td class="amount money">+$1,837.95</td>
+                  <td><a class="button button--small" href="account.html">Open</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,447 @@
+/*
+ * The getting-started guide's own sheet — docs/mocks/phase-14-getting-started/guide.css
+ *
+ * Every page here loads the approved phase 0 sheets first (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), so the tokens, the font, the panels, the banners, the pills, the buttons and the
+ * money table are the ones already approved and are not repeated. This file adds the header the six
+ * destinations are drawn in (the markup `docs/mocks/phase-11-shell-header/` and
+ * `docs/mocks/phase-13-accounts-destination/` approved), the member's menu, and what the guide is
+ * made of: the card on the Dashboard, one step in its states, the progress as a figure and a bar,
+ * and the one-line hint a screen carries.
+ *
+ * The header and the menu are repeated from phase 11's sheet rather than imported, because a mock
+ * folder is read and rendered on its own. In the application they are `AppShell.tsx` and
+ * `UserMenu.tsx`, declared once.
+ */
+
+/* ── The header, and the member's menu ────────────────────────────────────────────────────────── */
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--header-height) 1fr;
+  grid-template-areas: "header" "main";
+  min-height: 100vh;
+}
+
+.header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: 0 var(--space-6);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brand__mark {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.brand__name {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.nav__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  position: relative;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.nav__item--active {
+  color: var(--accent-text);
+}
+
+.nav__item--active::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-3) -0.9rem;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+.header__end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.main {
+  grid-area: main;
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: var(--width-content);
+  min-width: 0;
+}
+
+.page__title {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  margin: 0;
+}
+
+.page__subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.row-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.usermenu {
+  position: relative;
+}
+
+.usermenu__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.usermenu__button[aria-expanded="true"] {
+  border-color: var(--line-strong);
+  background: var(--surface-high);
+}
+
+.usermenu__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-2));
+  min-width: 12rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+  box-shadow: var(--shadow-md);
+  z-index: var(--z-menu);
+}
+
+.usermenu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.usermenu__item:hover {
+  background: var(--surface);
+}
+
+.usermenu__sep {
+  display: block;
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--line);
+}
+
+/* ── The guide's card, its steps and its progress ────────────────────────────────────────────── */
+
+/* The card on the Dashboard, above the month's figures: the progress as a figure and as a bar, the
+   first step that is not done opened with its sentence and its address. */
+.guide-card {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  background: var(--surface);
+}
+
+.guide-card__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.guide-card__title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  margin: 0;
+}
+
+.guide-card__count {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.guide-card__body {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The progress is a bar and a figure; neither is the only carrier of how far along it is. */
+.guide-card__bar {
+  height: 0.25rem;
+  border-radius: var(--radius-full);
+  background: var(--line);
+  overflow: hidden;
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.guide-card__bar-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+/* The nine steps, one under the other: a rule between them, a number, a title and a state. */
+.step-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--line);
+}
+
+.step:last-child {
+  border-bottom: none;
+}
+
+.step__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.step__number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-strong);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.step--done .step__number {
+  border-color: var(--positive);
+  color: var(--positive);
+}
+
+.step__title {
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+}
+
+.step--done .step__title {
+  color: var(--text-muted);
+}
+
+.step__state {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.step--done .step__state {
+  color: var(--positive);
+}
+
+/* A step whose fact the read could not answer: never "done", and no nought drawn (`SPD-R25`). */
+.step--unread .step__number {
+  border-style: dashed;
+}
+
+.step--unread .step__state {
+  font-weight: var(--weight-regular);
+}
+
+.step__body {
+  padding: 0 0 var(--space-4) 2.25rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.step__body p {
+  margin: 0 0 var(--space-2);
+}
+
+.step__body a {
+  color: var(--accent-text);
+}
+
+/* The one-line hint a screen carries above its own controls, drawn only while its step is not done. */
+.hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-high);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.hint__words {
+  flex: 1;
+  min-width: 0;
+}
+
+.hint__action {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+/* ── A phone ─────────────────────────────────────────────────────────────────────────────────── */
+
+/* The menu's panel is drawn only while the button says it is open. */
+.usermenu__panel {
+  display: none;
+}
+
+.usermenu__button[aria-expanded="true"] + .usermenu__panel {
+  display: block;
+}
+
+@media (max-width: 48rem) {
+  .app {
+    grid-template-rows: auto 1fr;
+  }
+
+  .header {
+    flex-wrap: wrap;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .nav {
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* ── A small table, for the hint page's own screens ──────────────────────────────────────────── */
+
+.tbl {
+  display: flex;
+  flex-direction: column;
+}
+
+.tbl__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.tbl__cell {
+  min-width: 0;
+}
+
+@media (max-width: 48rem) {
+  .tbl__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A step the member reading cannot do: it says whose step it is and offers no address (`GST-R08`). */
+.step--owner .step__state {
+  color: var(--text-muted);
+  font-weight: var(--weight-regular);
+}
+
+/* A step's own address: the text link that opens the screen the step is done on (`GST-R10`). */
+.step__go {
+  display: inline-block;
+  margin-top: var(--space-1);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.step--done .step__go {
+  display: none;
+}
+
+/* The card's own two additions: a link to the whole guide, and the ways step 1 can be done. */
+.guide-card__all {
+  margin-left: auto;
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.guide-card__ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The Dashboard's tiles: the label above the figure, as phase 8's sheet draws them. */
+.tile__label,
+.tile__figure {
+  display: block;
+}
+
+.tile__label {
+  margin-bottom: var(--space-1);
+}

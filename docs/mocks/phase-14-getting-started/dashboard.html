@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard</title>
+    <!--
+      The Dashboard with the Getting started card above the month's figures (`GST-R09`): the progress,
+      the one next step, and a button that opens it. The month's figures are the same Dashboard
+      `docs/mocks/phase-08-dashboard/dashboard.html` approved, with the card added above them.
+
+      `SPD-R08` draws money going out without its minus under a heading that already says it is money
+      out, so Forecasted Spend reads 2,940.08 and not -2,940.08.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="guide.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <a class="nav__item nav__item--active" href="dashboard.html">Dashboard</a>
+          <a class="nav__item" href="../phase-13-accounts-destination/accounts.html">Accounts</a>
+          <a class="nav__item" href="../phase-13-accounts-destination/transactions.html">Transactions</a>
+          <a class="nav__item" href="#">Bills</a>
+          <a class="nav__item" href="#">Forecast</a>
+          <a class="nav__item" href="#">Insights</a>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row-head">
+          <div>
+            <h1 class="page__title">Dashboard</h1>
+            <p class="page__subtitle">December 2026 at a glance. Synced today at 06:00.</p>
+          </div>
+          <button class="button" type="button">December 2026 ▾</button>
+        </div>
+
+        <div class="guide-card">
+          <div class="guide-card__head">
+            <span class="guide-card__title">3 of 8 done</span>
+            <a class="guide-card__all" href="getting-started.html">See all steps</a>
+          </div>
+          <div class="guide-card__bar">
+            <div class="guide-card__bar-fill" style="width: 37.5%"></div>
+          </div>
+          <p class="guide-card__body">
+            Next: link the transfers between your accounts. 214 to review.
+          </p>
+          <a class="button button--primary" href="../phase-13-accounts-destination/accounts-review.html">Review transfers</a>
+        </div>
+
+        <section class="grid-tiles">
+          <article class="tile">
+            <span class="tile__label">Monthly Income</span>
+            <span class="tile__figure">+$3,182.44</span>
+          </article>
+          <article class="tile">
+            <span class="tile__label">Spend</span>
+            <span class="tile__figure">$2,940.08</span>
+          </article>
+          <article class="tile">
+            <span class="tile__label">Net</span>
+            <span class="tile__figure">+$242.36</span>
+          </article>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

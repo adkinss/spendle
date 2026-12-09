@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — transactions</title>
+    <!--
+      The Transactions destination after the move (`NAV-R08`, `R12`): the list of `ACC-R35` to `R38`
+      and the queue `CAT-R24` owns, and nothing else.
+
+      The one thing this page takes away is the table of suggested transfers, which is now the
+      second item of the Accounts area. Everything else is
+      `../phase-02-accounts/transactions.html` as it was approved: the filter bar, the month's
+      income, spending and net, one row per state of a row, the acts on a row as icons carrying
+      their words, the recently deleted with Undo, and the pager.
+
+      Two things to read. The sub-navigation now holds exactly two items, and the second carries
+      **6,012** — the count `CAT-R38` answers with over the whole scope, not the rows on the page.
+      And the page is titled **Transactions** while the queue it holds is titled *Transactions to
+      review* (`R07`), which is what keeps the two queues' titles from reading alike.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row-head">
+          <div>
+            <h1 class="page__title">Transactions</h1>
+            <p class="page__subtitle">
+              All your transactions, newest first.
+            </p>
+          </div>
+          <div class="row-head__actions">
+            <button class="button" type="button">Export as CSV</button>
+            <button class="button" type="button">Import a file</button>
+            <button class="button button--primary" type="button">Add a transaction</button>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">
+            To review
+            <span class="subnav__count">6,012</span>
+          </span>
+        </nav>
+
+        <section class="panel">
+          <div class="totals">
+            <span class="totals__item">
+              <span class="totals__label">December 2026</span>
+              <span class="totals__value money">8 transactions</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Income</span>
+              <span class="totals__value totals__value--up money">+$620.00</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Spending</span>
+              <span class="totals__value totals__value--down money">&minus;$462.67</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Net</span>
+              <span class="totals__value money">+$157.33</span>
+            </span>
+          </div>
+        </section>
+
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">
+            Transactions
+          </h2>
+          <div class="table-scroll">
+            <table class="plain">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">Account</th>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>6 Dec 2026</td>
+                  <td>
+                    <span class="cell__name">NORTHFIELD ONLINE PMT</span>
+                    <span class="cell__sub">Synced from Northfield Bank</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td>Transfer</td>
+                  <td class="amount money">&minus;$1,250.00</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button"
+                              title="View transfer" aria-label="View transfer">View transfer</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>5 Dec 2026</td>
+                  <td>
+                    <span class="cell__name">WHOLE FOODS MARKET 10421</span>
+                    <span class="cell__sub">Synced from Northfield Bank</span>
+                  </td>
+                  <td>Everyday Checking</td>
+                  <td>Groceries</td>
+                  <td class="amount money">&minus;$128.44</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button"
+                              title="Edit" aria-label="Edit">Edit</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>4 Dec 2026</td>
+                  <td>
+                    <span class="cell__name">NIGHT OWL GROCERY</span>
+                    <span class="cell__sub">Entered by hand</span>
+                  </td>
+                  <td>Rewards Card</td>
+                  <td>Groceries</td>
+                  <td class="amount money">&minus;$41.35</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button"
+                              title="Split" aria-label="Split">Split</button>
+                      <button class="button button--small button--quiet" type="button"
+                              title="Delete" aria-label="Delete">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pager">
+            <span class="pager__info">
+              Rows per page
+              <select class="select" aria-label="Rows per page">
+                <option>10</option>
+                <option selected>20</option>
+                <option>50</option>
+                <option>100</option>
+                <option>500</option>
+              </select>
+              &middot; 6,014 transactions
+            </span>
+            <span class="pager__buttons">
+              <button class="button button--small" type="button">First</button>
+              <button class="button button--small" type="button">Previous</button>
+              <button class="button button--small" type="button">Next</button>
+              <button class="button button--small" type="button">Last</button>
+            </span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

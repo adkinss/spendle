@@ -208,6 +208,8 @@ parent but never contradict it.
 | `008-dashboard.md` | `DSH` | The dashboard composition the mock shows, and each panel's data contract |
 | `009-operations.md` | `OPS` | Backup, restore, upgrades, health, settings, the audit view |
 | `010-ai-insights.md` | `LLM` | The optional narrated summary, its provider, its redaction and its off-by-default state |
+| `011-accounts-destination.md` | `NAV` | The header's six destinations and their order, the Accounts area and its two items, the two queue titles, and which address each screen is reached by |
+| `012-getting-started.md` | `GST` | The getting-started guide: its nine steps and their order, the stored fact that decides each one, who may do it, where the card, the page and the hints are drawn, and how it is hidden |
 
 ---
 

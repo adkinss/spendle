@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The getting started hints</title>
+    <!--
+      The one-line hint each screen carries while its step is not done (`GST-R14`, `GST-R15`): the
+      review of transfers, the queue of transactions to review, and the bills. A hint sits above the
+      screen's own controls, changes none of them, and is gone once its step is done.
+
+      These are the screens as the member meets them on 2026-12-08: 214 transfers to link, 1,240
+      transactions waiting inside the last three months, and 6,012 waiting in all.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="guide.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <a class="nav__item" href="dashboard.html">Dashboard</a>
+          <a class="nav__item nav__item--active" href="../phase-13-accounts-destination/accounts.html">Accounts</a>
+          <a class="nav__item" href="../phase-13-accounts-destination/transactions.html">Transactions</a>
+          <a class="nav__item" href="#">Bills</a>
+          <a class="nav__item" href="#">Forecast</a>
+          <a class="nav__item" href="#">Insights</a>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Transfers to review</h1>
+        </div>
+
+        <div class="hint">
+          <span class="hint__words">Tip: select the whole page, then press Link.</span>
+          <span class="hint__action">Select all</span>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">214 possible transfers</h2>
+          <div class="tbl">
+            <div class="tbl__row">
+              <span class="tbl__cell">6 Dec 2026 · Everyday Checking</span>
+              <span class="tbl__cell money">−$1,250.00</span>
+              <span class="tbl__cell">4 Dec 2026 · Rewards Card</span>
+              <span class="tbl__cell money">+$1,250.00</span>
+            </div>
+            <div class="tbl__row">
+              <span class="tbl__cell">5 Dec 2026 · Holiday Savings</span>
+              <span class="tbl__cell money">−$500.00</span>
+              <span class="tbl__cell">3 Dec 2026 · Everyday Checking</span>
+              <span class="tbl__cell money">+$500.00</span>
+            </div>
+          </div>
+        </section>
+
+        <div>
+          <h1 class="page__title">Transactions to review</h1>
+        </div>
+
+        <div class="hint">
+          <span class="hint__words">
+            Tip: start with the last 3 months (1,240). That's what the Forecast uses.
+          </span>
+          <a class="hint__action" href="../phase-13-accounts-destination/transactions-review.html">Show last 3 months</a>
+        </div>
+
+        <section class="panel">
+          <div class="tbl">
+            <div class="tbl__row">
+              <span class="tbl__cell">6 Dec 2026 · MADRONES</span>
+              <span class="tbl__cell money">−$68.20</span>
+              <span class="tbl__cell">5 Dec 2026 · NOODLE HOUSE #212</span>
+              <span class="tbl__cell money">−$42.10</span>
+            </div>
+            <div class="tbl__row">
+              <span class="tbl__cell">4 Dec 2026 · WHOLE FOODS MARKET</span>
+              <span class="tbl__cell money">−$128.44</span>
+              <span class="tbl__cell">3 Dec 2026 · AUTOPAY PAYMENT</span>
+              <span class="tbl__cell money">−$96.20</span>
+            </div>
+          </div>
+        </section>
+
+        <div>
+          <h1 class="page__title">Bills</h1>
+        </div>
+
+        <div class="hint">
+          <span class="hint__words">
+            Tip: confirm your real bills so the Forecast can plan for them.
+          </span>
+          <a class="hint__action" href="#bills">Review bills</a>
+        </div>
+
+        <section class="panel" id="bills">
+          <h2 class="panel__title">Payments that look like they repeat</h2>
+          <div class="tbl">
+            <div class="tbl__row">
+              <span class="tbl__cell">NORTHWEST POWER &amp; LIGHT</span>
+              <span class="tbl__cell money">$96.20</span>
+              <span class="tbl__cell">Monthly</span>
+              <span class="tbl__cell">3 payments found</span>
+            </div>
+            <div class="tbl__row">
+              <span class="tbl__cell">NETFLIX</span>
+              <span class="tbl__cell money">$15.49</span>
+              <span class="tbl__cell">Monthly</span>
+              <span class="tbl__cell">6 payments found</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

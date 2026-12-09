@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The getting started guide in its situations</title>
+    <!--
+      Five situations the guide can be in (`GST-R05`, `R06`, `R07`, `R09`):
+        A  a step we could not check — "Couldn't check", never done and never a nought;
+        B  a Member reading it — the steps only an Owner can do say so and offer no button;
+        C  everything done — the words that say so, and no card and no menu entry anywhere;
+        D  a Viewer — nothing is drawn, because every step is a change they cannot make;
+        E  a brand-new household — step 1 open, with the three ways to bring money in.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="guide.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <a class="nav__item" href="dashboard.html">Dashboard</a>
+          <a class="nav__item" href="../phase-13-accounts-destination/accounts.html">Accounts</a>
+          <a class="nav__item" href="../phase-13-accounts-destination/transactions.html">Transactions</a>
+          <a class="nav__item" href="#">Bills</a>
+          <a class="nav__item" href="#">Forecast</a>
+          <a class="nav__item" href="#">Insights</a>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Getting started, in five situations</h1>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">A · Couldn't check a step</h2>
+          <div class="guide-card">
+            <div class="guide-card__head">
+              <span class="guide-card__title">4 of 8 done</span>
+            </div>
+            <div class="guide-card__bar">
+              <div class="guide-card__bar-fill" style="width: 50%"></div>
+            </div>
+            <p class="guide-card__body">We couldn't check 1 step. It isn't counted either way.</p>
+          </div>
+          <div class="step-list" style="margin-top: var(--space-3)">
+            <div class="step step--done">
+              <div class="step__head">
+                <span class="step__number">1</span>
+                <span class="step__title">Add your accounts</span>
+                <span class="step__state">Done</span>
+              </div>
+            </div>
+            <div class="step step--unread">
+              <div class="step__head">
+                <span class="step__number">5</span>
+                <span class="step__title">Link transfers between your accounts</span>
+                <span class="step__state">Couldn't check</span>
+              </div>
+              <div class="step__body">
+                <p>We couldn't see your transfers just now.</p>
+                <a class="step__go" href="#">Try again</a>
+              </div>
+            </div>
+          </div>
+<section class="panel">
+          <h2 class="panel__title">B · A Member reading the guide</h2>
+          <div class="step-list">
+            <div class="step step--owner">
+              <div class="step__head">
+                <span class="step__number">1</span>
+                <span class="step__title">Add your accounts</span>
+                <span class="step__state">Owner only</span>
+              </div>
+              <div class="step__body">
+                <p>Ask your household's Owner to do this.</p>
+              </div>
+            </div>
+            <div class="step step--waiting">
+              <div class="step__head">
+                <span class="step__number">5</span>
+                <span class="step__title">Link transfers between your accounts</span>
+                <span class="step__state">To do</span>
+              </div>
+              <div class="step__body">
+                <p>Paying a card or moving money to savings isn't spending.</p>
+                <a class="step__go" href="../phase-13-accounts-destination/accounts-review.html">Review transfers</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">C · Everything done</h2>
+          <div class="placeholder">
+            <span class="placeholder__title">You're all set</span>
+            Your Dashboard, Forecast and Insights are ready.
+            <p style="margin-top: var(--space-3)"><a class="button" href="dashboard.html">Go to Dashboard</a></p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">D · A Viewer</h2>
+          <div class="placeholder">
+            <span class="placeholder__title">Viewers don't see the guide</span>
+            Every step is a change, and a Viewer can't make changes. Their Dashboard is the
+            household's, with no guide above it.
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">E · A brand-new household</h2>
+          <div class="guide-card">
+            <div class="guide-card__head">
+              <span class="guide-card__title">0 of 8 done</span>
+            </div>
+            <div class="guide-card__bar">
+              <div class="guide-card__bar-fill" style="width: 0%"></div>
+            </div>
+            <p class="guide-card__body">Next: add your accounts.</p>
+            <div class="guide-card__ways">
+              <button class="button button--primary" type="button">Connect a bank</button>
+              <button class="button" type="button">Import a file</button>
+              <button class="button" type="button">Add an account</button>
+            </div>
+          </div>
+          <div class="step-list" style="margin-top: var(--space-3)">
+            <div class="step step--waiting">
+              <div class="step__head">
+                <span class="step__number">1</span>
+                <span class="step__title">Add your accounts</span>
+                <span class="step__state">To do</span>
+              </div>
+              <div class="step__body">
+                <p>Connect your bank, import a file, or add an account by hand.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
+        </section>

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — transfers to review, the states</title>
+    <!--
+      The states of the review of suggested transfers (`NAV-R06`, `R09`, `R11`): what the item that
+      opens it carries while a read is in flight, what it carries when the queue is empty, what a
+      refused pair looks like, and what a Viewer sees.
+
+      Each panel below is one state, drawn in the order a member meets them:
+
+        A  a press that linked eleven pairs and refused one — the count on the item is 202, nineteen
+           rows are gone, and the refused pair keeps its tick and its own row marking (`ACC-R58`);
+        B  the last pair answered — the item carries **0**, the panel says nothing is left, and the
+           presses are gone rather than drawn inert;
+        C  the read has not answered yet — the item carries **no figure at all** (`R11`,
+           `SPD-R25`), the table's shape is drawn as a skeleton, and the words say the count is on
+           its way;
+        D  the read failed — the item carries no figure, and the refusal is named where the count
+           would be read while the accounts list beneath it is untouched (`R11`);
+        E  a Viewer — the pairs and the item's figure are shown, the tick column and the two presses
+           are absent rather than disabled (`R09`, `ACC-R13`).
+
+      Nothing here is new behaviour: the four states are `../phase-02-accounts/suggestions-states.html`
+      as approved. What is new is the item whose figure changes with them.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <span class="pill">Sam · Owner</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Transfers to review</h1>
+          <p class="page__subtitle">
+            This page in five situations.
+          </p>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">A · 11 linked, 1 could not be</h2>
+          <nav class="subnav" aria-label="Accounts">
+            <span class="subnav__item">Accounts</span>
+            <span class="subnav__item subnav__item--active" aria-current="page">
+              To review
+              <span class="subnav__count">202</span>
+            </span>
+          </nav>
+          <div class="banner">
+            <span class="banner__title">Linked 11. 1 could not be linked.</span>
+            <span class="banner__body">
+              It is still selected below, so you can try again or dismiss it.
+            </span>
+          </div>
+          <div class="review-bar">
+            <span class="review-bar__count">1 selected</span>
+            <span class="review-bar__actions">
+              <button class="button button--small button--primary" type="button">
+                Link 1
+              </button>
+              <button class="button button--small" type="button">Dismiss 1</button>
+            </span>
+          </div>
+          <div class="table-scroll">
+            <table class="plain">
+              <thead>
+                <tr>
+                  <th scope="col" class="pick"><input type="checkbox" aria-label="Select all on this page" /></th>
+                  <th scope="col">From</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">To</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row--refused">
+                  <td class="pick"><input type="checkbox" checked aria-label="Tick the refused pair" /></td>
+                  <td>
+                    <span class="cell__name">6 Dec 2026 · Everyday Checking</span>
+                    <span class="cell__sub">NORTHFIELD ONLINE PMT</span>
+                  </td>
+                  <td class="amount money">&minus;$1,250.00</td>
+                  <td>
+                    <span class="cell__name">4 Dec 2026 · Rewards Card</span>
+                    <span class="cell__sub">Payment — Thank You</span>
+                  </td>
+                  <td class="amount money">+$1,250.00</td>
+                  <td>
+                    <span class="cell__sub">
+                      Already linked to another transaction
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">B · All done</h2>
+          <nav class="subnav" aria-label="Accounts">
+            <span class="subnav__item">Accounts</span>
+            <span class="subnav__item subnav__item--active" aria-current="page">
+              To review
+              <span class="subnav__count">0</span>
+            </span>
+          </nav>
+          <div class="placeholder">
+            <span class="placeholder__title">No transfers to review</span>
+            New ones show up after a sync if money moves between your accounts.
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">C · Loading</h2>
+          <nav class="subnav" aria-label="Accounts">
+            <span class="subnav__item">Accounts</span>
+            <span class="subnav__item subnav__item--active" aria-current="page">
+              To review
+              <span class="subnav__unread">Loading…</span>
+            </span>
+          </nav>
+          <div class="skeleton skeleton--line"></div>
+          <div class="skeleton skeleton--line"></div>
+          <div class="skeleton skeleton--line"></div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">D · Couldn't load</h2>
+          <nav class="subnav" aria-label="Accounts">
+            <span class="subnav__item">Accounts</span>
+            <span class="subnav__item subnav__item--active" aria-current="page">
+              To review
+              <span class="subnav__unread">Unavailable</span>
+            </span>
+          </nav>
+          <div class="banner banner--alert">
+            <span class="banner__title">Couldn't load transfers</span>
+            <span class="banner__body">
+              Try again in a moment.
+            </span>
+          </div>
+          <button class="button" type="button">Try again</button>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">E · A Viewer</h2>
+          <nav class="subnav" aria-label="Accounts">
+            <span class="subnav__item">Accounts</span>
+            <span class="subnav__item subnav__item--active" aria-current="page">
+              To review
+              <span class="subnav__count">214</span>
+            </span>
+          </nav>
+          <div class="banner">
+            <span class="banner__title">You can view transfers, but not change them.</span>
+          </div>
+          <div class="table-scroll">
+            <table class="plain">
+              <thead>
+                <tr>
+                  <th scope="col">From</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">To</th>
+                  <th scope="col" class="amount">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="cell__name">6 Dec 2026 · Everyday Checking</span>
+                    <span class="cell__sub">NORTHFIELD ONLINE PMT</span>
+                  </td>
+                  <td class="amount money">&minus;$1,250.00</td>
+                  <td>
+                    <span class="cell__name">4 Dec 2026 · Rewards Card</span>
+                    <span class="cell__sub">Payment — Thank You</span>
+                  </td>
+                  <td class="amount money">+$1,250.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
