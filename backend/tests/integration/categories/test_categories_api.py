@@ -128,7 +128,13 @@ async def test_CAT_S05_a_rename_and_a_recolour_change_both_and_the_trail_holds_e
 
 @pytest.mark.anyio
 async def test_CAT_R08_a_categorys_own_read_says_what_names_it(database: TestDatabase) -> None:
-    """`CAT-R08`: what a delete would move is read before it is asked for."""
+    """`CAT-R08`: what a delete would move is read before it is asked for.
+
+    The four counts are the four kinds of row that can name a category, and the answer is checked as
+    the whole object rather than field by field, so a count that stops being answered fails here.
+    **`bills` was added on 2026-12-08** with Reading A of
+    `docs/amendments/005-bills-and-a-category-delete.md`; before it the object held three.
+    """
     app = app_on(database)
     async with signed_in(app) as (browser, _token):
         held = (await read_categories(browser)).json()["categories"]
@@ -136,7 +142,12 @@ async def test_CAT_R08_a_categorys_own_read_says_what_names_it(database: TestDat
 
     assert read.status_code == 200
     assert read.json()["category"]["name"] == "Groceries"
-    assert read.json()["usage"] == {"transactions": 0, "split_parts": 0, "rules": 0}
+    assert read.json()["usage"] == {
+        "transactions": 0,
+        "split_parts": 0,
+        "rules": 0,
+        "bills": 0,
+    }
 
 
 @pytest.mark.anyio

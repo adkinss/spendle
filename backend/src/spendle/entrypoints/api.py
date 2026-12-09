@@ -85,6 +85,7 @@ from spendle.accounts.application.transfers import (
     ReadTransferSuggestions,
     RemoveTransferLink,
 )
+from spendle.bills.adapters.categorised import SqlBillsForCategories
 from spendle.bills.adapters.database import SqlDatabase as BillsDatabase
 from spendle.bills.adapters.database import create_database as create_bills_database
 from spendle.bills.adapters.exporting import SqlTheBillFiles, TheBillsAnExportHolds
@@ -411,6 +412,7 @@ def build(
         settings.database_url,
         trail=SqlAuditTrail,
         categorised=SqlCategorisedRows,
+        billed=SqlBillsForCategories,
         accounts=SqlKnownAccounts,
         rule_transactions=SqlRuleCandidates,
         waiting_transactions=SqlWaitingTransactions,

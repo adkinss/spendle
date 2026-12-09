@@ -44,6 +44,7 @@ from spendle.categories.application.ports import (
     Applications,
     AuditTrail,
     Categories,
+    CategorisedBills,
     CategorisedRows,
     CountedTransactions,
     Exporting,
@@ -58,6 +59,9 @@ type TrailWriter = Callable[[AsyncConnection], AuditTrail]
 #: How a transaction's connection becomes the accounts writer a delete moves rows through
 #: (`CAT-R08`), handed in the same way, and for the same reason.
 type CategorisedWriter = Callable[[AsyncConnection], CategorisedRows]
+#: How a transaction's connection becomes the bills writer a delete moves rows through (`CAT-R08`):
+#: the bills area's own adapter, handed in here because a bill is that area's row (`BIL-R10`).
+type BilledWriter = Callable[[AsyncConnection], CategorisedBills]
 #: How a transaction's connection becomes the reader of the accounts a rule may name (`CAT-R13`):
 #: the accounts area's own reader, handed in here because an account is that area's row.
 type AccountReader = Callable[[AsyncConnection], Accounts]
@@ -84,6 +88,7 @@ class SqlRepositories:
         *,
         audit: AuditTrail,
         categorised: CategorisedRows,
+        billed: CategorisedBills,
         accounts: Accounts,
         rule_transactions: RuleTransactions,
         waiting_transactions: WaitingTransactions,
@@ -93,6 +98,7 @@ class SqlRepositories:
         self.categories: Categories = SqlCategories(connection)
         self.rules: Rules = SqlRules(connection)
         self.categorised: CategorisedRows = categorised
+        self.billed: CategorisedBills = billed
         self.accounts: Accounts = accounts
         self.rule_transactions: RuleTransactions = rule_transactions
         self.waiting_transactions: WaitingTransactions = waiting_transactions
@@ -113,6 +119,7 @@ class SqlDatabase:
         *,
         trail: TrailWriter,
         categorised: CategorisedWriter,
+        billed: BilledWriter,
         accounts: AccountReader,
         rule_transactions: RuleRows,
         waiting_transactions: WaitingReader,
@@ -122,6 +129,7 @@ class SqlDatabase:
         self._engine = engine
         self._trail = trail
         self._categorised = categorised
+        self._billed = billed
         self._accounts = accounts
         self._rule_transactions = rule_transactions
         self._waiting_transactions = waiting_transactions
@@ -136,6 +144,7 @@ class SqlDatabase:
                 connection,
                 audit=self._trail(connection),
                 categorised=self._categorised(connection),
+                billed=self._billed(connection),
                 accounts=self._accounts(connection),
                 rule_transactions=self._rule_transactions(connection),
                 waiting_transactions=self._waiting_transactions(connection),
@@ -153,6 +162,7 @@ def create_database(
     *,
     trail: TrailWriter,
     categorised: CategorisedWriter,
+    billed: BilledWriter,
     accounts: AccountReader,
     rule_transactions: RuleRows,
     waiting_transactions: WaitingReader,
@@ -162,18 +172,19 @@ def create_database(
     """A database on `url`: the trail, the rows a delete moves, and the rows this area's reads want.
 
     All six of the first are handed in for the reason this module's docstring gives: the trail is
-    the identity area's table, the rows a delete moves are the accounts area's, and whether the
-    household holds the account a rule names (`CAT-R13`), the transactions an application runs over
-    and writes (`CAT-R23`), the transactions the review queue holds (`CAT-R24`) and the rows a
-    month's figures are made of (`CAT-R29`) are that area's reads and writes as well — and the
-    composition root is the only layer allowed to know both areas. `exporting` is this area's own
-    adapter (`OPS-R27`), handed in like the rest so that the composition root builds every database
-    the same way.
+    the identity area's table, the rows a delete moves are the accounts area's and the bills area's
+    (`CAT-R08`, `BIL-R10`), and whether the household holds the account a rule names (`CAT-R13`),
+    the transactions an application runs over and writes (`CAT-R23`), the transactions the review
+    queue holds (`CAT-R24`) and the rows a month's figures are made of (`CAT-R29`) are that area's
+    reads and writes as well — and the composition root is the only layer allowed to know both
+    areas. `exporting` is this area's own adapter (`OPS-R27`), handed in like the rest so that the
+    composition root builds every database the same way.
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
         trail=trail,
         categorised=categorised,
+        billed=billed,
         accounts=accounts,
         rule_transactions=rule_transactions,
         waiting_transactions=waiting_transactions,

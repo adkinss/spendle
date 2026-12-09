@@ -31,14 +31,17 @@ importing that area, which the layering rule of `PLAN.md` section 3 forbids
 below is the list the migration creates; the schema test reads the same keys back from PostgreSQL,
 so a missing or a stray one fails the suite rather than an act trusting it.
 
-**One key is this slice's open question, and it is `bills.category_id`.** `CAT-R08` moves the
-transactions, the split parts and the rules that name a category, and it counts them through a
-port the accounts area satisfies — which knows nothing of this area's tables. So a category a
-*bill* names cannot be moved by that act today, and the key here is `ON DELETE SET NULL`: deleting
-the category leaves the bill in place without one, which is a state `BIL-R10` allows (the category
-is optional) and which cannot fail the delete. The other reading — a category delete that moves
-bills, or refuses while one names it — needs `CAT-R08` to name bills as well, so it is proposed as
-an amendment rather than settled here (`docs/amendments/005-bills-and-a-category-delete.md`).
+**One key was this slice's open question, and it is `bills.category_id` — answered on 2026-12-08.**
+`CAT-R08` moves the transactions, the split parts, the rules and the bills that name a category: the
+fourth kind was added by the user's Reading A of
+`docs/amendments/005-bills-and-a-category-delete.md`, so a category's delete moves a bill's category
+with everything else. What counts and moves it is
+`spendle.categories.application.ports.CategorisedBills`, satisfied by this area's own
+`spendle.bills.adapters.categorised`. The key is therefore `ON DELETE RESTRICT`, like every other
+key here: the ordinary delete never meets it, so the only way to reach it is a move a later change
+forgot, and a forgotten move is then a failed statement rather than a category quietly vanishing off
+a bill. A bill may still carry no category (`BIL-R10`) — that is what the delete leaves when the
+member chooses uncategorized, and what `migration 0024` re-creates the key for.
 
 The migration is the schema's history and this module is the application's view of it, so the
 tables are written twice. `tests/integration/bills/test_schema.py` writes its rows through this
@@ -102,9 +105,10 @@ FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
     # this key refusing the delete is the schema's half of that: a bill cannot outlive the account
     # it is on.
     ("bills", "account_id", "accounts.id", "RESTRICT"),
-    # `BIL-R10`: an optional category, and the one key of this slice that is a question rather
-    # than a rule — see the docstring above.
-    ("bills", "category_id", "categories.id", "SET NULL"),
+    # `CAT-R08`, `BIL-R10`: an optional category, and `RESTRICT` like every other key here since the
+    # user's Reading A of 2026-12-08 — a category's delete moves the bills that name it, so a move a
+    # later change forgot fails loudly rather than quietly nulling this column.
+    ("bills", "category_id", "categories.id", "RESTRICT"),
     # `BIL-R10`: the candidate it came from. The act that dismisses a candidate reads this key's
     # rule before removing one, so the row a bill names cannot go while the bill is there.
     ("bills", "candidate_id", "bill_candidates.id", "RESTRICT"),

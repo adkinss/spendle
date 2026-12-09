@@ -42,7 +42,7 @@ application draw every swatch from the one sheet.
 
 | Page | What it shows | Requirements and scenarios it answers to |
 |---|---|---|
-| `categories.html` | Settings → Categories: the fourteen categories setup creates with the colour, kind, rules and month's figures of each, the uncategorized line reported on its own, the palette a colour comes from, creating one, renaming and recolouring, deleting with its required target and the two refusals, the 100 limit, what a Viewer sees instead, and the states a household meets — empty, loading, a failed read | `CAT-R01`–`R11`, `R29`–`R35`; `CAT-S01`, `S02`, `S03`, `S05`–`S09`, `S26`–`S30` |
+| `categories.html` | Settings → Categories: the fourteen categories setup creates with the colour, kind, rules and month's figures of each, the uncategorized line reported on its own, the palette a colour comes from, creating one, renaming and recolouring, deleting with its required target and the two refusals — the rows it moves being the transactions, the split parts, the rule conditions **and the bills** (`CAT-S37`) — the 100 limit, what a Viewer sees instead, and the states a household meets — empty, loading, a failed read | `CAT-R01`–`R11`, `R29`–`R35`; `CAT-S01`, `S02`, `S03`, `S05`–`S09`, `S26`–`S30`, `S37` |
 | `rules.html` | Settings → Categories → Rules: the seven rules in the order they are tried, each with its conditions said in words, its category, its state and what it matched; a rule made from a transaction; the preview of applying one to what already exists; the refusals a rule meets; and what pausing does and does not do | `CAT-R12`–`R15`, `R17`, `R19`; `CAT-S12`, `S13`, `S15`, `S21` |
 | `rule-editor.html` | One rule: its category, its priority, its state, its conditions as fields, the normalized form a description and payee are compared in, what it would match, and the three refusals — a taken priority, no conditions, an amount range the wrong way round | `CAT-R12`–`R14`, `R18`; `CAT-S10`, `S11`, `S14`, `S16` |
 | `apply-to-existing.html` | Applying a rule to transactions that already exist: the report that changes nothing and counts what would, the 5 it would skip and why, the second confirmation naming the count, the result, the undo as one act, the empty case, and a Viewer's refusal | `CAT-R20`–`R23`; `CAT-S17`–`S20` |
@@ -84,8 +84,11 @@ coverage check requires it once `CAT` is in the run.
 6. **Deleting is a panel with a required target, and the refusal is drawn beside what it refuses.**
    `CAT-R09` refuses a delete with no target rather than guessing, and `CAT-R07` refuses a target of
    the other kind naming both kinds; both refusals are drawn as banners beside the form that caused
-   them, and the delete says how much moves (12 transactions, 2 split parts, 1 rule condition) before
-   it is pressed.
+   them, and the delete says how much moves (12 transactions, 2 split parts, 1 rule condition, 3
+   bills) before it is pressed. *Corrected 2026-12-08, with Reading A of
+   `docs/amendments/005-bills-and-a-category-delete.md` (`PLAN.md`, D53): a bill is the fourth kind of
+   row that names a category — `BIL-R10` added it after `004` was written — and `CAT-R08` now moves it
+   with the rest (`CAT-S37`), so the next line and the rename hint beside it name it.*
 7. **The priority is the first column of the rule table, and a paused rule stays visible.** The order
    is the whole of `CAT-R15`, so it is drawn as the leading figure rather than as a rank word; and a
    paused rule is drawn with a Paused pill and a Resume control rather than hidden, because what it

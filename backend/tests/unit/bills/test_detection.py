@@ -208,13 +208,13 @@ def test_BIL_S08_the_same_merchant_on_two_accounts_is_one_candidate_per_account(
     """`BIL-S08`, `BIL-R01`: the account is part of the group's key, so two accounts are two
     payments.
 
-    The scenario's rows are three per account here rather than the two-of-each its sentence says,
-    and they have to be: `BIL-R04` requires three occurrences for a monthly cadence, so one row
-    per account reaches no candidate at all and its `THEN` — two candidates exist — could not be
-    reached. This is the reading `docs/amendments/005-bills-s08-and-s18.md` proposes to the spec,
-    and the day the user decides otherwise the words of the scenario and this test are corrected
-    together. The read's own half — that a member who may read one account gets one candidate — is
-    slice 5.6's.
+    The scenario's rows are three per account, which is what its sentence says since 2026-12-08. It
+    read "two "NETFLIX" transactions on two different accounts" until then — a `THEN` that could not
+    be reached, because `BIL-R04` requires three occurrences for a monthly cadence and one row per
+    account reaches no candidate at all. The wording is the amendment's
+    (`docs/amendments/005-bills-s08-and-s18.md`), approved and applied to the spec on 2026-12-08.
+    The assertions below are the ones this test was written with and none was changed. The read's
+    own half — that a member who may read one account gets one candidate — is slice 5.6's.
     """
     months = [date(2026, 10, 5), date(2026, 11, 5), date(2026, 12, 5)]
     rows = a_group(months, account_id=CHECKING) + a_group(months, account_id=SAVINGS)

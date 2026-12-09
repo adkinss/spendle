@@ -87,9 +87,9 @@ async def readable_category(
 
 
 async def usage_of(repositories: Repositories, category_id: str) -> CategoryUsage:
-    """`CAT-R08`: everything that names the category, counted across the two areas that hold it.
-     The transactions and the split parts are the accounts area's rows and the rules are this
-    area's, so the counts come from two ports rather than from one query — the price of the rule
+    """`CAT-R08`: everything that names the category, counted across the areas that hold it.
+     The transactions, the split parts and the bills are other areas' rows and the rules are this
+    area's, so the counts come from three ports rather than from one query — the price of the rule
     that no area reads another's tables (`PLAN.md` section 3).
     """
     categorised: CategorisedRows = repositories.categorised
@@ -97,6 +97,7 @@ async def usage_of(repositories: Repositories, category_id: str) -> CategoryUsag
         transactions=await categorised.count_transactions(category_id),
         split_parts=await categorised.count_split_parts(category_id),
         rules=await repositories.categories.count_rules(category_id),
+        bills=await repositories.billed.count_bills(category_id),
     )
 
 
@@ -105,19 +106,21 @@ async def move_everything(
 ) -> CategoryUsage:
     """`CAT-R08`: every row that names the category, moved, and the counts of what moved.
 
-    A transaction moves to the target whether it is a category or nowhere at all, because a
-    transaction's category is optional (`ACC-R18`). A split part and a rule only move to a category,
-    because both have to name one — and `checked_target` has already refused the act otherwise, so
-    those two calls happen only when the target is a category.
+    A transaction and a bill move to the target whether it is a category or nowhere at all, because
+    each may carry no category (`ACC-R18`, `BIL-R10`). A split part and a rule only move to a
+    category, because both have to name one — and `checked_target` has already refused the act
+    otherwise, so those two calls happen only when the target is a category.
     """
     categorised: CategorisedRows = repositories.categorised
     transactions = await categorised.move_transactions(category_id, to=to)
+    bills = await repositories.billed.move_bills(category_id, to=to)
     if to is None:
-        return CategoryUsage(transactions=transactions, split_parts=0, rules=0)
+        return CategoryUsage(transactions=transactions, split_parts=0, rules=0, bills=bills)
     return CategoryUsage(
         transactions=transactions,
         split_parts=await categorised.move_split_parts(category_id, to=to),
         rules=await repositories.categories.move_rules(category_id, to=to),
+        bills=bills,
     )
 
 
@@ -353,4 +356,5 @@ def deletion_details(
         "transactions": moved.transactions,
         "split_parts": moved.split_parts,
         "rules": moved.rules,
+        "bills": moved.bills,
     }

@@ -514,31 +514,39 @@ async def test_BIL_R10_a_bill_that_came_from_a_candidate_cannot_lose_it(
 
 
 @pytest.mark.anyio
-async def test_BIL_R10_a_deleted_category_leaves_the_bill_without_one(
+async def test_BIL_R10_the_category_key_refuses_a_delete_a_move_did_not_take_with_it(
     database: TestDatabase,
 ) -> None:
-    """`BIL-R10`: a bill's category is optional, and a category that goes takes nothing with it.
+    """`BIL-R10`, `CAT-R08`: a bill's category is optional, and the key is what makes a move happen.
 
-    This is slice 5.2's reading, and the shape the two areas can hold today: `CAT-R08` moves the
-    transactions, the split parts and the rules that name a category, and it counts what names one
-    through a port the accounts area satisfies — which knows nothing of this area's tables. So the
-    key clears the column rather than refusing the delete: a refusal here would be a `500` in the
-    category screen rather than a sentence, and the question of whether a category delete should
-    move bills instead is proposed as an amendment rather than settled silently. `BIL-R28` is why
-    the bill stays: nothing but a member's own act takes a bill away.
+    This is Reading A of `docs/amendments/005-bills-and-a-category-delete.md`, chosen by the user on
+    2026-12-08, and it **replaces this test's earlier reading**: the key was `ON DELETE SET NULL`,
+    which cleared the column, and it is `RESTRICT` now, like every other key in this area. So the
+    statement a forgotten move would make fails rather than quietly uncategorizing a bill. The act
+    itself is tested where it lives — `test_CAT_S37_…` in the categories area's own file drives a
+    real delete and reads the bill back — and `BIL-R28` is why the bill stays either way: nothing
+    but a member's own act takes a bill away.
     """
     held = await arranged(database)
     bill_id = await add_bill(database, held, category_id=held.category_id)
 
-    async with committed(database) as connection:
-        await connection.execute(
-            sa.delete(category_tables.categories).where(
-                category_tables.categories.c.id == held.category_id
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await connection.execute(
+                sa.delete(category_tables.categories).where(
+                    category_tables.categories.c.id == held.category_id
+                )
             )
-        )
+
     async with database.connect() as connection:
         found = await connection.execute(
             sa.select(tables.bills).where(tables.bills.c.id == bill_id)
         )
         row = found.mappings().one()
-    assert row["category_id"] is None
+        held_categories = await connection.execute(
+            sa.select(sa.func.count())
+            .select_from(category_tables.categories)
+            .where(category_tables.categories.c.id == held.category_id)
+        )
+    assert int(held_categories.scalar_one()) == 1, "the category is still there"
+    assert str(row["category_id"]) == held.category_id, "and the bill still names it"

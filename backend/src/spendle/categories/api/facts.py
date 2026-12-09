@@ -58,15 +58,16 @@ class CategoryUsageFacts(BaseModel):
     transactions: int
     split_parts: int
     rules: int
+    bills: int
 
 
 class OneCategoryFacts(BaseModel):
     """`CAT-R08`: one category and what it would take to delete it.
 
     The two are one answer because they are one question: the delete panel of the approved
-    `categories.html` says "It names 12 transactions, 2 split parts and 1 rule condition today"
-    beside the control that deletes it, so a screen that had to ask twice could show a count for a
-    category it had already read as something else.
+    `categories.html` says "It names 12 transactions, 2 split parts, 1 rule condition and 3 bills
+    today" beside the control that deletes it, so a screen that had to ask twice could show a count
+    for a category it had already read as something else.
     """
 
     category: CategoryFacts
@@ -87,7 +88,10 @@ def category_facts(category: Category) -> CategoryFacts:
 def usage_facts(usage: CategoryUsage) -> CategoryUsageFacts:
     """`CAT-R08`: what a delete would move, as a client is told about it."""
     return CategoryUsageFacts(
-        transactions=usage.transactions, split_parts=usage.split_parts, rules=usage.rules
+        transactions=usage.transactions,
+        split_parts=usage.split_parts,
+        rules=usage.rules,
+        bills=usage.bills,
     )
 
 

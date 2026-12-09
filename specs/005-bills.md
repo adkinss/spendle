@@ -175,8 +175,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   same single candidate exists each time.
 - **BIL-S07** *(R08)* GIVEN a monthly pair that is also a transfer pair and a monthly pair marked
   "leave out of reports", WHEN detection runs, THEN neither becomes a candidate.
-- **BIL-S08** *(R01, R02)* GIVEN two "NETFLIX" transactions on two different accounts, WHEN detection
-  runs, THEN two candidates exist, one per account.
+- **BIL-S08** *(R01, R02)* GIVEN three "NETFLIX" transactions dated the same three months on each of
+  two accounts, WHEN detection runs, THEN two candidates exist, one per account, each of three
+  occurrences and naming its own account.
 - **BIL-S09** *(R09)* GIVEN three "NETFLIX" transactions, WHEN detection runs, THEN one candidate
   exists and no bill, no due date and no transaction has changed.
 
@@ -205,6 +206,7 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   date is moved, THEN the paid occurrence is unchanged and the three open ones are recomputed.
 - **BIL-S18** *(R21)* GIVEN a confirmed bill, WHEN it is paused, THEN its occurrences are still
   readable in its history and it is no longer counted as committed; WHEN it is resumed, THEN it is
+  counted again.
 
 ### 4.4 Matching a payment to a due date
 
@@ -262,5 +264,3 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **BIL-S37** *(R38)* GIVEN a bill confirmed, changed, paused, resumed, linked, unlinked and priced by
   a Member, WHEN an Owner reads the audit trail, THEN it holds one record of each act with the Member
   named.
-
-  counted again.

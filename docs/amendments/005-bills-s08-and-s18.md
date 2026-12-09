@@ -1,9 +1,9 @@
 # Two corrections to `005-bills.md`: a pair that cannot be three, and a severed sentence
 
-**Status: proposed on 2026-12-03 by slice 5.1, awaiting the user's decision.** Nothing in
-`specs/005-bills.md` has been changed. Both are defects found while reading the spec against its own
-requirements before writing the detection tests; neither is a change of intent, and the first needs a
-wording the user chooses.
+**Status: approved by the user on 2026-12-08 — the wording proposed below for `BIL-S08`, and the repair
+to `BIL-S18` — and applied to `specs/005-bills.md` in the same change.** Both were defects found while
+reading the spec against its own requirements before writing the detection tests, and neither is a
+change of intent.
 
 ## 1. `BIL-S08` cannot hold as written
 
@@ -33,9 +33,11 @@ The alternative is to leave the words and read them as "two *repeating payments*
 which is a reading no requirement supports and which a test cannot be written from without inventing
 the three rows anyway — so the amendment is the honest of the two.
 
-What slice 5.1 asserts until this is decided: the test named `test_BIL_S08_…` holds the proposed
-wording (three rows on each of two accounts), and its docstring says so, so the day the user decides
-the other way the test is corrected rather than quietly reinterpreted.
+What slice 5.1 asserted while this was undecided: the test named
+`test_BIL_S08_the_same_merchant_on_two_accounts_is_one_candidate_per_account` holds the wording below
+(three rows on each of two accounts) and its docstring said so. **Decided on 2026-12-08: this is the
+wording applied**, so the scenario, the test and its docstring now read the same thing — and no
+assertion of the test was changed to make that true.
 
 ## 2. `BIL-S18`'s last two words are in the wrong place
 

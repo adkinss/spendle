@@ -37,11 +37,18 @@ UNCATEGORIZED = "uncategorized"
 
 @dataclass(frozen=True)
 class CategoryUsage:
-    """`CAT-R08`: what names a category — the transactions, split parts and rules it moves."""
+    """`CAT-R08`: what names a category — the transactions, split parts, rules and bills it moves.
+
+    Four kinds of row name a category and they live in three areas: the transactions and the split
+    parts are the accounts area's (`ACC-R18`, `ACC-R31`), the rules are this area's (`CAT-R12`) and
+    the bills are the bills area's (`BIL-R10`). One rule says what a delete does with each of them,
+    so the four counts travel together and the moves are one transaction (`SPD-R26`).
+    """
 
     transactions: int
     split_parts: int
     rules: int
+    bills: int
 
 
 def parse_target(said: str | None) -> str | None:
@@ -87,7 +94,9 @@ def checked_target(
     if target is None:
         if usage.split_parts or usage.rules:
             # `CAT-R08` allows uncategorized, but these two have to name a category: a split part
-            # (`ACC-R31`, `ACC-R33`) and a rule (`CAT-R12`) cannot be moved to nowhere.
+            # (`ACC-R31`, `ACC-R33`) and a rule (`CAT-R12`) cannot be moved to nowhere. A
+            # transaction (`ACC-R18`) and a bill (`BIL-R10`) can, because each may carry no
+            # category, which is why neither is counted here.
             raise UncategorizedTargetNotAllowed(split_parts=usage.split_parts, rules=usage.rules)
         return None
     if target.id == deleted.id:

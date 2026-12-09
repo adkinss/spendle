@@ -35,6 +35,7 @@ from spendle.accounts.adapters.categorised import SqlCategorisedRows
 from spendle.accounts.adapters.known import SqlKnownAccounts
 from spendle.accounts.adapters.totals import SqlCountedTransactions
 from spendle.accounts.adapters.waiting import SqlWaitingTransactions
+from spendle.bills.adapters.categorised import SqlBillsForCategories
 from spendle.categories.adapters import tables
 from spendle.categories.adapters.database import create_database
 from spendle.categories.adapters.insights import TheCategoriesForTheInsights
@@ -66,6 +67,7 @@ async def the_read(database: TestDatabase) -> AsyncIterator[TheCategoriesForTheI
         database.url,
         trail=SqlAuditTrail,
         categorised=SqlCategorisedRows,
+        billed=SqlBillsForCategories,
         accounts=SqlKnownAccounts,
         rule_transactions=SqlRuleCandidates,
         waiting_transactions=SqlWaitingTransactions,

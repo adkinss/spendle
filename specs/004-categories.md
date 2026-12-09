@@ -60,8 +60,13 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **CAT-R07** A category's kind SHALL NOT change after it is created. Moving a category's transactions
   to a category of the other kind SHALL be refused, naming both kinds.
 - **CAT-R08** Deleting a category SHALL require a target of either another category of the same kind
-  or uncategorized, SHALL move every transaction, every split part and every rule condition that
-  names it, and SHALL happen in one transaction (`SPD-R26`).
+  or uncategorized, SHALL move every transaction, every split part, every rule condition and every
+  bill that names it, and SHALL happen in one transaction (`SPD-R26`). A transaction and a bill MAY
+  move to uncategorized, because each may carry no category (`ACC-R18`, `BIL-R10`); a split part and
+  a rule condition SHALL NOT, because each has to name one (`ACC-R31`, `CAT-R12`), so a delete whose
+  target is uncategorized while either of those names the category SHALL be refused rather than
+  guessed at. *(Widened on 2026-12-08 by `docs/amendments/005-bills-and-a-category-delete.md`: a bill
+  is the fourth kind of row that names a category, added by `BIL-R10` after `004` was written.)*
 - **CAT-R09** A delete whose target is a category of the other kind SHALL be refused (`CAT-R07`), and
   a delete with no target SHALL be refused rather than guess.
 - **CAT-R10** Every category change — create, rename, recolor, delete with its target — SHALL be
@@ -303,4 +308,8 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   are read, THEN uncategorized spending is -4000, uncategorized money in is +50000, neither is in the
   other, and the count of uncategorized rows is 2. *(Added on 2026-12-07 by
   `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md`.)*
+- **CAT-S37** *(R08, R10)* GIVEN a bill that names "Dining", WHEN "Dining" is deleted with a target
+  category of the same kind, THEN the bill names the target and stays; and GIVEN the same bill, WHEN
+  "Dining" is deleted with uncategorized as its target, THEN the bill carries no category and stays.
+  *(Added on 2026-12-08 by `docs/amendments/005-bills-and-a-category-delete.md`, its Reading A.)*
 

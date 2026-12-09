@@ -47,6 +47,7 @@ from spendle.accounts.adapters.scope import SqlReadableAccounts
 from spendle.accounts.adapters.synced import SqlSyncedRows
 from spendle.accounts.adapters.totals import SqlCountedTransactions
 from spendle.accounts.adapters.waiting import SqlWaitingTransactions
+from spendle.bills.adapters.categorised import SqlBillsForCategories
 from spendle.bills.adapters.database import create_database as create_bills_database
 from spendle.bills.adapters.exporting import SqlTheBillFiles
 from spendle.bills.adapters.matching import SqlBillMatching
@@ -194,6 +195,7 @@ def build_the_days_work(
         settings.database_url,
         trail=SqlAuditTrail,
         categorised=SqlCategorisedRows,
+        billed=SqlBillsForCategories,
         accounts=SqlKnownAccounts,
         rule_transactions=SqlRuleCandidates,
         waiting_transactions=SqlWaitingTransactions,

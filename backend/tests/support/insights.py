@@ -49,6 +49,7 @@ from spendle.accounts.adapters.synced import SqlSyncedRows
 from spendle.accounts.adapters.totals import SqlCountedTransactions
 from spendle.accounts.adapters.waiting import SqlWaitingTransactions
 from spendle.accounts.application.insights import ReadSiftedTransactions
+from spendle.bills.adapters.categorised import SqlBillsForCategories
 from spendle.bills.adapters.insights import ReadableBillsForTheInsights
 from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.categories.adapters import tables as categories_tables
@@ -389,6 +390,7 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
         database.url,
         trail=SqlAuditTrail,
         categorised=SqlCategorisedRows,
+        billed=SqlBillsForCategories,
         accounts=SqlKnownAccounts,
         rule_transactions=SqlRuleCandidates,
         waiting_transactions=SqlWaitingTransactions,

@@ -21,9 +21,12 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+from datetime import UTC, date, datetime
 
 import pytest
+import sqlalchemy as sa
 
+from spendle.bills.adapters import tables as bill_tables
 from spendle.categories.domain.categories import Category, CategoryColor, CategoryKind
 from spendle.categories.domain.errors import (
     CategoryLimitReached,
@@ -37,6 +40,7 @@ from spendle.categories.domain.errors import (
 from spendle.shared.domain.errors import Forbidden
 from spendle.shared.domain.viewer import Viewer
 from tests.support import accounts as accounts_api
+from tests.support import bills as bills_api
 from tests.support import categories as categories_api
 from tests.support import identity
 from tests.support.database import TestDatabase
@@ -61,6 +65,46 @@ async def made(
     return await acts.create(
         viewer=household.member if by is None else by, name=name, kind=kind, color=color
     )
+
+
+async def add_bill_naming(
+    database: TestDatabase,
+    *,
+    household_id: str,
+    member_id: str,
+    account_id: str,
+    category_id: str,
+    description: str,
+) -> str:
+    """A bill that names a category, written through the bills area's own metadata (`BIL-R10`).
+
+    A bill is the fourth kind of row that names a category (`CAT-R08`), and the acts here are judged
+    against real rows of other areas — a transaction and a split part through
+    `tests.support.accounts` — so a bill is written the same way, by the table that owns it, rather
+    than through a route this file would have to stand up.
+    """
+    bill_id = bills_api.new_id()
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(bill_tables.bills).values(
+                id=bill_id,
+                household_id=household_id,
+                description=description,
+                kind="BILL",
+                expected_amount_minor=-1599,
+                cadence="MONTHLY",
+                next_due_date=date(2027, 1, 5),
+                account_id=account_id,
+                category_id=category_id,
+                match_text=description,
+                amount_tolerance_percent=10,
+                state="CONFIRMED",
+                candidate_id=None,
+                created_at=datetime(2026, 12, 1, tzinfo=UTC),
+                created_by_member_id=member_id,
+            )
+        )
+    return bill_id
 
 
 @pytest.mark.anyio
@@ -401,3 +445,67 @@ async def test_CAT_S09_the_owner_the_member_and_the_viewer_read_the_same_set(
         ("Salary", CategoryColor.CHART_1),
     ]
     assert set(inspect.signature(acts.read.__call__).parameters) == {"viewer"}
+
+
+@pytest.mark.anyio
+async def test_CAT_S37_a_deleted_category_moves_the_bills_that_name_it(
+    database: TestDatabase,
+) -> None:
+    """`CAT-S37`, `CAT-R08`, `CAT-R10`: a bill is the fourth kind of row a delete moves.
+
+    Two bills name two different categories, so the first delete is also asked what it left alone:
+    only the bill that names the deleted category moves, and the other is untouched. The second
+    delete's target is *uncategorized*, which a bill may take because its category is optional
+    (`BIL-R10`) — unlike a split part's or a rule's, which is why `CAT-R09`'s refusal does not fire
+    here. Both bills stay, because `BIL-R28` says nothing but a member's own act takes a bill away,
+    and the trail carries each delete's count, which is the only place a delete's numbers survive
+    (`SPD-R28`).
+    """
+    household = await categories_api.a_household_of_three(database)
+    account_id = await accounts_api.add_account(
+        database, household_id=household.id, owner_member_id=household.owner.member_id
+    )
+    async with categories_api.acts_on(database) as acts:
+        groceries = await made(acts, household, name="Groceries")
+        dining = await made(acts, household, name="Dining", color=CategoryColor.CHART_4)
+        shopping = await made(acts, household, name="Shopping", color=CategoryColor.CHART_2)
+        dining_bill = await add_bill_naming(
+            database,
+            household_id=household.id,
+            member_id=household.owner.member_id,
+            account_id=account_id,
+            category_id=dining.id,
+            description="DINING OUT",
+        )
+        shopping_bill = await add_bill_naming(
+            database,
+            household_id=household.id,
+            member_id=household.owner.member_id,
+            account_id=account_id,
+            category_id=shopping.id,
+            description="SHOPPING TRIP",
+        )
+
+        moved = await acts.delete(
+            viewer=household.owner, category_id=dining.id, target=groceries.id
+        )
+        emptied = await acts.delete(
+            viewer=household.owner, category_id=shopping.id, target="uncategorized"
+        )
+
+    assert moved.moved.bills == 1
+    assert emptied.moved.bills == 1
+
+    first = await bills_api.bill_row(database, dining_bill)
+    second = await bills_api.bill_row(database, shopping_bill)
+    assert first is not None, "the bill stays: `BIL-R28`"
+    assert second is not None, "the bill stays: `BIL-R28`"
+    assert str(first["category_id"]) == groceries.id
+    assert second["category_id"] is None
+    assert await categories_api.category_row(database, dining.id) is None
+    assert await categories_api.category_row(database, shopping.id) is None
+
+    trail = [
+        row for row in await identity.audit_rows(database) if row["kind"] == "category_deleted"
+    ]
+    assert [row["details"]["bills"] for row in trail] == [1, 1]

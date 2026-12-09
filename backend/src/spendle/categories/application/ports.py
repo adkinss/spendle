@@ -106,6 +106,27 @@ class CategorisedRows(Protocol):
 
 
 @runtime_checkable
+class CategorisedBills(Protocol):
+    """`CAT-R08`: the bills area's rows that name a category, counted and moved.
+
+    A port of the same shape as `CategorisedRows` and for the same reason: a bill is the bills
+    area's row (`BIL-R10`), so this area names neither its table nor its metadata, and the
+    composition root hands in that area's own writer over this transaction's connection, so a move
+    commits with the delete that needed it (`SPD-R26`). What crosses it is plain values — a category
+    id, and the id it becomes or `None` for uncategorized — because a bill's category is optional
+    (`BIL-R10`) and `CAT-R08` lets a bill move to nowhere.
+    """
+
+    async def count_bills(self, category_id: str) -> int:
+        """How many bills name this category (`CAT-R08`)."""
+        ...
+
+    async def move_bills(self, category_id: str, *, to: str | None) -> int:
+        """Every bill that names the category, moved to `to`, and how many moved."""
+        ...
+
+
+@runtime_checkable
 class Rules(Protocol):
     """The household's rules, as the schema holds them (`CAT-R12`, `CAT-R13`).
 
@@ -328,6 +349,9 @@ class Repositories(Protocol):
     categories: Categories
     rules: Rules
     categorised: CategorisedRows
+    #: `CAT-R08`: the bills that name a category, counted and moved. The bills area's own writer,
+    #: handed in like `categorised` and for the same reason — those rows are its table.
+    billed: CategorisedBills
     accounts: Accounts
     #: `CAT-R20`, `CAT-R23`: the rows an application runs over and writes, and the record of what it
     #: changed. Both are handed in by the composition root; the store is this area's own.
