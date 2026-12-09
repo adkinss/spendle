@@ -90,11 +90,7 @@
         <div>
           <h1 class="page__title">Bills</h1>
           <p class="page__subtitle">
-            What this household pays again: the bill or subscription, how often it comes round, what
-            it is expected to cost and which account it leaves. The list is in the order the next
-            date falls due, soonest first &mdash; Monday 30 November 2026, in the household's own zone
-            America/New_York.
-          </p>
+            Bills and subscriptions that repeat, soonest due first.</p>
         </div>
 
         <nav class="subnav" aria-label="Bills">
@@ -106,19 +102,19 @@
 
         <section class="panel">
           <div class="row" style="justify-content: space-between; margin-bottom: var(--space-4)">
-            <h2 class="panel__title" style="margin: 0">The bills (10)</h2>
-            <button class="button button--primary" type="button">Add a bill by hand</button>
+            <h2 class="panel__title" style="margin: 0">10 bills</h2>
+            <button class="button button--primary" type="button">Add a bill</button>
           </div>
           <div class="table-scroll">
             <table class="money-table ledger">
               <thead>
                 <tr>
                   <th scope="col">Bill</th>
-                  <th scope="col">Cadence</th>
-                  <th scope="col" class="amount">Expected</th>
-                  <th scope="col">Next date</th>
-                  <th scope="col">State</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col">How often</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Next due</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"></th>
                 </tr>
               </thead>
               <tbody>
@@ -135,7 +131,6 @@
                       its window closed on 29 Nov</span>
                   </td>
                   <td><span class="pill">Confirmed</span></td>
-                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
                 </tr>
                 <tr>
                   <td>
@@ -146,7 +141,6 @@
                   <td class="amount money">&minus;$1,850.00</td>
                   <td>1 Dec 2026</td>
                   <td><span class="pill">Confirmed</span></td>
-                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
                 </tr>
                 <tr>
                   <td>
@@ -157,7 +151,6 @@
                   <td class="amount money">&minus;$6.00</td>
                   <td>2 Dec 2026</td>
                   <td><span class="pill">Confirmed</span></td>
-                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
                 </tr>
                 <tr>
                   <td>
@@ -168,7 +161,6 @@
                   <td class="amount money">&minus;$15.99</td>
                   <td>5 Dec 2026</td>
                   <td><span class="pill">Confirmed</span></td>
-                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
                 </tr>
                 <tr>
                   <td>
@@ -179,7 +171,6 @@
                   <td class="amount money">&minus;$64.50</td>
                   <td>8 Dec 2026</td>
                   <td><span class="pill">Confirmed</span></td>
-                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
                 </tr>
                 <tr>
                   <td>
@@ -190,7 +181,6 @@
                   <td class="amount money">&minus;$9.00</td>
                   <td>14 Dec 2026</td>
                   <td><span class="pill">Confirmed</span></td>
-                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
                 </tr>
                 <tr>
                   <td>
@@ -201,7 +191,6 @@
                   <td class="amount money">&minus;$180.00</td>
                   <td>17 Dec 2026</td>
                   <td><span class="pill">Confirmed</span></td>
-                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
                 </tr>
                 <tr>
                   <td>
@@ -212,7 +201,6 @@
                   <td class="amount money">&minus;$142.00</td>
                   <td>18 Dec 2026</td>
                   <td><span class="pill pill--paused">Paused</span></td>
-                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
                 </tr>
                 <tr>
                   <td>
@@ -226,7 +214,6 @@
                     <span class="cell__sub">the 31st, so February falls on the 28th</span>
                   </td>
                   <td><span class="pill">Confirmed</span></td>
-                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
                 </tr>
                 <tr>
                   <td>
@@ -237,20 +224,12 @@
                   <td class="amount money">&minus;$130.00</td>
                   <td>20 Jan 2027</td>
                   <td><span class="pill">Confirmed</span></td>
-                  <td><span class="cell__actions"><button class="button button--small" type="button">Open</button></span></td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p class="note-line">
-            Every bill here is one a member confirmed or made by hand. A bill's account and category
-            sit under its name; a bill on an account a member may not read is not in their list at
-            all, and their list says nothing about what it left out. A date
-            nobody paid, whose window has closed, says so in words on the date &mdash; and
-            it is still there, because nothing rolls a bill's dates forward behind a member's back.
-            A paused bill keeps its dates and its history and stops being counted as committed money
-            which is why INSURANCE is still in this list.
-          </p>
+            Only bills you confirmed or added by hand are here. A paused bill keeps its dates and its history, and isn't counted in your forecast.</p>
         </section>
       </main>
     </div>

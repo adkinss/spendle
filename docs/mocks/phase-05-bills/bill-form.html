@@ -87,11 +87,9 @@
 
       <main class="main">
         <div>
-          <h1 class="page__title">Add a bill, or change one</h1>
+          <h1 class="page__title">Add a bill</h1>
           <p class="page__subtitle">
-            A bill can come from a finding detection made, or from a member's own hand; and every
-            fact of it stays changeable afterwards.
-          </p>
+            Every detail can be changed later.</p>
         </div>
 
         <nav class="subnav" aria-label="Bills">
@@ -103,39 +101,39 @@
 
         <div class="grid-2">
           <section class="panel">
-            <h2 class="panel__title">Add a bill by hand</h2>
+            <h2 class="panel__title">Add a bill</h2>
             <div class="form">
               <label class="field">
-                <span class="field__label">Description</span>
+                <span class="field__label">Name</span>
                 <input class="input" type="text" value="PASSPORT — renewal" />
-                <span class="field__hint">what the household calls it</span>
+                <span class="field__hint">Name it as you'd recognise it</span>
               </label>
               <div class="field-row">
                 <label class="field">
-                  <span class="field__label">Kind</span>
+                  <span class="field__label">Type</span>
                   <select class="select">
                     <option selected>Bill</option>
                     <option>Subscription</option>
                   </select>
                 </label>
                 <label class="field">
-                  <span class="field__label">Expected amount</span>
+                  <span class="field__label">Amount</span>
                   <input class="input money" type="text" value="-$130.00" />
                 </label>
               </div>
               <div class="field-row">
                 <label class="field">
-                  <span class="field__label">Cadence</span>
+                  <span class="field__label">How often</span>
                   <select class="select">
                     <option>Weekly</option>
                     <option>Every 2 weeks</option>
                     <option>Monthly</option>
                     <option>Quarterly</option>
-                    <option>Annual</option>
-                    <option selected>One-off — no cadence</option>
+                    <option>Yearly</option>
+                    <option selected>Once</option>
                   </select>
                   <span class="field__hint">
-                    a one-off carries no cadence and exactly one date
+                    Once needs exactly one date
                   </span>
                 </label>
                 <label class="field">
@@ -153,7 +151,7 @@
                     <option>No account</option>
                   </select>
                   <span class="field__hint">
-                    optional; a bill with no account belongs to the whole household
+                    Optional. No account means the whole household
                   </span>
                 </label>
                 <label class="field">
@@ -163,35 +161,33 @@
                     <option>Housing</option>
                     <option>No category</option>
                   </select>
-                  <span class="field__hint">optional</span>
+                  <span class="field__hint">Optional</span>
                 </label>
               </div>
               <div class="field-row">
                 <label class="field">
-                  <span class="field__label">Match text</span>
+                  <span class="field__label">Matches payments named</span>
                   <input class="input" type="text" value="PASSPORT" />
                   <span class="field__hint">
-                    what a transaction's merchant or description is compared against
+                    The payment name to match
                   </span>
                 </label>
                 <label class="field">
-                  <span class="field__label">Amount tolerance</span>
+                  <span class="field__label">Allowed difference</span>
                   <select class="select">
-                    <option selected>10 per cent</option>
-                    <option>Exact match</option>
+                    <option selected>10%</option>
+                    <option>Exact amount only</option>
                   </select>
-                  <span class="field__hint">the room a payment has around a date’s amount</span>
+                  <span class="field__hint">How far off the amount may be</span>
                 </label>
               </div>
               <div class="form__actions">
-                <button class="button button--primary" type="button">Add the bill</button>
+                <button class="button button--primary" type="button">Add bill</button>
                 <button class="button" type="button">Cancel</button>
               </div>
             </div>
             <p class="note-line">
-              A one-off bill exists with one due date and no cadence, and the dates are worked out as
-              soon as the bill is: twelve months forward for a bill that repeats.
-            </p>
+              A once-only bill has one due date. A repeating one gets twelve due dates.</p>
           </section>
 
           <section class="panel">
@@ -199,18 +195,18 @@
             <div class="form">
               <div class="field-row">
                 <label class="field">
-                  <span class="field__label">Cadence</span>
+                  <span class="field__label">How often</span>
                   <select class="select">
                     <option>Weekly</option>
                     <option>Every 2 weeks</option>
                     <option selected>Monthly on the 5th</option>
                     <option>Quarterly</option>
-                    <option>Annual</option>
-                    <option>One-off — no cadence</option>
+                    <option>Yearly</option>
+                    <option>Once</option>
                   </select>
                 </label>
                 <label class="field">
-                  <span class="field__label">Expected amount</span>
+                  <span class="field__label">Amount</span>
                   <input class="input money" type="text" value="-$15.99" />
                 </label>
               </div>
@@ -219,7 +215,7 @@
                   <span class="field__label">Next due date</span>
                   <input class="input money" type="text" value="5 Dec 2026" />
                   <span class="field__hint">
-                    the dates already paid stay exactly as they are; the open ones are worked out
+                    paid dates stay; the open ones are worked out
                     again from here
                   </span>
                 </label>
@@ -242,7 +238,7 @@
                   </select>
                 </label>
                 <label class="field">
-                  <span class="field__label">Kind</span>
+                  <span class="field__label">Type</span>
                   <select class="select">
                     <option>Bill</option>
                     <option selected>Subscription</option>
@@ -251,14 +247,14 @@
               </div>
               <div class="field-row">
                 <label class="field">
-                  <span class="field__label">Match text</span>
+                  <span class="field__label">Matches payments named</span>
                   <input class="input" type="text" value="NETFLIX" />
                 </label>
                 <label class="field">
-                  <span class="field__label">Amount tolerance</span>
+                  <span class="field__label">Allowed difference</span>
                   <select class="select">
-                    <option selected>10 per cent — $14.39 to $17.59</option>
-                    <option>Exact match — $15.99 only</option>
+                    <option selected>10% — $14.39 to $17.59</option>
+                    <option>Exact amount only — $15.99</option>
                   </select>
                   <span class="field__hint">
                     an exact match means a payment of any other amount never pays a date on its own
@@ -266,8 +262,8 @@
                 </label>
               </div>
               <div class="form__actions">
-                <button class="button button--primary" type="button">Save the change</button>
-                <button class="button" type="button">Pause this bill</button>
+                <button class="button button--primary" type="button">Save</button>
+                <button class="button" type="button">Pause</button>
                 <button class="button" type="button">Cancel</button>
               </div>
             </div>
@@ -278,13 +274,9 @@
                 <path d="M12 10v4M12 17.2v.1" />
               </svg>
               <div>
-                <p class="banner__title">What a pause does, and does not</p>
+                <p class="banner__title">Paused bills</p>
                 <p class="banner__body">
-                  A paused bill keeps its dates, its history and its price history; it stops being
-                  counted as committed money by the forecast, its dates read as paused
-                  rather than overdue, and resuming it counts it again. Nothing is
-                  deleted, and a resume is one press, not a re-entry.
-                </p>
+                  A paused bill keeps its dates and its history, and isn't counted in your forecast.</p>
               </div>
             </div>
           </section>

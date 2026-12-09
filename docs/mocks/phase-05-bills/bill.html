@@ -106,15 +106,15 @@
 
         <div>
           <section class="panel">
-            <h2 class="panel__title">Its dates (12)</h2>
+            <h2 class="panel__title">Due dates</h2>
             <div class="table-scroll">
               <table class="money-table ledger">
                 <thead>
                   <tr>
                     <th scope="col">Date</th>
-                    <th scope="col" class="amount">Expected</th>
-                    <th scope="col">State</th>
-                    <th scope="col">What paid it</th>
+                    <th scope="col" class="amount">Amount</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Paid by</th>
                     <th scope="col">Actions</th>
                   </tr>
                 </thead>
@@ -133,7 +133,7 @@
                     <td>5 Dec 2026</td>
                     <td class="dates__amount money">&minus;$15.99</td>
                     <td><span class="pill pill--due">Due in 5 days</span></td>
-                    <td><span class="cell__sub">nothing yet</span></td>
+                    <td><span class="cell__sub">&mdash;</span></td>
                     <td>
                       <span class="cell__actions">
                         <button class="button button--small" type="button">Link a payment</button>
@@ -152,7 +152,7 @@
                     <td>5 Feb 2027</td>
                     <td class="dates__amount money">&minus;$15.99</td>
                     <td><span class="pill pill--upcoming">Upcoming</span></td>
-                    <td><span class="cell__sub">nothing yet</span></td>
+                    <td><span class="cell__sub">&mdash;</span></td>
                     <td>
                       <span class="cell__actions">
                         <button class="button button--small" type="button">Link a payment</button>
@@ -164,112 +164,99 @@
                     <td>5 Mar 2027</td>
                     <td class="dates__amount money">&minus;$15.99</td>
                     <td><span class="pill pill--upcoming">Upcoming</span></td>
-                    <td><span class="cell__sub">nothing yet</span></td>
+                    <td><span class="cell__sub">&mdash;</span></td>
                     <td><span class="cell__actions"><button class="button button--small" type="button">Link a payment</button><button class="button button--small" type="button">Skip</button></span></td>
                   </tr>
                   <tr>
                     <td>5 Apr 2027</td>
                     <td class="dates__amount money">&minus;$15.99</td>
                     <td><span class="pill pill--upcoming">Upcoming</span></td>
-                    <td><span class="cell__sub">nothing yet</span></td>
+                    <td><span class="cell__sub">&mdash;</span></td>
                     <td><span class="cell__actions"><button class="button button--small" type="button">Link a payment</button><button class="button button--small" type="button">Skip</button></span></td>
                   </tr>
                   <tr>
                     <td>5 May 2027</td>
                     <td class="dates__amount money">&minus;$15.99</td>
                     <td><span class="pill pill--upcoming">Upcoming</span></td>
-                    <td><span class="cell__sub">nothing yet</span></td>
+                    <td><span class="cell__sub">&mdash;</span></td>
                     <td><span class="cell__actions"><button class="button button--small" type="button">Link a payment</button><button class="button button--small" type="button">Skip</button></span></td>
                   </tr>
                   <tr>
                     <td>5 Jun 2027</td>
                     <td class="dates__amount money">&minus;$15.99</td>
                     <td><span class="pill pill--upcoming">Upcoming</span></td>
-                    <td><span class="cell__sub">nothing yet</span></td>
+                    <td><span class="cell__sub">&mdash;</span></td>
                     <td><span class="cell__actions"><button class="button button--small" type="button">Link a payment</button><button class="button button--small" type="button">Skip</button></span></td>
                   </tr>
                   <tr>
                     <td>5 Jul 2027</td>
                     <td class="dates__amount money">&minus;$15.99</td>
                     <td><span class="pill pill--upcoming">Upcoming</span></td>
-                    <td><span class="cell__sub">nothing yet</span></td>
+                    <td><span class="cell__sub">&mdash;</span></td>
                     <td><span class="cell__actions"><button class="button button--small" type="button">Link a payment</button><button class="button button--small" type="button">Skip</button></span></td>
                   </tr>
                   <tr>
                     <td>5 Aug 2027</td>
                     <td class="dates__amount money">&minus;$15.99</td>
                     <td><span class="pill pill--upcoming">Upcoming</span></td>
-                    <td><span class="cell__sub">nothing yet</span></td>
+                    <td><span class="cell__sub">&mdash;</span></td>
                     <td><span class="cell__actions"><button class="button button--small" type="button">Link a payment</button><button class="button button--small" type="button">Skip</button></span></td>
                   </tr>
                   <tr>
                     <td>5 Sep 2027</td>
                     <td class="dates__amount money">&minus;$15.99</td>
                     <td><span class="pill pill--upcoming">Upcoming</span></td>
-                    <td><span class="cell__sub">nothing yet</span></td>
+                    <td><span class="cell__sub">&mdash;</span></td>
                     <td><span class="cell__actions"><button class="button button--small" type="button">Link a payment</button><button class="button button--small" type="button">Skip</button></span></td>
                   </tr>
                   <tr>
                     <td>5 Oct 2027</td>
                     <td class="dates__amount money">&minus;$15.99</td>
                     <td><span class="pill pill--upcoming">Upcoming</span></td>
-                    <td><span class="cell__sub">nothing yet</span></td>
+                    <td><span class="cell__sub">&mdash;</span></td>
                     <td><span class="cell__actions"><button class="button button--small" type="button">Link a payment</button><button class="button button--small" type="button">Skip</button></span></td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <p class="note-line">
-              Twelve dates, from the bill's first due date forward for twelve months, with the ones
-              already past kept rather than trimmed away. The amount shown is the date's
-              own: the 5 November date was paid by &minus;$18.00, which a member tied to it by hand,
-              and every later date still expects the bill's &minus;$15.99 until a member makes the
-              price the bill's. Unlinking the payment puts the date back to
-              open and changes nothing else, and a member's own unlink is remembered, so the next
-              match does not tie that transaction to this bill again.
-            </p>
+              Twelve due dates, past ones kept. Unlinking a payment reopens the date and changes nothing else.</p>
           </section>
 
           <div class="grid-2" style="margin-top: var(--space-6)">
             <section class="panel">
-              <h2 class="panel__title" style="margin-bottom: var(--space-3)">The bill</h2>
+              <h2 class="panel__title" style="margin-bottom: var(--space-3)">Details</h2>
               <ul class="viewpanel__lines">
-                <li><span>Description</span><span class="cell__name">NETFLIX</span></li>
-                <li><span>Kind</span><span>Subscription</span></li>
+                <li><span>Name</span><span class="cell__name">NETFLIX</span></li>
+                <li><span>Type</span><span>Subscription</span></li>
                 <li><span>Expected amount</span><span class="money">&minus;$15.99</span></li>
-                <li><span>Cadence</span><span>Monthly on the 5th</span></li>
+                <li><span>How often</span><span>Monthly on the 5th</span></li>
                 <li><span>Next due date</span><span>5 Dec 2026</span></li>
                 <li><span>Account</span><span>Rewards Card</span></li>
                 <li><span>Category</span><span>Subscriptions</span></li>
-                <li><span>Match text</span><span>NETFLIX</span></li>
+                <li><span>Matches payments named</span><span>NETFLIX</span></li>
                 <li>
-                  <span>Amount tolerance</span>
+                  <span>Allowed difference</span>
                   <span class="money">10 per cent, &minus;$14.39 to &minus;$17.59</span>
                 </li>
-                <li><span>State</span><span><span class="pill">Confirmed</span></span></li>
+                <li><span>Status</span><span><span class="pill">Confirmed</span></span></li>
                 <li>
                   <span>Came from</span>
-                  <span>a finding of 8 Oct 2026</span>
+                  <span>a suggestion, 8 Oct 2026</span>
                 </li>
                 <li><span>Made by</span><span>Sam Rivera, 8 Oct 2026</span></li>
               </ul>
               <div class="form__actions" style="margin-top: var(--space-4)">
-                <button class="button" type="button">Change this bill</button>
-                <button class="button" type="button">Pause it</button>
-                <button class="button" type="button">Its price history</button>
+                <button class="button" type="button">Edit</button>
+                <button class="button" type="button">Pause</button>
+                <button class="button" type="button">Price history</button>
               </div>
             </section>
 
             <section class="panel">
-              <h2 class="panel__title" style="margin-bottom: var(--space-3)">Where the states come from</h2>
+              <h2 class="panel__title" style="margin-bottom: var(--space-3)">What the statuses mean</h2>
               <p class="field__hint">
-                Paid is a transaction on the date. Skipped is a member's own mark. Due soon is within
-                seven days, and the text names how many. Upcoming is anything further off.
-                Overdue and Paused need a bill this one is not: `Overdue` is a date past whose window
-                has closed &mdash; PHONE's 22 November one &mdash; and `Paused` is a date of a paused
-                bill, which is not overdue. Those two are drawn on the states sheet beside
-                the paid and skipped ones, so all five are read together once.
-              </p>
+                Paid is a payment on the date. Skipped is your own mark. Due soon is within seven days, and the text says how many. Overdue is a date past whose window has closed.</p>
             </section>
           </div>
         </div>

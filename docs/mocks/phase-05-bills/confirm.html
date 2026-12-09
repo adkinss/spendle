@@ -89,10 +89,7 @@
         <div>
           <h1 class="page__title">Confirm DISNEY PLUS</h1>
           <p class="page__subtitle">
-            Three payments of &minus;$13.99 on Rewards Card, monthly on the 9th, the last of them on
-            9 November 2026. Confirming makes a bill of this and works out its dates; dismissing
-            instead records that this household does not want it proposed again.
-          </p>
+            Three payments of &minus;$13.99 from Rewards Card, every month on the 9th. The last was 9 Nov 2026.</p>
         </div>
 
         <nav class="subnav" aria-label="Bills">
@@ -108,12 +105,12 @@
             <div class="form">
               <div class="field-row">
                 <label class="field">
-                  <span class="field__label">Description</span>
+                  <span class="field__label">Name</span>
                   <input class="input" type="text" value="DISNEY PLUS" />
-                  <span class="prefill">prefilled from the finding's merchant</span>
+                  <span class="prefill">these come from the suggestion</span>
                 </label>
                 <label class="field">
-                  <span class="field__label">Kind</span>
+                  <span class="field__label">Type</span>
                   <select class="select">
                     <option>Bill</option>
                     <option selected>Subscription</option>
@@ -124,21 +121,19 @@
 
               <div class="field-row">
                 <label class="field">
-                  <span class="field__label">Expected amount</span>
+                  <span class="field__label">Amount</span>
                   <input class="input money" type="text" value="-$13.99" />
-                  <span class="prefill">prefilled from the group's most recent payment</span>
                 </label>
                 <label class="field">
-                  <span class="field__label">Cadence</span>
+                  <span class="field__label">How often</span>
                   <select class="select">
                     <option>Weekly</option>
                     <option>Every 2 weeks</option>
                     <option selected>Monthly on the 9th</option>
                     <option>Quarterly</option>
                     <option>Annual</option>
-                    <option>One-off &mdash; no cadence</option>
+                    <option>Once</option>
                   </select>
-                  <span class="prefill">prefilled from the finding, and the 9th is the day it keeps</span>
                 </label>
               </div>
 
@@ -160,7 +155,6 @@
                     <option>Sam's own savings</option>
                     <option>No account</option>
                   </select>
-                  <span class="prefill">prefilled from the group</span>
                 </label>
               </div>
 
@@ -176,7 +170,7 @@
                   <span class="field__hint">optional; it does not change what matches a date</span>
                 </label>
                 <label class="field">
-                  <span class="field__label">Match text</span>
+                  <span class="field__label">Matches payments named</span>
                   <input class="input" type="text" value="DISNEY PLUS" />
                   <span class="field__hint">
                     compared against a transaction's merchant and its description
@@ -186,10 +180,10 @@
 
               <div class="field-row">
                 <label class="field">
-                  <span class="field__label">Amount tolerance</span>
+                  <span class="field__label">Allowed difference</span>
                   <select class="select">
-                    <option selected>10 per cent &mdash; $12.59 to $15.39</option>
-                    <option>Exact match &mdash; $13.99 only</option>
+                    <option selected>10% &mdash; $12.59 to $15.39</option>
+                    <option>Exact amount only &mdash; $13.99 only</option>
                   </select>
                   <span class="field__hint">
                     the room a payment has around a date's amount; a payment outside it
@@ -197,7 +191,7 @@
                   </span>
                 </label>
                 <span class="field">
-                  <span class="field__label">From a finding</span>
+                  <span class="field__label">From a suggestion</span>
                   <span class="fixed-value">
                     <span>DISNEY PLUS, Rewards Card, monthly</span>
                     <span class="pill">Found 29 Nov 2026</span>
@@ -207,8 +201,8 @@
               </div>
 
               <div class="form__actions">
-                <button class="button button--primary" type="button">Confirm and work out its dates</button>
-                <button class="button" type="button">Dismiss this finding</button>
+                <button class="button button--primary" type="button">Confirm</button>
+                <button class="button" type="button">Dismiss</button>
                 <button class="button" type="button">Cancel</button>
               </div>
             </div>
@@ -216,7 +210,7 @@
 
           <div class="grid-split__side">
             <section class="panel">
-              <h2 class="panel__title" style="margin-bottom: var(--space-2)">The twelve dates</h2>
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Twelve due dates</h2>
               <p class="field__hint" style="margin-bottom: var(--space-3)">
                 The dates are worked out from the first due date forward for twelve months and
                 marks the ones already past. A monthly bill keeps the 9th in every one of them; a bill
@@ -240,7 +234,7 @@
             </section>
 
             <section class="panel">
-              <h2 class="panel__title" style="margin-bottom: var(--space-2)">What confirming writes</h2>
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">What this saves</h2>
               <p class="field__hint">
                 The bill, its twelve dates and one record in the audit trail naming the member who
                 confirmed it, as one act. The finding itself stays where it is:
@@ -260,7 +254,7 @@
               <path d="M12 10v4M12 17.2v.1" />
             </svg>
             <div>
-              <p class="banner__title">This finding has already been answered</p>
+              <p class="banner__title">Already answered</p>
               <p class="banner__body">
                 A bill came from it at 09:12 today, so there is nothing to confirm here. Two members
                 answering one finding at once is one bill and one refusal, never two bills

@@ -88,10 +88,7 @@
         <div>
           <h1 class="page__title">To confirm</h1>
           <p class="page__subtitle">
-            Payments that repeat, found among the household's transactions by the last detection run
-            on Sunday 29 November 2026 at 06:20. Each one is a proposal: no bill exists until a
-            member confirms it, and nothing detection does changes a transaction.
-          </p>
+            Payments that look like they repeat. Confirm one to turn it into a bill.</p>
         </div>
 
         <nav class="subnav" aria-label="Bills">
@@ -102,27 +99,25 @@
         </nav>
 
         <section class="panel">
-          <h2 class="panel__title">Found (4)</h2>
+          <h2 class="panel__title">4 suggestions</h2>
           <div class="finding finding__head" aria-hidden="true">
             <span>Finding</span>
-            <span>Cadence</span>
-            <span>What the run saw</span>
+            <span>How often</span>
+            <span>What Spendle saw</span>
             <span>Actions</span>
           </div>
           <div class="finding">
             <span>
               <span class="cell__name">DISNEY PLUS</span>
-              <span class="cell__sub">Rewards Card &middot; merchant normalized to DISNEY PLUS</span>
+              <span class="cell__sub">Rewards Card &middot; Spendle reads this as DISNEY PLUS</span>
             </span>
             <span>
               Monthly on the 9th
-              <span class="cell__sub">kept from the group's rows</span>
             </span>
             <span class="finding__facts">
-              <span>3 rows</span>
+              <span>3 payments</span>
               <span>&minus;$13.99 latest</span>
-              <span>last posted 9 Nov 2026</span>
-              <span>seen 29 Nov 2026</span>
+              <span>last paid 9 Nov 2026</span>
             </span>
             <span class="finding__act">
               <button class="button button--small button--primary" type="button">Confirm</button>
@@ -132,20 +127,18 @@
           <div class="finding">
             <span>
               <span class="cell__name">CLEANPRO</span>
-              <span class="cell__sub">Rewards Card &middot; merchant normalized to CLEANPRO</span>
+              <span class="cell__sub">Rewards Card &middot; Spendle reads this as CLEANPRO</span>
               <span class="finding__why">
                 its rows ran 31 Jan, 28 Feb, 31 Mar, 30 Apr: the finding keeps the 31st
               </span>
             </span>
             <span>
               Monthly on the 31st
-              <span class="cell__sub">kept from the group's rows</span>
             </span>
             <span class="finding__facts">
-              <span>4 rows</span>
+              <span>4 payments</span>
               <span>&minus;$95.00 latest</span>
-              <span>last posted 31 Oct 2026</span>
-              <span>seen 29 Nov 2026</span>
+              <span>last paid 31 Oct 2026</span>
             </span>
             <span class="finding__act">
               <button class="button button--small button--primary" type="button">Confirm</button>
@@ -155,17 +148,15 @@
           <div class="finding">
             <span>
               <span class="cell__name">CLOUD BACKUP</span>
-              <span class="cell__sub">Everyday Checking &middot; merchant normalized to CLOUD BACKUP</span>
+              <span class="cell__sub">Everyday Checking &middot; Spendle reads this as CLOUD BACKUP</span>
             </span>
             <span>
               Monthly on the 27th
-              <span class="cell__sub">kept from the group's rows</span>
             </span>
             <span class="finding__facts">
-              <span>3 rows</span>
+              <span>3 payments</span>
               <span>&minus;$9.99 latest</span>
-              <span>last posted 27 Oct 2026</span>
-              <span>seen 29 Nov 2026</span>
+              <span>last paid 27 Oct 2026</span>
             </span>
             <span class="finding__act">
               <button class="button button--small button--primary" type="button">Confirm</button>
@@ -175,17 +166,16 @@
           <div class="finding">
             <span>
               <span class="cell__name">PET &amp; CO</span>
-              <span class="cell__sub">Everyday Checking &middot; merchant normalized to PET CO</span>
+              <span class="cell__sub">Everyday Checking &middot; Spendle reads this as PET CO</span>
             </span>
             <span>
               Every 2 weeks
               <span class="cell__sub">a fortnightly group</span>
             </span>
             <span class="finding__facts">
-              <span>4 rows</span>
+              <span>4 payments</span>
               <span>&minus;$52.00 latest</span>
-              <span>last posted 20 Nov 2026</span>
-              <span>seen 29 Nov 2026</span>
+              <span>last paid 20 Nov 2026</span>
             </span>
             <span class="finding__act">
               <button class="button button--small button--primary" type="button">Confirm</button>
@@ -193,15 +183,11 @@
             </span>
           </div>
           <p class="note-line">
-            Only the four facts a candidate holds are shown for the run to be checked: what the
-            merchant normalizes to, the cadence and the day the group keeps, the number
-            of rows it saw, and the amount of the most recent one. Confirming opens the finding with
-            those four already filled in, and every one of them stays editable.
-          </p>
+            Confirm opens it with these details filled in, and every one of them can be changed.</p>
         </section>
 
         <section class="panel">
-          <h2 class="panel__title" style="margin-bottom: var(--space-2)">What a run does, and does not</h2>
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">Spendle only reads transactions, and one run leaves the same suggestion however often it runs.</h2>
           <p class="field__hint">
             A run reads stored transactions and writes one finding per merchant, account and cadence,
             however often it runs: running it again leaves the same four rows and the same one row
