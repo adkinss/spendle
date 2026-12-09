@@ -90,17 +90,16 @@
 
       <main class="main">
         <div>
-          <h1 class="page__title">Narration</h1>
+          <h1 class="page__title">AI summaries</h1>
           <p class="page__subtitle">
-            The optional written summary of a month. Nothing has been sent yet.
-          </p>
+            Nothing has been sent yet.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
           <span class="subnav__item">Household</span>
           <span class="subnav__item">Export</span>
           <span class="subnav__item">Connections</span>
-          <span class="subnav__item subnav__item--active" aria-current="page">Narration</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">AI summaries</span>
           <span class="subnav__item">Categories</span>
           <span class="subnav__item">Members</span>
           <span class="subnav__item">Profile &amp; sessions</span>
@@ -108,12 +107,10 @@
         </nav>
 
         <section class="panel">
-          <h2 class="panel__title" style="margin-bottom: var(--space-2)">Narration</h2>
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">AI summaries</h2>
           <p class="field__hint">
-            The settings page, with <em>Preview the payload&hellip;</em> just pressed. Narration is
-            still off: this dialog is the step that has to come first, and the switch stays off until
-            the button at the bottom of it is used.
-          </p>
+              Turn them on by checking what would be sent.
+            </p>
         </section>
       </main>
     </div>
@@ -122,14 +119,13 @@
       <div class="dialog dialog--wide">
         <h2 class="dialog__title" id="payload-dialog-title">This is what would be sent</h2>
         <p class="field__hint" style="font-size: var(--text-sm)">
-          Built from this household's own figures, read at <strong>15 Nov 2026, 15:00</strong>, zone
-          America/New_York. Nothing has been sent.
+          Built from your own figures on 15 Nov 2026. Nothing has been sent.
         </p>
 
         <div class="payload-split">
           <div>
             <p class="payload__caption">
-              <span>The exact request body &mdash; <code>POST https://api.example.com/v1/chat/completions</code></span>
+              <span><strong>What is sent</strong> &mdash; <code>POST https://api.example.com/v1/chat/completions</code></span>
               <span>Fingerprint <span class="fingerprint">9f2c1d84a6be7c0e&hellip;</span></span>
             </p>
         <code class="codeblock">{
@@ -170,7 +166,7 @@
           <div class="stack">
             <div>
               <p class="field__hint">
-                <strong>Sent with it, as the instruction the model is given:</strong>
+                <strong>Sent with it, as the instruction:</strong>
               </p>
               <code class="codeblock codeblock--wrap">You are writing a short summary of one household's month.
 Use only the figures in the JSON body below. Do not add, estimate,
@@ -180,7 +176,7 @@ three to six sentences. Name no account, institution, person or
 merchant, because none of them is in the body.</code>
             </div>
             <div>
-              <p class="field__hint"><strong>In the body</strong></p>
+              <p class="field__hint"><strong>What is in it</strong></p>
               <ul class="sent-list" style="grid-template-columns: minmax(0, 1fr)">
                 <li>the month's category totals</li>
                 <li>the forecast's period figures, each with its label</li>
@@ -189,7 +185,7 @@ merchant, because none of them is in the body.</code>
               </ul>
             </div>
             <div>
-              <p class="field__hint"><strong>Never in it</strong></p>
+              <p class="field__hint"><strong>What is never in it</strong></p>
               <ul class="never-sent" style="grid-template-columns: minmax(0, 1fr)">
                 <li>a transaction description, a payee or a note</li>
                 <li>an account name or an institution name</li>
@@ -198,16 +194,13 @@ merchant, because none of them is in the body.</code>
               </ul>
             </div>
             <p class="note">
-              Confirming carries the fingerprint beside the body. If the figures move before you
-              confirm, the body is built again, the fingerprint no longer matches, and the new one is
-              shown rather than narration being turned on against a body nobody has seen.
-            </p>
+              If your figures change before you confirm, the new body is shown first.</p>
           </div>
         </div>
 
         <div class="dialog__actions">
           <button class="button" type="button">Cancel</button>
-          <button class="button button--primary" type="button">Confirm and turn on</button>
+          <button class="button button--primary" type="button">Turn on</button>
         </div>
       </div>
     </div>

@@ -130,3 +130,51 @@ to what a page shows:
 
 Where a page and a spec differ, the spec wins and the page is corrected; these two are pages differing
 from each other, and the built screen is the one that was reviewed with the phase's slice 10.6.
+
+## What the plain-words pass changed
+
+**Every sentence on these pages was reworded, and no state and no act moved** (2026-12-09,
+`docs/amendments/000-vision-plain-words-second-pass.md`, section 5.14, with sections 1, 2 and 6). The
+rail item, the page's headings and the card's name are **AI summaries**; the settings read **AI
+summaries · Service address · Model · Key · Summaries a day**; **Review and turn on…** replaces both
+*Preview the payload…* and *Show the payload…*; the records panel is **Recent requests** with a
+**Fingerprint** column; the preview's caption is **What is sent**, with the address and the
+fingerprint beside it and no sentence around them; and the states are drawn in section 5.14's own
+words — **AI summaries are off** and "An Owner turns them on in Settings → AI summaries.", **See what
+would be sent first.** with "If your figures change, the new body is shown before anything is turned
+on.", "20 of 20 summaries made today" with "The limit resets at midnight, 16 Nov 2026, 00:00.", and
+the discarded and unavailable sentences, which already read plainly and are kept.
+
+Two lists were removed rather than reworded, as the sheet asks. The call record's *What a row holds*
+and *What a row never holds* panels are now the one line "A row keeps the time, who asked, the model,
+the token counts, the result and a fingerprint. It never keeps what was sent, the summary, your key,
+or any name."; and the settings page's closing note, and its *Call records is the full sheet* link,
+are gone, because the panel under the settings carries the whole record.
+
+**One defect is repaired rather than reworded.** The insights panel on `summary.html` carried a
+backticked reference to a spec file in its own visible text — a contradiction of section 7's first
+test, and one the pass of 2026-12-06 missed. That sentence now reads plainly ("Spendle's own insights,
+exactly as they are…"), the table's two columns are **Insight** and **What it's based on**, and no
+spec number is on any page of this folder.
+
+**Four readings taken where the sheet was a list of labels rather than a sentence**, so the review can
+overrule any of them:
+
+- the eight settings pages that draw this rail are not in this folder, so the rail item is renamed
+  only here — `Narration` is the one rail item no other phase draws;
+- a setting's coarse name and its field label both map to the same new word in section 5.14, so the
+  first row reads **AI summaries** twice, once as the setting and once beside the switch;
+- `calls.html` is the panel drawn at full size, so its own heading becomes **Recent requests** to
+  match the panel it is;
+- the daily-limit card keeps the label **The daily limit is reached** and carries the approved words
+  in the banner beneath it, rather than using a count as a heading.
+
+The words **the provider** became **the AI service** wherever a member reads them, and `the API key`
+became **the key** (section 2 puts the API away). The one panel that describes this phase's own tests
+still says "a local fake provider", because section 6 leaves what only an operator reads alone.
+
+**Redrawn and re-rendered on 2026-12-09.** The render is **`render-phase10 exit=0`** under
+`scripts/watched-run.sh`, with fifteen `Screenshot saved to:` lines in
+`/tmp/Spendle/render-phase10.log`. No spec, no backend source and no frontend source is touched by
+this pass.
+

@@ -83,18 +83,16 @@
 
       <main class="main">
         <div>
-          <h1 class="page__title">Call records</h1>
+          <h1 class="page__title">Recent requests</h1>
           <p class="page__subtitle">
-            Every narration that reached the provider, and what came of it. The list is the Owner's:
-            it is how a provider that invents figures becomes visible rather than merely suspected.
-          </p>
+            Every request that reached the AI service, and what came of it. The list is the Owner's: it is how a service that invents figures becomes visible rather than merely suspected.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
           <span class="subnav__item">Household</span>
           <span class="subnav__item">Export</span>
           <span class="subnav__item">Connections</span>
-          <span class="subnav__item subnav__item--active" aria-current="page">Narration</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">AI summaries</span>
           <span class="subnav__item">Categories</span>
           <span class="subnav__item">Members</span>
           <span class="subnav__item">Profile &amp; sessions</span>
@@ -103,7 +101,7 @@
 
         <section class="panel">
           <div class="panel__head">
-            <h2 class="panel__title">Recent calls</h2>
+            <h2 class="panel__title">Recent requests</h2>
             <span class="panel__count">Last 30 days &middot; 5 rows</span>
           </div>
           <div class="table-scroll">
@@ -115,7 +113,7 @@
                   <th scope="col">Model</th>
                   <th scope="col">Tokens</th>
                   <th scope="col">Outcome</th>
-                  <th scope="col">Payload fingerprint</th>
+                  <th scope="col">Fingerprint</th>
                 </tr>
               </thead>
               <tbody>
@@ -147,7 +145,7 @@
                   <td class="setting__value">&mdash;</td>
                   <td>
                     <span class="pill pill--alert">Failed</span>
-                    <span class="cell__sub">the provider did not answer within 30 seconds</span>
+                    <span class="cell__sub">the AI service didn&rsquo;t answer within 30 seconds</span>
                   </td>
                   <td><span class="fingerprint">9f2c1d84a6be7c0e</span></td>
                 </tr>
@@ -166,7 +164,7 @@
                   <td class="setting__value">&mdash;</td>
                   <td>
                     <span class="pill pill--alert">Failed</span>
-                    <span class="cell__sub">the provider answered with a malformed body</span>
+                    <span class="cell__sub">the AI service&rsquo;s reply couldn&rsquo;t be read</span>
                   </td>
                   <td><span class="fingerprint">7c10fe34b8a29d51</span></td>
                 </tr>
@@ -174,35 +172,16 @@
             </table>
           </div>
           <p class="field__hint" style="margin-top: var(--space-4)">
-            A member asking again for the same figures on the same day leaves <strong>no row</strong>:
-            the stored answer is returned and no call is made. The fingerprint above is of the payload,
-            and two members asking about different figures have different ones.
+            Asking again for the same figures on the same day returns the stored answer: no new request is
+            made. The fingerprint is of what was sent, and two members asking about different figures have
+            different ones.
           </p>
         </section>
 
-        <div class="grid-2">
-          <section class="panel">
-            <h2 class="panel__title" style="margin-bottom: var(--space-4)">What a row holds</h2>
-            <ul class="sent-list" style="grid-template-columns: minmax(0, 1fr)">
-              <li>the time of the call</li>
-              <li>the member who asked for it</li>
-              <li>the model that answered</li>
-              <li>the token counts the provider reported</li>
-              <li>the outcome: succeeded, discarded or failed</li>
-              <li>a fingerprint of the payload</li>
-            </ul>
-          </section>
-
-          <section class="panel">
-            <h2 class="panel__title" style="margin-bottom: var(--space-4)">What a row never holds</h2>
-            <ul class="never-sent" style="grid-template-columns: minmax(0, 1fr)">
-              <li>the payload that was sent</li>
-              <li>the summary that came back</li>
-              <li>the API key, or any part of it</li>
-              <li>a transaction, a payee or an account name</li>
-            </ul>
-          </section>
-        </div>
+        <p class="field__hint">
+          A row keeps the time, who asked, the model, the token counts, the result and a fingerprint. It
+          never keeps what was sent, the summary, your key, or any name.
+        </p>
 
         <p class="note">
           The record is read here and nowhere else: it is not the audit trail, because nothing about the

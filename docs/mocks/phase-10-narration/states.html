@@ -117,20 +117,15 @@
           </section>
 
           <section class="state-card">
-            <p class="state-card__name">Narration is off</p>
+            <p class="state-card__name">AI summaries are off</p>
             <p class="field__hint">
-              Nothing is drawn at all: no card, no skeleton, no request. The dashboard is what it was
-              before this feature existed, which is what a new install shows.
-            </p>
-            <p class="field__hint">
-              An Owner turns it on in
-              <a class="panel__link" href="settings.html">Settings &rarr; Narration</a>, and only after
-              seeing the payload.
+              An Owner turns them on in
+              <a class="panel__link" href="settings.html">Settings &rarr; AI summaries</a>.
             </p>
           </section>
 
           <section class="state-card state-card--alert">
-            <p class="state-card__name">Unavailable &mdash; the provider did not answer</p>
+            <p class="state-card__name">Unavailable &mdash; the AI service didn&rsquo;t answer</p>
             <p class="field__hint">
               A deadline of 30 seconds and one retry, then this. The card keeps its place, and every
               figure and panel beside it is untouched.
@@ -171,17 +166,13 @@
               </div>
             </div>
             <p class="field__hint">
-              The call record keeps the reason, so a provider that invents figures is visible to the
+              The call record keeps the reason, so an AI service that invents figures is visible to the
               Owner rather than only to whoever asked.
             </p>
           </section>
 
           <section class="state-card state-card--alert">
             <p class="state-card__name">The daily limit is reached</p>
-            <p class="field__hint">
-              Counted on the server, in the household's own zone, and refused with the time it lifts
-              rather than with a bare refusal.
-            </p>
             <div class="banner banner--alert" style="margin-top: var(--space-2)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" />
@@ -190,8 +181,7 @@
               <div>
                 <p class="banner__title">20 of 20 summaries made today</p>
                 <p class="banner__body">
-                  The limit resets at midnight &mdash; <strong>16 Nov 2026, 00:00</strong>, zone
-                  America/New_York. An Owner can raise the limit in Settings &rarr; Narration.
+                  The limit resets at midnight, <strong>16 Nov 2026, 00:00</strong>.
                 </p>
               </div>
             </div>
@@ -201,7 +191,7 @@
             <p class="state-card__name">Turned on without the preview</p>
             <p class="field__hint">
               The enable request carried no fingerprint of a body the Owner had seen, so it was refused
-              and narration stayed off. This is the one refusal here that is not about a role.
+              and AI summaries stayed off. This is the one refusal here that is not about a role.
             </p>
             <div class="banner banner--alert" style="margin-top: var(--space-2)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
@@ -209,13 +199,11 @@
                 <path d="M12 7.5v6M12 16.5h.01" />
               </svg>
               <div>
-                <p class="banner__title">The payload has to be seen first</p>
+                <p class="banner__title">See what would be sent first.</p>
                 <p class="banner__body">
-                  Look at what would be sent and confirm it. If the figures have moved since the last
-                  preview, the body has changed and it is shown again rather than assumed.
-                </p>
+                  If your figures change, the new body is shown before anything is turned on.</p>
                 <div class="row" style="margin-top: var(--space-3)">
-                  <button class="button button--small" type="button">Show the payload&hellip;</button>
+                  <button class="button button--small" type="button">Review and turn on&hellip;</button>
                 </div>
               </div>
             </div>
