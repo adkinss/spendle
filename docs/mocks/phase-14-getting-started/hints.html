@@ -11,6 +11,12 @@
 
       These are the screens as the member meets them on 2026-12-08: 214 transfers to link, 1,240
       transactions waiting inside the last three months, and 6,012 waiting in all.
+
+      Corrected on 2026-12-08, after the guide was built, where the specification won: the queue's line
+      **names both sides of the window** — the 1,240 inside it and the 4,772 older rows outside it
+      (`GST-R14`, which asks for the figure the window leaves behind). 4,772 is 6,012 less the 1,240
+      inside, which is what `theQueueHint(1240, 4772)` in
+      `frontend/src/features/getting-started/hints.ts` is given.
     -->
     <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
     <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
@@ -83,7 +89,8 @@
 
         <div class="hint">
           <span class="hint__words">
-            Tip: start with the last 3 months (1,240). That's what the Forecast uses.
+            Tip: start with the last 3 months (1,240). That's what the Forecast uses. 4,772 more are
+            older.
           </span>
           <a class="hint__action" href="../phase-13-accounts-destination/transactions-review.html">Show last 3 months</a>
         </div>

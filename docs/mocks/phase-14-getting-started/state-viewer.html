@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Getting started, in a Viewer's hands</title>
+    <!--
+      A **Viewer** (`GST-R07`): nothing is drawn — no card, no menu entry, no step — because every step
+      is a change they cannot make, and a guide whose every step would be refused is worse than no guide.
+      The page says so in one line rather than drawing nine steps nobody may act on.
+
+      One situation per sheet, because the five of them were one sheet until 2026-12-08 and ran to about
+      1,500px, so no 1440x900 capture could hold them all. The others are `state-unchecked.html`,
+      `state-member.html`, `state-done.html` and `state-new.html` beside this one.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="guide.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <a class="nav__item" href="dashboard.html">Dashboard</a>
+          <a class="nav__item" href="../phase-13-accounts-destination/accounts.html">Accounts</a>
+          <a class="nav__item" href="../phase-13-accounts-destination/transactions.html">Transactions</a>
+          <a class="nav__item" href="#">Bills</a>
+          <a class="nav__item" href="#">Forecast</a>
+          <a class="nav__item" href="#">Insights</a>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Getting started, in a Viewer's hands</h1>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel__title">A Viewer</h2>
+          <div class="placeholder">
+            <span class="placeholder__title">Viewers don't see the guide</span>
+            Every step is a change, and a Viewer can't make changes. Their Dashboard is the
+            household's, with no guide above it.
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

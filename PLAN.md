@@ -16037,11 +16037,43 @@ config quiet, and "scenario coverage: 425 scenario tests, every spec covered". I
 `scripts/check.sh --only IDN ACC SYN CAT BIL FCT INS DSH OPS LLM NAV GST`, which now names **`GST`** for
 the first time — the option names what the change implements, and this is the change that implements it.
 
-**What is left, said rather than discovered.** `docs/mocks/phase-14-getting-started/` is behind the
-specification in four places, each listed above: the queue's line does not name the rows outside the
-window, the Dashboard's card draws a paraphrase rather than the step's sentence and has no *Hide guide*,
-and the three done steps carry no button. Re-rendering that folder with those corrections is a small
-piece of work of its own, and it needs the user's eye before it is called done.
+**The drawings, brought level with the specification.** `docs/mocks/phase-14-getting-started/` was behind
+the specification in the four places listed above, and all four were corrected on 2026-12-08: the queue's
+line now names what the window leaves behind (*4,772 more are older*, which is 6,012 less the 1,240 inside
+it, `GST-R14`); the Dashboard's card draws the step's own sentence rather than a paraphrase (`GST-R09`);
+the card carries its own **Hide guide** (`GST-R12`); and every step a member may do carries its button, a
+done one included (`GST-R10`) — which meant removing `guide.css`'s `.step--done .step__go { display: none
+}` and drawing steps 1 to 3's own links. The situations sheet was corrected with them (a done step and a
+brand-new household's step 1 each carry their button; the all-done situation draws the page's card with no
+next step), and its own malformed markup — a missing `</section>` and a stray one after `</html>` — was
+fixed.
+
+**Then the situations were split into one sheet each, because a capture has to hold them.** The five were
+one sheet of about 1,500px, so at 1440x900 the capture showed the first situation and part of the second
+and the rest were read by opening the page — a review sheet that cannot be reviewed is not a review sheet.
+`states.html` was replaced by `state-unchecked.html`, `state-member.html`, `state-done.html`,
+`state-viewer.html` and `state-new.html`, one situation each, and each now fits its capture with room to
+spare. The naming is the folder's own: `getting-started.html` and `hints.html` are screens and stay long
+(a nine-step page and a three-screen sheet are longer than a viewport in the application too, and their
+captures show what a browser shows at the top); the `state-*` pages are review sheets and must fit.
+
+**No application code changed for any of this**, which is the point worth recording: the specification had
+already won in the code, and only the drawings were behind. The change set is the mock folder and this
+note.
+
+Four runs, each through the watcher, each exited 0: `gst-14-mocks` and `gst-14-mocks2` (15 captures each,
+five pages), then `gst-14-mocks3` (18, six pages) and `gst-14-mocks4` (21, seven), each about twenty
+seconds. The corrections were checked in the rendered PNGs rather than assumed: `dashboard.png` reads *3
+of 8 done · See all steps · Hide guide* with the step's own sentence under it, `getting-started.png` shows
+*Connect a bank*, *Choose accounts* and *Go to Connections* under the three done steps, `hints.png`
+carries the older figure, and `dashboard.phone.png` wraps the card's three controls without breaking.
+
+**"Fits its capture" was measured, not eyeballed.** A short script reads each PNG's bottom rows and says
+whether they are page background or content, which is how the first two attempts at the split were caught:
+the two-situation sheet `states.html` (A and B) was still ~1,068px and the household sheet ~1,415px, both
+over 900, and neither was accepted on the strength of looking right. After the final split every
+`state-*.png` at 1440x900 reports background at the bottom row. That check is a one-off, run by hand; it
+is not a script the repository keeps.
 
 - **Step 4's sentence names the bank only where there is one.** The drawing's line begins *Your bank sent
   the last 90 days*, which is not true of a household that imports files; that clause is dropped when the

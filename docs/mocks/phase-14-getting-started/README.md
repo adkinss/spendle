@@ -7,7 +7,9 @@ this folder is the gate before any frontend code changes** (`.clinerules` sectio
 **Approved by the user on 2026-12-08, and its step 4 stays optional.** Step 4 is marked *Optional*, is
 not counted in the *n of 8 done* the card and the page show, and never keeps the guide from being
 finished (`GST-R20`), which the user confirmed in the same breath. Its wording pass of the same day is
-recorded at the foot of this file.
+recorded at the foot of this file, and the guide was built from it that day; **the folder was then
+corrected and rendered again**, in the four places where the specification won and a drawing had not
+followed — the corrections are listed under *What has to move in the code*.
 
 The nine steps are the household's own journey, not a wizard: each one is opened by a screen the
 household already has, and each one is done when the household's own data says so. No step is a press.
@@ -24,15 +26,27 @@ the header, the panels, the banners, the pills and the buttons are `../phase-00-
 rather than copied. `guide.css` holds only what these pages add: the guide's card and steps, the
 progress bar, the one-line hint and the small tables.
 
+**One situation per sheet, so that every situation fits a capture.** The situations were one sheet until
+2026-12-08, when five of them ran to about 1,500px and no 1440x900 capture could hold them: the capture
+showed the first and part of the second, and the rest were read only by opening the page. Every situation
+now has a sheet of its own — `state-unchecked.html`, `state-member.html`, `state-done.html`,
+`state-viewer.html` and `state-new.html` — and each one is inside its 1440x900 capture with room to
+spare, which the `*.phone.png` captures are not: those show the top of a sheet, because the narrow
+capture is the responsive check, not a completeness check.
+
 ## The pages
 
 | Page | What it shows | Requirements and scenarios it answers to |
 |---|---|---|
-| `getting-started.html` | The guide page at `/getting-started`, dark: the nine steps, the progress, the next step opened, and each step's title, state and sentence | `GST-R01`, `R03`, `R04`, `R09`, `R10`; `GST-S01`, `S02`, `S06` |
+| `getting-started.html` | The guide page at `/getting-started`, dark: the nine steps, the progress, the next step opened, each step's title, state and sentence, and every step's own button — a done one included | `GST-R01`, `R03`, `R04`, `R09`, `R10`; `GST-S01`, `S02`, `S06` |
 | `getting-started-light.html` | The same page with the light theme and nothing else | `SPD-R35` |
-| `dashboard.html` | The Dashboard with the Getting started card above the month's figures: progress as a figure and a bar, the first step that is not done opened, and the three tiles | `GST-R09`; `GST-S06` |
-| `hints.html` | The three one-line hints: *Tip: select the whole page, then press Link* with **Select all**; *Tip: start with the last 3 months (1,240). That's what the Forecast uses.* with **Show last 3 months**; and *Tip: confirm your real bills so the Forecast can plan for them.* | `GST-R14`, `R15`, `R16`; `GST-S09`, `S10` |
-| `states.html` | The five situations of the guide: a step that could not be checked (**Couldn't check**), a Member reading it (**Owner only** on steps 1 to 3), everything done, a Viewer (nothing drawn), and a brand-new household with step 1 open | `GST-R05`, `R06`, `R07`, `R08`, `R09`; `GST-S03`, `S04`, `S05`, `S07`, `S08` |
+| `dashboard.html` | The Dashboard with the Getting started card above the month's figures: progress as a figure and a bar, the first step that is not done opened with its own sentence, its own **Hide guide**, and the three tiles | `GST-R09`, `R12`; `GST-S06` |
+| `hints.html` | The three one-line hints: *Tip: select the whole page, then press Link* with **Select all**; *Tip: start with the last 3 months (1,240). That's what the Forecast uses. 4,772 more are older.* with **Show last 3 months**; and *Tip: confirm your real bills so the Forecast can plan for them.* | `GST-R14`, `R15`, `R16`; `GST-S09`, `S10` |
+| `state-unchecked.html` | A step whose read failed: **Couldn't check**, *We couldn't check 1 step. It isn't counted either way.*, and **Try again** rather than an address | `GST-R05`; `GST-S03` |
+| `state-member.html` | A Member reading the guide: steps 1, 2 and 3 say **Owner only** with *Ask your household's Owner to do this* and no button, and step 5 is theirs to do and keeps its button | `GST-R06`, `R08`; `GST-S04` |
+| `state-done.html` | Everything done: the page's card with no next step, a line saying the Dashboard draws neither the card nor the menu entry, and the words that say the household is set up | `GST-R09`, `R11`; `GST-S07` |
+| `state-viewer.html` | A Viewer: nothing is drawn, and the page says why in one line | `GST-R07`; `GST-S05` |
+| `state-new.html` | A brand-new household: **0 of 8 done**, step 1 opened with its sentence and the three ways to bring money in | `GST-R01`, `R09`; `GST-S01`, `S08` |
 
 Supporting file: `guide.css` (the header and the menu, the card, the steps, the hint and the small
 tables — every value a token of `../phase-00-foundation/tokens.css`).
@@ -66,9 +80,12 @@ tables — every value a token of `../phase-00-foundation/tokens.css`).
 
 ## What has to move in the code, said here as well as in the spec
 
-- **New:** `frontend/src/features/getting-started/` — `GuideSteps.ts` (the nine steps), `useGuide.ts`
-  (the facts that decide them), `GettingStartedScreen.tsx` (the page), `DashboardCard.tsx` and its
-  CSS. A route at `/getting-started` outside the six destinations, reached from the menu.
+- **New:** `frontend/src/features/getting-started/` — `GuideSteps.ts` (the nine steps), `theWindow.ts`
+  (the household window's first day), `useGuide.ts` (the facts that decide them), `hiding.ts` (the
+  browser-held hiding), `hints.ts` (the three lines), `GuideCard.tsx` (the card, drawn on the Dashboard
+  and at the head of the page), `GettingStartedScreen.tsx` (the page) and `routes.tsx`. Styled with the
+  application's own Tailwind tokens, so it has no CSS file of its own. A route at `/getting-started`
+  outside the six destinations, reached from the menu.
 - **Changed:** `features/dashboard/DashboardScreen.tsx` (the card above the three tiles),
   `app/UserMenu.tsx` (one more entry), and the three screens the hints sit on.
 - **Tests that move:** `DashboardScreen.test.tsx`, `UserMenu.test.tsx`, `ReviewQueueScreen.test.tsx`,
@@ -80,11 +97,20 @@ tables — every value a token of `../phase-00-foundation/tokens.css`).
   (`GST-R14`) as well, and `backend/tests/unit/test_scripts.py`'s scenario pins moved with the amendment.
   `PLAN.md`'s **D51** note names every file and every correction.
 
-  **Four corrections this folder still wants**, each a place where the specification won and the drawing
-  did not follow: the queue's line must name the rows *outside* the window (`GST-R14`); the Dashboard's
-  card must draw the step's own sentence rather than a paraphrase (`GST-R09`); the card must carry its own
-  *Hide guide* (`GST-R12`); and every step a member may do carries its button, including a done one
-  (`GST-R10`). Re-rendering the folder with them is a piece of work of its own.
+  **Four corrections were made to this folder on 2026-12-08**, each a place where the specification won
+  and the drawing had not followed, and every page was rendered again with them: the queue's line now
+  names the rows *outside* the window, *4,772 more are older* (`GST-R14`); the Dashboard's card draws
+  the step's own sentence rather than a paraphrase of it (`GST-R09`); the card carries its own *Hide
+  guide* (`GST-R12`); and every step a member may do carries its button, a done one included
+  (`GST-R10`) — which meant removing `guide.css`'s `.step--done .step__go { display: none }` and drawing
+  steps 1 to 3's own links. The situations sheet — then called `states.html`, since split into one sheet
+  per situation below — was corrected with them: a done step and a brand-new
+  household's step 1 each carry their button, the all-done situation draws the page's card with no next
+  step, and the sheet's own malformed markup — a missing `</section>` and a stray one after `</html>` —
+  was fixed. **The situations were then split into one sheet each** — `state-unchecked.html`,
+  `state-member.html`, `state-done.html`, `state-viewer.html` and `state-new.html`, replacing
+  `states.html` — so that every situation is inside a 1440x900 capture. No wording changed; these were
+  the four places a drawing had fallen behind the words.
 - **Not touched:** the backend (no route, no answer, no rule), and every screen the steps open.
 
 ## The order of the work
@@ -92,6 +118,7 @@ tables — every value a token of `../phase-00-foundation/tokens.css`).
 1. This folder is drawn, rendered and approved.
 2. `specs/012-getting-started.md` takes its final shape and its scenarios are written as failing tests.
 3. Implementation begins only when the user says so, slice by slice, from a failing test.
+
 ## The wording pass of 2026-12-08
 
 The member asked for the on-screen words to read as ordinary speech: short, plain, and free of the
@@ -113,7 +140,9 @@ are now these, and the spec carries them as `GST-R03`'s rule rather than as loos
 | 9 | Add rules | Tell Spendle how to sort new transactions, like \"Whole Foods → Groceries\". | Add a rule |
 
 **Every step now has its own button.** The spec asks each step to open the screen it is done on; before
-this pass the steps described the work and offered no way to start it.
+this pass the steps described the work and offered no way to start it. *Corrected 2026-12-08:* the
+drawings still left the three done steps without theirs, and now draw every step's button, a done one
+included (`GST-R10`).
 
 **The states read as a member's words, not a system's:** *Waiting* is **To do**, *Not read yet* is
 **Couldn't check**, and *Your Owner's step* is **Owner only** with *Ask your household's Owner to do
@@ -121,16 +150,21 @@ this* under it. A failed check says *We couldn't check 1 step. It isn't counted 
 
 **The hints are one line each, and two of them say what to do first.** The transfers screen says *Tip:
 select the whole page, then press Link* with **Select all** beside it; the queue says *Tip: start with
-the last 3 months (1,240). That's what the Forecast uses.* with **Show last 3 months**; and the bills'
-hint keeps no button, because the list it is about is right below it. The invented page subtitles and
-the *Waiting — 6,012* heading are gone.
+the last 3 months (1,240). That's what the Forecast uses. 4,772 more are older.* with **Show last 3
+months** — the older figure added on 2026-12-08, because `GST-R14` asks the line to name what the window
+leaves behind; and the bills' hint keeps no button, because the list it is about is right below it. The
+invented page subtitles and the *Waiting — 6,012* heading are gone.
 
 **The Dashboard's card is one card, not two.** It reads *3 of 8 done*, one next step, and **Review
 transfers** — because two cards said the same thing twice. The month is December 2026, which is when
 these captures were drawn, and *Spend* is drawn without its minus, which is what `SPD-R08` asks of
-money out under a heading that already says so.
+money out under a heading that already says so. *Corrected 2026-12-08, in the two places the
+specification won:* the card carries its own **Hide guide** (`GST-R12`, which the page has drawn since
+the wording pass), and its next line is **the step's own sentence** — *Paying a card or moving money to
+savings isn't spending. 214 pairs to review.* — rather than the paraphrase *link the transfers between
+your accounts* (`GST-R09`).
 
-**A fifth situation joined the states sheet.** `states.html` now draws a brand-new household: *0 of 8
+**A fifth situation joined the states sheet.** `state-new.html` draws a brand-new household: *0 of 8
 done*, step 1 open, and the three ways to bring money in side by side. The page that used to claim that
 situation — a guide saying the first sync had not run while the Dashboard showed figures — is now drawn
 in the member's real one, with the transfers waiting to be linked.

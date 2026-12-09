@@ -417,17 +417,31 @@
   text-decoration: none;
 }
 
-.step--done .step__go {
-  display: none;
-}
+/* A step that is **Done** keeps its address. `GST-R10` gives every step *a link that opens the screen
+   it is done on* and says nothing about its state, so this sheet used to hide a done step's link and
+   was wrong to: corrected on 2026-12-08, after the guide was built, and the rule removed rather than
+   inverted. */
 
-/* The card's own two additions: a link to the whole guide, and the ways step 1 can be done. */
+/* The card's own additions: a link to the whole guide, its own hiding, and the ways step 1 can be
+   done. The link sits beside the figure and the hiding is pushed to the card's far end, which is the
+   order `GuideCard.tsx` draws them in. */
 .guide-card__all {
-  margin-left: auto;
   color: var(--accent-text);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   text-decoration: none;
+}
+
+/* `GST-R12`: the card can be hidden where it is drawn, as the page's own **Hide guide** can. */
+.guide-card__hide {
+  margin-left: auto;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
 }
 
 .guide-card__ways {
