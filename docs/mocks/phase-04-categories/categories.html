@@ -88,9 +88,7 @@
         <div>
           <h1 class="page__title">Categories</h1>
           <p class="page__subtitle">
-            The buckets every transaction belongs to. Every member of the household reads the same
-            set, with the same names and colours.
-          </p>
+            Group your spending and income. Everyone in the household shares the same list.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
@@ -98,13 +96,13 @@
           <span class="subnav__item">Connections</span>
           <span class="subnav__item subnav__item--active" aria-current="page">Categories</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <nav class="subnav subnav--child" aria-label="Categories">
           <span class="subnav__where">Categories</span>
-          <span class="subnav__item subnav__item--active" aria-current="page">The set</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Categories</span>
           <span class="subnav__item">Rules <span class="navcount">7</span></span>
         </nav>
 
@@ -123,7 +121,7 @@
               <span class="totals__value">12</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">November, covered</span>
+              <span class="totals__label">Transactions this month</span>
               <span class="totals__value">214 transactions</span>
             </span>
             <span class="totals__item">
@@ -131,27 +129,19 @@
               <span class="totals__value totals__value--muted">&minus;$318.44</span>
             </span>
           </div>
-          <p class="field__hint" style="margin-top: var(--space-3)">
-            November 2026, in the household's own zone America/New_York, over the 214 transactions of
-            the accounts you may read. The same figure is what the
-            dashboard's panel and the forecast read, from one computation rather than three
-            Uncategorized spending is reported on its own line rather than folded into a
-            category, so an incomplete set is visible.
-          </p>
         </section>
 
         <section class="panel">
-          <h2 class="panel__title">The set</h2>
           <div class="table-scroll">
             <table class="money-table ledger">
               <thead>
                 <tr>
                   <th scope="col">Category</th>
                   <th scope="col">Kind</th>
-                  <th scope="col" class="amount">Spent this month</th>
-                  <th scope="col" class="amount">Income this month</th>
-                  <th scope="col">Named by rules</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col" class="amount">Spent</th>
+                  <th scope="col" class="amount">Received</th>
+                  <th scope="col">Rules</th>
+                  <th scope="col"></th>
                 </tr>
               </thead>
               <tbody>
@@ -286,7 +276,7 @@
                 <tr>
                   <td>
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Health</span>
-                    <span class="cell__sub">shares its colour with Groceries</span>
+                    <span class="cell__sub">shares a colour with Groceries</span>
                   </td>
                   <td><span class="pill">Expense</span></td>
                   <td class="amount money">&minus;$96.40</td>
@@ -383,54 +373,39 @@
                 <tr class="row--state">
                   <td>
                     <span class="chip"><span class="chip__dot chip__dot--empty"></span>Uncategorized</span>
-                    <span class="cell__sub">a state, not a category row</span>
+                    <span class="cell__sub">not a category</span>
                   </td>
                   <td>&mdash;</td>
                   <td class="amount money">&minus;$318.44</td>
                   <td class="amount money">&mdash;</td>
                   <td>&mdash;</td>
-                  <td><span class="cell__actions">5 transactions this month &middot; To review</span></td>
+                  <td><span class="cell__actions">5 this month &middot; <strong>To review</strong></span></td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            Fourteen categories is what setup creates: "Salary" and "Other Income" as
-            income, the twelve expense names above. Each is renameable, recolorable and deletable
-            like any other, and the household may hold 100 in all. A category's colour
-            comes from the chart palette, and two may share one — Health and Groceries
-            do. Spending excludes the parts of a transfer and every transaction marked "leave out of
-            reports", and a refund reduces spending rather than counting as income
-           
-          </p>
+            Setup starts you with fourteen. You can rename, recolour or delete any of them, up to 100 in all.</p>
         </section>
         <div class="grid-split">
           <div class="grid-split__side">
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">New category</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                An active Member may create one; a Viewer may not. The name is unique in
-                the household without regard to case, across both kinds.
-              </p>
+                A new category for spending or income.</p>
               <div class="form">
                 <div class="field">
                   <label class="field__label" for="new-name">Name</label>
                   <input class="input" id="new-name" value="Garden" />
                   <span class="field__hint">
-                    1 to 40 characters. "groceries" would be refused: the name is taken
-                   
-                  </span>
+                    Up to 40 characters, and unlike any other name you have</span>
                 </div>
                 <div class="field">
                   <span class="field__label">Kind</span>
                   <div class="fixed-value">
                     <span id="new-kind">Expense</span>
-                    <span class="pill">Fixed at creation</span>
+                    <span class="pill">Can't be changed later</span>
                   </div>
-                  <span class="field__hint">
-                    A category is income or expense and never changes kind, so the kind is
-                    a fact and not a control.
-                  </span>
                 </div>
                 <div class="field">
                   <span class="field__label">Colour</span>
@@ -445,25 +420,19 @@
                     <span class="picker__choice"><span class="chip__dot" style="background: var(--chart-8)"></span>Slate</span>
                   </div>
                   <span class="field__hint">
-                    Eight colours, from the project's chart palette. Two categories may
-                    share one, so no colour is reserved.
-                  </span>
+                    Two categories can share a colour.</span>
                 </div>
                 <div class="form__actions">
-                  <button class="button button--primary" type="button">Create category</button>
+                  <button class="button button--primary" type="button">Add category</button>
                   <button class="button" type="button">Cancel</button>
                 </div>
               </div>
             </section>
 
             <section class="panel">
-              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Rename or recolour</h2>
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Rename</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                Renaming "Groceries" to "Food" keeps everything it names: the transactions, the split
-                parts, the rule conditions and the bills move with it, because they name the category
-                and not its text. One audit record is written for each act, naming the Member
-               
-              </p>
+                Renaming keeps every transaction, rule and bill it names.</p>
               <div class="form">
                 <div class="field">
                   <label class="field__label" for="edit-name">Name</label>
@@ -489,7 +458,7 @@
 
           <div class="grid-split__side">
             <section class="panel">
-              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Delete a category</h2>
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Delete</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
                 Deleting asks where its transactions should go, and the answer is required: a delete
                 with no target is refused rather than guessed.
@@ -501,8 +470,7 @@
                     <span id="del-what">Dining</span><span class="pill">Expense</span>
                   </div>
                   <span class="field__hint">
-                    It names 12 transactions, 2 split parts, 1 rule condition and 3 bills today.
-                  </span>
+                    Used by 12 transactions, 2 split parts, 1 rule and 3 bills. Everything that names it moves to the category you pick.</span>
                 </div>
                 <div class="field">
                   <label class="field__label" for="del-target">Move them to</label>
@@ -513,9 +481,7 @@
                     <option>Leave uncategorized</option>
                   </select>
                   <span class="field__hint">
-                    Another category of the same kind, or uncategorized. All of it happens in one
-                    step, and the target is written into the audit record.
-                  </span>
+                    Another category of the same kind, or uncategorized.</span>
                 </div>
                 <div class="form__actions">
                   <button class="button button--danger" type="button">Delete Dining</button>
@@ -537,7 +503,7 @@
                     <path d="M12 10v4M12 17.2v.1" />
                   </svg>
                   <div>
-                    <p class="banner__title">Those are different kinds</p>
+                    <p class="banner__title">Kinds must match</p>
                     <p class="banner__body">
                       "Groceries" is an expense category and "Salary" is an income one, so its
                       transactions cannot become Salary's. Both kinds are named in the refusal, and
@@ -552,7 +518,7 @@
                     <path d="M12 10v4M12 17.2v.1" />
                   </svg>
                   <div>
-                    <p class="banner__title">No target was given</p>
+                    <p class="banner__title">Choose where they go</p>
                     <p class="banner__body">
                       Deleting a category moves everything that names it, so Spendle asks where to
                       first. "Leave uncategorized" is a target; saying nothing is not.
@@ -575,11 +541,9 @@
                   <circle cx="12" cy="12" r="8.5" />
                 </svg>
                 <div>
-                  <p class="banner__title">Read only</p>
+                  <p class="banner__title">View only.</p>
                   <p class="banner__body">
-                    A Viewer cannot create, rename, recolour or delete a category, and cannot create,
-                    change, pause or delete a rule.
-                  </p>
+                    You can read the list, and not change it.</p>
                 </div>
               </div>
             </section>
@@ -637,10 +601,8 @@
             <div class="placeholder">
               <p class="placeholder__title">No categories yet</p>
               <p style="margin: 0 0 var(--space-4)">
-                Setup creates fourteen, and a household may delete them all and start again. Until one
-                exists, every transaction is uncategorized.
-              </p>
-              <button class="button button--primary" type="button">Create a category</button>
+                Every transaction is uncategorized until you add one.</p>
+              <button class="button button--primary" type="button">Add category</button>
             </div>
           </section>
 
@@ -664,8 +626,7 @@
               <path d="M12 10v4M12 17.2v.1" />
             </svg>
             <div>
-              <p class="banner__title">The categories could not be read</p>
-              <p class="banner__body">The API refused this request (500).</p>
+              <p class="banner__title">Couldn't load categories.</p>
               <p style="margin: var(--space-2) 0 0">
                 <button class="button button--small" type="button">Try again</button>
               </p>

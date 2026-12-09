@@ -91,17 +91,15 @@
         <div>
           <h1 class="page__title">Connections</h1>
           <p class="page__subtitle">
-            The banks Spendle reads from. A connection is read-only: it can bring balances and
-            transactions in, and it can never move money.
-          </p>
+            The banks Spendle reads from. Spendle can read your accounts and never move money.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
           <span class="subnav__item">Household</span>
           <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <section class="panel">
@@ -111,11 +109,11 @@
               <span class="totals__value totals__value--muted">2 active · 1 needs attention</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">Accounts fed by them</span>
+              <span class="totals__label">Accounts synced</span>
               <span class="totals__value">3</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">Syncs every day at</span>
+              <span class="totals__label">Syncs daily at</span>
               <span class="totals__value">06:00</span>
             </span>
             <span class="totals__item">
@@ -123,78 +121,65 @@
               <span class="totals__value totals__value--muted">29 Nov 2026, 06:14</span>
             </span>
           </div>
-          <p class="field__hint" style="margin-top: var(--space-3)">
-            The daily schedule, the sync hour and the rate limit are the server's, not this screen's
-            and the times shown are the household's own zone,
-            America/New_York.
-          </p>
         </section>
         <section class="panel">
           <div class="conn__head">
             <h2 class="conn__name">Northfield Bank</h2>
             <span class="pill pill--positive">Active · syncing normally</span>
-            <span class="conn__meta">Created 3 Nov 2026 by Sam · 3 accounts mapped</span>
+            <span class="conn__meta">Added 3 Nov 2026 by Sam · 3 accounts</span>
           </div>
           <div class="state">
             <p class="state__text">
-              The last run finished on time and nothing needs doing. Spendle asks the bank once a day,
-              because the protocol asks an application to poll no more than daily.
-            </p>
+              Everything is working. Spendle checks the bank once a day.</p>
           </div>
           <div class="kv">
             <span class="kv__item">
-              <span class="kv__label">Last successful sync</span>
+              <span class="kv__label">Last sync</span>
               <span class="kv__value">29 Nov 2026, 06:14</span>
             </span>
             <span class="kv__item">
-              <span class="kv__label">Last attempt</span>
+              <span class="kv__label">Last try</span>
               <span class="kv__value">29 Nov 2026, 06:14 — succeeded</span>
             </span>
             <span class="kv__item">
-              <span class="kv__label">Accounts mapped</span>
+              <span class="kv__label">Accounts</span>
               <span class="kv__value">
-                Everyday Checking, Rewards Card, Visa &bull;&bull;4412 (no longer reported)
+                Everyday Checking, Rewards Card, Visa &bull;&bull;4412 (no longer at the bank)
               </span>
             </span>
             <span class="kv__item">
               <span class="kv__label">Reported by the bank</span>
-              <span class="kv__value">6 accounts · 3 mapped · 1 ignored · 2 not tracked</span>
+              <span class="kv__value">6 found · 3 synced · 1 ignored · 2 not set up</span>
             </span>
           </div>
           <div class="conn__actions">
             <button class="button" type="button">Sync now</button>
-            <button class="button" type="button">Map accounts</button>
-            <button class="button" type="button">Run history</button>
+            <button class="button" type="button">Choose accounts</button>
+            <button class="button" type="button">Sync history</button>
             <button class="button" type="button">Rename</button>
             <button class="button button--danger" type="button">Disconnect</button>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            A manual sync is allowed once an hour per connection. One was started at 09:00 today, so
-            the next is allowed at 10:00, and asking before then is refused rather than queued
-            The control is bound by the server, not by this screen.
-          </p>
+            You can sync once an hour.</p>
         </section>
 
         <section class="panel">
           <div class="conn__head">
             <h2 class="conn__name">Coastal Credit Union</h2>
             <span class="pill pill--alert">Needs attention · the last attempt failed</span>
-            <span class="conn__meta">Created 12 Nov 2026 by Sam · 1 account mapped</span>
+            <span class="conn__meta">Added 12 Nov 2026 by Sam · 1 account</span>
           </div>
           <div class="state">
             <p class="state__text">
-              The bank did not answer on time. Nothing was lost, nothing was changed, and Spendle will
-              try again at the next daily run. A failure is contained to this connection: the other
-              one synced normally.
-            </p>
+              The bank didn't answer. Nothing was lost, and Spendle tries again at the next daily sync. The failure is limited to this connection: the other one synced normally.</p>
           </div>
           <div class="kv">
             <span class="kv__item">
-              <span class="kv__label">Last successful sync</span>
+              <span class="kv__label">Last sync</span>
               <span class="kv__value">27 Nov 2026, 06:14</span>
             </span>
             <span class="kv__item">
-              <span class="kv__label">Last attempt</span>
+              <span class="kv__label">Last try</span>
               <span class="kv__value kv__value--alert">29 Nov 2026, 06:14 — failed</span>
             </span>
             <span class="kv__item">
@@ -208,63 +193,33 @@
           </div>
           <div class="conn__actions">
             <button class="button" type="button">Sync now</button>
-            <button class="button" type="button">Map accounts</button>
-            <button class="button" type="button">Run history</button>
-            <button class="button" type="button">Re-attach with a new token</button>
+            <button class="button" type="button">Choose accounts</button>
+            <button class="button" type="button">Sync history</button>
+            <button class="button" type="button">Reconnect</button>
             <button class="button button--danger" type="button">Disconnect</button>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            Every attempt, its outcome and the bank's own error text are on the run history
-            A retry happens at the next daily run, not in a loop.
-          </p>
+            Every attempt, its result and the bank's own error text are on the Sync history. A retry happens at the next daily sync, not in a loop.</p>
         </section>
         <div class="grid-split">
           <div class="grid-split__side">
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Add a connection</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                You hold 2 of the 5 connections a household may have. Adding a third is
-                these three steps and one outbound request.
-              </p>
+                2 of 5 connections used. Get a setup token from SimpleFIN Bridge, paste it below, and connect.</p>
               <div class="steps">
-                <div class="step step--done">
-                  <span class="step__number">1</span>
-                  <div class="step__body">
-                    <h3 class="step__title">Get a setup token from the bridge</h3>
-                    <p class="state__text">
-                      The SimpleFIN Bridge puts a token on your clipboard for this household's
-                      account. It is a one-time value: it can be claimed once, and a second claim is
-                      refused.
-                    </p>
-                  </div>
-                </div>
                 <div class="step">
-                  <span class="step__number">2</span>
                   <div class="step__body">
-                    <h3 class="step__title">Paste it here</h3>
                     <div class="field">
                       <label class="field__label" for="setup-token">Setup token</label>
                       <textarea class="input" id="setup-token" rows="3">aHR0cHM6Ly9icmlkZ2Uuc2ltcGxlZmluLm9yZy9jbGFpbS9lYzdmMWQ0YQ==</textarea>
                       <span class="field__hint">
-                        The token is Base64. Spendle decodes it to one claim address, accepts it only
-                        if that address is <code>https</code>, and sends the token nowhere else
-                       
+                        Your bank sign-in is stored encrypted and never shown again.
                       </span>
                     </div>
                     <div class="form__actions">
-                      <button class="button button--primary" type="button">Claim this token</button>
+                      <button class="button button--primary" type="button">Connect</button>
                     </div>
-                  </div>
-                </div>
-                <div class="step">
-                  <span class="step__number">3</span>
-                  <div class="step__body">
-                    <h3 class="step__title">Spendle proves the link works</h3>
-                    <p class="state__text">
-                      Claiming is exactly one <code>POST</code> to the address the token names, and
-                      the answer is the Access URL — which is stored encrypted and never shown again
-                     
-                    </p>
                   </div>
                 </div>
               </div>
@@ -272,17 +227,13 @@
 
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">
-                Waiting to be validated
-              </h2>
+                Waiting to be checked</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                A connection that has been claimed but not yet validated has no accounts and no runs.
-                Validating makes one call to it; abandoning deletes the staged credential
-               
-              </p>
+                Not checked yet. <strong>Check connection</strong> makes one call to prove it works; <strong>Remove</strong> deletes it.</p>
               <div class="one-time">
                 <span class="one-time__value">bridge.simplefin.org · claimed just now</span>
-                <button class="button button--small button--primary" type="button">Validate</button>
-                <button class="button button--small" type="button">Abandon</button>
+                <button class="button button--small button--primary" type="button">Check connection</button>
+                <button class="button button--small" type="button">Remove</button>
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 The credential is not shown, and there is nothing on this panel to copy
@@ -297,8 +248,7 @@
                 When a token is refused
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                Each of these makes no outbound request and stores nothing.
-              </p>
+                None of these makes a request or stores anything.</p>
               <div class="stack">
                 <div class="banner banner--alert">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -309,10 +259,9 @@
                   <div>
                     <p class="banner__title">Already used, or not valid</p>
                     <p class="banner__body">
-                      The bridge answered <code>403</code> to this token's claim. It is not retried,
-                      and it may mean the token leaked: anyone who holds it can read the accounts it
-                      covers. Get a fresh token and disconnect anything you did not create
-                     
+                      The bridge refused this token. It may mean the token leaked: anyone who
+                      holds it can read the accounts it covers. Get a fresh token and disconnect
+                      anything you didn't create.
                     </p>
                   </div>
                 </div>
@@ -320,13 +269,8 @@
                   <label class="field__label" for="refused-token">Setup token</label>
                   <textarea class="input input--invalid" id="refused-token" rows="2">http://bridge.example/claim/abc</textarea>
                   <span class="field__error">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M12 8v5M12 16.2v.1" />
-                    </svg>
-                    This decodes to <code>http://</code>. Spendle claims only an <code>https</code>
-                    address, and made no request.
+                    This decodes to <code>http://</code>. Spendle accepts only <code>https</code>,
+                    and made no request.
                   </span>
                 </div>
                 <div class="field">
@@ -338,8 +282,7 @@
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 8v5M12 16.2v.1" />
                     </svg>
-                    This is not Base64, so it names no claim address.
-                  </span>
+                    This is not a setup token.</span>
                 </div>
                 <div class="banner banner--alert">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -350,9 +293,9 @@
                   <div>
                     <p class="banner__title">That address is inside your network</p>
                     <p class="banner__body">
-                      The token decodes to <span class="redacted">127.0.0.1</span>, a loopback
-                      address. Spendle refuses to call a loopback, link-local or private address, so a
-                      crafted token cannot make the server reach a machine at home. Nothing was
+                      The token points at <span class="redacted">127.0.0.1</span>, an address inside
+                      your own network. Spendle refuses to call an address on your own network, so a
+                      crafted token can't make Spendle reach a machine at home. Nothing was
                       requested.
                     </p>
                   </div>
@@ -366,9 +309,7 @@
                   <div>
                     <p class="banner__title">This household already holds 5 connections</p>
                     <p class="banner__body">
-                      Five is the limit, and the sixth is refused without storing anything. Disconnect
-                      one you no longer use.
-                    </p>
+                      Five is the most a household can have. A sixth is refused without storing anything. Disconnect one you no longer use.</p>
                   </div>
                 </div>
                 <div class="banner">
@@ -391,41 +332,29 @@
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Disconnect</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                Disconnecting deletes the stored credential in the same step that marks the
-                connection removed, and records one line in the audit trail.
-              </p>
+                Spendle forgets the bank's sign-in and stops syncing.</p>
               <div class="state">
                 <p class="state__text">
-                  The accounts it fed stay exactly where they are: their whole history is kept and
-                  they are marked as no longer syncing, so nothing a member has read or corrected
-                  moves.
-                </p>
+                  The accounts and everything in them stay exactly as they are.</p>
               </div>
               <div class="form__actions" style="margin-top: var(--space-4)">
                 <button class="button button--danger" type="button">Disconnect Northfield Bank</button>
+                <button class="button" type="button">Keep it</button>
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
-                After this, no request is ever made with that credential again. The bank link can be
-                made once more with a new setup token, and the accounts it reports can be mapped to
-                the same Spendle accounts, so the history stays in one place.
-              </p>
+                After this, no request is ever made with that sign-in again. You can connect the bank once more with a new setup token, and its accounts can be added to the same Spendle accounts, so the history stays in one place.</p>
             </section>
 
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">
                 What a member sees instead
               </h2>
-              <p class="field__hint" style="margin-bottom: var(--space-4)">
-                A connection belongs to an Owner, and the runs of one are an Owner's to
-                read. A member's Settings has four items, and a Viewer's the same four.
-              </p>
               <nav class="subnav" aria-label="A member's Settings">
                 <span class="subnav__item">Household</span>
                 <span class="subnav__item">Members</span>
                 <span class="subnav__item subnav__item--active" aria-current="page">
-                  Profile &amp; sessions
-                </span>
-                <span class="subnav__item">Audit trail</span>
+                  Your profile</span>
+                <span class="subnav__item">Activity log</span>
               </nav>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 A member still reads the accounts and transactions a connection brings in; what they
@@ -439,11 +368,9 @@
           <section class="panel">
             <p class="caption"><strong>Empty.</strong> A household that has never linked a bank.</p>
             <div class="placeholder">
-              <p class="placeholder__title">No connections yet</p>
+              <p class="placeholder__title">No banks connected</p>
               <p style="margin: 0 0 var(--space-4)">
-                Spendle works without one: a manual account, an imported file and a hand-entered
-                transaction all live here already.
-              </p>
+                You can still add an account by hand or import a file.</p>
               <button class="button button--primary" type="button">Add a connection</button>
               <button class="button" type="button">Import a file instead</button>
             </div>
@@ -469,8 +396,7 @@
               <path d="M12 10v4M12 17.2v.1" />
             </svg>
             <div>
-              <p class="banner__title">The connections could not be read</p>
-              <p class="banner__body">The API refused this request (500).</p>
+              <p class="banner__title">Couldn't load connections.</p>
               <p style="margin: var(--space-2) 0 0">
                 <button class="button button--small" type="button">Try again</button>
               </p>

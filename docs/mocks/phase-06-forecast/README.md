@@ -177,3 +177,13 @@ this folder is rendered before it is approved:
 
 
 
+
+## What the plain-words pass changed
+
+**Every sentence on these pages was reworded** (2026-12-09,
+`docs/amendments/000-vision-plain-words-second-pass.md`, section 4, parts 1 to 3). The committed month
+is drawn as **What a month owes**, projected spending and income in the same voice as each other, and
+`excluded.html` is **What's left out**: each reason a payment is left out is one word, and the column
+the spec called a state is a **Status**. The figures, the counts and the rows a member reads are
+unchanged, so the numbers on these pages still match the dashboard's own.
+

@@ -88,3 +88,20 @@ and pager, the export page with its ten files, and the connection state a restor
 leaves (`PLAN.md` section 7, "Phase 9, slice 9.8 — the operations UI, and phase 9's full gate").
 `states.html` stays a review sheet for comparing the four states, because those states belong to the
 screens rather than being screens of their own.
+
+## What the plain-words pass changed
+
+**Every sentence on these pages was reworded, and every control keeps the act it had** (2026-12-09,
+`docs/amendments/000-vision-plain-words-second-pass.md`, sections 1 and 5.1 to 5.6). The household's
+settings are **Household name · Time zone · Sync hour · Backup hour · Detailed logging · Currency**,
+with **Save** and **Cancel**; the export lists its files in plain words and its README line is one
+sentence, with **Download** as the button; the time-zone dialog asks **Change time zone?** and says
+what moves in words; and both audit pages are **Activity log**, with the filters **Activity** and
+**Who** and the kinds named in plain words.
+
+The two pages here that draw the settings rail without being settings screens — `connection-states.html`
+and `states.html` — carry the renamed items (*Your profile*, *Activity log*) and name a connection's
+**Sync history** by its new name. Every page in this folder that shows one of these screens was redrawn
+and re-rendered; `phase-00-foundation`, `phase-02-accounts`, `phase-08-dashboard` and the phases after
+this one are untouched.
+

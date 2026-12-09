@@ -288,3 +288,21 @@ acts did not. And the rest of this folder — a category's *Delete*, the rule ta
 the rule editor's *Save* — keeps its words: those are a screen's acts on one whole row of settings rather
 than a repeated row of the same two acts on every waiting transaction.
 
+
+## What the plain-words pass changed
+
+**Every sentence on these pages was reworded** (2026-12-09,
+`docs/amendments/000-vision-plain-words-second-pass.md`, sections 1 and 5.10 to 5.13). The
+sub-navigation's *The set* is **Categories**; a category's columns are *Category · Kind · Spent ·
+Received · Rules*; *Create category* is **Add category**; the rule table's columns are *Order ·
+Matches · Category · Status* with no column of controls; *Apply to existing* is **Apply to past
+transactions**; and the rule editor's four condition buttons are **+ Description · + Payee · + Amount ·
++ Account**. `apply-to-existing.html` loses its table of the five skipped rows, keeping the counts above
+it.
+
+One thing this pass repairs rather than rewords: that page as git held it had two structural faults —
+the undo panel's `form__actions` opened and never closed (its buttons and their closing tags stranded
+after `</main>`, with the collection panels nested inside it), and step three's report was opened and
+never filled, its figures sitting in the same stranded tail. Both are put back where they belong, and
+the page now closes once.
+

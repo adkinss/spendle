@@ -137,3 +137,16 @@ are `map-accounts.png` and `run-history.png`, where every column of both tables 
 - **No categories, rules or review queue** (phase 4), **no bills** (5), **no forecast** (6), **no
   insights** (7), **no dashboard** (8), **no backup, export or audit screen** (9), **no narration**
   (10). This folder stops at the bank link and what it brings in.
+
+## What the plain-words pass changed
+
+**Every sentence on these pages was reworded, and every control does what it did before** (2026-12-09,
+`docs/amendments/000-vision-plain-words-second-pass.md`, sections 1, 5.7 to 5.9 and 6). *Map accounts*
+is **Choose accounts** and *Run history* is **Sync history**, in the connection's second level and on
+every page that links there. A card reads **Added 3 Nov 2026 by Sam · 3 accounts**; *Map* / *Unmap* /
+*Ignore* are **Add** / **Stop syncing** / **Ignore**; *Validate* and *Abandon* are **Check connection**
+and **Remove**; and the five connection states are the sentences of section 6, with the billing one
+saying plainly that the fault is SimpleFIN's. The bank's own source ids are gone from
+`map-accounts.html`, and the sync history's *Ended* and *Updated* columns are gone, leaving the counts
+that mean something.
+

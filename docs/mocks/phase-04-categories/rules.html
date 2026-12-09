@@ -89,9 +89,7 @@
         <div>
           <h1 class="page__title">Rules</h1>
           <p class="page__subtitle">
-            What gives a new transaction its category. A rule runs when a transaction is created, and
-            only when it carries no category at that moment.
-          </p>
+            Rules give new transactions a category automatically.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
@@ -99,13 +97,13 @@
           <span class="subnav__item">Connections</span>
           <span class="subnav__item subnav__item--active">Categories</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <nav class="subnav subnav--child" aria-label="Categories">
           <span class="subnav__where">Categories</span>
-          <span class="subnav__item">The set</span>
+          <span class="subnav__item">Categories</span>
           <span class="subnav__item subnav__item--active" aria-current="page">Rules <span class="navcount">7</span></span>
         </nav>
 
@@ -124,16 +122,12 @@
               <span class="totals__value">1</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">Categories no rule names</span>
+              <span class="totals__label">Categories without a rule</span>
               <span class="totals__value totals__value--muted">8 of 14</span>
             </span>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            Rules are tried in priority order, lowest first, and the first match wins: the rest are
-            not evaluated for that transaction. A rule never overwrites a category a
-            member has set, and no import or sync applies one to a transaction that already carries a
-            category.
-          </p>
+            Lower numbers run first and the first match wins. A rule never changes a category you set yourself.</p>
         </section>
 
         <section class="panel">
@@ -141,11 +135,10 @@
             <table class="money-table ledger ledger--unwrap">
               <thead>
                 <tr>
-                  <th scope="col">Priority</th>
-                  <th scope="col">Rule</th>
+                  <th scope="col">Order</th>
+                  <th scope="col">Matches</th>
                   <th scope="col">Category</th>
-                  <th scope="col">State</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -153,7 +146,7 @@
                   <td><span class="prio">10</span></td>
                   <td>
                     <ul class="conds">
-                        <li class="cond">Starts with WHOLE FOODS</li>
+                        <li class="cond">Name starts with WHOLE FOODS</li>
                         <li class="cond"><span class="cond__and">and</span> Account is Everyday Checking</li>
                     </ul>
                       <span class="cell__sub">from WHOLE FOODS MKT 104 &middot; 29 Nov 2026</span>
@@ -162,147 +155,85 @@
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Groceries</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td>
-                    <span class="cell__actions">
-                      <button class="button button--small" type="button">Edit</button>
-                      <button class="button button--small" type="button">Pause</button>
-                      <button class="button button--small" type="button">Apply to existing</button>
-                      <button class="button button--small button--danger" type="button">Delete</button>
-                    </span>
-                  </td>
                 </tr>
                 <tr>
                   <td><span class="prio">20</span></td>
                   <td>
                     <ul class="conds">
-                        <li class="cond">Contains TRADER JOE</li>
+                        <li class="cond">Name contains TRADER JOE</li>
                     </ul>
                   </td>
                   <td>
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Groceries</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td>
-                    <span class="cell__actions">
-                      <button class="button button--small" type="button">Edit</button>
-                      <button class="button button--small" type="button">Pause</button>
-                      <button class="button button--small" type="button">Apply to existing</button>
-                      <button class="button button--small button--danger" type="button">Delete</button>
-                    </span>
-                  </td>
                 </tr>
                 <tr>
                   <td><span class="prio">30</span></td>
                   <td>
                     <ul class="conds">
-                        <li class="cond">Contains COFFEE</li>
+                        <li class="cond">Name contains COFFEE</li>
                     </ul>
                   </td>
                   <td>
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-4)"></span>Dining</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td>
-                    <span class="cell__actions">
-                      <button class="button button--small" type="button">Edit</button>
-                      <button class="button button--small" type="button">Pause</button>
-                      <button class="button button--small" type="button">Apply to existing</button>
-                      <button class="button button--small button--danger" type="button">Delete</button>
-                    </span>
-                  </td>
                 </tr>
                 <tr>
                   <td><span class="prio">40</span></td>
                   <td>
                     <ul class="conds">
-                        <li class="cond">Contains MORTGAGE</li>
+                        <li class="cond">Name contains MORTGAGE</li>
                     </ul>
                   </td>
                   <td>
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-5)"></span>Housing</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td>
-                    <span class="cell__actions">
-                      <button class="button button--small" type="button">Edit</button>
-                      <button class="button button--small" type="button">Pause</button>
-                      <button class="button button--small" type="button">Apply to existing</button>
-                      <button class="button button--small button--danger" type="button">Delete</button>
-                    </span>
-                  </td>
                 </tr>
                 <tr>
                   <td><span class="prio">50</span></td>
                   <td>
                     <ul class="conds">
-                        <li class="cond">Contains ELECTRIC</li>
+                        <li class="cond">Name contains ELECTRIC</li>
                     </ul>
                   </td>
                   <td>
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-6)"></span>Utilities</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td>
-                    <span class="cell__actions">
-                      <button class="button button--small" type="button">Edit</button>
-                      <button class="button button--small" type="button">Pause</button>
-                      <button class="button button--small" type="button">Apply to existing</button>
-                      <button class="button button--small button--danger" type="button">Delete</button>
-                    </span>
-                  </td>
                 </tr>
                 <tr>
                   <td><span class="prio">60</span></td>
                   <td>
                     <ul class="conds">
-                        <li class="cond">Contains AMAZON</li>
-                        <li class="cond"><span class="cond__and">and</span> Amount between &minus;$200.00 and &minus;$10.00</li>
+                        <li class="cond">Name contains AMAZON</li>
+                        <li class="cond"><span class="cond__and">and</span> Amount &minus;$200.00 to &minus;$10.00</li>
                     </ul>
                   </td>
                   <td>
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-5)"></span>Shopping</span>
                   </td>
                   <td><span class="pill">Paused</span></td>
-                  <td>
-                    <span class="cell__actions">
-                      <button class="button button--small" type="button">Edit</button>
-                      <button class="button button--small" type="button">Resume</button>
-                      <button class="button button--small" type="button">Apply to existing</button>
-                      <button class="button button--small button--danger" type="button">Delete</button>
-                    </span>
-                  </td>
                 </tr>
                 <tr>
                   <td><span class="prio">70</span></td>
                   <td>
                     <ul class="conds">
-                        <li class="cond">Contains NETFLIX</li>
+                        <li class="cond">Name contains NETFLIX</li>
                     </ul>
                   </td>
                   <td>
                     <span class="chip"><span class="chip__dot" style="background: var(--chart-6)"></span>Subscriptions</span>
                   </td>
                   <td><span class="pill pill--positive">Active</span></td>
-                  <td>
-                    <span class="cell__actions">
-                      <button class="button button--small" type="button">Edit</button>
-                      <button class="button button--small" type="button">Pause</button>
-                      <button class="button button--small" type="button">Apply to existing</button>
-                      <button class="button button--small button--danger" type="button">Delete</button>
-                    </span>
-                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            Every condition on a rule has to hold: a description test, a payee test, an
-            amount range or an account, and several together. Description and payee are compared
-            without regard to case or punctuation, and the stored description is never rewritten
-            The priority 60 rule is paused, so a transaction it would have matched is
-            matched by the next rule that fits it instead, and a transaction it matched before it was
-            paused keeps its category.
-          </p>
+            Every condition must match. Matching ignores case and punctuation.</p>
         </section>
 
         <div class="form__actions">
@@ -369,13 +300,9 @@
                 Apply a rule to transactions that already exist
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                A rule applies to new transactions by itself. Applying it to ones already stored is a
-                second, explicit act, and it is drawn on its own sheet
-                (`apply-to-existing.html`): the report that changes nothing, the second confirmation,
-                the result and the undo.
-              </p>
+                A rule applies to new transactions by itself. Applying it to ones already stored is a second, explicit act, drawn on its own screen (Apply this rule to past transactions): what will change, the confirmation, the result and the undo.</p>
               <div class="form__actions">
-                <button class="button" type="button">Apply to existing&hellip;</button>
+                <button class="button" type="button">Apply to past transactions&hellip;</button>
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
                 Each rule's own row offers the same act, so the report is made where the act is rather
@@ -463,9 +390,7 @@
                   <div>
                     <p class="banner__title">A Viewer reads this list and nothing else</p>
                     <p class="banner__body">
-                      Creating, changing, pausing and deleting a rule are all refused by role
-                     
-                    </p>
+                      Creating, changing, pausing and deleting a rule are all refused for a Viewer.</p>
                   </div>
                 </div>
               </div>
@@ -487,11 +412,9 @@
           <section class="panel">
             <p class="caption"><strong>Empty.</strong> A household with no rules yet.</p>
             <div class="placeholder">
-              <p class="placeholder__title">No rules yet</p>
+              <p class="placeholder__title">Nothing here yet</p>
               <p style="margin: 0 0 var(--space-4)">
-                Every new transaction lands in To review until someone categorizes it. A rule is how
-                that stops being a daily job.
-              </p>
+                Transactions wait in To review until a rule or a person gives them a category.</p>
               <button class="button button--primary" type="button">Create a rule</button>
               <button class="button" type="button">Make one from a transaction</button>
             </div>
@@ -516,8 +439,7 @@
               <path d="M12 10v4M12 17.2v.1" />
             </svg>
             <div>
-              <p class="banner__title">The rules could not be read</p>
-              <p class="banner__body">The API refused this request (500).</p>
+              <p class="banner__title">Couldn't load rules.</p>
               <p style="margin: var(--space-2) 0 0">
                 <button class="button button--small" type="button">Try again</button>
               </p>

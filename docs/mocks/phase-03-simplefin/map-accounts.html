@@ -89,34 +89,32 @@
 
       <main class="main">
         <div>
-          <h1 class="page__title">Map accounts</h1>
+          <h1 class="page__title">Choose accounts</h1>
           <p class="page__subtitle">
-            Northfield Bank reports six accounts. Spendle tracks the ones you map, and it syncs
-            nothing else.
-          </p>
+            Northfield Bank reports 6 accounts. Spendle syncs only the ones you add here.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
           <span class="subnav__item">Household</span>
           <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <nav class="subnav subnav--child" aria-label="Northfield Bank">
           <span class="subnav__where">Northfield Bank ·</span>
-          <span class="subnav__item subnav__item--active" aria-current="page">Map accounts</span>
-          <span class="subnav__item">Run history</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Choose accounts</span>
+          <span class="subnav__item">Sync history</span>
         </nav>
         <section class="panel">
           <div class="totals">
             <span class="totals__item">
-              <span class="totals__label">Reported by Northfield Bank</span>
+              <span class="totals__label">Found</span>
               <span class="totals__value">6</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">Mapped</span>
+              <span class="totals__label">Added</span>
               <span class="totals__value">3</span>
             </span>
             <span class="totals__item">
@@ -124,21 +122,16 @@
               <span class="totals__value totals__value--muted">1</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">Not tracked</span>
+              <span class="totals__label">Not added</span>
               <span class="totals__value totals__value--muted">2</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">Reported again by Coastal</span>
+              <span class="totals__label">Also at Coastal</span>
               <span class="totals__value totals__value--muted">1</span>
             </span>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            Reported last on 29 Nov 2026, 06:14. Six of the seven rows below are Northfield's own
-            accounts — one of the three mapped is no longer reported by the bank — and the seventh is
-            the same card reported again by Coastal Credit Union. The source's own account id is kept
-            with each one, because two banks may use the same name for different accounts
-           
-          </p>
+            Last checked 29 Nov 2026, 06:14.</p>
         </section>
 
         <section class="panel">
@@ -147,62 +140,55 @@
             <table class="money-table ledger ledger--unwrap">
               <thead>
                 <tr>
-                  <th scope="col">Reported account</th>
-                  <th scope="col">Reported by</th>
+                  <th scope="col">Account</th>
                   <th scope="col">Currency</th>
-                  <th scope="col">Balance reported</th>
+                  <th scope="col">Balance</th>
                   <th scope="col">In Spendle</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col"></th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>
                     <span class="cell__name">Everyday Checking</span>
-                    <span class="cell__sub">source id 1291-8823</span>
                   </td>
-                  <td>Northfield Bank</td>
                   <td>USD</td>
                   <td class="amount money">+$4,215.60</td>
                   <td>
                     <span class="cell__name">Everyday Checking</span>
-                    <span class="cell__sub">checking · shared · Sam · syncing</span>
+                    <span class="cell__sub">synced · shared · Sam</span>
                   </td>
                   <td>
                     <span class="cell__actions">
-                      <button class="button button--small" type="button">Unmap</button>
+                      <button class="button button--small" type="button">Stop syncing</button>
                     </span>
                   </td>
                 </tr>
                 <tr>
                   <td>
                     <span class="cell__name">Rewards Card</span>
-                    <span class="cell__sub">source id 1291-8840</span>
                   </td>
-                  <td>Northfield Bank</td>
                   <td>USD</td>
                   <td class="amount money">&minus;$1,242.55</td>
                   <td>
                     <span class="cell__name">Rewards Card</span>
-                    <span class="cell__sub">credit card · shared · Sam · syncing</span>
+                    <span class="cell__sub">synced · shared · Sam</span>
                   </td>
                   <td>
                     <span class="cell__actions">
-                      <button class="button button--small" type="button">Unmap</button>
+                      <button class="button button--small" type="button">Stop syncing</button>
                     </span>
                   </td>
                 </tr>
                 <tr>
                   <td>
                     <span class="cell__name">Rewards Card</span>
-                    <span class="cell__sub">source id 1291-8840 · also reported by Coastal</span>
+                    <span class="cell__sub">Also reported by Coastal Credit Union</span>
                   </td>
-                  <td>Coastal Credit Union</td>
                   <td>USD</td>
                   <td class="amount money">&minus;$1,242.55</td>
                   <td>
-                    <span class="reason">Already mapped from Northfield Bank</span>
-                    <span class="cell__sub">only the first mapping syncs</span>
+                    <span class="reason">Already synced from Northfield Bank</span>
                   </td>
                   <td>
                     <span class="cell__actions"><span class="cell__sub">nothing to do</span></span>
@@ -211,14 +197,11 @@
                 <tr class="row--refused">
                   <td>
                     <span class="cell__name">Euro Travel</span>
-                    <span class="cell__sub">source id 5510-2210</span>
                   </td>
-                  <td>Northfield Bank</td>
                   <td>EUR</td>
                   <td class="amount money">&euro;120.00</td>
                   <td>
-                    <span class="reason">Refused: this household keeps its money in USD</span>
-                    <span class="cell__sub">cannot be mapped</span>
+                    <span class="reason">In EUR, and this household keeps its money in USD</span>
                   </td>
                   <td>
                     <span class="cell__actions"><span class="cell__sub">nothing to do</span></span>
@@ -227,54 +210,47 @@
                 <tr>
                   <td>
                     <span class="cell__name">Holiday Savings</span>
-                    <span class="cell__sub">source id 1291-9902</span>
                   </td>
-                  <td>Northfield Bank</td>
                   <td>USD</td>
                   <td class="amount money">+$3,400.00</td>
                   <td>
                     <span class="cell__sub">
-                      Ignored · nothing created · can be mapped later
-                    </span>
+                      Ignored — you can add it later</span>
                   </td>
                   <td>
                     <span class="cell__actions">
-                      <button class="button button--small" type="button">Map</button>
+                      <button class="button button--small" type="button">Add</button>
                     </span>
                   </td>
                 </tr>
                 <tr>
                   <td>
                     <span class="cell__name">Visa &bull;&bull;4412</span>
-                    <span class="cell__sub">source id 1291-8877</span>
                   </td>
-                  <td>Northfield Bank</td>
                   <td>USD</td>
                   <td class="amount money">+$96.10</td>
                   <td>
                     <span class="cell__name">Visa &bull;&bull;4412</span>
-                    <span class="cell__sub">credit card · shared · Sam · no longer reported</span>
+                    <span class="cell__sub">synced · shared · Sam · no longer at the bank</span>
                   </td>
                   <td>
                     <span class="cell__actions">
-                      <button class="button button--small" type="button">Unmap</button>
+                      <button class="button button--small" type="button">Stop syncing</button>
                     </span>
                   </td>
                 </tr>
                 <tr>
                   <td>
                     <span class="cell__name">Rainy Day Savings</span>
-                    <span class="cell__sub">source id 1291-9001</span>
                   </td>
-                  <td>Northfield Bank</td>
                   <td>USD</td>
                   <td class="amount money">+$512.44</td>
                   <td>
-                    <span class="cell__sub">Not mapped · nothing stored</span>
+                    <span class="cell__sub">Not added</span>
                   </td>
                   <td>
                     <span class="cell__actions">
-                      <button class="button button--small" type="button">Map</button>
+                      <button class="button button--small" type="button">Add</button>
                       <button class="button button--small" type="button">Ignore</button>
                     </span>
                   </td>
@@ -283,31 +259,21 @@
             </table>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            Only mapped accounts are synced, and one reported account maps to exactly one
-            Spendle account: mapping the same one twice is refused, and an account two connections
-            share is a duplicate that only the first mapping syncs. A mapping
-            can be removed at any time — unmapping stops the syncing and keeps the whole history
-           
-          </p>
+            Only the accounts you add are synced, and one bank account becomes exactly one Spendle account: adding the same one twice is refused, and an account two connections share is added by the first one only. You can stop syncing an account at any time, and its whole history stays.</p>
         </section>
         <div class="grid-split">
           <div class="grid-split__side">
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">
-                Map Rainy Day Savings
-              </h2>
+                Add Rainy Day Savings</h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                Mapping creates one new linked account in Spendle and remembers the bank's own id for
-                it. Its balance and transactions arrive with the next sync.
-              </p>
+                It becomes a Spendle account, and its balance and transactions arrive at the next sync.</p>
               <div class="form">
                 <div class="field">
                   <label class="field__label" for="map-name">Name</label>
                   <input class="input" id="map-name" value="Rainy Day Savings" />
                   <span class="field__hint">
-                    The bank calls it &ldquo;Rainy Day Savings&rdquo;, and the name is yours to
-                    change — it is a Spendle account like any other.
-                  </span>
+                    The bank's name for it, and yours to change</span>
                 </div>
                 <div class="field">
                   <label class="field__label" for="map-type">Type</label>
@@ -323,8 +289,8 @@
                 <div class="field">
                   <label class="field__label" for="map-visibility">Visibility</label>
                   <select class="select" id="map-visibility">
-                    <option selected>Shared — every member of the household may see it</option>
-                    <option>Private — only you, and the members you grant</option>
+                    <option selected>Shared — everyone in the household</option>
+                    <option>Private — only you and the people you choose</option>
                   </select>
                 </div>
                 <div class="field">
@@ -334,17 +300,15 @@
                     <option>Alex</option>
                   </select>
                   <span class="field__hint">
-                    The owner answers &ldquo;whose account is this&rdquo;; a Viewer's access is
-                    decided by the account's visibility, not by this field.
-                  </span>
+                    Who the account belongs to</span>
                 </div>
                 <div class="fixed-value">
-                  <span>Currency: USD — the bank's own</span>
-                  <span class="field__hint">not an input</span>
+                  <span>Currency <strong>USD</strong></span>
+                  <span class="field__hint">the bank's own, and not a field</span>
                 </div>
                 <div class="form__actions">
-                  <button class="button button--primary" type="button">Create the account</button>
-                  <button class="button" type="button">Ignore this account instead</button>
+                  <button class="button button--primary" type="button">Add account</button>
+                  <button class="button" type="button">Ignore</button>
                 </div>
               </div>
             </section>
@@ -366,24 +330,16 @@
                 <div>
                   <p class="banner__title">Rewards Card is reported by both banks</p>
                   <p class="banner__body">
-                    The first mapping wins and only it syncs. Unmapping the first leaves the second
-                    free to be mapped, which is how an account moves from one connection to another
-                    without losing a single transaction.
-                  </p>
+                    The first one to add it wins, and only it syncs. Stop syncing the first and the second can add it, which is how an account moves from one connection to another without losing a single transaction.</p>
                 </div>
               </div>
               <div class="field" style="margin-top: var(--space-4)">
-                <label class="field__label" for="already-mapped">Mapping an account twice</label>
+                <label class="field__label" for="already-mapped">Adding an account twice</label>
                 <input class="input input--invalid" id="already-mapped" value="Everyday Checking" />
                 <span class="field__error">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                       stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 8v5M12 16.2v.1" />
-                  </svg>
-                  This reported account is already mapped, to the account named above. One reported
-                  account maps to exactly one Spendle account.
-                </span>
+                    This bank account is already added, as the account named above. One bank
+                    account becomes exactly one Spendle account.
+                  </span>
               </div>
             </section>
 
@@ -392,25 +348,20 @@
                 An account the bank stops reporting
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                A mapped account that a later successful answer leaves out is not deleted and not
-                hidden: it keeps every transaction, its whole balance history and its last balance,
-                and it is marked so you can decide.
-              </p>
+                An account you have added that a later answer leaves out is not deleted and not hidden: it keeps every transaction, its whole balance history and its last balance, and it is marked so you can decide.</p>
               <div class="state">
-                <span class="pill pill--alert">No longer reported</span>
+                <span class="pill pill--alert">No longer at the bank</span>
                 <p class="state__text">
                   Visa &bull;&bull;4412 · last reported 21 Nov 2026 · last balance +$96.10 · 84
                   transactions kept
                 </p>
               </div>
               <div class="conn__actions">
-                <button class="button button--small" type="button">Unmap it</button>
+                <button class="button button--small" type="button">Stop syncing</button>
                 <button class="button button--small" type="button">Keep it as it is</button>
               </div>
               <p class="field__hint" style="margin-top: var(--space-3)">
-                Unmapping stops the syncing and the history stays; deleting an account is the accounts
-                area's own act, and only when it has no transactions.
-              </p>
+                Stopping the syncing keeps the history; deleting an account is the accounts area's own act, and only when it has no transactions.</p>
             </section>
           </div>
         </div>
@@ -420,11 +371,9 @@
               <strong>Empty.</strong> A connection whose bank has reported no accounts yet.
             </p>
             <div class="placeholder">
-              <p class="placeholder__title">Nothing reported yet</p>
+              <p class="placeholder__title">Nothing yet</p>
               <p style="margin: 0 0 var(--space-4)">
-                The bank answers with its account list on the first sync. Nothing is stored until you
-                map an account, and an account you ignore creates nothing at all.
-              </p>
+                The bank sends its account list on the first sync.</p>
               <button class="button" type="button">Sync now</button>
             </div>
           </section>
@@ -449,8 +398,7 @@
               <path d="M12 10v4M12 17.2v.1" />
             </svg>
             <div>
-              <p class="banner__title">The reported accounts could not be read</p>
-              <p class="banner__body">The API refused this request (500).</p>
+              <p class="banner__title">Couldn't load these accounts.</p>
               <p style="margin: var(--space-2) 0 0">
                 <button class="button button--small" type="button">Try again</button>
               </p>

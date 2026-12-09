@@ -168,3 +168,14 @@ knew the answer:
    the "next" date until a member acts, or should a past date move the bill's own next due date on?
 4. **The two amendment proposals still open from slices 5.2 and 5.4**, written in `PLAN.md`'s notes
    for those slices and not yet answered.
+
+## What the plain-words pass changed
+
+**Every sentence on these pages was reworded, and every act is the act it was** (2026-12-09,
+`docs/amendments/000-vision-plain-words-second-pass.md`, sections 1 to 3). A bill's *cadence* is **How
+often**, an *expected amount* is **Amount**, *One-off* is **Once**, *Annual* is **Yearly**, a proposal
+is a **suggestion** rather than a *finding*, and the next-thirty-days list is **Bills due in the next 30
+days** with a **Status** column. *Due in 3 days* and *Due today* keep their words and *3 days past*
+became *3 days late*, so the days a bill names are still named. The screens are drawn by these pages;
+the words they repeat live in `wording.ts` when they are built.
+

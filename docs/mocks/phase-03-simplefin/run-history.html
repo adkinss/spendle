@@ -87,60 +87,50 @@
       </header>
       <main class="main">
         <div>
-          <h1 class="page__title">Run history</h1>
+          <h1 class="page__title">Sync history</h1>
           <p class="page__subtitle">
-            The last 30 syncs of Northfield Bank, newest first. Every run leaves a record here,
-            whether it worked or not.
-          </p>
+            The last 30 syncs of Northfield Bank, newest first.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
           <span class="subnav__item">Household</span>
           <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <nav class="subnav subnav--child" aria-label="Northfield Bank">
           <span class="subnav__where">Northfield Bank ·</span>
-          <span class="subnav__item">Map accounts</span>
-          <span class="subnav__item subnav__item--active" aria-current="page">Run history</span>
+          <span class="subnav__item">Choose accounts</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Sync history</span>
         </nav>
 
         <section class="panel">
           <div class="totals">
             <span class="totals__item">
-              <span class="totals__label">Last run</span>
+              <span class="totals__label">Last sync</span>
               <span class="totals__value totals__value--muted">29 Nov 2026, 06:14</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">Outcome</span>
+              <span class="totals__label">Result</span>
               <span class="totals__value">Succeeded</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">Next run</span>
+              <span class="totals__label">Next sync</span>
               <span class="totals__value totals__value--muted">30 Nov 2026, 06:00</span>
             </span>
             <span class="totals__item">
-              <span class="totals__label">Manual sync allowed from</span>
+              <span class="totals__label">Sync by hand from</span>
               <span class="totals__value totals__value--muted">10:00 today</span>
             </span>
           </div>
-          <p class="field__hint" style="margin-top: var(--space-3)">
-            The window a run asks for covers 7 days before the last successful sync, so a transaction
-            that posts late is still caught.
-          </p>
         </section>
 
         <section class="panel">
           <div class="state">
-            <span class="pill">Ran at 09:00 today</span>
             <p class="state__text">
-              A manual sync was started by Sam at 09:00 and finished at 09:01: 2 transactions added,
-              1 duplicate. The next manual sync for this connection is allowed at 10:00, and asking
-              before then is refused rather than queued.
-            </p>
+              Started by Sam at 09:00: 2 transactions added, 1 duplicate.</p>
           </div>
           <div class="form__actions" style="margin-top: var(--space-4)">
             <button class="button" type="button">Sync now</button>
@@ -153,43 +143,32 @@
               <circle cx="12" cy="12" r="8.5" />
             </svg>
             <div>
-              <p class="banner__title">A run is in progress for Coastal Credit Union</p>
-              <p class="banner__body">
-                Started 09:41, still running. A second request for the same connection while one is
-                running is refused, and only the first is recorded as a run.
-              </p>
+              <p class="banner__title">Coastal Credit Union is syncing now.</p>
             </div>
           </div>
         </section>
         <section class="panel">
-          <h2 class="panel__title" style="margin-bottom: var(--space-2)">Runs</h2>
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">Syncs</h2>
           <p class="field__hint" style="margin-bottom: var(--space-4)">
-            Each run names the counts that explain it. "Updated" is in the record even
-            though a sync never rewrites a stored row: it adds what is new and skips what it already
-            has.
-          </p>
+            Each sync names the counts that explain it.</p>
           <div class="table-scroll">
             <table class="money-table ledger ledger--unwrap">
               <thead>
                 <tr>
                   <th scope="col">Started</th>
-                  <th scope="col">Ended</th>
-                  <th scope="col">Outcome</th>
-                  <th class="amount" scope="col">Added</th>
-                  <th class="amount" scope="col">Updated</th>
-                  <th class="amount" scope="col">Duplicates</th>
+                  <th scope="col">Result</th>
+                  <th class="amount" scope="col">New</th>
+                  <th class="amount" scope="col">Skipped</th>
                   <th class="amount" scope="col">Rejected</th>
-                  <th class="amount" scope="col">Snapshots</th>
+                  <th class="amount" scope="col">Balances</th>
                   <th scope="col">What happened</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>29 Nov 2026, 06:14</td>
-                  <td>06:15</td>
                   <td><span class="pill pill--positive">Succeeded</span></td>
                   <td class="amount money">3</td>
-                  <td class="amount money">0</td>
                   <td class="amount money">3</td>
                   <td class="amount money">1</td>
                   <td class="amount money">1</td>
@@ -197,10 +176,8 @@
                 </tr>
                 <tr>
                   <td>29 Nov 2026, 09:00</td>
-                  <td>09:01</td>
                   <td><span class="pill pill--positive">Succeeded</span></td>
                   <td class="amount money">2</td>
-                  <td class="amount money">0</td>
                   <td class="amount money">1</td>
                   <td class="amount money">0</td>
                   <td class="amount money">1</td>
@@ -208,10 +185,8 @@
                 </tr>
                 <tr>
                   <td>28 Nov 2026, 06:14</td>
-                  <td>06:15</td>
                   <td><span class="pill pill--positive">Succeeded</span></td>
                   <td class="amount money">1</td>
-                  <td class="amount money">0</td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
                   <td class="amount money">1</td>
@@ -219,10 +194,8 @@
                 </tr>
                 <tr>
                   <td>27 Nov 2026, 06:14</td>
-                  <td>06:16</td>
                   <td><span class="pill pill--positive">Succeeded</span></td>
                   <td class="amount money">5</td>
-                  <td class="amount money">0</td>
                   <td class="amount money">4</td>
                   <td class="amount money">0</td>
                   <td class="amount money">1</td>
@@ -230,51 +203,39 @@
                 </tr>
                 <tr>
                   <td>26 Nov 2026, 06:14</td>
-                  <td>06:18</td>
                   <td><span class="pill pill--alert">Failed</span></td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
-                  <td class="amount money">0</td>
                   <td class="cell__sub">
-                    <span class="reason">The bridge did not answer: the call did not finish inside the deadline.</span>
-                    Three tries · nothing stored, nothing changed.
+                    The bridge didn't answer in time, after three tries.
                   </td>
                 </tr>
                 <tr>
                   <td>25 Nov 2026, 06:14</td>
-                  <td>06:15</td>
                   <td><span class="pill pill--positive">Succeeded</span></td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
-                  <td class="amount money">0</td>
                   <td class="amount money">1</td>
-                  <td class="cell__sub">A quiet day: no new transactions.</td>
+                  <td class="cell__sub">Nothing new.</td>
                 </tr>
                 <tr>
                   <td>24 Nov 2026, 06:14</td>
-                  <td>06:14</td>
                   <td><span class="pill pill--alert">Failed</span></td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
-                  <td class="amount money">0</td>
                   <td class="cell__sub">
-                    <span class="reason">
-                      402 from the bridge — the SimpleFIN Bridge subscription has lapsed.
-                    </span>
-                    Not retried · nothing deleted · a billing problem.
+                    The bridge's subscription has lapsed. Nothing is retried until it is paid.
                   </td>
                 </tr>
                 <tr>
                   <td>23 Nov 2026, 06:14</td>
-                  <td>06:15</td>
                   <td><span class="pill pill--positive">Succeeded</span></td>
                   <td class="amount money">2</td>
-                  <td class="amount money">0</td>
                   <td class="amount money">1</td>
                   <td class="amount money">0</td>
                   <td class="amount money">1</td>
@@ -282,23 +243,20 @@
                 </tr>
                 <tr>
                   <td>22 Nov 2026, 06:14</td>
-                  <td>06:14</td>
                   <td><span class="pill pill--alert">Failed</span></td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
                   <td class="amount money">0</td>
-                  <td class="amount money">0</td>
                   <td class="cell__sub">
-                    <span class="reason">The answer could not be read: it held no accounts list.</span>
-                    Nothing stored, nothing changed.
+                    The bridge's reply couldn't be read.
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div class="pager">
-            <span class="pager__info">Showing 8 of the last 30 runs · runs older than 30 are not kept</span>
+            <span class="pager__info">8 of the last 30 syncs</span>
             <span class="pager__buttons">
               <button class="button button--small" type="button">Newer</button>
               <button class="button button--small" type="button">Older</button>
@@ -319,19 +277,15 @@
                   <span class="kv__value">29 Nov 2026, 06:14 — 06:15</span>
                 </span>
                 <span class="kv__item">
-                  <span class="kv__label">Outcome</span>
+                  <span class="kv__label">Result</span>
                   <span class="kv__value">Succeeded</span>
                 </span>
                 <span class="kv__item">
-                  <span class="kv__label">Added</span>
+                  <span class="kv__label">New</span>
                   <span class="kv__value">3</span>
                 </span>
                 <span class="kv__item">
-                  <span class="kv__label">Updated</span>
-                  <span class="kv__value">0</span>
-                </span>
-                <span class="kv__item">
-                  <span class="kv__label">Duplicates skipped</span>
+                  <span class="kv__label">Skipped</span>
                   <span class="kv__value">3</span>
                 </span>
                 <span class="kv__item">
@@ -339,15 +293,12 @@
                   <span class="kv__value">1</span>
                 </span>
                 <span class="kv__item">
-                  <span class="kv__label">Snapshots written</span>
+                  <span class="kv__label">Balances</span>
                   <span class="kv__value">1</span>
                 </span>
               </div>
               <p class="field__hint" style="margin-top: var(--space-4)">
-                These are the whole of it. Running the same window twice leaves the data
-                identical and the second run reports the same transactions as duplicates
-               
-              </p>
+                A run records its times, its result, the counts above and the bank's own error text.</p>
             </section>
 
             <section class="panel">
@@ -382,9 +333,7 @@
                   <div>
                     <p class="banner__title">Old Credit Union is in Needs re-attach</p>
                     <p class="banner__body">
-                      The credential was refused, so no request is made until a new setup token is
-                      claimed.
-                    </p>
+                      The bank refused the sign-in, so no request is made until a new setup token is added.</p>
                   </div>
                 </div>
               </div>
@@ -397,9 +346,7 @@
                 What a run never holds
               </h2>
               <p class="field__hint" style="margin-bottom: var(--space-4)">
-                A run record explains what happened with counts and the source's own error text. It
-                holds no transaction description and no credential.
-              </p>
+                It never records a transaction description or a bank sign-in.</p>
               <div class="state">
                 <span class="pill pill--alert">Failed</span>
                 <p class="state__text">
@@ -408,20 +355,13 @@
                 </p>
               </div>
               <p class="field__hint" style="margin-top: var(--space-4)">
-                A transaction described "ACME STORE 12" is stored once, in the transactions table,
-                and the run that brought it in says only a count. Every URL written anywhere in the
-                system is redacted this way, so no log line, error body or audit record can carry a
-                credential.
-              </p>
+                A transaction described "ACME STORE 12" is stored once, with the transactions. The run that brought it in says only a count. Every web address written anywhere in Spendle is hidden this way, so no log line, error text or Activity log record can carry a bank sign-in.</p>
             </section>
 
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Who may read this</h2>
               <p class="field__hint">
-                An Owner reads a connection's runs. A Member or a Viewer asking for them is refused by
-                role, and neither sees the Connections item in Settings at all
-               
-              </p>
+                An Owner reads a connection's syncs. A Member or a Viewer asking for them is refused, and neither sees the Connections item in Settings at all.</p>
             </section>
           </div>
         </div>
@@ -429,12 +369,9 @@
           <section class="panel">
             <p class="caption"><strong>Empty.</strong> A connection that has never synced.</p>
             <div class="placeholder">
-              <p class="placeholder__title">No runs yet</p>
+              <p class="placeholder__title">No syncs yet</p>
               <p style="margin: 0 0 var(--space-4)">
-                A connection that has been claimed and validated but never synced has this screen
-                empty and its first run ahead of it. A first sync asks for the last 90 days
-               
-              </p>
+                The first sync brings in the last 90 days.</p>
               <button class="button button--primary" type="button">Sync now</button>
             </div>
           </section>
@@ -459,8 +396,7 @@
               <path d="M12 10v4M12 17.2v.1" />
             </svg>
             <div>
-              <p class="banner__title">The runs could not be read</p>
-              <p class="banner__body">The API refused this request (500).</p>
+              <p class="banner__title">Couldn't load sync history.</p>
               <p style="margin: var(--space-2) 0 0">
                 <button class="button button--small" type="button">Try again</button>
               </p>

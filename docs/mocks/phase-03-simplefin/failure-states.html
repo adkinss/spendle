@@ -99,15 +99,15 @@
           <span class="subnav__item">Household</span>
           <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <section class="panel">
           <p class="caption" style="margin-bottom: var(--space-4)">
             <strong>The five states</strong>. Each one is a word, a sentence and a
-            control; none of them relies on its colour, and every card names the last successful sync
-            time.
+            control; none of them relies on its colour, and every card names the time of the
+            last sync.
           </p>
           <div class="states">
             <div class="state-card">
@@ -116,12 +116,11 @@
                 <span class="pill pill--positive">Syncing normally</span>
               </div>
               <p class="state-card__needs">
-                The last run finished and nothing needs doing. Spendle asks the bank once a day.
-              </p>
-              <span class="cell__sub">Last successful sync 29 Nov 2026, 06:14</span>
+                Everything is working. Spendle checks the bank once a day.</p>
+              <span class="cell__sub">Last sync 29 Nov 2026, 06:14</span>
               <div class="state-card__actions">
                 <button class="button button--small" type="button">Sync now</button>
-                <button class="button button--small" type="button">Map accounts</button>
+                <button class="button button--small" type="button">Choose accounts</button>
                 <button class="button button--small button--danger" type="button">Disconnect</button>
               </div>
             </div>
@@ -129,17 +128,15 @@
             <div class="state-card">
               <div class="state-card__head">
                 <span class="state-card__name">Needs attention</span>
-                <span class="pill pill--alert">The last attempt failed</span>
+                <span class="pill pill--alert">The last try failed</span>
               </div>
               <p class="state-card__needs">
-                The bank did not answer, or its answer carried an error for this connection. It will
-                be tried again at the next daily run, and nothing it stored was changed.
-              </p>
-              <span class="cell__sub">Last successful sync 27 Nov 2026, 06:14 · last attempt failed
+                The bank didn't answer, or its reply carried an error for this connection. Spendle tries again at the next daily sync, and nothing it stored was changed.</p>
+              <span class="cell__sub">Last sync 27 Nov 2026, 06:14 · last try failed
                 29 Nov 2026, 06:14</span>
               <div class="state-card__actions">
                 <button class="button button--small" type="button">Sync now</button>
-                <button class="button button--small" type="button">Run history</button>
+                <button class="button button--small" type="button">Sync history</button>
                 <button class="button button--small button--danger" type="button">Disconnect</button>
               </div>
             </div>
@@ -150,11 +147,11 @@
                 <span class="pill pill--alert">The bridge subscription has lapsed</span>
               </div>
               <p class="state-card__needs">
-                The Bridge answered <code>402</code>: this is a billing problem at SimpleFIN, not a
-                fault in Spendle. No request is retried, nothing is deleted, and the state returns to
-                Active by itself when a later run succeeds.
+                SimpleFIN Bridge says its subscription has lapsed. That's a billing problem at
+                SimpleFIN, not a fault in Spendle. No request is retried, nothing is deleted, and
+                the state returns to Active by itself when a later sync succeeds.
               </p>
-              <span class="cell__sub">Last successful sync 24 Nov 2026, 06:14</span>
+              <span class="cell__sub">Last sync 24 Nov 2026, 06:14</span>
               <div class="state-card__actions">
                 <button class="button button--small" type="button">Check again now</button>
                 <button class="button button--small button--danger" type="button">Disconnect</button>
@@ -171,19 +168,17 @@
             <div class="state-card">
               <div class="state-card__head">
                 <span class="state-card__name">Needs re-attach</span>
-                <span class="pill pill--alert">The credential was refused or revoked</span>
+                <span class="pill pill--alert">The bank no longer accepts the sign-in</span>
               </div>
               <p class="state-card__needs">
-                The bank answered <code>403</code>, so the credential Spendle holds is no longer
-                accepted. It is not retried. Only a new setup token, claimed successfully, returns
-                this connection to Active — and until then no request is made at all.
+                The bank refuses the sign-in Spendle holds. Only a new setup token fixes it, and
+                until then no request is made at all.
               </p>
-              <span class="cell__sub">Last successful sync 20 Nov 2026, 06:14</span>
+              <span class="cell__sub">Last sync 20 Nov 2026, 06:14</span>
               <div class="state-card__actions">
                 <button class="button button--small button--primary" type="button">
-                  Use a new setup token
-                </button>
-                <button class="button button--small" type="button">Run history</button>
+                  Reconnect</button>
+                <button class="button button--small" type="button">Sync history</button>
                 <button class="button button--small button--danger" type="button">Disconnect</button>
               </div>
             </div>
@@ -194,13 +189,10 @@
                 <span class="pill">A member removed it</span>
               </div>
               <p class="state-card__needs">
-                The stored credential is gone, and no request will ever be made with it again. The
-                accounts it fed are still here with their whole history and their last balance, and
-                they are marked as no longer syncing.
-              </p>
+                Spendle forgets the bank's sign-in and stops syncing. The accounts it fed are still here with their whole history and their last balance.</p>
               <span class="cell__sub">Disconnected 22 Nov 2026 by Sam · 2 accounts kept</span>
               <div class="state-card__actions">
-                <button class="button button--small" type="button">Connect this bank again</button>
+                <button class="button button--small" type="button">Reconnect</button>
                 <button class="button button--small" type="button">Read the accounts</button>
               </div>
             </div>
@@ -300,8 +292,7 @@
               <div class="state">
                 <span class="pill pill--alert">Failed</span>
                 <p class="state__text">
-                  The answer could not be read: no accounts list in it.
-                </p>
+                  The bridge's reply couldn't be read.</p>
               </div>
               <p class="field__hint" style="margin-top: var(--space-4)">
                 Nothing is stored: no transaction, no balance snapshot, and no state beyond this
@@ -348,7 +339,7 @@
         <div class="grid-2">
           <section class="panel">
             <p class="caption" style="margin-bottom: var(--space-4)">
-              <strong>The schedule is the server's</strong>.
+              <strong>The schedule is Spendle's</strong>.
             </p>
             <div class="kv">
               <span class="kv__item">
@@ -377,9 +368,7 @@
               </span>
             </div>
             <p class="field__hint" style="margin-top: var(--space-4)">
-              The whole of this is enforced where the data is, not on the screen, so a rule cannot be
-              skipped by talking to the API directly.
-            </p>
+              The whole of this is enforced where the data is, not on the screen, so it can't be skipped by talking to Spendle directly.</p>
           </section>
 
           <section class="panel">
@@ -388,8 +377,8 @@
             </p>
             <div class="stack">
               <p class="state__text">
-                No response, log line, error message, exception trace or audit record carries the
-                Access URL, its password, the setup token, or an <code>Authorization</code> header.
+                No response, log line, error message, exception trace or Activity log record
+                carries the bank's sign-in, its password, the setup token, or a sign-in header.
               </p>
               <div class="one-time">
                 <span class="one-time__value">
@@ -398,10 +387,10 @@
                 <span class="field__hint">every URL written looks like this</span>
               </div>
               <p class="state__text">
-                The credential is stored encrypted with one key, read from the environment, which is
-                declared with a dummy value in <code>.env.example</code> and never kept beside a
-                backup. Spendle refuses to start when it is missing, malformed or the wrong length,
-                naming the setting it wanted.
+                The bank sign-in is stored encrypted with one key, read from the environment,
+                which is declared with a dummy value in <code>.env.example</code> and never kept
+                beside a backup. Spendle refuses to start when it is missing, malformed or the
+                wrong length, naming the setting it wanted.
               </p>
             </div>
           </section>

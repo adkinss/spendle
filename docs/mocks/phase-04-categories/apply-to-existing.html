@@ -86,11 +86,9 @@
 
       <main class="main">
         <div>
-          <h1 class="page__title">Apply "Starts with WHOLE FOODS" to existing transactions</h1>
+          <h1 class="page__title">Apply this rule to past transactions</h1>
           <p class="page__subtitle">
-            A rule applies to new transactions by itself. This is the second act: giving it to the
-            ones already stored, with the count in front of you first.
-          </p>
+            Check what will change, then apply.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
@@ -98,13 +96,13 @@
           <span class="subnav__item">Connections</span>
           <span class="subnav__item subnav__item--active">Categories</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <nav class="subnav subnav--child" aria-label="Categories">
           <span class="subnav__where">Categories</span>
-          <span class="subnav__item">The set</span>
+          <span class="subnav__item">Categories</span>
           <span class="subnav__item subnav__item--active" aria-current="page">Rules <span class="navcount">7</span></span>
         </nav>
 
@@ -113,51 +111,40 @@
             <div class="step step--done">
               <span class="step__number">1</span>
               <div class="step__body">
-                <h3 class="step__title">The report, which changes nothing</h3>
+                <h3 class="step__title">What will change</h3>
                 <p class="state__text">
-                  This is the answer to the first request. Nothing has been written yet, and asking
-                  again would return the same figures.
-                </p>
+                  Nothing has changed yet.</p>
                 <div class="report">
                   <span class="report__item">
-                    <span class="report__label">Transactions it would change</span>
+                    <span class="report__label">Will change</span>
                     <span class="report__figure">35</span>
                   </span>
                   <span class="report__item">
-                    <span class="report__label">Skipped, a member set the category</span>
+                    <span class="report__label">Skipped &mdash; set by hand</span>
                     <span class="report__figure report__figure--muted">3</span>
                   </span>
                   <span class="report__item">
-                    <span class="report__label">Skipped, it carries a split</span>
+                    <span class="report__label">Skipped &mdash; split</span>
                     <span class="report__figure report__figure--muted">2</span>
                   </span>
                   <span class="report__item">
-                    <span class="report__label">Already carrying Groceries</span>
+                    <span class="report__label">Already Groceries</span>
                     <span class="report__figure report__figure--muted">11</span>
                   </span>
                   <span class="report__item">
-                    <span class="report__label">Accounts it looked at</span>
+                    <span class="report__label">Accounts checked</span>
                     <span class="report__figure report__figure--muted">2</span>
                   </span>
                 </div>
                 <p class="field__hint">
-                  The 5 are skipped for two reasons, and the report says how many for each:
-                  3 carry a category a member chose by hand, which a rule never overwrites
-                  and 2 carry a split, whose value is in its parts and which takes no
-                  whole category. The 2 accounts are the ones you may read: the
-                  application counts and changes nothing you may not see, and nothing it cannot read is
-                  described as missing.
-                </p>
+                  5 are skipped: 3 have a category you set yourself, and 2 are split transactions.</p>
               </div>
             </div>
 
             <div class="step step--current">
               <span class="step__number">2</span>
               <div class="step__body">
-                <h3 class="step__title">The confirmation, which is the second request</h3>
-                <p class="state__text">
-                  Applying changes all 35 transactions in one go.
-                </p>
+                <h3 class="step__title">The confirmation</h3>
                 <div class="form__actions">
                   <button class="button button--primary" type="button">
                     Apply to 35 transactions
@@ -165,91 +152,43 @@
                   <button class="button" type="button">Cancel</button>
                 </div>
                 <p class="field__hint">
-                  The whole application can be undone as one act afterwards, restoring the category
-                  every one of the 35 had before.
-                </p>
+                  You can undo this straight after.</p>
               </div>
             </div>
 
             <div class="step">
               <span class="step__number">3</span>
               <div class="step__body">
-                <h3 class="step__title">The result, and the undo</h3>
+                <h3 class="step__title">Done</h3>
                 <p class="state__text">
-                  After the second request: 35 transactions now carry Groceries and 5 were skipped.
-                </p>
+                  35 transactions now have Groceries. 5 were skipped.</p>
                 <div class="report">
                   <span class="report__item">
+                    <span class="report__label">Changed</span>
+                    <span class="report__figure">35</span>
+                  </span>
+                  <span class="report__item">
+                    <span class="report__label">Skipped</span>
+                    <span class="report__figure report__figure--muted">5</span>
+                  </span>
+                </div>
+                <div class="form__actions">
+                  <button class="button" type="button">Undo</button>
+                  <button class="button" type="button">See the transactions</button>
+                </div>
+                <p class="field__hint">
+                  The 5 the rule matched are unchanged, for the two reasons the report named: 3 carry
+                  a category a member set, and 2 carry a split.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <div class="grid-2">
-          <section class="panel">
-            <h2 class="panel__title" style="margin-bottom: var(--space-2)">The 5 it would skip</h2>
-            <p class="field__hint" style="margin-bottom: var(--space-4)">
-              Named, so the count is checkable rather than trusted.
-            </p>
-            <div class="table-scroll">
-              <table class="money-table ledger">
-                <thead>
-                  <tr>
-                    <th scope="col">Date</th>
-                    <th scope="col">Description</th>
-                    <th scope="col">Carries</th>
-                    <th scope="col">Because</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>29 Nov 2026</td>
-                    <td>WHOLE FOODS MKT 104</td>
-                    <td>
-                      <span class="chip"><span class="chip__dot" style="background: var(--chart-4)"></span>Dining</span>
-                    </td>
-                    <td><span class="reason">a member set this</span></td>
-                  </tr>
-                  <tr>
-                    <td>22 Nov 2026</td>
-                    <td>WHOLE FOODS MKT 220</td>
-                    <td><span class="field__hint">a split: Groceries and Dining</span></td>
-                    <td><span class="reason">it carries a split</span></td>
-                  </tr>
-                  <tr>
-                    <td>15 Nov 2026</td>
-                    <td>WHOLE FOODS MKT 104</td>
-                    <td>
-                      <span class="chip"><span class="chip__dot" style="background: var(--chart-4)"></span>Dining</span>
-                    </td>
-                    <td><span class="reason">a member set this</span></td>
-                  </tr>
-                  <tr>
-                    <td>8 Nov 2026</td>
-                    <td>WHOLE FOODS MKT 104</td>
-                    <td><span class="field__hint">a split: Groceries and Dining</span></td>
-                    <td><span class="reason">it carries a split</span></td>
-                  </tr>
-                  <tr>
-                    <td>1 Nov 2026</td>
-                    <td>WHOLE FOODS MKT 220</td>
-                    <td>
-                      <span class="chip"><span class="chip__dot" style="background: var(--chart-4)"></span>Dining</span>
-                    </td>
-                    <td><span class="reason">a member set this</span></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="field__hint" style="margin-top: var(--space-3)">
-              A skipped row is left exactly as it is, for one of two reasons: the category
-              a member chose is not a value this act may improve on, and a split row's
-              value is in its parts, so it takes no whole category.
-            </p>
-          </section>
 
           <section class="panel">
-            <h2 class="panel__title" style="margin-bottom: var(--space-2)">Undoing one application</h2>
-            <p class="field__hint" style="margin-bottom: var(--space-4)">
-              The undo restores the previous category of every transaction the application
-              changed, and touches nothing else.
-            </p>
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">Undo puts every category back the way it was.</h2>
             <div class="stack">
               <div class="banner">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -281,6 +220,11 @@
               </div>
             </div>
             <div class="form__actions" style="margin-top: var(--space-4)">
+              <button class="button button--danger" type="button">Undo and restore 35</button>
+              <button class="button" type="button">Keep them as they are</button>
+            </div>
+          </section>
+        </div>
 
         <div class="grid-2">
           <section class="panel">
@@ -290,9 +234,7 @@
             <div class="placeholder">
               <p class="placeholder__title">Nothing to apply</p>
               <p style="margin: 0 0 var(--space-4)">
-                Every transaction this rule matches either already carries its category or carries one
-                a member set. The rule still runs on transactions created from now on.
-              </p>
+                Every matching transaction already has this category.</p>
               <button class="button" type="button">Back to the rules</button>
             </div>
           </section>
@@ -308,7 +250,7 @@
                 <path d="M12 10v4M12 17.2v.1" />
               </svg>
               <div>
-                <p class="banner__title">This is a Member's act</p>
+                <p class="banner__title">Only Members and Owners can do this</p>
                 <p class="banner__body">
                   A Viewer cannot apply a rule to existing transactions, and the refusal happens
                   before anything is counted or changed.
@@ -321,33 +263,6 @@
           </section>
         </div>
       </main>
-
-              <button class="button button--danger" type="button">Undo and restore 35</button>
-              <button class="button" type="button">Keep them as they are</button>
-            </div>
-          </section>
-        </div>
-
-                    <span class="report__label">Changed</span>
-                    <span class="report__figure">35</span>
-                  </span>
-                  <span class="report__item">
-                    <span class="report__label">Skipped</span>
-                    <span class="report__figure report__figure--muted">5</span>
-                  </span>
-                </div>
-                <div class="form__actions">
-                  <button class="button" type="button">Undo this application</button>
-                  <button class="button" type="button">See the transactions</button>
-                </div>
-                <p class="field__hint">
-                  The 5 the rule matched are unchanged, for the two reasons the report named: 3 carry
-                  a category a member set, and 2 carry a split.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
     </div>
   </body>
 </html>

@@ -94,17 +94,15 @@
         <nav class="subnav" aria-label="Settings">
           <span class="subnav__item">Household</span>
           <span class="subnav__item subnav__item--active" aria-current="page">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <div class="grid-2">
           <section class="panel">
-            <h2 class="panel__title" style="margin-bottom: var(--space-2)">Invitation link — shown once</h2>
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">Invitation link</h2>
             <p class="field__hint" style="font-size: var(--text-sm); margin-bottom: var(--space-4)">
-              Copy this now. Spendle keeps only a hash of the token, so the link cannot be shown
-              again; if it is lost, revoke the invitation and create another.
-            </p>
+              Copy it now — Spendle can't show it again. If it is lost, revoke the invitation and make another.</p>
             <div class="one-time">
               <span class="one-time__value">https://spendle.home/invite/8f3c1d9ae2b47f0c5a6d8e1b3c4f7082</span>
               <button class="button button--small" type="button">Copy</button>
@@ -117,7 +115,7 @@
           </section>
 
           <section class="panel">
-            <h2 class="panel__title" style="margin-bottom: var(--space-2)">Reset link — shown once</h2>
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">Password reset link</h2>
             <p class="field__hint" style="font-size: var(--text-sm); margin-bottom: var(--space-4)">
               For Rowena Alvarez. Using it sets a new password and ends every session of that member,
               including the ones open in other browsers; the new password signs them in.
@@ -140,12 +138,12 @@
           </h2>
           <p class="field__hint" style="font-size: var(--text-sm); margin-bottom: var(--space-3)">
             It needs no session and no password, prints a fresh one-hour reset link for a named active
-            Owner, refuses any other login name, and writes the act to the audit trail.
+            Owner, refuses any other login name, and writes the act to the Activity log.
           </p>
           <p class="codeblock"><b>$</b> docker compose exec api spendle recover sam
 Reset link for sam (Owner)
 https://spendle.home/reset/6d1f8a3c9b2e5f704a1d8c6b3e9f2a45
-Expires in one hour, single use. The act has been written to the audit trail.</p>
+Expires in one hour, single use. The act has been written to the Activity log.</p>
         </section>
       </main>
     </div>

@@ -232,3 +232,13 @@ of an issue here").
 8. **The four questions still open from phase 5 and the five from phase 6**
    (`docs/mocks/phase-05-bills/README.md`, `docs/mocks/phase-06-forecast/README.md`) are unchanged by
    this folder.
+
+## What the plain-words pass changed
+
+**Every sentence on these pages was reworded, and no button changes money** (2026-12-09,
+`docs/amendments/000-vision-plain-words-second-pass.md`, section 4, parts 4 to 6). A *finding* is an
+**insight**; each threshold is drawn as the sentence a member can act on — "when a bill's price goes
+up", "when two subscriptions in one category are within 25% of each other" — rather than as a
+description of a rule; the counters read **1 open · 0 hidden**, the quiet pill is **Nothing found**, and
+the count line keeps the list's own words.
+

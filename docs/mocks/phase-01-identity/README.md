@@ -94,3 +94,16 @@ the 390x844 screen, and the wide tables are cut at the panel's edge as they are 
 record continues inside the panel rather than off the page. The desktop captures are byte-identical to
 the ones approved earlier.
 
+
+## What the plain-words pass changed
+
+**Every sentence on these pages was reworded, and no act moved** (2026-12-09,
+`docs/amendments/000-vision-plain-words-second-pass.md`, sections 1 and 5.4 to 5.6). *Profile &
+sessions* is **Your profile**, and *Audit trail* is **Activity log** — in the rail, in the
+sub-navigation and as a heading. *Reset link* and *Create a reset link* are both **Reset
+password**; a member's own sessions end with **Sign out** and **Sign out everywhere else**;
+`members.html`'s panels are *Members*, *Password reset requests* and *Invitations* without counting
+anything in the title; and `links.html` names its two panels **Invitation link** and **Password reset
+link**. The mock comments are the engineering record and are untouched: the spec numbers still live
+there.
+

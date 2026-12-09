@@ -84,24 +84,22 @@
 
       <main class="main">
         <div>
-          <h1 class="page__title">Profile &amp; sessions</h1>
+          <h1 class="page__title">Your profile</h1>
           <p class="page__subtitle">
-            You sign in as sam. Your display name, your time zone and your password are yours to
-            change; nothing else about you is.
-          </p>
+            You sign in as <strong>sam</strong>.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
           <span class="subnav__item">Household</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item subnav__item--active" aria-current="page">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <div class="grid-2">
           <div class="grid-split__side">
             <section class="panel">
-              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Your profile</h2>
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Your details</h2>
               <div class="form">
                 <div class="field">
                   <label class="field__label" for="profile-display">Display name</label>
@@ -116,7 +114,7 @@
                     <option>America/Los_Angeles</option>
                     <option>Europe/London</option>
                   </select>
-                  <span class="field__hint">Your dates and times use this zone.</span>
+                  <span class="field__hint">Every time you read is shown in this zone.</span>
                 </div>
                 <div class="form__actions">
                   <button class="button button--primary" type="button">Save</button>
@@ -136,7 +134,7 @@
                   <input class="input" id="new-password" type="text" value="••••••••••••••••" />
                 </div>
                 <div class="form__actions">
-                  <button class="button button--primary" type="button">Change the password</button>
+                  <button class="button button--primary" type="button">Change password</button>
                 </div>
               </div>
             </section>
@@ -145,28 +143,26 @@
           <section class="panel">
             <h2 class="panel__title" style="margin-bottom: var(--space-2)">Where you are signed in</h2>
             <p class="field__hint" style="font-size: var(--text-sm); margin-bottom: var(--space-4)">
-              A session ends after fourteen days without use, or thirty days in total, whichever comes
-              first.
-            </p>
+              A session ends after 30 days, or after 14 days without use.</p>
             <div class="table-scroll">
             <table class="identity-table">
               <thead>
                 <tr>
                   <th scope="col">Browser</th>
                   <th scope="col">Last used</th>
-                  <th scope="col">Ends by</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col">Ends</th>
+                  <th scope="col">&mdash;</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>
                     <span class="cell__name">Firefox on Linux</span>
-                    <span class="cell__sub">192.168.1.24 · this session</span>
+                    <span class="cell__sub">192.168.1.24 · this device</span>
                   </td>
                   <td>Just now</td>
                   <td>13 Dec 2026</td>
-                  <td><span class="cell__sub">You are here</span></td>
+                  <td><span class="cell__sub">This device</span></td>
                 </tr>
                 <tr>
                   <td>
@@ -175,7 +171,7 @@
                   </td>
                   <td>2 days ago</td>
                   <td>12 Dec 2026</td>
-                  <td><button class="button button--small button--danger" type="button">End</button></td>
+                  <td><button class="button button--small button--danger" type="button">Sign out</button></td>
                 </tr>
                 <tr>
                   <td>
@@ -184,13 +180,13 @@
                   </td>
                   <td>9 days ago</td>
                   <td>9 Dec 2026</td>
-                  <td><button class="button button--small button--danger" type="button">End</button></td>
+                  <td><button class="button button--small button--danger" type="button">Sign out</button></td>
                 </tr>
               </tbody>
             </table>
             </div>
             <div class="form__actions" style="margin-top: var(--space-4)">
-              <button class="button" type="button">End all other sessions</button>
+              <button class="button" type="button">Sign out everywhere else</button>
             </div>
           </section>
         </div>

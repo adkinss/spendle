@@ -90,9 +90,7 @@
         <div>
           <h1 class="page__title">Rule for Groceries</h1>
           <p class="page__subtitle">
-            Priority 10 of 7 rules. A transaction matching every condition below is stored with
-            Groceries, and the rules after this one are not tried for it.
-          </p>
+            Transactions that match every condition below get Groceries.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
@@ -100,20 +98,20 @@
           <span class="subnav__item">Connections</span>
           <span class="subnav__item subnav__item--active">Categories</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <nav class="subnav subnav--child" aria-label="Categories">
           <span class="subnav__where">Categories</span>
-          <span class="subnav__item">The set</span>
+          <span class="subnav__item">Categories</span>
           <span class="subnav__item subnav__item--active" aria-current="page">Rules <span class="navcount">7</span></span>
         </nav>
 
         <section class="panel">
           <div class="field-row">
             <div class="field">
-              <label class="field__label" for="rule-category">Category it assigns</label>
+              <label class="field__label" for="rule-category">Set category to</label>
               <select class="select" id="rule-category">
                 <option selected>Groceries</option>
                 <option>Dining</option>
@@ -126,33 +124,27 @@
               </span>
             </div>
             <div class="field">
-              <label class="field__label" for="rule-priority">Priority</label>
+              <label class="field__label" for="rule-priority">Order</label>
               <input class="input" id="rule-priority" value="10" inputmode="numeric" />
               <span class="field__hint">
-                Lowest is tried first, and one priority belongs to one rule. Taken: 10,
-                20, 30, 40, 50, 60, 70.
-              </span>
+                Lower numbers run first. Taken: 10, 20, 30, 40, 50, 60, 70.</span>
             </div>
           </div>
           <div class="field" style="margin-top: var(--space-4)">
-            <span class="field__label">State</span>
+            <span class="field__label">Status</span>
             <div class="row">
               <span class="pill pill--positive">Active</span>
-              <button class="button button--small" type="button">Pause this rule</button>
+              <button class="button button--small" type="button">Pause rule</button>
             </div>
             <span class="field__hint">
-              A paused rule is skipped for new transactions, and what it matched before stays as it is
-             
-            </span>
+              Paused rules are skipped.</span>
           </div>
         </section>
 
         <section class="panel">
           <h2 class="panel__title" style="margin-bottom: var(--space-2)">Conditions</h2>
           <p class="field__hint" style="margin-bottom: var(--space-4)">
-            Every condition has to hold. A description test, a payee test, an amount
-            range and an account are the four kinds, and one rule may hold several.
-          </p>
+            All of them must match.</p>
           <div class="stack">
             <div class="cond-row">
               <span>
@@ -206,24 +198,20 @@
             </div>
           </div>
           <div class="form__actions" style="margin-top: var(--space-4)">
-            <button class="button" type="button">Add a description test</button>
-            <button class="button" type="button">Add a payee test</button>
-            <button class="button" type="button">Add an amount range</button>
-            <button class="button" type="button">Add an account</button>
+            <button class="button" type="button">+ Description</button>
+            <button class="button" type="button">+ Payee</button>
+            <button class="button" type="button">+ Amount</button>
+            <button class="button" type="button">+ Account</button>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">
-            An amount range has a minimum and a maximum, either of which may be left out
-           
-          </p>
+            Leave either end of an amount blank.</p>
         </section>
 
 
         <section class="panel">
-          <h2 class="panel__title" style="margin-bottom: var(--space-2)">What a match is compared against</h2>
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">How matching works</h2>
           <p class="field__hint" style="margin-bottom: var(--space-4)">
-            The description and the payee are compared in a normalized form — lower case,
-            punctuation and repeated spaces set aside — and the stored description is never rewritten.
-          </p>
+            Matching ignores case, punctuation and extra spaces. Your transaction text is never rewritten.</p>
           <div class="stack">
             <div class="normalized">
               <span>Stored description</span>
@@ -257,31 +245,21 @@
           <div class="grid-split__side">
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">
-                Applying this rule to what already exists
-              </h2>
+                Apply this rule to past transactions</h2>
               <p class="field__hint">
-                Applying this rule is a second act with its own sheet, and the sheet is
-                where the count is made and drawn: it changes nothing, and it is what a member weighs
-                before confirming. It counts only what you may see, and it leaves out the
-                rows the rule matched that a member has already categorized.
-              </p>
+                Nothing changes until you confirm, and you see the count first.</p>
               <div class="form__actions" style="margin-top: var(--space-4)">
-                <button class="button" type="button">Apply to existing&hellip;</button>
+                <button class="button" type="button">Apply to past transactions&hellip;</button>
               </div>
             </section>
 
             <section class="panel">
-              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Saving this rule</h2>
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Save</h2>
               <div class="form__actions">
                 <button class="button button--primary" type="button">Save</button>
                 <button class="button" type="button">Cancel</button>
                 <button class="button button--danger" type="button">Delete this rule</button>
               </div>
-              <p class="field__hint" style="margin-top: var(--space-3)">
-                Saving changes what happens to transactions created from now on. It does not touch a
-                transaction already stored, and it does not overwrite a category a member has set
-               
-              </p>
             </section>
           </div>
 
@@ -293,7 +271,7 @@
               </p>
               <div class="stack">
                 <div class="field">
-                  <label class="field__label" for="bad-priority">Priority</label>
+                  <label class="field__label" for="bad-priority">Order</label>
                   <input class="input input--invalid" id="bad-priority" value="20" />
                   <span class="field__error">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -301,9 +279,7 @@
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 8v5M12 16.2v.1" />
                     </svg>
-                    Priority 20 belongs to "Contains TRADER JOE". One priority, one rule
-                   
-                  </span>
+                    Order 20 is taken</span>
                 </div>
                 <div class="banner banner--alert">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -312,7 +288,7 @@
                     <path d="M12 10v4M12 17.2v.1" />
                   </svg>
                   <div>
-                    <p class="banner__title">No conditions</p>
+                    <p class="banner__title">A rule needs a condition</p>
                     <p class="banner__body">
                       A rule needs at least one. With none it would match every
                       transaction in the household, which is not a rule but a default.
@@ -328,9 +304,7 @@
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 8v5M12 16.2v.1" />
                     </svg>
-                    The minimum is above the maximum, so nothing could ever match. Amounts are in
-                    minor units.
-                  </span>
+                    The minimum is above the maximum, so nothing could ever match. Amounts are in cents.</span>
                 </div>
               </div>
             </section>
@@ -356,8 +330,7 @@
                 <path d="M12 10v4M12 17.2v.1" />
               </svg>
               <div>
-                <p class="banner__title">This rule could not be read</p>
-                <p class="banner__body">The API refused this request (404).</p>
+                <p class="banner__title">Couldn't load this rule.</p>
                 <p style="margin: var(--space-2) 0 0">
                   <button class="button button--small" type="button">Back to the rules</button>
                 </p>
