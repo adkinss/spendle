@@ -60,10 +60,7 @@ describe("what each rule looked at", () => {
 
     // The heading and the way back to the list are drawn before the six reads land, so what is waited
     // for is a fact only an answer can bring: one rule's own threshold.
-    expect(
-      screen.getByRole("heading", { level: 1, name: "What each rule looked at" }),
-    ).toBeDefined();
-    expect(screen.getByRole("link", { name: "Insights" }).getAttribute("href")).toBe("/insights");
+    expect(await screen.findByText("How insights are found")).toBeDefined();
     await screen.findByText(RULE_THRESHOLDS.PRICE_INCREASED);
 
     // One card per rule of version 1 (`INS-R06`), in the order the engine keeps them rather than in the
@@ -79,10 +76,12 @@ describe("what each rule looked at", () => {
       expect(within(theCard(rule)).getByText(RULE_THRESHOLDS[rule])).toBeDefined();
     }
     expect(
-      screen.getByText(/looks for this month so far at least 25 per cent and at least \$50\.00 above/),
+      screen.getByText(
+        "when a category is at least 25% and $50 above your usual for this point in the month",
+      ),
     ).toBeDefined();
     expect(
-      screen.getByText(/looks for a candidate found in the last 60 days that no member has answered/),
+      screen.getByText("when a charge repeats in the last 60 days and isn't a bill yet"),
     ).toBeDefined();
 
     // And its own two counts, which are the answer's `per_rule` (`INS-R28`): four rules have one finding
@@ -93,10 +92,10 @@ describe("what each rule looked at", () => {
       "CATEGORY_ABOVE_USUAL",
       "BANK_FEES",
     ]) {
-      expect(within(theCard(rule)).getByText("1 raised · 0 hidden")).toBeDefined();
+      expect(within(theCard(rule)).getByText("1 open · 0 hidden")).toBeDefined();
     }
     for (const rule of ["BILL_EARLIER_OR_EXTRA", "NEW_REPEATING_CHARGE"]) {
-      expect(within(theCard(rule)).getByText("0 raised · 1 hidden")).toBeDefined();
+      expect(within(theCard(rule)).getByText("0 open · 1 hidden")).toBeDefined();
     }
   });
 
@@ -138,17 +137,17 @@ describe("what each rule looked at", () => {
     expect(screen.getByText("Info")).toBeDefined();
   });
 
-  it("INS-R06 INS-S02 says a rule that found nothing is silent, and draws no nought as a finding", async () => {
+  it("INS-R06 INS-S02 says a rule that found nothing says so, and draws no nought as a finding", async () => {
     stubApi(theApi({ "GET /insights": { body: anAnswerFrom([], []) } }));
     mountScreen(<RulesScreen />, { route: "/insights/rules", at: "/insights/rules" });
 
     // Every rule is still drawn, because "each rule" is the requirement rather than each rule with
-    // something to say: six cards, each naming its rule and the bar it clears.
-    expect(await screen.findAllByText(/found nothing for you in this household/)).toHaveLength(6);
+    // something to say: six cards, each naming its rule, the bar it clears and what it found.
+    expect(await screen.findAllByText("Nothing found")).toHaveLength(6);
     for (const rule of RULES) {
       const card = theCard(rule);
       expect(within(card).getByText(RULE_THRESHOLDS[rule])).toBeDefined();
-      expect(within(card).getByText("0 raised · 0 hidden")).toBeDefined();
+      expect(within(card).getByText("0 open · 0 hidden")).toBeDefined();
     }
 
     // A silence is not a finding with a nought in it: no sentence, no severity and no estimate are drawn
@@ -190,7 +189,7 @@ describe("what each rule looked at", () => {
       }),
     );
     mountScreen(<RulesScreen />, { route: "/insights/rules", at: "/insights/rules" });
-    expect(await screen.findByText("The rules could not be read")).toBeDefined();
+    expect(await screen.findByText("Couldn't load the rules.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   });
 });

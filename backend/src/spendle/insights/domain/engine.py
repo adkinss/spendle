@@ -142,9 +142,9 @@ def _why_these_findings_cannot_be_raised(findings: Sequence[Finding]) -> str | N
     """
     for finding in findings:
         if not finding.evidence:
-            return "a finding with no evidence a person can read (INS-R02)"
+            return "A finding with no evidence a person can read."
         if not set(finding.explanation.rests_on()) <= set(finding.evidence):
-            return "a finding whose explanation names a row that is not its evidence (INS-R03)"
+            return "A finding's explanation names a row that is not its evidence."
     return None
 
 

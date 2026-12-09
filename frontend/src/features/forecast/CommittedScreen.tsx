@@ -1,5 +1,5 @@
 /**
- * Committed, taken apart: the dates one period's committed figure is the sum of.
+ * Committed: the bills one month's committed total is the sum of.
  *
  * `docs/mocks/phase-06-forecast/committed.html` is the reference. `FCT-R13` requires the answer to
  * carry the bills and occurrences that produced the figure, so this screen draws them with the total
@@ -18,6 +18,7 @@ import { Banner, Button, Note, Pill, Section } from "../../components/ui/primiti
 import { NotInTheForecast, periodOf } from "./monthly";
 import { EXCLUDED_PATH } from "./routes";
 import {
+  countedInWords,
   figureOf,
   figureWords,
   monthWords,
@@ -25,10 +26,6 @@ import {
   statusWords,
   whyCountedWords,
 } from "./wording";
-
-function refusalOf(error: unknown): string | null {
-  return error instanceof Error ? error.message : null;
-}
 
 /** `FCT-R13`: the bills behind a committed figure, which is what the total is a sum of. */
 function billsCounted(period: PeriodFacts): number {
@@ -56,9 +53,9 @@ export function CommittedScreen(): JSX.Element {
     return (
       <div className="flex flex-col gap-4">
         <h1 className="m-0 text-2xl font-semibold">Committed</h1>
-        <Banner title="The forecast could not be read" tone="alert">
-          {refusalOf(forecast.error)}
-        </Banner>
+        {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
+            section 2): the server's own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load the forecast." tone="alert" />
         <div>
           <Button onClick={() => void forecast.refetch()}>Try again</Button>
         </div>
@@ -79,19 +76,19 @@ export function CommittedScreen(): JSX.Element {
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         <h1 className="m-0 text-2xl font-semibold">
-          {`${monthWords(period.month)}'s committed figure, taken apart`}
+          {`Bills due in ${monthWords(period.month)}`}
         </h1>
         <p className="mt-1 text-sm text-text-muted">
-          Every date this month&apos;s committed figure is the sum of, and why each one counts. The
-          committed part is what a confirmed bill falls due for and nothing else, read in
-          the household&apos;s own zone from the one computation the whole page is drawn from
+          {`The bills ${monthWords(period.month)}'s committed total is made of.`}
         </p>
       </div>
 
       <Section className="min-w-0">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="m-0 text-lg font-semibold">
-            {`The dates behind ${monthWords(period.month)}`}
+            {`${String(billsCounted(period))} bills, ${figureWords(
+              figureOf(period.spending, "COMMITTED"),
+            )}`}
           </h2>
           <Pill>{statusWords(period)}</Pill>
         </div>
@@ -107,7 +104,7 @@ export function CommittedScreen(): JSX.Element {
             >
               <thead>
                 <tr className="text-left text-text-muted">
-                  {["Bill", "Due date", "Amount — committed", "Why it counts"].map((heading) => (
+                  {["Bill", "Due", "Amount", "Why it counts"].map((heading) => (
                     <th scope="col" className="border-b border-line p-2" key={heading}>
                       {heading}
                     </th>
@@ -124,34 +121,31 @@ export function CommittedScreen(): JSX.Element {
                     </td>
                     <td className="border-b border-line p-2 text-text-muted">
                       {whyCountedWords(one.due_date, answer)}
+                      {countedInWords(one.due_date, answer) === null ? null : (
+                        <span className="block text-xs">
+                          {countedInWords(one.due_date, answer)}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
                 <tr className="bg-surface-high font-semibold">
-                  <td className="p-2">
-                    {`${String(billsCounted(period))} bills — the month's committed figure`}
-                  </td>
-                  <td className="p-2">{monthWords(period.month)}</td>
+                  <td className="p-2">{`Total (${String(billsCounted(period))} bills)`}</td>
+                  <td className="p-2" />
                   <td className="money p-2 text-right">
                     {figureWords(figureOf(period.spending, "COMMITTED"))}
                   </td>
-                  <td className="p-2 text-xs font-normal text-text-muted">
-                    The sum of the amounts above, carried by the answer itself
-                  </td>
+                  <td className="p-2" />
                 </tr>
               </tbody>
             </table>
           </div>
         )}
         <Note>
-          Each amount is the date&apos;s own, so a price a member has accepted moves the dates it
-          applies to and no others. A date past and unpaid is counted in the month in
-          progress rather than dropped, so an overdue bill does not vanish from the picture
-         {" "}
+          {`Paid and skipped dates aren't counted. `}
           <Link className="text-accent-text" to={EXCLUDED_PATH}>
-            What is not counted
-          </Link>{" "}
-          is the other half of this figure.
+            See what&apos;s left out
+          </Link>
         </Note>
       </Section>
     </div>

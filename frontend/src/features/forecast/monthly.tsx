@@ -67,7 +67,7 @@ export function ProjectionRow({ one }: { one: CategoryProjectionFacts }): JSX.El
   );
 }
 
-/** The note under a projection table, which is where every rule a reader needs is said. */
+/** The note under a projection table: the months averaged, the scaling, and what is left out. */
 export function ProjectionNote({
   rows,
   months,
@@ -80,21 +80,20 @@ export function ProjectionNote({
   const leftOut = rows.filter((one) => one.amount_minor === 0);
   return (
     <Note>
-      {leftOut.length === 0
-        ? "Every category of the set projects something, so none is left out. "
-        : leftOut.map((one) => `${one.name} is not drawn here: ${whyLeftOut(one)}. `).join("")}
-      {`Each figure is the category's monthly average less the committed amount of those same months, so a bill already counted as committed is never counted twice. A projection is never negative: a subtraction that leaves nothing projects zero. The months these figures were averaged from: ${months}. ${scaled}`}
+      {`Averaged over ${months}. ${scaled} `}
+      {leftOut.map((one) => `${one.name} isn't listed: ${whyLeftOut(one)}. `).join("")}
+      A bill already counted isn&apos;t counted twice.
     </Note>
   );
 }
 
-/** `FCT-R17`, `FCT-R18`, `FCT-R16`: why one category's projected amount is nought. */
+/** `FCT-R17`, `FCT-R18`: why one category's projected amount is nought, in a reader's words. */
 function whyLeftOut(one: CategoryProjectionFacts): string {
   if (one.average_minor === 0) {
-    return "it has no history to be modelled from";
+    return "no past spending to go on";
   }
   if (one.average_minor === one.committed_minor) {
-    return "its whole three-month average is the committed amount of those months";
+    return "its bills already account for all of it";
   }
-  return "the month has no days left to project into";
+  return "the month has no days left to estimate";
 }

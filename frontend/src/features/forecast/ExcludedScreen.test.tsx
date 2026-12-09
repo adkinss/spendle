@@ -4,8 +4,10 @@
  * `docs/mocks/phase-06-forecast/excluded.html` is the reference. A forecast carries the dates it
  * counts and the evidence for them (`FCT-R13`) and says nothing about the ones it left out, so this
  * screen reads the bills area's own answers for them — the household's bills (`BIL-R10`) and their
- * dates with the state each is in (`BIL-R29`, `BIL-R31`) — and names the rule that keeps each one out
- * (`FCT-R09`, `FCT-R10`). The fourth way is a *silence* rather than a row of data (decision 12), and
+ * dates with the state each is in (`BIL-R29`, `BIL-R31`) — and names why each one is not counted
+ * (`FCT-R09`, `FCT-R10`). A date on an account the member may not read is a *silence* rather than a
+ * row of data (decision 12): it is not in their bills at all, so naming it is what would reveal it
+ * (`FCT-R14`, `SPD-R12`) — and the approved sheet of 2026-12-09 removed the row that used to name it.
  * `FCT-R11`'s overdue date is the opposite of an exclusion, so it is drawn apart from them.
  */
 import { screen } from "@testing-library/react";
@@ -94,47 +96,40 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("what is not counted", () => {
-  it("FCT-R09 FCT-R10 draws the three the household's own bills hold, each with its rule", async () => {
+describe("what's left out", () => {
+  it("FCT-R09 FCT-R10 draws the three the household's own bills hold, each with its reason", async () => {
     theScreen();
 
-    expect(await screen.findByText("The four ways an occurrence is not counted")).toBeDefined();
+    expect(await screen.findByText("What's left out")).toBeDefined();
     // The paid one, the skipped one, and the paused bill's date — the three this household holds.
-    expect(screen.getByText("RENT — Northfield Property, 1 Oct 2026")).toBeDefined();
-    expect(screen.getByText("paid by a transaction")).toBeDefined();
-    expect(screen.getByText("no — it already happened")).toBeDefined();
+    expect(await screen.findByText("RENT — Northfield Property, 1 Oct 2026")).toBeDefined();
+    expect(screen.getByText("Already paid")).toBeDefined();
     expect(screen.getByText("PHONE — Cellu, 22 Dec 2026")).toBeDefined();
-    expect(screen.getByText("skipped by a member")).toBeDefined();
-    expect(screen.getByText("no — a member said so")).toBeDefined();
+    expect(screen.getByText("Skipped on 3 Dec 2026")).toBeDefined();
     expect(screen.getByText("INSURANCE — Northfield Mutual, 5 Dec 2026")).toBeDefined();
-    expect(screen.getByText("its bill is paused")).toBeDefined();
-    expect(screen.getByText("no — a paused bill commits nothing")).toBeDefined();
-    // A date that is none of those three is not in this table: the header, the three rows and the
-    // silence the fourth way is drawn as.
-    expect(screen.getAllByRole("row")).toHaveLength(5);
+    expect(screen.getByText("Bill is paused")).toBeDefined();
+    // A date that is none of those three is not in this table: the header and the three rows.
+    expect(screen.getAllByRole("row")).toHaveLength(4);
   });
 
-  it("FCT-R14 SPD-R12 draws an account the member may not read as a silence, not an absence", async () => {
+  it("FCT-R14 SPD-R12 says nothing at all about an account the member may not read", async () => {
     theScreen();
 
-    await screen.findByText("The four ways an occurrence is not counted");
-    expect(screen.getByText("An account you may not read")).toBeDefined();
-    expect(
-      screen.getByText(
-        "never named, and never counted as missing — naming it would reveal it exists",
-      ),
-    ).toBeDefined();
-    // Nothing here names an account or an amount from one: the rows are bills and their rules.
+    await screen.findByText("What's left out");
+    // The approved sheet of 2026-12-09 removed the row that used to name this: a row about an
+    // account is what reveals it, so the screen draws nothing about one.
+    await screen.findByText("RENT — Northfield Property, 1 Oct 2026");
+    expect(screen.queryByText(/An account you may not read/)).toBeNull();
+    expect(screen.queryByText(/nothing is said about it/)).toBeNull();
+    // Nothing here names an account or an amount from one: the rows are bills and their reasons.
     expect(screen.queryByText(/Everyday Checking/)).toBeNull();
   });
 
   it("FCT-R11 draws the overdue date the answer does count, apart from the ones it does not", async () => {
     theScreen();
 
-    expect(await screen.findByText("The one that counts although it looks past")).toBeDefined();
+    expect(await screen.findByText("Overdue, still counted")).toBeDefined();
     expect(screen.getByText("RENT — Northfield Property, 1 Nov 2026")).toBeDefined();
-    expect(
-      screen.getByText("yes — it counts in the month in progress"),
-    ).toBeDefined();
+    expect(screen.getByText("counted in November")).toBeDefined();
   });
 });

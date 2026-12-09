@@ -37,20 +37,17 @@ describe("the evidence behind one finding", () => {
 
     // The table is what only the answer brings, so it is what is waited for: the heading is drawn
     // while the rows are on their way.
-    const rows = within(
-      await screen.findByRole("table", { name: "The rows this finding rests on" }),
-    );
-    expect(
-      screen.getByRole("heading", { level: 1, name: "The evidence behind one finding" }),
-    ).toBeDefined();
-    expect(screen.getByText(/Spending more than usual/)).toBeDefined();
+    const rows = within(await screen.findByRole("table", { name: "3 transactions" }));
+    expect(screen.getByRole("heading", { level: 1, name: "What this is based on" })).toBeDefined();
+    expect(screen.getByText("The transactions and months behind an insight.")).toBeDefined();
 
     // The month's own rows, their heading and the sum: `INS-R02` asks for rows, not for a count of them.
     expect(rows.getAllByRole("row")).toHaveLength(5);
     expect(rows.getByText("2 Dec 2026")).toBeDefined();
     expect(rows.getByText("TARGET")).toBeDefined();
-    // The id the engine stored is printed, which is what makes the row resolvable (`INS-R02`).
-    expect(rows.getByText("tx_8f21c9")).toBeDefined();
+    // The stored id goes: the sheet of 2026-12-09 leaves the description a member reads, and a row is
+    // still resolvable to the transaction it names (`INS-R02`).
+    expect(rows.queryByText("tx_8f21c9")).toBeNull();
     expect(rows.getByText("-$184.50")).toBeDefined();
     expect(rows.getByText("-$129.99")).toBeDefined();
     expect(rows.getByText("-$85.51")).toBeDefined();
@@ -58,42 +55,39 @@ describe("the evidence behind one finding", () => {
 
     // The months the baseline is averaged from, and their own average — which is the figure the
     // sentence names, so the two cannot disagree (`INS-R03`).
-    const months = within(screen.getByRole("table", { name: "The months it is measured against" }));
+    const months = within(
+      screen.getByRole("table", { name: "The same days in each of the last three months" }),
+    );
     expect(months.getAllByRole("row")).toHaveLength(5);
     expect(months.getByText("September 2026")).toBeDefined();
     expect(months.getByText("-$320.00")).toBeDefined();
     expect(months.getByText("-$280.00")).toBeDefined();
     // November's own spending and the average of the three are the same figure, and are drawn twice.
     expect(months.getAllByText("-$300.00")).toHaveLength(2);
-
-    // And the way back to the finding the rows are behind (decision 7).
-    expect(
-      screen.getByRole("link", { name: "the finding itself" }).getAttribute("href"),
-    ).toBe(`/insights/${THE_ID}`);
   });
 
   it("INS-R04 INS-R29 draws the arithmetic the estimate is, from the two tables above", async () => {
     theScreen();
 
-    expect(await screen.findByText("What the estimate is")).toBeDefined();
+    expect(await screen.findByText("Could save")).toBeDefined();
     expect(screen.getByText("$400.00")).toBeDefined();
     expect(screen.getByText("$300.00")).toBeDefined();
     expect(screen.getByText("about $100.00 a month")).toBeDefined();
-    expect(screen.getByText(/Whole minor units, derived from the two tables above/)).toBeDefined();
+    expect(screen.getByText("a month — an estimate, not money already saved")).toBeDefined();
   });
 
   it("INS-R02 INS-R15 INS-R16 draws one table and no subtraction for a finding resting on bills", async () => {
     theScreen(theDuplicateFinding.insight.id);
 
-    const rows = within(
-      await screen.findByRole("table", { name: "The rows this finding rests on" }),
-    );
+    const rows = within(await screen.findByRole("table", { name: "2 bills" }));
     expect(rows.getAllByRole("row")).toHaveLength(4);
     expect(rows.getByText("NETFLIX")).toBeDefined();
     expect(rows.getByText("DISNEY PLUS")).toBeDefined();
     expect(rows.getByText("-$31.99")).toBeDefined();
     // No months behind it means no second table and no subtraction invented to fill the gap.
-    expect(screen.queryByRole("table", { name: "The months it is measured against" })).toBeNull();
+    expect(
+      screen.queryByRole("table", { name: "The same days in each of the last three months" }),
+    ).toBeNull();
     expect(screen.getByText("about $13.99 a month")).toBeDefined();
   });
 });

@@ -30,24 +30,25 @@ describe("the projected income", () => {
   it("FCT-R19 FCT-R21 draws the income categories by the same arithmetic as the spending", async () => {
     theScreen();
 
-    expect(await screen.findByText("December 2026's income, projected the same way")).toBeDefined();
+    expect(await screen.findByText("Estimated income in December 2026")).toBeDefined();
     const [header, salary, interest, total] = screen.getAllByRole("row");
-    expect(header?.textContent).toContain("Projected for December 2026");
+    expect(header?.textContent).toContain("Already counted");
+    expect(header?.textContent).toContain("Estimated");
     expect(salary?.textContent).toContain("Salary");
     expect(salary?.textContent).toContain("+$5,250.00");
     expect(interest?.textContent).toContain("Interest");
     expect(interest?.textContent).toContain("+$30.00");
-    expect(total?.textContent).toContain("2 income categories");
+    expect(total?.textContent).toContain("Total (2 income categories)");
     expect(total?.textContent).toContain("+$5,280.00");
   });
 
   it("FCT-R16 FCT-R20 scales the month in progress and names the months averaged", async () => {
     theScreen("2026-11");
 
-    await screen.findByText("November 2026's income, projected the same way");
+    await screen.findByText("Estimated income in November 2026");
     const salary = screen.getAllByRole("row")[1];
     expect(salary?.textContent).toContain("+$2,800.00");
-    expect(screen.getByText(/averaged from: Aug, Sep, Oct 2026/)).toBeDefined();
-    expect(screen.getByText(/scaled to the 16 days November 2026 has left/)).toBeDefined();
+    expect(screen.getByText(/Averaged over Aug–Oct 2026\./)).toBeDefined();
+    expect(screen.getByText(/Only the 16 days left in November are estimated\./)).toBeDefined();
   });
 });

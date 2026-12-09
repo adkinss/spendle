@@ -32,10 +32,11 @@ describe("the projected spending, category by category", () => {
   it("FCT-R15 FCT-R21 draws each category's average, its committed part and what is left", async () => {
     theScreen();
 
-    expect(await screen.findByText("December 2026, category by category")).toBeDefined();
+    expect(await screen.findByText("Estimated spending in December 2026")).toBeDefined();
     const [header, groceries, subscriptions, total] = screen.getAllByRole("row");
     expect(header?.textContent).toContain("3-month average");
-    expect(header?.textContent).toContain("Less committed");
+    expect(header?.textContent).toContain("Already counted");
+    expect(header?.textContent).toContain("Estimated");
     expect(groceries?.textContent).toContain("Groceries");
     expect(groceries?.textContent).toContain("-$330.00");
     expect(subscriptions?.textContent).toContain("Subscriptions");
@@ -43,34 +44,35 @@ describe("the projected spending, category by category", () => {
     expect(subscriptions?.textContent).toContain("-$15.99");
     expect(subscriptions?.textContent).toContain("-$80.00");
     // The total is the period's own projected figure, which is the sum of the rows drawn.
-    expect(total?.textContent).toContain("2 categories");
+    expect(total?.textContent).toContain("Total (2 categories)");
     expect(total?.textContent).toContain("-$410.00");
   });
 
   it("FCT-R17 FCT-R18 leaves out a category that projects nothing, and says which", async () => {
     theScreen();
 
-    await screen.findByText("December 2026, category by category");
+    await screen.findByText("Estimated spending in December 2026");
     // Housing's whole average is the committed rent, so it is left out rather than drawn as noughts.
     expect(screen.queryByText("Housing")).toBeNull();
     expect(
-      screen.getByText(/Housing is not drawn here: its whole three-month average is/),
+      screen.getByText(/Housing isn't listed: its bills already account for all of it\./),
     ).toBeDefined();
+    expect(screen.getByText(/A bill already counted isn't counted twice\./)).toBeDefined();
     expect(
-      screen.getByText(/the category's monthly average less the committed amount/),
+      screen.getByText("What each category usually spends, less the bills already counted."),
     ).toBeDefined();
   });
 
   it("FCT-R16 FCT-R20 scales the month in progress, and names the months it averaged", async () => {
     theScreen("2026-11");
 
-    await screen.findByText("November 2026, category by category");
+    await screen.findByText("Estimated spending in November 2026");
     const groceries = screen.getAllByRole("row")[1];
     // The average is a whole month's; the projection is the 16 days the month has left of it.
     expect(groceries?.textContent).toContain("-$330.00");
     expect(groceries?.textContent).toContain("-$176.00");
-    expect(screen.getByText(/scaled to the 16 days November 2026 has left/)).toBeDefined();
-    expect(screen.getByText(/averaged from: Aug, Sep, Oct 2026/)).toBeDefined();
+    expect(screen.getByText(/Only the 16 days left in November are estimated\./)).toBeDefined();
+    expect(screen.getByText(/Averaged over Aug–Oct 2026\./)).toBeDefined();
   });
 
   it("FCT-R05 refuses a month that is not one of the four", async () => {

@@ -145,17 +145,17 @@ export function hiddenTotal(hidden: HiddenCountFacts[]): number {
 }
 
 /**
- * `INS-R28`: one rule's own two counts as one line — "1 raised · 0 hidden".
+ * `INS-R28`: one rule's own two counts as one line — "1 open · 0 hidden".
  *
  * `raised` is the findings of this rule open for this member and `withheld` is the ones hidden from
  * them by their own acts, because that is what `per_rule` counts: this application keeps no record of
- * what a rule examined (`PLAN.md`'s 7.4d note), so the words say raised and hidden rather than
- * replicating the approved pages' "withheld". Found by rule, so the card and the list's counts line are
+ * what a rule examined (`PLAN.md`'s 7.4d note), so the line says open and hidden rather than
+ * replicating the approved pages' longer note. Found by rule, so the card and the list's counts line are
  * one number told twice rather than two readings of one list (`SPD-R36`).
  */
 export function ruleCountWords(perRule: RuleCountFacts[], rule: RuleName): string {
   const held = perRule.find((one) => one.rule === rule);
-  return `${String(held?.raised ?? 0)} raised · ${String(held?.withheld ?? 0)} hidden`;
+  return `${String(held?.raised ?? 0)} open · ${String(held?.withheld ?? 0)} hidden`;
 }
 
 const KIND_WORDS: Record<EvidenceKind, [string, string]> = {
@@ -178,18 +178,14 @@ export function evidenceWords(rows: EvidenceFacts[]): string {
   return parts.length === 0 ? "no rows" : parts.join(", ");
 }
 
-/** `INS-R09`: when the engine raised this finding, in the member's own zone. */
-export function raisedWords(insight: InsightFacts, zone: string): string {
-  return `raised ${moment(insight.raised_at, zone)}`;
-}
-
 /** `INS-R09`, `INS-R33`: the moment a card's "Found" row names, which is when it was raised. */
 export function foundWords(insight: InsightFacts, zone: string): string {
   return moment(insight.raised_at, zone);
 }
 
 /**
- * `INS-R30`, `SPD-R24`: the last successful sync behind this finding's data.
+ * `INS-R30`, `SPD-R24`: the last successful sync behind this finding's data, as the *Data from* row's
+ * own value.
  *
  * A household nothing has ever synced for has no instant at all, and an em dash or a date of nought
  * would both read as a sync — so the absence is said in words instead (`SPD-R25`).
@@ -197,7 +193,7 @@ export function foundWords(insight: InsightFacts, zone: string): string {
 export function syncedWords(seen: SeenInsightFacts, zone: string): string {
   return seen.last_successful_sync_at === null
     ? "no sync has succeeded yet"
-    : `synced ${moment(seen.last_successful_sync_at, zone)}`;
+    : moment(seen.last_successful_sync_at, zone);
 }
 
 /**
@@ -272,6 +268,7 @@ export const ROW_LABELS = {
   couldSave: "Could save",
   howSure: "How sure",
   basedOn: "Based on",
+  dataFrom: "Data from",
   found: "Found",
   dismissed: "Dismissed",
   snoozed: "Snoozed",
@@ -303,48 +300,56 @@ export const COULD_NOT_READ_BODY = "Nothing was changed.";
 export const BY_TYPE_HEAD = "Type";
 
 /**
- * `INS-R15` to `INS-R20`: the bar each rule has to clear, in the spec's own terms.
+ * `INS-R15` to `INS-R20`: the bar each rule has to clear, in the approved pages' own words.
  *
  * A finding without the bar it cleared is a finding a member cannot weigh (decision 6), so the rule's
- * own threshold is drawn on its card. These are the requirements' definitions rather than figures: the
- * numbers belong to the rules, and the sentences say which ones.
+ * own threshold is drawn on its card. Each one is the sentence the approved sheet of 2026-12-09 draws:
+ * something a member could act on rather than a description of the code that checks it — "when a bill's
+ * price goes up", not a paragraph about accepted price changes.
  */
 export const RULE_THRESHOLDS: Record<RuleName, string> = {
-  PRICE_INCREASED: "looks for an accepted or recorded price change on a confirmed bill",
-  DUPLICATE_SUBSCRIPTION:
-    "looks for two confirmed Subscription bills sharing a category and within 25 per cent of each other",
+  PRICE_INCREASED: "when a bill's price goes up",
+  DUPLICATE_SUBSCRIPTION: "when two subscriptions in one category are within 25% of each other",
   CATEGORY_ABOVE_USUAL:
-    "looks for this month so far at least 25 per cent and at least $50.00 above the same point in the last three months",
-  BILL_EARLIER_OR_EXTRA:
-    "looks for two transactions paying one bill inside a single billing window",
-  NEW_REPEATING_CHARGE:
-    "looks for a candidate found in the last 60 days that no member has answered and no member dismissed",
-  BANK_FEES: "looks for spending in the fees category setup created, over the last 90 days",
+    "when a category is at least 25% and $50 above your usual for this point in the month",
+  BILL_EARLIER_OR_EXTRA: "when one bill is paid twice in its own period",
+  NEW_REPEATING_CHARGE: "when a charge repeats in the last 60 days and isn't a bill yet",
+  BANK_FEES: "when bank fees pass $50 in three months",
 };
 
 /**
- * `INS-R23`, `INS-R24`: the two ways a member can hide a finding, and what brings each back.
+ * `INS-R23`, `INS-R24`: the one line under the two acts, saying what each does and what neither does.
  *
- * These are the two requirements' own rules rather than figures: nothing brings either back early, which
- * is why no screen offers an act for it (decision 14). The third sentence a member reads on that page is
- * the row's own — `backWords` — because a finding's own state is the one that is theirs.
+ * These are the two requirements' own rules rather than figures: neither act changes the household's
+ * money, which is what the sentence says. The approved sheet of 2026-12-09 removed the table that used
+ * to drawn each act against what brings it back, because the fields beside it and this one line say
+ * everything a member needs (decision 14: no screen offers an act for bringing a finding back).
  */
-export const HIDING_WAYS: readonly { act: string; hides: string; bringsBack: string }[] = [
-  {
-    act: "Dismiss",
-    hides: "hides it from you while its evidence is unchanged",
-    bringsBack: "its evidence changing, because the finding is then a new one",
-  },
-  {
-    act: "Snooze, up to 90 days",
-    hides: "hides it from you until the window ends",
-    bringsBack: "the window ending, even with nothing about it changed",
-  },
-];
+export const HIDING_WORDS =
+  "Dismiss hides it for you until something about it changes. Snooze hides it for you for the days you " +
+  "choose. Neither changes your household's money.";
 
 /** `INS-R02`: the rows of one kind a finding cites, in the order the answer carries them. */
 export function rowsOfKind(rows: EvidenceFacts[], kind: EvidenceKind): EvidenceFacts[] {
   return rows.filter((one) => one.kind === kind);
+}
+
+/**
+ * `INS-R02`, `SPD-R04`: the month this insight's own rows fall in, as "Dec 2026".
+ *
+ * The approved `evidence.html` heads its first table with the month it covers, so the month is read from
+ * the rows themselves rather than from the clock: a fading insight is read as it was when it was raised.
+ */
+export function monthOfRowsWords(rows: EvidenceFacts[]): string {
+  const dated = rows.find((one) => one.on !== null);
+  if (dated === undefined || dated.on === null) {
+    return "Nothing dated";
+  }
+  return new Intl.DateTimeFormat("en-GB", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${dated.on}T00:00:00Z`));
 }
 
 /** `INS-R03`: what a set of rows comes to, in minor units — the arithmetic a table's own total is. */

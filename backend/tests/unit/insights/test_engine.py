@@ -629,7 +629,7 @@ def test_INS_S06_every_rule_is_asked_and_a_finding_without_evidence_is_refused()
     assert len(reports[0].findings) == 1
     assert reports[1].findings == ()
     assert reports[1].failure is not None
-    assert "INS-R02" in reports[1].failure.reason
+    assert reports[1].failure.reason == "A finding with no evidence a person can read."
     assert len(reports[2].findings) == 1
 
 
@@ -880,7 +880,7 @@ def test_INS_R03_a_finding_naming_a_row_that_is_not_on_it_is_refused() -> None:
     assert outcome.raised == ()
     (failure,) = outcome.failures
     assert failure.rule == "PRICE_INCREASED"
-    assert "INS-R03" in failure.reason
+    assert failure.reason == "A finding's explanation names a row that is not its evidence."
 
 
 def test_INS_R04_an_average_of_rows_is_a_whole_number_of_minor_units() -> None:

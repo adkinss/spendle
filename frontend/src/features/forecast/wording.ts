@@ -93,10 +93,13 @@ export function monthWords(month: string): string {
 /** A month as the chart's own axis writes it — "Nov 2026". */
 export function shortMonthWords(month: string): string {
   const parts = partsOfMonth(month);
-  if (parts === null) {
-    return month;
-  }
-  return `${monthName(parts.month).slice(0, 3)} ${String(parts.year)}`;
+  return parts === null ? month : `${shortNameOf(month)} ${String(parts.year)}`;
+}
+
+/** The three-letter name of one month — "Nov" — or the month as it was given. */
+function shortNameOf(month: string): string {
+  const parts = partsOfMonth(month);
+  return parts === null ? month : monthName(parts.month).slice(0, 3);
 }
 
 /**
@@ -172,6 +175,32 @@ export function monthsShortInWords(months: string[]): string {
     return parts === null ? one : monthName(parts.month).slice(0, 3);
   });
   return `${names.join(", ")} ${String(last.year)}`;
+}
+
+/** `SPD-R04`: the name of one month by its number, for a sentence that names no year. */
+export function monthNameWords(month: string): string {
+  const parts = partsOfMonth(month);
+  return parts === null ? month : monthName(parts.month);
+}
+
+/** The same months as the projected pages' note names them — "Aug–Oct 2026". */
+export function monthsRangeInWords(months: string[]): string {
+  if (months.length === 0) {
+    return "no months";
+  }
+  const first = months[0] ?? "";
+  const last = months[months.length - 1] ?? "";
+  const firstParts = partsOfMonth(first);
+  const lastParts = partsOfMonth(last);
+  if (first === last) {
+    return shortMonthWords(first);
+  }
+  // The year is written once when both ends share it, and on each end when they do not: the
+  // approved note reads "Averaged over Aug–Oct 2026." across a year end.
+  if (firstParts === null || lastParts === null || firstParts.year !== lastParts.year) {
+    return `${shortMonthWords(first)}\u2013${shortMonthWords(last)}`;
+  }
+  return `${shortNameOf(first)}\u2013${shortMonthWords(last)}`;
 }
 
 /** `FCT-R30`: an age in a reader's words — minutes, hours or days, and never a bare number. */
@@ -250,7 +279,15 @@ export function isPast(dueDate: string, forecast: ForecastFacts): boolean {
  * it is counted in the month in progress rather than dropped (`FCT-R11`).
  */
 export function whyCountedWords(dueDate: string, forecast: ForecastFacts): string {
-  return isPast(dueDate, forecast)
-    ? "Past and still unpaid, so it counts in the month in progress"
-    : "A confirmed bill falls due in this month";
+  return isPast(dueDate, forecast) ? "Overdue, still unpaid" : "due this month";
+}
+
+/**
+ * `FCT-R11`: the line under an overdue date, saying that its month is where it counts.
+ *
+ * The committed page draws the month it is about, so the line says "this month"; a date that is
+ * not past needs no line at all, and `null` is what its row draws.
+ */
+export function countedInWords(dueDate: string, forecast: ForecastFacts): string | null {
+  return isPast(dueDate, forecast) ? "counted in this month" : null;
 }

@@ -187,3 +187,13 @@ is drawn as **What a month owes**, projected spending and income in the same voi
 the spec called a state is a **Status**. The figures, the counts and the rows a member reads are
 unchanged, so the numbers on these pages still match the dashboard's own.
 
+**Finished on 2026-12-09, in slice 15.2.** The rows the first redraw of this pass left behind are
+corrected and the folder is rendered again. `committed.html` draws its panel title as the count and the
+total — *4 bills, −$1,968.49* — with the two lines of an overdue date's reason, and *Total (4 bills)* as
+its last row. `projected.html` and `income.html` carry the four sentences the sheet's 4.2 names,
+*Averaged over Aug–Oct 2026. Only the 16 days left in November are estimated. …* `excluded.html` lost
+its stale paragraph, and the section the sheet's 4.3 draws — **Overdue, still counted**, with *counted
+in November* — is on the page, which the first redraw had left off. Nothing here is re-argued: every
+word is the sheet's own, and the built screens in `frontend/src/features/forecast/` are drawn from
+these pages.
+

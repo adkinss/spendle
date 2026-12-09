@@ -2751,10 +2751,19 @@ writes its tests first, runs them failing, records the failure here, then change
   passed (8)` and `Tests 33 passed (33)`, with `tsc --noEmit` clean (`slice15.1-types2 exit=0`), and
   the guard's own `[bills]` case green inside `slice15.1b exit=1`, whose seven remaining failures are
   the areas 15.2 to 15.4 have still to change. See the slice 15.1 note.
-- [ ] **15.2 The Forecast's and the Insights' detail pages.** `CommittedScreen`, `ProjectedScreen`,
-  `IncomeScreen`, `ExcludedScreen`, `monthly.tsx`, `wording.ts`; `InsightScreen`, `EvidenceScreen`,
-  `RulesScreen`, `wording.ts`; the two sentences `insights/domain/engine.py` returns with a rule number
-  in them.
+- [x] **15.2 The Forecast's and the Insights' detail pages. Done on 2026-12-09.** `CommittedScreen`,
+  `ProjectedScreen`, `IncomeScreen`, `ExcludedScreen`, `monthly.tsx` and their `wording.ts`;
+  `InsightScreen`, `EvidenceScreen`, `RulesScreen` and theirs; the two sentences
+  `insights/domain/engine.py` returns with a rule number in them; and the rows of
+  `docs/mocks/phase-06-forecast/` and `docs/mocks/phase-07-insights/` that the first redraw left,
+  corrected and re-rendered. **RED** `slice15.2-red-fe exit=1` — the forecast tests first, against the
+  six pre-change sources — `Test Files 4 failed (4)`, `Tests 10 failed | 2 passed (12)`; and
+  `slice15.2-red-ins exit=1`, `Test Files 3 failed (3)`, `Tests 10 failed | 1 passed (11)`; with the
+  guard's own `insights/domain/engine.py:145` naming `INS-R02`. **GREEN** `slice15.2-final-fe exit=0`,
+  `Test Files 7 passed (7)` and `Tests 23 passed (23)`, with `tsc --noEmit` clean
+  (`slice15.2-final-types exit=0`), `slice15.2-be-ins2 exit=0` over `88 passed`, and the guard's
+  `[insights]` case green inside `slice15.2-final-guard exit=1`, whose six remaining failures are
+  identity, operations, narration, categories, sync and shared. See the slice 15.2 note.
 - [ ] **15.3 Household, Export, Members, Your profile, Activity log, AI summaries.** The identity,
   operations and narration screens, the time-zone dialog's hard-coded hour, the export page's raw role
   code, an invitation's raw state, the act `narration_settings_changed`, two id columns and a missing
@@ -16692,6 +16701,101 @@ case names the first today — `':'a finding with no evidence a person can read 
 `wording.ts`, `cadences.ts`), its eight tests, the server's three domain modules and two backend test
 files (one of them the guard, whose docstring had a line repeated by the slice-15.0 edit and lost it
 here), the phase-05 mocks' 32 changed files, and this plan's own record.
+
+
+### The Forecast's and the Insights' detail pages, in plain words (slice 15.2 of **D56**), 2026-12-09
+
+**What this slice is.** Section 4.1 to 4.6 of `docs/amendments/000-vision-plain-words-second-pass.md`,
+applied: the four pages behind `/forecast` — Committed, Projected spending, Projected income and What's
+left out — and the three behind `/insights` — one insight, what it's based on, and how insights are
+found — together with the `wording.ts` each area shares, the two sentences
+`insights/domain/engine.py` returns with a rule number in them, and the two mock folders whose first
+redraw this pass left unfinished. **No route, no answer and no rule of the API changes**: a forecast and
+an insight are read exactly as they were, and what moved is every word a member reads.
+
+**The tests went first in all three places.** The four forecast test files were moved to the approved
+words and run against the six pre-change sources — `git show HEAD:…` into the working tree, no git state
+command, and the slice's own sources restored from `/tmp/Spendle/15.2-new/` afterwards —
+`slice15.2-red-fe exit=1`, `Test Files 4 failed (4)`, `Tests 10 failed | 2 passed (12)`, the two that
+passed being the two `FCT-R05` cases the sheet does not touch, and a failure reading
+`Unable to find an element with the text: Bills due in December 2026`. The three insights test files were
+moved and run against their unchanged screens — `slice15.2-red-ins exit=1`, `Test Files 3 failed (3)`,
+`Tests 10 failed | 1 passed (11)`, every case failing on a heading or a table name that no longer
+matches. And the backend's own red was already in hand from the guard:
+`insights/domain/engine.py:145: it names a rule or a scenario: 'a finding with no evidence a person can
+read (INS-R02)'`, with `147` beside it for `INS-R03`.
+
+**Then the code.** `forecast/wording.ts`: `whyCountedWords` is now *Overdue, still unpaid* or *due this
+month*, with `countedInWords` as the line beneath an overdue date; `monthsRangeInWords` writes the
+approved *Aug–Oct 2026* (the year once when both ends share it, on each end when they do not) and
+`monthNameWords` writes *November* inside a sentence that names no year. `monthly.tsx`: the note under a
+projection table is the four sentences of section 4.2 and the two left-out reasons are plain
+(`isn't listed: its bills already account for all of it`). The four screens: *Bills due in November 2026*
+with *4 bills, −$1,968.49* as its panel title and *Total (4 bills)* as its last row; *Estimated spending
+in December 2026* and *Estimated income in December 2026*, both with *By category*, *3-month average ·
+Already counted · Estimated* and *Total (…)*; *What's left out* with a two-column table, the approved
+note, and *Overdue, still counted* drawing *counted in November*. Every failed read became the one short
+banner of section 2 — *Couldn't load the forecast.* — with a **Try again**, and the server's own sentence
+is no longer drawn anywhere on these pages.
+
+**The insights half.** `insights/wording.ts`: the six `RULE_THRESHOLDS` are the sentences a member can
+act on (*when a bill's price goes up*, *when two subscriptions in one category are within 25% of each
+other*, and four more), `ruleCountWords` reads *1 open · 0 hidden*, `HIDING_WAYS`'s table is replaced by
+`HIDING_WORDS`'s one line, `syncedWords` is the *Data from* row's own value rather than a phrase,
+`ROW_LABELS` gains *Data from*, `raisedWords` (whose only caller was this page) is gone, and
+`monthOfRowsWords` heads the evidence page's first table with the month its own rows fall in. The three
+screens: one insight is titled with the rule that raised it, carries *Found 16 Dec 2026, 06:05. Last
+synced 16 Dec 2026, 06:00.* and a **See what it's based on** link, draws its estimate under *Could save*
+(*Worked out from the transactions below.*, the subtraction, *An estimate for a month, not money already
+saved.*), sets its facts out as *How sure · Found · Data from*, and asks for a **Reason (optional)** and
+a **Snooze for (days)** beside *Dismiss* and *Snooze* with the sheet's one line under them. *What this is
+based on* draws *Dec 2026, so far* over *3 transactions* and *The same days in each of the last three
+months*, with *Total* and *Average* as their last rows and no stored id anywhere. *How insights are
+found* opens with the approved sentence, draws **Nothing found** on a kind that found nothing, and closes
+with *No button here changes your money.* The engine's two reasons are now sentences —
+*A finding with no evidence a person can read.* and *A finding's explanation names a row that is not its
+evidence.* — with the rule numbers that were in them gone.
+
+**Both halves green.** `slice15.2-final-fe exit=0` — `Test Files 7 passed (7)`, `Tests 23 passed (23)` —
+with the frontend's own `pnpm tsc --noEmit` clean (`slice15.2-final-types exit=0`), and
+`slice15.2-be-ins2 exit=0`, `88 passed in 0.11s`, behind `ruff check`, `ruff format --check` and
+`mypy --strict`. The guard reads `slice15.2-final-guard exit=1`, `6 failed, 9 passed in 0.69s`: its
+`[insights]` case is green, and the six left are `identity`, `operations`, `narration`, `categories`,
+`sync` and `shared` — 15.3's and 15.4's work, each still naming the line it is waiting on.
+
+**Readings and test moves, said out loud.** Fourteen, in three groups. *Where the sheet is a list rather
+than a sentence:* the scaled sentence for a month that has not begun is *Every day of December is
+estimated.* (section 4.2 draws only the month in progress); the two left-out reasons the sheet does not
+name take the approved sentence's own shape; the status pill stays beside each panel title, because the
+sheet removes no pill and only renames the heading; the page for one insight is titled with the rule's
+words, because the answer carries no subject to put after a colon as the mock does; its *Found* subtitle
+carries the moment (the mock shows the day alone) and the evidence page's note says *Every row opens the
+transaction it names.* while the rows are read-only text, a link not being this slice's work. *Where the
+answer does not hold what the mock draws:* the account-and-category sub-line under a bill's name, the
+*includes NETFLIX* line under a category (`CategoryProjectionFacts` counts a committed amount and names
+no bills), the paused row on the committed page (`CommittedOccurrenceFacts` carries no state), *Skipped
+by Sam* rendered *Skipped on 3 Dec 2026* for 15.1's reason (naming a member needs a members read no slice
+lists), and the account sub-line under an evidence row. *Where a test had to move with the words, never
+to pass:* the engine's two message assertions now assert the new sentences rather than that a rule number
+is in the reason; the insight page's id assertion became an assertion that **no** id is drawn (INS-R11 is
+the store's, and the sheet removed the row); the excluded page's silence-row case became a case that
+nothing at all is drawn about such an account; the rules page's *Insights* link assertion and the
+evidence page's back-link assertion went with the sentences the sheet replaces; the insight page's
+threshold assertion moved to the rules page, where every kind's threshold is still asserted; and two
+waits changed from a heading to a row, because the heading is drawn before the read lands.
+
+**The mocks finished, and the folders rendered again.** `excluded.html` lost the stale paragraph the
+first redraw left and gained the **Overdue, still counted** section the sheet draws; `insight.html`'s
+sentence now ends at its link; `evidence.html` lost both the *"(the finding itself)"* fragment and the
+second half of its note. Fourteen files changed, and `render15.2-mocks exit=0` in fifty seconds
+re-rendered both folders. The phase-06 and phase-07 READMEs each gained a *Finished on 2026-12-09, in
+slice 15.2* paragraph, so the drawing and the built screen are read as one.
+
+**Nothing is committed.** The change set is 34 files: the forecast feature's four screens, `monthly.tsx`
+and `wording.ts` with four test files; the insights feature's three screens and `wording.ts` with three
+test files; the server's `insights/domain/engine.py` and
+`backend/tests/unit/insights/test_engine.py`; the phase-06 and phase-07 mocks' fourteen changed files;
+and this plan's own record.
 
 
 

@@ -1,35 +1,40 @@
 /**
- * The evidence behind one finding: the rows themselves, and the arithmetic the estimate is.
+ * The transactions and months behind one insight: the rows themselves, and the arithmetic the estimate is.
  *
  * `docs/mocks/phase-07-insights/evidence.html` is the reference, and decision 7 is why this is a page of
- * its own: the fields of a finding and the tables behind it do not fit one screen. `INS-R02` requires a
- * finding to rest on rows a person can read, each resolving to the transaction, bill or month it names,
- * so the tables print **the rows** — with the id the engine stored, which is what a member can look up —
- * and never a summary of them. `INS-R03` requires the figures in a finding's sentence to be the figures
- * of its evidence, which is what the two tables come to; and `INS-R04` requires an estimate to be
- * derived from that evidence, which is the subtraction at the foot of the page.
+ * its own: the fields of an insight and the tables behind it do not fit one screen. `INS-R02` requires a
+ * finding to rest on rows a person can read, each resolving to the transaction, bill or month it names, so
+ * the tables print **the rows** — under the heading the sheet of 2026-12-09 draws: the month they cover,
+ * the count of them, and the same days in each of the months they are measured against — and never a
+ * summary of them. `INS-R03` requires the figures in an insight's sentence to be the figures of its
+ * evidence, which is what the two tables come to; and `INS-R04` requires an estimate to be derived from
+ * that evidence, which is the subtraction at the foot of the page.
  *
  * **Two things the approved page draws are not drawn, because the answer does not hold them**: the
  * number of rows each month held (an evidence row carries a month, an amount and no count) and the
- * deduplication key, which belongs to the finding's own page. Nothing is invented in their place — a
+ * deduplication key, which belongs to the insight's own page. Nothing is invented in their place — a
  * table is drawn only where there are rows for it, and a subtraction only where there is something to
  * subtract.
  */
 import { useQuery } from "@tanstack/react-query";
 import type { JSX } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import { Banner, Button, Section } from "../../components/ui/primitives";
 import { readOneInsight } from "../../lib/api/insights";
 import type { EvidenceFacts } from "../../lib/api/insights";
 import { useViewer } from "../identity/useViewer";
-import { oneInsightPath } from "./routes";
 import { Working } from "./Working";
-import { averageOf, magnitudeInWords, money, postedWords, rowsOfKind, ruleWords, sumOf } from "./wording";
-
-function refusalOf(error: unknown): string | null {
-  return error instanceof Error ? error.message : null;
-}
+import {
+  averageOf,
+  evidenceWords,
+  magnitudeInWords,
+  money,
+  monthOfRowsWords,
+  postedWords,
+  rowsOfKind,
+  sumOf,
+} from "./wording";
 
 /** `INS-R02`: one table of the rows a finding rests on, with the total its own figures come to. */
 function TheRows({
@@ -62,7 +67,7 @@ function TheRows({
                 </th>
               ) : null}
               <th scope="col" className="border-b border-line p-2">
-                Row
+                Description
               </th>
               <th scope="col" className="border-b border-line p-2 text-right">
                 Amount
@@ -77,10 +82,7 @@ function TheRows({
                     {row.on === null ? "—" : postedWords(row.on)}
                   </td>
                 ) : null}
-                <td className="border-b border-line p-2">
-                  <span className="font-semibold">{row.label}</span>{" "}
-                  <span className="font-mono text-xs text-text-muted">{row.reference}</span>
-                </td>
+                <td className="border-b border-line p-2 font-semibold">{row.label}</td>
                 <td className="money border-b border-line p-2 text-right">
                   {money(row.amount_minor, currency)}
                 </td>
@@ -112,7 +114,7 @@ export function EvidenceScreen(): JSX.Element {
     queryFn: () => readOneInsight(insightId),
   });
 
-  const heading = <h1 className="m-0 text-2xl font-semibold">The evidence behind one finding</h1>;
+  const heading = <h1 className="m-0 text-2xl font-semibold">What this is based on</h1>;
 
   if (finding.isPending) {
     return (
@@ -134,9 +136,9 @@ export function EvidenceScreen(): JSX.Element {
     return (
       <div className="flex flex-col gap-4">
         {heading}
-        <Banner title="The evidence could not be read" tone="alert">
-          {refusalOf(finding.error)}
-        </Banner>
+        {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
+            section 2): the server's own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load what this is based on." tone="alert" />
         <div>
           <Button onClick={() => void finding.refetch()}>Try again</Button>
         </div>
@@ -160,59 +162,42 @@ export function EvidenceScreen(): JSX.Element {
       <div>
         {heading}
         <p className="mt-1 text-sm text-text-muted">
-          <span className="text-xs font-semibold">{ruleWords(insight.rule)}</span>
-          {" — the rows this finding rests on, and the arithmetic its estimate is. Nothing here is a summary of the data: these are the rows, and "}
-          <Link className="text-accent-text" to={oneInsightPath(insight.id)}>
-            the finding itself
-          </Link>
-          {" is where they are read as one sentence."}
+          The transactions and months behind an insight.
         </p>
       </div>
 
       <Section>
         <h2 className="mt-0 mb-4 text-lg font-semibold">
-          What has gone out, and what it is measured against
+          {theRows.length === 0 ? "The bills it rests on" : `${monthOfRowsWords(theRows)}, so far`}
         </h2>
         <div className="grid gap-6 lg:grid-cols-2">
           <TheRows
-            title="The rows this finding rests on"
+            title={evidenceWords(theRows)}
             rows={theRows}
             currency={currency}
-            totalLabel={
-              theRows.length === 1 ? "One row, summed" : `${String(theRows.length)} rows, summed`
-            }
+            totalLabel="Total"
             totalOf={sumOf}
             dated={dated}
           />
           {theMonths.length === 0 ? null : (
             <TheRows
-              title="The months it is measured against"
+              title="The same days in each of the last three months"
               rows={theMonths}
               currency={currency}
-              totalLabel={
-                theMonths.length === 1
-                  ? "One month, as read"
-                  : `Averaged across ${String(theMonths.length)} months`
-              }
+              totalLabel="Average"
               totalOf={averageOf}
             />
           )}
         </div>
         <p className="mt-4 mb-0 text-sm text-text-muted">
-          Every row above resolves to a stored transaction, bill or month, which is what evidence is: the
-          ids are the ones the engine stored. The sentence on the finding&apos;s own page names
-          these figures, because the engine built it from these rows. Both tables are read
-          rather than recomputed — the engine changed no transaction, bill, category or balance to
-          produce them.
+          Every row opens the transaction it names.
         </p>
       </Section>
 
       <Section>
-        <h2 className="mt-0 mb-3 text-lg font-semibold">What the estimate is</h2>
+        <h2 className="mt-0 mb-3 text-lg font-semibold">Could save</h2>
         {insight.estimate === null ? (
-          <p className="m-0 text-sm text-text-muted">
-            This finding carries no savings estimate.
-          </p>
+          <p className="m-0 text-sm text-text-muted">This insight carries no savings estimate.</p>
         ) : (
           <>
             <Working
@@ -221,15 +206,10 @@ export function EvidenceScreen(): JSX.Element {
               result={insight.estimate.in_words}
             />
             <p className="mt-3 mb-0 text-sm text-text-muted">
-              Whole minor units, derived from the two tables above rather than guessed, and
-              named a month&apos;s estimate so it is never read as money already saved.
+              a month — an estimate, not money already saved
             </p>
           </>
         )}
-        <p className="mt-3 mb-0 text-sm text-text-muted">
-          It carries no deduplication key of its own here: the engine keys a repeated run by one, and a
-          member reads the finding rather than the key.
-        </p>
       </Section>
     </div>
   );

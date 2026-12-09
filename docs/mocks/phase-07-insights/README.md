@@ -242,3 +242,11 @@ up", "when two subscriptions in one category are within 25% of each other" — r
 description of a rule; the counters read **1 open · 0 hidden**, the quiet pill is **Nothing found**, and
 the count line keeps the list's own words.
 
+**Finished on 2026-12-09, in slice 15.2.** The three page fragments the first redraw left are corrected
+and the folder is rendered again: `insight.html`'s approved sentence ends at its **See what it's based
+on** link rather than after a full stop, and `evidence.html` lost both the *"(the finding itself)"*
+fragment under its title and the second half of its note, so its note is the one line the sheet names —
+*Every row opens the transaction it names.* Nothing else on these seven pages moved: the thresholds,
+the counters, the two tables of `evidence.html` and the acts of `insight.html` were already the words
+the sheet draws, and the built screens in `frontend/src/features/insights/` are drawn from these pages.
+

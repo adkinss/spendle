@@ -1,14 +1,15 @@
 /**
- * One finding taken apart: everything it carries, the subtraction its estimate is, and its two acts.
+ * One insight taken apart: everything it carries, the subtraction its estimate is, and its two acts.
  *
- * `docs/mocks/phase-07-insights/insight.html` is the reference, and three of its decisions live here.
- * The page carries **every fact `INS-R01` names** — the rule, the severity as a word, the confidence with
- * the measure it came from, the sentence, the identity and the sync behind the data (`INS-R05`, `INS-R11`,
- * `INS-R30`, `INS-R31`) — with the bar the rule had to clear beside it (decision 6). The estimate is
- * drawn **as the subtraction it is** (decision 8, `INS-R04`), which is `Working`'s business. And the two
- * acts are here as **the forms that can carry a reason and a window** (decision 14, `INS-R22` to
- * `INS-R25`): the list's cards press once with nothing to say, and this page is where a member says why
- * and for how long, which is the reason `dismissed.html` reads back.
+ * `docs/mocks/phase-07-insights/insight.html` is the reference, and the sheet of 2026-12-09
+ * (`docs/amendments/000-vision-plain-words-second-pass.md`, section 4.4) is what renamed it: the page is
+ * titled with the rule that raised the insight, the facts are the three rows the sheet draws — *How
+ * sure*, *Found* and *Data from* — and the two acts carry the reason and the window as fields beside
+ * them rather than as a table about hiding. The page still carries **every fact `INS-R01` names** that a
+ * member can read (`INS-R05`, `INS-R09`, `INS-R30`, `INS-R31`), and the estimate is still drawn **as the
+ * subtraction it is** (decision 8, `INS-R04`). The insights area's own decisions 6, 7 and 14 are why the
+ * bar a rule had to clear is not repeated here (the rules page draws it), the rows behind the estimate
+ * are a page of their own, and no screen offers a way to bring a hidden insight back.
  *
  * **A finding is read, never recomputed.** The page draws one read of the finding (`ReadOneInsight`), the
  * same one the evidence page makes, and an act's answer is that same record rather than a guess at what
@@ -31,15 +32,16 @@ import { useViewer, zoneOf } from "../identity/useViewer";
 import { theEvidencePath } from "./routes";
 import { Working } from "./Working";
 import {
-  HIDING_WAYS,
+  HIDING_WORDS,
+  ROW_LABELS,
   averageOf,
   backWords,
   confidenceWords,
+  foundWords,
   hiddenStateWords,
   magnitudeInWords,
-  raisedWords,
+  moment,
   rowsOfKind,
-  RULE_THRESHOLDS,
   ruleWords,
   severityGlyph,
   severitySkin,
@@ -91,7 +93,9 @@ export function InsightScreen(): JSX.Element {
     onSuccess: afterAnAct,
   });
 
-  const heading = <h1 className="m-0 text-2xl font-semibold">One finding taken apart</h1>;
+  // The page cannot name the rule it is about until it has read which one, so the heading it draws
+  // while the finding is on its way says what the page is (the sheet's own word for one: an insight).
+  const heading = <h1 className="m-0 text-2xl font-semibold">Insight</h1>;
 
   if (finding.isPending) {
     return (
@@ -114,9 +118,9 @@ export function InsightScreen(): JSX.Element {
     return (
       <div className="flex flex-col gap-4">
         {heading}
-        <Banner title="The finding could not be read" tone="alert">
-          {refusalOf(finding.error)}
-        </Banner>
+        {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
+            section 2): the server's own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load this insight." tone="alert" />
         <div>
           <Button onClick={() => void finding.refetch()}>Try again</Button>
         </div>
@@ -139,13 +143,16 @@ export function InsightScreen(): JSX.Element {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        {heading}
+        <h1 className="m-0 text-2xl font-semibold">{ruleWords(insight.rule)}</h1>
         <p className="mt-1 text-sm text-text-muted">
-          {"Everything this finding carries, and the subtraction its estimate is. Its rows are on "}
+          {`Found ${foundWords(insight, zone)}. Last synced ${
+            seen.last_successful_sync_at === null
+              ? "nothing yet"
+              : moment(seen.last_successful_sync_at, zone)
+          }. `}
           <Link className="text-accent-text" to={theEvidencePath(insight.id)}>
-            the evidence behind it
+            See what it&apos;s based on
           </Link>
-          .
         </p>
       </div>
 
@@ -159,13 +166,8 @@ export function InsightScreen(): JSX.Element {
             <span aria-hidden="true">{severityGlyph(insight.severity)}</span>{" "}
             <span>{insight.severity_text}</span>
           </span>
-          <span className="text-xs font-semibold text-text-muted">{ruleWords(insight.rule)}</span>
         </div>
         <p className="mt-3 mb-0 text-lg">{insight.explanation}</p>
-        <p className="mt-2 mb-0 text-sm text-text-muted">
-          The sentence the engine wrote, carrying the figures of its own evidence — never a figure
-          without the rows behind it.
-        </p>
         {theState === null ? null : (
           <p className="mt-2 mb-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
             <span>{theState}</span>
@@ -175,15 +177,13 @@ export function InsightScreen(): JSX.Element {
       </Section>
 
       <Section>
-        <h2 className="mt-0 mb-2 text-lg font-semibold">The estimate</h2>
+        <h2 className="mt-0 mb-2 text-lg font-semibold">{ROW_LABELS.couldSave}</h2>
         {insight.estimate === null ? (
-          <p className="m-0 text-sm text-text-muted">
-            This finding carries no savings estimate.
-          </p>
+          <p className="m-0 text-sm text-text-muted">This insight carries no savings estimate.</p>
         ) : (
           <>
             <p className="mt-0 mb-3 text-sm text-text-muted">
-              Worked out from the rows it rests on, not guessed.
+              Worked out from the transactions below.
             </p>
             <Working
               first={hasAWorking ? magnitudeInWords(sumOf(theRows), currency) : null}
@@ -191,48 +191,30 @@ export function InsightScreen(): JSX.Element {
               result={insight.estimate.in_words}
             />
             <p className="mt-3 mb-0 text-sm text-text-muted">
-              What has gone out on this finding&apos;s own rows, less the same point in the months it is
-              measured against. It is a monthly estimate in whole cents, and it is not money already
-              saved.
+              An estimate for a month, not money already saved.
             </p>
           </>
         )}
       </Section>
 
       <Section>
-        <h2 className="mt-0 mb-3 text-lg font-semibold">What this finding is</h2>
-        <table aria-label="What this finding is" className="w-full border-collapse text-sm">
+        <table
+          aria-label="The facts of this insight"
+          className="w-full border-collapse text-sm"
+        >
           <tbody>
             {[
               {
-                name: "Rule",
-                what: RULE_THRESHOLDS[insight.rule],
-                why: "a named, separately tested function",
-              },
-              {
-                name: "Severity",
-                what: `${insight.severity_text} — named in words, with its own glyph and shape, never carried by colour alone`,
-                why: "",
-              },
-              {
-                name: "Confidence",
+                name: ROW_LABELS.howSure,
                 what: confidenceWords(insight),
-                why: "the measure it came from is named with it",
               },
               {
-                name: "Raised",
-                what: raisedWords(insight, zone),
-                why: "by the run that followed the sync below",
+                name: ROW_LABELS.found,
+                what: foundWords(insight, zone),
               },
               {
-                name: "The data behind it",
+                name: ROW_LABELS.dataFrom,
                 what: syncedWords(seen, zone),
-                why: "the last successful sync, which is what a finding names",
-              },
-              {
-                name: "Identity",
-                what: insight.id,
-                why: "kept when its evidence changes and its figures are updated. The deduplication key the engine keys a repeated run by is not part of this answer.",
               },
             ].map((field) => (
               <tr key={field.name}>
@@ -242,14 +224,7 @@ export function InsightScreen(): JSX.Element {
                 >
                   {field.name}
                 </th>
-                <td className="border-b border-line p-2 align-top">
-                  <span className={field.name === "Identity" ? "font-mono text-xs" : ""}>
-                    {field.what}
-                  </span>
-                  {field.why === "" ? null : (
-                    <span className="mt-1 block text-xs text-text-muted">{field.why}</span>
-                  )}
-                </td>
+                <td className="border-b border-line p-2 align-top">{field.what}</td>
               </tr>
             ))}
           </tbody>
@@ -257,38 +232,11 @@ export function InsightScreen(): JSX.Element {
       </Section>
 
       <Section>
-        <h2 className="mt-0 mb-3 text-lg font-semibold">The two ways you could hide it</h2>
-        <table
-          aria-label="The two ways you could hide it"
-          className="w-full border-collapse text-sm"
-        >
-          <thead>
-            <tr className="text-left text-text-muted">
-              {["Act", "What it does, for you", "What brings it back"].map((heading) => (
-                <th scope="col" className="border-b border-line p-2" key={heading}>
-                  {heading}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {HIDING_WAYS.map((way) => (
-              <tr key={way.act}>
-                <td className="border-b border-line p-2 align-top font-semibold">{way.act}</td>
-                <td className="border-b border-line p-2 align-top text-text-muted">{way.hides}</td>
-                <td className="border-b border-line p-2 align-top text-text-muted">
-                  {way.bringsBack}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <div className="mt-4 flex flex-wrap items-end gap-4">
+        <div className="flex flex-wrap items-end gap-4">
           <Field
-            label="Why are you hiding it? (optional)"
+            label="Reason (optional)"
             htmlFor="the-reason"
-            hint="recorded with your answer, so a finding read later says why"
+            hint="Saved with your answer"
           >
             <input
               id="the-reason"
@@ -300,9 +248,9 @@ export function InsightScreen(): JSX.Element {
             />
           </Field>
           <Field
-            label="Days to hide it for"
+            label="Snooze for (days)"
             htmlFor="the-days"
-            hint={`up to ${String(THE_MOST_DAYS)} days`}
+            hint={`Up to ${String(THE_MOST_DAYS)}`}
             error={refusalOf(snooze.error)}
           >
             <input
@@ -340,17 +288,13 @@ export function InsightScreen(): JSX.Element {
 
         {dismiss.error === null || dismiss.error === undefined ? null : (
           <div className="mt-3">
-            <Banner title="That finding could not be hidden" tone="alert">
+            <Banner title="That insight could not be hidden" tone="alert">
               {refusalOf(dismiss.error)}
             </Banner>
           </div>
         )}
 
-        <p className="mt-3 mb-0 text-sm text-text-muted">
-          Both acts are yours alone and change no money, and any member may use them. The rows
-          this finding rests on are the ones the evidence page lists, and they are read rather than
-          recomputed.
-        </p>
+        <p className="mt-3 mb-0 text-sm text-text-muted">{HIDING_WORDS}</p>
       </Section>
     </div>
   );

@@ -26,11 +26,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the committed figure, taken apart", () => {
+describe("the bills a committed total is made of", () => {
   it("FCT-R13 FCT-R26 draws every occurrence, and the total as a row of the same table", async () => {
     theScreen();
 
-    expect(await screen.findByText("December 2026's committed figure, taken apart")).toBeDefined();
+    expect(await screen.findByText("Bills due in December 2026")).toBeDefined();
+    expect(screen.getByText("4 bills, -$1,718.49")).toBeDefined();
     // The header, the four dates, and the total — one table, so the figure cannot lose its bills.
     expect(screen.getAllByRole("row")).toHaveLength(6);
     for (const drawn of [
@@ -47,20 +48,19 @@ describe("the committed figure, taken apart", () => {
     }
     expect(screen.getAllByText("-$1,718.49").length).toBeGreaterThan(0);
     const total = screen.getAllByRole("row")[5];
-    expect(total?.textContent).toContain("4 bills — the month's committed figure");
+    expect(total?.textContent).toContain("Total (4 bills)");
     expect(total?.textContent).toContain("-$1,718.49");
   });
 
   it("FCT-R11 draws a date past and unpaid as the exception it is, and nothing else that way", async () => {
     theScreen("2026-11");
 
-    expect(await screen.findByText("November 2026's committed figure, taken apart")).toBeDefined();
+    expect(await screen.findByText("Bills due in November 2026")).toBeDefined();
     // RENT fell due on the 1st and nobody has paid it, so it counts in the month in progress...
-    expect(
-      screen.getAllByText("Past and still unpaid, so it counts in the month in progress"),
-    ).toHaveLength(1);
+    expect(screen.getAllByText("Overdue, still unpaid")).toHaveLength(1);
+    expect(screen.getAllByText("counted in this month")).toHaveLength(1);
     // ...and the other three fall due later in the month and count for the ordinary reason.
-    expect(screen.getAllByText("A confirmed bill falls due in this month")).toHaveLength(3);
+    expect(screen.getAllByText("due this month")).toHaveLength(3);
   });
 
   it("FCT-R05 refuses a month that is not one of the four, rather than drawing an empty figure", async () => {

@@ -3,7 +3,7 @@
  *
  * `docs/mocks/phase-07-insights/insight.html` is the reference. What is proved here is that the page
  * carries every fact `INS-R01` names — the rule, the severity as a word, the confidence with its own
- * measure, the sentence, the identity and the sync behind the data (`INS-R30`, `INS-S01`, `INS-S33`,
+ * measure, the sentence and the sync behind the data (`INS-R30`, `INS-S01`, `INS-S33`,
  * `INS-S34`) — that the estimate is drawn as **the subtraction it is** rather than as a figure to trust
  * (`INS-R04`, `INS-R29`), and that both acts are here as the forms that can carry a reason and a window,
  * redrawing the finding from the answer the act gave (`INS-R22` to `INS-R25`, `INS-S25`, `INS-S28`).
@@ -37,10 +37,10 @@ describe("one finding taken apart", () => {
     // The page draws its heading while the finding is on its way, so the first thing waited for is a
     // fact only the answer can bring: the severity as a word (`INS-R31`, `INS-S34`).
     expect(await screen.findByText("Alert")).toBeDefined();
+    // The sheet of 2026-12-09 names the page after the rule that raised it.
     expect(
-      screen.getByRole("heading", { level: 1, name: "One finding taken apart" }),
+      screen.getByRole("heading", { level: 1, name: "Spending more than usual" }),
     ).toBeDefined();
-    expect(screen.getByText("Spending more than usual")).toBeDefined();
     // `INS-R03`: the engine's own sentence, which is the finding.
     expect(
       screen.getByText(
@@ -51,41 +51,41 @@ describe("one finding taken apart", () => {
     expect(
       screen.getByText("High: 3 full months of history, 33% more than usual"),
     ).toBeDefined();
-    // `INS-R06`: the bar this rule had to clear, which is what makes the finding weighable.
-    expect(screen.getByText(/looks for this month so far at least 25 per cent/)).toBeDefined();
-    // `INS-R09`, `INS-R30`, `INS-S33`: when it was raised, and the sync behind its data.
-    expect(screen.getByText("raised 16 Dec 2026, 06:05")).toBeDefined();
-    expect(await screen.findByText("synced 16 Dec 2026, 06:00")).toBeDefined();
-    // `INS-R11`: the finding's own identity, which a later run keeps and updates.
-    expect(screen.getByText(THE_ID)).toBeDefined();
+    // `INS-R09`, `INS-R30`, `INS-S33`: when it was raised, and the sync behind its data. The bar the rule
+    // had to clear is the rules page's own row (`INS-R06`), where every kind's threshold is drawn.
+    expect(screen.getByText("16 Dec 2026, 06:05")).toBeDefined();
+    expect(await screen.findByText("16 Dec 2026, 06:00")).toBeDefined();
+    // `INS-R11` is the store's business, proved where the store is; the sheet removed the id row from
+    // this page because an id means nothing to a member, so nothing here prints one.
+    expect(screen.queryByText(THE_ID)).toBeNull();
     // `INS-R02`, decision 7: the rows behind it are a page of their own, reached from here.
-    expect(screen.getByRole("link", { name: "the evidence behind it" }).getAttribute("href")).toBe(
-      `/insights/${THE_ID}/evidence`,
-    );
+    expect(
+      screen.getByRole("link", { name: "See what it's based on" }).getAttribute("href"),
+    ).toBe(`/insights/${THE_ID}/evidence`);
   });
 
   it("INS-R04 INS-R29 draws the estimate as the subtraction it is", async () => {
     theScreen();
 
-    expect(await screen.findByText("The estimate")).toBeDefined();
+    expect(await screen.findByText("Could save")).toBeDefined();
     // The sum of the month's rows, the average of the months it is measured against, and the answer's
     // own label as the result — so a member can check the figure rather than trust it.
     expect(screen.getByText("$400.00")).toBeDefined();
     expect(screen.getByText("−")).toBeDefined();
     expect(screen.getByText("$300.00")).toBeDefined();
     expect(screen.getByText("about $100.00 a month")).toBeDefined();
-    expect(screen.getByText(/it is not money already saved/)).toBeDefined();
+    expect(screen.getByText(/not money already saved/)).toBeDefined();
   });
 
   it("INS-R22 INS-R23 INS-R24 INS-R25 INS-S25 INS-S27 hides it with a reason and a window", async () => {
     const api = theScreen();
 
-    await screen.findByText("The estimate");
+    await screen.findByText("Could save");
     // Both acts are open to any member, and each carries what the member gave (`INS-R22`, `INS-R25`).
-    fireEvent.change(screen.getByLabelText("Why are you hiding it? (optional)"), {
+    fireEvent.change(screen.getByLabelText("Reason (optional)"), {
       target: { value: "I will ask them to refund it" },
     });
-    fireEvent.change(screen.getByLabelText("Days to hide it for"), { target: { value: "14" } });
+    fireEvent.change(screen.getByLabelText("Snooze for (days)"), { target: { value: "14" } });
     fireEvent.click(screen.getByRole("button", { name: "Snooze" }));
 
     await waitFor(() => {
@@ -100,7 +100,7 @@ describe("one finding taken apart", () => {
     expect(screen.getByText(/on 30 Dec 2026, 08:00/)).toBeDefined();
 
     // A dismissal needs no reason at all, and asks none of the window's own words (`INS-R23`).
-    fireEvent.change(screen.getByLabelText("Why are you hiding it? (optional)"), {
+    fireEvent.change(screen.getByLabelText("Reason (optional)"), {
       target: { value: "" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
@@ -125,7 +125,7 @@ describe("one finding taken apart", () => {
       at: `/insights/${THE_ID}`,
     });
 
-    expect(await screen.findByText("The finding could not be read")).toBeDefined();
+    expect(await screen.findByText("Couldn't load this insight.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   });
 });
