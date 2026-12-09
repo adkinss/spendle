@@ -85,18 +85,16 @@
 
       <main class="main">
         <div>
-          <h1 class="page__title">Audit trail</h1>
+          <h1 class="page__title">Activity log</h1>
           <p class="page__subtitle">
-            What was done to this household's membership, by whom and when. Only an active Owner may
-            read this page, and nothing here can be changed or deleted.
-          </p>
+            Everything that has happened in this household, newest first.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
           <span class="subnav__item">Household</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item subnav__item--active" aria-current="page">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Activity log</span>
         </nav>
 
         <section class="panel">
@@ -109,10 +107,10 @@
                 <option>Alex Chen</option>
               </select>
               <select class="select" style="width: auto" aria-label="Filter by act">
-                <option selected>Every kind of act</option>
-                <option>Sign-ins and lockouts</option>
-                <option>Invitations and resets</option>
-                <option>Roles and status</option>
+                <option selected>All activity</option>
+                <option>Sign-ins</option>
+                <option>Invitations and passwords</option>
+                <option>Roles and members</option>
               </select>
             </span>
           </div>
@@ -159,7 +157,7 @@
               <tr>
                 <td>26 Nov 2026, 18:04</td>
                 <td><span class="cell__name">Sam Rivera</span><span class="cell__sub">Owner</span></td>
-                <td>Recovered the household: ran the recovery command for sam</td>
+                <td>Recovered access for sam</td>
               </tr>
               <tr>
                 <td>12 Jan 2026, 09:14</td>

@@ -86,11 +86,10 @@
 
       <main class="main">
         <div>
-          <h1 class="page__title">What each rule looked at</h1>
+          <h1 class="page__title">How insights are found</h1>
           <p class="page__subtitle">
-            The six rules of version 1, one card each: the bar a rule has to clear, what it found in
-            this household, and what it withheld. A rule with no card on
-            <a class="link" href="insights.html">Insights</a> is a rule that looked and found nothing.
+            Six kinds of insight. Spendle looks for all of them after each sync. A kind with
+            nothing under it found nothing for you.
           </p>
         </div>
 
@@ -108,12 +107,12 @@
                   30 Nov 2026.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for an accepted or recorded price change on a confirmed bill &middot; High: 11 payments at the old price, up 12%</span>
+                  <span class="insight__fact">when a bill&rsquo;s price goes up &middot; High: 11 payments at the old price, up 12%</span>
                 </p>
               </div>
               <div class="insight__est">
                 <span class="insight__estfig money">$2.01</span>
-                <span class="insight__estwhat">1 raised &middot; 0 withheld</span>
+                <span class="insight__estwhat">1 open &middot; 0 hidden</span>
               </div>
             </li>
 
@@ -129,12 +128,12 @@
                   subscriptions in the same category.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for two confirmed Subscription bills sharing a category and within 25 per cent of each other &middot; Medium: the two prices are 22% apart</span>
+                  <span class="insight__fact">when two subscriptions in one category are within 25% of each other &middot; Medium: the two prices are 22% apart</span>
                 </p>
               </div>
               <div class="insight__est">
                 <span class="insight__estfig money">$13.99</span>
-                <span class="insight__estwhat">1 raised &middot; 0 withheld</span>
+                <span class="insight__estwhat">1 open &middot; 0 hidden</span>
               </div>
             </li>
 
@@ -150,12 +149,12 @@
                   <span class="money">$300.00</span> by this date.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for this month so far at least 25 per cent and at least $50.00 above the same point in the last three months &middot; High: 3 full months of history, 33% more than usual</span>
+                  <span class="insight__fact">when a category is at least 25% and $50 above your usual for this point in the month &middot; High: 3 full months of history, 33% more than usual</span>
                 </p>
               </div>
               <div class="insight__est">
                 <span class="insight__estfig money">$100.00</span>
-                <span class="insight__estwhat">1 raised &middot; 11 withheld</span>
+                <span class="insight__estwhat">1 open &middot; 11 hidden</span>
               </div>
             </li>
 
@@ -170,12 +169,12 @@
                   19 Nov 2026 and <span class="money">$64.50</span> on 23 Nov 2026.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for two transactions paying one bill inside a single window &middot; High: the second payment matches the first; today&rsquo;s run failed and is recorded</span>
+                  <span class="insight__fact">when one bill is paid twice in its own period &middot; High: the second payment matches the first; today&rsquo;s run failed and is recorded</span>
                 </p>
               </div>
               <div class="insight__est">
                 <span class="insight__estfig money">$64.50</span>
-                <span class="insight__estwhat">1 raised &middot; 0 withheld</span>
+                <span class="insight__estwhat">1 open &middot; 0 hidden</span>
               </div>
             </li>
 
@@ -190,12 +189,12 @@
                   since July, and isn&rsquo;t one of your bills yet.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for a candidate found in the last 60 days that no member has answered &middot; Medium: 4 charges, all the same amount</span>
+                  <span class="insight__fact">when a charge repeats in the last 60 days and isn&rsquo;t a bill yet &middot; Medium: 4 charges, all the same amount</span>
                 </p>
               </div>
               <div class="insight__est">
                 <span class="insight__estfig money">$95.00</span>
-                <span class="insight__estwhat">1 raised &middot; 2 withheld</span>
+                <span class="insight__estwhat">1 open &middot; 2 hidden</span>
               </div>
             </li>
 
@@ -210,26 +209,15 @@
                   the last 90 days, about <span class="money">$30.00</span> a month.
                 </p>
                 <p class="insight__facts">
-                  <span class="insight__fact">looks for spending in the fees category setup created, over the last 90 days &middot; High: the same fee in each of 3 months, under $50.00 a month</span>
+                  <span class="insight__fact">when bank fees pass $50 in three months &middot; High: the same fee in each of 3 months, under $50.00 a month</span>
                 </p>
               </div>
               <div class="insight__est">
                 <span class="insight__estfig money">$30.00</span>
-                <span class="insight__estwhat">1 raised &middot; 0 withheld</span>
+                <span class="insight__estwhat">1 open &middot; 0 hidden</span>
               </div>
             </li>
           </ul>
-
-          <p class="note-line">
-            Six rules ran, six findings were raised, and thirteen things were looked at and withheld:
-            ten categories under their own baseline and Travel 20 per cent above but only $20.00 more,
-            so both thresholds were not met, and the two candidates a member had answered
-            A rule is silent when its evidence does not meet its threshold, and its
-            silence is never drawn as a nought; a rule that failed is recorded apart from that, so the
-            two are never read alike. Every rule here is a named,
-            separately tested function, and the estimate on each card is derived from the rows the
-            card's own page lists, never guessed.
-          </p>
         </section>
       </main>
     </div>

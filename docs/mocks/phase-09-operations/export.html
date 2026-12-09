@@ -90,9 +90,7 @@
         <div>
           <h1 class="page__title">Export</h1>
           <p class="page__subtitle">
-            Everything you may read, as CSV files in one ZIP. It is a copy rather than a lock-in:
-            Spendle holds nothing back that you can see on a screen.
-          </p>
+            Everything you can see in Spendle, as CSV files in one ZIP.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
@@ -101,8 +99,8 @@
           <span class="subnav__item">Connections</span>
           <span class="subnav__item">Categories</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <div class="grid-split">
@@ -110,42 +108,39 @@
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Download your data</h2>
               <p class="field__hint">
-                One ZIP, made when you ask for it. It holds the accounts you may read, and everything
-                that hangs off them; nothing of an account you may not read appears in any file, and
-                the export does not say that such an account exists.
-              </p>
+                Made when you ask for it. Nothing about an account you may not read appears in any file.</p>
 
               <ul class="export-files">
-                <li><span><code>accounts.csv</code> &mdash; each account you may read</span><span>6 rows</span></li>
-                <li><span><code>balance-snapshots.csv</code> &mdash; a balance a day</span><span>1,284 rows</span></li>
-                <li><span><code>transactions.csv</code> &mdash; every transaction, with its dates</span><span>4,912 rows</span></li>
-                <li><span><code>splits.csv</code> &mdash; the parts a transaction was split into</span><span>318 rows</span></li>
-                <li><span><code>transfer-links.csv</code> &mdash; the two sides of a transfer</span><span>74 rows</span></li>
-                <li><span><code>categories.csv</code> &mdash; the set, with its kinds</span><span>31 rows</span></li>
-                <li><span><code>rules.csv</code> &mdash; the mapping rules</span><span>58 rows</span></li>
-                <li><span><code>bills.csv</code> &mdash; each bill and its cadence</span><span>23 rows</span></li>
-                <li><span><code>bill-occurrences.csv</code> &mdash; what was paid, and when</span><span>196 rows</span></li>
-                <li><span><code>price-history.csv</code> &mdash; what a bill's amount did</span><span>88 rows</span></li>
-                <li><span><code>README.txt</code> &mdash; every column, described</span><span>&nbsp;</span></li>
+                <li><span><code>accounts.csv</code> &mdash; your accounts</span><span>6 rows</span></li>
+                <li><span><code>balance-snapshots.csv</code> &mdash; one balance per day</span><span>1,284 rows</span></li>
+                <li><span><code>transactions.csv</code> &mdash; every transaction</span><span>4,912 rows</span></li>
+                <li><span><code>splits.csv</code> &mdash; split parts</span><span>318 rows</span></li>
+                <li><span><code>transfer-links.csv</code> &mdash; both sides of a transfer</span><span>74 rows</span></li>
+                <li><span><code>categories.csv</code> &mdash; your categories</span><span>31 rows</span></li>
+                <li><span><code>rules.csv</code> &mdash; the rules that assign categories</span><span>58 rows</span></li>
+                <li><span><code>bills.csv</code> &mdash; your bills</span><span>23 rows</span></li>
+                <li><span><code>bill-occurrences.csv</code> &mdash; due dates and payments</span><span>196 rows</span></li>
+                <li><span><code>price-history.csv</code> &mdash; price changes</span><span>88 rows</span></li>
+                <li><span><code>README.txt</code> &mdash; what every column means</span><span>&nbsp;</span></li>
                 <li>
-                  <span><code>members.csv</code> &mdash; the household's members</span>
+                  <span><code>members.csv</code> &mdash; your household's members</span>
                   <span class="export-files__owner">Owners only</span>
                 </li>
                 <li>
-                  <span><code>settings.csv</code> &mdash; the settings and the log level</span>
+                  <span><code>settings.csv</code> &mdash; the settings</span>
                   <span class="export-files__owner">Owners only</span>
                 </li>
                 <li>
-                  <span><code>audit-trail.csv</code> &mdash; the acts, newest first</span>
+                  <span><code>audit-trail.csv</code> &mdash; your activity log</span>
                   <span class="export-files__owner">Owners only</span>
                 </li>
               </ul>
 
               <div class="row" style="justify-content: space-between; margin-top: var(--space-4)">
                 <span class="field__hint">
-                  Read as Sam Rivera (Owner), 15 Nov 2026 at 15:02 &middot; America/New_York.
+                  Read as Sam Rivera (Owner), 15 Nov 2026 at 15:02.
                 </span>
-                <button class="button button--primary" type="button">Download the ZIP</button>
+                <button class="button button--primary" type="button">Download</button>
               </div>
             </section>
 
@@ -157,70 +152,58 @@
                 at all rather than shown and refused.
               </p>
               <ul class="export-files">
-                <li><span><code>accounts.csv</code> &mdash; each account you may read</span><span>4 rows</span></li>
-                <li><span><code>balance-snapshots.csv</code> &mdash; a balance a day</span><span>742 rows</span></li>
-                <li><span><code>transactions.csv</code> &mdash; every transaction, with its dates</span><span>3,105 rows</span></li>
-                <li><span><code>splits.csv</code> &mdash; the parts a transaction was split into</span><span>201 rows</span></li>
-                <li><span><code>transfer-links.csv</code> &mdash; the two sides of a transfer</span><span>41 rows</span></li>
-                <li><span><code>categories.csv</code> &mdash; the set, with its kinds</span><span>31 rows</span></li>
-                <li><span><code>rules.csv</code> &mdash; the mapping rules</span><span>58 rows</span></li>
-                <li><span><code>bills.csv</code> &mdash; each bill and its cadence</span><span>23 rows</span></li>
-                <li><span><code>bill-occurrences.csv</code> &mdash; what was paid, and when</span><span>196 rows</span></li>
-                <li><span><code>price-history.csv</code> &mdash; what a bill's amount did</span><span>88 rows</span></li>
-                <li><span><code>README.txt</code> &mdash; every column, described</span><span>&nbsp;</span></li>
+                <li><span><code>accounts.csv</code> &mdash; your accounts</span><span>4 rows</span></li>
+                <li><span><code>balance-snapshots.csv</code> &mdash; one balance per day</span><span>742 rows</span></li>
+                <li><span><code>transactions.csv</code> &mdash; every transaction</span><span>3,105 rows</span></li>
+                <li><span><code>splits.csv</code> &mdash; split parts</span><span>201 rows</span></li>
+                <li><span><code>transfer-links.csv</code> &mdash; both sides of a transfer</span><span>41 rows</span></li>
+                <li><span><code>categories.csv</code> &mdash; your categories</span><span>31 rows</span></li>
+                <li><span><code>rules.csv</code> &mdash; the rules that assign categories</span><span>58 rows</span></li>
+                <li><span><code>bills.csv</code> &mdash; your bills</span><span>23 rows</span></li>
+                <li><span><code>bill-occurrences.csv</code> &mdash; due dates and payments</span><span>196 rows</span></li>
+                <li><span><code>price-history.csv</code> &mdash; price changes</span><span>88 rows</span></li>
+                <li><span><code>README.txt</code> &mdash; what every column means</span><span>&nbsp;</span></li>
               </ul>
               <div class="row" style="justify-content: space-between; margin-top: var(--space-4)">
                 <span class="field__hint">
                   Read as Alex Chen (Member), 15 Nov 2026 at 15:02 &middot; Sam's private account is not
                   among the counts, and no file names it.
                 </span>
-                <button class="button button--primary" type="button">Download the ZIP</button>
+                <button class="button button--primary" type="button">Download</button>
               </div>
             </section>
           </div>
 
           <div class="grid-split__side">
             <section class="panel">
-              <h2 class="panel__title">What is never in it</h2>
+              <h2 class="panel__title">Never included</h2>
               <ul class="export-files" style="grid-template-columns: minmax(0, 1fr)">
-                <li><span>A password hash</span><span class="pill pill--positive">Never</span></li>
-                <li><span>A session token, or its hash</span><span class="pill pill--positive">Never</span></li>
-                <li><span>An invitation or reset token, or its hash</span><span class="pill pill--positive">Never</span></li>
-                <li><span>The SimpleFIN Access URL in clear</span><span class="pill pill--positive">Never</span></li>
-                <li><span>The encryption key</span><span class="pill pill--positive">Never</span></li>
+                <li><span>Passwords</span></li>
+                <li><span>Sign-in sessions</span></li>
+                <li><span>Invite and reset links</span></li>
+                <li><span>Your bank login</span></li>
+                <li><span>The encryption key</span></li>
               </ul>
               <p class="field__hint" style="margin-top: var(--space-3)">
-                The member list carries a name, a login name, a role, a status and the dates that
-                matter &mdash; and nothing a person could sign in with. A file is a copy of what a
-                member may read, not a copy of the instance's secrets.
-              </p>
+                A file is a copy of what you may read, never of Spendle&rsquo;s own keys.</p>
             </section>
 
             <section class="panel">
               <h2 class="panel__title">The README inside</h2>
               <p class="field__hint" style="margin-bottom: var(--space-3)">
-                Every file is described inside the ZIP, so a copy taken today reads the same way in a
-                year &mdash; and a column that changed says what it changed from.
-              </p>
+                Every file is described inside the ZIP.</p>
               <code class="codeblock">transactions.csv
   id           the transaction's own id, stable for its life
   account_id   the account it belongs to (see accounts.csv)
   posted_on    the calendar date it posted, in the household's time zone
-  amount       minor units, signed: negative is money out
+  amount       cents, signed: negative is money out
   description  as the bank sent it, unedited
   category     the category's name at the time of export
   source       how the row got here: simplefin, csv, ofx or manual</code>
-              <p class="field__hint" style="margin-top: var(--space-3)">
-                Exporting the same data twice gives the same rows in the same order, so two archives
-                can be compared line by line.
-              </p>
             </section>
 
             <p class="note">
-              A ZIP of this household is about 1.1&nbsp;MB and takes a moment to make, so the download
-              starts as a file rather than as a page: the browser shows its own progress, and Spendle
-              writes nothing to the instance.
-            </p>
+              The ZIP is about 1.1&nbsp;MB and takes a moment to make.</p>
           </div>
         </div>
       </main>

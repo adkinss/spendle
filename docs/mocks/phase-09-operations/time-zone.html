@@ -84,9 +84,7 @@
         <div>
           <h1 class="page__title">Household</h1>
           <p class="page__subtitle">
-            The settings this household runs by. Every member sees them; only an active Owner may
-            change them, and every change is written down.
-          </p>
+            The settings this household runs by. Every member sees them; only an Owner can change them.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
@@ -94,30 +92,28 @@
           <span class="subnav__item">Connections</span>
           <span class="subnav__item">Categories</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
       </main>
     </div>
 
     <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="zone-dialog-title">
       <div class="dialog">
-        <h2 class="dialog__title" id="zone-dialog-title">Change the display time zone?</h2>
+        <h2 class="dialog__title" id="zone-dialog-title">Change time zone?</h2>
         <p class="field__hint" style="font-size: var(--text-sm)">
-          From <strong>America/New_York</strong> (Eastern Time, UTC&minus;05:00) to
-          <strong>America/Chicago</strong> (Central Time, UTC&minus;06:00). Nothing has been saved
-          yet. These are the three things that move, and each is shown as it is now and as it would
-          be.
+          From <strong>America/New_York</strong> to <strong>America/Chicago</strong>. Nothing has
+          changed yet.
         </p>
 
         <div class="will-change">
           <div class="will-change__row">
-            <span>Month boundaries &mdash; a transaction at 00:30 on 1 December</span>
+            <span>A payment just after midnight lands in a different month</span>
             <span class="setting__value">01 Dec 2026 &middot; November's</span>
             <span class="will-change__to">30 Nov 2026 &middot; November's</span>
           </div>
           <div class="will-change__row">
-            <span>And one that stays where it is &mdash; 23:30 on 30 November</span>
+            <span>A payment before midnight stays where it is</span>
             <span class="setting__value">30 Nov 2026 &middot; November's</span>
             <span class="will-change__to">30 Nov 2026 &middot; November's</span>
           </div>
@@ -133,16 +129,15 @@
           </div>
           <div class="will-change__row">
             <span>
-              Days remaining in November, read at 00:30 on 16 November
+              Days left in the month
               <span class="cell__sub">
-                A day is difference in the household's own zone, so the count moves at the boundary
-              </span>
+                Counted in your time zone</span>
             </span>
             <span class="setting__value">15 days</span>
             <span class="will-change__to">16 days</span>
           </div>
           <div class="will-change__row">
-            <span>Which month the dashboard opens on, read at 00:15 on 1 December</span>
+            <span>Which month the Dashboard opens on</span>
             <span class="setting__value">December 2026</span>
             <span class="will-change__to">November 2026</span>
           </div>
@@ -154,24 +149,18 @@
             <path d="M12 7.5v6M12 16.5h.01" />
           </svg>
           <div>
-            <p class="banner__title">What this does not do</p>
+            <p class="banner__title">Saved dates don&rsquo;t move.</p>
             <p class="banner__body">
-              It changes no stored instant, and it re-reads nothing from the bank. A date already
-              stored keeps its moment in time and is displayed in the new zone; a transaction posted
-              within an hour of midnight may therefore move to the day before or after in every list,
-              month boundary and forecast that covers it.
-            </p>
+              They are shown in the new time zone, so a payment near midnight may land on a different day. The daily sync and backup keep their own hours.</p>
           </div>
         </div>
 
         <p class="field__hint" style="margin-top: var(--space-4)">
-          Confirming writes one audit record naming you, the setting, America/New_York and
-          America/Chicago.
-        </p>
+          Saving writes one line to the Activity log.</p>
 
         <div class="dialog__actions">
-          <button class="button" type="button">Keep America/New_York</button>
-          <button class="button button--primary" type="button">Change to America/Chicago</button>
+          <button class="button" type="button">Cancel</button>
+          <button class="button button--primary" type="button">Change time zone</button>
         </div>
       </div>
     </div>

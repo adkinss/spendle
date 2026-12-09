@@ -85,47 +85,46 @@
 
       <main class="main">
         <div>
-          <h1 class="page__title">The evidence behind one finding</h1>
+          <h1 class="page__title">What this is based on</h1>
           <p class="page__subtitle">
-            Shopping, December 2026 &mdash; the rows the finding rests on and the arithmetic its
-            estimate is. Nothing here is a summary of the data: these are the rows
+            The transactions and months behind an insight.
             (<a class="link" href="insight.html">the finding itself</a>).
           </p>
         </div>
 
         <section class="panel" style="padding-bottom: var(--space-4)">
-          <h2 class="panel__title" style="margin-bottom: var(--space-2)">What has gone out, and what it is measured against</h2>
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">Dec 2026, so far</h2>
           <div class="grid-2">
             <div>
-              <p class="caption">December so far, in Shopping &mdash; three rows, and the sum the sentence names</p>
+              <p class="caption">3 transactions</p>
               <div class="table-scroll">
                 <table class="money-table ledger">
                   <thead>
                     <tr>
                       <th scope="col">Date</th>
-                      <th scope="col">Transaction</th>
+                      <th scope="col">Description</th>
                       <th scope="col" class="amount">Amount</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td>2 Dec 2026</td>
-                      <td><span class="cell__name">TARGET</span><span class="cell__sub">Rewards Card &middot; tx_8f21c9</span></td>
+                      <td><span class="cell__name">TARGET</span><span class="cell__sub">Rewards Card</span></td>
                       <td class="amount money">&minus;$184.50</td>
                     </tr>
                     <tr>
                       <td>6 Dec 2026</td>
-                      <td><span class="cell__name">AMAZON MARKETPLACE</span><span class="cell__sub">Rewards Card &middot; tx_5b7d04</span></td>
+                      <td><span class="cell__name">AMAZON MARKETPLACE</span><span class="cell__sub">Rewards Card</span></td>
                       <td class="amount money">&minus;$129.99</td>
                     </tr>
                     <tr>
                       <td>13 Dec 2026</td>
-                      <td><span class="cell__name">WAYFAIR</span><span class="cell__sub">Rewards Card &middot; tx_a02e77</span></td>
+                      <td><span class="cell__name">WAYFAIR</span><span class="cell__sub">Rewards Card</span></td>
                       <td class="amount money">&minus;$85.51</td>
                     </tr>
                     <tr class="row--total">
-                      <td>Three rows</td>
-                      <td><span class="cell__sub">the $400.00 of the sentence</span></td>
+                      <td>Total</td>
+                      <td></td>
                       <td class="amount money">&minus;$400.00</td>
                     </tr>
                   </tbody>
@@ -134,13 +133,13 @@
             </div>
 
             <div>
-              <p class="caption">The three complete months, the 1st to the 16th of each &mdash; and their average</p>
+              <p class="caption">The same days in each of the last three months</p>
               <div class="table-scroll">
                 <table class="money-table ledger">
                   <thead>
                     <tr>
                       <th scope="col">Month</th>
-                      <th scope="col">1st to the 16th</th>
+                      <th scope="col">Days</th>
                       <th scope="col" class="amount">Spent</th>
                     </tr>
                   </thead>
@@ -161,8 +160,8 @@
                       <td class="amount money">&minus;$300.00</td>
                     </tr>
                     <tr class="row--total">
-                      <td>Average of three</td>
-                      <td><span class="cell__sub">the $300.00 of the estimate</span></td>
+                      <td>Average</td>
+                      <td></td>
                       <td class="amount money">&minus;$300.00</td>
                     </tr>
                   </tbody>
@@ -171,9 +170,7 @@
             </div>
           </div>
           <p class="note-line">
-            Every row above resolves to a stored transaction or to a calendar month, something a person can open and check.
-            The transaction ids are the ones the engine stored. The
-            sentence&rsquo;s <span class="money">$400.00</span> is the first table&rsquo;s total and
+            Every row opens the transaction it names.<span class="money">$400.00</span> is the first table&rsquo;s total and
             its <span class="money">$300.00</span> is the second&rsquo;s average, so an
             insight&rsquo;s explanation and its evidence cannot drift apart. Both tables
             are read, not recomputed: the engine changed no transaction, bill, category or balance to
@@ -182,22 +179,15 @@
         </section>
 
         <section class="panel">
-          <h2 class="panel__title" style="margin-bottom: var(--space-2)">What the estimate is</h2>
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">Could save</h2>
           <div class="working">
             <span class="money">$400.00</span>
             <span class="working__op">&minus;</span>
             <span class="money">$300.00</span>
             <span class="working__op">=</span>
             <span class="working__result money">$100.00</span>
-            <span class="working__op">a month, an estimate</span>
+            <span class="working__op">a month &mdash; an estimate, not money already saved</span>
           </div>
-          <p class="note-line">
-            Whole minor units, derived from the two tables above rather than guessed, and
-            named a month&rsquo;s estimate so it is never read as money already saved.
-            Each month&rsquo;s slice is capped at that month&rsquo;s own length, which is why the
-            months above are read the 1st to the 16th like December; and the finding was raised only
-            because the excess clears both of the rule&rsquo;s thresholds.
-          </p>
         </section>
       </main>
     </div>

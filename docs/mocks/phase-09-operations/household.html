@@ -91,9 +91,7 @@
         <div>
           <h1 class="page__title">Household</h1>
           <p class="page__subtitle">
-            The settings this household runs by. Every member sees them; only an active Owner may
-            change them, and every change is written down.
-          </p>
+            The settings this household runs by. Every member sees them; only an Owner can change them.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
@@ -101,28 +99,21 @@
           <span class="subnav__item">Connections</span>
           <span class="subnav__item">Categories</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
         </nav>
 
         <div class="grid-split">
           <div class="stack">
             <section class="panel">
               <h2 class="panel__title" style="margin-bottom: var(--space-2)">Household settings</h2>
-              <p class="field__hint" style="margin-bottom: var(--space-4)">
-                Five settings, and the whole of what an Owner may change about this instance. The
-                currency is fixed at USD for this version and is not a field.
-              </p>
 
               <div class="setting">
                 <div>
                   <div class="setting__name">Household name</div>
-                  <p class="field__hint">
-                    What the screens and the printed links call this household.
-                  </p>
                 </div>
                 <div class="field">
-                  <label class="field__label" for="setting-name">Name</label>
+                  <label class="field__label" for="setting-name">Household name</label>
                   <input class="input" id="setting-name" type="text" value="Rivera Household" />
                 </div>
               </div>
@@ -131,10 +122,7 @@
                 <div>
                   <div class="setting__name">Display time zone</div>
                   <p class="field__hint">
-                    Every date a member reads, every month boundary and every job time is this zone's.
-                    Changing it moves dates that have already happened, so it is shown and confirmed
-                    on its own before it takes effect.
-                  </p>
+                    Used for every date, month and scheduled time.</p>
                 </div>
                 <div class="field">
                   <span class="field__label">Time zone</span>
@@ -150,12 +138,10 @@
                 <div>
                   <div class="setting__name">Daily sync hour</div>
                   <p class="field__hint">
-                    The hour of the household's own day the bank connection is read. A day whose hour
-                    has passed is caught up once, not once for every day missed.
-                  </p>
+                    When Spendle checks your bank each day.</p>
                 </div>
                 <div class="field">
-                  <label class="field__label" for="setting-sync">Hour of the day</label>
+                  <label class="field__label" for="setting-sync">Sync hour</label>
                   <select class="select" id="setting-sync">
                     <option>Midnight</option>
                     <option selected>06:00</option>
@@ -170,12 +156,10 @@
                 <div>
                   <div class="setting__name">Backup hour</div>
                   <p class="field__hint">
-                    The hour the daily backup runs, in the same zone. The last fourteen are kept and
-                    the oldest of them is deleted by the retention pass.
-                  </p>
+                    When the daily backup runs, in the same time zone. The last 14 are kept.</p>
                 </div>
                 <div class="field">
-                  <label class="field__label" for="setting-backup">Hour of the day</label>
+                  <label class="field__label" for="setting-backup">Backup hour</label>
                   <select class="select" id="setting-backup">
                     <option>Midnight</option>
                     <option>01:00</option>
@@ -190,16 +174,13 @@
                 <div>
                   <div class="setting__name">Detailed logging</div>
                   <p class="field__hint">
-                    Off by default. Turned on for debugging, the log carries the figures it otherwise
-                    leaves out &mdash; amounts, descriptions and account names. A credential is
-                    redacted at every level, and this change is a record like the others.
-                  </p>
+                    Logs include amounts, descriptions and account names. Keys and passwords are never logged.</p>
                 </div>
                 <div class="field">
-                  <span class="field__label">Detail in the log</span>
+                  <span class="field__label">Detailed logging</span>
                   <span class="switch" id="setting-detail">
                     <span class="switch__track"><span class="switch__knob"></span></span>
-                    <span>Off &mdash; normal level</span>
+                    <span>Off</span>
                   </span>
                   <span class="field__hint">
                     Turning this on is written to the audit trail with the member who did it.
@@ -211,9 +192,7 @@
                 <div>
                   <div class="setting__name">Currency</div>
                   <p class="field__hint">
-                    Fixed at USD for this version. It is drawn here so nothing changes quietly; no
-                    request can set it.
-                  </p>
+                    <strong>Fixed at USD for this version.</strong></p>
                 </div>
                 <div class="field">
                   <span class="field__label">Currency</span>
@@ -225,8 +204,8 @@
               </div>
 
               <div class="form__actions">
-                <button class="button button--primary" type="button">Save changes</button>
-                <button class="button" type="button">Discard</button>
+                <button class="button button--primary" type="button">Save</button>
+                <button class="button" type="button">Cancel</button>
               </div>
             </section>
 
@@ -278,11 +257,7 @@
                   <path d="M12 7.5v6M12 16.5h.01" />
                 </svg>
                 <div>
-                  <p class="banner__title">Only an Owner changes these</p>
-                  <p class="banner__body">
-                    Your role is Member, and changing household settings is an Owner's. You can read
-                    every value on this page.
-                  </p>
+                  <p class="banner__title">Only an Owner can change these.</p>
                 </div>
               </div>
             </section>
@@ -290,11 +265,7 @@
 
           <div class="grid-split__side">
             <section class="panel">
-              <h2 class="panel__title">What a change leaves behind</h2>
-              <p class="field__hint" style="margin-bottom: var(--space-4)">
-                Every settings change is one record in the audit trail, naming the member, the setting,
-                the old value and the new one.
-              </p>
+              <h2 class="panel__title">Recent changes</h2>
               <div class="table-scroll">
                 <table class="identity-table identity-table--log">
                   <thead>
@@ -335,10 +306,9 @@
             <section class="panel">
               <h2 class="panel__title">Where the backups go</h2>
               <p class="field__hint">
-                The daily backup writes a dump and a manifest to the host directory the instance is
-                configured with, keeping the last fourteen. The dump holds the bank credential only as
-                the cipher text Spendle wrote; <strong>the encryption key is not in it</strong>, and
-                losing that key means re-attaching the connection rather than restoring the backup.
+                Backups run daily at the backup hour and the last 14 are kept. The encryption key is
+                <strong>not</strong> in a backup, so keep it somewhere of its own &mdash; a backup
+                cannot open a bank connection without it. docs/operations.md has the command.
               </p>
               <div class="form__actions">
                 <button class="button" type="button">Back up now</button>
@@ -346,9 +316,7 @@
             </section>
 
             <p class="note">
-              Changing the time zone is the one setting that asks twice: the next page is the list of
-              what will move, and it is confirmed there rather than here.
-            </p>
+              Changing the time zone asks you to confirm.</p>
           </div>
         </div>
       </main>

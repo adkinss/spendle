@@ -86,11 +86,9 @@
 
       <main class="main">
         <div>
-          <h1 class="page__title">Audit trail</h1>
+          <h1 class="page__title">Activity log</h1>
           <p class="page__subtitle">
-            Every act this household has recorded, newest first, with the member who did it and the
-            time it happened. Nothing here can be changed or deleted.
-          </p>
+            Everything that has happened in this household, newest first.</p>
         </div>
 
         <nav class="subnav" aria-label="Settings">
@@ -98,26 +96,26 @@
           <span class="subnav__item">Connections</span>
           <span class="subnav__item">Categories</span>
           <span class="subnav__item">Members</span>
-          <span class="subnav__item">Profile &amp; sessions</span>
-          <span class="subnav__item subnav__item--active" aria-current="page">Audit trail</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Activity log</span>
         </nav>
 
         <section class="panel">
           <div class="filters">
             <div class="filters__field">
-              <label class="field__label" for="audit-act">Kind of act</label>
+              <label class="field__label" for="audit-act">Activity</label>
               <select class="select" id="audit-act" style="width: auto">
-                <option selected>Every kind of act</option>
+                <option selected>All activity</option>
                 <option>Settings changed</option>
-                <option>Sign-ins and lockouts</option>
-                <option>Invitations and resets</option>
-                <option>Roles and status</option>
-                <option>Connections and syncs</option>
-                <option>Backups and jobs</option>
+                <option>Sign-ins</option>
+                <option>Invitations and passwords</option>
+                <option>Roles and members</option>
+                <option>Bank connections</option>
+                <option>Backups</option>
               </select>
             </div>
             <div class="filters__field">
-              <label class="field__label" for="audit-member">Member</label>
+              <label class="field__label" for="audit-member">Who</label>
               <select class="select" id="audit-member" style="width: auto">
                 <option selected>Everyone</option>
                 <option>Sam Rivera</option>
@@ -144,7 +142,7 @@
             <h2 class="panel__title" style="margin: 0">
               Settings changed &middot; Sam Rivera &middot; 1 to 15 November 2026
             </h2>
-            <span class="field__hint">4 of 200 records &middot; page 1 of 1</span>
+            <span class="field__hint">4 of 200 records</span>
           </div>
 
           <div class="table-scroll">
@@ -206,7 +204,7 @@
           </div>
 
           <div class="pager">
-            <span>Showing 4 of 200 records, newest first.</span>
+            <span>4 of 200 records, newest first.</span>
             <span class="pager__pages">
               <span class="pager__page pager__page--current">1</span>
               <span class="pager__page">2</span>
@@ -231,10 +229,9 @@
               <path d="M12 7.5v6M12 16.5h.01" />
             </svg>
             <div>
-              <p class="banner__title">Only an Owner reads the audit trail</p>
+              <p class="banner__title">Only an Owner can read this</p>
               <p class="banner__body">
-                Your role is Member. Ask an Owner if you need to see what was done and when.
-              </p>
+                Your role is Member.</p>
             </div>
           </div>
         </section>
