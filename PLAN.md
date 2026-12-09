@@ -72,7 +72,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D50 | **Accounts becomes a destination of its own in the header, the review of suggested transfers moves under it, and both queues are named in full.** The member's request of 2026-12-08, in the words the specification's scope keeps: Accounts is a place a member goes to often and is not a kind of transaction, so it should be reached from the header rather than as an item under Transactions, and the two queues — the pairs a transfer may link and the transactions no rule has categorized — should each say which they are. `NAV-R01` makes the header six destinations, **Dashboard, Accounts, Transactions, Bills, Forecast, Insights**, with Settings still reached from the member's own menu alone (D48); `NAV-R04` gives Accounts an area of exactly two items, **Accounts** and **To review**, the second carrying the figure `ACC-R57` answers with, drawn as text and never as a nought before a read has answered (`NAV-R06`, `NAV-R11`); `NAV-R08` takes the pairs' table off the transaction list; `NAV-R07` and `NAV-R12` title the two pages **Transfers to review** and **Transactions to review** while both items keep the words *To review*; `NAV-R16` makes the retired addresses (`/transactions/accounts`, `/transactions/accounts/{id}`) answer with the not-found state rather than redirecting, with every link inside the application corrected in the same change (`NAV-R17`). **No route, no answer and no rule of the API changes**: the count is `ACC-R57`'s and the queue is `CAT-R38`'s, so the whole change is the frontend's. The wording pass of `docs/mocks/phase-13-accounts-destination/` is carried in the same build, as the user decided with its approval on 2026-12-08. Approved on 2026-12-08; `specs/011-accounts-destination.md` carries it and `docs/mocks/phase-13-accounts-destination/` is the drawing | `NAV-R01` to `NAV-R18`, `NAV-S01` to `NAV-S13` |
 | D52 | **A date range a member chooses reaches the API under the words the API reads.** Found while planning the guide below: the frontend named a list's or a queue's window `date_from` and `date_to` while the API reads them as `from` and `to` (`spendle.accounts.api.listings`, `spendle.categories.api.queue`: `Query(None, alias="from")`), and an unknown query word is ignored — so narrowing by a date range answered the *unnarrowed* rows, silently, on the transaction list (`ACC-R36`), on one account's panel and on the review queue (`CAT-R39`). No test caught it: no frontend test asserted the words on the wire, and the backend's own tests call the API directly with `from`/`to`. The user chose to fix it inside this build, as its own slice, before the guide was written on top of it. `theWords` in each of the two `lib/api` modules is now the one place a screen's filters become a request, and `ACC-R36` and `CAT-R39` are held to it by tests that read the request the screen really made. **No spec changed**: both specs already required the narrowing; the code did not do it | `ACC-R36`, `ACC-R54`, `CAT-R39` |
 | D51 | **A household that has just connected a bank is told what to do first, and the guide ticks itself off from the household's own data.** The member's request of 2026-12-08: the guide a household follows while its data is still thin — nine steps, in the order each is cheapest to do after the one above it, each opened by a screen the household already has and each decided by what its data holds rather than by a press (`GST-R02`). It is drawn three ways: a card on the Dashboard above the month's figures (`GST-R09`), a page at `/getting-started` outside the six destinations (`GST-R10`), and one line on each of the three screens its steps open (`GST-R14`) — with the entry in the member's own menu while a step is not done (`GST-R11`). A read that has not answered is counted neither way (`GST-R05`, `GST-R19`); a Viewer is shown nothing at all (`GST-R07`); and **no route of the guide's own is added** — it reads the accounts, the connections and what they reported, the pairs, the queue's two counts, the bills and the rules the application already answers (`GST-R17`), so the backend is untouched. The user's three decisions of the same day, taken while this was planned, are `docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`: the card reads **3 of 8** (the scenario said nine and step 4 is not counted), hiding stops the **card** while the menu's entry stays as the way back, and a household with **no connection** reads steps 2 and 3 as **Optional** rather than never finishing. Approved on 2026-12-08; `specs/012-getting-started.md` carries it and `docs/mocks/phase-14-getting-started/` is the drawing | `GST-R01` to `GST-R20`, `GST-S01` to `GST-S13` |
-| D53 | **A category's delete moves the bills that name it, and the key refuses a delete a move did not take with it.** Slice 5.2 put the question to the user on 2026-12-03 (`docs/amendments/005-bills-and-a-category-delete.md`) and built the schema so that either answer was safe: `bills.category_id` was `ON DELETE SET NULL`, so a category a bill named could go and leave the bill in place without one. The user chose **Reading A** on 2026-12-08. `CAT-R08` now names the fourth kind of row — `BIL-R10` added a bill's optional category after `004` was written — so a delete moves the bills that name the category to the target, or to no category at all, because a bill may carry none exactly as a transaction may (`ACC-R18`); a split part and a rule must keep one (`ACC-R31`, `CAT-R12`), which is why `CAT-R09`'s refusal still fires for those two alone. The reason it is Reading A: `CAT-R08` already moves *rules* to the target, and a rule is a record of future assignment exactly as a bill's category is, so leaving bills behind would have one act treat two alike things differently. The counts and the moves cross into the bills area through a port of its own, `spendle.categories.application.ports.CategorisedBills`, satisfied by `spendle.bills.adapters.categorised.SqlBillsForCategories` over the deleting transaction's connection (`SPD-R26`), rather than by two more methods on `CategorisedRows` — that protocol also asks for the accounts area's four methods, so a bills-area adapter cannot satisfy it. `migration 0024` re-creates `fk_bills_category_id` as `ON DELETE RESTRICT`, so a move a later change forgets fails loudly rather than quietly uncategorizing a bill; `0013` is not edited (`OPS-R08` refuses a downgrade). The delete panel's copy, and the mock that draws it, are the frontend slice that follows the drawing's approval. Approved on 2026-12-08; `specs/004-categories.md` carries it (`CAT-R08`, `CAT-S37`) | `CAT-R08`, `CAT-R09`, `CAT-S37`, `BIL-R10`, `ACC-R31`, `CAT-R12` |
+| D53 | **A category's delete moves the bills that name it, and the key refuses a delete a move did not take with it.** Slice 5.2 put the question to the user on 2026-12-03 (`docs/amendments/005-bills-and-a-category-delete.md`) and built the schema so that either answer was safe: `bills.category_id` was `ON DELETE SET NULL`, so a category a bill named could go and leave the bill in place without one. The user chose **Reading A** on 2026-12-08. `CAT-R08` now names the fourth kind of row — `BIL-R10` added a bill's optional category after `004` was written — so a delete moves the bills that name the category to the target, or to no category at all, because a bill may carry none exactly as a transaction may (`ACC-R18`); a split part and a rule must keep one (`ACC-R31`, `CAT-R12`), which is why `CAT-R09`'s refusal still fires for those two alone. The reason it is Reading A: `CAT-R08` already moves *rules* to the target, and a rule is a record of future assignment exactly as a bill's category is, so leaving bills behind would have one act treat two alike things differently. The counts and the moves cross into the bills area through a port of its own, `spendle.categories.application.ports.CategorisedBills`, satisfied by `spendle.bills.adapters.categorised.SqlBillsForCategories` over the deleting transaction's connection (`SPD-R26`), rather than by two more methods on `CategorisedRows` — that protocol also asks for the accounts area's four methods, so a bills-area adapter cannot satisfy it. `migration 0024` re-creates `fk_bills_category_id` as `ON DELETE RESTRICT`, so a move a later change forgets fails loudly rather than quietly uncategorizing a bill; `0013` is not edited (`OPS-R08` refuses a downgrade). The delete panel's copy, and the mock that draws it, are the frontend slice that followed the drawing's approval on the same day. Approved on 2026-12-08; `specs/004-categories.md` carries it (`CAT-R08`, `CAT-S37`) | `CAT-R08`, `CAT-R09`, `CAT-S37`, `BIL-R10`, `ACC-R31`, `CAT-R12` |
 
 
 
@@ -16125,6 +16125,9 @@ connection** reads steps 2 and 3 as **Optional** rather than never being able to
   through the guide's own read — and three of `CandidatesScreen.test.tsx`'s six tests failed beside them.
   `THE_WINDOW_SIZE` is `useGuide.ts`'s own export today, which is the module that owns the read, and
   `THE_SIZE` is gone.
+- **`tsc --noEmit` found twenty type errors** of the same kind — `THE_NINE[index]` is `string | undefined`
+  under `noUncheckedIndexedAccess` — fixed by making the list a tuple (`as const`), which is what the
+  tests mean by it.
 
 **Limits, stated.**
 
@@ -16151,6 +16154,15 @@ connection** reads steps 2 and 3 as **Optional** rather than never being able to
   progress counts eight either way — so an Owner and a Member of the same household can, in the narrow
   case of a connection whose reported accounts are undecided, read a different figure. The alternative —
   counting a Member's five steps only — was rejected because `GST-R20`'s total is the *household's*.
+- **Step 4's sentence names the bank only where there is one.** The drawing's line begins *Your bank sent
+  the last 90 days*, which is not true of a household that imports files; that clause is dropped when the
+  connections read answers with none.
+- **The card's *Hide guide* control is not in `dashboard.html`.** `GST-R12` requires hiding from the card
+  as well as from the page, so the card carries it; the drawing wants the same correction.
+- **The menu asks the guide's questions only while it is open** (`useGuide(open)`), so an ordinary page
+  load costs no read; the Dashboard's card reads them on the Dashboard alone.
+- **A Viewer reaches the page by typing its address** and is told why there is nothing there (`GST-R07`);
+  no menu entry leads to it, which is what the states sheet draws.
 
 **The gate, and what is next.** `gst-14-gate` exited 0 with **`GATE PASSED`**: ruff "All checks
 passed!", "702 files already formatted", mypy "Success: no issues found in 702 source files", pytest
@@ -16197,19 +16209,6 @@ the two-situation sheet `states.html` (A and B) was still ~1,068px and the house
 over 900, and neither was accepted on the strength of looking right. After the final split every
 `state-*.png` at 1440x900 reports background at the bottom row. That check is a one-off, run by hand; it
 is not a script the repository keeps.
-
-- **Step 4's sentence names the bank only where there is one.** The drawing's line begins *Your bank sent
-  the last 90 days*, which is not true of a household that imports files; that clause is dropped when the
-  connections read answers with none.
-- **The card's *Hide guide* control is not in `dashboard.html`.** `GST-R12` requires hiding from the card
-  as well as from the page, so the card carries it; the drawing wants the same correction.
-- **The menu asks the guide's questions only while it is open** (`useGuide(open)`), so an ordinary page
-  load costs no read; the Dashboard's card reads them on the Dashboard alone.
-- **A Viewer reaches the page by typing its address** and is told why there is nothing there (`GST-R07`);
-  no menu entry leads to it, which is what the states sheet draws.
-- **`tsc --noEmit` found twenty type errors** of the same kind — `THE_NINE[index]` is `string | undefined`
-  under `noUncheckedIndexedAccess` — fixed by making the list a tuple (`as const`), which is what the
-  tests mean by it.
 
 ### A category's delete moves bills too, and the key that proves it (Reading A of 005, D53), 2026-12-08
 
@@ -16300,11 +16299,14 @@ were reconstructed from the evidence rather than guessed at, and both now sit wh
   code: `THE_WINDOW_SIZE` is `frontend/src/features/getting-started/useGuide.ts`'s own export — the
   module that owns the read — and `THE_SIZE` exists nowhere.
 
-**Still misplaced, and left alone.** Four bullets in the D51 note — step 4's sentence, the card's *Hide
-guide*, the menu asking the guide's questions only while it is open, and a Viewer reaching the page by
-typing its address — sit after that note's paragraphs about the drawings, where they read as limits and
-were almost certainly written inside its **Limits, stated.** list. Moving them is a larger change to
-another note than rejoining a lost line is; say the word and I will move them and nothing else.
+**Five bullets moved into the lists they belong to (asked for on 2026-12-08).** The D51 note had five
+bullets stranded after its paragraphs about the drawings: step 4's sentence, the card's *Hide guide*, the
+menu asking the guide's questions only while it is open, and a Viewer reaching the page by typing its
+address — which read as limits, and are now the last four of that note's **Limits, stated.** list — and
+`tsc --noEmit`'s twenty type errors, now the last of its **What was found while building it, and said out
+loud.** list, beside the circular import it belongs with. **Not one word of any of the five was changed:**
+they are the same bullets, in the lists they were written for, and the only other edit to that note is the
+rejoined line above.
 
 
 

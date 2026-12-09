@@ -204,8 +204,9 @@ function DeletePanel({
     counts === undefined
       ? "Reading what it names…"
       : `It names ${countWords(counts.transactions, "transaction", "transactions")}, ` +
-        `${countWords(counts.split_parts, "split part", "split parts")} and ` +
-        `${countWords(counts.rules, "rule condition", "rule conditions")} today.`;
+        `${countWords(counts.split_parts, "split part", "split parts")}, ` +
+        `${countWords(counts.rules, "rule condition", "rule conditions")} and ` +
+        `${countWords(counts.bills, "bill", "bills")} today.`;
 
   return (
     <div className="flex flex-col gap-3">

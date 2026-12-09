@@ -47,6 +47,7 @@ export type CategoryUsageFacts = {
   transactions: number;
   split_parts: number;
   rules: number;
+  bills: number;
 };
 
 /** One category and what it would take to delete it, which is one answer (`CAT-R08`). */

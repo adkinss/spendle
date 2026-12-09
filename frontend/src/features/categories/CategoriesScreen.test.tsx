@@ -94,7 +94,10 @@ function theSet(
     "GET /categories/totals": { body: TOTALS },
     "GET /category-rules": { body: { rules: [RULE] } },
     "GET /categories/c-groceries": {
-      body: { category: GROCERIES, usage: { transactions: 12, split_parts: 2, rules: 1 } },
+      body: {
+        category: GROCERIES,
+        usage: { transactions: 12, split_parts: 2, rules: 1, bills: 3 },
+      },
     },
     ...routes,
   });
@@ -230,7 +233,9 @@ describe("the categories screen", () => {
     fireEvent.click(within(rowOf("Groceries")).getByRole("button", { name: "Delete" }));
 
     expect(
-      await screen.findByText("It names 12 transactions, 2 split parts and 1 rule condition today."),
+      await screen.findByText(
+        "It names 12 transactions, 2 split parts, 1 rule condition and 3 bills today.",
+      ),
     ).toBeDefined();
     expect(callsTo(api.calls, "/categories/c-groceries").length).toBe(1);
   });
@@ -251,7 +256,9 @@ describe("the categories screen", () => {
     await screen.findByText("Groceries");
 
     fireEvent.click(within(rowOf("Groceries")).getByRole("button", { name: "Delete" }));
-    await screen.findByText("It names 12 transactions, 2 split parts and 1 rule condition today.");
+    await screen.findByText(
+      "It names 12 transactions, 2 split parts, 1 rule condition and 3 bills today.",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Delete Groceries" }));
 
     expect(
