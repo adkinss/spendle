@@ -533,8 +533,10 @@ export function CategoriesScreen(): JSX.Element {
                 <td className="border-b border-line p-2">
                   <span className="flex flex-wrap items-center gap-2">
                     <span>{`${String(figures?.uncategorized.counted ?? 0)} transactions`}</span>
+                    {/* `NAV-R13`: outside the money area the queue is named in full, because "To
+                        review" alone does not say which of the two queues it means. */}
                     <Link className={LINK_BUTTON} to="/transactions/review">
-                      To review
+                      Transactions to review
                     </Link>
                   </span>
                 </td>

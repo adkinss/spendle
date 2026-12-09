@@ -109,12 +109,12 @@ describe("the accounts screen", () => {
     theScreens();
     mountScreen(<AccountsScreen />);
 
-    expect(await screen.findByText("Net worth · the 4 accounts you may see")).toBeDefined();
+    expect(await screen.findByText("Net worth · 4 accounts")).toBeDefined();
     expect(screen.getByText("+$12,480.19")).toBeDefined();
     // `ACC-R11`: nothing about a hidden account, not even that one exists — the sentence that names
     // the count says the count and stops.
     expect(
-      screen.getByText("Net worth · the 4 accounts you may see").textContent,
+      screen.getByText("Net worth · 4 accounts").textContent,
     ).not.toMatch(/hidden/i);
   });
 

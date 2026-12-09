@@ -105,7 +105,13 @@ reference for everything this change does not move, and only the rows below are 
   the reads an answer asks to be made again change with it (`NAV-R10`).
 - Three existing tests are edited — `AccountScreen.test.tsx`, `TransactionsScreen.test.tsx` and
   `categories/navigation.test.tsx` — each named in `specs/011-accounts-destination.md` section 5, and
-  each edit is reported when it is made.
+  each edit is reported when it is made. **Built on 2026-12-08: eight test files were edited, not
+  three.** `AppShell.test.tsx`, `AccountsScreen.test.tsx`, `ReviewQueueScreen.test.tsx`,
+  `RulesScreen.test.tsx` and `ConnectionsScreen.test.tsx` were edited as well, because the two new
+  scenarios that are the header's and the settings screens' own, and the wording pass, are asserted
+  there. The transfer table's own eleven tests did not change: they moved, with the table, from
+  `TransactionsScreen.test.tsx` to `AccountsReviewScreen.test.tsx`. `PLAN.md`'s D50 note lists each
+  file and each correction.
 - **The backend is untouched.** No route, no answer and no rule changes.
 
 ## The order of the work
@@ -113,6 +119,11 @@ reference for everything this change does not move, and only the rows below are 
 1. This folder is drawn, rendered and approved.
 2. `docs/mocks/phase-14-getting-started/` follows, redrawn against the addresses this folder settles.
 3. Implementation begins only when the user says so, slice by slice, from a failing test.
+
+   **Built on 2026-12-08**, in two slices — the move, then the words — each from its own failing run,
+   and the change's gate printed `GATE PASSED`. `PLAN.md`'s **D50** row and its section 7 note carry
+   the record, including the six mock strings that are not in the code and the three tests that were
+   corrected.
 
    reaches it), the import screens stay at `/transactions/import`, and the four category screens stay
    under Settings (`CAT-R11`).

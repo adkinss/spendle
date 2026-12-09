@@ -7,7 +7,7 @@
  * specific to a screen: a panel is a panel, and a field marks its mistake in words as well as in
  * colour, because a state is never carried by colour alone (`SPD-R34`).
  */
-import type { JSX, ReactNode } from "react";
+import { Fragment, type JSX, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 
 export function Panel({
@@ -175,15 +175,22 @@ export function Section({
  * `count` is a figure drawn beside the label rather than a badge dot: `CAT-R26` asks the review
  * queue to show how many transactions await review, and `SPD-R34` forbids carrying anything by colour
  * alone, so the number is text a reader can see and a screener can read out.
+ *
+ * `note` is what stands where a figure would when there is no figure to draw, and `failure` is the
+ * refusal named beside the item when the read behind the figure failed. Both are the Accounts area's
+ * (`NAV-R11`, `SPD-R25`): an item whose count has not been read says so rather than showing a nought,
+ * and a read that failed is named where the figure would be read rather than swallowed.
  */
 export type NavSection = {
   path: string;
   label: string;
   exact?: boolean;
   count?: number;
+  note?: string;
+  failure?: string;
 };
 
-/** The sub-navigation an area with more than one screen carries (`SettingsLayout`, and the money area). */
+/** The sub-navigation an area with more than one screen carries (`SettingsLayout`, and the two areas). */
 export function SectionNav({
   label,
   sections,
@@ -192,25 +199,35 @@ export function SectionNav({
   sections: readonly NavSection[];
 }): JSX.Element {
   return (
-    <nav aria-label={label} className="flex flex-wrap gap-1">
+    <nav aria-label={label} className="flex flex-wrap items-center gap-1">
       {sections.map((section) => (
-        <NavLink
-          key={section.path}
-          to={section.path}
-          end={section.exact === true}
-          className={({ isActive }) =>
-            `flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
-              isActive ? "bg-surface-high text-accent-text" : "text-text-muted hover:text-text"
-            }`
-          }
-        >
-          {section.label}
-          {section.count === undefined ? null : (
-            <span className="money rounded-full border border-line-strong px-2 py-0.5 text-xs">
-              {section.count}
+        <Fragment key={section.path}>
+          <NavLink
+            to={section.path}
+            end={section.exact === true}
+            className={({ isActive }) =>
+              `flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
+                isActive ? "bg-surface-high text-accent-text" : "text-text-muted hover:text-text"
+              }`
+            }
+          >
+            {section.label}
+            {section.count === undefined ? (
+              section.note === undefined ? null : (
+                <span className="text-xs text-text-muted">{section.note}</span>
+              )
+            ) : (
+              <span className="money rounded-full border border-line-strong px-2 py-0.5 text-xs">
+                {section.count}
+              </span>
+            )}
+          </NavLink>
+          {section.failure === undefined ? null : (
+            <span role="status" className="text-xs text-alert">
+              {section.failure}
             </span>
           )}
-        </NavLink>
+        </Fragment>
       ))}
     </nav>
   );

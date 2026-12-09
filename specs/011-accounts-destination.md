@@ -4,8 +4,9 @@
 
 - **Code:** `NAV`
 - **Status:** approved by the user on 2026-12-08, with the mocks in
-  `docs/mocks/phase-13-accounts-destination/`. Built slice by slice from a failing test when the user
-  says to start.
+  `docs/mocks/phase-13-accounts-destination/`. **Built on 2026-12-08**, in two slices from a failing run
+  each; `PLAN.md`'s **D50** and its section 7 note carry the record, including the strings of the mock's
+  wording pass that this build did not carry.
 - **Owns:** *where* the accounts screens and the transfer review live: the six header destinations and
   their order, the Accounts area and its two items, the two queue titles, the count the transfer item
   carries, and the addresses the screens behind the shell are reached by. It owns no money rule and no

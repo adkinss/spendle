@@ -2,8 +2,9 @@
  * The accounts screen: the net worth, the active list, the archived list and the one form.
  *
  * `ACC-R17` is why the net worth says how many accounts it covers, and `ACC-R11` is why it says
- * nothing else: the sentence is "Net worth · the 4 accounts you may see" and the line under it stops
- * there — no count of what is hidden, no asterisk (decision 2 of the mock sheet). Every balance is
+ * nothing else: the sentence is "Net worth · 4 accounts" and the line under it stops there — no count
+ * of what is hidden, no asterisk (decision 2 of the mock sheet). The words are the member's of
+ * 2026-12-08, which shortened "the 4 accounts you may see" to "4 accounts". Every balance is
  * drawn with the time it was taken and a linked account's last sync (`ACC-R16`), and an archived
  * account has a list of its own because `ACC-R06` hides it from the default one while keeping its
  * whole history.
@@ -164,7 +165,7 @@ export function AccountsScreen(): JSX.Element {
   const kept = archived.data?.accounts ?? [];
   const covered = worth.data?.net_worth.account_count ?? active.length;
   const worthFacts = worth.data?.net_worth;
-  const coverWords = `${covered} ${covered === 1 ? "account" : "accounts"} you may see`;
+  const coverWords = `${covered} ${covered === 1 ? "account" : "accounts"}`;
 
   function rowOf(account: AccountFacts, isArchived: boolean): JSX.Element {
     return (
@@ -191,7 +192,7 @@ export function AccountsScreen(): JSX.Element {
         )}
         <td className="border-b border-line p-2">
           <span className="flex flex-wrap gap-2">
-            <Link className={LINK_BUTTON} to={`/transactions/accounts/${account.id}`}>
+            <Link className={LINK_BUTTON} to={`/accounts/${account.id}`}>
               Open
             </Link>
             {mayWrite && !isArchived ? (
@@ -210,9 +211,7 @@ export function AccountsScreen(): JSX.Element {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="m-0 text-2xl font-semibold">Accounts</h1>
-          <p className="mt-1 text-sm text-text-muted">
-            The accounts your household tracks, what each of them holds, and who may see it.
-          </p>
+          <p className="mt-1 text-sm text-text-muted">Your accounts and their balances.</p>
         </div>
         <Link className={LINK_BUTTON} to="/transactions/import">
           Import a file
@@ -222,7 +221,7 @@ export function AccountsScreen(): JSX.Element {
       <Section>
         <Totals>
           <TotalsItem
-            label={`Net worth · the ${coverWords}`}
+            label={`Net worth · ${coverWords}`}
             value={worthFacts === undefined ? "—" : money(worthFacts.minor_units, worthFacts.currency)}
           />
           <TotalsItem

@@ -205,7 +205,7 @@ export function AccountScreen(): JSX.Element {
     onSuccess: () => {
       setEnding(null);
       afterWriting();
-      void navigate("/transactions/accounts");
+      void navigate("/accounts");
     },
     onError: (error: unknown) => {
       setEndingRefusal(refusalOf(error));
@@ -216,7 +216,7 @@ export function AccountScreen(): JSX.Element {
     onSuccess: () => {
       setEnding(null);
       afterWriting();
-      void navigate("/transactions/accounts");
+      void navigate("/accounts");
     },
     onError: (error: unknown) => {
       setEndingRefusal(refusalOf(error));

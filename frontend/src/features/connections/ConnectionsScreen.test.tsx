@@ -349,4 +349,17 @@ describe("the connections screen", () => {
     expect(await screen.findByText("No connections yet")).toBeDefined();
     expect(screen.getByRole("button", { name: "Claim this token" })).toBeDefined();
   });
+
+  it("NAV-S12 points the connections screen's link at the accounts list's own address", async () => {
+    theScreen();
+    mountScreen(<ConnectionsScreen />);
+
+    // `NAV-R17`: the link that reads the accounts goes to `/accounts`, which is where the list is now
+    // — a disconnected connection still offers it, because the accounts it fed are still there.
+    const link = await screen.findByRole("link", { name: "Read the accounts" });
+    expect(link.getAttribute("href")).toBe("/accounts");
+    for (const each of screen.getAllByRole("link")) {
+      expect(each.getAttribute("href") ?? "").not.toContain("/transactions/accounts");
+    }
+  });
 });

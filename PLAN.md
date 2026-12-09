@@ -69,6 +69,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D47 | **The Insights list is written in plain words, each finding's facts are labelled rows, and the three acts on a card are icon buttons.** The member's instruction of 2026-12-07 asked for the Insights page's text below the title, its foot and its "Showing…" line to be improved, for each alert's facts to be presented rather than run together into one long line, for the "Why?" link to become a *Review* button, for Dismiss, Snooze and Review to be icon buttons with hover text, and for "Open, For You" and "Hidden From You" to stop sounding like a machine; asked how far the pass should reach, the member chose the list only. Two rules were added: `INS-R32`, a type is named in plain words ("Spending more than usual") and carries its identifier only where a test or a log needs it, and `INS-R33`, a card sets out its estimate, its confidence with its measure, its evidence and its time as labelled rows, and an act on a card is an icon button carrying its words (`SPD-R37`). `INS-R04`'s estimate now reads "about $X a month" so the word that marks it a guess is three letters rather than ten; `INS-R11` now updates a stored finding when **the rule's own wording** changes as well as when its evidence moves, keyed to the same fingerprint a dismissal is, so a reworded rule reaches a household that already holds its finding and a dismissal survives it; and `INS-R30` names the last sync **once for the whole list** rather than on every card, which put it on `TheList` and its answer. The six rules' sentences and confidence notes are rewritten in plain words, with `date.isoformat()`'s "2026-11-19" becoming "19 Nov 2026" through a new `the_day_in_words`. The list's header, its one "Could save" figure (the two count totals went, because the chips carry them), its one short showing line, its **By type** table of each type's counts, its empty and failed words, and the `insights.html`/`dismissed.html`/`states.html`/`viewer.html` mocks all follow. `docs/mocks/phase-07-insights/` is the drawing; the rules page and the one-finding page keep their own text and take only the new names and sentences, a stated limit. The scenario count moved from 386 to 390, and `INS` from 34 to 38. |
 | D48 | **The icon rail is withdrawn: the header is the whole navigation, and Settings and Sign out live in a right-justified member's menu beside the theme control.** The member's report of 2026-12-08: *"I don't see the value of having a left-side vertical menu bar AND a top menu bar in the app. I prefer to keep the top menu and would like the side menu to go away. The settings icon in the side menu would need to be added to the top menu. I propose that a user profile be added to the top menu, right-justified, and to the right of the light/dark theme button. It would be the name of the logged in user and clicking it would have the Settings link in it, as well as the sign out option (don't remove the sign out capability under \"Profile & sessions\")."* Asked where the settings entry should live, the member chose **inside the member's menu only** — no sixth destination in the top bar — so `NAV` is unchanged and `DESTINATIONS.settings` is reached from the menu alone. There is no rail below the `lg` breakpoint to carry navigation (`AppShell.tsx` hid the header nav there under `hidden … md:flex`), so the header wraps to two rows — the brand mark and the two controls, then the five destinations — and the "Spendle" wordmark is dropped at a phone width (`SPD-R34`). The member's button carries their display name in words with a disclosure caret (`SPD-R37`) and no name is invented while `/api/me` is in flight (`SPD-R25`); the menu's Sign out is `IDN-R36`'s act, and the page's own Sign out under Settings → Profile & sessions is untouched. Approved on 2026-12-08; `docs/amendments/000-vision-shell-header-and-user-menu.md` carries it and `docs/mocks/phase-11-shell-header/` is the drawing | `SPD-R34`, `SPD-R35`, `SPD-R37`, `IDN-R36` |
 | D49 | **A member who is not signed in is never shown the shell: the application asks who is signed in before it draws anything, tells four answers apart, and carries a member through a restart rather than signing them out of one.** The user's three instructions of 2026-12-08: *"It should be possible to determine if a user is authenticated or not. Unauthenticated users should be dropped into a sign-in page."*, *"If API restarts invalidates something and the user has a cached session, there should be a way to retry the cached key to reauthenticate them so they don't go to the sign-in page."*, and *"After sign-in, the user should be put back to the page they were on, or be sent to the Dashboard page if it is unclear where they were before."* Asked whether the middle one meant riding out restarts or a credential that outlives them, the user chose **ride out restarts**: a restart does not end a session — the session is a row in Postgres and the browser still holds the cookie that names it — so `IDN-R56` retries at 1, 2, 4, 8 and 15 seconds (the timings are a rule, because no child specification may leave a threshold to be chosen silently) and the state it shows never offers to sign in. **No "remember me" credential is built.** `IDN-R54` draws the shell only for a `200` and reads every other answer as itself; `IDN-R55` sends an instance with no household to setup; `IDN-R57` asks once more before acting on a `401`, and sends a member who is already signed in away from the sign-in page; `IDN-R58` remembers the page asked for in `?next=`, as a path of this application and nothing else; and `IDN-R59` makes both sign-outs one hook that empties the cache. Approved on 2026-12-08; `docs/amendments/001-household-identity-a-member-who-is-not-signed-in.md` carries it and `docs/mocks/phase-12-not-signed-in/` is the drawing | `IDN-R54` to `IDN-R59`, `SPD-R25`, `SPD-R27` |
+| D50 | **Accounts becomes a destination of its own in the header, the review of suggested transfers moves under it, and both queues are named in full.** The member's request of 2026-12-08, in the words the specification's scope keeps: Accounts is a place a member goes to often and is not a kind of transaction, so it should be reached from the header rather than as an item under Transactions, and the two queues — the pairs a transfer may link and the transactions no rule has categorized — should each say which they are. `NAV-R01` makes the header six destinations, **Dashboard, Accounts, Transactions, Bills, Forecast, Insights**, with Settings still reached from the member's own menu alone (D48); `NAV-R04` gives Accounts an area of exactly two items, **Accounts** and **To review**, the second carrying the figure `ACC-R57` answers with, drawn as text and never as a nought before a read has answered (`NAV-R06`, `NAV-R11`); `NAV-R08` takes the pairs' table off the transaction list; `NAV-R07` and `NAV-R12` title the two pages **Transfers to review** and **Transactions to review** while both items keep the words *To review*; `NAV-R16` makes the retired addresses (`/transactions/accounts`, `/transactions/accounts/{id}`) answer with the not-found state rather than redirecting, with every link inside the application corrected in the same change (`NAV-R17`). **No route, no answer and no rule of the API changes**: the count is `ACC-R57`'s and the queue is `CAT-R38`'s, so the whole change is the frontend's. The wording pass of `docs/mocks/phase-13-accounts-destination/` is carried in the same build, as the user decided with its approval on 2026-12-08. Approved on 2026-12-08; `specs/011-accounts-destination.md` carries it and `docs/mocks/phase-13-accounts-destination/` is the drawing | `NAV-R01` to `NAV-R18`, `NAV-S01` to `NAV-S13` |
 
 
 
@@ -15838,6 +15839,117 @@ exited 0 with no diagnostics, and `shell-gate3` exited 0, **`GATE PASSED`**:
   list; only sign-in was given the page asked for.
 - **Nothing here is visible in the API.** No route, status or refusal changed; the backend is untouched,
   and every scenario proves a browser behaviour rather than a server one.
+
+---
+
+### The Accounts destination (D50), 2026-12-08
+
+**Spec and drawing first, then tests, then code.** `docs/mocks/phase-13-accounts-destination/` was
+drawn, rendered and approved by the user on 2026-12-08, with its wording pass; `specs/011-accounts-destination.md`
+is its record (`NAV-R01` to `NAV-R18`, `NAV-S01` to `NAV-S13`). **The backend is untouched**: the count
+is `ACC-R57`'s, the queue is `CAT-R38`'s, and no route, answer or rule changes — so every scenario here
+proves a browser behaviour, and the whole change is the frontend's.
+
+**RED.** `nav-13-1-red` exited 1: `Test Files 8 failed (8)`, `Tests 20 failed | 63 passed (83)`.
+
+- `frontend/src/features/accounts/AccountsReviewScreen.test.tsx` could not resolve its import —
+  `Error: Failed to resolve import "./AccountsReviewScreen" … Does the file exist?` — which is the
+  honest reason for that file: the page does not exist yet.
+- `frontend/src/features/accounts/AccountsArea.test.tsx` failed with
+  `TypeError: Cannot read properties of undefined (reading 'id')`, because it mounts `accountsRoutes`,
+  which the money area's route table does not export yet.
+- The rest are the new behaviour, each for its own reason: `NAV-S01` (`expected [ 'Dashboard',
+  'Transactions', …(3) ] to deeply equal [ 'Dashboard', 'Accounts', …(4) ]`), `NAV-S02` (`expected
+  [ …(5) ] to have a length of 6 but got 5`), `NAV-S06` (the list still reads the pairs),
+  `NAV-S10` (the rules message and the Uncategorized link still read *To review*), and `NAV-S12`
+  (the connections screen's link and the archive's landing still point at `/transactions/accounts` —
+  the latter as `Unable to find an element with the text: The accounts list`).
+- The 63 that passed are the tests already in those eight files, whose behaviour this change does not
+  touch, so the new tests are testing the new thing rather than their own doubles.
+
+**GREEN.** Two slices, each from its own failing run.
+
+- **Slice 13.1, the move.** `nav-13-1-green2` exited 0 (`Test Files 8 passed (8)`, `Tests 98 passed
+  (98)`); `nav-13-1-back2` exited 0 — ruff "All checks passed!", mypy "Success: no issues found in 678
+  source files", "44 passed in 10.97s" for `backend/tests/unit/test_scripts.py`, and `scenario
+  coverage: 412 scenario tests, every spec covered` for `--only NAV`.
+- **Slice 13.2, the words.** `nav-13-2-slice` exited 0 (`Test Files 10 passed (10)`).
+- **The change's gate.** `nav-13-gate2` exited 0, **`GATE PASSED`**: ruff "All checks passed!", format
+  clean, mypy "Success: no issues found in 702 source files"; pytest `1693 passed in 69.71s`; the
+  dashboard budget "1 passed in 2.44s"; the ops tests "3 passed"; `tsc --noEmit` clean; vitest `Test
+  Files 57 passed (57)`, `Tests 387 passed (387)`; compose config quiet; and `scenario coverage: 412
+  scenario tests, every spec covered`.
+  It is run as `scripts/check.sh --only IDN ACC SYN CAT BIL FCT INS DSH OPS LLM NAV`, because the
+  option phase 10's gate used (`--only LLM`) is not enough now that `NAV` is in the run and `GST` is
+  not: the option names what this change implements. **`nav-13-gate`, the run before it, exited 1 at
+  the last step for a reason that was mine, not the code's** — I had put `SPD` in the list and no spec
+  defines it (`scenario coverage: prefix 'SPD' matches no spec`) — and every step before that one was
+  already green in that same log.
+
+**What was found while building it, and said out loud.**
+
+- **Eight existing test files were edited, not the three the mock sheet expected.** The three it named
+  — `AccountScreen.test.tsx`, `TransactionsScreen.test.tsx`, `categories/navigation.test.tsx` — plus
+  `AppShell.test.tsx` (`NAV-S01`, `NAV-S02`), `AccountsScreen.test.tsx` and `ReviewQueueScreen.test.tsx`
+  (the words), `RulesScreen.test.tsx` (`NAV-S10`, the empty list's message) and
+  `ConnectionsScreen.test.tsx` (`NAV-S12`, the link that reads the accounts). Two of them
+  (`AccountsScreen.test.tsx`, `ReviewQueueScreen.test.tsx`) were not expected because the wording pass
+  reaches them.
+- **The transfer table's own tests moved rather than changed.** Eleven of them — `ACC-R30`, `ACC-R57`
+  three times, `ACC-R58` four times, `ACC-S58`, `ACC-R13` and the two states — left
+  `TransactionsScreen.test.tsx` for the new `AccountsReviewScreen.test.tsx`, mounting the review page
+  instead of the list. **Their names and every assertion of theirs are unchanged.** Two hybrid tests
+  were split, because one screen can no longer hold both halves: the pair half of *draws the figures
+  and both tables…* and of *SPD-R37 names every icon-only control…* moved with the table (the first
+  was renamed, since there is one table on the list now), and each half is asserted on the screen it
+  belongs to. `TransactionsScreen.test.tsx` also gained `NAV-S06`: no read of the pairs is made from
+  the list at all.
+- **Three of this change's own tests were wrong and were corrected.** The accounts stub answered the
+  archived read with the same account as the active one, so the name was drawn twice (`Found multiple
+  elements with the text: Everyday Checking`); the moved `SPD-R27` test still asserted the transaction
+  list was drawn above the table, which is the list's own screen; and the rules screen offers *Make one
+  from a transaction* twice, so the assertion reads all of them. Each is a mistake in the test, not a
+  behaviour discovered late.
+- **`backend/tests/unit/test_scripts.py`'s scenario pins moved**: 399 → 424 scenarios, with `NAV`: 13
+  and `GST`: 12 added. `GST`'s twelve are pinned although nothing tests them yet, because the spec is
+  written and its scenarios exist; the check requires them the moment a gate names `GST`.
+- **The wording pass is the mock's, for the strings the specification names.** Section 5 of
+  `specs/011-accounts-destination.md` lists them: the suggestions' heading, the *selected* line, the
+  *Link N* press, what a press came to, a refused pair and the empty queue; the queue's two figures,
+  its *selected* line and the dropped `Waiting — N` heading; the accounts list's sentence and the net
+  worth's; and the transaction list's sentence.
+
+**Limits, stated.**
+
+- **Six strings of the mock's wording table are not in the code, and are not changed here**, because
+  section 5 of the specification does not name them: the suggestions' `The money out` / `The money in`
+  column headings (the mock shortens them to *From* / *To*), the queue's own `Refused: …` prefix (the
+  pass removes it on the suggestions' rows only), and the four rows of the mock's `account.html` —
+  `Balance taken`, `Balances we have` / `Taken · In use`, `Written later, an earlier balance` and
+  `Recent transactions — 20 of 1,842` — which are one account's screen. Say if they should be carried
+  too, and they are a slice of their own.
+- **The mock's *Never synced* has no counterpart to change.** `accounts.html` draws a *Last synced*
+  column; the application draws the last sync inside the balance's own line and says *no balance yet*
+  when there is none, so the string the mock calls *Nothing has synced* does not exist in the code.
+  Nothing was invented in its place.
+- **A refused pair keeps the API's own sentence.** The mock draws *Already linked to another
+  transaction* where the application draws the refusal's own words — `ACC-R58` requires the refusal to
+  be named, and the API answers more than one refusal code, so a fixed sentence would be wrong for the
+  others. The wording pass took the `Refused:` label away and left the sentence, which is the plain
+  part of the change.
+- **The dashboard's link to the queue still reads *Review*.** It names an act rather than the queue, so
+  `NAV-R13` does not reach it, and its address is unchanged (`NAV-R18`).
+- **The mock's `accounts.html` panel title is *Your accounts* and the screen's is *Active accounts*.**
+  That row is not in the mock's own before-and-after table and not in section 5, so it is left alone.
+- **Nothing of the API changed**, as the specification requires: the count is `ACC-R57`'s and the queue
+  is `CAT-R38`'s, and no route, answer or rule was touched — so `NAV-S13` is proved by both lists being
+  answered by the same reads as before, which is what its two tests read.
+- **`GST` is untouched and unbuilt.** Its twelve scenarios are pinned and nothing tests them; the gate
+  above names `NAV` and not `GST`, which is what keeps that honest rather than silent.
+
+
+
+
 
 
 

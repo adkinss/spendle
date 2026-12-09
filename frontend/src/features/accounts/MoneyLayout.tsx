@@ -1,16 +1,16 @@
 /**
- * The money area: Transactions, Accounts and To review, with the sub-navigation all three are read
- * through.
+ * The money area: Transactions and To review, with the sub-navigation both are read through.
  *
  * Decision 1 of `docs/mocks/phase-02-accounts/README.md`: the Transactions destination of the approved
- * shell now opens more than one screen and one spec owns both of them, so the money area carries a
- * sub-navigation — exactly what Settings gained in phase 1. The rail and the header are untouched,
- * because a sixth destination would change the shell the user approved.
+ * shell opens more than one screen and one spec owns both of them, so the money area carries a
+ * sub-navigation — exactly what Settings gained in phase 1. Decision 2 of the phase 4 mock sheet adds
+ * the queue's item, and decision 3 draws `CAT-R26`'s count on it as a figure rather than a badge dot,
+ * because `SPD-R34` forbids carrying anything by colour alone.
  *
- * Decision 2 of the phase 4 mock sheet adds the third item, and it is **a change to a page this
- * project already approved** (phase 2's sheet drew two items): `CAT-R24`'s queue is about
- * transactions, so it belongs where transactions are. Decision 3 draws `CAT-R26`'s count on the item
- * as a figure rather than a badge dot, because `SPD-R34` forbids carrying anything by colour alone.
+ * **`NAV` took the third item away** (`NAV-R04`, `NAV-R18`): Accounts is a destination of the header
+ * now, with an area of its own (`AccountsLayout`), so this area is the list and the queue — two items
+ * rather than three. Nothing about the queue moved with it: the address, the read and the count are
+ * what they were.
  */
 import { useQuery } from "@tanstack/react-query";
 import type { JSX } from "react";
@@ -24,7 +24,6 @@ export const REVIEW_PATH = "/transactions/review";
 
 export const MONEY_SECTIONS: NavSection[] = [
   { path: "/transactions", label: "Transactions", exact: true },
-  { path: "/transactions/accounts", label: "Accounts" },
   { path: REVIEW_PATH, label: "To review" },
 ];
 

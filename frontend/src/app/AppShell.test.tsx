@@ -197,6 +197,47 @@ describe("the app shell", () => {
     ).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Sections" })).toBeTruthy();
   });
+
+  it("NAV-S01 draws the six destinations in order, Accounts among them", () => {
+    show(["/"]);
+    const header = screen.getByRole("navigation", { name: "Sections" });
+    expect(within(header).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Dashboard",
+      "Accounts",
+      "Transactions",
+      "Bills",
+      "Forecast",
+      "Insights",
+    ]);
+    // The destination the member is on is marked by a shape as well as a colour (`NAV-R02`), and
+    // Settings is not among the six: it is reached from the member's own menu (`IDN-R34`).
+    expect(
+      within(header).getByRole("link", { name: "Dashboard" }).getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      within(header).getByRole("link", { name: "Accounts" }).getAttribute("aria-current"),
+    ).toBeNull();
+    expect(within(header).queryByRole("link", { name: "Settings" })).toBeNull();
+  });
+
+  it("NAV-S02 keeps all six destinations reachable at a phone width", () => {
+    show(["/"]);
+    const header = screen.getByRole("banner");
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    // Below `lg` the header wraps rather than clipping or hiding a destination (`SPD-R34`), and the
+    // destinations take a row of their own inside it.
+    expect(header.className).toContain("flex-wrap");
+    expect(nav.className).toContain("order-3");
+    expect(nav.className).toContain("w-full");
+    expect(nav.className).toContain("flex-wrap");
+    // All six are in that one navigation, and none of them is hidden behind a second one.
+    expect(within(nav).getAllByRole("link")).toHaveLength(6);
+    for (const destination of NAV) {
+      expect(
+        within(nav).getByRole("link", { name: destination.label }).className,
+      ).not.toContain("hidden");
+    }
+  });
 });
 
 /**

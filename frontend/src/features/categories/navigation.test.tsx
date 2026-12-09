@@ -1,16 +1,23 @@
 /**
- * The two places these screens are reached from: Settings, and the money area's sub-navigation.
+ * The places these screens are reached from: Settings, the money area's sub-navigation, and — since
+ * `NAV` — the Accounts destination, which took the Accounts item out of the money area and put it in
+ * the header (`specs/011-accounts-destination.md`).
  *
- * Both are decisions of `docs/mocks/phase-04-categories/README.md` that change a screen already
- * approved, which is why they are drawn and why they are tested. Decision 1 puts the set in Settings
- * as a new item with the rules hanging under it (`CAT-R11`), and decision 2 adds a third item to the
- * money area — **a change to a page phase 2 approved** — because the queue is about transactions
+ * The first two are decisions of `docs/mocks/phase-04-categories/README.md` that change a screen
+ * already approved, which is why they are drawn and why they are tested. Decision 1 puts the set in
+ * Settings as a new item with the rules hanging under it (`CAT-R11`), and decision 2 adds the queue to
+ * the money area — **a change to a page phase 2 approved** — because the queue is about transactions
  * (`CAT-R24`). Decision 3 puts the count on that item as a figure rather than a badge dot, because
  * `SPD-R34` forbids carrying anything by colour alone.
+ *
+ * The third is this change's: the money area's three items became two (`NAV-R04`, `NAV-R18`), and the
+ * queue's own words moved with them — outside the money area it is named **Transactions to review**,
+ * because "To review" alone does not say which queue it means (`NAV-R13`).
  */
 import { screen, waitFor, within } from "@testing-library/react";
 
-import { moneyRoutes } from "../accounts/routes";
+import { NAV } from "../../app/routes";
+import { accountsRoutes, moneyRoutes } from "../accounts/routes";
 import { settingsRoutes } from "../identity/routes";
 import { stubApi } from "../../test/apiFake";
 import { mount } from "../../test/mount";
@@ -105,6 +112,20 @@ function theApp(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof s
         accounts_without_rows: [],
       },
     },
+    // The Accounts area's own reads: the figure its To review item carries (`NAV-R06`) and the list
+    // its first item holds.
+    "GET /transfers/suggestions": {
+      body: {
+        suggestions: [],
+        page: { number: 1, per_page: 20, rows: 0, pages: 0 },
+        total_count: 214,
+      },
+    },
+    "GET /net-worth": {
+      body: {
+        net_worth: { minor_units: 421560, currency: "USD", account_count: 1, without_a_balance: 0 },
+      },
+    },
     ...routes,
   });
 }
@@ -131,13 +152,18 @@ describe("where the categories screens are reached from", () => {
     });
   });
 
-  it("decision 2 and 3 draw To review in the money area, with the count as a figure", async () => {
+  it("draws To review in the money area, with the count as a figure", async () => {
     theApp();
     mount([moneyRoutes], { at: "/transactions/review" });
 
+    // `NAV-R18`: the money area keeps the list and the categories queue. The Accounts item left it for
+    // the header (`NAV-R01`, `NAV-R04`), so the queue is the second of two rather than the third of
+    // three.
     const money = await screen.findByRole("navigation", { name: "Money" });
-    expect(within(money).getByRole("link", { name: "Transactions" })).toBeDefined();
-    expect(within(money).getByRole("link", { name: "Accounts" })).toBeDefined();
+    const shown = within(money).getAllByRole("link");
+    expect(shown).toHaveLength(2);
+    expect(shown[0]?.textContent).toBe("Transactions");
+    expect(shown[1]?.textContent).toMatch(/^To review/);
     const review = within(money).getByRole("link", { name: /To review/ });
     expect(review.getAttribute("aria-current")).toBe("page");
     // `CAT-R26`, `SPD-R34`: the count is the figure the API answers with, and it is drawn as text.
@@ -145,5 +171,35 @@ describe("where the categories screens are reached from", () => {
       expect(within(review).getByText("12")).toBeDefined();
     });
     expect(await screen.findByText("HOMEDEPOT #4471")).toBeDefined();
+  });
+
+  it("NAV-R04 gives the Accounts destination an area of its own, with two items", async () => {
+    theApp();
+    mount([accountsRoutes, moneyRoutes], { at: "/accounts" });
+
+    const items = await screen.findByRole("navigation", { name: "Accounts" });
+    const shown = within(items).getAllByRole("link");
+    expect(shown).toHaveLength(2);
+    expect(shown[0]?.textContent).toBe("Accounts");
+    expect(shown[1]?.textContent).toMatch(/^To review/);
+    // `NAV-R01`: and the destination itself is one of the header's, in its second place.
+    expect(NAV.map((one) => one.label)).toEqual([
+      "Dashboard",
+      "Accounts",
+      "Transactions",
+      "Bills",
+      "Forecast",
+      "Insights",
+    ]);
+  });
+
+  it("NAV-S10 names the queue Transactions to review outside the money area", async () => {
+    theApp();
+    mount([settingsRoutes], { at: "/settings/categories" });
+
+    // `NAV-R13`: on its own, "To review" does not say which of the two queues it means.
+    const link = await screen.findByRole("link", { name: "Transactions to review" });
+    expect(link.getAttribute("href")).toBe("/transactions/review");
+    expect(screen.queryByRole("link", { name: "To review" })).toBeNull();
   });
 });

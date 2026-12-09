@@ -11,11 +11,12 @@
  * panel beside it (decision 7), rather than behind a question on the way in. And the export is a
  * control on the list which carries the filters the member is looking at (`ACC-R54`).
  *
- * The transfer suggestions are the screen's second half, in their own component
- * (`TransferSuggestions.tsx`, `ACC-R57` and `ACC-R58`): a page of pairs with a tick to the row, the
- * presses that answer the ticked ones in one go, and the page size and four pager buttons the
- * amendment added. What this screen keeps is the list itself, and its own pager, which offers First
- * and Last as well as the size the member wants a page to hold (`ACC-R35`).
+ * **The transfer suggestions are not on this screen any more** (`NAV-R08`): the pairs are read and
+ * answered at `/accounts/review`, under the Accounts destination, because a suggested pair is about two
+ * accounts and a movement between them rather than a kind of transaction. Their table is unchanged —
+ * `TransferSuggestions.tsx`, `ACC-R57` and `ACC-R58` — and only the page it is mounted on moved. What
+ * this screen keeps is the list itself, and its own pager, which offers First and Last as well as the
+ * size the member wants a page to hold (`ACC-R35`).
  *
  * Two limits are stated here rather than discovered later. A row's own facts do not say it is split
  * (`ACC-R18`), so the parts of the rows on this page *with no category of their own* are read to draw
@@ -69,7 +70,6 @@ import {
 import { useViewer } from "../identity/useViewer";
 import { useCategoryList } from "./categories";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { TransferSuggestions } from "./TransferSuggestions";
 import { money, monthWords, originWords, postedWords } from "./wording";
 
 /** The class a control that navigates wears, so a link and a button look like the same thing. */
@@ -298,9 +298,7 @@ export function TransactionsScreen(): JSX.Element {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="m-0 text-2xl font-semibold">Transactions</h1>
-          <p className="mt-1 text-sm text-text-muted">
-            Every transaction you may see, newest first, with the month they add up to.
-          </p>
+          <p className="mt-1 text-sm text-text-muted">All your transactions, newest first.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a
@@ -586,14 +584,6 @@ export function TransactionsScreen(): JSX.Element {
           />
         </Section>
       )}
-
-      {/* `ACC-R57`, `ACC-R58`: the suggestions in their own table, paged and answered in bulk. */}
-      <TransferSuggestions
-        names={names}
-        currency={currency}
-        mayWrite={mayWrite}
-        onAnswered={afterWriting}
-      />
 
       {deleted.length === 0 ? null : (
         <Section>

@@ -452,7 +452,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    assert total == 399, f"the specs define 399 scenarios; the checker counted {total}"
+    # 424 after the two child specifications of 2026-12-08: `NAV` (13,
+    # `specs/011-accounts-destination.md`, D50) and `GST` (12,
+    # `specs/012-getting-started.md`, approved with it). The number is the whole
+    # tree's, so a scenario lost from any spec is caught here.
+    assert total == 424, f"the specs define 424 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 58 after the user's amendment of 2026-12-08,
@@ -501,6 +505,17 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         "DSH": 31,
         "OPS": 31,
         "LLM": 22,
+        # 13 after the user's approval of 2026-12-08:
+        # `specs/011-accounts-destination.md` (code `NAV`, D50): the destinations,
+        # the two areas, the two queue titles, the count and the addresses. The
+        # change that builds it is the frontend's alone, so its thirteen
+        # scenarios are covered by frontend tests.
+        "NAV": 13,
+        # 12 after the same approval: `specs/012-getting-started.md` (code
+        # `GST`), the guide a household follows while its data is still thin.
+        # Drawn and approved with `NAV` and built after it, so its own gate
+        # names `GST` when that change lands.
+        "GST": 12,
     }
     assert {spec.code: len(spec.scenarios) for spec in specs if spec.code in expected} == expected
 

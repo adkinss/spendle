@@ -199,7 +199,7 @@ function ConnectionCard({
             <Button onClick={acts.reattach} disabled={busy}>
               Connect this bank again
             </Button>
-            <Link className={LINK_BUTTON} to="/transactions/accounts">
+            <Link className={LINK_BUTTON} to="/accounts">
               Read the accounts
             </Link>
           </>

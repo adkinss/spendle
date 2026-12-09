@@ -8,7 +8,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { callsTo, stubApi } from "../../test/apiFake";
-import { mountScreen } from "../../test/mount";
+import { mount, mountScreen } from "../../test/mount";
 import { AccountScreen } from "./AccountScreen";
 
 const SAM = {
@@ -107,10 +107,11 @@ function theScreen(
   });
 }
 
+/** One account at its own address, under the Accounts destination (`NAV-R14`). */
 function atTheAccount(): ReturnType<typeof mountScreen> {
   return mountScreen(<AccountScreen />, {
-    route: "/transactions/accounts/:accountId",
-    at: "/transactions/accounts/a-1",
+    route: "/accounts/:accountId",
+    at: "/accounts/a-1",
   });
 }
 
@@ -359,5 +360,31 @@ describe("one account", () => {
       expect(last?.query.get("account_id")).toBe("a-1");
     });
     expect(await within(panel).findByText("Page 1 of 1 · 1 rows of 1")).toBeDefined();
+  });
+
+  it("NAV-S12 lands on the accounts list when an account is archived", async () => {
+    const api = theScreen({
+      "POST /accounts/a-1/archive": { body: { account: { ...REWARDS, status: "ARCHIVED" } } },
+    });
+    // The act ends on the accounts list, which is at `/accounts` now (`NAV-R17`): the retired address
+    // is not somewhere this screen sends anybody.
+    mount(
+      [
+        { path: "/accounts/:accountId", element: <AccountScreen /> },
+        { path: "/accounts", element: <span>The accounts list</span> },
+      ],
+      { at: "/accounts/a-1" },
+    );
+    await screen.findByText("-$1,242.55");
+
+    fireEvent.click(screen.getByRole("button", { name: "Archive this account" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Type Archive this account to confirm"), {
+      target: { value: "Archive this account" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Archive this account" }));
+
+    expect(await screen.findByText("The accounts list")).toBeDefined();
+    expect(callsTo(api.calls, "/accounts/a-1/archive").length).toBe(1);
   });
 });

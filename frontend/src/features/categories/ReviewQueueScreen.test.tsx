@@ -155,9 +155,9 @@ describe("the review queue", () => {
       "SQ *COFFEE CO.",
     ]);
     // `CAT-R26` is the scope's figure and `CAT-R38` the narrowing's: two figures, two questions.
-    const waiting = screen.getByText("Waiting for a category").closest("div") as HTMLElement;
+    const waiting = screen.getByText("Need a category").closest("div") as HTMLElement;
     expect(within(waiting).getByText("412")).toBeDefined();
-    const matching = screen.getByText("Matching what you asked for").closest("div") as HTMLElement;
+    const matching = screen.getByText("Match your filters").closest("div") as HTMLElement;
     expect(within(matching).getByText("412")).toBeDefined();
   });
 
@@ -194,14 +194,14 @@ describe("the review queue", () => {
     await screen.findByText("HOMEDEPOT #4471");
 
     fireEvent.click(screen.getByLabelText("Tick HOMEDEPOT #4471"));
-    expect(screen.getByText("1 of 2 on this page ticked")).toBeDefined();
+    expect(screen.getByText("1 selected")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
     await waitFor(() => {
       expect(theRead(api).get("page")).toBe("2");
     });
     // `CAT-R40`: a tick on a row nobody can see is a tick nobody can unmake.
-    expect(await screen.findByText("0 of 1 on this page ticked")).toBeDefined();
+    expect(await screen.findByText("0 selected")).toBeDefined();
     expect(screen.queryByText("HOMEDEPOT #4471")).toBeNull();
   });
 
@@ -289,7 +289,7 @@ describe("the review queue", () => {
     // `SPD-R25` with `CAT-R39`: the queue is not empty, this search is, so it is not called empty.
     expect(await screen.findByText("No rows match what you asked for")).toBeDefined();
     expect(screen.queryByText("Nothing to review")).toBeNull();
-    const waiting = screen.getByText("Waiting for a category").closest("div") as HTMLElement;
+    const waiting = screen.getByText("Need a category").closest("div") as HTMLElement;
     expect(within(waiting).getByText("412")).toBeDefined();
   });
 
@@ -302,7 +302,7 @@ describe("the review queue", () => {
     mountScreen(<ReviewQueueScreen />);
     await screen.findByText("HOMEDEPOT #4471");
 
-    const bar = screen.getByText("0 of 2 on this page ticked").closest("div") as HTMLElement;
+    const bar = screen.getByText("0 selected").closest("div") as HTMLElement;
     // Nothing is ticked, so neither press would do anything and neither is offered.
     expect(
       (within(bar).getByRole("button", { name: "Set for 0 rows" }) as HTMLButtonElement).disabled,
@@ -313,7 +313,7 @@ describe("the review queue", () => {
     ).toBe(true);
 
     fireEvent.click(screen.getByLabelText("Tick all 2 on this page"));
-    expect(screen.getByText("2 of 2 on this page ticked")).toBeDefined();
+    expect(screen.getByText("2 selected")).toBeDefined();
     fireEvent.change(screen.getByLabelText("The category the press sets"), {
       target: { value: "c-dining" },
     });
@@ -364,7 +364,7 @@ describe("the review queue", () => {
     // The answered row is gone from the next read, so its tick goes with it; the refused one keeps its.
     expect((screen.getByLabelText("Tick HOMEDEPOT #4471") as HTMLInputElement).checked).toBe(true);
     expect((screen.getByLabelText("Tick SQ *COFFEE CO.") as HTMLInputElement).checked).toBe(false);
-    expect(screen.getByText("1 of 2 on this page ticked")).toBeDefined();
+    expect(screen.getByText("1 selected")).toBeDefined();
   });
 
   it("CAT-R25 CAT-S23 records the row's own choice, and only when Save is pressed", async () => {
@@ -418,7 +418,7 @@ describe("the review queue", () => {
       expect(changed?.body).toEqual({ category_id: "c-housing" });
     });
     expect(screen.queryByText("HOMEDEPOT #4471")).toBeNull();
-    const waiting = screen.getByText("Waiting for a category").closest("div") as HTMLElement;
+    const waiting = screen.getByText("Need a category").closest("div") as HTMLElement;
     expect(within(waiting).getByText("411")).toBeDefined();
   });
 

@@ -11,7 +11,7 @@
 
 import type { RouteObject } from "react-router";
 
-import { moneyRoutes } from "../features/accounts/routes";
+import { accountsRoutes, moneyRoutes } from "../features/accounts/routes";
 import { billsRoutes } from "../features/bills/routes";
 import { dashboardRoutes } from "../features/dashboard/routes";
 import { forecastRoutes } from "../features/forecast/routes";
@@ -34,9 +34,13 @@ export type Destination = {
  * the member's own menu at the header's end, because it is not a money screen
  * (`docs/amendments/000-vision-shell-header-and-user-menu.md`). The order of `NAV` is the order the
  * header draws.
+ *
+ * **Accounts is one of them** (`NAV-R01`): it is a place a member goes to often and not a kind of
+ * transaction, so it is the second destination rather than an item under Transactions.
  */
 export const DESTINATIONS = {
   dashboard: { path: "/", label: "Dashboard" },
+  accounts: { path: "/accounts", label: "Accounts" },
   transactions: { path: "/transactions", label: "Transactions" },
   bills: { path: "/bills", label: "Bills" },
   forecast: { path: "/forecast", label: "Forecast" },
@@ -46,6 +50,7 @@ export const DESTINATIONS = {
 
 export const NAV: Destination[] = [
   DESTINATIONS.dashboard,
+  DESTINATIONS.accounts,
   DESTINATIONS.transactions,
   DESTINATIONS.bills,
   DESTINATIONS.forecast,
@@ -68,6 +73,7 @@ export const NAV: Destination[] = [
  */
 const theScreens: RouteObject[] = [
   dashboardRoutes,
+  accountsRoutes,
   moneyRoutes,
   billsRoutes,
   forecastRoutes,

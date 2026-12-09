@@ -52,28 +52,55 @@ import { DismissGlyph, LinkGlyph } from "../../app/icons";
 import { money, postedWords } from "./wording";
 
 /** The two words the address carries, so the page and the size survive a reload and a shared link. */
-const PAGE_WORD = "suggestions_page";
-const SIZE_WORD = "suggestions_per_page";
+export const PAGE_WORD = "suggestions_page";
+export const SIZE_WORD = "suggestions_per_page";
+
+/**
+ * The page and the size the address asks for, and the key the read is cached under.
+ *
+ * The key is the address's own words rather than a number a caller picked, because **two readers share
+ * it**: this table, and the Accounts item that carries the count over the whole scope (`NAV-R06`). One
+ * key means one read, so the item's figure and the page's own count are the same answer and cannot
+ * disagree (decision 7 of `docs/mocks/phase-13-accounts-destination/README.md`).
+ */
+export function suggestionsPageOf(params: URLSearchParams): {
+  page: number | undefined;
+  perPage: number;
+  onThisPage: string;
+} {
+  const asked = params.get(PAGE_WORD);
+  const page = asked === null ? undefined : Number(asked);
+  const perPage = Number(params.get(SIZE_WORD) ?? TRANSFER_SUGGESTIONS_PER_PAGE);
+  return { page, perPage, onThisPage: `${page ?? 1}/${perPage}` };
+}
 
 /** One pair's key: its two rows, in the order the pair was read. */
 function pairKeyOf(pair: { transaction_a_id: string; transaction_b_id: string }): string {
   return `${pair.transaction_a_id}~${pair.transaction_b_id}`;
 }
 
-/** What a press came to, in words (`ACC-R58`): what was answered, and what was refused. */
+/**
+ * What a press came to, in words (`ACC-R58`): what was answered, and what was refused.
+ *
+ * The member's words of 2026-12-08 (`docs/mocks/phase-13-accounts-destination/README.md`): **Linked 11.
+ * 1 could not be linked.** rather than "Linked 11 as transfers · 1 refused", which says the same thing
+ * in a machine's voice.
+ */
 function answerWords(answer: BulkAnswerFacts): string {
-  const done =
-    answer.action === "LINK"
-      ? `Linked ${answer.answered.length} as transfers`
-      : `Dismissed ${answer.answered.length}`;
-  const nothing = answer.action === "LINK" ? "Nothing was linked" : "Nothing was dismissed";
-  const head = answer.answered.length === 0 ? nothing : done;
-  return answer.refused.length === 0 ? head : `${head} · ${answer.refused.length} refused`;
+  const act = answer.action === "LINK" ? "linked" : "dismissed";
+  const done = answer.action === "LINK" ? "Linked" : "Dismissed";
+  const head =
+    answer.answered.length === 0
+      ? `Nothing was ${act}.`
+      : `${done} ${answer.answered.length}.`;
+  return answer.refused.length === 0
+    ? head
+    : `${head} ${answer.refused.length} could not be ${act}.`;
 }
 
 /** The heading: every pair there is, which is the count over every page (`ACC-R57`). */
 function pairsHeading(total: number): string {
-  return `A transfer we found — ${total} suggested ${total === 1 ? "pair" : "pairs"}`;
+  return `${total} possible ${total === 1 ? "transfer" : "transfers"}`;
 }
 
 /** One half of a pair as the mock draws it: the day and the account, then what the row says. */
@@ -98,10 +125,7 @@ export function TransferSuggestions({
   onAnswered: () => void;
 }): JSX.Element {
   const [params, setParams] = useSearchParams();
-  const asked = params.get(PAGE_WORD);
-  const page = asked === null ? undefined : Number(asked);
-  const perPage = Number(params.get(SIZE_WORD) ?? TRANSFER_SUGGESTIONS_PER_PAGE);
-  const onThisPage = `${page ?? 1}/${perPage}`;
+  const { page, perPage, onThisPage } = suggestionsPageOf(params);
   const [ticks, setTicks] = useState<{ on: string; pairs: string[] }>({ on: "", pairs: [] });
   // A tick belongs to the page it was made on, so this is empty the moment the page or the size moves.
   const ticked = ticks.on === onThisPage ? ticks.pairs : [];
@@ -195,25 +219,20 @@ export function TransferSuggestions({
       {held.total_count === 0 ? (
         <div className="mt-4">
           {/* An empty queue is not an empty table: it says which it is (`ACC-R30`). */}
-          <Placeholder title="No transfer is waiting">
-            <p>
-              Every pair Spendle could find has been answered — linked or dismissed — or this
-              household has only one account, where money cannot move between two.
-            </p>
-            <p className="mt-2">
-              A suggestion is found by reading and never by writing, so nothing is offered here until
-              the next import or sync turns one up.
-            </p>
+          <Placeholder title="No transfers to review">
+            <p>New ones show up after a sync if money moves between your accounts.</p>
           </Placeholder>
         </div>
       ) : (
         <>
           {answer.data === undefined ? null : (
             <div className="my-4">
-              {/* `ACC-R58`: what the press did, and what it could not do. */}
+              {/* `ACC-R58`: what the press did, and what it could not do. The body is drawn only when
+                  something was refused, because that is what it is about. */}
               <Banner title={answerWords(answer.data)}>
-                Each pair was answered on its own, and every pair that was refused is named with its
-                refusal, so an act you did not get is never left unsaid.
+                {answer.data.refused.length === 0
+                  ? undefined
+                  : "It is still selected below, so you can try again or dismiss it."}
               </Banner>
             </div>
           )}
@@ -221,13 +240,13 @@ export function TransferSuggestions({
           {mayWrite ? (
             <div className="my-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface-high px-4 py-3">
               {/* `ACC-R58`: the count says what the presses would act on, and that is this page. */}
-              <span className="text-sm text-text-muted">{`${ticked.length} of ${rows.length} on this page ticked`}</span>
+              <span className="text-sm text-text-muted">{`${ticked.length} selected`}</span>
               <span className="flex flex-wrap gap-2">
                 <Button
                   disabled={ticked.length === 0}
                   onClick={() => answer.mutate({ action: "LINK", pairs: chosenPairs() })}
                 >
-                  {`Link ${ticked.length} as transfers`}
+                  {`Link ${ticked.length}`}
                 </Button>
                 <Button
                   variant="quiet"
@@ -345,7 +364,11 @@ export function TransferSuggestions({
                               </IconButton>
                             </span>
                           ) : (
-                            <span className="text-xs text-alert">{`Refused: ${reason}`}</span>
+                            // `ACC-R58`: the refusal is named in the API's own words, in the row it is
+                            // about. The wording pass of 2026-12-08 took the "Refused:" label away — the
+                            // row's own colour and the sentence say it — and left the sentence itself,
+                            // which is the refusal's own words rather than one this screen invented.
+                            <span className="text-xs text-alert">{reason}</span>
                           )}
                         </td>
                       ) : null}

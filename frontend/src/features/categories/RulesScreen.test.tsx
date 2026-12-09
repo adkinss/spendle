@@ -208,4 +208,24 @@ describe("the rules screen", () => {
     expect(await screen.findByText("No rules yet")).toBeDefined();
     expect(screen.getByRole("button", { name: "Create a rule" })).toBeDefined();
   });
+
+  it("NAV-S10 names the queue Transactions to review when there are no rules yet", async () => {
+    theRules({ "GET /category-rules": { body: { rules: [] } } });
+    mountScreen(<RulesScreen />);
+
+    // `NAV-R13`: the message names the queue in full, because "To review" alone would no longer say
+    // which of the two queues it means.
+    expect(
+      await screen.findByText(/lands in Transactions to review until someone categorizes it/),
+    ).toBeDefined();
+    expect(screen.queryByText(/lands in To review until someone categorizes it/)).toBeNull();
+    // And the way there is still the queue's own address, which this change did not move. The empty
+    // state offers it twice — once with the screen's own acts, once under the panel — so every one of
+    // them is read.
+    const ways = screen.getAllByRole("link", { name: "Make one from a transaction" });
+    expect(ways.length).toBeGreaterThan(0);
+    for (const link of ways) {
+      expect(link.getAttribute("href")).toBe("/transactions/review");
+    }
+  });
 });

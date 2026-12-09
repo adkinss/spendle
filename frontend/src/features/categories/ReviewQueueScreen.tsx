@@ -349,7 +349,7 @@ export function ReviewQueueScreen(): JSX.Element {
   if (unreadable !== null) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="m-0 text-2xl font-semibold">To review</h1>
+        <h1 className="m-0 text-2xl font-semibold">Transactions to review</h1>
         <Banner title="The queue could not be read" tone="alert">
           {unreadable}
         </Banner>
@@ -386,14 +386,19 @@ export function ReviewQueueScreen(): JSX.Element {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div>
-        <h1 className="m-0 text-2xl font-semibold">To review</h1>
+        {/* `NAV-R07`, `NAV-R12`: the title says which of the two queues this page is — the other is
+            *Transfers to review*, under Accounts — while the item that leads here keeps the words
+            `CAT-R24` gives it. */}
+        <h1 className="m-0 text-2xl font-semibold">Transactions to review</h1>
       </div>
 
       <Section>
         <Totals>
-          {/* `CAT-R26` is the scope's figure; `CAT-R38`'s is the one the narrowing holds. */}
-          <TotalsItem label="Waiting for a category" value={String(held.count)} />
-          <TotalsItem label="Matching what you asked for" value={String(held.total_count)} />
+          {/* `CAT-R26` is the scope's figure; `CAT-R38`'s is the one the narrowing holds. The two
+              labels are the member's words of 2026-12-08 (`NAV`): **Need a category** and **Match your
+              filters**. */}
+          <TotalsItem label="Need a category" value={String(held.count)} />
+          <TotalsItem label="Match your filters" value={String(held.total_count)} />
           <TotalsItem
             label="Oldest on this page"
             value={oldest === null ? "—" : postedWords(oldest.posted_date)}
@@ -519,12 +524,13 @@ export function ReviewQueueScreen(): JSX.Element {
         </Section>
       ) : (
         <Section>
-          <h2 className="mt-0 mb-2 text-lg font-semibold">{`Waiting — ${String(held.count)}`}</h2>
+          {/* The `Waiting — N` heading is gone with the wording pass of 2026-12-08 (`NAV`): the figure
+              is already above, in the tile that says *Need a category*. */}
           {/* `CAT-R40`: what the presses act on is the rows ticked on the page shown, said in words
               beside them rather than left for a member to count for themselves. */}
           {mayWrite ? (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface-high px-4 py-3">
-              <span className="text-sm text-text-muted">{`${String(ticked.length)} of ${String(rows.length)} on this page ticked`}</span>
+              <span className="text-sm text-text-muted">{`${String(ticked.length)} selected`}</span>
               <span className="flex flex-wrap items-center gap-2">
                 <select
                   className={inputClass()}

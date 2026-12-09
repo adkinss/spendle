@@ -152,8 +152,8 @@ export function RulesScreen(): JSX.Element {
         <Section>
           <Placeholder title="No rules yet">
             <p>
-              Every new transaction lands in To review until someone categorizes it. A rule is how
-              that stops being a daily job.
+              Every new transaction lands in Transactions to review until someone categorizes it. A
+              rule is how that stops being a daily job.
             </p>
           </Placeholder>
           {mayWrite ? (
