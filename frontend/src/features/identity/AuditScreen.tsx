@@ -25,7 +25,7 @@ import { useState, type FormEvent, type JSX } from "react";
 
 import { ApiError } from "../../lib/api/client";
 import { readAudit, readMembers } from "../../lib/api/identity";
-import { Banner, Field, Pager, Panel, Button, inputClass } from "../../components/ui/primitives";
+import { Banner, Field, Pager, Panel, Button, controlBand, inputClass } from "../../components/ui/primitives";
 import { SettingChangeChips } from "../operations/ChangeChips";
 import { settingChanges } from "../operations/wording";
 import { ACT_KINDS, actWords } from "./wording";
@@ -84,9 +84,13 @@ export function AuditScreen(): JSX.Element {
 
       <Panel className="min-w-0">
         {/* The four filters stand while the list behind them is read again: narrowing the trail is
-            asking a second question of the same screen, not leaving it. */}
+            asking a second question of the same screen, not leaving it. They are laid out from the
+            top (`items-start`), not from the bottom, so From and To — whose hints stand under their
+            dates — do not lift their own titles above Activity and Who; and the two buttons stand in
+            the band a box is (`controlBand`), offset by a title's own line (`pt-6`), so they sit on
+            the controls' line rather than under the hints. */}
         <form
-          className="flex flex-wrap items-end gap-4"
+          className="flex flex-wrap items-start gap-4"
           onSubmit={(event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
             setPage(1);
@@ -149,7 +153,7 @@ export function AuditScreen(): JSX.Element {
             />
           </Field>
 
-          <div className="flex flex-wrap gap-2">
+          <div className={`flex ${controlBand} flex-wrap items-center gap-2 pt-6`}>
             <Button variant="quiet" onClick={() => setFilters(NO_FILTERS)}>
               Clear
             </Button>

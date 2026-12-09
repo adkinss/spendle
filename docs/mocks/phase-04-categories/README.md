@@ -315,3 +315,33 @@ the sentences of the earlier draft, where the server now says *Order 20 is taken
 than to the sheet: `categories.html`'s uncategorized row said *To review*, and `NAV-R13` requires a page
 outside the money area to name the queue **Transactions to review**.
 
+## The member's request of 2026-12-09
+
+**The spelling, and the new-category row.** The words are section 5.10 of the sheet, and they are the
+American ones a member reads there: the new-category field is **Color**, a row's button is **Recolor**,
+the passage under the swatches is *Two categories can share a color.*, the note under the table reads
+*You can rename, recolor or delete any of them*, and the sub-line beside Health is *shares a color with
+Groceries*. Nothing a member reads outside this area says *colour*, so no other folder and no other page
+moves; the British spelling of our own comments stays as it is.
+
+**Two drawings were then corrected to the built screen rather than reworded, because the screen had
+moved away from them.** `categories.html`'s **New category** panel held a half-width column of stacked
+fields beside the Rename and Delete sheets, where the screen draws it full width with its four controls
+in one row; it is drawn that way now, and its Kind is a **select** with *Can't be changed later* under
+it rather than a fixed value with a pill beside it, which is what the screen has drawn since slice 4.7.
+What holds the row level is in `categories.css`: `.form--row` lays it out from the top, so the three
+titles share one line whatever stands beneath a control, and `.picker--band` and
+`.form__actions--on-band` put the swatches and the two buttons in the band an input is, so all four
+controls share one line under those titles. Both were asked for by the member and neither is a
+requirement met: no requirement says where a control sits. The panels keep their arrangement — Rename and
+Delete are still drawn side by side as review sheets, because the screen opens them inside the row they
+belong to rather than beside the table.
+
+The panel stands below the 1440x900 fold of `categories.png` and below the 390x844 fold of its
+`.phone.png`, so neither render reaches the row; opening the page reaches it, and the taller 1440x1750
+capture this change was checked with — named in `PLAN.md`'s note and deleted afterwards — showed the
+three titles on one line and the four controls level. Three images were re-rendered and changed —
+`categories.png`, its `.frame.png` and its `.phone.png` — and every other page of this folder rendered
+byte-identical, `rules.html`, `rule-editor.html`, `apply-to-existing.html`, `review.html` and
+`review-states.html` included.
+

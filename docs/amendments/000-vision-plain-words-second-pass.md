@@ -463,20 +463,40 @@ The two top-level pages were done in D45 and D47 and do not move. These are the 
 | the note ("November 2026, in the household's own zone America/New_York, over the 214 transactions… from one computation rather than three…") | removed |
 | "The set" heading over the table | removed |
 | columns: Category · Kind · Spent this month · Income this month · Named by rules · Actions | Category · Kind · **Spent** · **Received** · **Rules** |
-| "Health — shares its colour with Groceries" | "shares a colour with Groceries" |
+| "Health — shares its colour with Groceries" | "shares a color with Groceries" |
 | the "Uncategorized" row's sub-line "a state, not a category row" | "not a category" |
 | "5 transactions this month · To review" | "5 this month · **To review**" |
-| the note under the table ("Fourteen categories is what setup creates… a refund reduces spending rather than counting as income") | "Setup starts you with fourteen. You can rename, recolour or delete any of them, up to 100 in all." |
+| the note under the table ("Fourteen categories is what setup creates… a refund reduces spending rather than counting as income") | "Setup starts you with fourteen. You can rename, recolor or delete any of them, up to 100 in all." |
 | "New category": "An active Member may create one; a Viewer may not. The name is unique in the household without regard to case, across both kinds." | "A new category for spending or income." |
 | "1 to 40 characters. \"groceries\" would be refused: the name is taken" | "Up to 40 characters, and unlike any other name you have" |
 | "Kind · Fixed at creation" and "A category is income or expense and never changes kind, so the kind is a fact and not a control." | **Kind** and "Can't be changed later" |
-| "Eight colours, from the project's chart palette. Two categories may share one, so no colour is reserved." | "Two categories can share a colour." |
+| "Eight colours, from the project's chart palette. Two categories may share one, so no colour is reserved." | "Two categories can share a color." |
 | "Create category" | **Add category** |
-| the panels "Rename or recolour", "Delete a category" and their hints | "Rename" / "Recolour" / "Delete", with "Renaming keeps every transaction, rule and bill it names." · "Used by 12 transactions, 1 rule and 3 bills. Everything that names it moves to the category you pick." · "Another category of the same kind, or uncategorized." |
+| the panels "Rename or recolour", "Delete a category" and their hints | "Rename" / "Recolor" / "Delete", with "Renaming keeps every transaction, rule and bill it names." · "Used by 12 transactions, 1 rule and 3 bills. Everything that names it moves to the category you pick." · "Another category of the same kind, or uncategorized." |
 | the refused-delete panels "Those are different kinds" and "No target was given" | "Kinds must match" · "Choose where they go" |
 | "Read only" + "A Viewer cannot create, rename, recolour or delete a category, and cannot create, change, pause or delete a rule." | "**View only.** You can read the list, and not change it." |
 | Empty: "No categories yet" + "Setup creates fourteen, and a household may delete them all and start again. Until one exists, every transaction is uncategorized." | "No categories yet" + "Every transaction is uncategorized until you add one." |
 | "The categories could not be read" + "The API refused this request (500)." | "Couldn't load categories." |
+
+**The member's amendment of 2026-12-09: the spelling is American, and two rows line up.** Their words:
+
+> "…change the name of the 'Recolour' button to 'Recolor' and change the title in the table from
+> 'Colour' to 'Color'."
+
+Every word a member reads in this area now spells it the American way: the new-category field is
+**Color**, the row's button is **Recolor**, the recolour panel's own button is **Save color**, the
+swatches are named *Color Violet* through *Color Slate*, the sentence under them is *Two categories can
+share a color.*, the note under the table reads *You can rename, recolor or delete any of them*, and the
+mock's own sub-line beside Health is *shares a color with Groceries*. **No other area of the application
+says *colour* in anything a member reads** — it is this area's word alone — so no other screen's words
+move, and the spelling of our own comments and of this sheet's prose is unchanged. No requirement
+changes: a `SHALL` never named a spelling.
+
+**The same message asked for two drawings to line up**, which is not a word and so has no row above: on
+**New category** and on the Activity log's filter bar, every title stands on one line and the boxes, the
+swatches and the buttons stand in one band under them. No requirement covers where a control sits, so
+this is a drawing corrected as the member asked rather than a requirement met; both sheets were redrawn
+and re-rendered, and `PLAN.md`'s progress note names the test that holds the two rows level.
 
 ### 5.11 Rules, the rule editor and applying a rule
 

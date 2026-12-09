@@ -276,7 +276,10 @@
 
 .filters {
   display: flex;
-  align-items: flex-end;
+  /* Laid out from the top rather than from the bottom: a field's hint stands under its control, so a
+     bottom-aligned row lifted From and To — whose hints are longer than Activity's and Who's — off the
+     line their four titles share. The member asked for that line on 2026-12-09. */
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: var(--space-3);
   padding-bottom: var(--space-4);
@@ -294,6 +297,11 @@
   align-items: center;
   gap: var(--space-2);
   margin-left: auto;
+  /* The buttons stand on the controls' line rather than under the titles: the label's own line
+     (1.5rem, which a field's label inherits) and the gap under it (`--space-1`). The band is an
+     input's height, so a button's edges meet the box beside it. */
+  margin-top: calc(1.5rem + var(--space-1));
+  min-height: 2.625rem;
 }
 
 .pager {

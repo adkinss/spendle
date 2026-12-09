@@ -17088,6 +17088,79 @@ member asked about the export only, so it is reported here rather than changed.
 `Test Files 59 passed (59)`, `Tests 442 passed (442)` (441 before, plus the one above), and
 `scenario coverage: 429 scenario tests, every spec covered`.
 
+### The categories box and the Activity log's filters line up, and the category words say *color*, 2026-12-09
+
+**The report.** The member's message of 2026-12-09 carried two screenshots: on `/settings/categories` the
+bottom **New category** box, where the boxes, the swatches and the two buttons of the one row stood at
+three heights and the third title, *Colour*, sat below the other two; and on `/settings/audit` the
+**Activity log** box, where the *From* and *To* titles were lifted above *Activity* and *Who*, and
+**Clear** and **Apply** stood under the hints rather than beside the boxes. Their words: *"the input
+boxes, colors and buttons should all be in alignment with each other. The titles (Name, Kind and Colour)
+should all be aligned to the top of the table. Also, change the name of the 'Recolour' button to
+'Recolor' and change the title in the table from 'Colour' to 'Color'."*
+
+**The words.** The spelling of this area is American now, and section 5.10 of
+`docs/amendments/000-vision-plain-words-second-pass.md` carries the approved strings with a dated note:
+**Color** for the new-category field, **Recolor** for a row's button, **Save color**, *Color Violet*
+through *Color Slate* for the swatches, *Two categories can share a color.*, *You can rename, recolor or
+delete any of them*, and *shares a color with Groceries* in the mock's sub-line. Nothing any member reads
+outside the categories area says *colour*, so no other screen and no other folder moved, and the sheet's
+prose and our own comments keep their British spelling. No requirement changed: no `SHALL` ever named a
+spelling.
+
+**Two causes, and both were drift rather than a missing rule.**
+
+1. **A row laid out from its bottom.** Both forms were `items-end` — the audit bar taking it from
+   `operations.css`'s `.filters`, which the mock draws that way — and `Field` draws a hint under its
+   control while only *From* and *To* carry one. Bottom-aligned, those two taller fields lifted their own
+   titles; in the categories box the swatch group was shorter than the boxes beside it, so its title sank.
+   Both now begin at the top (`items-start`), and since a title is its field's first child, the titles
+   share one line whatever stands under a control.
+2. **A button that was not its input's height.** `Button` drew `text-sm`, whose own line is 1.25rem, while
+   `inputClass()` draws `text-base`'s 1.5rem: 38px against 42px. Four pixels short, a button could not sit
+   level with the box beside it on any screen, and the sheet's own `.button` — which keeps the 1.5rem line
+   — drew it level all along. `Button` now carries `leading-6`, so **every button in the application is
+   42px**, an input's own height, and `primitives.tsx` exports `controlBand` (`min-h-[2.625rem]`) for the
+   controls that are not boxes: a row of swatches, or a pair of buttons, stands in the band an input is
+   rather than in a height a screen invents.
+
+**The drawings.** `categories.html`'s *New category* panel was a half-width column of stacked fields
+beside the Rename and Delete sheets, with its Kind a fixed value and a pill, where the screen has drawn
+it full width with a **select** since slice 4.7; it was redrawn to match, and `.form--row`,
+`.picker--band` and `.form__actions--on-band` in `categories.css` are what hold its row level.
+`audit.html` gained the two hints the screen has drawn since slice 9.8, and `operations.css` gained the
+same top alignment and band. Both folders were re-rendered (`formalign-render`, `exit=0`) and **six images
+changed** — `categories.{png,frame.png,phone.png}` and `audit.{png,frame.png,phone.png}` — with every
+other page of both folders rendering byte-identical. The new-category row sits below the 1440x900 fold of
+`categories.png`, so the row was checked by rendering that page at 1440x1750 in the pinned renderer
+container and reading the result, which showed the three titles on one line and the four controls level;
+that taller capture was temporary and has been deleted.
+
+**RED, then GREEN.** `formalign-red` — `finished name=formalign-red exit=1`, `Failed Tests 5`,
+`Test Files 2 failed (2)`, failing for the right reasons: `Unable to find an element with the text: Two
+categories can share a color.`, `Unable to find an element with the text: Setup starts you with fourteen.
+You can rename, recolor or delete any of them, up to 100 in all.`, `Unable to find an accessible element
+with the role "button" and name "Recolor"`, and twice `expected '… flex flex-wrap items-end gap-4' to
+contain 'items-start'`. `formalign-green` — `finished name=formalign-green exit=0`, `Test Files 2 passed
+(2)`, `Tests 24 passed (24)`, the slice gate's own run; `formalign-types` — `finished
+name=formalign-types exit=0`, `tsc --noEmit` clean.
+
+**What the tests hold, and what they do not, said out loud.** Two assertions hold the two sentences the
+member asked to see spelled *color*, and two hold the names of the moved words. For the layout jsdom lays
+nothing out, so each new test holds the *cause* of the row standing level — the row begins at the top
+rather than at the bottom, each title is the first child of its field, and the swatches and the buttons
+carry the band an input is — while the re-rendered mocks hold the pixels. No requirement covers where a
+control sits, so the two tests are named for what they draw rather than for rules.
+
+**The gate.** `formalign-gate` — `finished name=formalign-gate exit=0 seconds=150`, **`GATE PASSED`**:
+`1713 passed`, the dashboard budget's `1 passed`, the operations tests' `3 passed`, `Test Files 59 passed
+(59)`, `Tests 444 passed (444)` (442 before, plus the two above), and `scenario coverage: 429 scenario
+tests, every spec covered`.
+
+**Nothing is committed.** The change set is nineteen files: `primitives.tsx`, `CategoriesScreen.tsx`,
+`AuditScreen.tsx` and their two test files; the sheet; the two mock pages, their two sheets and their two
+READMEs; the six images the renderer rewrote; and this plan.
+
 
 
 

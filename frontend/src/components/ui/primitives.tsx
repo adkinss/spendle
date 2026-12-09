@@ -93,12 +93,15 @@ export function Button({
       : variant === "danger"
         ? "border-alert text-alert"
         : "border-line-strong bg-transparent text-text";
+  // The line is the sheet's own 1.5rem rather than `text-sm`'s own 1.25rem, so a button is exactly as
+  // tall as an `inputClass()` control — 42px — and the two stand level wherever a form draws them on
+  // one line, which is what every sheet draws and what the member asked for on 2026-12-09.
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-md border px-4 py-2 text-sm font-semibold disabled:opacity-60 ${skin}`}
+      className={`rounded-md border px-4 py-2 text-sm leading-6 font-semibold disabled:opacity-60 ${skin}`}
     >
       {children}
     </button>
@@ -146,6 +149,18 @@ export function inputClass(invalid = false): string {
     invalid ? "border-alert" : "border-line-strong"
   }`;
 }
+
+/**
+ * The line a control stands on, for the things that are not boxes.
+ *
+ * An `inputClass()` control is 42px — 1.5rem of line, 0.5rem of padding either side and a 1px border
+ * — and a swatch, a row of swatches or a pair of buttons beside it stands in a band this tall, so
+ * everything in the row shares one line whether or not it is a box. It is the input's own height
+ * rather than a second number a screen invents, and the screens that lay a form out from its top
+ * carry it (`PLAN.md`, the member's request of 2026-12-09). A shorter band would put its own control a
+ * few pixels off the line, which is what a bottom-aligned row used to do.
+ */
+export const controlBand = "min-h-[2.625rem]";
 
 /*
  * The pieces the money screens add to the identity ones, in the same place and for the same reason:

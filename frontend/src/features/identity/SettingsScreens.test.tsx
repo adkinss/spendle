@@ -7,7 +7,7 @@
  * audit trail is drawn from the kinds the API answers rather than from a sentence the API does not
  * send — with a refusal shown in the API's own words when a Member or a Viewer asks for it.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryRouter } from "react-router";
 
@@ -332,5 +332,36 @@ describe("the audit trail screen", () => {
     await screen.findByText(/Sam Rivera changed the daily sync hour/);
     expect(screen.getByText("05:00")).toBeTruthy();
     expect(screen.getByText("06:00")).toBeTruthy();
+  });
+
+  it("draws the filters with every title on one line and the buttons on the controls' line", async () => {
+    stubApi({
+      "GET /me": { body: VIEWER },
+      "GET /members": { body: { members: [SAM] } },
+      "GET /audit": { body: EVENTS },
+    });
+    mountScreen(<AuditScreen />);
+    await screen.findByText(/Sam Rivera created the household and the first Owner/);
+
+    // No requirement covers where a control sits, and jsdom lays nothing out, so this holds the
+    // *cause* of the filter bar standing level — `docs/mocks/phase-09-operations/audit.png` holds the
+    // pixels. Laid out from the top rather than from the bottom, From and To — whose hints stand under
+    // their dates — no longer lift their own titles above Activity and Who, and the two buttons stand
+    // in a band as tall as an input, offset by a title's own line, so they sit on the controls' line.
+    const apply = screen.getByRole("button", { name: "Apply" });
+    const form = apply.closest("form") as HTMLElement;
+    expect(form.className).toContain("items-start");
+    expect(form.className).not.toContain("items-end");
+    // Every title is the first thing in its field, so the four of them start on the same line.
+    for (const name of ["Activity", "Who", "From", "To"]) {
+      const title = within(form).getByText(name);
+      const field = title.parentElement as HTMLElement;
+      expect(field.firstElementChild).toBe(title);
+      expect(field.className).toContain("flex-col");
+    }
+    // The buttons are 42px, the height of the control beside them, and stand where those controls do.
+    const actions = apply.parentElement as HTMLElement;
+    expect(actions.className).toContain("min-h-[2.625rem]");
+    expect(actions.className).toContain("pt-6");
   });
 });

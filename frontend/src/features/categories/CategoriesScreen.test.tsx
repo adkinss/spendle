@@ -127,6 +127,13 @@ describe("the categories screen", () => {
     expect(within(rowOf("Salary")).getByText("+$4,820.00")).toBeDefined();
     // The count a rule names is derived from the rules themselves, and the row says how many.
     expect(within(groceries).getByText("1")).toBeDefined();
+    // The note under the table says what may be done to the set, in the member's own spelling
+    // (their amendment of 2026-12-09).
+    expect(
+      screen.getByText(
+        "Setup starts you with fourteen. You can rename, recolor or delete any of them, up to 100 in all.",
+      ),
+    ).toBeDefined();
   });
 
   it("CAT-R11 CAT-R06 offers a Viewer the same set and none of the acts on it", async () => {
@@ -215,8 +222,9 @@ describe("the categories screen", () => {
     await screen.findByText("Groceries");
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Garden" } });
-    const picker = screen.getByRole("group", { name: "Colour of the new category" });
-    fireEvent.click(within(picker).getByRole("button", { name: "Colour Blue" }));
+    expect(screen.getByText("Two categories can share a color.")).toBeDefined();
+    const picker = screen.getByRole("group", { name: "Color of the new category" });
+    fireEvent.click(within(picker).getByRole("button", { name: "Color Blue" }));
     fireEvent.click(screen.getByRole("button", { name: "Add category" }));
 
     await waitFor(() => {
@@ -297,12 +305,12 @@ describe("the categories screen", () => {
     mountScreen(<CategoriesScreen />);
     await screen.findByText("Groceries");
 
-    fireEvent.click(within(rowOf("Groceries")).getByRole("button", { name: "Recolour" }));
+    fireEvent.click(within(rowOf("Groceries")).getByRole("button", { name: "Recolor" }));
     // Two pickers are on the page at once — the row's and the new-category form's — so the row's is
-    // the one named "Colour" and the form's is "Colour of the new category".
-    const picker = screen.getByRole("group", { name: "Colour" });
-    fireEvent.click(within(picker).getByRole("button", { name: "Colour Teal" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save colour" }));
+    // the one named "Color" and the form's is "Color of the new category".
+    const picker = screen.getByRole("group", { name: "Color" });
+    fireEvent.click(within(picker).getByRole("button", { name: "Color Teal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save color" }));
 
     await waitFor(() => {
       const [changed] = callsTo(api.calls, "/categories/c-groceries/recolor");
@@ -349,5 +357,37 @@ describe("the categories screen", () => {
 
     expect(await screen.findByText("Couldn't load categories.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
+  });
+
+  it("draws the new-category row with every title on one line and every control in one band", async () => {
+    theSet();
+    mountScreen(<CategoriesScreen />);
+    await screen.findByText("Groceries");
+
+    // No requirement covers where a control sits, and jsdom lays nothing out, so this holds the
+    // *cause* of the row standing level — `docs/mocks/phase-04-categories/categories.png` holds the
+    // pixels. Laid out from the top rather than from the bottom, the three titles stand on one line
+    // whatever stands under a control; and the boxes, the swatches and the two buttons all stand in a
+    // band as tall as an input, so the four controls share one line under those titles.
+    const add = screen.getByRole("button", { name: "Add category" });
+    const form = add.closest("form") as HTMLElement;
+    expect(form.className).toContain("items-start");
+    expect(form.className).not.toContain("items-end");
+    // Every title is the first thing in its field, so the three of them start on the same line.
+    for (const name of ["Name", "Kind", "Color"]) {
+      const title = within(form).getByText(name);
+      const field = title.parentElement as HTMLElement;
+      expect(field.firstElementChild).toBe(title);
+      expect(field.className).toContain("flex-col");
+    }
+    // The swatches and the buttons carry the band the boxes are: 42px, an input's own height.
+    const swatches = screen.getByRole("group", { name: "Color of the new category" })
+      .parentElement as HTMLElement;
+    const actions = add.parentElement as HTMLElement;
+    expect(swatches.className).toContain("min-h-[2.625rem]");
+    expect(actions.className).toContain("min-h-[2.625rem]");
+    // And the buttons stand where the controls do rather than under the titles: the offset is a
+    // title's own line and the gap beneath it (`text-sm`'s 1.25rem and `gap-1`).
+    expect(actions.className).toContain("pt-6");
   });
 });

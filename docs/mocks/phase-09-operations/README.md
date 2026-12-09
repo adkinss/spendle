@@ -105,3 +105,18 @@ and `states.html` — carry the renamed items (*Your profile*, *Activity log*) a
 and re-rendered; `phase-00-foundation`, `phase-02-accounts`, `phase-08-dashboard` and the phases after
 this one are untouched.
 
+## The member's request of 2026-12-09: the filter bar stands level
+
+`audit.html`'s four filters are laid out from the top (`operations.css`, `.filters`), so the titles —
+*Activity*, *Who*, *From* and *To* — share one line although From and To carry a hint under their dates;
+and the two buttons stand in the band an input is, offset by a title's own line (`.filters__actions`), so
+their edges meet those of the boxes beside them. The two hints the screen has drawn since slice 9.8 —
+*The household's own first day, and the whole of it.* and its *last day* twin — are added to the page
+with them, because the drawing did not carry them and the screen did. No requirement covers where a
+control sits, so this is a drawing corrected as the member asked rather than a requirement met, and the
+words of the six pages are unchanged by it.
+
+`audit.png`, `audit.frame.png` and `audit.phone.png` were re-rendered and changed, the last of which
+shows the four fields stacked as a phone must with their hints under them; every other page of this
+folder rendered byte-identical.
+

@@ -41,6 +41,7 @@ import {
   Section,
   Totals,
   TotalsItem,
+  controlBand,
   inputClass,
 } from "../../components/ui/primitives";
 import { money } from "../accounts/wording";
@@ -98,7 +99,7 @@ function ColorPicker({
           key={token}
           type="button"
           aria-pressed={token === chosen}
-          aria-label={`Colour ${colorWords(token)}`}
+          aria-label={`Color ${colorWords(token)}`}
           onClick={() => onChoose(token as CategoryColor)}
           className={`flex items-center gap-2 rounded-md border px-2 py-1 text-xs ${
             token === chosen ? "border-accent-text text-accent-text" : "border-line-strong text-text"
@@ -259,7 +260,7 @@ function DeletePanel({
 }
 
 /** `CAT-R05`: the colour a category is to carry, chosen from the project's chart palette. */
-function RecolourPanel({
+function RecolorPanel({
   category,
   onDone,
 }: {
@@ -277,10 +278,10 @@ function RecolourPanel({
   });
   return (
     <div className="flex flex-col gap-3">
-      <ColorPicker chosen={color} onChoose={setColor} label="Colour" />
+      <ColorPicker chosen={color} onChoose={setColor} label="Color" />
       <span className="flex flex-wrap gap-2">
         <Button onClick={() => save.mutate()} disabled={save.isPending}>
-          Save colour
+          Save color
         </Button>
         <Button variant="quiet" onClick={onDone}>
           Cancel
@@ -292,7 +293,7 @@ function RecolourPanel({
   );
 }
 /** Which panel is open on which row, which is one at a time: the row's own editor. */
-type OpenPanel = { kind: "rename" | "recolour" | "delete"; id: string };
+type OpenPanel = { kind: "rename" | "recolor" | "delete"; id: string };
 
 export function CategoriesScreen(): JSX.Element {
   const client = useQueryClient();
@@ -392,8 +393,8 @@ export function CategoriesScreen(): JSX.Element {
               <Button variant="quiet" onClick={() => setOpen({ kind: "rename", id: category.id })}>
                 Rename
               </Button>
-              <Button variant="quiet" onClick={() => setOpen({ kind: "recolour", id: category.id })}>
-                Recolour
+              <Button variant="quiet" onClick={() => setOpen({ kind: "recolor", id: category.id })}>
+                Recolor
               </Button>
               <Button variant="quiet" onClick={() => setOpen({ kind: "delete", id: category.id })}>
                 Delete
@@ -420,8 +421,8 @@ export function CategoriesScreen(): JSX.Element {
       <tr key={`${open.id}-panel`}>
         <td className="border-b border-line bg-surface-high p-4" colSpan={6}>
           {open.kind === "rename" ? <RenamePanel category={category} onDone={afterWriting} /> : null}
-          {open.kind === "recolour" ? (
-            <RecolourPanel category={category} onDone={afterWriting} />
+          {open.kind === "recolor" ? (
+            <RecolorPanel category={category} onDone={afterWriting} />
           ) : null}
           {open.kind === "delete" ? (
             <DeletePanel
@@ -528,7 +529,7 @@ export function CategoriesScreen(): JSX.Element {
             </tbody>
           </table>
           <Note>
-            Setup starts you with fourteen. You can rename, recolour or delete any of them, up to 100
+            Setup starts you with fourteen. You can rename, recolor or delete any of them, up to 100
             in all.
           </Note>
         </Section>
@@ -538,7 +539,10 @@ export function CategoriesScreen(): JSX.Element {
         <Section>
           <h2 className="mt-0 mb-4 text-lg font-semibold">New category</h2>
           <Note>A new category for spending or income.</Note>
-          <form className="mt-4 flex flex-wrap items-end gap-4" onSubmit={submit}>
+          {/* Laid out from the top (`items-start`), not from the bottom: the three titles stand on one
+              line whatever stands under a control, and every control stands in the band a box is
+              (`controlBand`), so the boxes, the swatches and the buttons share one line under them. */}
+          <form className="mt-4 flex flex-wrap items-start gap-4" onSubmit={submit}>
             <Field
               label="Name"
               htmlFor="new-name"
@@ -568,17 +572,19 @@ export function CategoriesScreen(): JSX.Element {
               </select>
             </Field>
             <div className="flex flex-col gap-1">
-              <span className="text-sm font-semibold">Colour</span>
-              <ColorPicker
-                chosen={draft.color}
-                onChoose={(color) => setDraft({ ...draft, color })}
-                label="Colour of the new category"
-              />
-              <span className="text-xs text-text-muted">
-                Two categories can share a colour.
-              </span>
+              <span className="text-sm font-semibold">Color</span>
+              <div className={`flex ${controlBand} flex-wrap items-center gap-2`}>
+                <ColorPicker
+                  chosen={draft.color}
+                  onChoose={(color) => setDraft({ ...draft, color })}
+                  label="Color of the new category"
+                />
+              </div>
+              <span className="text-xs text-text-muted">Two categories can share a color.</span>
             </div>
-            <div className="flex items-end gap-2">
+            {/* The buttons stand where the controls do rather than under the titles: `pt-6` is a
+                title's own line (`text-sm`'s 1.25rem) and the gap beneath it (`gap-1`). */}
+            <div className={`flex ${controlBand} flex-wrap items-center gap-2 pt-6`}>
               <Button type="submit" disabled={add.isPending}>
                 Add category
               </Button>

@@ -181,11 +181,35 @@
   gap: var(--space-4);
 }
 
+/* The new-category form is one row, and the two rules below are why it stands level: a title is a
+   field's first child, so the three titles share one line whatever stands under a control, and every
+   control that is not a box stands in a band as tall as an input (`--space-2` of padding either side
+   of a 1.5rem line and a 1px border, 2.625rem in all), so the boxes, the swatches and the buttons
+   share one line under them. Both were asked for by the member on 2026-12-09. */
+.form--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+/* A control that is not a box, in the band a box is: the row of swatches is centred in it. */
+.picker--band {
+  align-items: center;
+  min-height: 2.625rem;
+}
+
 .form__actions {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
+}
+
+/* The buttons stand on the controls' line rather than under the titles: the label's own line
+   (1.5rem, which the field's label inherits) and the gap under it (`--space-1`). */
+.form__actions--on-band {
+  margin-top: calc(1.5rem + var(--space-1));
+  min-height: 2.625rem;
 }
 
 .field {
