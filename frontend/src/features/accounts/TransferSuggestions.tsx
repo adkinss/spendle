@@ -40,6 +40,7 @@ import {
   readTransferSuggestions,
 } from "../../lib/api/accounts";
 import { ApiError } from "../../lib/api/client";
+import { SELECT_ALL, THE_TRANSFERS_HINT } from "../getting-started/hints";
 import {
   Banner,
   Button,
@@ -118,11 +119,14 @@ export function TransferSuggestions({
   currency,
   mayWrite,
   onAnswered,
+  hint = false,
 }: {
   names: Map<string, AccountFacts>;
   currency: string;
   mayWrite: boolean;
   onAnswered: () => void;
+  /** `GST-R14`: whether the guide's line belongs above the table, while step 5 is not done. */
+  hint?: boolean;
 }): JSX.Element {
   const [params, setParams] = useSearchParams();
   const { page, perPage, onThisPage } = suggestionsPageOf(params);
@@ -236,6 +240,15 @@ export function TransferSuggestions({
               </Banner>
             </div>
           )}
+
+          {hint && mayWrite ? (
+            <div className="my-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface-high px-4 py-3">
+              {/* `GST-R14`: the guide's line, above the screen's own controls. The press beside it is
+                  the page's own select-all, made nearer — the same act the heading's tick makes. */}
+              <span className="text-sm text-text-muted">{THE_TRANSFERS_HINT}</span>
+              <Button onClick={() => tickOn(rows.map(keyOfRow))}>{SELECT_ALL}</Button>
+            </div>
+          ) : null}
 
           {mayWrite ? (
             <div className="my-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface-high px-4 py-3">

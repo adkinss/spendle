@@ -16,7 +16,7 @@
  * The answers are the API's own shapes, arranged in `test/dashboard`; `stubApi` refuses any route a
  * test did not name, so a screen calling the wrong address fails here rather than passing by accident.
  */
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { stubApi, type Reply } from "../../test/apiFake";
 import {
@@ -26,7 +26,9 @@ import {
   theEmptyHousehold,
   theSevenPanels,
 } from "../../test/dashboard";
+import { A_VIEWER, THE_OWNER, theFinishedHousehold, theGuideApi } from "../../test/guide";
 import { mountScreen } from "../../test/mount";
+import { GUIDE_HIDDEN_KEY, showGuide } from "../getting-started/hiding";
 import { DashboardScreen } from "./DashboardScreen";
 import { asCashFlow } from "./figures";
 
@@ -64,6 +66,9 @@ function thePanel(heading: string): HTMLElement {
 }
 
 afterEach(() => {
+  // The hiding lives in the browser and in the guide's own store, so each test starts shown.
+  showGuide();
+  window.localStorage.clear();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -428,5 +433,53 @@ describe("the dashboard", () => {
     });
     await screen.findByText("Groceries");
     expect(thePanel("Monthly Income").textContent).not.toContain("without a category");
+  });
+
+  it("GST-S06 draws the guide's card above the month's figures, with the step that is next", async () => {
+    openTheScreen(theSevenPanels(), THE_ACCOUNTS, theGuideApi(THE_OWNER));
+    await screen.findByText("3 of 8 done");
+
+    const card = screen.getByRole("region", { name: "Getting started" });
+    // `GST-R09`: above the month's figures, so the card stands before the first tile in the document.
+    const tiles = screen.getByText("Monthly Income");
+    expect(card.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    // The first step that is not done, with its own sentence and the way to it.
+    expect(within(card).getByText(/Next: Paying a card or moving money to savings/)).toBeDefined();
+    expect(
+      within(card).getByRole("link", { name: "Review transfers" }).getAttribute("href"),
+    ).toBe("/accounts/review");
+    // And the page the whole guide is on (`GST-R10`).
+    expect(within(card).getByRole("link", { name: "See all steps" }).getAttribute("href")).toBe(
+      "/getting-started",
+    );
+  });
+
+  it("GST-S07 draws no card once every step that can be done is done", async () => {
+    openTheScreen(theSevenPanels(), THE_ACCOUNTS, theGuideApi(THE_OWNER, theFinishedHousehold()));
+    await screen.findByText("Monthly Income");
+
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Getting started" })).toBeNull();
+    });
+  });
+
+  it("GST-S05 draws no card for a Viewer", async () => {
+    openTheScreen(theSevenPanels(), THE_ACCOUNTS, theGuideApi(A_VIEWER));
+    await screen.findByText("Monthly Income");
+
+    expect(screen.queryByRole("region", { name: "Getting started" })).toBeNull();
+  });
+
+  it("GST-S08 hides the guide from the card, and remembers it in the browser", async () => {
+    openTheScreen(theSevenPanels(), THE_ACCOUNTS, theGuideApi(THE_OWNER));
+    await screen.findByText("3 of 8 done");
+
+    const card = screen.getByRole("region", { name: "Getting started" });
+    fireEvent.click(within(card).getByRole("button", { name: "Hide guide" }));
+
+    // `GST-R12`, `GST-R13`: the card goes, the hiding is this browser's, and the month's figures stay.
+    expect(window.localStorage.getItem(GUIDE_HIDDEN_KEY)).toBe("yes");
+    expect(screen.queryByRole("region", { name: "Getting started" })).toBeNull();
+    expect(screen.getByText("Monthly Income")).toBeDefined();
   });
 });

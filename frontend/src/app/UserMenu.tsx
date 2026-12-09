@@ -4,9 +4,10 @@
  * `docs/mocks/phase-11-shell-header/`).
  *
  * Its button carries the member's display name in words (`SPD-R37`), with a disclosure caret, and the
- * panel it opens holds the two things a member reaches for about themselves: Settings — the link that
- * opened the rail's last entry, wearing the same settings glyph and going to the same `/settings` — and
- * Sign out (`IDN-R36`). Settings is here and nowhere else: it is not a sixth destination in the money
+ * panel it opens holds the things a member reaches for about themselves: **Getting started** — the
+ * guide, while it has a step that is not done (`GST-R11`) — Settings, the link that opened the rail's
+ * last entry, wearing the same settings glyph and going to the same `/settings`, and Sign out
+ * (`IDN-R36`). Settings is here and nowhere else: it is not a sixth destination in the money
  * navigation (the amendment's decision 1). The page's own Sign out under Settings → Profile & sessions
  * is untouched; this is a second, nearer way to the same act.
  *
@@ -27,6 +28,8 @@
 import { useEffect, useRef, useState, type JSX } from "react";
 import { Link } from "react-router";
 
+import { GETTING_STARTED_PATH } from "../features/getting-started/routes";
+import { useGuide } from "../features/getting-started/useGuide";
 import { useSignOut } from "../features/identity/useSignOut";
 import { useViewer } from "../features/identity/useViewer";
 import { CaretGlyph, SettingsGlyph } from "./icons";
@@ -39,6 +42,9 @@ export function UserMenu(): JSX.Element {
   const [open, setOpen] = useState(false);
   const held = useRef<HTMLDivElement>(null);
   const name = viewer.data?.member.display_name ?? null;
+  // `GST-R11`: one entry while the guide has a step that is not done, read only while the menu is
+  // open so an ordinary page load costs nothing. The guide is not drawn for a Viewer (`GST-R07`).
+  const guide = useGuide(open);
 
   // `IDN-R59`: one way out, shared with the Sign out beside the sessions of Profile & sessions.
   const leave = useSignOut();
@@ -93,6 +99,13 @@ export function UserMenu(): JSX.Element {
           id="user-menu"
           className="absolute top-[calc(100%+0.5rem)] right-0 z-30 flex min-w-[13rem] flex-col gap-1 rounded-md border border-line-strong bg-surface-high p-2 shadow-md"
         >
+          {/* `GST-R11`: the guide's own entry, first, while a step is not done. It stays while the
+              guide is hidden, because it is the way back to the page (`GST-R12`). */}
+          {guide.maySee && !guide.allDone ? (
+            <Link className={ITEM} to={GETTING_STARTED_PATH} onClick={() => setOpen(false)}>
+              Getting started
+            </Link>
+          ) : null}
           {/* The link the rail's settings entry became: the same glyph, the same address. */}
           <Link className={ITEM} to="/settings" onClick={() => setOpen(false)}>
             <SettingsGlyph size={18} />

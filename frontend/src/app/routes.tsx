@@ -15,6 +15,7 @@ import { accountsRoutes, moneyRoutes } from "../features/accounts/routes";
 import { billsRoutes } from "../features/bills/routes";
 import { dashboardRoutes } from "../features/dashboard/routes";
 import { forecastRoutes } from "../features/forecast/routes";
+import { gettingStartedRoutes } from "../features/getting-started/routes";
 import { settingsRoutes } from "../features/identity/routes";
 import { insightsRoutes } from "../features/insights/routes";
 import { AppShell } from "./AppShell";
@@ -79,6 +80,9 @@ const theScreens: RouteObject[] = [
   forecastRoutes,
   insightsRoutes,
   settingsRoutes,
+  // The guide is not one of the six destinations: it is reached from the member's own menu
+  // (`GST-R11`), so it sits beside them rather than among them.
+  gettingStartedRoutes,
   screenRoute("*", <NotFound />),
 ];
 

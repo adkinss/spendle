@@ -23,6 +23,9 @@
 import { useState, type JSX } from "react";
 
 import type { PanelFacts, PanelName } from "../../lib/api/dashboard";
+import { GuideCard } from "../getting-started/GuideCard";
+import { hideGuide, useGuideHidden } from "../getting-started/hiding";
+import { useGuide } from "../getting-started/useGuide";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { SummaryCard } from "../narration/SummaryCard";
 import { asBalance, asCategories, asChart, asUpcoming } from "./figures";
@@ -78,6 +81,10 @@ export function DashboardScreen(): JSX.Element {
   const control = useMonthControl(month);
   const viewer = useViewer();
   const accounts = useAccounts();
+  // `GST-R09`: the guide's card, above the month's figures, while a step is not done and while the
+  // member has not hidden it on this browser. A Viewer is not shown it at all (`GST-R07`).
+  const guide = useGuide();
+  const guideHidden = useGuideHidden();
   const panels: Record<PanelName, PanelState> = {
     income: usePanel("income", month),
     spend: usePanel("spend", month),
@@ -125,6 +132,13 @@ export function DashboardScreen(): JSX.Element {
           </div>
         </div>
       </div>
+
+      {/* `GST-R09`: the guide's card, above the month's figures. It is the one place on this screen
+          that knows about the guide, and it draws itself only while a step is not done, while the
+          member has not hidden it here, and never for a Viewer (`GST-R07`). */}
+      {guideHidden || !guide.maySee || guide.allDone ? null : (
+        <GuideCard guide={guide} seeAllSteps onHide={hideGuide} />
+      )}
 
       <TheThreeTiles
         state={{ income: panels.income, spend: panels.spend, cashflow: panels.cashflow }}

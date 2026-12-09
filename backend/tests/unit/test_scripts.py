@@ -452,11 +452,13 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    # 424 after the two child specifications of 2026-12-08: `NAV` (13,
-    # `specs/011-accounts-destination.md`, D50) and `GST` (12,
-    # `specs/012-getting-started.md`, approved with it). The number is the whole
-    # tree's, so a scenario lost from any spec is caught here.
-    assert total == 424, f"the specs define 424 scenarios; the checker counted {total}"
+    # 425 after the amendment of 2026-12-08 to the guide,
+    # `docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`
+    # (`GST-S13`, D51). 424 before it, after the two child specifications of
+    # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
+    # (12, `specs/012-getting-started.md`, approved with it). The number is the
+    # whole tree's, so a scenario lost from any spec is caught here.
+    assert total == 425, f"the specs define 425 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 58 after the user's amendment of 2026-12-08,
@@ -511,11 +513,15 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # change that builds it is the frontend's alone, so its thirteen
         # scenarios are covered by frontend tests.
         "NAV": 13,
-        # 12 after the same approval: `specs/012-getting-started.md` (code
-        # `GST`), the guide a household follows while its data is still thin.
-        # Drawn and approved with `NAV` and built after it, so its own gate
-        # names `GST` when that change lands.
-        "GST": 12,
+        # 13 after the amendment of 2026-12-08
+        # (`docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`,
+        # D51): `GST-S13`, a household with no connection, whose steps 2 and 3
+        # read Optional and are not counted. 12 after the approval of
+        # 2026-12-08: `specs/012-getting-started.md` (code `GST`), the guide a
+        # household follows while its data is still thin. Drawn and approved
+        # with `NAV` and built after it, so its own gate names `GST` when that
+        # change lands.
+        "GST": 13,
     }
     assert {spec.code: len(spec.scenarios) for spec in specs if spec.code in expected} == expected
 

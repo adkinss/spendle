@@ -316,8 +316,23 @@ export const revokeAccess = (accountId: string, memberId: string): Promise<void>
   apiRequest(`accounts/${accountId}/grants/${memberId}`, write("DELETE"));
 
 /* The transactions themselves (`ACC-R19` to `ACC-R22`), and the list (`ACC-R35`, `ACC-R36`). */
+/**
+ * `ACC-R36`, `ACC-R54`: a screen's filters as the words the API reads them under.
+ *
+ * The filters are named `date_from` and `date_to` where a screen builds them from the address, and the
+ * API reads those two as `from` and `to` (`spendle.accounts.api.listings`: `Query(None, alias="from")`
+ * and `alias="to"`). Until D52 the keys crossed as they were, so the API was handed a word it does not
+ * read, ignored it, and answered the *unnarrowed* list — a date range a member chose silently did
+ * nothing. The mapping lives here and only here, because this module is the one place a screen's
+ * filters become a request.
+ */
+function theWords(filters: TransactionFilters): Record<string, string | number | undefined> {
+  const { date_from, date_to, ...rest } = filters;
+  return { ...rest, from: date_from, to: date_to };
+}
+
 export const readTransactions = (filters: TransactionFilters): Promise<TransactionsPageFacts> =>
-  apiRequest(`transactions${query({ ...filters })}`);
+  apiRequest(`transactions${query(theWords(filters))}`);
 
 export const readMonth = (month: string): Promise<{ month: MonthFiguresFacts }> =>
   apiRequest(`months/${month}`);
@@ -330,7 +345,7 @@ export const readMonth = (month: string): Promise<{ month: MonthFiguresFacts }> 
  */
 export function exportCsvHref(filters: TransactionFilters): string {
   const { page: _page, per_page: _perPage, ...theFilters } = filters;
-  return `/api/transactions.csv${query({ ...theFilters })}`;
+  return `/api/transactions.csv${query(theWords(theFilters))}`;
 }
 
 export const readTransaction = (

@@ -11,6 +11,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { callsTo, stubApi } from "../../test/apiFake";
+import { READ_AT, THE_WINDOW_START } from "../../test/guide";
 import { mountScreen } from "../../test/mount";
 import { ReviewQueueScreen } from "./ReviewQueueScreen";
 
@@ -123,17 +124,27 @@ function theQueue(
   });
 }
 
-/** The read a screen made, which is where the page, the size and the narrowings are visible. */
-function theRead(api: { calls: Parameters<typeof callsTo>[0] }): URLSearchParams {
-  const reads = callsTo(api.calls, "/review-queue");
+/**
+ * The read a screen made, which is where the page, the size and the narrowings are visible.
+ *
+ * Since `GST-R14` the queue's own hint reads the same route once, narrowed to the household window, so
+ * the helper answers with the read the **address** asked for: the one whose window is the address's
+ * own — none at all, unless a test says the address carries one.
+ */
+function theRead(
+  api: { calls: Parameters<typeof callsTo>[0] },
+  from: string | null = null,
+): URLSearchParams {
+  const reads = callsTo(api.calls, "/review-queue").filter((one) => one.query.get("from") === from);
   const last = reads.at(-1);
   if (last === undefined) {
-    throw new Error("the queue was never read");
+    throw new Error(`the queue was never read with from=${String(from)}`);
   }
   return last.query;
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -291,6 +302,98 @@ describe("the review queue", () => {
     expect(screen.queryByText("Nothing to review")).toBeNull();
     const waiting = screen.getByText("Need a category").closest("div") as HTMLElement;
     expect(within(waiting).getByText("412")).toBeDefined();
+  });
+
+  it("CAT-R39 asks the API for the window under the words the API reads", async () => {
+    const api = theQueue();
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    fireEvent.change(screen.getByLabelText("Posted from"), { target: { value: "2026-09-01" } });
+    fireEvent.change(screen.getByLabelText("Posted to"), { target: { value: "2026-12-08" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+
+    await waitFor(() => {
+      // `CAT-R39`'s window crosses under the words the API reads (`spendle.categories.api.queue`:
+      // `Query(None, alias="from")` and `alias="to"`). Sent as `date_from`/`date_to` the narrowing
+      // would be ignored, and the queue would answer with every waiting row as if nobody had asked.
+      expect(theRead(api, "2026-09-01").get("from")).toBe("2026-09-01");
+      expect(theRead(api, "2026-09-01").get("to")).toBe("2026-12-08");
+      expect(theRead(api, "2026-09-01").get("date_from")).toBeNull();
+      expect(theRead(api, "2026-09-01").get("date_to")).toBeNull();
+    });
+  });
+
+  it("GST-S09 offers the household window as one press, says what waits outside it, and opens the queue narrowed to it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(READ_AT));
+    const api = theQueue({
+      "GET /review-queue": (call) =>
+        call.query.get("from") === null
+          ? {
+              body: {
+                transactions: [HOMEDEPOT, COFFEE],
+                page: { number: 1, per_page: 20, rows: 2, pages: 301 },
+                total_count: 6_012,
+                count: 6_012,
+              },
+            }
+          : {
+              body: {
+                transactions: [HOMEDEPOT],
+                page: { number: 1, per_page: 10, rows: 1, pages: 124 },
+                total_count: 1_240,
+                count: 6_012,
+              },
+            },
+    });
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    // `GST-R14`: one line, naming what waits inside the window and what waits outside it.
+    expect(screen.getByText(/Tip: start with the last 3 months \(1,240\)/)).toBeDefined();
+    expect(screen.getByText(/4,772 more are older/)).toBeDefined();
+
+    // The press is the queue's own narrowing, set in the address (`GST-R14`, `CAT-R39`).
+    fireEvent.click(screen.getByRole("button", { name: "Show last 3 months" }));
+    await waitFor(() => {
+      expect(theRead(api, THE_WINDOW_START).get("from")).toBe(THE_WINDOW_START);
+    });
+    expect(await screen.findByText("HOMEDEPOT #4471")).toBeDefined();
+  });
+
+  it("GST-R15 draws no window hint once nothing waits inside the window", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(READ_AT));
+    theQueue({
+      "GET /review-queue": (call) =>
+        call.query.get("from") === null
+          ? { body: QUEUE }
+          : {
+              body: {
+                transactions: [],
+                page: { number: 1, per_page: 10, rows: 0, pages: 0 },
+                total_count: 0,
+                count: 412,
+              },
+            },
+    });
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Tip: start with the last 3 months/)).toBeNull();
+    });
+  });
+
+  it("GST-S11 draws no hint for a Viewer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(READ_AT));
+    theQueue({}, PRIYA);
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    expect(screen.queryByText(/Tip: start with the last 3 months/)).toBeNull();
   });
 
   it("CAT-R40 one press sets a category for the rows a member ticked", async () => {

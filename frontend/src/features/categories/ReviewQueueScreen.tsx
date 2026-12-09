@@ -56,6 +56,9 @@ import {
 } from "../../components/ui/primitives";
 import { TickGlyph, WandGlyph } from "../../app/icons";
 import { money, originWords, postedWords } from "../accounts/wording";
+import { SHOW_THE_WINDOW, theQueueHint } from "../getting-started/hints";
+import { theWindowStart } from "../getting-started/theWindow";
+import { useTheWindowQueue } from "../getting-started/useGuide";
 import { useViewer } from "../identity/useViewer";
 
 /**
@@ -247,6 +250,13 @@ export function ReviewQueueScreen(): JSX.Element {
   const rules = useQuery({ queryKey: ["category-rules"], queryFn: readRules });
   // The account narrowing needs the accounts a member may see, which is the list's own read.
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
+  // `GST-R14`: the guide's line and its press, decided from the window's own read — the same read the
+  // guide's step 6 is decided by, so the hint is gone the moment nothing inside the window waits.
+  const zone = viewer.data?.household.time_zone;
+  const windowStart = zone === undefined ? "" : theWindowStart(zone, new Date());
+  const theWindow = useTheWindowQueue(windowStart, mayWrite);
+  const inside = theWindow.data?.total_count ?? 0;
+  const outside = Math.max((queue.data?.count ?? 0) - inside, 0);
 
   const afterWriting = (rowId: string): void => {
     setMakingRule(null);
@@ -317,6 +327,19 @@ export function ReviewQueueScreen(): JSX.Element {
       }
     }
     next.delete(PAGE_WORD);
+    setParams(next);
+  }
+
+  /**
+   * `GST-R14`: **Show last 3 months** is the queue's own narrowing, set in the address (`CAT-R39`),
+   * so it opens the same queue with the window on it and changes nothing else about the screen.
+   */
+  function showTheWindow(): void {
+    const next = new URLSearchParams(params);
+    next.set("from", windowStart);
+    next.delete("to");
+    next.delete(PAGE_WORD);
+    setDraft({ ...draft, from: windowStart, to: "" });
     setParams(next);
   }
 
@@ -391,6 +414,16 @@ export function ReviewQueueScreen(): JSX.Element {
             `CAT-R24` gives it. */}
         <h1 className="m-0 text-2xl font-semibold">Transactions to review</h1>
       </div>
+
+      {/* `GST-R14`, `GST-R15`: one line while step 6 is not done, naming both sides of the household
+          window, and one press that is the queue's own narrowing. It sits above the screen's own
+          controls and changes none of them. */}
+      {mayWrite && inside > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface-high px-4 py-3">
+          <span className="text-sm text-text-muted">{theQueueHint(inside, outside)}</span>
+          <Button onClick={showTheWindow}>{SHOW_THE_WINDOW}</Button>
+        </div>
+      ) : null}
 
       <Section>
         <Totals>

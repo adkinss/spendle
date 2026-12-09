@@ -13,8 +13,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { JSX } from "react";
 import { Link } from "react-router";
 
-import { type CandidateFacts, dismissCandidate, readCandidates } from "../../lib/api/bills";
+import { type CandidateFacts, dismissCandidate, readBills, readCandidates } from "../../lib/api/bills";
 import { ApiError } from "../../lib/api/client";
+import { THE_BILLS_HINT } from "../getting-started/hints";
 import { Banner, Button, Note, Placeholder, Section } from "../../components/ui/primitives";
 import { money, moment, postedWords } from "../accounts/wording";
 import { useViewer, zoneOf } from "../identity/useViewer";
@@ -80,14 +81,20 @@ export function CandidatesScreen(): JSX.Element {
   const viewer = useViewer();
   const labels = useLabels();
   const client = useQueryClient();
+  const mayAct = viewer.data !== undefined && viewer.data.member.role !== "VIEWER";
   const candidates = useQuery({ queryKey: ["bill-candidates"], queryFn: readCandidates });
+  // `GST-R14`: the guide's line belongs here while step 8 is not done — no bill yet, or a finding
+  // still waiting to be answered. Both halves are the step's own facts, so the line is gone exactly
+  // when the guide's step 8 reads Done.
+  const bills = useQuery({ queryKey: ["bills"], queryFn: readBills, enabled: mayAct });
+  const stepIsDone =
+    (bills.data?.bills.length ?? 0) > 0 && (candidates.data?.candidates.length ?? 1) === 0;
   const dismiss = useMutation({
     mutationFn: (candidate: CandidateFacts) => dismissCandidate(candidate.id),
     onSuccess: () => {
       void client.invalidateQueries();
     },
   });
-  const mayAct = viewer.data !== undefined && viewer.data.member.role !== "VIEWER";
   const zone = zoneOf(viewer.data);
 
   if (candidates.isPending) {
@@ -127,6 +134,13 @@ export function CandidatesScreen(): JSX.Element {
           a transaction.
         </p>
       </div>
+
+      {mayAct && !stepIsDone ? (
+        <div className="rounded-md border border-line bg-surface-high px-4 py-3">
+          {/* `GST-R14`: one line, with no press of its own — the list it is about is right below it. */}
+          <span className="text-sm text-text-muted">{THE_BILLS_HINT}</span>
+        </div>
+      ) : null}
 
       {dismiss.error === null || dismiss.error === undefined ? null : (
         <Banner title={refusalOf(dismiss.error) ?? "The dismissal was refused"} tone="alert" />

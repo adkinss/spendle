@@ -70,6 +70,9 @@ change to the spec or to this plan, and needs the user's approval first.
 | D48 | **The icon rail is withdrawn: the header is the whole navigation, and Settings and Sign out live in a right-justified member's menu beside the theme control.** The member's report of 2026-12-08: *"I don't see the value of having a left-side vertical menu bar AND a top menu bar in the app. I prefer to keep the top menu and would like the side menu to go away. The settings icon in the side menu would need to be added to the top menu. I propose that a user profile be added to the top menu, right-justified, and to the right of the light/dark theme button. It would be the name of the logged in user and clicking it would have the Settings link in it, as well as the sign out option (don't remove the sign out capability under \"Profile & sessions\")."* Asked where the settings entry should live, the member chose **inside the member's menu only** — no sixth destination in the top bar — so `NAV` is unchanged and `DESTINATIONS.settings` is reached from the menu alone. There is no rail below the `lg` breakpoint to carry navigation (`AppShell.tsx` hid the header nav there under `hidden … md:flex`), so the header wraps to two rows — the brand mark and the two controls, then the five destinations — and the "Spendle" wordmark is dropped at a phone width (`SPD-R34`). The member's button carries their display name in words with a disclosure caret (`SPD-R37`) and no name is invented while `/api/me` is in flight (`SPD-R25`); the menu's Sign out is `IDN-R36`'s act, and the page's own Sign out under Settings → Profile & sessions is untouched. Approved on 2026-12-08; `docs/amendments/000-vision-shell-header-and-user-menu.md` carries it and `docs/mocks/phase-11-shell-header/` is the drawing | `SPD-R34`, `SPD-R35`, `SPD-R37`, `IDN-R36` |
 | D49 | **A member who is not signed in is never shown the shell: the application asks who is signed in before it draws anything, tells four answers apart, and carries a member through a restart rather than signing them out of one.** The user's three instructions of 2026-12-08: *"It should be possible to determine if a user is authenticated or not. Unauthenticated users should be dropped into a sign-in page."*, *"If API restarts invalidates something and the user has a cached session, there should be a way to retry the cached key to reauthenticate them so they don't go to the sign-in page."*, and *"After sign-in, the user should be put back to the page they were on, or be sent to the Dashboard page if it is unclear where they were before."* Asked whether the middle one meant riding out restarts or a credential that outlives them, the user chose **ride out restarts**: a restart does not end a session — the session is a row in Postgres and the browser still holds the cookie that names it — so `IDN-R56` retries at 1, 2, 4, 8 and 15 seconds (the timings are a rule, because no child specification may leave a threshold to be chosen silently) and the state it shows never offers to sign in. **No "remember me" credential is built.** `IDN-R54` draws the shell only for a `200` and reads every other answer as itself; `IDN-R55` sends an instance with no household to setup; `IDN-R57` asks once more before acting on a `401`, and sends a member who is already signed in away from the sign-in page; `IDN-R58` remembers the page asked for in `?next=`, as a path of this application and nothing else; and `IDN-R59` makes both sign-outs one hook that empties the cache. Approved on 2026-12-08; `docs/amendments/001-household-identity-a-member-who-is-not-signed-in.md` carries it and `docs/mocks/phase-12-not-signed-in/` is the drawing | `IDN-R54` to `IDN-R59`, `SPD-R25`, `SPD-R27` |
 | D50 | **Accounts becomes a destination of its own in the header, the review of suggested transfers moves under it, and both queues are named in full.** The member's request of 2026-12-08, in the words the specification's scope keeps: Accounts is a place a member goes to often and is not a kind of transaction, so it should be reached from the header rather than as an item under Transactions, and the two queues — the pairs a transfer may link and the transactions no rule has categorized — should each say which they are. `NAV-R01` makes the header six destinations, **Dashboard, Accounts, Transactions, Bills, Forecast, Insights**, with Settings still reached from the member's own menu alone (D48); `NAV-R04` gives Accounts an area of exactly two items, **Accounts** and **To review**, the second carrying the figure `ACC-R57` answers with, drawn as text and never as a nought before a read has answered (`NAV-R06`, `NAV-R11`); `NAV-R08` takes the pairs' table off the transaction list; `NAV-R07` and `NAV-R12` title the two pages **Transfers to review** and **Transactions to review** while both items keep the words *To review*; `NAV-R16` makes the retired addresses (`/transactions/accounts`, `/transactions/accounts/{id}`) answer with the not-found state rather than redirecting, with every link inside the application corrected in the same change (`NAV-R17`). **No route, no answer and no rule of the API changes**: the count is `ACC-R57`'s and the queue is `CAT-R38`'s, so the whole change is the frontend's. The wording pass of `docs/mocks/phase-13-accounts-destination/` is carried in the same build, as the user decided with its approval on 2026-12-08. Approved on 2026-12-08; `specs/011-accounts-destination.md` carries it and `docs/mocks/phase-13-accounts-destination/` is the drawing | `NAV-R01` to `NAV-R18`, `NAV-S01` to `NAV-S13` |
+| D52 | **A date range a member chooses reaches the API under the words the API reads.** Found while planning the guide below: the frontend named a list's or a queue's window `date_from` and `date_to` while the API reads them as `from` and `to` (`spendle.accounts.api.listings`, `spendle.categories.api.queue`: `Query(None, alias="from")`), and an unknown query word is ignored — so narrowing by a date range answered the *unnarrowed* rows, silently, on the transaction list (`ACC-R36`), on one account's panel and on the review queue (`CAT-R39`). No test caught it: no frontend test asserted the words on the wire, and the backend's own tests call the API directly with `from`/`to`. The user chose to fix it inside this build, as its own slice, before the guide was written on top of it. `theWords` in each of the two `lib/api` modules is now the one place a screen's filters become a request, and `ACC-R36` and `CAT-R39` are held to it by tests that read the request the screen really made. **No spec changed**: both specs already required the narrowing; the code did not do it | `ACC-R36`, `ACC-R54`, `CAT-R39` |
+| D51 | **A household that has just connected a bank is told what to do first, and the guide ticks itself off from the household's own data.** The member's request of 2026-12-08: the guide a household follows while its data is still thin — nine steps, in the order each is cheapest to do after the one above it, each opened by a screen the household already has and each decided by what its data holds rather than by a press (`GST-R02`). It is drawn three ways: a card on the Dashboard above the month's figures (`GST-R09`), a page at `/getting-started` outside the six destinations (`GST-R10`), and one line on each of the three screens its steps open (`GST-R14`) — with the entry in the member's own menu while a step is not done (`GST-R11`). A read that has not answered is counted neither way (`GST-R05`, `GST-R19`); a Viewer is shown nothing at all (`GST-R07`); and **no route of the guide's own is added** — it reads the accounts, the connections and what they reported, the pairs, the queue's two counts, the bills and the rules the application already answers (`GST-R17`), so the backend is untouched. The user's three decisions of the same day, taken while this was planned, are `docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`: the card reads **3 of 8** (the scenario said nine and step 4 is not counted), hiding stops the **card** while the menu's entry stays as the way back, and a household with **no connection** reads steps 2 and 3 as **Optional** rather than never finishing. Approved on 2026-12-08; `specs/012-getting-started.md` carries it and `docs/mocks/phase-14-getting-started/` is the drawing | `GST-R01` to `GST-R20`, `GST-S01` to `GST-S13` |
+
 
 
 
@@ -15945,6 +15948,118 @@ proves a browser behaviour, and the whole change is the frontend's.
   is `CAT-R38`'s, and no route, answer or rule was touched — so `NAV-S13` is proved by both lists being
   answered by the same reads as before, which is what its two tests read.
 - **`GST` is untouched and unbuilt.** Its twelve scenarios are pinned and nothing tests them; the gate
+
+### The guide, and the date-range words it needed (D51, D52), 2026-12-08
+
+**D52 first, because the guide could not be built without it.** While planning step 6 — *categorize the
+last 3 months* — and the queue's own press, I found that a date range a member chooses never reached the
+API: the frontend sends its filters under their own names (`date_from`, `date_to`) and the API reads
+those two as `from` and `to`, so the request carried a word the API ignores and answered the unnarrowed
+rows. It was invisible because no frontend test asserted the words on the wire and the backend's tests
+call the API directly. I stopped and asked rather than folding a fix into a guide slice; the user chose
+to fix it here, as its own slice, before the guide was written on top of it.
+
+- **Slice 14.0's RED** (`d52-red`, exit=1): `Tests 2 failed | 33 passed (35)` — the two new tests, both
+  `expected null to be '2026-09-01'`, because the request carried `date_from`. **GREEN**
+  (`d52-green`, exit=0): `Test Files 3 passed (3)`, `Tests 46 passed (46)` over the list's, the queue's
+  and one account's own tests. The fix is `theWords` in `lib/api/accounts.ts` and `lib/api/categories.ts`,
+  one place each; no spec changed, because both specs already required the narrowing.
+
+**D51, the guide, in three slices.** `docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`
+carries the user's three answers, and `specs/012` was amended with them before any test was written: the
+card reads **3 of 8** (`GST-S06` said nine, and `GST-R20` leaves step 4 out), hiding stops the **card**
+while the menu's entry stays as the way back (`GST-R13`, `GST-S08`), and a household with **no
+connection** reads steps 2 and 3 as **Optional** rather than never being able to finish (`GST-R20`,
+`GST-S13`). The scenario count the specs hold moved 424 → 425 and `GST` 12 → 13, pinned in
+`backend/tests/unit/test_scripts.py`.
+
+- **Slice 14.1, the nine steps and the page.** RED (`gst-14-1-red`, exit=1): `Failed to resolve import
+  "./GettingStartedScreen"` — the page did not exist. GREEN (`gst-14-1-green5`, exit=0): `Test Files 1
+  passed (1)`, `Tests 13 passed (13)`; and `gst-14-1-types2`, exit=0 for `tsc --noEmit` (the slice gate
+  type-checks the backend only, so the frontend's own check was run as its own job).
+- **Slice 14.2, the card and the menu entry.** RED (`gst-14-2-red2`, exit=1): exactly the four new tests
+  failed — the card and the entry did not exist — with the 33 existing ones green. GREEN
+  (`gst-14-2-green2`, exit=0): `Test Files 2 passed (2)`, `Tests 37 passed (37)`.
+- **Slice 14.3, the three hints.** RED (`gst-14-3-red`, exit=1): `Tests 5 failed | 37 passed (42)` — the
+  five that expect a hint to be drawn. GREEN (`gst-14-3-green4`, exit=0): `Test Files 3 passed (3)`,
+  `Tests 42 passed (42)`.
+
+**What was found while building it, and said out loud.**
+
+- **Six of this change's own tests were wrong and were corrected**, each a mistake in the test rather
+  than a behaviour discovered late: three that asserted *before* the guide's reads had answered (the
+  progress reads eight only once the connections and their reported accounts have come back, so that
+  figure is the settle signal they now wait for); one that expected the card's own sentence with a clause
+  missing; one that named the *drawing's* merchant (`NORTHWEST POWER & LIGHT`) where the fixture's is
+  `DISNEY PLUS`; and one that looked for a hint's absence without waiting for the read that removes it.
+  Two files' teardowns gained the guide's own reset (`showGuide()`, and the browser's storage cleared),
+  because the hiding is a store the module holds.
+- **The card and the page both said the unchecked line**, which a test caught as `Found multiple
+  elements`: the page drew it a second time below the card. The card says it once (`GST-R05`).
+- **One existing test helper had to be told which read it meant.** `ReviewQueueScreen.test.tsx`'s
+  `theRead` answered with the last `/review-queue` read; since `GST-R14` the queue's hint reads the same
+  route once, narrowed to the window, so the helper now answers with the read the **address** asked for
+  (the one whose `from` is the address's own). Its callers that assert a window pass it explicitly. This
+  is a change to a helper, not to an assertion: every existing assertion still reads what it always read.
+- **A circular import of my own making** (`THE_SIZE = THE_WINDOW_SIZE` above the window's own constant)
+
+**Limits, stated.**
+
+- **The two hints' wording is the mock's, with one clause added where the specification asks for more.**
+  `GST-R14` requires the queue's line to say *how many rows wait outside* the window; the drawing's line
+  does not. It reads *Tip: start with the last 3 months (1,240). That's what the Forecast uses. 4,772
+  more are older.* — and *Nothing older is waiting.* when none are. `hints.html` still shows the shorter
+  line, so that drawing is behind the specification and wants re-rendering; the words themselves are
+  `features/getting-started/hints.ts`.
+- **The card draws the step's own sentence after *Next:*.** `GST-R09` says the first step that is not
+  done is opened *with its sentence*; `dashboard.html` draws a shortened paraphrase of it (*Next: link
+  the transfers between your accounts. 214 to review.*). The specification wins, so the card and the page
+  say the same sentence — the drawing's own line is the one thing of the wording pass that this build did
+  not carry.
+- **Every step the member reading may do carries its control, including a done one.** `GST-R10` gives
+  each step *a link that opens the screen it is done on*, and the wording pass wrote that *every step now
+  has its own button*; `getting-started.html` leaves the three done steps without one. Followed as the
+  specification has it. A step the member cannot do carries none (`GST-R08`), and one whose read failed
+  carries **Try again** instead.
+- **A Member's steps 1 to 3 are judged from the accounts list, which is weaker than an Owner's read.**
+  A Member may not read the connections (`SYN-R01`), so *Choose accounts to track* is judged from whether
+  any account is linked and *Run your first sync* from whether a linked account has a last sync
+  (`ACC-R16`). Both are drawn **Owner only** with no control (`GST-R06`, `GST-R08`), and the household's
+  progress counts eight either way — so an Owner and a Member of the same household can, in the narrow
+  case of a connection whose reported accounts are undecided, read a different figure. The alternative —
+  counting a Member's five steps only — was rejected because `GST-R20`'s total is the *household's*.
+
+**The gate, and what is next.** `gst-14-gate` exited 0 with **`GATE PASSED`**: ruff "All checks
+passed!", "702 files already formatted", mypy "Success: no issues found in 702 source files", pytest
+"1693 passed in 68.50s", the dashboard budget "1 passed in 2.51s", the operations tests "3 passed in
+56.77s", `tsc --noEmit` clean, vitest "58 passed (58)" files and "419 passed (419)" tests, the Compose
+config quiet, and "scenario coverage: 425 scenario tests, every spec covered". It is run as
+`scripts/check.sh --only IDN ACC SYN CAT BIL FCT INS DSH OPS LLM NAV GST`, which now names **`GST`** for
+the first time — the option names what the change implements, and this is the change that implements it.
+
+**What is left, said rather than discovered.** `docs/mocks/phase-14-getting-started/` is behind the
+specification in four places, each listed above: the queue's line does not name the rows outside the
+window, the Dashboard's card draws a paraphrase rather than the step's sentence and has no *Hide guide*,
+and the three done steps carry no button. Re-rendering that folder with those corrections is a small
+piece of work of its own, and it needs the user's eye before it is called done.
+
+- **Step 4's sentence names the bank only where there is one.** The drawing's line begins *Your bank sent
+  the last 90 days*, which is not true of a household that imports files; that clause is dropped when the
+  connections read answers with none.
+- **The card's *Hide guide* control is not in `dashboard.html`.** `GST-R12` requires hiding from the card
+  as well as from the page, so the card carries it; the drawing wants the same correction.
+- **The menu asks the guide's questions only while it is open** (`useGuide(open)`), so an ordinary page
+  load costs no read; the Dashboard's card reads them on the Dashboard alone.
+- **A Viewer reaches the page by typing its address** and is told why there is nothing there (`GST-R07`);
+  no menu entry leads to it, which is what the states sheet draws.
+
+  failed the whole suite as `Cannot access 'THE_WINDOW_SIZE' before initialization`; the constant is now
+  named once, in the module that owns the read.
+- **`tsc --noEmit` found twenty type errors** of the same kind — `THE_NINE[index]` is `string | undefined`
+  under `noUncheckedIndexedAccess` — fixed by making the list a tuple (`as const`), which is what the
+  tests mean by it.
+
+
   above names `NAV` and not `GST`, which is what keeps that honest rather than silent.
 
 

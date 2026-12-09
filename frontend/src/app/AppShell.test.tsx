@@ -7,6 +7,8 @@ import { NAV, screenRoute, shellRoutes } from "./routes";
 import { THEME_STORAGE_KEY } from "./theme";
 import { callsTo, stubApi } from "../test/apiFake";
 import { THE_VIEWER } from "../test/dashboard";
+import { A_VIEWER, THE_OWNER, theFinishedHousehold, theGuideApi } from "../test/guide";
+import { guideIsHidden, hideGuide, showGuide } from "../features/getting-started/hiding";
 import { testQueryClient } from "../test/mount";
 import { theApi } from "../test/insights";
 import { ApiError } from "../lib/api/client";
@@ -47,6 +49,9 @@ function showTheShellAt(entry = "/"): void {
 }
 
 afterEach(() => {
+  // The hiding is the browser's, and the guide's store is the module's: each test starts shown.
+  showGuide();
+  window.localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -282,6 +287,53 @@ describe("the member's own menu", () => {
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
     fireEvent.mouseDown(document.body);
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+  });
+
+  it("GST-R11 carries a Getting started entry while a step is not done, and it opens the guide's page", async () => {
+    stubApi({ "GET /me": { body: THE_VIEWER }, ...theGuideApi(THE_OWNER) });
+    showTheShellAt();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sam Rivera" }));
+    const entry = await screen.findByRole("link", { name: "Getting started" });
+    expect(entry.getAttribute("href")).toBe("/getting-started");
+    // The menu's other two entries are untouched by the guide (`GST-R11`).
+    expect(screen.getByRole("link", { name: "Settings" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+  });
+
+  it("GST-S07 drops the menu's Getting started entry once every step is done", async () => {
+    stubApi({
+      "GET /me": { body: THE_VIEWER },
+      ...theGuideApi(THE_OWNER, theFinishedHousehold()),
+    });
+    showTheShellAt();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sam Rivera" }));
+    await screen.findByRole("button", { name: "Sign out" });
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: "Getting started" })).toBeNull();
+    });
+  });
+
+  it("GST-S05 draws no Getting started entry for a Viewer", async () => {
+    stubApi({ "GET /me": { body: THE_VIEWER }, ...theGuideApi(A_VIEWER) });
+    showTheShellAt();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sam Rivera" }));
+    await screen.findByRole("button", { name: "Sign out" });
+    expect(screen.queryByRole("link", { name: "Getting started" })).toBeNull();
+  });
+
+  it("GST-S08 keeps the menu's entry while the guide is hidden, because it is the way back", async () => {
+    stubApi({ "GET /me": { body: THE_VIEWER }, ...theGuideApi(THE_OWNER) });
+    // As if the member had hidden the guide from the Dashboard's card a moment ago (`GST-R12`).
+    hideGuide();
+    showTheShellAt();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sam Rivera" }));
+    const entry = await screen.findByRole("link", { name: "Getting started" });
+    expect(entry.getAttribute("href")).toBe("/getting-started");
+    expect(guideIsHidden()).toBe(true);
   });
 
   it("ends the session and returns the member to the sign-in screen", async () => {

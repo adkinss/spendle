@@ -73,6 +73,18 @@ tables — every value a token of `../phase-00-foundation/tokens.css`).
   `app/UserMenu.tsx` (one more entry), and the three screens the hints sit on.
 - **Tests that move:** `DashboardScreen.test.tsx`, `UserMenu.test.tsx`, `ReviewQueueScreen.test.tsx`,
   `AccountsReviewScreen.test.tsx`, and a new `Guide.test.tsx` for the page and the hook.
+
+  **Built on 2026-12-08**: the member's menu has no test file of its own — it is tested in
+  `app/AppShell.test.tsx`, where the menu is drawn — so that is where its four new tests went. The other
+  four files were extended as this list says, `CandidatesScreen.test.tsx` gained the bills' line
+  (`GST-R14`) as well, and `backend/tests/unit/test_scripts.py`'s scenario pins moved with the amendment.
+  `PLAN.md`'s **D51** note names every file and every correction.
+
+  **Four corrections this folder still wants**, each a place where the specification won and the drawing
+  did not follow: the queue's line must name the rows *outside* the window (`GST-R14`); the Dashboard's
+  card must draw the step's own sentence rather than a paraphrase (`GST-R09`); the card must carry its own
+  *Hide guide* (`GST-R12`); and every step a member may do carries its button, including a done one
+  (`GST-R10`). Re-rendering the folder with them is a piece of work of its own.
 - **Not touched:** the backend (no route, no answer, no rule), and every screen the steps open.
 
 ## The order of the work

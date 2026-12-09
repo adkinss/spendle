@@ -404,6 +404,56 @@ describe("the transfer table, on the review page", () => {
     });
   });
 
+  it("GST-S10 says a page can be ticked whole and answered in one press, and offers that press", async () => {
+    const api = theReview({
+      "GET /accounts": { body: { accounts: [CHECKING, CARD, SAVINGS] } },
+      "GET /transfers/suggestions": aPageOf([
+        aPair("a-1", "a-2", 1),
+        aPair("a-1", "a-3", 2),
+        aPair("a-2", "a-3", 3),
+      ]),
+      "POST /transfers/bulk": (call) => {
+        const pressed = call.body as { action: string; pairs: unknown[] };
+        return { body: { action: pressed.action, answered: pressed.pairs, refused: [] } };
+      },
+    });
+    mountScreen(<AccountsReviewScreen />, { route: "/accounts/review", at: "/accounts/review" });
+    await screen.findByText("MONEY OUT 1");
+
+    // `GST-R14`: one line, above the screen's own controls, saying a page can be ticked whole.
+    expect(screen.getByText("Tip: select the whole page, then press Link.")).toBeDefined();
+
+    // The press it describes is the one already there: the whole page ticked, then the page answered.
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    expect(screen.getByText("3 selected")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Link 3" }));
+    await waitFor(() => {
+      const [pressed] = callsTo(api.calls, "/transfers/bulk");
+      expect((pressed?.body as { action: string }).action).toBe("LINK");
+      expect((pressed?.body as { pairs: unknown[] }).pairs).toHaveLength(3);
+    });
+  });
+
+  it("GST-R15 draws no hint once there is nothing left to link, and none for a Viewer", async () => {
+    theReview();
+    mountScreen(<AccountsReviewScreen />, { route: "/accounts/review", at: "/accounts/review" });
+    await screen.findByText("No transfers to review");
+
+    expect(screen.queryByText("Tip: select the whole page, then press Link.")).toBeNull();
+  });
+
+  it("GST-S11 draws no hint for a Viewer", async () => {
+    theReview({
+      "GET /me": { body: { ...VIEWER, member: { ...SAM, role: "VIEWER" } } },
+      "GET /accounts": { body: { accounts: [CHECKING, CARD, SAVINGS] } },
+      "GET /transfers/suggestions": aPageOf([aPair("a-1", "a-2", 1)]),
+    });
+    mountScreen(<AccountsReviewScreen />, { route: "/accounts/review", at: "/accounts/review" });
+    await screen.findByText("MONEY OUT 1");
+
+    expect(screen.queryByText("Tip: select the whole page, then press Link.")).toBeNull();
+  });
+
   it("ACC-R58 does not carry a tick onto a page the member has not seen", async () => {
     theReview({
       "GET /accounts": { body: { accounts: [CHECKING, CARD, SAVINGS] } },

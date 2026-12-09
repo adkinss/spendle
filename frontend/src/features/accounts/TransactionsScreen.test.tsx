@@ -373,6 +373,34 @@ describe("the transaction list", () => {
   });
 
 
+  it("ACC-R36 asks the API for a date range under the words the API reads", async () => {
+    const api = theList();
+    mountScreen(<TransactionsScreen />);
+    await screen.findByText("Whole Foods Market");
+
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "range" } });
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-09-01" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-12-08" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+
+    await waitFor(() => {
+      const asked = callsTo(api.calls, "/transactions").at(-1);
+      // `ACC-R36`'s date range crosses under the words the API reads
+      // (`spendle.accounts.api.listings`: `Query(None, alias="from")` and `alias="to"`). A request
+      // that named them `date_from` and `date_to` would be answered with the *unnarrowed* list, so
+      // the filter a member chose would silently do nothing at all.
+      expect(asked?.query.get("from")).toBe("2026-09-01");
+      expect(asked?.query.get("to")).toBe("2026-12-08");
+      expect(asked?.query.get("date_from")).toBeNull();
+      expect(asked?.query.get("date_to")).toBeNull();
+    });
+
+    // The export is the list's own narrowing (`ACC-R54`), so it carries the same two words.
+    const href = screen.getByRole("link", { name: "Export as CSV" }).getAttribute("href") ?? "";
+    expect(href).toContain("from=2026-09-01");
+    expect(href).toContain("to=2026-12-08");
+  });
+
   it("ACC-R54 exports exactly the filters the list is showing", async () => {
     theList();
     mountScreen(<TransactionsScreen />);

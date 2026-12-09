@@ -4,8 +4,13 @@
 
 - **Code:** `GST`
 - **Status:** approved by the user on 2026-12-08, with the mocks in
-  `docs/mocks/phase-14-getting-started/`. Built slice by slice from a failing test after spec `011` is
-  built, when the user says to start.
+  `docs/mocks/phase-14-getting-started/`. **Built on 2026-12-08**, after spec `011`, in three slices from
+  a failing run each — and amended first by
+  `docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`, which is the user's
+  three answers of that day: the card reads **3 of 8**, hiding stops the **card** while the menu's entry
+  stays as the way back, and a household with **no connection** reads steps 2 and 3 as **Optional**.
+  `PLAN.md`'s **D51** and its section 7 note carry the record, and **D52** is the date-range words the
+  guide's own window needed.
 - **Owns:** the guide a household follows when its data is still thin — the steps, the order they are
   offered in, what makes each one count as done, who may do it, where it is drawn, and the one or two
   words each of the screens it opens says to a household that is still getting started. It owns no
@@ -115,7 +120,9 @@ section 2. Three more are used here:
   SHALL be remembered in that browser, as the theme is (`SPD-R35`). A member SHALL be able to bring the
   guide back by opening `/getting-started` from the menu.
 - **GST-R13** Hiding the guide SHALL change no account, no transaction, no bill and no rule; it SHALL
-  only stop the card and the menu entry being drawn on that browser.
+  only stop the card being drawn on that browser. The member's own menu SHALL keep its **Getting
+  started** entry while any step is not done, because that entry is the way back to the page
+  (`GST-R11`, `GST-R12`). *(restated 2026-12-08, `docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`)*
 
 ### 3.4 What the screens it opens say
 
@@ -145,7 +152,13 @@ section 2. Three more are used here:
 - **GST-R19** No screen SHALL read a missing figure as a done step: while a read is in flight its step
   SHALL say **Checking…**, and a read that failed SHALL say **Couldn't check** (`GST-R05`).
 - **GST-R20** Step 4 SHALL be optional: it SHALL be named *Optional*, SHALL NOT be counted in the
-  progress the card and the page show, and SHALL NOT keep the guide from being finished.
+  progress the card and the page show, and SHALL NOT keep the guide from being finished. Steps 2 and 3
+  SHALL read the same way, and SHALL NOT be counted either, when the connections read has answered that
+  the household has no connection: they are about what a connection reported and what it synced, and a
+  household that brings its own files in has neither to do. The progress the card and the page show SHALL
+  count only the steps that are the household's to finish — eight of the nine, or six when the household
+  has no connection — and SHALL leave out of both the figure and the total every step whose read has not
+  answered (`GST-R05`, `GST-R19`). *(widened 2026-12-08, `docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`)*
 
 ---
 
@@ -165,15 +178,17 @@ section 2. Three more are used here:
   THEN steps 1, 2 and 3 read **Owner only** and offer no control, and steps 4 to 9 are theirs to do.
 - **GST-S05** *(R07)* GIVEN a `VIEWER`, WHEN the Dashboard, the menu and `/getting-started` are opened,
   THEN no card, no menu entry and no step is drawn.
-- **GST-S06** *(R09, R10)* GIVEN three of the nine steps done, WHEN the Dashboard is drawn, THEN the
-  card reads **3 of 9 done**, opens the first step that is not done, and links to `/getting-started`;
-  and WHEN the page is opened, THEN all nine steps are drawn with their states.
+- **GST-S06** *(R09, R10)* GIVEN three of the eight steps that count done, WHEN the Dashboard is drawn,
+  THEN the card reads **3 of 8 done**, opens the first step that is not done, and links to
+  `/getting-started`; and WHEN the page is opened, THEN all nine steps are drawn with their states.
+  *(corrected 2026-12-08)*
 - **GST-S07** *(R09, R10)* GIVEN every one of the nine steps done, WHEN the Dashboard and the menu are
   drawn, THEN no card and no **Getting started** entry appear, and `/getting-started` says every step is
   done.
 - **GST-S08** *(R11, R12, R13)* GIVEN a member who hides the guide, WHEN they reload the application,
-  THEN the card and the menu entry are still hidden and no account, transaction, bill or rule has
-  changed; and WHEN they open `/getting-started`, THEN the guide is drawn again.
+  THEN the card is still hidden, the menu's **Getting started** entry is still there, and no account,
+  transaction, bill or rule has changed; and WHEN they open `/getting-started`, THEN the guide is drawn
+  again. *(corrected 2026-12-08)*
 - **GST-S09** *(R14, R15)* GIVEN 6,012 transactions waiting, WHEN `/transactions/review` is opened, THEN
   one line and one press — *Show last 3 months* — offer the household window and name the rows outside it, and WHEN the press is
   taken, THEN the same queue is opened narrowed to that window and nothing else about the screen changes;
@@ -186,6 +201,10 @@ section 2. Three more are used here:
 - **GST-S12** *(R17, R18)* GIVEN the guide drawn on the Dashboard, WHEN the requests it makes are read,
   THEN every one of them is a request the application already makes, no route of the guide's own is
   called, and the hiding is found in the browser rather than in an answer.
+- **GST-S13** *(R20)* GIVEN a household whose connections read answered with no connection, WHEN the guide
+  is drawn, THEN steps 2 and 3 read **Optional**, the progress counts six steps rather than eight, and the
+  guide can be finished; and GIVEN a connections read that has not answered or failed, THEN those two
+  steps read **Couldn't check** instead, and the progress counts neither of them. *(added 2026-12-08)*
 
 ---
 

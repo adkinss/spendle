@@ -324,8 +324,21 @@ export const undoApplication = (
 
 /* The review queue (`CAT-R24` to `CAT-R28`, and since D39 `CAT-R38` to `CAT-R40`). The read takes no
    role, and the acts do: everything a Viewer may not do is refused by the API (`CAT-R28`). */
+/**
+ * `CAT-R39`: the queue's narrowings as the words the API reads them under.
+ *
+ * The date window is named `date_from` and `date_to` where the screen builds it from the address, and
+ * the API reads those two as `from` and `to` (`spendle.categories.api.queue`: `Query(None,
+ * alias="from")` and `alias="to"`). Until D52 the keys crossed as they were, so the API was handed a
+ * word it does not read and answered the whole queue — a window a member chose narrowed nothing.
+ */
+function theWords(filters: QueueFilters): Record<string, string | number | undefined> {
+  const { date_from, date_to, ...rest } = filters;
+  return { ...rest, from: date_from, to: date_to };
+}
+
 export const readReviewQueue = (filters: QueueFilters): Promise<ReviewQueueFacts> =>
-  apiRequest(`review-queue${query({ ...filters })}`);
+  apiRequest(`review-queue${query(theWords(filters))}`);
 
 /**
  * `CAT-R40`: one press, answering several chosen rows — or the one row a row's own Save is.

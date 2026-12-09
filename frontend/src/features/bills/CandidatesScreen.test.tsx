@@ -85,6 +85,70 @@ afterEach(() => {
 });
 
 describe("the findings screen", () => {
+  it("GST-R14 says what confirming a bill does for the Forecast, and stops once the step is done", async () => {
+    theScreen({ "GET /bills": { body: { bills: [] } } });
+    atTheFindings();
+    await screen.findByText("DISNEY PLUS");
+
+    // One line, and it says what a confirmed bill is for — with no press of its own, because the list
+    // it is about is right below it (`GST-R14`).
+    expect(
+      screen.getByText("Tip: confirm your real bills so the Forecast can plan for them."),
+    ).toBeDefined();
+  });
+
+  it("GST-R15 draws no hint once a bill is confirmed and nothing is waiting", async () => {
+    // The step is done — a bill exists and no candidate waits — so there is nothing left to say.
+    theScreen({
+      "GET /bill-candidates": { body: { candidates: [] } },
+      "GET /bills": {
+        body: {
+          bills: [
+            {
+              bill: {
+                id: "b-1",
+                description: "Netflix",
+                kind: "SUBSCRIPTION",
+                expected_amount_minor: -1549,
+                cadence: "MONTHLY",
+                next_due_date: "2026-12-22",
+                account_id: "a-2",
+                category_id: null,
+                match_text: "NETFLIX",
+                amount_tolerance_percent: 5,
+                state: "CONFIRMED",
+                candidate_id: null,
+                created_at: "2026-11-01T00:00:00+00:00",
+              },
+              next: null,
+            },
+          ],
+        },
+      },
+    });
+    atTheFindings();
+    await screen.findByText("Nothing to confirm");
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Tip: confirm your real bills so the Forecast can plan for them."),
+      ).toBeNull();
+    });
+  });
+
+  it("GST-S11 draws no hint for a Viewer", async () => {
+    theScreen({
+      "GET /me": { body: { ...VIEWER, member: { ...VIEWER.member, role: "VIEWER" } } },
+      "GET /bills": { body: { bills: [] } },
+    });
+    atTheFindings();
+    await screen.findByText("DISNEY PLUS");
+
+    expect(
+      screen.queryByText("Tip: confirm your real bills so the Forecast can plan for them."),
+    ).toBeNull();
+  });
+
   it("BIL-R07 BIL-R14 draws a finding as its evidence", async () => {
     theScreen();
     atTheFindings();

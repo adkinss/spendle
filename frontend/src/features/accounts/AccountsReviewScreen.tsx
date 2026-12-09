@@ -17,7 +17,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { JSX } from "react";
 
-import { readAccounts } from "../../lib/api/accounts";
+import { readAccounts, readTransferSuggestions, TRANSFER_SUGGESTIONS_PER_PAGE } from "../../lib/api/accounts";
 import { useViewer } from "../identity/useViewer";
 import { TransferSuggestions } from "./TransferSuggestions";
 
@@ -26,6 +26,13 @@ export function AccountsReviewScreen(): JSX.Element {
   const viewer = useViewer();
   // The accounts a pair's two halves are named from, and the currency every amount is drawn in.
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
+  // `GST-R14`: the guide's line belongs here while step 5 is not done — that is, while a pair is still
+  // waiting. It is the table's own read, under the table's own key, so the hint costs no second
+  // question and can never disagree with the figure the table shows.
+  const pairs = useQuery({
+    queryKey: ["transfer-suggestions", `1/${String(TRANSFER_SUGGESTIONS_PER_PAGE)}`],
+    queryFn: () => readTransferSuggestions(1, TRANSFER_SUGGESTIONS_PER_PAGE),
+  });
   const currency = viewer.data?.household.currency ?? "USD";
   const mayWrite = viewer.data !== undefined && viewer.data.member.role !== "VIEWER";
   const names = new Map((accounts.data?.accounts ?? []).map((one) => [one.id, one]));
@@ -44,6 +51,7 @@ export function AccountsReviewScreen(): JSX.Element {
         names={names}
         currency={currency}
         mayWrite={mayWrite}
+        hint={(pairs.data?.total_count ?? 0) > 0}
         onAnswered={() => {
           void client.invalidateQueries();
         }}
