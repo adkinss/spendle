@@ -135,7 +135,7 @@ def test_OPS_S24_the_readme_describes_every_column_of_every_file() -> None:
         assert meaning in readme
     # The file itself is named with what it holds, which is what makes it readable as a list.
     assert "accounts.csv" in readme
-    assert "each account you may read" in readme
+    assert "your accounts" in readme
 
 
 def test_OPS_R30_a_column_a_person_could_sign_in_with_is_refused() -> None:

@@ -142,13 +142,14 @@ describe("the members screen", () => {
     mountScreen(<MembersScreen />);
 
     await screen.findByRole("heading", { name: "Members" });
-    fireEvent.click(screen.getByRole("button", { name: "Create an invitation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create invite link" }));
 
     await waitFor(() => {
       expect(screen.getByText(/\/invite\/an-invite-token/)).toBeTruthy();
     });
-    // The link is said to be shown once, and the expiry is named rather than drawn as a colour.
-    expect(screen.getByText(/Shown once/)).toBeTruthy();
+    // The link is said to be shown once, in section 5.4's own words, and the expiry is named rather
+    // than drawn as a colour.
+    expect(screen.getByText(/Copy it now/)).toBeTruthy();
     expect(screen.getByText(/Dec 6, 2026/)).toBeTruthy();
   });
 });

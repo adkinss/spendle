@@ -67,22 +67,22 @@ def what_moves(
     boundary = month_bounds(month, from_zone)[0]
     return (
         WhatMoves(
-            label="Month boundaries",
+            label="A payment just after midnight lands in a different month",
             now=as_moment(boundary, from_zone),
             then=as_moment(boundary, to_zone),
         ),
         WhatMoves(
-            label="Daily sync hour",
+            label="The daily sync hour, in the household's own zone",
             now=_a_job_hour(at, hour=sync_hour, zone=from_zone),
             then=_a_job_hour(at, hour=sync_hour, zone=to_zone),
         ),
         WhatMoves(
-            label="Backup hour",
+            label="The backup hour, in the household's own zone",
             now=_a_job_hour(at, hour=backup_hour, zone=from_zone),
             then=_a_job_hour(at, hour=backup_hour, zone=to_zone),
         ),
         WhatMoves(
-            label="Days remaining",
+            label="Days left in the month",
             now=_days_remaining(month, at, zone=from_zone),
             then=_days_remaining(month, at, zone=to_zone),
         ),

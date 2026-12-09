@@ -10,6 +10,14 @@
  * The rows are the API's rather than this screen's: `OPS-R33` names month boundaries, job times and the
  * days-remaining figures, and the server works each of them out in the household's own zone
  * (`SPD-R06`) and answers it as it is now and as it would be.
+ *
+ * **The words are section 5.2 of the plain-words amendment's**, which is the approved `time-zone.html`
+ * redrawn in this pass: *Change time zone?* for the title, one *From … to …* line in place of the
+ * sentence about the three things that move, the paragraph about saved dates, *Saving writes one line
+ * to the Activity log.*, and *Cancel* and *Change time zone* for the two buttons. The sentence that
+ * hard-coded the sync hour as **01:00** whatever the real hours are went with them, which is defect 1
+ * of section 8: the new paragraph says *the daily sync and backup keep their own hours* and names no
+ * hour at all, so it cannot be wrong about one.
  */
 import { useQuery } from "@tanstack/react-query";
 import { useState, type JSX } from "react";
@@ -18,7 +26,6 @@ import { ApiError } from "../../lib/api/client";
 import { previewTimeZoneChange } from "../../lib/api/operations";
 import { Banner, Button, Note, inputClass } from "../../components/ui/primitives";
 import { zoneNames } from "../../lib/zoneNames";
-import { hourWords } from "./wording";
 
 export function TimeZoneChangeDialog({
   current,
@@ -49,12 +56,12 @@ export function TimeZoneChangeDialog({
     >
       <div className="mt-8 w-full max-w-3xl rounded-lg border border-line bg-surface p-6">
         <h2 className="mt-0 mb-2 text-lg font-semibold" id="zone-dialog-title">
-          Change the display time zone?
+          Change time zone?
         </h2>
-        <Note>
-          Nothing has been saved yet. These are the things that move, each shown as it is now and as it
-          would be.
-        </Note>
+        <p className="m-0 text-sm text-text-muted">
+          From <span className="font-semibold">{current}</span> to{" "}
+          <span className="font-semibold">{zone}</span>. Nothing has changed yet.
+        </p>
 
         <div className="mt-4 flex flex-col gap-1">
           <label className="text-sm font-semibold" htmlFor="zone-dialog-zone">
@@ -109,24 +116,19 @@ export function TimeZoneChangeDialog({
           </table>
         )}
 
-        <Banner title="What this does not do">
-          It changes no stored instant and re-reads nothing from the bank. A date already stored keeps
-          its moment in time and is displayed in the new zone, so a transaction posted within an hour of
-          midnight may move to the day before or after in every list, month boundary and forecast that
-          covers it. When this is confirmed, the hour the daily sync and the backup run is{" "}
-          {hourWords(1)} of the household's own day, in the new zone.
-        </Banner>
-
         <Note>
-          Confirming writes one record to the audit trail naming you, the setting, {current} and {zone}.
+          Saved dates don&rsquo;t move. They are shown in the new time zone, so a payment near midnight
+          may land on a different day. The daily sync and backup keep their own hours.
         </Note>
+
+        <Note>Saving writes one line to the Activity log.</Note>
 
         <div className="mt-4 flex flex-wrap gap-3">
           <Button variant="quiet" onClick={onKeep}>
-            {`Keep ${current}`}
+            Cancel
           </Button>
           <Button disabled={zone === current || pending} onClick={() => onConfirm(zone)}>
-            {`Change to ${zone}`}
+            Change time zone
           </Button>
         </div>
       </div>

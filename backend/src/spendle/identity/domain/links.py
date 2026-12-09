@@ -17,7 +17,7 @@ failures, so nothing is deleted and a fourth ask is refused by arithmetic alone.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -41,6 +41,19 @@ class InvitationState(StrEnum):
     ACCEPTED = "ACCEPTED"
     REVOKED = "REVOKED"
     EXPIRED = "EXPIRED"
+
+
+#: `IDN-R20`, `IDN-R21`: what revoking an invitation that is not pending is refused with, in the
+#: words section 5.4 of the plain-words amendment names each state by — *waiting*, *accepted*,
+#: *revoked*, *expired* — rather than the state's own code. `PENDING` is here because a mapping with
+#: a hole in it is a lookup that can raise where nobody tested it; `revoke_invitation` refuses the
+#: four other states, and a pending invitation is the one it can revoke.
+INVITATION_STATE_REFUSALS: Mapping[InvitationState, str] = {
+    InvitationState.PENDING: "This invitation is still waiting, so there is nothing to revoke.",
+    InvitationState.ACCEPTED: "This invitation has already been accepted.",
+    InvitationState.REVOKED: "This invitation has already been revoked.",
+    InvitationState.EXPIRED: "This invitation has expired.",
+}
 
 
 @dataclass(frozen=True)
@@ -147,10 +160,15 @@ def accept_invitation(invitation: Invitation, *, now: datetime, member_count: in
 
 
 def revoke_invitation(invitation: Invitation, *, now: datetime) -> Invitation:
-    """`IDN-R21`: an Owner revokes a pending invitation, and its link stops working at once."""
+    """`IDN-R21`: an Owner revokes a pending invitation, and its link stops working at once.
+
+    An invitation that is not pending is refused with the state it is in, in words rather than as a
+    code (`INVITATION_STATE_REFUSALS`): an Owner reading *This invitation has expired.* can act on
+    it, and one reading `EXPIRED` cannot.
+    """
     state = invitation_state(invitation, now)
     if state is not InvitationState.PENDING:
-        raise Conflict(f"an invitation that is {state.value} cannot be revoked")
+        raise Conflict(INVITATION_STATE_REFUSALS[state])
     return replace(invitation, state=InvitationState.REVOKED)
 
 
@@ -228,5 +246,5 @@ def new_reset_request(*, id: str, household_id: str, member_id: str, now: dateti
 def fulfil_reset_request(request: ResetRequest, *, now: datetime) -> ResetRequest:
     """`IDN-R31`: an Owner answers a pending request with a link, and answers it once."""
     if not request.is_pending:
-        raise Conflict("that request has already been answered")
+        raise Conflict("That request has already been answered.")
     return replace(request, fulfilled_at=now)

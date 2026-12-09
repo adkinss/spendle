@@ -7,6 +7,14 @@
  * reset link are the Owner's acts of `IDN-R09`, `IDN-R44`, `IDN-R46` and `IDN-R27`; a refusal is shown
  * as the API's own sentence, because each one means something different and only the API knows which.
  *
+ * **The words are section 5.4 of the plain-words amendment's**, which is the approved `members.html`
+ * redrawn in this pass: *Reset password* in place of *Reset link*, *Role* and *Create invite link*,
+ * *Password reset requests*, and an invitation standing in a state a member reads — *waiting*,
+ * *accepted*, *revoked*, *expired* — rather than the API's own `PENDING` (defect 3 of section 8).
+ * A `DEACTIVATED` member carries the pill alone, because the pill is the word *Deactivated* and two
+ * of them on one row said the same thing twice; an `ACTIVE` one keeps its word, which is what
+ * `IDN-S46` asks the two rows to be told apart by.
+ *
  * A one-time link — an invitation's or a reset's — is shown exactly where it lands, with its expiry
  * and a control that copies it. It is never asked for a second time, because the API answers with the
  * token once and keeps only a hash (`IDN-R19`, `IDN-R20`, `IDN-R27`).
@@ -34,14 +42,13 @@ import {
 import {
   Banner,
   Button,
-  Caption,
   Field,
   Note,
   Panel,
   Pill,
   inputClass,
 } from "../../components/ui/primitives";
-import { ROLE_WORDS, STATUS_WORDS, moment } from "./wording";
+import { INVITATION_STATE_WORDS, ROLE_WORDS, STATUS_WORDS, moment } from "./wording";
 import { useViewer, zoneOf } from "./useViewer";
 
 const ROLES: Role[] = ["OWNER", "MEMBER", "VIEWER"];
@@ -75,8 +82,8 @@ function OneTimeLink({
     <div className="rounded-md border border-line-strong bg-surface-high p-4">
       <p className="mt-0 mb-1 font-semibold">{title}</p>
       <Note>
-        Shown once. Copy it now: Spendle stores only a hash of it and cannot show it again. It stops
-        working after {moment(expiresAt, timeZone)}.
+        Copy it now — Spendle can&rsquo;t show it again. It stops working after{" "}
+        {moment(expiresAt, timeZone)}.
       </Note>
       <p className="mt-2 mb-2 font-mono text-sm break-all">{address}</p>
       <Button
@@ -174,7 +181,7 @@ export function MembersScreen(): JSX.Element {
     madeInvite === null ? null : (
       <OneTimeLink
         kind="invite"
-        title="The invitation link"
+        title="Invitation link"
         token={madeInvite.token}
         expiresAt={madeInvite.invitation.expires_at}
         timeZone={zone}
@@ -184,7 +191,7 @@ export function MembersScreen(): JSX.Element {
     madeReset === null ? null : (
       <OneTimeLink
         kind="reset"
-        title="The reset link"
+        title="Password reset link"
         token={madeReset.token}
         expiresAt={madeReset.reset.expires_at}
         timeZone={zone}
@@ -199,6 +206,9 @@ export function MembersScreen(): JSX.Element {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <h2 className="m-0 text-lg font-semibold">Members</h2>
+      <p className="m-0 text-sm text-text-muted">
+        Who can use this household and what each of them can do.
+      </p>
 
       {refused}
       {madeInviteLink}
@@ -207,7 +217,7 @@ export function MembersScreen(): JSX.Element {
       <Panel className="min-w-0">
         <table className="w-full min-w-[40rem] border-collapse text-sm">
           <caption className="mb-2 text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
-            The household's members, deactivated ones included
+            Members
           </caption>
           <thead>
             <tr className="text-left text-text-muted">
@@ -220,9 +230,8 @@ export function MembersScreen(): JSX.Element {
               <th scope="col" className="border-b border-line p-2">
                 Status
               </th>
-              <th scope="col" className="border-b border-line p-2">
-                These controls
-              </th>
+              {/* Section 5.4: the heading goes, because the row's own buttons say what they do. */}
+              <th scope="col" className="border-b border-line p-2" />
             </tr>
           </thead>
           <tbody>
@@ -251,10 +260,15 @@ export function MembersScreen(): JSX.Element {
                     ))}
                   </select>
                 </td>
-                {/* `IDN-R47`: the status is a word, and the pill is beside it rather than instead. */}
+                {/* `IDN-R47`, `IDN-S46`: the status is read, so the two rows are told apart by text.
+                    A deactivated row carries the pill alone — the pill is the word — while an active
+                    one keeps its word, because *Active* is the only thing that row says about status. */}
                 <td className="border-b border-line p-2">
-                  <span>{STATUS_WORDS[member.status]}</span>{" "}
-                  {member.status === "DEACTIVATED" ? <Pill>Deactivated</Pill> : null}
+                  {member.status === "ACTIVE" ? (
+                    <span>{STATUS_WORDS[member.status]}</span>
+                  ) : (
+                    <Pill>Deactivated</Pill>
+                  )}
                 </td>
                 <td className="border-b border-line p-2">
                   <div className="flex flex-wrap gap-2">
@@ -268,7 +282,7 @@ export function MembersScreen(): JSX.Element {
                       </Button>
                     )}
                     <Button variant="quiet" onClick={() => makeResetLink.mutate(member.id)}>
-                      Create a reset link
+                      Reset password
                     </Button>
                   </div>
                 </td>
@@ -279,9 +293,9 @@ export function MembersScreen(): JSX.Element {
       </Panel>
 
       <Panel>
-        <h3 className="mt-0 mb-4 text-base font-semibold">Invitations</h3>
+        <h3 className="mt-0 mb-4 text-base font-semibold">Invite a member</h3>
         <form className="flex flex-wrap items-end gap-4" onSubmit={submitInvitation}>
-          <Field label="Invite as" htmlFor="invite-role">
+          <Field label="Role" htmlFor="invite-role">
             <select
               className={inputClass()}
               id="invite-role"
@@ -293,22 +307,23 @@ export function MembersScreen(): JSX.Element {
             </select>
           </Field>
           <Button type="submit" disabled={invite.isPending}>
-            Create an invitation
+            Create invite link
           </Button>
         </form>
-        <Note>
-          An invitation carries Member or Viewer and never Owner; ownership is granted by
-          changing a role. It expires seven days after it is made.
-        </Note>
+        <Note>Invitations are for a Member or a Viewer, never an Owner.</Note>
+      </Panel>
 
-        <ul className="mt-4 flex list-none flex-col gap-2 p-0">
+      <Panel>
+        <h3 className="mt-0 mb-4 text-base font-semibold">Invitations</h3>
+        <ul className="mt-0 flex list-none flex-col gap-2 p-0">
           {(invitations.data?.invitations ?? []).map((each) => (
             <li
               className="flex flex-wrap items-center gap-3 rounded-md border border-line p-3 text-sm"
               key={each.id}
             >
               <span>
-                {ROLE_WORDS[each.role]} · {each.state} · expires {moment(each.expires_at, zone)}
+                {ROLE_WORDS[each.role]} · {INVITATION_STATE_WORDS[each.state] ?? each.state} · expires{" "}
+                {moment(each.expires_at, zone)}
               </span>
               {each.state === "PENDING" ? (
                 <Button variant="quiet" onClick={() => revoke.mutate(each.id)}>
@@ -321,22 +336,23 @@ export function MembersScreen(): JSX.Element {
             <li className="text-sm text-text-muted">No invitations have been made.</li>
           ) : null}
         </ul>
+        <Note>An invitation expires after seven days.</Note>
       </Panel>
 
       <Panel>
-        <h3 className="mt-0 mb-4 text-base font-semibold">Resets asked for</h3>
-        <Caption>A member who cannot sign in asks here, because Spendle sends no email.</Caption>
-        <ul className="mt-4 flex list-none flex-col gap-2 p-0">
+        <h3 className="mt-0 mb-4 text-base font-semibold">Password reset requests</h3>
+        <ul className="mt-0 flex list-none flex-col gap-2 p-0">
           {(requests.data?.requests ?? []).map((each) => (
             <li
               className="flex flex-wrap items-center gap-3 rounded-md border border-line p-3 text-sm"
               key={each.id}
             >
               <span>
-                {each.display_name} ({each.login_name}) asked {moment(each.requested_at, zone)}
+                {each.display_name} ({each.login_name}) asked {moment(each.requested_at, zone)}.
+                Spendle sends no email, so an Owner makes the link.
               </span>
               <Button variant="quiet" onClick={() => answerRequest.mutate(each.id)}>
-                Create a reset link
+                Reset password
               </Button>
             </li>
           ))}

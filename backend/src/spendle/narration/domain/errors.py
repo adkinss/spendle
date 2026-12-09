@@ -98,18 +98,20 @@ class BaseUrlNotResolvable(ValidationFailed):
 
 
 class PayloadPreviewNotConfirmed(Conflict):
-    """`LLM-R04`, `D34`: narration is turned on by confirming the payload the Owner was shown.
+    """`LLM-R04`, `D34`: AI summaries are turned on by confirming what was shown.
 
-    The switch on the settings screen is not the way in: an Owner turns narration on by looking at
-    the exact body that would be sent and confirming *that* body, so a request that turns it on
-    without carrying the preview's own fingerprint is refused with nothing written. It is a conflict
-    rather than a validation failure, because nothing about the request is wrong: the step that has
-    to come first has not happened.
+    The switch on the settings screen is not the way in: an Owner turns them on by looking at the
+    exact request that would be sent and confirming *that*, so a request that turns them on without
+    carrying the preview's own fingerprint is refused with nothing written. It is a conflict rather
+    than a validation failure, because nothing about the request is wrong: the step that has to come
+    first has not happened. Section 5.14 of the plain-words amendment names the two states *See what
+    would be sent first.* and *If your figures change, the new body is shown before anything is
+    turned on.*, which is what the two sentences below say; *payload* is section 6's word to drop.
 
-    **The second refusal is the body having moved.** `D34` has the server build the body again when
-    narration is turned on, so an Owner who confirmed a body whose figures have since changed is
-    refused with *that* said rather than with "see the preview" — the preview was seen, and what is
-    needed is to see the new one, which is why the two are one refusal with two sentences.
+    **The second refusal is the figures having moved.** `D34` has the server build the request again
+    when it is turned on, so an Owner who confirmed one whose figures have since changed is refused
+    with *that* said rather than with "see it first" — the preview was seen, and what is needed is
+    to see the new one, which is why the two are one refusal with two sentences.
     """
 
     code = "payload_preview_not_confirmed"
@@ -118,35 +120,36 @@ class PayloadPreviewNotConfirmed(Conflict):
     def __init__(self, *, the_body_has_moved: bool = False) -> None:
         if the_body_has_moved:
             sentence = (
-                "The figures have moved since that preview, so the body that would be sent is not"
-                " the one that was confirmed: see the new preview, and confirm that."
+                "Your figures have changed since that preview, so the request that would be sent"
+                " is not the one you confirmed: look at the new one and confirm it."
             )
         else:
             sentence = (
-                "Turning narration on needs the payload preview first: see the exact body that"
-                " would be sent, then confirm it, and nothing has been sent until you do."
+                "See what would be sent first. Nothing is turned on until you confirm the exact"
+                " request that would go out."
             )
         super().__init__(sentence)
         self.the_body_has_moved = the_body_has_moved
 
 
 class NarrationIsOff(Conflict):
-    """`LLM-R01`: narration is off for this household, so there is no narration and nothing is sent.
+    """`LLM-R01`: AI summaries are off for this household, so nothing is sent.
 
     One refusal for the two ways a household has nothing to call with — the switch is off, or no
     address and model have been saved — because `LLM-R06` reaches a provider *through* both and the
     schema already refuses a switch that is on with nothing to call. What a member is told is the
-    same either way: narration is off, and an Owner turns it on in Settings → Narration, after
-    seeing the payload. It is a conflict rather than a validation failure, because nothing about the
-    request is wrong: the feature is not on.
+    same either way: AI summaries are off and an Owner turns them on in Settings → AI summaries.
+    Section 5.14 of the plain-words amendment has the screen say *AI summaries are off* and names
+    that menu item, so the sentence says the same. It is a conflict rather than a validation
+    failure, because nothing about the request is wrong: the feature is not on.
     """
 
     code = "narration_is_off"
 
     def __init__(self) -> None:
         super().__init__(
-            "Narration is off for this household, so no summary was made and nothing was sent."
-            " An Owner turns it on in Settings → Narration, after seeing the payload."
+            "AI summaries are off, so no summary was made and nothing was sent."
+            " An Owner turns them on in Settings → AI summaries."
         )
 
 

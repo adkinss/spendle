@@ -69,11 +69,11 @@ describe("the profile and sessions screen", () => {
     mountScreen(<ProfileScreen />);
 
     await screen.findByRole("heading", { name: "Where you are signed in" });
-    expect(screen.getByText("You are here")).toBeTruthy();
-    // The session in use has no End control beside it; the other has one.
-    expect(screen.getAllByRole("button", { name: "End this session" })).toHaveLength(1);
+    expect(screen.getByText("This device")).toBeTruthy();
+    // The session in use has no Sign out control beside it; the other has one.
+    expect(screen.getAllByRole("button", { name: "Sign out" })).toHaveLength(2);
 
-    fireEvent.click(screen.getByRole("button", { name: "End this session" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Sign out" })[0] as HTMLElement);
     await waitFor(() => {
       expect(api.calls.some((call) => call.path === "/me/sessions/s-2-another-one")).toBe(true);
     });
@@ -90,7 +90,7 @@ describe("the profile and sessions screen", () => {
     });
     mountScreen(<ProfileScreen />);
 
-    await screen.findByRole("heading", { name: "Change your password" });
+    await screen.findByRole("heading", { name: "Change password" });
     fireEvent.change(screen.getByLabelText("Current password"), {
       target: { value: "a-long-enough-passphrase" },
     });
@@ -137,7 +137,10 @@ describe("the profile and sessions screen", () => {
     // The screen has read the member, so the answer is cached, as every screen's answers are.
     expect(client.getQueryData(["me"])).toBeDefined();
 
-    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    // Two controls say *Sign out*: the one beside the other sessions, and the page's own, which is
+    // the act `IDN-S58` is about. The page's own is the last of them.
+    const signOuts = screen.getAllByRole("button", { name: "Sign out" });
+    fireEvent.click(signOuts[signOuts.length - 1] as HTMLElement);
 
     expect(await screen.findByText("the sign-in page")).toBeTruthy();
     expect(api.calls.some((call) => call.method === "POST" && call.path === "/sign-out")).toBe(true);
@@ -186,13 +189,13 @@ describe("the audit trail screen", () => {
     });
     mountScreen(<AuditScreen />);
 
-    await screen.findByText(/Sam Rivera changed a member's role/);
-    expect(screen.getByText(/Sam Rivera set up the household/)).toBeTruthy();
+    await screen.findByText(/Sam Rivera changed alex's role from Member to Viewer/);
+    expect(screen.getByText(/Sam Rivera created the household and the first Owner/)).toBeTruthy();
     // The order is the API's — newest first — and the screen does not sort what it is given.
     const shown = screen.getAllByRole("listitem").map((each) => each.textContent ?? "");
-    expect(shown[0]).toContain("changed a member's role");
+    expect(shown[0]).toContain("changed alex's role from Member to Viewer");
     expect(shown[0]).toContain("2026");
-    expect(shown[1]).toContain("set up the household");
+    expect(shown[1]).toContain("created the household and the first Owner");
     expect(api.calls.filter((call) => call.path === "/audit")).toHaveLength(1);
   });
 
@@ -202,12 +205,12 @@ describe("the audit trail screen", () => {
       "GET /members": { body: { members: [SAM] } },
       "GET /audit": {
         status: 403,
-        body: { error: { code: "forbidden", message: "a MEMBER may not read the audit trail" } },
+        body: { error: { code: "forbidden", message: "Only an Owner can read the Activity log." } },
       },
     });
     mountScreen(<AuditScreen />);
 
-    await screen.findByText("a MEMBER may not read the audit trail");
+    await screen.findByText("Only an Owner can read the Activity log.");
     expect(screen.queryByRole("listitem")).toBeNull();
   });
 
@@ -223,15 +226,15 @@ describe("the audit trail screen", () => {
     });
     mountScreen(<AuditScreen />);
 
-    await screen.findByText(/Sam Rivera set up the household/);
-    fireEvent.change(screen.getByLabelText("Kind of act"), { target: { value: "role_change" } });
+    await screen.findByText(/Sam Rivera created the household and the first Owner/);
+    fireEvent.change(screen.getByLabelText("Activity"), { target: { value: "role_change" } });
 
     await waitFor(() => {
       expect(screen.queryByText(/set up the household/)).toBeNull();
     });
     expect(api.calls.filter((call) => call.query.get("kind") === "role_change")).toHaveLength(1);
 
-    fireEvent.change(screen.getByLabelText("Member"), { target: { value: "m-1" } });
+    fireEvent.change(screen.getByLabelText("Who"), { target: { value: "m-1" } });
     await waitFor(() => {
       expect(
         api.calls.some(
@@ -259,7 +262,7 @@ describe("the audit trail screen", () => {
     });
     mountScreen(<AuditScreen />);
 
-    await screen.findByText(/Sam Rivera set up the household/);
+    await screen.findByText(/Sam Rivera created the household and the first Owner/);
     // The screen names the window, and the first page is the first twenty records.
     const first = api.calls.find((call) => call.path === "/audit");
     expect(first?.query.get("limit")).toBe("20");
@@ -295,7 +298,7 @@ describe("the audit trail screen", () => {
     });
     mountScreen(<AuditScreen />);
 
-    await screen.findByText(/Sam Rivera set up the household/);
+    await screen.findByText(/Sam Rivera created the household and the first Owner/);
     // The whole page is filters and a pager: no control adds, edits or removes anything (`IDN-R52`).
     const controls = screen.getAllByRole("button").map((each) => each.textContent);
     expect(controls.sort()).toEqual(["Apply", "Clear", "Next", "Previous"]);

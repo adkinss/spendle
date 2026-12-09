@@ -116,7 +116,10 @@ def test_IDN_R09_only_an_active_owner_changes_a_role() -> None:
     for actor in (member("alex"), member("vic", role=Role.VIEWER)):
         with pytest.raises(Forbidden) as refusal:
             check_role_change(actor, member("sam", role=Role.OWNER), Role.MEMBER, household)
-        assert actor.role.value in str(refusal.value)
+        # `IDN-R50` with section 6 of the plain-words amendment: the refusal names the role that may
+        # act rather than the actor's own code.
+        assert "Only an Owner can change members or roles." in str(refusal.value)
+        assert actor.role.value not in str(refusal.value)
 
     gone_owner = member("kim", role=Role.OWNER, status=Status.DEACTIVATED)
     with pytest.raises(Forbidden):
@@ -318,10 +321,13 @@ def test_IDN_R46_reactivating_a_member_restores_their_access_and_their_role() ->
 
 
 def test_IDN_R46_reactivation_is_refused_by_role_before_anything_else() -> None:
-    """`IDN-R50`: a MEMBER and a VIEWER may not reactivate, and the refusal names their role."""
+    """`IDN-R50`: a MEMBER and a VIEWER may not reactivate, and the refusal names an Owner."""
     stopped = member("alex", status=Status.DEACTIVATED)
 
     for actor in (member("kim"), member("rowan", role=Role.VIEWER)):
         with pytest.raises(Forbidden) as refused:
             check_reactivation(actor, stopped)
-        assert actor.role.value in str(refused.value)
+        # `IDN-R50` with section 6 of the plain-words amendment: an Owner is named, and the actor's
+        # own code is not.
+        assert "Only an Owner can change members or roles." in str(refused.value)
+        assert actor.role.value not in str(refused.value)

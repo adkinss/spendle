@@ -18,8 +18,10 @@ from spendle.shared.domain.errors import (
 
 LINK_REFUSED_MESSAGE = "This link cannot be used."
 SESSION_ENDED_MESSAGE = "This session has ended. Sign in again."
-SETUP_REQUIRED_MESSAGE = "This instance has not been set up yet."
-ALREADY_SET_UP_MESSAGE = "This instance has already been set up."
+# `IDN-R01`: `SPD-R31`'s two sentences about a household that is not there yet, said about Spendle
+# rather than about "this instance" (section 6 of the plain-words amendment, section 2 of it).
+SETUP_REQUIRED_MESSAGE = "Spendle has not been set up yet."
+ALREADY_SET_UP_MESSAGE = "Spendle has already been set up."
 CROSS_SITE_REFUSED_MESSAGE = "This request did not come from the Spendle page."
 # `IDN-R34`: the one sentence an unknown login name, a wrong password, a deactivated member and a
 # locked attempt all get. It is word for word what the approved `sign-in.html` shows.

@@ -169,7 +169,7 @@ async def test_IDN_S01_only_setup_answers_while_no_household_exists(
             assert response.json() == {
                 "error": {
                     "code": "setup_required",
-                    "message": "This instance has not been set up yet.",
+                    "message": "Spendle has not been set up yet.",
                 }
             }
         refused_write = await client.post("/api/sign-in", json={"login_name": "sam"})

@@ -47,11 +47,11 @@ describe("the settings sub-navigation", () => {
           "Household",
           "Export",
           "Connections",
-          "Narration",
+          "AI summaries",
           "Categories",
           "Members",
-          "Profile & sessions",
-          "Audit trail",
+          "Your profile",
+          "Activity log",
         ],
       ],
       [
@@ -59,11 +59,11 @@ describe("the settings sub-navigation", () => {
         [
           "Household",
           "Export",
-          "Narration",
+          "AI summaries",
           "Categories",
           "Members",
-          "Profile & sessions",
-          "Audit trail",
+          "Your profile",
+          "Activity log",
         ],
       ],
     ] as const) {
@@ -84,7 +84,7 @@ describe("the settings sub-navigation", () => {
       expect(within(nav).getAllByRole("link").map((each) => each.textContent)).toEqual([
         ...expected,
       ]);
-      await screen.findByRole("heading", { name: "Household settings" });
+      await screen.findByRole("heading", { name: "Household" });
       view.unmount();
     }
   });

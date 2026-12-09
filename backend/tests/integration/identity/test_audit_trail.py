@@ -278,9 +278,12 @@ async def test_IDN_S49_only_an_active_owner_reads_the_trail(
 
                 assert refused.status_code == 403
                 assert refused.json()["error"]["code"] == "forbidden"
-                # `IDN-R50`: the refusal names the role that may not read, and carries no record.
-                assert role in refused.json()["error"]["message"]
-                assert "may not read the audit trail" in refused.json()["error"]["message"]
+                # `IDN-R50` with section 6 of the plain-words amendment: the refusal names the role
+                # that *may* read rather than the caller's own, so no role's code reaches a screen,
+                # and it carries no record.
+                message = refused.json()["error"]["message"]
+                assert "Only an Owner can read the Activity log." in message
+                assert role not in message
                 assert "events" not in refused.json()
 
         answered = await api.read_audit(owner)

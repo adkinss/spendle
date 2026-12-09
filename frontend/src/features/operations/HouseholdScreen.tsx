@@ -16,12 +16,19 @@
  * `settings_changed` acts, newest first, drawn as the old value and the new one, and where the backups
  * go. The trail panel reads the API's own kind rather than filtering every act in the browser, and it
  * asks for nothing at all when the role may not read the trail (`IDN-R53`).
+ *
+ * **The words are section 5.1 of the plain-words amendment's**, which is the approved `household.html`
+ * redrawn in this pass: the sentence under the heading, the six field names, one plain hint and one
+ * plain note apiece, *Save* and *Cancel*, *Saved.*, *Only an Owner can change these.*, *Recent changes*
+ * with nothing else under it, and the paragraph about where the backups go. A `Member` or a `Viewer`
+ * reads the same five values with nothing to change them, and the refusal says which role may
+ * (`IDN-R11`, `OPS-R35`).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX, type ReactNode } from "react";
 
 import { ApiError } from "../../lib/api/client";
-import { readAudit, type Role } from "../../lib/api/identity";
+import { readAudit } from "../../lib/api/identity";
 import {
   changeHouseholdSettings,
   readHouseholdSettings,
@@ -36,7 +43,7 @@ import {
   Section,
   inputClass,
 } from "../../components/ui/primitives";
-import { ROLE_WORDS, moment } from "../identity/wording";
+import { moment } from "../identity/wording";
 import { useViewer } from "../identity/useViewer";
 import { SettingChangeChips } from "./ChangeChips";
 import { TimeZoneChangeDialog } from "./TimeZoneChangeDialog";
@@ -84,14 +91,15 @@ export function HouseholdScreen(): JSX.Element {
   }
   if (held === undefined) {
     return (
-      <Banner title="The settings did not load" tone="alert">
-        {settings.error instanceof ApiError
-          ? settings.error.message
-          : "The request failed before it answered. Nothing on this screen has changed."}{" "}
-        <Button variant="quiet" onClick={() => void settings.refetch()}>
-          Try again
-        </Button>
-      </Banner>
+      <div className="flex flex-col gap-4">
+        <h2 className="m-0 text-lg font-semibold">Household</h2>
+        {/* A failed read is one short banner (section 2 of the plain-words amendment): the server's
+            own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load settings." tone="alert" />
+        <div>
+          <Button onClick={() => void settings.refetch()}>Try again</Button>
+        </div>
+      </div>
     );
   }
 
@@ -133,23 +141,17 @@ export function HouseholdScreen(): JSX.Element {
   return (
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-6">
-        <h2 className="m-0 text-lg font-semibold">Household settings</h2>
+        <h2 className="m-0 text-lg font-semibold">Household</h2>
+        <p className="m-0 text-sm text-text-muted">
+          The settings this household runs by. Every member sees them; only an Owner can change them.
+        </p>
         {refusal === null ? null : <Banner title={refusal} tone="alert" />}
-        {save.isSuccess && draft === null ? (
-          <Banner title="The settings have been saved">
-            Every change is one record in the audit trail.
-          </Banner>
-        ) : null}
+        {save.isSuccess && draft === null ? <Banner title="Saved." /> : null}
 
         <Section className="flex flex-col gap-6">
-          <Note>
-            Five settings, and the whole of what may be changed about this instance. The currency is
-            fixed at USD for this version and is not a field.
-          </Note>
-
           {isOwner ? (
             <form className="flex flex-col gap-6" onSubmit={saveTheForm}>
-              <Field label="Name" htmlFor="setting-name">
+              <Field label="Household name" htmlFor="setting-name">
                 <input
                   className={inputClass()}
                   id="setting-name"
@@ -164,7 +166,7 @@ export function HouseholdScreen(): JSX.Element {
               <Field
                 label="Time zone"
                 htmlFor="setting-zone"
-                hint="Every date a member reads, every month boundary and every job time is this zone's."
+                hint="Used for every date, month and scheduled time."
               >
                 <span className="text-base" id="setting-zone">
                   {currentZone}
@@ -176,9 +178,9 @@ export function HouseholdScreen(): JSX.Element {
                 </div>
               </Field>
               <Field
-                label="Daily sync hour"
+                label="Sync hour"
                 htmlFor="setting-sync"
-                hint="The hour of the household's own day the bank connection is read. A day whose hour has passed is caught up once."
+                hint="When Spendle checks your bank each day."
               >
                 <select
                   className={inputClass()}
@@ -202,7 +204,7 @@ export function HouseholdScreen(): JSX.Element {
               <Field
                 label="Backup hour"
                 htmlFor="setting-backup"
-                hint="The hour the daily backup runs, in the same zone. The last fourteen are kept."
+                hint="When the daily backup runs, in the same time zone. The last 14 are kept."
               >
                 <select
                   className={inputClass()}
@@ -223,24 +225,30 @@ export function HouseholdScreen(): JSX.Element {
                 </select>
               </Field>
 
-              <Field label="Detailed logging" htmlFor="setting-detail">
-                <span className="flex items-center gap-3">
-                  <input
-                    checked={shown.detailed_logging}
-                    id="setting-detail"
-                    role="switch"
-                    type="checkbox"
-                    onChange={(event) =>
-                      setDraft((was) => ({
-                        ...(was ?? shown),
-                        detailed_logging: event.target.checked,
-                      }))
-                    }
-                  />
-                  <span className="text-sm">
-                    {shown.detailed_logging
-                      ? "On — the log carries the figures"
-                      : "Off — normal level"}
+              <Field
+                label="Detailed logging"
+                htmlFor="setting-detail"
+                hint="Logs include amounts, descriptions and account names. Keys and passwords are never logged."
+              >
+                <span className="flex flex-col gap-2">
+                  <span className="flex items-center gap-3">
+                    <input
+                      checked={shown.detailed_logging}
+                      id="setting-detail"
+                      role="switch"
+                      type="checkbox"
+                      onChange={(event) =>
+                        setDraft((was) => ({
+                          ...(was ?? shown),
+                          detailed_logging: event.target.checked,
+                        }))
+                      }
+                    />
+                    <span className="text-sm">{shown.detailed_logging ? "On" : "Off"}</span>
+                  </span>
+                  {/* `OPS-R38`: the record the switch leaves, said where the switch is. */}
+                  <span className="text-xs text-text-muted">
+                    Turning this on is written to the Activity log with the member who did it.
                   </span>
                 </span>
               </Field>
@@ -248,7 +256,7 @@ export function HouseholdScreen(): JSX.Element {
               <Field
                 label="Currency"
                 htmlFor="setting-currency"
-                hint="Fixed at USD for this version. It is drawn here so nothing changes quietly."
+                hint="Fixed at USD for this version."
               >
                 <span className="flex items-center gap-3" id="setting-currency">
                   <span className="text-base">USD — US Dollar</span>
@@ -258,10 +266,10 @@ export function HouseholdScreen(): JSX.Element {
 
               <div className="flex flex-wrap gap-3">
                 <Button type="submit" disabled={save.isPending}>
-                  Save changes
+                  Save
                 </Button>
                 <Button variant="quiet" onClick={() => setDraft(null)}>
-                  Discard
+                  Cancel
                 </Button>
               </div>
             </form>
@@ -275,9 +283,7 @@ export function HouseholdScreen(): JSX.Element {
                 backupHour={shown.backup_hour}
                 zone={currentZone}
               />
-              <Banner title="Only an Owner changes these">
-                {`Your role is ${roleWords(viewer.data?.member.role)}, and changing household settings is an Owner's. You can read every value on this page.`}
-              </Banner>
+              <Banner title="Only an Owner can change these." />
             </>
           )}
         </Section>
@@ -286,11 +292,7 @@ export function HouseholdScreen(): JSX.Element {
       {isOwner ? (
         <div className="flex min-w-0 flex-col gap-6">
           <Section className="min-w-0">
-            <h3 className="mt-0 mb-2 text-base font-semibold">What a change leaves behind</h3>
-            <Note>
-              Every settings change is one record in the audit trail, naming the member, the setting,
-              the old value and the new one.
-            </Note>
+            <h3 className="mt-0 mb-2 text-base font-semibold">Recent changes</h3>
             <ul className="mt-4 flex list-none flex-col gap-3 p-0 text-sm">
               {(changes.data?.events ?? []).map((event) => (
                 <li className="rounded-md border border-line p-3" key={event.id}>
@@ -310,17 +312,11 @@ export function HouseholdScreen(): JSX.Element {
           <Section className="min-w-0">
             <h3 className="mt-0 mb-2 text-base font-semibold">Where the backups go</h3>
             <Note>
-              The daily backup writes a dump and a manifest to the host directory the instance is
-              configured with, at the backup hour, keeping the last fourteen. The dump holds the bank
-              credential only as the cipher text Spendle wrote:{" "}
-              <strong>the encryption key is not in it</strong>, so keep that key with the instance's
-              other secrets rather than with the backups it opens — losing it costs the connection
-              rather than the data, and the connection is re-attached with a fresh setup token.
+              Backups run daily at the backup hour and the last 14 are kept. The encryption key is{" "}
+              <strong>not</strong> in a backup, so keep it somewhere of its own — a backup cannot open
+              a bank connection without it. <code>docs/operations.md</code> has the command.
             </Note>
-            <Note>
-              A backup is taken by the command `docs/operations.md` documents and by the daily job; the
-              run and its outcome are read from the job's own record and the worker's log.
-            </Note>
+            <Note>Changing the time zone asks you to confirm.</Note>
           </Section>
         </div>
       ) : null}
@@ -335,11 +331,6 @@ export function HouseholdScreen(): JSX.Element {
       ) : null}
     </div>
   );
-}
-
-/** A role as the refusal names it, which is the same word the members screen uses (`SPD-R10`). */
-function roleWords(role: Role | undefined): string {
-  return role === undefined ? "member" : ROLE_WORDS[role];
 }
 
 /** One setting of the read-only list: its name, and its value as text. */
@@ -376,8 +367,8 @@ function ReadOnlySettings({
   return (
     <dl className="flex flex-col gap-4">
       <ReadOnlySetting name="Household name" value={name} />
-      <ReadOnlySetting name="Display time zone" value={zone} />
-      <ReadOnlySetting name="Daily sync hour" value={hourWords(syncHour)} />
+      <ReadOnlySetting name="Time zone" value={zone} />
+      <ReadOnlySetting name="Sync hour" value={hourWords(syncHour)} />
       <ReadOnlySetting name="Backup hour" value={hourWords(backupHour)} />
       <ReadOnlySetting
         name="Detailed logging"

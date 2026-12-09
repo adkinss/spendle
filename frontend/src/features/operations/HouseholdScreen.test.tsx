@@ -70,9 +70,9 @@ describe("the household settings screen", () => {
     });
     mountScreen(<HouseholdScreen />);
 
-    const name = await screen.findByLabelText("Name");
+    const name = await screen.findByLabelText("Household name");
     expect((name as HTMLInputElement).value).toBe("Rivera Household");
-    expect((screen.getByLabelText("Daily sync hour") as HTMLSelectElement).value).toBe("6");
+    expect((screen.getByLabelText("Sync hour") as HTMLSelectElement).value).toBe("6");
     expect((screen.getByLabelText("Backup hour") as HTMLSelectElement).value).toBe("3");
     expect(screen.getByRole("switch", { name: "Detailed logging" })).toBeTruthy();
     expect(screen.getByText("America/New_York")).toBeTruthy();
@@ -88,12 +88,14 @@ describe("the household settings screen", () => {
     });
     mountScreen(<HouseholdScreen />);
 
-    await screen.findByText("Only an Owner changes these");
-    expect(screen.getByText(/role is Member/)).toBeTruthy();
+    await screen.findByText("Only an Owner can change these.");
+    // Section 5.1 removed the sentence that named the reader's own role, so what the page says about
+    // a refused role is the one approved sentence and nothing else.
+    expect(screen.queryByText(/role is Member/)).toBeNull();
     // The same five values are on the page, and none of them is a control.
     expect(screen.getByText("Rivera Household")).toBeTruthy();
     expect(screen.getAllByText("06:00").length).toBeGreaterThan(0);
-    expect(screen.queryByLabelText("Name")).toBeNull();
+    expect(screen.queryByLabelText("Household name")).toBeNull();
     expect(screen.queryByRole("switch", { name: "Detailed logging" })).toBeNull();
     // The trail is an Owner's read (`IDN-R53`), so a refused role never asks for it.
     expect(api.calls.some((call) => call.path === "/audit")).toBe(false);
@@ -106,10 +108,10 @@ describe("the household settings screen", () => {
     });
     mountScreen(<HouseholdScreen />);
 
-    await screen.findByText("Only an Owner changes these");
-    expect(screen.getByText(/role is Viewer/)).toBeTruthy();
+    await screen.findByText("Only an Owner can change these.");
+    expect(screen.queryByText(/role is Viewer/)).toBeNull();
     expect(screen.getByText("USD — US Dollar")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(api.calls.some((call) => call.path === "/audit")).toBe(false);
   });
 
@@ -124,12 +126,12 @@ describe("the household settings screen", () => {
           to_zone: call.query.get("time_zone"),
           moves: [
             {
-              label: "Month boundaries",
+              label: "A payment just after midnight lands in a different month",
               now: "01 Dec 2026 · November's",
               then: "30 Nov 2026 · November's",
             },
-            { label: "Daily sync hour", now: "06:00 ET", then: "06:00 CT" },
-            { label: "Days remaining in November", now: "15 days", then: "16 days" },
+            { label: "The daily sync hour, in the household's own zone", now: "06:00 ET", then: "06:00 CT" },
+            { label: "Days left in the month", now: "15 days", then: "16 days" },
           ],
         },
       }),
@@ -137,7 +139,7 @@ describe("the household settings screen", () => {
     });
     mountScreen(<HouseholdScreen />);
 
-    await screen.findByLabelText("Name");
+    await screen.findByLabelText("Household name");
     // Nothing has moved yet: the dialog is opened by the button beside the value.
     expect(api.calls.some((call) => call.method === "PATCH")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Change time zone…" }));
@@ -160,7 +162,7 @@ describe("the household settings screen", () => {
     // Still nothing saved: `OPS-R33` needs the confirmation as a step of its own.
     expect(api.calls.some((call) => call.method === "PATCH")).toBe(false);
 
-    fireEvent.click(screen.getByRole("button", { name: "Change to America/Chicago" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change time zone" }));
     await waitFor(() => {
       expect(api.calls.some((call) => call.method === "PATCH")).toBe(true);
     });
@@ -208,7 +210,7 @@ describe("the household settings screen", () => {
     mountScreen(<HouseholdScreen />);
 
     const panel = (
-      await screen.findByRole("heading", { name: "What a change leaves behind" })
+      await screen.findByRole("heading", { name: "Recent changes" })
     ).closest("section");
     expect(panel).not.toBeNull();
     // The rows arrive from the API, so the test waits for the two records themselves.

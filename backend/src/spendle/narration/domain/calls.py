@@ -89,9 +89,9 @@ def require_an_owner_who_may_read(viewer: Viewer) -> None:
     `LLM-R20` records a discard "so a provider that invents figures is visible to the Owner", and
     the approved `calls.html` draws the list as the Owner's — so what a Member and a Viewer are told
     is that they may not, before a row is fetched (`IDN-R50`). `LLM-S19` and `S20` say nothing about
-    who reads, which is why this is written down as the mock's decision rather than a rule's.
+    who reads, which is why this is written down as the mock's decision rather than a rule's. The
+    sentence names the role that may read rather than printing the caller's own code, which is
+    section 6 of the plain-words amendment.
     """
     if viewer.role is not Role.OWNER:
-        raise Forbidden(
-            f"a {viewer.role.value} may not read the narration call records", viewer.role
-        )
+        raise Forbidden("Only an Owner can read these requests.", viewer.role)

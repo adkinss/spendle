@@ -58,7 +58,7 @@ class Member:
 def require_an_active_owner(members: Sequence[Member]) -> None:
     """`IDN-R07`: a household holds at least one active Owner, at all times."""
     if not any(held.is_active and held.role is Role.OWNER for held in members):
-        raise LastOwner("a household needs an active Owner")
+        raise LastOwner("A household needs at least one active Owner.")
 
 
 def new_founder(
@@ -120,9 +120,13 @@ def new_invitation_member(
 
 
 def require_an_owner_who_may_act(actor: Member) -> None:
-    """`IDN-R09`, `IDN-R11`, `IDN-R50`: only an active Owner changes membership or roles."""
+    """`IDN-R09`, `IDN-R11`, `IDN-R50`: only an active Owner changes membership or roles.
+
+    The refusal names the role that may act rather than printing the actor's own code (`IDN-R50`
+    asks it to name a role; section 6 of the plain-words amendment keeps `MEMBER` off a screen).
+    """
     if not (actor.is_active and actor.role is Role.OWNER):
-        raise Forbidden(f"a {actor.role.value} may not change membership or roles", actor.role)
+        raise Forbidden("Only an Owner can change members or roles.", actor.role)
 
 
 def require_a_recoverable_owner(member: Member) -> None:
@@ -176,23 +180,27 @@ def check_reactivation(actor: Member, target: Member) -> Member:
 def check_member_capacity(member_count: int) -> None:
     """`IDN-R08`: a household holds at most 25 members."""
     if member_count >= MAX_MEMBERS:
-        raise MemberLimit(f"a household holds at most {MAX_MEMBERS} members")
+        raise MemberLimit(f"A household holds at most {MAX_MEMBERS} members.")
 
 
 def check_invitation_capacity(pending_invitations: int, *, member_count: int) -> None:
-    """`IDN-R22`: at most 50 pending invitations, and none at all once the household is full."""
+    """`IDN-R22`: at most 50 pending invitations, and none at all once the household is full.
+
+    Section 5.4 of the plain-words amendment names a `PENDING` invitation *waiting* on a screen, so
+    the two refusals say that rather than *pending*.
+    """
     if member_count >= MAX_MEMBERS:
-        raise InvitationLimit("a full household holds no pending invitation")
+        raise InvitationLimit("This household is full, so it can't invite anyone.")
     if pending_invitations >= MAX_PENDING_INVITATIONS:
         raise InvitationLimit(
-            f"a household holds at most {MAX_PENDING_INVITATIONS} pending invitations"
+            f"A household can have at most {MAX_PENDING_INVITATIONS} invitations waiting."
         )
 
 
 def check_invitation_role(role: Role) -> Role:
     """`IDN-R26`: an invitation is `MEMBER` or `VIEWER`; ownership is granted by a role change."""
     if role is Role.OWNER:
-        raise InvitationRole("an invitation may not carry the role Owner")
+        raise InvitationRole("Invitations are for a Member or a Viewer, never an Owner.")
     return role
 
 

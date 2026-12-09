@@ -22,7 +22,7 @@ export function hourWords(hour: number): string {
 /** `OPS-R32`: what each of the five settings is called, as the trail and the form both name it. */
 export const SETTING_WORDS: Record<string, string> = {
   name: "Household name",
-  time_zone: "Display time zone",
+  time_zone: "Time zone",
   sync_hour: "Daily sync hour",
   backup_hour: "Backup hour",
   detailed_logging: "Detailed logging",
@@ -72,27 +72,27 @@ export type ExportFile = { name: string; holds: string; ownerOnly: boolean };
 
 /** The archive's files, in the order `operations/domain/exporting.py` writes them. */
 export const EXPORT_FILES: ExportFile[] = [
-  { name: "accounts.csv", holds: "each account you may read", ownerOnly: false },
-  { name: "balance-snapshots.csv", holds: "a balance a day", ownerOnly: false },
-  { name: "transactions.csv", holds: "every transaction, with its dates", ownerOnly: false },
-  { name: "splits.csv", holds: "the parts a transaction was split into", ownerOnly: false },
-  { name: "transfer-links.csv", holds: "the two sides of a transfer", ownerOnly: false },
-  { name: "categories.csv", holds: "the set, with its kinds", ownerOnly: false },
-  { name: "rules.csv", holds: "the mapping rules", ownerOnly: false },
-  { name: "bills.csv", holds: "each bill and its cadence", ownerOnly: false },
-  { name: "bill-occurrences.csv", holds: "what was paid, and when", ownerOnly: false },
-  { name: "price-history.csv", holds: "what a bill's amount did", ownerOnly: false },
-  { name: "README.txt", holds: "every column, described", ownerOnly: false },
-  { name: "members.csv", holds: "the household's members", ownerOnly: true },
-  { name: "settings.csv", holds: "the settings and the log level", ownerOnly: true },
-  { name: "audit-trail.csv", holds: "the acts, newest first", ownerOnly: true },
+  { name: "accounts.csv", holds: "your accounts", ownerOnly: false },
+  { name: "balance-snapshots.csv", holds: "one balance per day", ownerOnly: false },
+  { name: "transactions.csv", holds: "every transaction", ownerOnly: false },
+  { name: "splits.csv", holds: "split parts", ownerOnly: false },
+  { name: "transfer-links.csv", holds: "both sides of a transfer", ownerOnly: false },
+  { name: "categories.csv", holds: "your categories", ownerOnly: false },
+  { name: "rules.csv", holds: "the rules that assign categories", ownerOnly: false },
+  { name: "bills.csv", holds: "your bills", ownerOnly: false },
+  { name: "bill-occurrences.csv", holds: "due dates and payments", ownerOnly: false },
+  { name: "price-history.csv", holds: "price changes", ownerOnly: false },
+  { name: "README.txt", holds: "what every column means", ownerOnly: false },
+  { name: "members.csv", holds: "your household's members", ownerOnly: true },
+  { name: "settings.csv", holds: "the settings", ownerOnly: true },
+  { name: "audit-trail.csv", holds: "your activity log", ownerOnly: true },
 ];
 
-/** `OPS-R30`: what no export holds, whatever else it holds. */
+/** `OPS-R30`: what no export holds, whatever else it holds. Section 5.3 of the amendment's five. */
 export const NEVER_IN_AN_EXPORT: string[] = [
-  "A password hash",
-  "A session token, or its hash",
-  "An invitation or reset token, or its hash",
-  "The SimpleFIN Access URL in clear",
+  "Passwords",
+  "Sign-in sessions",
+  "Invite and reset links",
+  "Your bank login",
   "The encryption key",
 ];

@@ -31,9 +31,14 @@ class AuditRecord:
 
 
 def require_an_owner_who_may_read(member: Member) -> None:
-    """`IDN-R53`, `IDN-R50`: only an `ACTIVE` Owner reads the trail; the refusal names the role."""
+    """`IDN-R53`, `IDN-R50`: only an `ACTIVE` Owner reads the trail, and the refusal says so.
+
+    It names the role a reader would need rather than the one they hold, in the words the screen
+    uses (`IDN-R50` asks the refusal to name a role; section 6 of the plain-words amendment asks it
+    never to print the role's own code, so `VIEWER` is read as *Viewer* and never shown).
+    """
     if not (member.is_active and member.role is Role.OWNER):
-        raise Forbidden(f"a {member.role.value} may not read the audit trail", member.role)
+        raise Forbidden("Only an Owner can read the Activity log.", member.role)
 
 
 #: `OPS-R34`: the kind of act a change to any of `OPS-R32`'s five settings is recorded under, with
@@ -65,8 +70,8 @@ class TheDatesAnOwnerAskedFor:
         """
         if self.since is not None and self.until is not None and self.since > self.until:
             raise InvalidDate(
-                "the trail cannot start after it ends: "
-                f"{self.since.isoformat()} to {self.until.isoformat()}"
+                "The Activity log can't start after it ends: "
+                f"{self.since.isoformat()} is after {self.until.isoformat()}."
             )
         return (
             None if self.since is None else start_of_day(self.since, zone),

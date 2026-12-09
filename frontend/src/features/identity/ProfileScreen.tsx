@@ -1,12 +1,19 @@
 /**
- * Settings → Profile & sessions: what a member may change about themselves, and where they are signed
- * in (`IDN-R13`, `IDN-R18`, `IDN-R43`).
+ * Settings → Your profile: what a member may change about themselves, and where they are signed in
+ * (`IDN-R13`, `IDN-R18`, `IDN-R43`).
  *
  * Three groups. The display name and time zone, which is all a member may change about themselves —
  * their role is not on the screen at all, because `IDN-R13` does not allow it. The password change,
  * which ends every other session (`IDN-R18`). And the sessions, each with the last time it was used,
- * the time it ends and a control to end it; the one in use is named "You are here" rather than
- * offered, because signing out is how that one ends (decision 7 of the approved mock sheet).
+ * the time it ends and a control to end it; the one in use is named *This device* rather than offered,
+ * because signing out is how that one ends (decision 7 of the approved mock sheet, and `IDN-R59`'s own
+ * *Sign out* beside the sessions).
+ *
+ * **The words are section 5.5 of the plain-words amendment's**, which is the approved `sessions.html`
+ * redrawn in this pass: *Your profile* for the heading and the rail, *You sign in as …*, *Change
+ * password*, *This device* for *You are here*, *Sign out* and *Sign out everywhere else*, and the
+ * sentence about how long a session lasts. **The session id column went**, which is defect 5 of
+ * section 8: it drew eight characters of an internal identifier, and no member can do anything with it.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
@@ -73,9 +80,14 @@ export function ProfileScreen(): JSX.Element {
   const me = viewer.data;
   if (me === undefined) {
     return (
-      <Banner title="Your profile could not be shown" tone="alert">
-        {viewer.error instanceof ApiError ? viewer.error.message : "The API did not answer."}
-      </Banner>
+      <div className="flex flex-col gap-4">
+        <h2 className="m-0 text-lg font-semibold">Your profile</h2>
+        {/* A failed read is one short banner (section 2 of the plain-words amendment). */}
+        <Banner title="Couldn't load your profile." tone="alert" />
+        <div>
+          <Button onClick={() => void viewer.refetch()}>Try again</Button>
+        </div>
+      </div>
     );
   }
   const zoneNow = zoneOf(me);
@@ -101,7 +113,10 @@ export function ProfileScreen(): JSX.Element {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <h2 className="m-0 text-lg font-semibold">Profile &amp; sessions</h2>
+      <h2 className="m-0 text-lg font-semibold">Your profile</h2>
+      <p className="m-0 text-sm text-text-muted">
+        You sign in as <span className="font-semibold">{me.member.login_name}</span>.
+      </p>
 
       {refusal === null ? null : <Banner title={refusal} tone="alert" />}
       {savePassword.isSuccess ? (
@@ -126,7 +141,7 @@ export function ProfileScreen(): JSX.Element {
           <Field
             label="Time zone"
             htmlFor="profile-zone"
-            hint="Your own zone. Every time you read is shown in it."
+            hint="Every time you read is shown in this zone."
           >
             <select
               className={inputClass()}
@@ -149,14 +164,10 @@ export function ProfileScreen(): JSX.Element {
             </Button>
           </div>
         </form>
-        <Note>
-          A member may change their display name, their time zone and their password, and nothing else
-          about themselves — their role and their login name are not theirs to change.
-        </Note>
       </Panel>
 
       <Panel>
-        <h3 className="mt-0 mb-4 text-base font-semibold">Change your password</h3>
+        <h3 className="mt-0 mb-4 text-base font-semibold">Change password</h3>
         <form className="flex flex-col gap-4" onSubmit={changeThePassword}>
           <Field label="Current password" htmlFor="password-current">
             <input
@@ -196,12 +207,12 @@ export function ProfileScreen(): JSX.Element {
 
       <Panel className="min-w-0">
         <h3 className="mt-0 mb-4 text-base font-semibold">Where you are signed in</h3>
+        <p className="mt-0 mb-4 text-sm text-text-muted">
+          A session ends after 30 days, or after 14 days without use.
+        </p>
         <table className="w-full min-w-[36rem] border-collapse text-sm">
           <thead>
             <tr className="text-left text-text-muted">
-              <th scope="col" className="border-b border-line p-2">
-                Session
-              </th>
               <th scope="col" className="border-b border-line p-2">
                 Made
               </th>
@@ -211,25 +222,27 @@ export function ProfileScreen(): JSX.Element {
               <th scope="col" className="border-b border-line p-2">
                 Ends
               </th>
+              {/* Section 5.5: the last column carries a control, so its heading is a dash rather than
+                  a word. The session's own id had a column of its own until this pass and no longer
+                  does — defect 5 of section 8. */}
               <th scope="col" className="border-b border-line p-2">
-                This one
+                —
               </th>
             </tr>
           </thead>
           <tbody>
             {(sessions.data?.sessions ?? []).map((held) => (
               <tr key={held.id}>
-                <td className="border-b border-line p-2 font-mono text-xs">{held.id.slice(0, 8)}</td>
                 <td className="border-b border-line p-2">{moment(held.created_at, zoneNow)}</td>
                 <td className="border-b border-line p-2">{moment(held.last_seen_at, zoneNow)}</td>
                 <td className="border-b border-line p-2">{moment(held.expires_at, zoneNow)}</td>
                 <td className="border-b border-line p-2">
                   {/* Decision 7 of the mock sheet: the session in use is named, not offered. */}
                   {held.current ? (
-                    <span className="font-semibold">You are here</span>
+                    <span className="font-semibold">This device</span>
                   ) : (
                     <Button variant="quiet" onClick={() => endOne.mutate(held.id)}>
-                      End this session
+                      Sign out
                     </Button>
                   )}
                 </td>
@@ -237,7 +250,7 @@ export function ProfileScreen(): JSX.Element {
             ))}
             {(sessions.data?.sessions ?? []).length === 0 ? (
               <tr>
-                <td className="p-2 text-text-muted" colSpan={5}>
+                <td className="p-2 text-text-muted" colSpan={4}>
                   No session is signed in.
                 </td>
               </tr>
@@ -246,8 +259,10 @@ export function ProfileScreen(): JSX.Element {
         </table>
         <div className="mt-4 flex flex-wrap gap-3">
           <Button variant="quiet" onClick={() => endOthers.mutate()}>
-            End every other session
+            Sign out everywhere else
           </Button>
+          {/* `IDN-R59`: the page's own *Sign out* beside the sessions, which is the same act as the
+              member's menu offers. */}
           <Button variant="quiet" onClick={() => leave.mutate()}>
             Sign out
           </Button>

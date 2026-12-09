@@ -4,8 +4,14 @@
  *
  * The API answers a kind and its details, and the words a member reads are the screen's (`wording.ts`)
  * — which is what keeps an act's phrasing with the screen that renders it. The trail cannot be
- * changed or removed anywhere, and the screen says so. Only an active Owner may read it, so a Member
- * or a Viewer sees the API's refusal naming the role that may not (`IDN-R53`, `IDN-R50`).
+ * changed or removed anywhere, so there is no control on the screen that could (`IDN-R52`); only an
+ * active Owner may read it, so a Member or a Viewer sees the API's refusal (`IDN-R53`, `IDN-R50`).
+ *
+ * **The words are section 5.6 of the plain-words amendment's**, which is the approved `audit.html`
+ * of phases 1 and 9: *Activity log* in place of *Audit trail*, the sentence under the heading, the
+ * *Activity* and *Who* filters with *All activity* and *Everyone*, *Nothing matches these filters.*,
+ * and a sentence for the AI summaries' own kind, which the screen drew as a raw code (defect 4).
+ * The closing note went with them: the sentence the review approved is the one under the heading.
  *
  * Four filters, which are the four controls the approved `audit.html` draws: the kind of act, the
  * member behind it, and the two dates of its From and To fields. **The window is this screen's to
@@ -19,7 +25,7 @@ import { useState, type FormEvent, type JSX } from "react";
 
 import { ApiError } from "../../lib/api/client";
 import { readAudit, readMembers } from "../../lib/api/identity";
-import { Banner, Field, Note, Pager, Panel, Button, inputClass } from "../../components/ui/primitives";
+import { Banner, Field, Pager, Panel, Button, inputClass } from "../../components/ui/primitives";
 import { SettingChangeChips } from "../operations/ChangeChips";
 import { settingChanges } from "../operations/wording";
 import { ACT_KINDS, actWords } from "./wording";
@@ -69,7 +75,10 @@ export function AuditScreen(): JSX.Element {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <h2 className="m-0 text-lg font-semibold">Audit trail</h2>
+      <h2 className="m-0 text-lg font-semibold">Activity log</h2>
+      <p className="m-0 text-sm text-text-muted">
+        Everything that has happened in this household, newest first.
+      </p>
 
       {refusal === null ? null : <Banner title={refusal} tone="alert" />}
 
@@ -84,14 +93,14 @@ export function AuditScreen(): JSX.Element {
             void trail.refetch();
           }}
         >
-          <Field label="Kind of act" htmlFor="audit-kind">
+          <Field label="Activity" htmlFor="audit-kind">
             <select
               className={inputClass()}
               id="audit-kind"
               value={filters.kind}
               onChange={(event) => narrow({ kind: event.target.value })}
             >
-              <option value="">Every kind of act</option>
+              <option value="">All activity</option>
               {ACT_KINDS.map((each) => (
                 <option key={each.kind} value={each.kind}>
                   {each.words}
@@ -100,14 +109,14 @@ export function AuditScreen(): JSX.Element {
             </select>
           </Field>
 
-          <Field label="Member" htmlFor="audit-member">
+          <Field label="Who" htmlFor="audit-member">
             <select
               className={inputClass()}
               id="audit-member"
               value={filters.member}
               onChange={(event) => narrow({ member: event.target.value })}
             >
-              <option value="">Every member</option>
+              <option value="">Everyone</option>
               {(members.data?.members ?? []).map((each) => (
                 <option key={each.id} value={each.id}>
                   {each.display_name} ({each.login_name})
@@ -168,7 +177,7 @@ export function AuditScreen(): JSX.Element {
             </li>
           ))}
           {events.length === 0 && !trail.isPending && refusal === null ? (
-            <li className="text-sm text-text-muted">No act matches that.</li>
+            <li className="text-sm text-text-muted">Nothing matches these filters.</li>
           ) : null}
         </ol>
 
@@ -184,11 +193,6 @@ export function AuditScreen(): JSX.Element {
           />
         )}
       </Panel>
-
-      <Note>
-        The trail is newest first, and nothing in Spendle can change or remove it. Only an active
-        Owner sees this page, and the four filters and the pager are the whole of what it offers.
-      </Note>
     </div>
   );
 }

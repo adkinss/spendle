@@ -54,9 +54,14 @@ ONE_DAY = timedelta(days=1)
 
 
 def require_an_owner(viewer: Viewer) -> None:
-    """`LLM-R02`, `IDN-R50`: only an active Owner changes narration's settings, and it says so."""
+    """`LLM-R02`, `IDN-R50`: only an active Owner changes these settings, and the refusal says so.
+
+    It names the role that may act rather than the one the caller holds, because section 5.14 of the
+    plain-words amendment has the screen say *Only an Owner can change these.* and section 6 keeps a
+    role's own code — `VIEWER` — off a screen.
+    """
     if viewer.role is not Role.OWNER:
-        raise Forbidden(f"a {viewer.role.value} may not change the narration settings", viewer.role)
+        raise Forbidden("Only an Owner can change these.", viewer.role)
 
 
 @dataclass(frozen=True)

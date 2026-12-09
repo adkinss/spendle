@@ -52,34 +52,37 @@ THE_FILES_AN_OWNER_ADDS: tuple[str, ...] = (
 )
 #: `OPS-R30`: the file inside the archive that describes the others.
 README_NAME = "README.txt"
-#: `OPS-R30`: what each file holds, in the words the approved mock uses for it. A file named in an
-#: export and not here would have no sentence in the README, which the README's own build refuses.
+#: `OPS-R30`: what each file holds, in the words section 5.3 of the plain-words amendment approves
+#: for the page's list. A file named in an export and not here would have no sentence in the README,
+#: which the README's own build refuses. The page's list and this one are held together by
+#: `backend/tests/unit/test_operations_ui.py`, so a rename in one cannot leave the other behind.
 WHAT_EACH_FILE_HOLDS: Mapping[str, str] = {
-    "accounts.csv": "each account you may read",
-    "balance-snapshots.csv": "a balance a day",
-    "transactions.csv": "every transaction, with its dates",
-    "splits.csv": "the parts a transaction was split into",
-    "transfer-links.csv": "the two sides of a transfer",
-    "categories.csv": "the set, with its kinds",
-    "rules.csv": "the mapping rules",
-    "bills.csv": "each bill and its cadence",
-    "bill-occurrences.csv": "what was paid, and when",
-    "price-history.csv": "what a bill's amount did",
-    "members.csv": "the household's members",
-    "settings.csv": "the settings and the log level",
-    "audit-trail.csv": "the acts, newest first",
-    README_NAME: "every column, described",
+    "accounts.csv": "your accounts",
+    "balance-snapshots.csv": "one balance per day",
+    "transactions.csv": "every transaction",
+    "splits.csv": "split parts",
+    "transfer-links.csv": "both sides of a transfer",
+    "categories.csv": "your categories",
+    "rules.csv": "the rules that assign categories",
+    "bills.csv": "your bills",
+    "bill-occurrences.csv": "due dates and payments",
+    "price-history.csv": "price changes",
+    "members.csv": "your household's members",
+    "settings.csv": "the settings",
+    "audit-trail.csv": "your activity log",
+    README_NAME: "what every column means",
 }
 #: `OPS-R30`: the column names that are never in an export, whatever else a file holds. Each is a
 #: fact a person could sign in with or a key to one: a password's hash, a login's folded form, a
-#: session's or an invitation's hashed token, and the Access URL of the bank connection.
+#: session's or an invitation's hashed token, and the sign-in of the bank connection.
 NEVER_IN_AN_EXPORT: frozenset[str] = frozenset(
     {"password_hash", "login_key", "token_hash", "csrf_hash", "access_url"}
 )
-#: What the README says about all of them at once, in the words a member reads.
+#: What the README says about all of them at once, in the words a member reads: section 5.3's own
+#: five, in the order the page lists them, and none of section 6's engineering words.
 NEVER_IN_AN_EXPORT_IN_WORDS = (
-    "A password hash, a session's or an invitation's token (or its hash), the SimpleFIN Access\n"
-    "URL in clear and the encryption key are never in an export, whatever else it holds."
+    "Passwords, sign-in sessions, invite and reset links, your bank login and the encryption key"
+    " are never in an export, whatever else it holds."
 )
 
 
@@ -104,17 +107,21 @@ def the_files_in_the_order_of_the_requirement(
         else THE_FILES_EVERY_MEMBER_GETS
     )
     held = {one.file_name: one for one in files}
-    wanted = "every file an Owner's export holds" if for_an_owner else "the ten files of OPS-R27"
+    wanted = (
+        "every file an Owner's export holds"
+        if for_an_owner
+        else "the ten files a member's export holds"
+    )
     missing = [name for name in expected if name not in held]
     if missing:
         raise TheExportIsIncomplete(
-            f"the export holds no {', '.join(missing)}, and an export holds {wanted}"
+            f"The export is missing {', '.join(missing)}, and an export holds {wanted}."
         )
     unexpected = sorted(set(held) - set(expected))
     if unexpected:
         raise TheExportIsIncomplete(
-            f"the export holds {', '.join(unexpected)}, which"
-            f" {'no member' if not for_an_owner else 'nobody'} asked for"
+            f"The export holds {', '.join(unexpected)}, which"
+            f" {'no member' if not for_an_owner else 'nobody'} asked for."
         )
     refusal = the_refusal_for_a_file_that_holds_a_credential(files)
     if refusal is not None:
@@ -144,16 +151,18 @@ def the_readme(files: Sequence[AFile]) -> str:
 
     Written from the files themselves rather than from a list beside them: a column added to an
     area's export is described here the day it appears, and a column the README does not describe is
-    not a thing that can happen quietly. The prose between the tables says the three things a reader
-    of an export needs to know and cannot infer: which rows a file holds, that the order is stable
-    enough to compare two archives, and what is never in one.
+    not a thing that can happen quietly. The prose between the tables says the two things a reader
+    of an export needs to know and cannot infer: which rows a file holds, and what is never in one.
+    Section 5.3 of the plain-words amendment removed the third paragraph — that two archives of one
+    data can be compared line by line — as content rather than rewording it (`OPS-R31` still holds
+    the archive to the same bytes; what a member is told is one sentence fewer).
     """
     lines = [
         "Spendle export",
         "",
-        "One file per table, as CSV. Each file holds the rows the member who downloaded this",
-        "archive may read and no others: an account they may not read contributes no row, no",
-        "balance and no transaction, and nothing here says such an account exists.",
+        "One file per table, as CSV. Each file holds the rows you may read and no others: an",
+        "account you may not read contributes no row, no balance and no transaction, and",
+        "nothing here says such an account exists.",
         "",
         "Ids appear in more than one file, so the files can be joined: account_id is an id in",
         "accounts.csv, category_id one in categories.csv, and bill_id one in bills.csv.",
@@ -169,12 +178,9 @@ def the_readme(files: Sequence[AFile]) -> str:
             f"{README_NAME} — {WHAT_EACH_FILE_HOLDS[README_NAME]}",
             "",
             "How the files are written",
-            "  A date is YYYY-MM-DD and an instant is ISO-8601 with its offset in UTC; an amount",
-            "  is minor units, signed, so -1234 is twelve pounds and thirty-four pence out. A",
-            "  field a row has not got is empty rather than missing, so every row holds the same",
-            "  number of values. The rows of a file are in a fixed order, so exporting the same",
-            "  data twice gives the same rows in the same order and two archives can be compared",
-            "  line by line.",
+            "  A date is YYYY-MM-DD and an instant is ISO-8601 in UTC. An amount is in cents,",
+            "  signed: -1234 is twelve pounds and thirty-four pence out. A field a row has not got",
+            "  is empty rather than missing, so every row holds the same number of values.",
             "",
             "What is never in an export",
             f"  {NEVER_IN_AN_EXPORT_IN_WORDS}",

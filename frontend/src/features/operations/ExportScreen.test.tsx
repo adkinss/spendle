@@ -78,10 +78,11 @@ describe("the export screen", () => {
       expect(within(panel as HTMLElement).getByText(file)).toBeTruthy();
     }
     // One control, and it is a link: a download is the browser's to make (`ACC-R55`'s pattern).
-    const download = within(panel as HTMLElement).getByRole("link", { name: "Download the ZIP" });
+    const download = within(panel as HTMLElement).getByRole("link", { name: "Download" });
     expect(download.getAttribute("href")).toBe("/api/export");
-    // `OPS-R31`: the same data exports twice as the same rows in the same order.
-    expect(screen.getByText(/same rows in the same order/)).toBeTruthy();
+    // The sentence under the heading is the approved one, and the two-archive line is gone with it.
+    expect(screen.getByText(/Everything you can see in Spendle/)).toBeTruthy();
+    expect(screen.queryByText(/same rows in the same order/)).toBeNull();
   });
 
   it("OPS-S23 OPS-R29 lists the three files an Owner's export adds, marked as an Owner's", async () => {
@@ -92,14 +93,17 @@ describe("the export screen", () => {
     // The role arrives with `/me`, so the test waits for the page to know who is reading it before
     // counting the rows an Owner alone is offered.
     await screen.findByText(/Read as Sam Rivera/);
+    // Defect 2 of section 8: the role is the word a member reads, not the API's code.
+    expect(screen.getByText(/Read as Sam Rivera \(Owner\)/)).toBeTruthy();
+    expect(screen.queryByText(/\(OWNER\)/)).toBeNull();
     const marked = screen.getAllByText("Owners only");
     expect(marked).toHaveLength(3);
     for (const file of AN_OWNERS_FILES) {
       expect(screen.getByText(file)).toBeTruthy();
     }
     expect(screen.getByText(/members\.csv/).closest("li")?.textContent).toContain("Owners only");
-    // The member list's own columns are chosen so no credential is in it (`OPS-R29`).
-    expect(screen.getByText(/nothing a person could sign in with/)).toBeTruthy();
+    // What a file is a copy of, in the sentence section 5.3 approved for it.
+    expect(screen.getByText(/A file is a copy of what you may read/)).toBeTruthy();
   });
 
   it("OPS-R29 a Member's list is the eleven files they get, with nothing shown and refused", async () => {
@@ -124,14 +128,17 @@ describe("the export screen", () => {
     stubApi({ "GET /me": { body: viewerFor(SAM) } });
     mountScreen(<ExportScreen />);
 
-    await screen.findByRole("heading", { name: "What is never in it" });
+    await screen.findByRole("heading", { name: "Never included" });
     for (const never of [
-      "A password hash",
-      "A session token, or its hash",
-      "The SimpleFIN Access URL in clear",
+      "Passwords",
+      "Sign-in sessions",
+      "Invite and reset links",
+      "Your bank login",
       "The encryption key",
     ]) {
       expect(screen.getByText(never)).toBeTruthy();
     }
+    // Section 5.3 removed the pill beside each line, so the list is words and nothing else.
+    expect(screen.queryByText("Never")).toBeNull();
   });
 });

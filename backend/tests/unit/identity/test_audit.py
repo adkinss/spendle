@@ -85,5 +85,7 @@ def test_IDN_R53_only_an_active_owner_may_read_the_trail() -> None:
     for held in refused:
         with pytest.raises(Forbidden) as raised:
             require_an_owner_who_may_read(held)
-        assert held.role.value in str(raised.value)
-        assert "may not read the audit trail" in str(raised.value)
+        # `IDN-R50` with section 6 of the plain-words amendment: the refusal names the role that may
+        # read, and the refused member's own code is not in it.
+        assert "Only an Owner can read the Activity log." in str(raised.value)
+        assert held.role.value not in str(raised.value)
