@@ -1,6 +1,7 @@
 # An amendment to the app shell: the header is the whole navigation, and the member's menu carries Settings
 
-**Status: draft for the user's approval, 2026-12-08.** This one is a change of *design*, not of a
+**Status: approved by the user on 2026-12-08, and built from this drawing in the same change**
+(`PLAN.md`, D48, whose note is in section 7). This one is a change of *design*, not of a
 numbered requirement: the icon rail is phase 0's (`docs/mocks/phase-00-foundation/README.md`,
 decision 4) and `docs/research/discovery.md` section 4, and the member's menu is new. What it does
 touch in `/specs` are the rules that already govern every control — `SPD-R34` (usable at 1280px and at a

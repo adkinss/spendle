@@ -1,6 +1,7 @@
 # An amendment to `001-household-identity.md`: a member who is not signed in
 
-**Status: draft for the user's approval, 2026-12-08.** This one does touch `/specs`: it adds six
+**Status: approved by the user on 2026-12-08, and applied to `001-household-identity.md` in the same
+change** (`PLAN.md`, D49, whose note is in section 7). This one does touch `/specs`: it adds six
 numbered requirements (`IDN-R54` to `IDN-R59`) and nine scenarios (`IDN-S50` to `IDN-S58`) to
 `001-household-identity.md`, in section 3.11 and section 4.9, where the file already keeps sign-in,
 sessions and the viewer identity. It also settles one thing `IDN-R36` left open — what a member is
