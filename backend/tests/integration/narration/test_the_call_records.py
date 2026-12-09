@@ -263,7 +263,9 @@ async def test_a_member_and_a_viewer_are_refused_the_call_records(
     for response, role in ((theirs, Role.MEMBER), (viewers, Role.VIEWER)):
         assert response.status_code == 403, response.text
         assert response.json()["error"]["code"] == "forbidden"
-        assert role.value in response.json()["error"]["message"]
+        # `LLM-R02`, `IDN-R50`: the role that may read is named, and no caller's code is in it.
+        assert "Only an Owner can read these requests." in response.json()["error"]["message"]
+        assert role.value not in response.json()["error"]["message"]
     assert len(provider.requests) == 1, "reading the record asked a provider something"
 
 

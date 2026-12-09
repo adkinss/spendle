@@ -169,7 +169,7 @@ def check_model(value: str, *, max_length: int = MODEL_MAX_LENGTH) -> str:
 def check_daily_limit(value: int, *, minimum: int = 1) -> int:
     """`LLM-R03`, `LLM-R10`: a limit of at least one. Zero is what the switch is for (`LLM-R01`)."""
     if value < minimum:
-        raise ValidationFailed(f"The daily limit must be at least {minimum} narration a day.")
+        raise ValidationFailed(f"Enter {minimum} or more.")
     return value
 
 

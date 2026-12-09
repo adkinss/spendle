@@ -1,5 +1,5 @@
 /**
- * Settings → Narration: the four settings of `LLM-R03`, who may change them, and the record each call
+ * Settings → AI summaries: the four settings of `LLM-R03`, who may change them, and the record each call
  * leaves.
  *
  * Every test mounts the real settings route table at `/settings/narration`, so what is proven is that
@@ -66,20 +66,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Settings → Narration", () => {
+describe("Settings → AI summaries", () => {
   it("LLM-S01 a new install's page says narration is off, and nothing has been sent", async () => {
     const { calls } = openTheScreen();
-    await screen.findByRole("heading", { name: "Narration" });
+    await screen.findByRole("heading", { name: "AI summaries" });
 
     // `LLM-R01`: the page says what is off rather than leaving a gap, and it says nothing has left.
-    expect(screen.getByText(/Narration is off — nothing has been sent/)).toBeDefined();
+    expect(screen.getByText(/AI summaries are off/)).toBeDefined();
     // The four settings of `LLM-R03` are on the page, with the daily limit a household starts with.
-    expect(screen.getByLabelText("Address")).toBeDefined();
+    expect(screen.getByLabelText("Service address")).toBeDefined();
     expect(screen.getByLabelText("Model")).toBeDefined();
     expect(screen.getByLabelText("Key")).toBeDefined();
-    expect((screen.getByLabelText("Narrations a day") as HTMLInputElement).value).toBe("20");
+    expect((screen.getByLabelText("Summaries a day") as HTMLInputElement).value).toBe("20");
     // `LLM-R04`: the switch is not the last step — the preview is, and it is what the page offers.
-    expect(screen.getByRole("button", { name: "Preview the payload…" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Review and turn on…" })).toBeDefined();
     // And nothing has been written by looking at the page.
     expect(callsTo(calls, "/narration/settings").filter((one) => one.method === "PATCH")).toHaveLength(0);
   });
@@ -90,12 +90,12 @@ describe("Settings → Narration", () => {
       "GET /me": { body: member },
       "GET /narration/settings": { body: NARRATION_ON },
     });
-    await screen.findByText("Only an Owner changes narration");
+    await screen.findByText("Only an Owner can change these.");
 
     // `LLM-R02`, `IDN-R50`: the refusal names the rule, and no control on the page could change one.
-    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
-    expect(screen.queryByLabelText("Address")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Preview the payload…" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByLabelText("Service address")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Review and turn on…" })).toBeNull();
     // The settings themselves are readable, which `LLM-R03`'s read is for.
     expect(screen.getByText("https://api.example.com/v1")).toBeDefined();
     expect(screen.getByText("example-small")).toBeDefined();
@@ -109,10 +109,10 @@ describe("Settings → Narration", () => {
 
   it("LLM-S05 a saved key is said to be saved, and no route ever draws its value", async () => {
     openTheScreen({ "GET /narration/settings": { body: NARRATION_ON } });
-    await screen.findByText("Narration is on");
+    await screen.findByText("AI summaries are on.");
 
     // `LLM-R05`, `LLM-R08`: what the page knows about the key is that one is stored.
-    expect(screen.getByText(/A saved key is shown as/)).toBeDefined();
+    expect(screen.getByText(/A saved key shows as/)).toBeDefined();
     expect(screen.getByText("saved")).toBeDefined();
     // Nothing on the page holds the key: the field is a password box with no value in it.
     expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("");
@@ -134,36 +134,36 @@ describe("Settings → Narration", () => {
       "GET /narration/settings": { body: NARRATION_OFF },
       "PATCH /narration/settings": refusal,
     });
-    await screen.findByRole("heading", { name: "Narration" });
+    await screen.findByRole("heading", { name: "AI summaries" });
 
     // `LLM-R07`: the address is typed, saved, and the refusal comes back with the field it is about.
-    fireEvent.change(screen.getByLabelText("Address"), {
+    fireEvent.change(screen.getByLabelText("Service address"), {
       target: { value: "http://api.example.com/v1" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText(/accepted only on the household's own network/)).toBeDefined();
   });
 
-  it("LLM-S19 the record draws the six facts of a call, and never the payload or the narration", async () => {
+  it("LLM-S19 the record draws the six facts of a call, and never what was sent or the summary", async () => {
     openTheScreen({
       "GET /narration/settings": { body: NARRATION_ON },
       "GET /narration/calls": { body: THE_CALLS },
     });
-    await screen.findByRole("region", { name: "Recent calls" });
-    const panel = screen.getByRole("region", { name: "Recent calls" });
+    await screen.findByRole("region", { name: "Recent requests" });
+    const panel = screen.getByRole("region", { name: "Recent requests" });
     // The records are read when the page opens, so the panel is ready when its own read has answered.
     await within(panel).findAllByText("Sam Rivera");
 
     // `LLM-R24`, `LLM-S19`: the time, the member, the model, the token counts, the outcome and a
-    // fingerprint of the payload — every one of them, on the row it belongs to.
+    // fingerprint of the body — every one of them, on the row it belongs to.
     const first = within(panel).getAllByRole("row")[1] as HTMLElement;
     expect(within(first).getByText("15 Nov 2026, 15:00")).toBeDefined();
     expect(within(first).getByText("Sam Rivera")).toBeDefined();
     expect(within(first).getByText("Owner")).toBeDefined();
     expect(within(first).getByText("example-small")).toBeDefined();
-    expect(within(first).getByText("1,284")).toBeDefined();
-    expect(within(first).getByText(/prompt 1,100 · completion 184/)).toBeDefined();
+    // `LLM-R24`: the cell is the total and the two counts it is made of, in section 5.14's words.
+    expect(within(first).getByText("1,284 · 1,100 in · 184 out")).toBeDefined();
     expect(within(first).getByText("Succeeded")).toBeDefined();
     expect(within(first).getByText(/9f2c1d84a6be7c0e/)).toBeDefined();
 
@@ -172,6 +172,8 @@ describe("Settings → Narration", () => {
     expect(panel.textContent).not.toContain("Groceries");
     expect(panel.textContent).not.toContain("November has cost");
     expect(panel.textContent).not.toContain("286.14");
+    // `LLM-R24`: and the one line under the table says what a row keeps and what it never keeps.
+    expect(within(panel).getByText(/A row keeps the time, who asked, the model/)).toBeDefined();
   });
 
   it("LLM-S20 a discarded call carries its reason, and a reuse leaves no row at all", async () => {
@@ -179,8 +181,8 @@ describe("Settings → Narration", () => {
       "GET /narration/settings": { body: NARRATION_ON },
       "GET /narration/calls": { body: THE_CALLS },
     });
-    await screen.findByRole("region", { name: "Recent calls" });
-    const panel = screen.getByRole("region", { name: "Recent calls" });
+    await screen.findByRole("region", { name: "Recent requests" });
+    const panel = screen.getByRole("region", { name: "Recent requests" });
     await within(panel).findAllByText("Sam Rivera");
 
     // `LLM-R25`: a discard is a row marked DISCARDED with the reason a provider that invents figures
@@ -191,7 +193,7 @@ describe("Settings → Narration", () => {
     ).toBeDefined();
     expect(within(panel).getAllByText("Failed")).toHaveLength(2);
     // And the reuse is not a row at all, which the panel says rather than leaving to be noticed.
-    expect(within(panel).getByText(/leaves no row/)).toBeDefined();
+    expect(within(panel).getByText(/returns the stored answer/)).toBeDefined();
     // Five calls in the window, and five rows: nothing was invented and none was dropped.
     expect(within(panel).getAllByRole("row")).toHaveLength(THE_CALLS.calls.length + 1);
     // A provider that reported no usage at all leaves the token cell empty rather than at nought.
@@ -203,9 +205,9 @@ describe("Settings → Narration", () => {
       "GET /narration/settings": { body: NARRATION_ON },
       "PATCH /narration/settings": { body: NARRATION_OFF },
     });
-    await screen.findByText("Narration is on");
+    await screen.findByText("AI summaries are on.");
 
-    fireEvent.click(screen.getByRole("button", { name: "Turn narration off" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn AI summaries off" }));
 
     await waitFor(() => {
       const written = callsTo(calls, "/narration/settings").filter(
@@ -218,18 +220,18 @@ describe("Settings → Narration", () => {
 
   it("LLM-R05 the page says what a change leaves behind, with both of its values", async () => {
     openTheScreen({ "GET /narration/settings": { body: NARRATION_ON } });
-    await screen.findByRole("heading", { name: "Narration" });
+    await screen.findByRole("heading", { name: "AI summaries" });
 
     // `LLM-R05`, `OPS-R34`: every change is one record, drawn as the setting and the two values it
     // moved between — the key's change says a key was saved and never what it is.
-    const trail = await screen.findByRole("region", { name: "What a change leaves behind" });
+    const trail = await screen.findByRole("region", { name: "Recent changes" });
     await within(trail).findByText("Sam Rivera");
     // The four changes the record holds: the switch and the key each went off to on, the limit came
     // down from 20 to 10, and the address was empty before it was set.
     expect(within(trail).getAllByText("Off")).toHaveLength(2);
     expect(within(trail).getAllByText("On")).toHaveLength(2);
-    expect(within(trail).getByText("Narration")).toBeDefined();
-    expect(within(trail).getByText("API key")).toBeDefined();
+    expect(within(trail).getByText("AI summaries")).toBeDefined();
+    expect(within(trail).getByText("Key")).toBeDefined();
     expect(within(trail).getByText("(empty)")).toBeDefined();
     expect(within(trail).getByText("https://api.example.com/v1")).toBeDefined();
     // And the key itself is nowhere in what the trail draws.

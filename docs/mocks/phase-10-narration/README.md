@@ -178,3 +178,10 @@ still says "a local fake provider", because section 6 leaves what only an operat
 `/tmp/Spendle/render-phase10.log`. No spec, no backend source and no frontend source is touched by
 this pass.
 
+**First drawn, then built: slice 15.3 of **D56**, 2026-12-09.** The settings page's token cell reads
+section 5.14's own string — **1,284 · 1,000 in · 284 out** — where the redraw left a bare total, and the
+sub-navigation's last two items are **Your profile** and **Activity log**, which the redraw left as
+their old names. `calls.html`'s four token cells carry the same string. The folder was re-rendered
+afterwards (`mocks-render exit=0`, forty seconds, both this folder and `phase-01-identity`), so the
+drawing and the built screen are read as one; where the two differ, section 5.14 wins.
+

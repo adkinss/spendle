@@ -171,7 +171,7 @@ class NoNarrationYet(NotFound):
 
 
 class DailyLimitReached(Conflict):
-    """`LLM-R10`, `LLM-S03`: the household has made its narrations for today.
+    """`LLM-R10`, `LLM-S03`: the household has made its summaries for today.
 
     The sentence names the moment the limit resets in the household's own clock, and the instant
     travels beside it so a screen can render it itself (`SPD-R05`) rather than reading a time out of
@@ -183,9 +183,9 @@ class DailyLimitReached(Conflict):
 
     def __init__(self, *, limit: int, resets_at: datetime, zone: Zone) -> None:
         super().__init__(
-            f"This household has made its {limit} narrations for today. The limit resets at"
+            f"This household has made its {limit} summaries for today. The limit resets at"
             f" midnight — {as_moment(resets_at, zone)} — and an Owner can raise it in"
-            " Settings → Narration."
+            " Settings → AI summaries."
         )
         self.limit = limit
         self.resets_at = resets_at

@@ -24,6 +24,7 @@ import {
   NEVER_IN_IT,
   THE_FINGERPRINT_NOTE,
   previewReadAtWords,
+  thePostAddressWords,
 } from "./wording";
 
 /** `LLM-R13`: one of the dialog's two lists. */
@@ -41,10 +42,11 @@ function TheList({ title, said }: { title: string; said: readonly string[] }): J
 }
 
 export function PayloadPreviewDialog({
-  zone,
+  baseUrl,
   onDone,
 }: {
-  zone: string;
+  /** `LLM-R14`: the household's own service address, so the caption names where the body would go. */
+  baseUrl: string;
   onDone: () => void;
 }): JSX.Element {
   const client = useQueryClient();
@@ -76,21 +78,25 @@ export function PayloadPreviewDialog({
         <Note>
           {body === undefined
             ? "Reading the body that would be sent. Nothing has been sent."
-            : previewReadAtWords(body.as_of, zone)}
+            : previewReadAtWords(body.as_of)}
         </Note>
 
         {preview.isPending ? (
           <div className="mt-4">
-            <span className="sr-only">Reading the payload</span>
+            <span className="sr-only">Reading what would be sent</span>
             <div className="skeleton h-64" aria-hidden="true" />
           </div>
         ) : null}
 
         {preview.error instanceof ApiError ? (
-          <div className="mt-4">
-            <Banner title="The payload could not be read" tone="alert">
-              {preview.error.message}
-            </Banner>
+          <div className="mt-4 flex flex-col gap-3">
+            {/* A failed read is one short banner (section 2 of the plain-words amendment). */}
+            <Banner title="Couldn't load what would be sent." tone="alert" />
+            <div>
+              <Button variant="quiet" onClick={() => void preview.refetch()}>
+                Try again
+              </Button>
+            </div>
           </div>
         ) : null}
 
@@ -98,7 +104,16 @@ export function PayloadPreviewDialog({
           <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="min-w-0">
               <p className="mb-1 flex flex-wrap items-baseline justify-between gap-2 text-xs text-text-muted">
-                <span>The exact request body</span>
+                <span>
+                  <strong>What is sent</strong>
+                  {/* `LLM-R14`: the address the body would go to, where the household has set one. */}
+                  {baseUrl === "" ? null : (
+                    <>
+                      {" — "}
+                      <code>{thePostAddressWords(baseUrl)}</code>
+                    </>
+                  )}
+                </span>
                 <span>
                   Fingerprint <span className="money">{body.fingerprint.slice(0, 16)}…</span>
                 </span>
@@ -113,9 +128,7 @@ export function PayloadPreviewDialog({
 
             <div className="flex min-w-0 flex-col gap-4">
               <div>
-                <p className="mb-1 text-sm font-semibold">
-                  Sent with it, as the instruction the model is given
-                </p>
+                <p className="mb-1 text-sm font-semibold">Sent with it, as the instruction</p>
                 <pre
                   className="m-0 rounded-md border border-line bg-surface-high p-3 text-xs whitespace-pre-wrap"
                   data-testid="the-instruction"
@@ -123,8 +136,8 @@ export function PayloadPreviewDialog({
                   {body.instruction}
                 </pre>
               </div>
-              <TheList said={IN_THE_BODY} title="In the body" />
-              <TheList said={NEVER_IN_IT} title="Never in it" />
+              <TheList said={IN_THE_BODY} title="What is in it" />
+              <TheList said={NEVER_IN_IT} title="What is never in it" />
               <Note>{THE_FINGERPRINT_NOTE}</Note>
             </div>
           </div>
@@ -144,7 +157,7 @@ export function PayloadPreviewDialog({
             disabled={body === undefined || confirm.isPending}
             onClick={() => confirm.mutate(body?.fingerprint ?? "")}
           >
-            Confirm and turn on
+            Turn on
           </Button>
         </div>
       </div>

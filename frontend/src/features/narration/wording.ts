@@ -25,11 +25,11 @@ export { moment };
 
 /** `LLM-R03`: what each of the narration's settings is called, as the form and the trail name it. */
 export const NARRATION_SETTING_WORDS: Record<string, string> = {
-  enabled: "Narration",
-  base_url: "Base URL",
-  model: "Model name",
-  api_key: "API key",
-  daily_limit: "Daily limit",
+  enabled: "AI summaries",
+  base_url: "Service address",
+  model: "Model",
+  api_key: "Key",
+  daily_limit: "Summaries a day",
 };
 
 /** One setting as the trail names it, with an unknown one said plainly rather than hidden. */
@@ -79,7 +79,7 @@ export const SUMMARY_LABEL = "AI-generated summary";
 
 /** `LLM-R01`, `LLM-R02`: the words a narration's own state is said in, on the page and on the card. */
 export function narrationStateWords(enabled: boolean): string {
-  return enabled ? "Narration is on" : "Narration is off";
+  return enabled ? "AI summaries are on." : "AI summaries are off.";
 }
 
 /** `LLM-R24`, `LLM-R25`: the three outcomes, as a row says them. */
@@ -115,25 +115,24 @@ export function outcomeGlyph(outcome: CallOutcome): string {
   return outcome === "SUCCEEDED" ? "●" : outcome === "DISCARDED" ? "◆" : "▲";
 }
 
-/** `LLM-R24`: what a call cost, or an em dash when the provider reported no usage at all. */
+/**
+ * `LLM-R24`: what a call cost, as the record's own cell.
+ *
+ * The cell is one line — the total, then the two counts it is made of — because what the record
+ * really holds is the two counts, and section 5.14 of the plain-words amendment writes them "in" and
+ * "out" rather than as the provider's own two names for them. A provider that reported no usage at
+ * all leaves an em dash.
+ */
 export function tokenWords(call: NarrationCallFacts): string {
   if (call.prompt_tokens === null && call.completion_tokens === null) {
     return "—";
   }
-  return new Intl.NumberFormat("en-US").format(
-    (call.prompt_tokens ?? 0) + (call.completion_tokens ?? 0),
-  );
-}
-
-/** `LLM-R24`: the two counts the total is made of, which is what the record really holds. */
-export function tokenSplitWords(call: NarrationCallFacts): string {
-  if (call.prompt_tokens === null && call.completion_tokens === null) {
-    return "the provider reported no usage";
-  }
   const counts = new Intl.NumberFormat("en-US");
-  return `prompt ${counts.format(call.prompt_tokens ?? 0)} · completion ${counts.format(
-    call.completion_tokens ?? 0,
-  )}`;
+  const asked = call.prompt_tokens ?? 0;
+  const answered = call.completion_tokens ?? 0;
+  return `${counts.format(asked + answered)} · ${counts.format(asked)} in · ${counts.format(
+    answered,
+  )} out`;
 }
 
 /** `LLM-R24`: the six facts of a row, in the order `calls.html` draws them. */
@@ -143,36 +142,44 @@ export const CALL_COLUMNS: readonly string[] = [
   "Model",
   "Tokens",
   "Outcome",
-  "Payload fingerprint",
+  "Fingerprint",
 ];
 
-/** `LLM-R24`: what a row holds, as `calls.html` lists it. */
-export const A_ROW_HOLDS: readonly string[] = [
-  "the time of the call",
-  "the member who asked for it",
-  "the model that answered",
-  "the token counts the provider reported",
-  "the outcome: succeeded, discarded or failed",
-  "a fingerprint of the payload",
-];
-
-/** `LLM-R24`: and the four things no row may carry. */
-export const A_ROW_NEVER_HOLDS: readonly string[] = [
-  "the payload that was sent",
-  "the summary that came back",
-  "the API key, or any part of it",
-  "a transaction, a payee or an account name",
-];
+/**
+ * `LLM-R24`: what a row holds, and the four things it may never hold, as one line.
+ *
+ * The two lists `calls.html` drew became this sentence in section 5.14 of the plain-words amendment:
+ * a row keeps six facts and never keeps what was sent or what came back.
+ */
+export const A_ROW_KEEPS =
+  "A row keeps the time, who asked, the model, the token counts, the result and a fingerprint. It " +
+  "never keeps what was sent, the summary, your key, or any name.";
 
 /** `LLM-R25`: the sentence under the table, because a reuse is the one call that leaves no row. */
 export const A_REUSE_LEAVES_NO_ROW =
-  "A member asking again for the same figures on the same day leaves no row: the stored answer is " +
-  "returned and no call is made. The fingerprint is of the payload, and two members asking about " +
-  "different figures have different ones.";
+  "Asking again for the same figures on the same day returns the stored answer: no new request is " +
+  "made. The fingerprint is of what was sent, and two members asking about different figures have " +
+  "different ones.";
 
 /** `LLM-R14`: the sentence the dialog is introduced by, naming the day the body was read at. */
-export function previewReadAtWords(asOf: string, zone: string): string {
-  return `Built from this household's own figures, read at ${theDayWords(asOf)}, zone ${zone}. Nothing has been sent.`;
+export function previewReadAtWords(asOf: string): string {
+  return `Built from your own figures on ${theDayWords(asOf)}. Nothing has been sent.`;
+}
+
+/** `LLM-R14`: the path the provider adapter appends to a service address (`narration/adapters/openai.py`). */
+const COMPLETIONS_PATH = "chat/completions";
+
+/**
+ * `LLM-R14`: the address a call would be posted to, as `preview.html`'s caption names it.
+ *
+ * The caption carries the address beside the fingerprint, with no sentence around them, so an Owner
+ * reads where the body would go as well as what it is. The path is the adapter's own, written here so
+ * the dialog names the address a call really uses rather than a second name for it.
+ */
+export function thePostAddressWords(serviceAddress: string): string {
+  // The adapter strips a trailing slash before it appends its path, so the caption names the address a
+  // call really uses rather than one with two slashes in it.
+  return `POST ${serviceAddress.replace(/\/+$/, "")}/${COMPLETIONS_PATH}`;
 }
 
 /**
@@ -192,9 +199,7 @@ export function theDayWords(day: string): string {
 
 /** `LLM-R14`, `D34`: the note under the body, which is what confirming carries. */
 export const THE_FINGERPRINT_NOTE =
-  "Confirming carries the fingerprint beside the body. If the figures move before you confirm, the " +
-  "body is built again, the fingerprint no longer matches, and the new one is shown rather than " +
-  "narration being turned on against a body nobody has seen.";
+  "If your figures change before you confirm, the new body is shown first.";
 
 /** `LLM-R13`: what is in the body, as `preview.html` lists it. */
 export const IN_THE_BODY: readonly string[] = [
@@ -223,10 +228,13 @@ export function madeByWords(narration: NarrationFacts, zone: string): string {
   return `Written by ${narration.model}, ${moment(narration.made_at, zone)}.`;
 }
 
-/** `LLM-R01`: the sentence a household with narration off reads on the settings page. */
-export const NOTHING_SENT_TITLE = "Narration is off — nothing has been sent";
+/** `LLM-R01`, `LLM-R02`: the banner a household with AI summaries off reads on the settings page. */
+export const NOTHING_SENT_TITLE = narrationStateWords(false);
 
 /** And the rest of what that banner says. */
 export const NOTHING_SENT_BODY =
-  "No request has left this instance, and none will until it is turned on and what would be sent has " +
-  "been confirmed. No summary is shown on any screen while it is off.";
+  "Nothing has been sent, and none will be until you turn them on.";
+
+/** `LLM-R02`: the banner once they are on, on the same page. */
+export const SUMMARIES_ON_BODY =
+  "A summary is made only when you ask for one, from your own figures.";

@@ -2764,14 +2764,25 @@ writes its tests first, runs them failing, records the failure here, then change
   (`slice15.2-final-types exit=0`), `slice15.2-be-ins2 exit=0` over `88 passed`, and the guard's
   `[insights]` case green inside `slice15.2-final-guard exit=1`, whose six remaining failures are
   identity, operations, narration, categories, sync and shared. See the slice 15.2 note.
-- [ ] **15.3 Household, Export, Members, Your profile, Activity log, AI summaries.** The identity,
-  operations and narration screens, the time-zone dialog's hard-coded hour, the export page's raw role
-  code, an invitation's raw state, the act `narration_settings_changed`, two id columns and a missing
-  React key; the export README and the identity, operations and narration server text.
+- [x] **15.3 Household, Export, Members, Your profile, Activity log, AI summaries. Done on 2026-12-09.**
+  The identity, operations and narration screens with their `wording.ts`, the time-zone dialog's
+  hard-coded hour, the export page's raw role code, an invitation's raw state, the act
+  `narration_settings_changed`, two id columns and a missing React key; the export README and the
+  identity, operations and narration server text, the time-zone labels included; and the rows of
+  `docs/mocks/phase-01-identity/` and `docs/mocks/phase-10-narration/` that the first redraw left,
+  corrected and re-rendered. **RED** `guard15.3-before exit=1` — `6 failed, 9 passed`, the six areas
+  section 9 gives this slice and 15.4 — and, for the narration half's tests against the six pre-change
+  sources, `slice15.3-narr-red exit=1`, `Test Files 3 failed (3)`, `Tests 15 failed | 7 passed (22)`.
+  **GREEN** `slice15.3-fe-final exit=0`, `Test Files 11 passed (11)` and `Tests 92 passed (92)`, with
+  `tsc --noEmit` clean (`slice15.3-types exit=0`), and the guard's `[identity]`, `[operations]` and
+  `[narration]` cases green inside `slice15.3-be-final3 exit=1`, whose three remaining failures are
+  the categories, sync and shared areas 15.4 owns. See the slice 15.3 note.
 - [ ] **15.4 Connections, Choose accounts, Sync history, Categories, Rules.** The connections and
   categories screens, `sync/domain/states.py`'s five sentences, the categories and shared server text,
   and the mocks of `phase-03-simplefin/`, `phase-04-categories/` and `phase-09-operations/` where a
-  drawing moves. **The last slice: the full `scripts/check.sh`, with zero failures.**
+  drawing moves — with the two defects 15.3 left here: `ApplyScreen.tsx`'s transaction-id column and
+  the missing `key` on its skipped rows. **The last slice: the full `scripts/check.sh`, with zero
+  failures.**
 
 ---
 
@@ -16796,6 +16807,103 @@ and `wording.ts` with four test files; the insights feature's three screens and 
 test files; the server's `insights/domain/engine.py` and
 `backend/tests/unit/insights/test_engine.py`; the phase-06 and phase-07 mocks' fourteen changed files;
 and this plan's own record.
+
+### The Settings screens and AI summaries, in plain words (slice 15.3 of **D56**), 2026-12-09
+
+**What the sheet asked for.** Sections 5.1 to 5.6 and 5.14 of
+`docs/amendments/000-vision-plain-words-second-pass.md` — Household, Export, Members, Your profile, the
+Activity log and AI summaries — with section 2's shorter words everywhere, section 6's rule that the
+server's sentences read as sentences, and the six defects section 8 lists. `IDN-S58` takes the one
+spec change this pass makes: *Settings → Your profile* in place of *Settings → Profile & sessions*.
+
+**The red, before any of it.** `guard15.3-before exit=1` — `6 failed, 9 passed` — the guard's own cases
+for identity, operations, narration, categories, sync and shared, each naming the line the sentence sits
+on. The first three are this slice's; the last three are 15.4's. The slice was then built in two halves.
+The identity and operations halves first: `slice15.3-fe2 exit=0`, `Test Files 5 passed (5)` and
+`Tests 23 passed (23)`, with `tsc --noEmit` clean (`slice15.3-types exit=0`), and the guard's
+`[identity]` and `[operations]` cases green inside `slice15.3-be5 exit=1`, whose three remaining
+failures were the areas 15.4 owns. The narration half's own red was taken against the six pre-change
+sources, restored from `HEAD` for the run and put back immediately afterwards: `slice15.3-narr-red
+exit=1`, `Test Files 3 failed (3)`, `Tests 15 failed | 7 passed (22)` — the heading, the labels, the
+address on the preview's caption and the count in the daily-limit banner all absent.
+
+**What was built.** The identity screens — `SettingsLayout.tsx` (the rail's six items),
+`MembersScreen.tsx`, `ProfileScreen.tsx`, `AuditScreen.tsx` and `wording.ts` — and their two test files;
+the operations screens — `HouseholdScreen.tsx`, `ExportScreen.tsx`, `TimeZoneChangeDialog.tsx` and
+`wording.ts` — with their two and the settings routes' test file; the narration screens —
+`NarrationScreen.tsx`, `CallRecordsPanel.tsx`, `PayloadPreviewDialog.tsx`, `SummaryCard.tsx` and
+`wording.ts` — with their three; and the server's sentences in
+`identity/domain/{audit,errors,links,members,time_zone_change}.py`, `operations/domain/exporting.py` and
+`narration/domain/{calls,errors,settings}.py`. The six defects of section 8: the time-zone dialog's
+hard-coded 01:00 is gone with the sentence that carried it; the export page names the role in words and
+never `(OWNER)`; an invitation says **waiting**, **accepted**, **revoked** or **expired** rather than
+`PENDING`; `wording.ts` gains the sentence for a `narration_settings_changed` act, which no act had
+before; the session-id column is gone from Your profile. Two of section 8's defects belong to the
+categories area and are left to 15.4, which owns that screen: `ApplyScreen.tsx` still draws a
+transaction-id column, and its skipped rows still carry no React `key`.
+
+**Two additions beyond a rewording, said out loud.** First, `ApiError` now carries the facts a refusal
+puts beside its sentence (`facts`), because `states.html` draws the day's limit as **20 of 20 summaries
+made today** with **The limit resets at midnight, 16 Nov 2026, 00:00.** beneath it, and `LLM-R10` has
+the server put that instant in the refusal as data rather than in its prose — a screen rendering a
+moment in the household's own clock is what `SPD-R05` asks for. `SummaryCard` works the banner out from
+those two facts and no longer repeats the server's sentence. Second, the preview dialog's caption now
+names the address a call would be posted to, which `preview.html` has drawn since its redraw and which
+no screen drew: `thePostAddressWords` writes it from the household's own service address and the one
+path the provider adapter appends, and it is drawn only where the household has set one.
+
+**The tests that were corrected, said out loud.** None was loosened and none was deleted. Four
+assertions on the identity side and three in the narration integration tests checked that a refusal
+names the caller's own role code — the opposite of what section 6 asks — and now check that the role
+that *may* act is named and that no raw code is in the sentence. Two more narration integration
+assertions looked for the words *preview* and *moved* in the two `payload_preview_not_confirmed`
+sentences, which section 5.14 rewords; they now hold the approved sentences. `AppShell.test.tsx` was
+still looking for the insights rules page's old heading, *What each rule looked at*, which 15.2 renamed
+to **How insights are found** and left behind — the one failure of that slice, found by this slice's
+wider run. The narration fixtures were moved with the sentences: the limit's refusal reads as the server
+really words it, and `OFF_WITH_AN_ADDRESS` is a household with AI summaries off whose service address is
+saved, which is the state an Owner turns them on from. `PayloadPreviewDialog.test.tsx` now also holds
+the caption's address and the two new list titles.
+
+**Where the sheet was read rather than stretched.** The accounts area's refusals keep their own words,
+a raw role code among them: section 9's slices name nine areas and accounts is not one, so the sentence
+a Viewer meets when they try to write a transaction is outside this pass. The narration integration
+test that witnesses it says so in its own comment rather than asserting a rule the sheet does not make.
+
+**The mocks.** `phase-01-identity/members.html` now draws the invitation row section 5.4 asks for
+(*Member · waiting · expires 3 Dec 2026*), where the redraw had left a **Role** and an **Expires**
+column; `phase-10-narration`'s settings and calls pages carry section 5.14's token cell
+(**1,284 · 1,000 in · 284 out**) where the redraw left a bare total, and the two stale sub-navigation
+items on its three settings pages are **Your profile** and **Activity log**. Both folders were
+re-rendered: `mocks-render exit=0` in forty seconds, which renders every page of both at 1440x900, in a
+browser-window frame and at a phone width, and writes a `Screenshot saved to:` line for each into
+`/tmp/Spendle/mocks-render.log`. Each README gained a *First drawn, then built* paragraph, so the
+drawing and the built screen are read as one. A sweep of the three folders found nothing else that had
+moved: the remaining hits are comments, a state's own name, and the word *Discarded* on an outcome pill,
+which section 5.14 keeps.
+
+**The green.** `slice15.3-fe-final exit=0` — `Test Files 11 passed (11)`, `Tests 92 passed (92)` — over
+the three narration test files, the client's own, `AppShell`, the dashboard, the two settings screens
+and the three operations screens, with `tsc --noEmit` clean inside the same run; and
+`slice15.3-be-final3 exit=1` — `3 failed, 84 passed in 36.27s` — whose three failures are the guard's
+categories, sync and shared cases, which 15.4 owns, with the guard's identity, operations and narration
+cases and every narration unit and integration test green. Before them, `slice15.3-be-narr3` and
+`-narr4` failed on `ruff`'s hundred-column rule alone, twice, which is what a comment that runs one
+character long costs.
+
+**What this slice did not finish.** Two of section 8's six defects are the categories area's and go to
+15.4 with the phase-03, phase-04 and phase-09 mock rows that any of its drawings move — the
+transaction-id column and the missing `key` on `ApplyScreen.tsx`'s skipped rows. Nothing else of
+sections 5.1 to 5.6 and 5.14 is outstanding.
+
+**Nothing is committed.** The slice's whole change set is 60 files in two parts. Part one — the identity
+and operations screens, their `wording.ts`, their server modules and the tests that quote them, 28
+files — is committed as `3b84304` (*The household, members, profile, activity and export read plainly*).
+Part two, still in the working tree, is 32 files: the narration feature's five sources and three test
+files; `lib/api/client.ts` and its test; `AppShell.test.tsx`; `narration/domain/errors.py` and
+`narration/domain/settings.py` with the three narration integration test files; `preview.html` aside,
+the three corrected mock pages and two mock READMEs with ten rendered images;
+`specs/001-household-identity.md`'s one line; and this plan's own record.
 
 
 

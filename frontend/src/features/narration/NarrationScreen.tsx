@@ -1,5 +1,5 @@
 /**
- * Settings → Narration: the four settings of `LLM-R03`, the switch, and the record each call leaves.
+ * Settings → AI summaries: the four settings of `LLM-R03`, the switch, and the record each call leaves.
  *
  * The page is drawn the way the approved `docs/mocks/phase-10-narration/settings.html` draws it, and
  * four things about it are rules rather than layout.
@@ -9,10 +9,10 @@
  * the words the role rule is — and the key is not on their page at all, not its value and not whether
  * one is saved, which is what the folder's own page says.
  *
- * **The switch is not the way in** (`LLM-R04`). Narration is turned on by seeing the exact body that
- * would be sent and confirming it, so the page offers *Preview the payload…* rather than a control that
+ * **The switch is not the way in** (`LLM-R04`). AI summaries are turned on by seeing the exact body that
+ * would be sent and confirming it, so the page offers *Review and turn on…* rather than a control that
  * writes `enabled: true` on its own; the mock draws a switch there, and a switch that opened a dialog
- * instead of saving would be a control that does not do what it looks like it does. Turning narration
+ * instead of saving would be a control that does not do what it looks like it does. Turning them
  * *off* is an ordinary change of a setting (`LLM-R02`) and is a button of its own.
  *
  * **Every change is a record** (`LLM-R05`), drawn on the right as the trail's own
@@ -27,7 +27,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX, type ReactNode } from "react";
 
 import { ApiError } from "../../lib/api/client";
-import { readAudit, type Role } from "../../lib/api/identity";
+import { readAudit } from "../../lib/api/identity";
 import {
   changeNarrationSettings,
   readNarrationSettings,
@@ -35,11 +35,18 @@ import {
   type NarrationSettingsSubmission,
 } from "../../lib/api/narration";
 import { Banner, Button, Field, Note, Pill, inputClass } from "../../components/ui/primitives";
-import { ROLE_WORDS, moment } from "../identity/wording";
+import { moment } from "../identity/wording";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { CallRecordsPanel } from "./CallRecordsPanel";
 import { PayloadPreviewDialog } from "./PayloadPreviewDialog";
-import { NOTHING_SENT_BODY, NOTHING_SENT_TITLE, narrationChanges, settingWords } from "./wording";
+import {
+  NOTHING_SENT_BODY,
+  NOTHING_SENT_TITLE,
+  SUMMARIES_ON_BODY,
+  narrationChanges,
+  narrationStateWords,
+  settingWords,
+} from "./wording";
 
 /** `LLM-R05`: how many of the narration's own changes the panel beside the form shows. */
 const CHANGES_SHOWN = 5;
@@ -89,11 +96,6 @@ function theFieldError(refusal: ApiError | null, field: string): string | null {
   return refusal !== null && refusal.field === field ? refusal.message : null;
 }
 
-/** A role as the refusal names it, which is the same word the members screen uses (`SPD-R10`). */
-function roleWords(role: Role | undefined): string {
-  return role === undefined ? "member" : ROLE_WORDS[role];
-}
-
 export function NarrationScreen(): JSX.Element {
   const client = useQueryClient();
   const viewer = useViewer();
@@ -131,11 +133,15 @@ export function NarrationScreen(): JSX.Element {
   }
   if (held === undefined) {
     return (
-      <Banner title="The narration settings did not load" tone="alert">
-        {settings.error instanceof ApiError
-          ? settings.error.message
-          : "The request failed before it answered. Nothing on this screen has changed."}
-      </Banner>
+      <div className="flex flex-col gap-4">
+        <h2 className="m-0 text-lg font-semibold">AI summaries</h2>
+        {/* A failed read is one short banner (section 2 of the plain-words amendment): the server's own
+            sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load AI summaries." tone="alert" />
+        <div>
+          <Button onClick={() => void settings.refetch()}>Try again</Button>
+        </div>
+      </div>
     );
   }
 
@@ -167,11 +173,10 @@ export function NarrationScreen(): JSX.Element {
   return (
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-6">
-        <h2 className="m-0 text-lg font-semibold">Narration</h2>
+        <h2 className="m-0 text-lg font-semibold">AI summaries</h2>
         <Note>
-          The optional written summary of a month, made by a language model the household points at.
-          This is the only feature of Spendle that sends anything to a system the household does not
-          own.
+          An optional written summary of your month, from an AI service you choose. It is the only
+          feature that sends anything outside Spendle.
         </Note>
 
         {/* A refusal that is about a field is shown beside that field, and a refusal about the form as
@@ -179,11 +184,7 @@ export function NarrationScreen(): JSX.Element {
         {refusal === null || refusal.field !== null ? null : (
           <Banner title={refusal.message} tone="alert" />
         )}
-        {save.isSuccess && draft === null ? (
-          <Banner title="The narration settings have been saved">
-            Every change is one record in the audit trail, and the key is never in one.
-          </Banner>
-        ) : null}
+        {save.isSuccess && draft === null ? <Banner title="Saved." /> : null}
 
         <section
           aria-labelledby="narration-settings-title"
@@ -194,10 +195,7 @@ export function NarrationScreen(): JSX.Element {
           </h3>
 
           {held.enabled ? (
-            <Banner title="Narration is on">
-              A summary is made only when a member asks for one, from that member's own figures.
-              Nothing is sent on its own.
-            </Banner>
+            <Banner title={narrationStateWords(true)}>{SUMMARIES_ON_BODY}</Banner>
           ) : (
             <Banner title={NOTHING_SENT_TITLE}>{NOTHING_SENT_BODY}</Banner>
           )}
@@ -205,7 +203,7 @@ export function NarrationScreen(): JSX.Element {
           {isOwner ? (
             <form className="flex flex-col gap-6" onSubmit={saveTheForm}>
               <Field
-                label="Address"
+                label="Service address"
                 htmlFor="narration-base-url"
                 error={theFieldError(refusal, "base_url")}
               >
@@ -220,9 +218,8 @@ export function NarrationScreen(): JSX.Element {
                   value={shown.base_url}
                 />
                 <span className="text-xs text-text-muted">
-                  Any service that answers an OpenAI-style chat completion at this address. An{" "}
-                  <code>http://</code> address is accepted only for a loopback or private-network host,
-                  so a local model works and a public one cannot be reached in the clear.
+                  Any service with an OpenAI-compatible chat address. Plain <code>http://</code> works
+                  only for a service on your own network.
                 </span>
               </Field>
 
@@ -238,8 +235,7 @@ export function NarrationScreen(): JSX.Element {
                   value={shown.model}
                 />
                 <span className="text-xs text-text-muted">
-                  The model to ask that service for, in the service's own words. It is shown on every
-                  summary that model made, so a reader can judge how current it is.
+                  The name the service lists. It is shown on each summary.
                 </span>
               </Field>
 
@@ -255,20 +251,18 @@ export function NarrationScreen(): JSX.Element {
                   value={shown.api_key}
                 />
                 <span className="text-xs text-text-muted">
-                  {held.api_key_saved ? (
-                    <>
-                      A saved key is shown as <strong>saved</strong>:{" "}
-                    </>
-                  ) : (
-                    "No key is saved. "
-                  )}
-                  its value is never sent back to a browser, and it is stored encrypted with this
-                  instance's key.
+                  Saved encrypted, and never shown again. Leave it empty for a service that needs no
+                  key.
                 </span>
+                {held.api_key_saved ? (
+                  <span className="text-xs text-text-muted">
+                    A saved key shows as <strong>saved</strong>.
+                  </span>
+                ) : null}
               </Field>
 
               <Field
-                label="Narrations a day"
+                label="Summaries a day"
                 htmlFor="narration-limit"
                 error={theFieldError(refusal, "daily_limit")}
               >
@@ -282,17 +276,16 @@ export function NarrationScreen(): JSX.Element {
                   value={shown.daily_limit}
                 />
                 <span className="text-xs text-text-muted">
-                  Counted on the server, in the household's own zone, and reset at midnight. 20 is what
-                  a new household starts with.
+                  Counted each day from midnight in your time zone. 20 is where a new household starts.
                 </span>
               </Field>
 
               <div className="flex flex-wrap gap-3">
                 <Button disabled={save.isPending} type="submit">
-                  Save changes
+                  Save
                 </Button>
                 <Button variant="quiet" onClick={() => setDraft(null)}>
-                  Discard
+                  Cancel
                 </Button>
               </div>
             </form>
@@ -314,8 +307,8 @@ export function NarrationScreen(): JSX.Element {
                 <ReadOnlySetting name="API key" value="Not shown to your role" />
                 <ReadOnlySetting name={settingWords("daily_limit")} value={String(held.daily_limit)} />
               </dl>
-              <Banner title="Only an Owner changes narration">
-                {`Your role is ${roleWords(viewer.data?.member.role)}. You can read these settings, and you can ask for a summary of your own figures — a Viewer can too. Changing a setting is an Owner's.`}
+              <Banner title="Only an Owner can change these.">
+                Anyone can ask for a summary of their own figures.
               </Banner>
             </>
           )}
@@ -323,15 +316,15 @@ export function NarrationScreen(): JSX.Element {
           <div className="flex flex-wrap items-center gap-3">
             {held.enabled ? (
               <Button variant="quiet" onClick={() => save.mutate({ enabled: false })}>
-                Turn narration off
+                Turn AI summaries off
               </Button>
             ) : isOwner ? (
-              <Button onClick={() => setPreviewing(true)}>Preview the payload…</Button>
+              <Button onClick={() => setPreviewing(true)}>Review and turn on…</Button>
             ) : null}
             <span className="text-xs text-text-muted">
               {held.enabled
-                ? "Turning it off stops every call at once; nothing already made is thrown away."
-                : "Turning it on needs the payload preview seen and confirmed first."}
+                ? "Turning them off stops new requests at once. Nothing already made is thrown away."
+                : "Turn them on by checking what would be sent."}
             </span>
           </div>
         </section>
@@ -344,13 +337,9 @@ export function NarrationScreen(): JSX.Element {
             className="min-w-0 rounded-lg border border-line bg-surface p-6"
           >
             <h3 className="mt-0 mb-2 text-base font-semibold" id="narration-changes-title">
-              What a change leaves behind
+              Recent changes
             </h3>
-            <Note>
-              Every change to these settings is one record in the audit trail, naming the member, the
-              setting, the old value and the new one. The key's change is recorded and the key itself
-              is not: what a record holds is that a key was saved, never what it is.
-            </Note>
+            <Note>The key itself is never recorded.</Note>
             <ul className="mt-4 flex list-none flex-col gap-3 p-0 text-sm">
               {(changes.data?.events ?? []).map((event) => (
                 <li className="rounded-md border border-line p-3" key={event.id}>
@@ -360,22 +349,17 @@ export function NarrationScreen(): JSX.Element {
                 </li>
               ))}
               {(changes.data?.events ?? []).length === 0 ? (
-                <li className="text-text-muted">No narration setting has been changed yet.</li>
+                <li className="text-text-muted">Nothing has been changed yet.</li>
               ) : null}
             </ul>
           </section>
 
           <CallRecordsPanel zone={zone} />
-
-          <p className="m-0 text-sm text-text-muted">
-            Narration changes nothing else on the page: every figure, insight and forecast beside a
-            summary is what it was, and a summary that fails takes nothing with it.
-          </p>
         </div>
       ) : null}
 
       {previewing && isOwner ? (
-        <PayloadPreviewDialog onDone={() => setPreviewing(false)} zone={zone} />
+        <PayloadPreviewDialog baseUrl={held.base_url} onDone={() => setPreviewing(false)} />
       ) : null}
     </div>
   );

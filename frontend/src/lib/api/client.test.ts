@@ -82,6 +82,22 @@ describe("the API client", () => {
     expect(error.code).toBe("invalid_login_name");
   });
 
+  it("keeps the facts a refusal carries beside its sentence, so a screen can render a moment itself", async () => {
+    // `LLM-R10`, `SYN-R22`, `SPD-R05`: a refusal that names a moment — the midnight a day's summaries
+    // reset, the hour a sync may be asked for again — carries the instant itself (`as_body`), and a
+    // screen renders it in the household's own clock rather than reading a time out of the prose.
+    const body = {
+      error: {
+        code: "daily_limit_reached",
+        message: "This household has made its 20 summaries for today.",
+        resets_at: "2026-11-16T05:00:00+00:00",
+      },
+    };
+    fetchMock.mockResolvedValue(respond(JSON.stringify(body), 409));
+    const error = (await apiRequest("narration").catch((each: unknown) => each)) as ApiError;
+    expect(error.facts).toEqual({ resets_at: "2026-11-16T05:00:00+00:00" });
+  });
+
   it("treats a refusal that names no field as belonging to none", async () => {
     const body = { error: { code: "link_refused", message: "This link cannot be used." } };
     fetchMock.mockResolvedValue(respond(JSON.stringify(body), 404));

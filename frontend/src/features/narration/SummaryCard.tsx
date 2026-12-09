@@ -33,10 +33,13 @@ import {
 } from "../../lib/api/narration";
 import { Banner, Button, Note } from "../../components/ui/primitives";
 import { useViewer, zoneOf } from "../identity/useViewer";
-import { SUMMARY_LABEL, madeByWords } from "./wording";
+import { SUMMARY_LABEL, madeByWords, moment } from "./wording";
 
 /** `LLM-R09`, `LLM-R19`, `LLM-R10`: a failure, said in the words of the approved `states.html`. */
-function theFailure(error: ApiError): { title: string; body: string; askAgain: boolean } {
+function theFailure(
+  error: ApiError,
+  theDay: { limit: number; zone: string },
+): { title: string; body: string; askAgain: boolean } {
   if (error.code === "narration_provider_unreachable") {
     return {
       title: "Summary unavailable",
@@ -45,9 +48,18 @@ function theFailure(error: ApiError): { title: string; body: string; askAgain: b
     };
   }
   if (error.code === "daily_limit_reached") {
-    // `LLM-R10`: the refusal already names the moment the limit lifts, in the household's own zone, so
-    // the card repeats it rather than working the hour out a second time.
-    return { title: "The daily limit is reached", body: error.message, askAgain: false };
+    // `LLM-R10`, `SPD-R05`: the refusal carries the moment the limit lifts, and `states.html` draws the
+    // count as the title and that moment as the body, so the card renders it in the household's own
+    // clock rather than reading a time out of the server's sentence.
+    const resets = error.facts.resets_at;
+    return {
+      title: `${String(theDay.limit)} of ${String(theDay.limit)} summaries made today`,
+      body:
+        typeof resets === "string"
+          ? `The limit resets at midnight, ${moment(resets, theDay.zone)}.`
+          : error.message,
+      askAgain: false,
+    };
   }
   return { title: "The summary could not be shown", body: error.message, askAgain: true };
 }
@@ -94,6 +106,11 @@ export function SummaryCard(): JSX.Element | null {
   const refusal = theRefusal(ask.error) ?? theRefusal(narration.error);
   const answer = narration.data ?? null;
   const pending = (narration.isPending && refusal === null) || ask.isPending;
+  /** `LLM-R09`, `LLM-R10`, `LLM-R19`: the failure the card says, worked out once rather than per draw. */
+  const failure =
+    refusal === null
+      ? null
+      : theFailure(refusal, { limit: settings.data?.daily_limit ?? 0, zone });
 
   /** The one control: it asks, and it is the same control for every role (`LLM-R17`, `LLM-R23`). */
   const theButton = (
@@ -149,12 +166,12 @@ export function SummaryCard(): JSX.Element | null {
         </>
       )}
 
-      {refusal === null ? null : (
+      {failure === null ? null : (
         <>
-          <Banner title={theFailure(refusal).title} tone="alert">
-            {theFailure(refusal).body}
+          <Banner title={failure.title} tone="alert">
+            {failure.body}
           </Banner>
-          {theFailure(refusal).askAgain ? (
+          {failure.askAgain ? (
             <div className="mt-3">
               <Button variant="quiet" disabled={ask.isPending} onClick={() => ask.mutate()}>
                 Ask again

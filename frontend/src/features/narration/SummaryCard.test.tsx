@@ -63,7 +63,7 @@ const PROVIDER_SILENT = {
   },
 };
 
-/** The refusal a household that has made its day's narrations is answered with (`LLM-R10`). */
+/** The refusal a household that has made its day's summaries is answered with (`LLM-R10`). */
 const THE_LIMIT_REACHED = {
   status: 409,
   body: {
@@ -71,8 +71,8 @@ const THE_LIMIT_REACHED = {
       code: "daily_limit_reached",
       resets_at: "2026-11-16T05:00:00+00:00",
       message:
-        "This household has made its 20 narrations for today. The limit resets at midnight — " +
-        "16 Nov 2026, 00:00 — and an Owner can raise it in Settings → Narration.",
+        "This household has made its 20 summaries for today. The limit resets at midnight — " +
+        "16 Nov 2026, 00:00 — and an Owner can raise it in Settings → AI summaries.",
     },
   },
 };
@@ -216,8 +216,9 @@ describe("the summary card", () => {
     // `LLM-R17`: a summary is asked for, and the card's own button is how.
     fireEvent.click(within(card).getByRole("button", { name: "Ask for a summary" }));
 
-    // `LLM-R10`: the refusal names the moment the limit lifts, in the household's own zone.
-    expect(await within(card).findByText("The daily limit is reached")).toBeDefined();
+    // `LLM-R10`, `SPD-R05`: `states.html` draws the count as the title and the moment the limit lifts as
+    // the body, rendered in the household's own zone rather than read out of the server's sentence.
+    expect(await within(card).findByText("20 of 20 summaries made today")).toBeDefined();
     expect(within(card).getByText(/16 Nov 2026, 00:00/)).toBeDefined();
     expect(callsTo(calls, "/narration").filter((call) => call.method === "POST")).toHaveLength(1);
   });

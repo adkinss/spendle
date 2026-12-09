@@ -156,10 +156,12 @@ async def test_LLM_S02_a_member_and_a_viewer_are_refused_and_nothing_changes(
                 ):
                     refused = await attempt
 
-                    # `LLM-R02`, `IDN-R50`: the refusal names the role that may not change one.
+                    # `LLM-R02`, `IDN-R50` with section 6 of the plain-words amendment: the refusal
+                    # names the role that may change one, and the caller's own code is not in it.
                     assert refused.status_code == 403
                     assert refused.json()["error"]["code"] == "forbidden"
-                    assert role in refused.json()["error"]["message"]
+                    assert "Only an Owner can change these." in refused.json()["error"]["message"]
+                    assert role not in refused.json()["error"]["message"]
 
         assert (await api.read_narration_settings(owner)).json() == before
         assert await narration.settings_row(database) is None, "a refused change was written"
@@ -184,7 +186,9 @@ async def test_LLM_S04_an_owner_cannot_turn_narration_on_before_the_preview(
         assert refused.status_code == 409
         assert refused.json()["error"]["code"] == "payload_preview_not_confirmed"
         assert refused.json()["error"]["field"] == "enabled"
-        assert "preview" in refused.json()["error"]["message"]
+        # `LLM-R04`, section 5.14's own words: the refusal names the step that has to come first —
+        # seeing what would be sent — rather than the body or a payload.
+        assert "See what would be sent first." in refused.json()["error"]["message"]
         assert (await api.read_narration_settings(owner)).json()["enabled"] is False
         assert await narration.settings_row(database) is None
         assert await identity.audit_rows(database, SETTINGS_CHANGED_KIND) == []
@@ -248,7 +252,9 @@ async def test_a_body_that_has_moved_since_the_preview_is_refused_and_shown_agai
 
         assert moved.status_code == 409
         assert moved.json()["error"]["code"] == "payload_preview_not_confirmed"
-        assert "moved" in moved.json()["error"]["message"]
+        # `D34`, section 5.14's own words: the figures having moved is said as itself rather than as
+        # "see it first", because the preview was seen.
+        assert "Your figures have changed since that preview" in moved.json()["error"]["message"]
         assert (await api.read_narration_settings(owner)).json()["enabled"] is False
         assert await narration.settings_row(database) is None
 

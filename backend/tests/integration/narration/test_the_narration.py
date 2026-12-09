@@ -423,10 +423,17 @@ async def test_LLM_S18_a_viewer_asks_for_their_own_narration_and_changes_no_figu
 
     assert asked.status_code == 200, asked.text
     assert asked.json()["text"] == THE_REPLY
-    for response in refused:
-        assert response.status_code == 403
-        assert response.json()["error"]["code"] == "forbidden"
-        assert Role.VIEWER.value in response.json()["error"]["message"]
+    refused_settings, refused_write = refused
+    assert refused_settings.status_code == 403
+    assert refused_settings.json()["error"]["code"] == "forbidden"
+    # `LLM-R02`, `IDN-R50`, section 6: the refusal names the role that may act, and the caller's own
+    # code is not in it.
+    assert "Only an Owner can change these." in refused_settings.json()["error"]["message"]
+    assert Role.VIEWER.value not in refused_settings.json()["error"]["message"]
+    # And the write behind the screen is refused by the accounts area, whose words this pass
+    # does not change.
+    assert refused_write.status_code == 403
+    assert refused_write.json()["error"]["code"] == "forbidden"
     # `LLM-R17`, `LLM-R23`: a Viewer's own narration is their own figures, and nothing moved.
     assert PRIVATE_SPENT not in their_body
     assert await accounts.transaction_rows(database) == rows_before

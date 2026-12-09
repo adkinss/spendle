@@ -8,9 +8,13 @@
  * there is no second screen for a link to point at.
  *
  * **A row holds a fingerprint and never a body.** That is `LLM-R24`'s own shape: the table has a column
- * for the digest of the payload and none for the payload or the narration, and the two lists under it
- * say what a row holds and what it never holds. And the panel computes nothing: the rows are the API's,
- * in the API's order, and the count in its head is the count it was given.
+ * for the digest of the body and none for the body or the summary, and the one line under it says what a
+ * row keeps and what it never keeps. And the panel computes nothing: the rows are the API's, in the
+ * API's order, and the count in its head is the count it was given.
+ *
+ * **The words are section 5.14's.** The panel is **Recent requests**, its last column is **Fingerprint**,
+ * a token cell reads *1,284 · 1,100 in · 184 out*, and a failed read is the one short banner of section 2
+ * rather than the server's own sentence.
  */
 import { useQuery } from "@tanstack/react-query";
 import type { JSX } from "react";
@@ -21,18 +25,16 @@ import {
   type NarrationCallFacts,
   type NarrationCallsFacts,
 } from "../../lib/api/narration";
-import { Banner, Note } from "../../components/ui/primitives";
+import { Banner, Button, Note } from "../../components/ui/primitives";
 import { ROLE_WORDS } from "../identity/wording";
 import {
   A_REUSE_LEAVES_NO_ROW,
-  A_ROW_HOLDS,
-  A_ROW_NEVER_HOLDS,
+  A_ROW_KEEPS,
   CALL_COLUMNS,
   moment,
   outcomeGlyph,
   outcomeSkin,
   outcomeWords,
-  tokenSplitWords,
   tokenWords,
 } from "./wording";
 
@@ -70,7 +72,6 @@ function CallRow({ call, zone }: { call: NarrationCallFacts; zone: string }): JS
       <td className="border-b border-line p-2 align-top">{call.model}</td>
       <td className="border-b border-line p-2 align-top">
         <span className="money">{tokenWords(call)}</span>
-        <span className="block text-xs text-text-muted">{tokenSplitWords(call)}</span>
       </td>
       <td className="border-b border-line p-2 align-top">
         <Outcome call={call} />
@@ -84,20 +85,6 @@ function CallRow({ call, zone }: { call: NarrationCallFacts; zone: string }): JS
   );
 }
 
-/** `LLM-R24`: one of the two lists under the table. */
-function TheList({ title, said }: { title: string; said: readonly string[] }): JSX.Element {
-  return (
-    <div className="rounded-md border border-line p-3">
-      <h4 className="mt-0 mb-2 text-sm font-semibold">{title}</h4>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
-        {said.map((one) => (
-          <li key={one}>{one}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export function CallRecordsPanel({ zone }: { zone: string }): JSX.Element {
   const records = useQuery({ queryKey: ["narration", "calls"], queryFn: readTheCallRecords });
   const answer: NarrationCallsFacts | undefined = records.data;
@@ -108,33 +95,35 @@ export function CallRecordsPanel({ zone }: { zone: string }): JSX.Element {
     <section aria-labelledby="calls-title" className="rounded-lg border border-line bg-surface p-4">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="m-0 text-base font-semibold" id="calls-title">
-          Recent calls
+          Recent requests
         </h2>
         <span className="text-xs text-text-muted">
-          {records.isPending ? "Last 30 days" : `Last 30 days · ${String(rows.length)} rows`}
+          {records.isPending ? "Last 30 days." : `Last 30 days · ${String(rows.length)} rows`}
         </span>
       </div>
 
       {records.isPending ? (
         <div>
-          <span className="sr-only">Loading the call records</span>
+          <span className="sr-only">Loading recent requests</span>
           <div className="skeleton h-40" aria-hidden="true" />
         </div>
       ) : null}
 
       {failed ? (
-        <Banner title="The call records could not be read" tone="alert">
-          {records.error instanceof ApiError ? records.error.message : ""}
-        </Banner>
+        <div className="flex flex-col gap-3">
+          {/* A failed read is one short banner (section 2 of the plain-words amendment): the server's
+              own sentence says nothing an Owner can act on. */}
+          <Banner title="Couldn't load recent requests." tone="alert" />
+          <div>
+            <Button onClick={() => void records.refetch()}>Try again</Button>
+          </div>
+        </div>
       ) : null}
 
       {records.isPending || failed ? null : (
         <>
           {rows.length === 0 ? (
-            <Note>
-              No call has reached the provider in the last 30 days. A summary that was reused from a
-              stored answer leaves no row here either, because no call was made.
-            </Note>
+            <Note>No request has reached the AI service in the last 30 days.</Note>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-sm">
@@ -162,10 +151,7 @@ export function CallRecordsPanel({ zone }: { zone: string }): JSX.Element {
 
           <p className="mt-3 mb-0 text-xs text-text-muted">{A_REUSE_LEAVES_NO_ROW}</p>
 
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <TheList said={A_ROW_HOLDS} title="What a row holds" />
-            <TheList said={A_ROW_NEVER_HOLDS} title="What a row never holds" />
-          </div>
+          <p className="mt-4 mb-0 text-sm text-text-muted">{A_ROW_KEEPS}</p>
         </>
       )}
     </section>

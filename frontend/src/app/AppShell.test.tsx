@@ -198,7 +198,7 @@ describe("the app shell", () => {
     show(["/insights/rules"]);
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "What each rule looked at" }),
+      await screen.findByRole("heading", { level: 1, name: "How insights are found" }),
     ).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Sections" })).toBeTruthy();
   });

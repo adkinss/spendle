@@ -396,6 +396,6 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Two more are u
   on to the page they asked for, or the Dashboard.
 - **IDN-S58** *(R59)* GIVEN a signed-in member, WHEN they sign out from the member's menu, THEN the
   session ends, the sign-in page is shown, and everything cached about them is discarded; and WHEN they
-  sign out from Settings → Profile & sessions, THEN the same, so that a second member signing in at the
+  sign out from Settings → Your profile, THEN the same, so that a second member signing in at the
   same browser is shown their own figures and none of the first member's.
 

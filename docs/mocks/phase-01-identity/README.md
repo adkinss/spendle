@@ -107,3 +107,10 @@ anything in the title; and `links.html` names its two panels **Invitation link**
 link**. The mock comments are the engineering record and are untouched: the spec numbers still live
 there.
 
+**First drawn, then built: slice 15.3 of **D56**, 2026-12-09.** The redraw left `members.html`'s
+invitations table with a **Role** and an **Expires** column and a *created* sub-line, while the built
+screen draws the row section 5.4 asks for — *Member · waiting · expires 3 Dec 2026* — because the sheet
+has an invitation's raw state become its own word. The table now draws that row, with the two
+invitations waiting, and the folder was re-rendered (`mocks-render exit=0`, forty seconds, both this
+folder and `phase-10-narration`) so the drawing and the screen are read as one.
+
