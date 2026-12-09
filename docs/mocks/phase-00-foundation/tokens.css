@@ -42,6 +42,15 @@
   --alert: #fb923c; /* 6.46 on --surface, 6.44 on --alert-soft */
   --alert-soft: #3a2410;
 
+  /* The guide's own colour (`GST-R09`, `GST-R12`, `GST-R14`): the amber that marks the
+     getting-started card and the one-line hints apart from every neutral panel. `--guide` is the
+     border, the 4px edge and the accent — 8.76 on `--surface`, 10.69 on `--bg`, 8.13 on
+     `--guide-soft`; `--guide-soft` is the wash the box is filled with, on which `--text` measures
+     12.38. Chosen by the user on 2026-12-08 as option A of
+     `docs/mocks/phase-14-getting-started/guide-options.html`. */
+  --guide: #fbbf24;
+  --guide-soft: #3a2c10;
+
   /* Chart series (mock: Charting & Secondary Accents). Graphics need 3:1; every one clears it.
      `--chart-1` and `--chart-2` are the two the sheet was approved with; `--chart-3` to `--chart-8`
      were added with phase 4, because `CAT-R05` draws a category's colour from this palette and the
@@ -131,6 +140,8 @@
   --positive-soft: #e6f5ee;
   --alert: #c2410c;
   --alert-soft: #fef0e4;
+  --guide: #92400e; /* 6.83 on --guide-soft, 7.09 on white */
+  --guide-soft: #fffbeb;
   --chart-1: #7c3aed;
   --chart-2: #0e7490;
   /* Phase 4's six (`CAT-R05`), the mock's own colours on a light ground: ratios against `--surface`

@@ -17,6 +17,7 @@ import { type CandidateFacts, dismissCandidate, readBills, readCandidates } from
 import { ApiError } from "../../lib/api/client";
 import { THE_BILLS_HINT } from "../getting-started/hints";
 import { Banner, Button, Note, Placeholder, Section } from "../../components/ui/primitives";
+import { BulbGlyph } from "../../app/icons";
 import { money, moment, postedWords } from "../accounts/wording";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { BILLS_PATH } from "./BillsLayout";
@@ -136,9 +137,12 @@ export function CandidatesScreen(): JSX.Element {
       </div>
 
       {mayAct && !stepIsDone ? (
-        <div className="rounded-md border border-line bg-surface-high px-4 py-3">
+        <div className="rounded-md border border-l-4 border-guide bg-guide-soft px-4 py-3">
           {/* `GST-R14`: one line, with no press of its own — the list it is about is right below it. */}
-          <span className="text-sm text-text-muted">{THE_BILLS_HINT}</span>
+          <span className="flex items-center gap-2 text-sm text-text">
+            <BulbGlyph />
+            {THE_BILLS_HINT}
+          </span>
         </div>
       ) : null}
 

@@ -41,6 +41,13 @@
   --color-alert: #fb923c;
   --color-alert-soft: #3a2410;
 
+  /* The guide's own colour (`GST-R09`, `GST-R12`, `GST-R14`): the amber that marks the
+     getting-started card and the one-line hints apart from every neutral panel. `--guide` is the
+     border, the 4px edge and the accent; `--guide-soft` is the wash the box is filled with. The
+     mock's `tokens.css` holds the measured ratios and the user's approval. */
+  --color-guide: #fbbf24;
+  --color-guide-soft: #3a2c10;
+
   /* Chart series. Graphics need 3:1; every one clears it. `--chart-3` to `--chart-8` arrived with
      phase 4 (`CAT-R05`), because a category's colour comes from this palette and the default set is
      fourteen categories. `backend/tests/unit/test_tokens.py` holds this sheet and the mock's equal. */
@@ -137,6 +144,8 @@
   --color-positive-soft: #e6f5ee;
   --color-alert: #c2410c;
   --color-alert-soft: #fef0e4;
+  --color-guide: #92400e;
+  --color-guide-soft: #fffbeb;
   --color-chart-1: #7c3aed;
   --color-chart-2: #0e7490;
   /* Phase 4's six (`CAT-R05`), the mock's own colours on a light ground. */

@@ -17,6 +17,13 @@
       (`GST-R14`, which asks for the figure the window leaves behind). 4,772 is 6,012 less the 1,240
       inside, which is what `theQueueHint(1240, 4772)` in
       `frontend/src/features/getting-started/hints.ts` is given.
+
+      Corrected again on 2026-12-08, with the guide's amber: the hint wears `--guide` / `--guide-soft`
+      and a 4px amber edge with a bulb, as the member approved in
+      `guide-options.html` (option A) and as `GuideCard.tsx` and the three screens now draw it. Two
+      drawings had fallen behind the built screens and are put right here: the action beside a hint is
+      the app's own primary **button** (the app draws `Button`, not a text link), and the bills' hint
+      carries **no** action, because the list it is about is right below it (`GST-R14`).
     -->
     <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
     <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
@@ -61,8 +68,15 @@
         </div>
 
         <div class="hint">
-          <span class="hint__words">Tip: select the whole page, then press Link.</span>
-          <span class="hint__action">Select all</span>
+          <span class="hint__words">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18h6" /><path d="M10 21h4" />
+              <path d="M12 3a6.5 6.5 0 0 0-3.5 12v1.5h7V15A6.5 6.5 0 0 0 12 3z" />
+            </svg>
+            Tip: select the whole page, then press Link.
+          </span>
+          <button class="button button--primary" type="button">Select all</button>
         </div>
 
         <section class="panel">
@@ -89,10 +103,15 @@
 
         <div class="hint">
           <span class="hint__words">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18h6" /><path d="M10 21h4" />
+              <path d="M12 3a6.5 6.5 0 0 0-3.5 12v1.5h7V15A6.5 6.5 0 0 0 12 3z" />
+            </svg>
             Tip: start with the last 3 months (1,240). That's what the Forecast uses. 4,772 more are
             older.
           </span>
-          <a class="hint__action" href="../phase-13-accounts-destination/transactions-review.html">Show last 3 months</a>
+          <button class="button button--primary" type="button">Show last 3 months</button>
         </div>
 
         <section class="panel">
@@ -118,9 +137,13 @@
 
         <div class="hint">
           <span class="hint__words">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18h6" /><path d="M10 21h4" />
+              <path d="M12 3a6.5 6.5 0 0 0-3.5 12v1.5h7V15A6.5 6.5 0 0 0 12 3z" />
+            </svg>
             Tip: confirm your real bills so the Forecast can plan for them.
           </span>
-          <a class="hint__action" href="#bills">Review bills</a>
         </div>
 
         <section class="panel" id="bills">

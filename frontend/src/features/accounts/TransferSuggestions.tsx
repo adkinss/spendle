@@ -49,7 +49,7 @@ import {
   Placeholder,
   Section,
 } from "../../components/ui/primitives";
-import { DismissGlyph, LinkGlyph } from "../../app/icons";
+import { BulbGlyph, DismissGlyph, LinkGlyph } from "../../app/icons";
 import { money, postedWords } from "./wording";
 
 /** The two words the address carries, so the page and the size survive a reload and a shared link. */
@@ -242,10 +242,13 @@ export function TransferSuggestions({
           )}
 
           {hint && mayWrite ? (
-            <div className="my-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface-high px-4 py-3">
+            <div className="my-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-l-4 border-guide bg-guide-soft px-4 py-3">
               {/* `GST-R14`: the guide's line, above the screen's own controls. The press beside it is
                   the page's own select-all, made nearer — the same act the heading's tick makes. */}
-              <span className="text-sm text-text-muted">{THE_TRANSFERS_HINT}</span>
+              <span className="flex items-center gap-2 text-sm text-text">
+                <BulbGlyph />
+                {THE_TRANSFERS_HINT}
+              </span>
               <Button onClick={() => tickOn(rows.map(keyOfRow))}>{SELECT_ALL}</Button>
             </div>
           ) : null}

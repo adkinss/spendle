@@ -114,6 +114,22 @@ export function WarningGlyph({ size = 20 }: { size?: number }): JSX.Element {
 }
 
 /*
+ * `GST-R14`: the bulb that heads a guide's one-line hint, so the hint is read as a *tip* and not only
+ * as an amber box (`SPD-R34` — the meaning is carried by a shape as well as by a colour). Drawn in the
+ * same 24-unit stroke as the glyphs beside it, and the mock draws the same path
+ * (`docs/mocks/phase-14-getting-started/hints.html`).
+ */
+export function BulbGlyph({ size = 16 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M9 18h6" />
+      <path d="M10 21h4" />
+      <path d="M12 3a6.5 6.5 0 0 0-3.5 12v1.5h7V15A6.5 6.5 0 0 0 12 3z" />
+    </Glyph>
+  );
+}
+
+/*
  * `SPD-R37`: the acts a screen draws as icons. The rail's six above are destinations; these eleven are
  * the controls of a table's row and of the review queue, and each is drawn at 18 — the size a control
  * inside a cell holds — in the same 24-unit stroke the rail uses, so nothing here is new art direction

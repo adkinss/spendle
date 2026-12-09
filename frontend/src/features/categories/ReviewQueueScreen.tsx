@@ -54,7 +54,7 @@ import {
   TotalsItem,
   inputClass,
 } from "../../components/ui/primitives";
-import { TickGlyph, WandGlyph } from "../../app/icons";
+import { BulbGlyph, TickGlyph, WandGlyph } from "../../app/icons";
 import { money, originWords, postedWords } from "../accounts/wording";
 import { SHOW_THE_WINDOW, theQueueHint } from "../getting-started/hints";
 import { theWindowStart } from "../getting-started/theWindow";
@@ -419,8 +419,11 @@ export function ReviewQueueScreen(): JSX.Element {
           window, and one press that is the queue's own narrowing. It sits above the screen's own
           controls and changes none of them. */}
       {mayWrite && inside > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface-high px-4 py-3">
-          <span className="text-sm text-text-muted">{theQueueHint(inside, outside)}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-l-4 border-guide bg-guide-soft px-4 py-3">
+          <span className="flex items-center gap-2 text-sm text-text">
+            <BulbGlyph />
+            {theQueueHint(inside, outside)}
+          </span>
           <Button onClick={showTheWindow}>{SHOW_THE_WINDOW}</Button>
         </div>
       ) : null}

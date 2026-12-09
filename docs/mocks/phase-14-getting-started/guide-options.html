@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guide boxes — colour options</title>
+    <!--
+      A proposal sheet, not an approved screen. It puts the guide's two surfaces — the card on the
+      Dashboard (`GST-R09`) and the one-line hint on the three screens (`GST-R14`) — side by side in
+      three colour treatments, each drawn twice: the dark theme and the light theme. The member
+      chooses one; only then are the real sheets (`dashboard.html`, `hints.html`,
+      `getting-started.html`) redrawn with it and the tokens added to `tokens.css`.
+
+      The candidate tokens are declared in this page's own <style> and are NOT yet in
+      `../phase-00-foundation/tokens.css`, so nothing approved moves until the choice is made. Every
+      value that is already approved (surfaces, text, line, primary) comes from the shared sheets.
+
+      Candidate colours, with the WCAG AA ratio measured as the approved sheet measures its own:
+
+        Option A — "amber edge": a lightly warmed ground with a strong amber border and a 4px amber
+        edge.  dark  --guide #fbbf24 on --surface 8.76, on --bg 10.69, on the wash 8.13;
+                      text #f1f5f9 on the wash #3a2c10 12.38
+                light --guide #92400e on the wash #fffbeb 6.83, on white 7.09;
+                      text #0f172a on the wash #fffbeb 17.22
+
+        Option B — "amber note": the panel is filled a light amber in both themes, with dark ink.
+                            text #1f2937 on #fef3c7 13.18; #b45309 on #fef3c7 5.0
+
+      Both keep the action button blue, so "blue is the thing you press" still holds; the amber is
+      the guide's own identity. A 4px amber edge carries the meaning as a shape as well as a colour
+      (`SPD-R34`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="guide.css" />
+    <style>
+      /* ── The candidate tokens (not yet in tokens.css) ─────────────────────────────────────────── */
+      :root {
+        --cand-a-guide: #fbbf24; /* light amber */
+        --cand-a-soft: #3a2c10; /* dark amber wash */
+        --cand-b-soft: #fef3c7; /* light amber fill, both themes */
+        --cand-b-ink: #1f2937; /* dark ink on the fill */
+        --cand-b-edge: #d97706;
+        --cand-b-strong: #b45309;
+      }
+
+      [data-theme="light"] {
+        --cand-a-guide: #92400e;
+        --cand-a-soft: #fffbeb; /* amber-50: the light theme's own "subtle" wash */
+      }
+
+      /* ── The sheet's own frame ────────────────────────────────────────────────────────────────── */
+      body {
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .sheet {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        padding: var(--space-4);
+      }
+
+      .sheet__head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-6);
+        flex-wrap: wrap;
+      }
+
+      .sheet__title {
+        margin: 0;
+        font-size: var(--text-2xl);
+        font-weight: var(--weight-semibold);
+      }
+
+      .sheet__note {
+        margin: var(--space-1) 0 0;
+        color: var(--text-muted);
+        font-size: var(--text-xs);
+      }
+
+      .legend {
+        display: flex;
+        gap: var(--space-4);
+        flex-wrap: wrap;
+        color: var(--text-muted);
+        font-size: var(--text-xs);
+      }
+
+      .legend b {
+        color: var(--text);
+        font-weight: var(--weight-semibold);
+      }
+
+      .choices {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+      }
+
+      .choice {
+        display: grid;
+        grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--space-3);
+        align-items: start;
+      }
+
+      .choice__name {
+        font-size: var(--text-sm);
+        font-weight: var(--weight-semibold);
+        padding-top: var(--space-3);
+      }
+
+      .choice__sub {
+        margin-top: var(--space-1);
+        color: var(--text-muted);
+        font-size: var(--text-xs);
+        font-weight: var(--weight-regular);
+      }
+
+      .stage {
+        background: var(--bg);
+        /* `color` is resolved from the element's own `--text`, so the light stage's text does not
+           inherit the dark value `body` computed: a subtree that re-declares `--text` must
+           re-declare `color` too. */
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-lg);
+        padding: var(--space-2);
+      }
+
+      .stage__tag {
+        display: block;
+        margin-bottom: var(--space-2);
+        color: var(--text-muted);
+        font-size: var(--text-xs);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      /* ── The guide's card, compact ────────────────────────────────────────────────────────────── */
+      .gb {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        border-radius: var(--radius-lg);
+        padding: var(--space-2) var(--space-3);
+      }
+
+      .gb__head {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+        flex-wrap: wrap;
+      }
+
+      .gb__title {
+        margin: 0;
+        font-size: var(--text-base);
+        font-weight: var(--weight-semibold);
+      }
+
+      .gb__all {
+        font-size: var(--text-xs);
+        font-weight: var(--weight-semibold);
+        text-decoration: none;
+      }
+
+      .gb__hide {
+        margin-left: auto;
+        padding: 0 var(--space-2);
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-md);
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        font-size: var(--text-xs);
+      }
+
+      .gb__bar {
+        height: 0.25rem;
+        border-radius: var(--radius-full);
+        background: var(--line);
+        overflow: hidden;
+      }
+
+      .gb__fill {
+        display: block;
+        height: 100%;
+        width: 38%;
+        border-radius: var(--radius-full);
+      }
+
+      .gb__next {
+        margin: 0;
+        font-size: var(--text-xs);
+      }
+
+      .gb__go {
+        align-self: flex-start;
+        margin-top: var(--space-1);
+        padding: var(--space-1) var(--space-3);
+        border: 1px solid var(--primary-strong);
+        border-radius: var(--radius-md);
+        background: var(--primary-strong);
+        color: var(--on-primary);
+        font: inherit;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-semibold);
+      }
+
+      /* Today: the neutral panel the card is drawn as now (`border-line-strong bg-surface`). */
+      .gb--now {
+        background: var(--surface);
+        border: 1px solid var(--line-strong);
+      }
+
+      .gb--now .gb__fill {
+        background: var(--primary-strong);
+      }
+
+      .gb--now .gb__all {
+        color: var(--accent-text);
+      }
+
+      /* A: a dark ground warmed to amber, a light amber edge and border. */
+      .gb--a {
+        background: var(--cand-a-soft);
+        border: 1px solid var(--cand-a-guide);
+        border-left: 4px solid var(--cand-a-guide);
+      }
+
+      .gb--a .gb__fill {
+        background: var(--cand-a-guide);
+      }
+
+      .gb--a .gb__all {
+        color: var(--cand-a-guide);
+      }
+
+      .gb--a .gb__hide {
+        border-color: var(--cand-a-guide);
+        color: var(--text);
+      }
+
+      /* B: a light amber fill in both themes, with dark ink. */
+      .gb--b {
+        background: var(--cand-b-soft);
+        border: 1px solid var(--cand-b-edge);
+        border-left: 4px solid var(--cand-b-strong);
+        color: var(--cand-b-ink);
+      }
+
+      .gb--b .gb__title,
+      .gb--b .gb__next {
+        color: var(--cand-b-ink);
+      }
+
+      .gb--b .gb__fill {
+        background: var(--cand-b-strong);
+      }
+
+      .gb--b .gb__all {
+        color: var(--cand-b-strong);
+      }
+
+      .gb--b .gb__hide {
+        border-color: var(--cand-b-edge);
+        color: var(--cand-b-ink);
+      }
+
+      /* ── The one-line hint, compact ───────────────────────────────────────────────────────────── */
+      .hb {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        flex-wrap: wrap;
+        margin-top: var(--space-2);
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-md);
+        font-size: var(--text-xs);
+      }
+
+      .hb__words {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-width: 0;
+      }
+
+      .hb__words svg {
+        flex: none;
+      }
+
+      .hb__action {
+        font-weight: var(--weight-semibold);
+        white-space: nowrap;
+        text-decoration: none;
+      }
+
+      /* Today: the solid neutral hint the screens draw now (`border-line bg-surface-high`). */
+      .hb--now {
+        border: 1px solid var(--line);
+        background: var(--surface-high);
+        color: var(--text-muted);
+      }
+
+      .hb--now .hb__action {
+        color: var(--accent-text);
+      }
+
+      /* A: dashed amber edge on the amber wash. */
+      .hb--a {
+        border: 1px dashed var(--cand-a-guide);
+        border-left: 4px solid var(--cand-a-guide);
+        background: var(--cand-a-soft);
+        color: var(--text);
+      }
+
+      .hb--a .hb__action {
+        color: var(--cand-a-guide);
+      }
+
+      /* B: a solid amber edge on the light amber fill, with dark ink. */
+      .hb--b {
+        border: 1px solid var(--cand-b-edge);
+        border-left: 4px solid var(--cand-b-strong);
+        background: var(--cand-b-soft);
+        color: var(--cand-b-ink);
+      }
+
+      .hb--b .hb__action {
+        color: var(--cand-b-strong);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <div class="sheet__head">
+        <div>
+          <h1 class="sheet__title">Guide boxes — colour options</h1>
+          <p class="sheet__note">
+            Pick one treatment for the guide's card and its one-line hints. Each is drawn in the dark
+            theme (left) and the light theme (right). Today's look is the top row.
+          </p>
+        </div>
+        <div class="legend">
+          <span><b>Today</b> slate border, neutral panel</span>
+          <span><b>A</b> amber edge, amber-washed dark ground</span>
+          <span><b>B</b> light amber fill, dark ink</span>
+        </div>
+      </div>
+
+      <div class="choices">
+        <!-- ── Today ─────────────────────────────────────────────────────────────────────────── -->
+        <div class="choice">
+          <div class="choice__name">
+            Today
+            <div class="choice__sub">Slate border, neutral panel. What the screenshot shows.</div>
+          </div>
+          <div class="stage" data-theme="dark">
+            <span class="stage__tag">Dark</span>
+            <div class="gb gb--now">
+              <div class="gb__head">
+                <span class="gb__title">3 of 8 done</span>
+                <a class="gb__all" href="getting-started.html">See all steps</a>
+                <button class="gb__hide" type="button">Hide guide</button>
+              </div>
+              <div class="gb__bar"><span class="gb__fill"></span></div>
+              <p class="gb__next">
+                Next: Paying a card or moving money to savings isn't spending. 214 pairs to review.
+              </p>
+              <button class="gb__go" type="button">Review transfers</button>
+            </div>
+            <div class="hb hb--now">
+              <span class="hb__words">Tip: select the whole page, then press Link.</span>
+              <a class="hb__action" href="getting-started.html">Select all</a>
+            </div>
+          </div>
+          <div class="stage" data-theme="light">
+            <span class="stage__tag">Light</span>
+            <div class="gb gb--now">
+              <div class="gb__head">
+                <span class="gb__title">3 of 8 done</span>
+                <a class="gb__all" href="getting-started.html">See all steps</a>
+                <button class="gb__hide" type="button">Hide guide</button>
+              </div>
+              <div class="gb__bar"><span class="gb__fill"></span></div>
+              <p class="gb__next">
+                Next: Paying a card or moving money to savings isn't spending. 214 pairs to review.
+              </p>
+              <button class="gb__go" type="button">Review transfers</button>
+            </div>
+            <div class="hb hb--now">
+              <span class="hb__words">Tip: select the whole page, then press Link.</span>
+              <a class="hb__action" href="getting-started.html">Select all</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Option A ──────────────────────────────────────────────────────────────────────── -->
+        <div class="choice">
+          <div class="choice__name">
+            A — amber edge
+            <div class="choice__sub">
+              A lightly warmed ground with a strong amber border and a 4px amber edge. Subtle, and the
+              edge carries the meaning as a shape too.
+            </div>
+          </div>
+          <div class="stage" data-theme="dark">
+            <span class="stage__tag">Dark</span>
+            <div class="gb gb--a">
+              <div class="gb__head">
+                <span class="gb__title">3 of 8 done</span>
+                <a class="gb__all" href="getting-started.html">See all steps</a>
+                <button class="gb__hide" type="button">Hide guide</button>
+              </div>
+              <div class="gb__bar"><span class="gb__fill"></span></div>
+              <p class="gb__next">
+                Next: Paying a card or moving money to savings isn't spending. 214 pairs to review.
+              </p>
+              <button class="gb__go" type="button">Review transfers</button>
+            </div>
+            <div class="hb hb--a">
+              <span class="hb__words">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18h6" /><path d="M10 22h4" />
+                  <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+                </svg>
+                Tip: select the whole page, then press Link.
+              </span>
+              <a class="hb__action" href="getting-started.html">Select all</a>
+            </div>
+          </div>
+          <div class="stage" data-theme="light">
+            <span class="stage__tag">Light</span>
+            <div class="gb gb--a">
+              <div class="gb__head">
+                <span class="gb__title">3 of 8 done</span>
+                <a class="gb__all" href="getting-started.html">See all steps</a>
+                <button class="gb__hide" type="button">Hide guide</button>
+              </div>
+              <div class="gb__bar"><span class="gb__fill"></span></div>
+              <p class="gb__next">
+                Next: Paying a card or moving money to savings isn't spending. 214 pairs to review.
+              </p>
+              <button class="gb__go" type="button">Review transfers</button>
+            </div>
+            <div class="hb hb--a">
+              <span class="hb__words">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18h6" /><path d="M10 22h4" />
+                  <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+                </svg>
+                Tip: select the whole page, then press Link.
+              </span>
+              <a class="hb__action" href="getting-started.html">Select all</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Option B ──────────────────────────────────────────────────────────────────────── -->
+        <div class="choice">
+          <div class="choice__name">
+            B — amber note
+            <div class="choice__sub">
+              A light amber fill in both themes, with dark ink. Boldest; a bright block on the dark
+              page.
+            </div>
+          </div>
+          <div class="stage" data-theme="dark">
+            <span class="stage__tag">Dark</span>
+            <div class="gb gb--b">
+              <div class="gb__head">
+                <span class="gb__title">3 of 8 done</span>
+                <a class="gb__all" href="getting-started.html">See all steps</a>
+                <button class="gb__hide" type="button">Hide guide</button>
+              </div>
+              <div class="gb__bar"><span class="gb__fill"></span></div>
+              <p class="gb__next">
+                Next: Paying a card or moving money to savings isn't spending. 214 pairs to review.
+              </p>
+              <button class="gb__go" type="button">Review transfers</button>
+            </div>
+            <div class="hb hb--b">
+              <span class="hb__words">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18h6" /><path d="M10 22h4" />
+                  <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+                </svg>
+                Tip: select the whole page, then press Link.
+              </span>
+              <a class="hb__action" href="getting-started.html">Select all</a>
+            </div>
+          </div>
+          <div class="stage" data-theme="light">
+            <span class="stage__tag">Light</span>
+            <div class="gb gb--b">
+              <div class="gb__head">
+                <span class="gb__title">3 of 8 done</span>
+                <a class="gb__all" href="getting-started.html">See all steps</a>
+                <button class="gb__hide" type="button">Hide guide</button>
+              </div>
+              <div class="gb__bar"><span class="gb__fill"></span></div>
+              <p class="gb__next">
+                Next: Paying a card or moving money to savings isn't spending. 214 pairs to review.
+              </p>
+              <button class="gb__go" type="button">Review transfers</button>
+            </div>
+            <div class="hb hb--b">
+              <span class="hb__words">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18h6" /><path d="M10 22h4" />
+                  <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+                </svg>
+                Tip: select the whole page, then press Link.
+              </span>
+              <a class="hb__action" href="getting-started.html">Select all</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

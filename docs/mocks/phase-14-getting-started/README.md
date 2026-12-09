@@ -51,6 +51,32 @@ capture is the responsive check, not a completeness check.
 Supporting file: `guide.css` (the header and the menu, the card, the steps, the hint and the small
 tables — every value a token of `../phase-00-foundation/tokens.css`).
 
+## The guide's amber — approved and built (2026-12-08)
+
+The member asked for the guide's boxes to stand out from the rest of the page and to be amber rather
+than blue. `guide-options.html` (rendered to `guide-options.png`) put the choice of treatment, in
+both themes, and **the member approved option A on 2026-12-08**; it is now what every page here
+draws.
+
+- **Option A, the one chosen** — a lightly warmed ground with an amber border and a 4px amber edge,
+  and a bulb on the hint. `--guide` is `#fbbf24` dark and `#92400e` light; `--guide-soft` is
+  `#3a2c10` dark and `#fffbeb` light. Both tokens are in `../phase-00-foundation/tokens.css` and in
+  `frontend/src/app/tokens.css`, held in step by `backend/tests/unit/test_tokens.py`.
+- **Not chosen** — *Today* (the neutral panel) and *B — amber note* (a light amber fill in both
+  themes). They stay in `guide-options.png` only, as the record of what was weighed.
+
+The card's own button and a hint's action stay the app's primary **blue** button, so "blue is the
+thing you press" still holds; the amber is the guide's identity, and the 4px edge carries it as a
+shape as well as a colour (`SPD-R34`). Nothing here answers to a new requirement: it is `GST-R09`,
+`GST-R12` and `GST-R14` drawn in amber, so the spec does not change — only the tokens and the
+classes that draw them.
+
+**Two drawings were put right with it**, because they had fallen behind the built screens: the action
+beside a hint is the app's own primary **button** (the app draws `Button`, not a text link), and the
+bills' hint carries **no** action, because the list it is about is right below it (`GST-R14`). The
+built hint's border was also solid where this folder had it dashed; the amber keeps it solid, so the
+two now agree.
+
 ## Decisions to approve, all reversible
 
 1. **The guide is nine steps in this order, and step 4 is the only optional one.** They are the

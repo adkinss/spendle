@@ -186,12 +186,15 @@
 /* ── The guide's card, its steps and its progress ────────────────────────────────────────────── */
 
 /* The card on the Dashboard, above the month's figures: the progress as a figure and as a bar, the
-   first step that is not done opened with its sentence and its address. */
+   first step that is not done opened with its sentence and its address. It wears the guide's amber
+   (`--guide`, `--guide-soft`) and a 4px amber edge, so it is read as the guide and not as one more
+   neutral panel; the amber was approved on 2026-12-08 as option A of `guide-options.html`. */
 .guide-card {
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--guide);
+  border-left: 4px solid var(--guide);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
-  background: var(--surface);
+  background: var(--guide-soft);
 }
 
 .guide-card__head {
@@ -231,7 +234,7 @@
 .guide-card__bar-fill {
   height: 100%;
   border-radius: var(--radius-full);
-  background: var(--primary);
+  background: var(--guide);
 }
 
 /* The nine steps, one under the other: a rule between them, a number, a title and a state. */
@@ -318,7 +321,10 @@
   color: var(--accent-text);
 }
 
-/* The one-line hint a screen carries above its own controls, drawn only while its step is not done. */
+/* The one-line hint a screen carries above its own controls, drawn only while its step is not done.
+   It wears the same amber as the card (`--guide`, `--guide-soft`) with the 4px edge, so the tip is
+   read as the guide's and not as one more panel; the bulb says the same thing in a shape
+   (`SPD-R34`), and the action beside it is the app's own primary button, unchanged. */
 .hint {
   display: flex;
   align-items: center;
@@ -327,21 +333,23 @@
   flex-wrap: wrap;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  border: 1px dashed var(--line-strong);
-  background: var(--surface-high);
-  color: var(--text-muted);
+  border: 1px solid var(--guide);
+  border-left: 4px solid var(--guide);
+  background: var(--guide-soft);
+  color: var(--text);
   font-size: var(--text-sm);
 }
 
 .hint__words {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   flex: 1;
   min-width: 0;
 }
 
-.hint__action {
-  color: var(--accent-text);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
+.hint__words svg {
+  flex: none;
 }
 
 /* ── A phone ─────────────────────────────────────────────────────────────────────────────────── */
@@ -426,7 +434,7 @@
    done. The link sits beside the figure and the hiding is pushed to the card's far end, which is the
    order `GuideCard.tsx` draws them in. */
 .guide-card__all {
-  color: var(--accent-text);
+  color: var(--guide);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   text-decoration: none;
@@ -436,7 +444,7 @@
 .guide-card__hide {
   margin-left: auto;
   padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--guide);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);

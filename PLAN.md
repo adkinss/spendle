@@ -74,6 +74,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D51 | **A household that has just connected a bank is told what to do first, and the guide ticks itself off from the household's own data.** The member's request of 2026-12-08: the guide a household follows while its data is still thin — nine steps, in the order each is cheapest to do after the one above it, each opened by a screen the household already has and each decided by what its data holds rather than by a press (`GST-R02`). It is drawn three ways: a card on the Dashboard above the month's figures (`GST-R09`), a page at `/getting-started` outside the six destinations (`GST-R10`), and one line on each of the three screens its steps open (`GST-R14`) — with the entry in the member's own menu while a step is not done (`GST-R11`). A read that has not answered is counted neither way (`GST-R05`, `GST-R19`); a Viewer is shown nothing at all (`GST-R07`); and **no route of the guide's own is added** — it reads the accounts, the connections and what they reported, the pairs, the queue's two counts, the bills and the rules the application already answers (`GST-R17`), so the backend is untouched. The user's three decisions of the same day, taken while this was planned, are `docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`: the card reads **3 of 8** (the scenario said nine and step 4 is not counted), hiding stops the **card** while the menu's entry stays as the way back, and a household with **no connection** reads steps 2 and 3 as **Optional** rather than never finishing. Approved on 2026-12-08; `specs/012-getting-started.md` carries it and `docs/mocks/phase-14-getting-started/` is the drawing | `GST-R01` to `GST-R20`, `GST-S01` to `GST-S13` |
 | D53 | **A category's delete moves the bills that name it, and the key refuses a delete a move did not take with it.** Slice 5.2 put the question to the user on 2026-12-03 (`docs/amendments/005-bills-and-a-category-delete.md`) and built the schema so that either answer was safe: `bills.category_id` was `ON DELETE SET NULL`, so a category a bill named could go and leave the bill in place without one. The user chose **Reading A** on 2026-12-08. `CAT-R08` now names the fourth kind of row — `BIL-R10` added a bill's optional category after `004` was written — so a delete moves the bills that name the category to the target, or to no category at all, because a bill may carry none exactly as a transaction may (`ACC-R18`); a split part and a rule must keep one (`ACC-R31`, `CAT-R12`), which is why `CAT-R09`'s refusal still fires for those two alone. The reason it is Reading A: `CAT-R08` already moves *rules* to the target, and a rule is a record of future assignment exactly as a bill's category is, so leaving bills behind would have one act treat two alike things differently. The counts and the moves cross into the bills area through a port of its own, `spendle.categories.application.ports.CategorisedBills`, satisfied by `spendle.bills.adapters.categorised.SqlBillsForCategories` over the deleting transaction's connection (`SPD-R26`), rather than by two more methods on `CategorisedRows` — that protocol also asks for the accounts area's four methods, so a bills-area adapter cannot satisfy it. `migration 0024` re-creates `fk_bills_category_id` as `ON DELETE RESTRICT`, so a move a later change forgets fails loudly rather than quietly uncategorizing a bill; `0013` is not edited (`OPS-R08` refuses a downgrade). The delete panel's copy, and the mock that draws it, are the frontend slice that followed the drawing's approval on the same day. Approved on 2026-12-08; `specs/004-categories.md` carries it (`CAT-R08`, `CAT-S37`) | `CAT-R08`, `CAT-R09`, `CAT-S37`, `BIL-R10`, `ACC-R31`, `CAT-R12` |
 | D54 | **A `307` from the Bridge is followed once, and a failed call's sentence names the kind of failure.** The member's report of 2026-12-08, with two screenshots: **Run history** showing every scheduled sync failed since 6 December — one row reading *"The bank answered 307, which is not an answer Spendle accepts."* and two reading *"The bank did not answer: ."* — and the Bridge's own access log showing only **five** requests in all. Two defects, two rules. **`SYN-R50`** — a sync's read of the Access URL's account set follows at most one redirect, and only to an `https` target that itself passes `SYN-R03`; a target the rule refuses is `SYN-R03`'s own refusal, raised before any request to it, and a second redirect is not followed. The reason the old "no redirect at all" did not hold is that decision 7 below cited `SYN-R05`, which governs the **claim address** — and the `307` arrived on the Access URL's `/accounts`, an address `003` said nothing at all about, while the Bridge's own developer guide reaches that endpoint with `curl -L`. **`SYN-R51`** — a call that fails at the transport records the *kind* of failure (a deadline that passed, a connection that could not be made, a name that could not be resolved) rather than the `str(exception)` that was thrown away, which is what produced *"The bank did not answer: ."*; `SYN-R42` and `SYN-R47` are amended to say the sentence names the kind. The two blank rows never reached the Bridge — the log's five requests are the claim, the validate, two 6 December syncs and the 8 December `307` — so they are a pre-connection failure whose type was discarded, and they are the defect that reads as *nothing available*. `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` carries it, **approved on 2026-12-08**; **no schema, no route and no screen changes**, because a run's sentence is the API's and the Run history screen renders it verbatim | `SYN-R50`, `SYN-R51`, `SYN-R42`, `SYN-R47`, `SYN-S47`, `SYN-S48`, `SYN-S49`, `SYN-R03` |
+| D55 | **The guide's card and its one-line hints wear an amber of their own, so they are read as the guide and not as one more panel.** The member's request of 2026-12-08: the guide's hints should stand out from the rest of the page, and the boxes should be amber rather than blue. `.clinerules` section 7 makes a drawing the gate before any UI code, so `docs/mocks/phase-14-getting-started/guide-options.html` put three treatments — *Today*, the neutral panel; **A**, a lightly warmed ground with an amber border and a 4px amber edge; and **B**, a light amber fill in both themes — side by side in dark and light, and **the member approved A on 2026-12-08**. Two tokens carry it, `--guide` and `--guide-soft` (`--color-guide` / `--color-guide-soft`), in `docs/mocks/phase-00-foundation/tokens.css` and `frontend/src/app/tokens.css`, held in step by `backend/tests/unit/test_tokens.py`: dark `#fbbf24` on `#3a2c10`, light `#92400e` on `#fffbeb`. `GuideCard.tsx` wears them, and the three hints (`TransferSuggestions.tsx`, `ReviewQueueScreen.tsx`, `CandidatesScreen.tsx`) take the same box with a new `BulbGlyph` heading each, so the meaning is a shape as well as a colour (`SPD-R34`); every action keeps the app's primary blue, so *blue is the thing you press* still holds. **No requirement changed** — it is `GST-R09`, `GST-R12` and `GST-R14` drawn in amber, and no route, answer or rule of the API is touched. Two drawings in this folder that had fallen behind the built screens were put right with it: a hint's action is the app's own primary button, and the bills' hint carries none. Approved on 2026-12-08; the folder's README and section 7 carry the record | `GST-R09`, `GST-R12`, `GST-R14` |
 
 
 
@@ -16421,6 +16422,59 @@ not done.
 - **No checklist entry was added, and that is the convention rather than an omission.** Every change
   made outside the phase list — `D35` to `D53` — is recorded in section 1's table and in a note here,
   and none of them has a checklist line. This one follows them.
+- **Nothing is committed.** The change set is the user's to commit.
+
+### The guide's amber, chosen and built (D55), 2026-12-08
+
+**The member's ask, then the drawing, then the tokens.** The member asked for the guide's card and its
+one-line hints to stand out from the rest of the page and to be amber rather than blue. `.clinerules`
+section 7 makes a drawing the gate before any UI code, so
+`docs/mocks/phase-14-getting-started/guide-options.html` was drawn and rendered as a single 1440x900
+sheet showing the card and a hint in three treatments, dark and light — four runs through the watcher
+(`guide-options-render` to `guide-options-render4`), each `exit=0` — and **the member approved option
+A on 2026-12-08**. The sheet stays as the record of what was weighed; the folder's README says which
+treatment won and which two did not.
+
+**RED, then GREEN, on the tokens.** Two tokens carry the amber: `--guide` and `--guide-soft`. They were
+added to the mock's `tokens.css` first and the test run, which is the one failing test this change has:
+`tokens-red` exited 1 with `2 failed, 4 passed in 0.02s` —
+`AssertionError: --color-guide is missing from the application` — the right reason, a token the app's
+sheet does not hold yet. The same pair was then added to `frontend/src/app/tokens.css`, dark and light,
+and `tokens-green` exited 0: `All checks passed!` and `6 passed in 0.01s`. **No new scenario was
+written, because no requirement changed**: it is `GST-R09`, `GST-R12` and `GST-R14` drawn in amber, so
+there is nothing for a new scenario to specify that the spec did not already specify.
+
+**What the change is made of.**
+
+- `docs/mocks/phase-00-foundation/tokens.css` and `frontend/src/app/tokens.css` gain `--guide` /
+  `--guide-soft` in both themes, held in step by `backend/tests/unit/test_tokens.py`. Dark `#fbbf24`
+  on `#3a2c10` (the accent 8.76 on `--surface`, `--text` 12.38 on the wash); light `#92400e` on
+  `#fffbeb` (6.83).
+- `GuideCard.tsx` wears them (`border border-l-4 border-guide bg-guide-soft`), its bar fill and **See
+  all steps** turn amber, and its own button stays the primary blue.
+- The three hints (`TransferSuggestions.tsx`, `ReviewQueueScreen.tsx`, `CandidatesScreen.tsx`) take
+  the same box, and a new `BulbGlyph` in `app/icons.tsx` heads each one, so the meaning is a shape as
+  well as a colour (`SPD-R34`).
+- `docs/mocks/phase-14-getting-started/guide.css` and `hints.html` were drawn to match and the folder
+  re-rendered (`gst-amber-mocks`, exit 0).
+
+**Two drawings were put right, and one detail deviates from the sheet.** The action beside a hint is
+the app's own primary **button** — the app draws `Button`, and this folder had drawn a text link — and
+the bills' hint carries **no** action, because the list it is about is right below it, which is what
+this folder's own README already said. The sheet drew a hint's left edge solid and the rest of its
+border dashed; Tailwind 4 has no per-side border-style utility, and its `border-l-4` re-applies
+`--tw-border-style`, so a dashed remainder with a solid edge cannot be expressed without an
+`!important` arbitrary property. The built hint's border was solid already, so the amber keeps the
+whole border solid — which also settles that older mock-versus-code drift.
+
+**The gate.** `gst-amber-slice` exited 0: `Test Files 5 passed (5)`, `Tests 70 passed (70)` over the
+five test files the change touches. The full battery, `gst-amber-gate`, exited 0 in 160 seconds:
+mypy *Success: no issues found in 704 source files*, `Test Files 58 passed (58)`, *scenario coverage:
+429 scenario tests, every spec covered*, and **GATE PASSED**.
+
+**No checklist entry was added, and that is the convention rather than an omission** — every change
+made outside the phase list is recorded in section 1's table and in a note here.
+
 - **Nothing is committed.** The change set is the user's to commit.
 
 

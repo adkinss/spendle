@@ -41,12 +41,12 @@ export function GuideCard({
     <div
       role="region"
       aria-label="Getting started"
-      className="flex flex-col gap-3 rounded-lg border border-line-strong bg-surface p-4"
+      className="flex flex-col gap-3 rounded-lg border border-l-4 border-guide bg-guide-soft p-4"
     >
       <div className="flex flex-wrap items-baseline gap-3">
         <span className="text-lg font-semibold">{progressWords(guide)}</span>
         {seeAllSteps ? (
-          <Link className="text-sm text-accent-text" to={GETTING_STARTED_PATH}>
+          <Link className="text-sm text-guide" to={GETTING_STARTED_PATH}>
             See all steps
           </Link>
         ) : null}
@@ -54,7 +54,7 @@ export function GuideCard({
           <button
             type="button"
             onClick={onHide}
-            className="ml-auto rounded-md border border-line-strong px-3 py-1 text-sm text-text"
+            className="ml-auto rounded-md border border-guide px-3 py-1 text-sm text-text"
           >
             Hide guide
           </button>
@@ -70,7 +70,7 @@ export function GuideCard({
         aria-valuemax={guide.total}
         aria-label="Steps done"
       >
-        <div className="h-full rounded-full bg-primary-strong" style={{ width: theFill(guide) }} />
+        <div className="h-full rounded-full bg-guide" style={{ width: theFill(guide) }} />
       </div>
 
       {unchecked === null ? null : <p className="m-0 text-sm text-text-muted">{unchecked}</p>}
