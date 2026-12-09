@@ -1,8 +1,16 @@
 # Phase 3 mocks — the SimpleFIN connection
 
 These are the screens of `specs/003-simplefin.md` (code `SYN`), drawn before any of them is built.
-Phase 3 implements all 46 of the spec's scenarios, and **approval of this folder is the gate before
+Phase 3 implements all 49 of the spec's scenarios, and **approval of this folder is the gate before
 any UI test or UI code is written** (`.clinerules` section 7, `PLAN.md` section 5 step 2).
+
+**Re-worded on 2026-12-08, and re-rendered (`D54`).** `SYN-R51` now requires a failed call's sentence
+to *name the kind of failure* rather than leaving the run record reading "The bank did not answer: .",
+and `run-history.html`'s own failure example was one that no longer describes what a run says. Its row
+now reads *"The bridge did not answer: the call did not finish inside the deadline."*, which is the
+shape the client produces, with the three tries moved to the line beneath it. **No layout, no token and
+no other sentence changed**: the screen renders whatever the API answers with, so this is one sentence
+of drawn example rather than a drawing of its own.
 
 ## How they are rendered
 
@@ -29,7 +37,7 @@ its own; in the application they are components declared once under `frontend/sr
 |---|---|---|
 | `connections.html` | Settings → Connections: the two live connections with the state each is in and the sentence that says what it means, the facts an Owner acts on, adding a connection in three steps (get the token, paste it, one claim), the staged connection with Validate and Abandon, the refusals a token meets, disconnect and what it leaves alone, the four-item Settings a member sees instead, and the states a household meets — empty, loading, a failed read | `SYN-R01`, `R02`, `R04`–`R09`, `R12`, `R13`, `R22`, `R29`–`R31`; `SYN-S01`–`S03`, `S05`–`S09`, `S13`, `S35` |
 | `map-accounts.html` | Map accounts: the reported accounts table with every outcome in place — mapped, a duplicate two connections share, refused for its currency, ignored, no longer reported, not yet mapped — the mapping form that creates one linked account, the rules that surround it, and the empty, loading and failed states | `SYN-R14`–`R20`, `R45`; `SYN-S14`–`S19`, `S34` |
-| `run-history.html` | Run history: the last 30 runs as counts, the manual sync with its hour limit showing, a run in progress, what a run records and what it never holds, why a run did not happen, and the empty, loading and failed states | `SYN-R21`–`R23`, `R26`, `R27`, `R41`–`R43`, `R47`–`R49`; `SYN-S21`, `S27`, `S43`–`S46` |
+| `run-history.html` | Run history: the last 30 runs as counts, the manual sync with its hour limit showing, a run in progress, what a run records and what it never holds, why a run did not happen, and the empty, loading and failed states | `SYN-R21`–`R23`, `R26`, `R27`, `R41`–`R43`, `R47`–`R49`, `R51`; `SYN-S21`, `S27`, `S43`–`S46`, `S49` |
 | `failure-states.html` | The five states side by side, each with the control it offers and what ends it; one connection's error against the other's success; the three tries; an answer that cannot be read; what a failure never touches; the schedule; and what is never written down | `SYN-R10`, `R11`, `R24`, `R25`, `R28`–`R33`, `R41`, `R42`, `R44`, `R46`; `SYN-S26`, `S28`–`S33`, `S35` |
 
 **The rest of the spec is tested, not drawn**, and that is deliberate: `SYN-S10` (reading the database

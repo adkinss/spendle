@@ -15,6 +15,7 @@ The two calls the protocol has are here, and a knob for every failure `003` name
 | `errors` | entries merged into the answer's `errlist`, which is a partial failure (`SYN-R41`) |
 | `delay` | seconds an answer waits, which is how a timeout is met |
 | `drops` | how many connections to close without answering at all (`SYN-R42`) |
+| `accounts_redirect` | the address a `GET` of the account set answers `307` with (`SYN-S47`) |
 
 Every request it receives is recorded — method, path, query and headers — so a test can hold the
 client to what it sent. `SYN-S04` reads that list to prove a refused address sent nothing, and
@@ -49,6 +50,9 @@ CLAIM_TOKEN = "claim-token-1"
 CLAIM_PATH = f"/simplefin/claim/{CLAIM_TOKEN}"
 ACCOUNTS_PATH = "/simplefin/accounts"
 ACCESS_PATH = "/simplefin"
+#: The path a redirect answers with, so a test's second `GET` reaches a path this fake serves rather
+#: than the one it was refused from (`SYN-S47`).
+REDIRECTED_ACCOUNTS_PATH = "/simplefin/accounts/redirected"
 #: The credentials the Access URL carries, which are not secrets: the fake has no data to protect.
 ACCESS_USER = "bridge-user"
 ACCESS_PASSWORD = "bridge-password-not-a-secret"
@@ -78,6 +82,10 @@ class FakeBank:
         self.errors: Sequence[Mapping[str, str]] = ()
         self.delay = 0.0
         self.drops = 0
+        #: `SYN-S47`, `SYN-S48`: the address a `GET` of the account set answers `307` with, and
+        #: `None` for the ordinary answer. A test sets it to a path on this fake, or to any other
+        #: address, which is how a redirect to somewhere the address rule refuses is met.
+        self.accounts_redirect: str | None = None
         self._requests: list[Received] = []
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
@@ -143,6 +151,17 @@ class FakeBank:
         """Keep one request, for a test to hold the client to."""
         self._requests.append(request)
 
+    @property
+    def account_paths(self) -> tuple[str, ...]:
+        """Every path a `GET` may reach: the account set's own, and a redirect's target (`SYN-S47`).
+
+        A path outside them is answered `404`, as the claim's is, so a client that sends a read
+        somewhere the protocol does not have fails a test rather than passing one.
+        """
+        if self.accounts_redirect is None:
+            return (ACCOUNTS_PATH,)
+        return (ACCOUNTS_PATH, urlsplit(self.accounts_redirect).path)
+
     def claim_answer(self) -> tuple[int, str]:
         """The status and the body the next claim answers with, as the knobs stand."""
         body = self.claim_body if self.claim_body is not None else self.access_url
@@ -167,12 +186,12 @@ class _Handler(BaseHTTPRequestHandler):
     owner: FakeBank
 
     def do_POST(self) -> None:
-        self._answer(self.owner.claim_answer(), path=CLAIM_PATH)
+        self._answer(self.owner.claim_answer(), paths=(CLAIM_PATH,))
 
     def do_GET(self) -> None:
-        self._answer(self.owner.account_answer(), path=ACCOUNTS_PATH)
+        self._answer(self.owner.account_answer(), paths=self.owner.account_paths)
 
-    def _answer(self, answer: tuple[int, str], *, path: str) -> None:
+    def _answer(self, answer: tuple[int, str], *, paths: tuple[str, ...]) -> None:
         asked = urlsplit(self.path)
         self.owner.record(
             Received(
@@ -182,8 +201,15 @@ class _Handler(BaseHTTPRequestHandler):
                 headers={name.lower(): value for name, value in self.headers.items()},
             )
         )
-        if asked.path != path:
+        if asked.path not in paths:
             self._write(404, "no such path")
+            return
+        if self._redirect_is_due(asked.path):
+            self._write(
+                307,
+                "the account set is elsewhere",
+                location=self.owner.accounts_redirect or "",
+            )
             return
         if self.owner.drops > 0:
             self.owner.drops -= 1
@@ -196,11 +222,21 @@ class _Handler(BaseHTTPRequestHandler):
             time.sleep(self.owner.delay)
         self._write(*answer)
 
-    def _write(self, status: int, body: str) -> None:
+    def _redirect_is_due(self, path: str) -> bool:
+        """`SYN-S47`: the account set answers `307` while the knob stands, and only there."""
+        return (
+            self.command == "GET"
+            and path == ACCOUNTS_PATH
+            and self.owner.accounts_redirect is not None
+        )
+
+    def _write(self, status: int, body: str, *, location: str | None = None) -> None:
         written = body.encode("utf-8")
         try:
             self.send_response(status)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
+            if location is not None:
+                self.send_header("Location", location)
             self.send_header("Content-Length", str(len(written)))
             self.end_headers()
             self.wfile.write(written)

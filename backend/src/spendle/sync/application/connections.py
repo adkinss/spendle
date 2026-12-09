@@ -29,6 +29,8 @@ from spendle.sync.application.ports import BankProvider, Database, Repositories
 from spendle.sync.domain import mapping
 from spendle.sync.domain.connections import Connection, check_name, require_an_owner
 from spendle.sync.domain.errors import (
+    AddressNotPublic,
+    AddressNotResolvable,
     ConnectionIsGone,
     ConnectionNotFound,
     ProviderAnswerUnreadable,
@@ -127,6 +129,13 @@ async def attempt_at_the_bank(
     read are each their own outcome. What the source said about a failure comes back with it,
     because `SYN-R47`'s run record keeps that sentence, and an act that swallowed it would leave a
     row saying a run failed and nothing about why.
+
+    **An address the rule refuses is one of those answers** (`SYN-R03`, `SYN-R50`). The client
+    resolves every address before it calls it, and the read is checked on every call rather than
+    once when it was claimed, so a name that starts resolving to a private address after it was
+    stored reaches this. Until `D54` it was caught by none of the arms below and escaped the run:
+    no row, no state, no sentence — a sync that failed by taking the job down rather than by being
+    recorded.
     """
     try:
         return Attempt(
@@ -139,6 +148,9 @@ async def attempt_at_the_bank(
         return Attempt(AttemptOutcome.UNAVAILABLE, problem=str(unreachable))
     except ProviderAnswerUnreadable as unreadable:
         return Attempt(AttemptOutcome.UNREADABLE, problem=str(unreadable))
+    except (AddressNotPublic, AddressNotResolvable) as not_a_public_address:
+        # Not retried, for `outcome_for_status`'s reason: the same address would be refused again.
+        return Attempt(AttemptOutcome.REFUSED, problem=str(not_a_public_address))
 
 
 def what_the_source_reported(

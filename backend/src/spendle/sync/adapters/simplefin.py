@@ -22,7 +22,7 @@ import asyncio
 import socket
 from collections.abc import Mapping
 from datetime import UTC, datetime
-from urllib.parse import SplitResult, unquote, urlsplit
+from urllib.parse import SplitResult, unquote, urljoin, urlsplit, urlunsplit
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -48,6 +48,12 @@ from spendle.sync.domain.reported import (
 DEFAULT_TIMEOUT_SECONDS = 10.0
 ACCOUNTS_PATH = "accounts"
 SERVER_ERROR = 500
+#: `SYN-R51`: what a run's sentence says when a call failed at the transport and the failure carried
+#: no words of its own. A blank after the colon is exactly what `SYN-R47`'s error-text column exists
+#: to prevent — *"The bank did not answer: ."* is a failure nobody can act on (`D54`).
+DEADLINE_FAILURE = "the call did not finish inside the deadline"
+CONNECTION_FAILURE = "a connection to the bank could not be made"
+LOOKUP_FAILURE = "the bank's address could not be resolved"
 
 
 class SimpleFinProvider:
@@ -66,7 +72,7 @@ class SimpleFinProvider:
         return _access_url(answer.text)
 
     async def accounts(self, access_url: str, *, since: datetime, until: datetime) -> ReportedSet:
-        """`SYN-R24`, `SYN-R25`: the accounts and transactions of one window, and no `pending`."""
+        """`SYN-R24`, `SYN-R25`, `SYN-R50`: the accounts of one window, and no `pending`."""
         await self._refuse_a_non_public_address(access_url)
         parsed = urlsplit(access_url)
         answer = await self._send(
@@ -74,6 +80,7 @@ class SimpleFinProvider:
             f"{_without_credentials(parsed)}/{ACCOUNTS_PATH}",
             params={"start-date": str(_epoch(since)), "end-date": str(_epoch(until))},
             auth=httpx.BasicAuth(unquote(parsed.username or ""), unquote(parsed.password or "")),
+            follow_one_redirect=True,
         )
         return _account_set(answer)
 
@@ -81,6 +88,25 @@ class SimpleFinProvider:
         """`SYN-R03`: the rule, before anything is sent, and only while the setting is off."""
         if self._allow_local_addresses:
             return
+        await self._judge_the_address(url)
+
+    async def _judge_a_redirect_target(self, target: str, *, called: str) -> None:
+        """`SYN-R50`: the target of one redirect, judged before the second packet is sent.
+
+        The address that was called needs no new check: it was judged before the first request, or
+        exempted by the test-only setting, which exists for the address the *caller* named. Any
+        *other* address a server's answer names must pass `SYN-R03`, and the setting does not exempt
+        it — a redirect is a second address, and it is the one `SYN-R03` is about, because a
+        token or a Bridge that points a read at a machine inside the household's network is exactly
+        what the rule stops. A target the rule refuses is refused with the rule's own sentence,
+        before any request is made to it.
+        """
+        if _authority_of(target) == _authority_of(called):
+            return
+        await self._judge_the_address(target)
+
+    async def _judge_the_address(self, url: str) -> None:
+        """`SYN-R03`: the addresses a name resolves to, refused by the rule if any is not public."""
         host = urlsplit(url).hostname or ""
         check_public(host, await _addresses_of(host))
 
@@ -91,22 +117,66 @@ class SimpleFinProvider:
         *,
         params: Mapping[str, str] | None = None,
         auth: httpx.Auth | None = None,
+        follow_one_redirect: bool = False,
     ) -> httpx.Response:
         """One request, with everything that can go wrong on the wire translated.
 
         A client per call, because a sync runs once a day: a pooled connection kept open for the
-        rest of the day would be a socket held for nothing, and a redirect is not followed, because
-        `SYN-R05` allows no second request to the address that was called.
+        rest of the day would be a socket held for nothing.
+
+        A redirect is read here rather than by `httpx` (`follow_redirects` is off), because the
+        address rule has to judge the target *before* the second request and `httpx` would make it
+        first. Only a caller that asks for it (`SYN-R50`, the account read) has one followed, and
+        only one: a second answer is read as any answer is, so another `3xx` is the same refusal a
+        claim's `3xx` is — `SYN-R04` and `SYN-R05` are about the claim address, and it sends `POST`
+        and never asks, so a redirect there stays the refusal those rules make it.
+        """
+        async with httpx.AsyncClient(
+            verify=not self._allow_local_addresses,
+            timeout=self._timeout,
+            follow_redirects=False,
+        ) as client:
+            answer = await self._one(
+                client, method, url, params=params, auth=auth, accept_a_redirect=follow_one_redirect
+            )
+            if follow_one_redirect and _points_somewhere_else(answer):
+                target = _where_it_points(answer, called=url)
+                await self._judge_a_redirect_target(target, called=url)
+                answer = await self._one(client, "GET", target, params=params, auth=auth)
+        return answer
+
+    async def _one(
+        self,
+        client: httpx.AsyncClient,
+        method: str,
+        url: str,
+        *,
+        params: Mapping[str, str] | None,
+        auth: httpx.Auth | None,
+        accept_a_redirect: bool = False,
+    ) -> httpx.Response:
+        """One request, with a failure on the wire and an unusable status read as this port's words.
+
+        `SYN-R51` is the three arms below: a deadline that passed, a connection that could not be
+        made and a name that could not be resolved are each named in the sentence a run is recorded
+        with, and anything else the transport says is kept when it said anything at all. What stood
+        here until `D54` was `str(failure)` alone, which is empty for the commonest of them and left
+        the run's sentence reading "The bank did not answer: ." — no kind, nothing to act on.
+
+        A `3xx` is a failure here — the answer a claim's is (`SYN-R04`) — unless the caller asked to
+        read one (`SYN-R50`). That is the *first* request of the account read and never the second,
+        so a redirect that points at another redirect is refused rather than walked.
         """
         try:
-            async with httpx.AsyncClient(
-                verify=not self._allow_local_addresses,
-                timeout=self._timeout,
-                follow_redirects=False,
-            ) as client:
-                answer = await client.request(method, url, params=params, auth=auth)
+            answer = await client.request(method, url, params=params, auth=auth)
+        except httpx.TimeoutException as failure:
+            raise ProviderUnreachable(DEADLINE_FAILURE) from failure
+        except httpx.ConnectError as failure:
+            raise ProviderUnreachable(_kind_of(failure)) from failure
         except httpx.TransportError as failure:
-            raise ProviderUnreachable(str(failure)) from failure
+            raise ProviderUnreachable(str(failure) or type(failure).__name__) from failure
+        if accept_a_redirect and _points_somewhere_else(answer):
+            return answer
         if answer.status_code >= SERVER_ERROR:
             raise ProviderUnreachable(f"it answered {answer.status_code}")
         if not answer.is_success:
@@ -128,6 +198,61 @@ async def _addresses_of(host: str) -> list[str]:
     # socket module types it loosely, so it is narrowed here rather than trusted.
     addresses = {entry[4][0] for entry in resolved}
     return sorted(address for address in addresses if isinstance(address, str))
+
+
+def _points_somewhere_else(answer: httpx.Response) -> bool:
+    """`SYN-R50`: a `3xx` that says where to go. One with no `Location` says nothing to follow."""
+    return 300 <= answer.status_code < 400 and bool(answer.headers.get("location"))
+
+
+def _where_it_points(answer: httpx.Response, *, called: str) -> str:
+    """Where one redirect points, as an `https` address with no credentials of its own (`SYN-R50`).
+
+    The `Location` may be a path rather than an address, so it is read against the address that was
+    called. A target that is not `https`, or that names no host, is not one this client takes, and
+    the redirect's own status is the refusal for it — the rule about *addresses* is `SYN-R03`'s, and
+    it is applied to the target next. Credentials in the target are dropped rather than used: the
+    read's credential is the Access URL's (`SYN-R11`), and an address a bank's answer chose is not
+    one to send somebody else's secret to.
+    """
+    parsed = urlsplit(_joined(called, answer.headers.get("location", "")))
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise ProviderRefused(answer.status_code)
+    authority = parsed.netloc.rpartition("@")[2]
+    return urlunsplit((parsed.scheme, authority, parsed.path, parsed.query, ""))
+
+
+def _authority_of(url: str) -> str:
+    """The host and port an address names, which is what makes two addresses the same one."""
+    return urlsplit(url).netloc.rpartition("@")[2].lower()
+
+
+def _joined(called: str, location: str) -> str:
+    """A `Location` read against the address that was called, as the address it names (`SYN-R50`).
+
+    `urljoin` is typed as returning `Any`, because its answer follows whether the base it was given
+    was text or bytes. It is a string here, always, and naming that keeps the type checker able to
+    see the address this returns rather than an `Any` spreading out of this function.
+    """
+    joined: str = urljoin(called, location)
+    return joined
+
+
+def _kind_of(failure: httpx.ConnectError) -> str:
+    """`SYN-R51`: a name that could not be resolved reads apart from a refused connection."""
+    return LOOKUP_FAILURE if _a_lookup_failed(failure) else CONNECTION_FAILURE
+
+
+def _a_lookup_failed(failure: BaseException) -> bool:
+    """Whether a name lookup is what failed, however far down `httpx` and the socket wrapped it."""
+    current: BaseException | None = failure
+    for _ in range(10):
+        if current is None:
+            return False
+        if isinstance(current, socket.gaierror):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
 
 
 def _access_url(body: str) -> str:

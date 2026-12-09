@@ -73,6 +73,9 @@ change to the spec or to this plan, and needs the user's approval first.
 | D52 | **A date range a member chooses reaches the API under the words the API reads.** Found while planning the guide below: the frontend named a list's or a queue's window `date_from` and `date_to` while the API reads them as `from` and `to` (`spendle.accounts.api.listings`, `spendle.categories.api.queue`: `Query(None, alias="from")`), and an unknown query word is ignored — so narrowing by a date range answered the *unnarrowed* rows, silently, on the transaction list (`ACC-R36`), on one account's panel and on the review queue (`CAT-R39`). No test caught it: no frontend test asserted the words on the wire, and the backend's own tests call the API directly with `from`/`to`. The user chose to fix it inside this build, as its own slice, before the guide was written on top of it. `theWords` in each of the two `lib/api` modules is now the one place a screen's filters become a request, and `ACC-R36` and `CAT-R39` are held to it by tests that read the request the screen really made. **No spec changed**: both specs already required the narrowing; the code did not do it | `ACC-R36`, `ACC-R54`, `CAT-R39` |
 | D51 | **A household that has just connected a bank is told what to do first, and the guide ticks itself off from the household's own data.** The member's request of 2026-12-08: the guide a household follows while its data is still thin — nine steps, in the order each is cheapest to do after the one above it, each opened by a screen the household already has and each decided by what its data holds rather than by a press (`GST-R02`). It is drawn three ways: a card on the Dashboard above the month's figures (`GST-R09`), a page at `/getting-started` outside the six destinations (`GST-R10`), and one line on each of the three screens its steps open (`GST-R14`) — with the entry in the member's own menu while a step is not done (`GST-R11`). A read that has not answered is counted neither way (`GST-R05`, `GST-R19`); a Viewer is shown nothing at all (`GST-R07`); and **no route of the guide's own is added** — it reads the accounts, the connections and what they reported, the pairs, the queue's two counts, the bills and the rules the application already answers (`GST-R17`), so the backend is untouched. The user's three decisions of the same day, taken while this was planned, are `docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`: the card reads **3 of 8** (the scenario said nine and step 4 is not counted), hiding stops the **card** while the menu's entry stays as the way back, and a household with **no connection** reads steps 2 and 3 as **Optional** rather than never finishing. Approved on 2026-12-08; `specs/012-getting-started.md` carries it and `docs/mocks/phase-14-getting-started/` is the drawing | `GST-R01` to `GST-R20`, `GST-S01` to `GST-S13` |
 | D53 | **A category's delete moves the bills that name it, and the key refuses a delete a move did not take with it.** Slice 5.2 put the question to the user on 2026-12-03 (`docs/amendments/005-bills-and-a-category-delete.md`) and built the schema so that either answer was safe: `bills.category_id` was `ON DELETE SET NULL`, so a category a bill named could go and leave the bill in place without one. The user chose **Reading A** on 2026-12-08. `CAT-R08` now names the fourth kind of row — `BIL-R10` added a bill's optional category after `004` was written — so a delete moves the bills that name the category to the target, or to no category at all, because a bill may carry none exactly as a transaction may (`ACC-R18`); a split part and a rule must keep one (`ACC-R31`, `CAT-R12`), which is why `CAT-R09`'s refusal still fires for those two alone. The reason it is Reading A: `CAT-R08` already moves *rules* to the target, and a rule is a record of future assignment exactly as a bill's category is, so leaving bills behind would have one act treat two alike things differently. The counts and the moves cross into the bills area through a port of its own, `spendle.categories.application.ports.CategorisedBills`, satisfied by `spendle.bills.adapters.categorised.SqlBillsForCategories` over the deleting transaction's connection (`SPD-R26`), rather than by two more methods on `CategorisedRows` — that protocol also asks for the accounts area's four methods, so a bills-area adapter cannot satisfy it. `migration 0024` re-creates `fk_bills_category_id` as `ON DELETE RESTRICT`, so a move a later change forgets fails loudly rather than quietly uncategorizing a bill; `0013` is not edited (`OPS-R08` refuses a downgrade). The delete panel's copy, and the mock that draws it, are the frontend slice that followed the drawing's approval on the same day. Approved on 2026-12-08; `specs/004-categories.md` carries it (`CAT-R08`, `CAT-S37`) | `CAT-R08`, `CAT-R09`, `CAT-S37`, `BIL-R10`, `ACC-R31`, `CAT-R12` |
+| D54 | **A `307` from the Bridge is followed once, and a failed call's sentence names the kind of failure.** The member's report of 2026-12-08, with two screenshots: **Run history** showing every scheduled sync failed since 6 December — one row reading *"The bank answered 307, which is not an answer Spendle accepts."* and two reading *"The bank did not answer: ."* — and the Bridge's own access log showing only **five** requests in all. Two defects, two rules. **`SYN-R50`** — a sync's read of the Access URL's account set follows at most one redirect, and only to an `https` target that itself passes `SYN-R03`; a target the rule refuses is `SYN-R03`'s own refusal, raised before any request to it, and a second redirect is not followed. The reason the old "no redirect at all" did not hold is that decision 7 below cited `SYN-R05`, which governs the **claim address** — and the `307` arrived on the Access URL's `/accounts`, an address `003` said nothing at all about, while the Bridge's own developer guide reaches that endpoint with `curl -L`. **`SYN-R51`** — a call that fails at the transport records the *kind* of failure (a deadline that passed, a connection that could not be made, a name that could not be resolved) rather than the `str(exception)` that was thrown away, which is what produced *"The bank did not answer: ."*; `SYN-R42` and `SYN-R47` are amended to say the sentence names the kind. The two blank rows never reached the Bridge — the log's five requests are the claim, the validate, two 6 December syncs and the 8 December `307` — so they are a pre-connection failure whose type was discarded, and they are the defect that reads as *nothing available*. `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` carries it, **approved on 2026-12-08**; **no schema, no route and no screen changes**, because a run's sentence is the API's and the Run history screen renders it verbatim | `SYN-R50`, `SYN-R51`, `SYN-R42`, `SYN-R47`, `SYN-S47`, `SYN-S48`, `SYN-S49`, `SYN-R03` |
+
+
 
 
 
@@ -16307,6 +16310,118 @@ address — which read as limits, and are now the last four of that note's **Lim
 loud.** list, beside the circular import it belongs with. **Not one word of any of the five was changed:**
 they are the same bullets, in the lists they were written for, and the only other edit to that note is the
 rejoined line above.
+
+### A `307` from the Bridge, and a failure sentence that names itself (D54), 2026-12-08
+
+**The report, then the two defects, then the rules.** The member's report of 2026-12-08 carried two
+screenshots of **Run history** and the Bridge's own access log: the connection had failed every
+scheduled sync since 6 December — one row reading *"The bank answered 307, which is not an answer
+Spendle accepts."* and two reading *"The bank did not answer: ."* — with only **five** requests in the
+whole log. Two defects, and neither is a place the code contradicts `003`: both are places `003` was
+silent. `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` was approved on
+2026-12-08 and `specs/003-simplefin.md` amended **before any test was written**: `SYN-R50` (one
+redirect on the account read, its target judged by `SYN-R03`, a second redirect not followed, and the
+claim never redirected) and `SYN-R51` (a failed call's sentence names the kind of failure), with
+`SYN-R42` and `SYN-R47` amended and `SYN-S47` to `SYN-S49` added. The pins in
+`backend/tests/unit/test_scripts.py` moved 426 → 429 and `SYN` 46 → 49.
+
+**Why the old "no redirect at all" did not hold.** Decision 7 cited `SYN-R05`, which governs the
+**claim address**. The `307` arrived on the Access URL's `/accounts`, an address `003` said nothing
+about, and the Bridge's own developer guide reaches that endpoint with `curl -L` — so a `307` from the
+Bridge is a normal step of fetching a resource, and refusing it was stricter than anything `003`
+required of *that* address.
+
+**RED.** `syn-54-red` exited 1: `4 failed, 20 passed in 16.46s`. Three of the four are the new provider
+tests, and each failed for its own honest reason rather than a typo: `test_SYN_S47_…` and
+`test_SYN_S48_…` on `ProviderRefused: The bank answered 307, which is not an answer Spendle accepts.`
+— the refusal the report shows; `test_SYN_S49_a_deadline_names_itself` on `AssertionError: a deadline
+does not name itself: The bank did not answer: .` — the blank sentence, quoted from the screenshot; and
+the integration half of `SYN-S48`
+(`test_SYN_S48_a_redirect_to_another_address_is_a_recorded_failure`) on the run record holding
+*"The bank answered 307, …"* rather than the address rule's own sentence. The 20 that passed are the
+two files' pre-existing tests, so each new test tests the new thing rather than its own double.
+
+**GREEN.** `syn-54-green7` exited 0: ruff "All checks passed!", mypy "Success: no issues found in 679
+source files", and `68 passed in 27.01s` over the three named files.
+
+**What the change is made of.**
+
+- `spendle.sync.adapters.simplefin` gains `_one` (one request, with the three `SYN-R51` arms) and
+  `_send` now reads a `3xx` by hand when its caller asks for it: `_where_it_points` reads the
+  `Location` against the address that was called and refuses a target that is not `https` (dropping any
+  credentials the target carries rather than using them, `SYN-R11`), `_judge_a_redirect_target` judges a
+  *different* address by `SYN-R03` **before** the second packet, and the second answer is read with
+  `accept_a_redirect` off — so another `3xx` is refused rather than walked (`SYN-R50`). The claim still
+  sends `POST` and never asks, so its `3xx` stays the refusal `SYN-R04` and `SYN-R05` make it.
+- `spendle.sync.application.connections.attempt_at_the_bank` reads an `AddressNotPublic` or an
+  `AddressNotResolvable` as a failed attempt (`REFUSED`, not retried). **This is a third edit, and the
+  amendment's own section 6 did not list it**: a run is written by the use case, so without it an
+  address refusal escaped the run entirely — no row, no state, no sentence, and no `SYN-S48`. It was a
+  live hole as well as the scenario's other half: the Access URL is checked on every call, so a name
+  that starts resolving to a private address *after* it was claimed would have taken the sync down.
+- The fake gains one knob, `accounts_redirect`, and one path it will serve,
+  `REDIRECTED_ACCOUNTS_PATH`, so a test can send a read through a `307` (`SYN-S47`) or at an address the
+  rule refuses (`SYN-S48`).
+- `docs/operations.md` section 8 tells an operator that a `307` is followed once and judged, and that a
+  failure's sentence names its kind; `docs/mocks/phase-03-simplefin/run-history.html` has its own
+  failure example re-worded to the sentence the client now produces.
+
+**What the running found that no amount of reading would have.** Five GREEN attempts before one passed,
+and only one of them was a real defect:
+
+- `syn-54-green` exited 1 on **seventeen ruff findings in my own prose** — fifteen `E501`s, and an
+  `I001` and a `RUF022` in the fake's two-line `__init__`. `syn-54-green2` then exited 1 on those same
+  two import findings, because my first re-ordering read the sort wrongly: ruff puts an all-caps
+  constant before a class, so it is `REDIRECTED_ACCOUNTS_PATH, FakeBank, Received`.
+- `syn-54-green3` exited 1 on one mypy `no-any-return` at `simplefin.py:213`: `urljoin` is typed `Any`,
+  so the address it makes spread out of the function it was used in. The join is now named and typed
+  (`_joined`), which is a real annotation rather than a suppression. `syn-54-green4` and
+  `syn-54-green6` then exited 1 on two `E501`s each, in docstrings I had just written.
+- `syn-54-green5` exited 1 on **three real failures, and this is the one that mattered**: the redirect
+  answer never reached `_send` at all, because `_one` refused any non-2xx before its caller could read a
+  `3xx`. `accept_a_redirect` is what fixed it, and it is also what keeps a *second* redirect unfollowed
+  — the first request asks and the second does not. Nothing about the design changed; the ordering of
+  the check did.
+
+**The phase gate.** `syn-54-gate` exited 0 with **`GATE PASSED`**: ruff "All checks passed!", 704 files
+already formatted, mypy "Success: no issues found in 704 source files", pytest `1698 passed in 70.79s` —
+four more than the last gate's 1694, which is exactly the four new tests — the dashboard budget
+"1 passed in 2.52s", the operations tests "3 passed in 59.93s", `tsc --noEmit` clean, vitest
+`58 passed (58)` files and `419 passed (419)` tests, the Compose configuration quiet, and
+`scenario coverage: 429 scenario tests, every spec covered`.
+
+**The re-render, and one honest limit about it.** `syn-54-mocks` exited 0 and re-rendered the phase 3
+folder, and **the PNGs came back byte-identical**: `git status` shows that folder's `README.md` and
+`run-history.html` changed and not one `.png`. The re-worded sentence sits in the run table's fourth
+row, which is below the 1440x900 viewport every capture is taken at, so none of the three `run-history`
+captures held it before this change and none holds it now. The drawing's *source* is right and the
+render is real; a reviewer reads this sentence in `run-history.html` and not in the PNGs. Bringing it
+into view would change an approved drawing's layout, which this amendment did not ask for, and it is
+not done.
+
+**Limits, stated.**
+
+- **`SYN-R50` follows one hop and one only.** A chain is refused at the second, which is what the rule
+  says; no scenario covers a chain, because `SYN-S47` is the one hop the Bridge's own case needs.
+- **A target's host *and port* are what make it "the address that was called".** A redirect to the same
+  host on another port is a different address and is judged; a redirect to another path on the same host
+  and port is not re-judged, because it is the address the first request already reached. This is the
+  correction the amendment's section 8 records.
+- **The test-only setting exempts the address the caller named, and not one a server chose.** With
+  `SIMPLEFIN_ALLOW_LOCAL_ADDRESSES` on, the fake's own loopback address is exempt so it can stand in for
+  the Bridge; a redirect's target at another address is still judged by `SYN-R03`. That is `SYN-R03`'s
+  own words, and it is what makes `SYN-S47` and `SYN-S48` both provable in one run.
+- **The manual check against the real Bridge is still the only proof of the real `307`.** The fake
+  answers one because a test tells it to; whether the Bridge sends one, and where it points, is the
+  outside world's fact and stays `docs/operations.md` section 8's manual step.
+- **`SYN-R51` names three kinds, and a fourth failure reads as the transport's own words.** A server
+  that hangs up without answering — this fake's `drops` knob — raises `RemoteProtocolError`, which is
+  not a deadline, a refused connection or a failed lookup, so its sentence is *"Server disconnected
+  without sending a response."* It is never blank, which is the rule; it is not a fourth named kind.
+- **No checklist entry was added, and that is the convention rather than an omission.** Every change
+  made outside the phase list — `D35` to `D53` — is recorded in section 1's table and in a note here,
+  and none of them has a checklist line. This one follows them.
+- **Nothing is committed.** The change set is the user's to commit.
 
 
 

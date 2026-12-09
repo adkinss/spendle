@@ -317,6 +317,14 @@ site open in a browser. Nothing here is automated, and no credential is ever wri
    balance and its transactions (`SYN-R24`, `SYN-R34` to `SYN-R39`).
    - **Expect:** transactions arrive dated in the household's own zone, and a second *Sync now* inside
      the hour is refused with the time the next one is allowed (`SYN-R22`, `SYN-R35`).
+   - **If the bridge answers a `307`:** Spendle follows it once, to the address the answer names, and
+     the sync carries on (`SYN-R50`). The address it is sent to is judged by the same rule as the one
+     the connection was claimed with (`SYN-R03`), so a redirect that points inside the household's
+     own network is refused before anything is sent to it rather than followed — and a *second*
+     redirect is refused rather than walked.
+   - **If a run fails:** read its sentence on *Run history* before doing anything else. It names the
+     kind of failure — a deadline that passed, a connection that could not be made, a name that could
+     not be resolved — or the bank's own words, and it is never blank (`SYN-R42`, `SYN-R51`).
 7. **Read the same run twice.** Press *Sync now* again an hour later, and check that the run reports
    the transactions it already has as duplicates rather than storing them twice (`SYN-R38`).
 8. **Disconnect the connection**, and read what is left: the credential is gone, the audit trail holds

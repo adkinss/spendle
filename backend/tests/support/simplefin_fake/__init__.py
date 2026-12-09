@@ -8,6 +8,6 @@ real client over a real socket. `server.py` holds the server and its knobs;
 
 from __future__ import annotations
 
-from tests.support.simplefin_fake.server import FakeBank, Received
+from tests.support.simplefin_fake.server import REDIRECTED_ACCOUNTS_PATH, FakeBank, Received
 
-__all__ = ["FakeBank", "Received"]
+__all__ = ["REDIRECTED_ACCOUNTS_PATH", "FakeBank", "Received"]

@@ -184,6 +184,18 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **SYN-R49** A run record SHALL contain no credential (`SYN-R11`) and SHALL NOT store a full
   transaction description; its counts and error text SHALL be enough to explain what happened.
 
+### 3.9 A redirected read, and what a failed call says
+
+- **SYN-R50** A sync's read of the Access URL's account set (`SYN-R24`) SHALL follow at most one
+  redirect, and SHALL follow it only when its target is an `https` address that itself passes
+  `SYN-R03`. A target that rule refuses SHALL be refused with `SYN-R03`'s own refusal, before any
+  request is made to it, and a second redirect SHALL NOT be followed. Claiming SHALL NOT follow a
+  redirect: `SYN-R04` and `SYN-R05` are about the claim address, and a `3xx` from it is the refusal
+  they make it.
+- **SYN-R51** When a call fails at the transport (`SYN-R42`), the sentence the run is recorded with
+  SHALL name the kind of failure — a deadline that passed, a connection that could not be made, a
+  name that could not be resolved — and SHALL NOT be blank.
+
 ---
 
 ## 4. Testing this specification
@@ -193,7 +205,7 @@ The Plan therefore names **one fake**: `backend/tests/support/simplefin_fake/`, 
 built on the standard library, behind the provider port, and used only by tests. It serves a claim
 address that answers `POST /claim/:token` with an Access URL, an `/accounts` endpoint that answers a
 fixture Account Set, and a knob for each failure this specification names (`402`, `403`, a partial
-`errlist`, a malformed body, a delay and a dropped connection). It also proves the loopback refusal of
+`errlist`, a malformed body, a delay, a dropped connection and a `307` redirect). It also proves the loopback refusal of
 `SYN-R03`: the fake's address is a loopback one, so it is reachable only while the test-only
 `SIMPLEFIN_ALLOW_LOCAL_ADDRESSES` setting is on, and `SYN-S04` shows the same address refused with it
 off. A check against the real SimpleFIN Bridge is a manual step at the end of the phase, not a test.
@@ -342,4 +354,17 @@ off. A check against the real SimpleFIN Bridge is a manual step at the end of th
   returned; WHEN a `MEMBER` or a `VIEWER` asks, THEN each is refused by role.
 - **SYN-S46** *(R49)* GIVEN a run that stored a transaction described "ACME STORE 12", WHEN the run
   record is read, THEN it holds no full description and no credential.
+
+### 5.8 A redirected read, and what a failed call says
+
+- **SYN-S47** *(R50)* GIVEN the fake server answering its account set with a `307` whose target is
+  another address on the server that was called, WHEN a sync runs, THEN exactly two `GET`s reach the
+  server — the first at the Access URL's `/accounts` and the second at the redirect's target — and the
+  run succeeds with the transactions the target reported.
+- **SYN-S48** *(R50, R03)* GIVEN a `307` whose target is a loopback address that is not the one the
+  read called, WHEN a sync runs, THEN the target is refused by the address rule, no request reaches
+  it, and the run is recorded as a failure whose sentence names the address rule.
+- **SYN-S49** *(R51, R42)* GIVEN a bank that accepts the connection and never answers, WHEN the run
+  fails after its retries, THEN the run's recorded sentence names the deadline that passed rather
+  than being blank, and the connection is marked `NEEDS_ATTENTION`.
 

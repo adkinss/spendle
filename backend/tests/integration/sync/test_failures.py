@@ -1,4 +1,4 @@
-"""The failure slice: `SYN-S26`, `S27`, `S31` to `SYN-S35` (slice 3.7).
+"""The failure slice: `SYN-S26`, `S27`, `S31` to `SYN-S35` (slice 3.7), and `SYN-S48` (section 5.8).
 
 Every run goes through the route, over the real schema and against the fake bank of `003` section 4
 over a real socket: a connection only its Owner can unblock is refused before anything is called, a
@@ -20,6 +20,11 @@ Three things this file is careful about, and each follows from a rule.
 
 `SYN-S28` — the daily run that keeps one connection's failure to itself — is slice 3.8's, where
 there is a daily run to finish. What is here is the same rule inside one household, in `SYN-S32`.
+
+`SYN-S48` is the newest: a `307` whose target is not the address the read called is refused by
+`SYN-R03` before the second packet, and the run is recorded with that refusal's own sentence. Its
+other half — the redirect that *is* followed — is a provider's, and the unit tests hold it
+(`SYN-S47`, `tests/unit/sync/test_provider.py`).
 """
 
 from __future__ import annotations
@@ -331,6 +336,48 @@ async def test_SYN_S31_a_bank_that_always_drops_leaves_the_connection_needing_at
     # Sorted, because both runs begin at the same instant: one succeeded and one failed, and which
     # row comes first is the id's business (`clock` is fixed for the whole test).
     assert sorted(row["outcome"] for row in held) == ["FAILED", "SUCCEEDED"]
+    assert await accounts_api.transaction_rows(database, account_id=account_id) == stored
+
+
+@pytest.mark.anyio
+async def test_SYN_S48_a_redirect_to_another_address_is_a_recorded_failure(
+    database: TestDatabase, app: ASGIApp, clock: FixedClock, waits: RecordedWaits
+) -> None:
+    """`SYN-S48`, `SYN-R50`, `SYN-R03`: a `307` to another address is judged, and the run says so.
+
+    The target is a loopback address that is not the one the read called, so `SYN-R03` refuses it
+    before the second packet: the fake is sent one request and no second one, nothing is retried
+    (a refused address would be refused again), the connection is `NEEDS_ATTENTION`, and the run is
+    recorded with the address rule's own sentence — which is the half of the scenario a provider
+    test cannot prove, because a run is written by the use case rather than by the client.
+    """
+    with FakeBank() as bank:
+        bank.account_set = an_answer_with((a_reported_row("t-1", "ACME STORE 12", "100.23"),))
+        async with api.signed_in(app) as (sam, sam_token):
+            connection_id, account_id = await a_mapped_connection(sam, token=sam_token, bank=bank)
+            good = await sync.sync_connection(sam, connection_id, token=sam_token)
+            assert good.status_code == 200, good.text
+            stored = await accounts_api.transaction_rows(database, account_id=account_id)
+
+            reached = len(bank.requests)
+            bank.accounts_redirect = "https://127.0.0.1:9/simplefin/accounts"
+            synced = await sync.sync_an_hour_later(sam, connection_id, clock=clock, token=sam_token)
+            listed = await sync.read_connections(sam)
+
+        held = await sync.run_rows(database)
+
+    assert synced.status_code == 200, synced.text
+    assert synced.json()["run"]["outcome"] == "FAILED"
+    assert len(bank.requests) == reached + 1, "the address the rule refused was called"
+    assert waits.waits == [], "a refused address is not retried"
+    assert [one["state"] for one in listed.json()["connections"]] == ["NEEDS_ATTENTION"]
+    failed = [row for row in held if row["outcome"] == "FAILED"]
+    assert len(failed) == 1
+    sentence = str(failed[0]["error_text"])
+    assert "public addresses" in sentence, (
+        f"the run's sentence is not the address rule's: {sentence}"
+    )
+    assert "127.0.0.1" in sentence, f"the run's sentence does not name the address: {sentence}"
     assert await accounts_api.transaction_rows(database, account_id=account_id) == stored
 
 

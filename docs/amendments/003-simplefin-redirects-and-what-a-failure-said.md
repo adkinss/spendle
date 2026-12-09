@@ -1,6 +1,7 @@
 # An amendment to `003-simplefin.md`: a redirect the Bridge sends, and what a failure says
 
-**Status: draft for the user's approval, 2026-12-08.** It proposes **two new requirements** — `SYN-R50`
+**Status: approved by the user on 2026-12-08, and applied in the same change as the code and its tests.**
+It added **two new requirements** — `SYN-R50`
 (a redirect on the account read) and `SYN-R51` (what a failed call's sentence names) — and **amends
 `SYN-R42` and `SYN-R47`** as section 4 writes them. It adds the scenarios `SYN-S47` to `SYN-S49`. No
 screen changes, because a run's sentence is the API's and the Run history screen renders it verbatim
@@ -263,4 +264,32 @@ unreadable body still land where they did.
   failure is the one that reads as nothing at all, and a run record that says "The bank did not answer: ."
   is the one thing `SYN-R47`'s error-text column exists to prevent. It is one line of code and it is the
   difference between a diagnosable failure and a silent one.
+
+---
+
+## 8. Corrections made while implementing it, 2026-12-08
+
+Three things the sections above had narrower than the code that satisfies them, all said out loud
+rather than left for a reader to find:
+
+1. **"The target is a different address" is load-bearing in section 3.1, and `SYN-S47`'s target is not
+   one.** `SYN-S47` redirects to *another path on the server that was called* — the same host and port,
+   so the same address, which the read had already judged before its first request. The address rule is
+   applied to the redirect's target when the target's host and port differ from the called address's,
+   and not when they are the same, which is what makes `SYN-S47` (followed) and `SYN-S48` (refused) two
+   real and different cases rather than one case written twice. `SYN-S47` now says "another address on
+   the server that was called" for that reason.
+2. **`SYN-S48`'s last clause needed a third code change.** It says the run is *recorded* as a failure
+   whose sentence names the address rule — and section 6 lists only two edits in the client and the
+   fake's knob. `spendle.sync.application.connections.attempt_at_the_bank` caught three of the port's
+   refusals and not an address refusal, so an `AddressNotPublic` raised during a sync escaped it
+   uncaught: no run row, no state, no sentence. It now reads an address refusal as a failed attempt, in
+   the same way a refused status is one. That was a live hole as well as `SYN-S48`'s other half — the
+   Access URL is checked for `SYN-R03` on **every** call, so a name that starts resolving to a private
+   address after it was claimed would have taken the sync down rather than being recorded.
+3. **The test-only setting exempts the address the caller named, and not one a server chose.** With
+   `SIMPLEFIN_ALLOW_LOCAL_ADDRESSES` on, the named address is exempt so the fake can stand in for the
+   Bridge, but a redirect's target at a *different* address is still judged by `SYN-R03`. That is
+   `SYN-R03`'s own words applied to `SYN-R50`'s new address, and it is what lets `SYN-S47` and `SYN-S48`
+   both be provable in one run.
 

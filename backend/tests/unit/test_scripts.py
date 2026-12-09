@@ -452,7 +452,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    # 426 after the user's decision of 2026-12-08, Reading A of
+    # 429 after the user's amendment of 2026-12-08,
+    # `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` (D54):
+    # `SYN-S47` to `SYN-S49`, the one redirect a read follows, the target the address
+    # rule refuses, and a failure's sentence that names its kind. 426 after the
+    # user's decision of 2026-12-08, Reading A of
     # `docs/amendments/005-bills-and-a-category-delete.md`: `CAT-S37`, the bill
     # that names a deleted category and moves with it. 425 after the amendment of
     # 2026-12-08 to the guide,
@@ -461,7 +465,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 426, f"the specs define 426 scenarios; the checker counted {total}"
+    assert total == 429, f"the specs define 429 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 58 after the user's amendment of 2026-12-08,
@@ -482,7 +486,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # (D41), and `ACC-S62` by
         # `docs/amendments/002-accounts-transactions-money-headings-over-figures.md` (D44).
         "ACC": 62,
-        "SYN": 46,
+        # 49 after the user's amendment of 2026-12-08,
+        # `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` (D54):
+        # `SYN-S47` is the one redirect a read follows, `SYN-S48` the target the address
+        # rule refuses, and `SYN-S49` the sentence that names the kind of failure.
+        "SYN": 49,
         # 37 after the user's decision of 2026-12-08, Reading A of
         # `docs/amendments/005-bills-and-a-category-delete.md`: `CAT-S37` is the
         # bill that names a deleted category, which moves with it now that

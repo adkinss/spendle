@@ -9,6 +9,12 @@ resolves to a loopback address is refused exactly as the address itself is, a na
 nothing is a refusal rather than a 500, and the Account Set the fake reports is read into the
 records the rules of 3.5 and 3.6 work from. Nothing here is doubled: the client is the one the
 application builds, and the server is a real HTTPS server on a real socket.
+
+The last three are section 5.8's, and each is a different half of `SYN-R50` and `SYN-R51`: one
+redirect is followed when its target is the address that was called (`SYN-S47`), a target at another
+address is judged by `SYN-R03` and refused before any packet is sent to it (`SYN-S48`), and a call
+that fails at the transport names the kind of failure instead of leaving the sentence blank
+(`SYN-S49`).
 """
 
 from __future__ import annotations
@@ -27,7 +33,7 @@ from spendle.sync.domain.errors import (
     ProviderRefused,
     ProviderUnreachable,
 )
-from tests.support.simplefin_fake import FakeBank
+from tests.support.simplefin_fake import REDIRECTED_ACCOUNTS_PATH, FakeBank
 
 # The window a caller hands the port, which is `SYN-R23`'s business and not this slice's: what is
 # held here is that the two instants are the two the request carries.
@@ -191,3 +197,54 @@ async def test_a_claim_that_answers_something_other_than_an_access_url_is_a_fail
         bank.claim_body = "https://bridge.example/simplefin"
         with pytest.raises(ProviderAnswerUnreadable):
             await client(allow_local=True).claim(bank.claim_address)
+
+
+@pytest.mark.anyio
+async def test_SYN_S47_a_307_on_the_account_read_is_followed() -> None:
+    """`SYN-R50`: one redirect is followed, to another path on the address that was called."""
+    with FakeBank() as bank:
+        bank.accounts_redirect = f"https://{bank.address}{REDIRECTED_ACCOUNTS_PATH}"
+        reported = await client(allow_local=True).accounts(
+            bank.access_url, since=WINDOW_START, until=WINDOW_END
+        )
+    assert [request.method for request in bank.requests] == ["GET", "GET"], "one hop, and no more"
+    assert [request.path for request in bank.requests] == [
+        "/simplefin/accounts",
+        REDIRECTED_ACCOUNTS_PATH,
+    ]
+    assert [connection.name for connection in reported.connections] == ["Northfield Bank"]
+    assert [account.id for account in reported.accounts] == ["1291-8823", "5510-2210"]
+
+
+@pytest.mark.anyio
+async def test_SYN_S48_a_307_to_a_refused_target_is_refused() -> None:
+    """`SYN-R50`, `SYN-R03`: a target at another address is judged, and a loopback one refused."""
+    with FakeBank() as bank:
+        # Another address than the one the read called, which is what the rule is about: the same
+        # host on a port nothing serves would still be reached, and this one is refused first.
+        bank.accounts_redirect = "https://127.0.0.1:9/simplefin/accounts"
+        with pytest.raises(AddressNotPublic) as refused:
+            await client(allow_local=True).accounts(
+                bank.access_url, since=WINDOW_START, until=WINDOW_END
+            )
+        assert "public" in str(refused.value), "the refusal does not name the address rule"
+        assert "127.0.0.1" in str(refused.value), "the refusal does not name the address"
+        assert [request.path for request in bank.requests] == ["/simplefin/accounts"], (
+            "a request reached the address the rule refused"
+        )
+
+
+@pytest.mark.anyio
+async def test_SYN_S49_a_deadline_names_itself() -> None:
+    """`SYN-R51`, `SYN-R42`: a failure's sentence names the kind of failure, and is never blank."""
+    with FakeBank() as bank:
+        bank.delay = 0.5
+        with pytest.raises(ProviderUnreachable) as failed:
+            await client(allow_local=True, timeout=0.1).accounts(
+                bank.access_url, since=WINDOW_START, until=WINDOW_END
+            )
+    sentence = str(failed.value)
+    assert "did not finish inside the deadline" in sentence, (
+        f"a deadline does not name itself: {sentence}"
+    )
+    assert not sentence.endswith(": ."), f"the failure's sentence is blank: {sentence}"
