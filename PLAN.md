@@ -75,6 +75,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D53 | **A category's delete moves the bills that name it, and the key refuses a delete a move did not take with it.** Slice 5.2 put the question to the user on 2026-12-03 (`docs/amendments/005-bills-and-a-category-delete.md`) and built the schema so that either answer was safe: `bills.category_id` was `ON DELETE SET NULL`, so a category a bill named could go and leave the bill in place without one. The user chose **Reading A** on 2026-12-08. `CAT-R08` now names the fourth kind of row — `BIL-R10` added a bill's optional category after `004` was written — so a delete moves the bills that name the category to the target, or to no category at all, because a bill may carry none exactly as a transaction may (`ACC-R18`); a split part and a rule must keep one (`ACC-R31`, `CAT-R12`), which is why `CAT-R09`'s refusal still fires for those two alone. The reason it is Reading A: `CAT-R08` already moves *rules* to the target, and a rule is a record of future assignment exactly as a bill's category is, so leaving bills behind would have one act treat two alike things differently. The counts and the moves cross into the bills area through a port of its own, `spendle.categories.application.ports.CategorisedBills`, satisfied by `spendle.bills.adapters.categorised.SqlBillsForCategories` over the deleting transaction's connection (`SPD-R26`), rather than by two more methods on `CategorisedRows` — that protocol also asks for the accounts area's four methods, so a bills-area adapter cannot satisfy it. `migration 0024` re-creates `fk_bills_category_id` as `ON DELETE RESTRICT`, so a move a later change forgets fails loudly rather than quietly uncategorizing a bill; `0013` is not edited (`OPS-R08` refuses a downgrade). The delete panel's copy, and the mock that draws it, are the frontend slice that followed the drawing's approval on the same day. Approved on 2026-12-08; `specs/004-categories.md` carries it (`CAT-R08`, `CAT-S37`) | `CAT-R08`, `CAT-R09`, `CAT-S37`, `BIL-R10`, `ACC-R31`, `CAT-R12` |
 | D54 | **A `307` from the Bridge is followed once, and a failed call's sentence names the kind of failure.** The member's report of 2026-12-08, with two screenshots: **Run history** showing every scheduled sync failed since 6 December — one row reading *"The bank answered 307, which is not an answer Spendle accepts."* and two reading *"The bank did not answer: ."* — and the Bridge's own access log showing only **five** requests in all. Two defects, two rules. **`SYN-R50`** — a sync's read of the Access URL's account set follows at most one redirect, and only to an `https` target that itself passes `SYN-R03`; a target the rule refuses is `SYN-R03`'s own refusal, raised before any request to it, and a second redirect is not followed. The reason the old "no redirect at all" did not hold is that decision 7 below cited `SYN-R05`, which governs the **claim address** — and the `307` arrived on the Access URL's `/accounts`, an address `003` said nothing at all about, while the Bridge's own developer guide reaches that endpoint with `curl -L`. **`SYN-R51`** — a call that fails at the transport records the *kind* of failure (a deadline that passed, a connection that could not be made, a name that could not be resolved) rather than the `str(exception)` that was thrown away, which is what produced *"The bank did not answer: ."*; `SYN-R42` and `SYN-R47` are amended to say the sentence names the kind. The two blank rows never reached the Bridge — the log's five requests are the claim, the validate, two 6 December syncs and the 8 December `307` — so they are a pre-connection failure whose type was discarded, and they are the defect that reads as *nothing available*. `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` carries it, **approved on 2026-12-08**; **no schema, no route and no screen changes**, because a run's sentence is the API's and the Run history screen renders it verbatim | `SYN-R50`, `SYN-R51`, `SYN-R42`, `SYN-R47`, `SYN-S47`, `SYN-S48`, `SYN-S49`, `SYN-R03` |
 | D55 | **The guide's card and its one-line hints wear an amber of their own, so they are read as the guide and not as one more panel.** The member's request of 2026-12-08: the guide's hints should stand out from the rest of the page, and the boxes should be amber rather than blue. `.clinerules` section 7 makes a drawing the gate before any UI code, so `docs/mocks/phase-14-getting-started/guide-options.html` put three treatments — *Today*, the neutral panel; **A**, a lightly warmed ground with an amber border and a 4px amber edge; and **B**, a light amber fill in both themes — side by side in dark and light, and **the member approved A on 2026-12-08**. Two tokens carry it, `--guide` and `--guide-soft` (`--color-guide` / `--color-guide-soft`), in `docs/mocks/phase-00-foundation/tokens.css` and `frontend/src/app/tokens.css`, held in step by `backend/tests/unit/test_tokens.py`: dark `#fbbf24` on `#3a2c10`, light `#92400e` on `#fffbeb`. `GuideCard.tsx` wears them, and the three hints (`TransferSuggestions.tsx`, `ReviewQueueScreen.tsx`, `CandidatesScreen.tsx`) take the same box with a new `BulbGlyph` heading each, so the meaning is a shape as well as a colour (`SPD-R34`); every action keeps the app's primary blue, so *blue is the thing you press* still holds. **No requirement changed** — it is `GST-R09`, `GST-R12` and `GST-R14` drawn in amber, and no route, answer or rule of the API is touched. Two drawings in this folder that had fallen behind the built screens were put right with it: a hint's action is the app's own primary button, and the bills' hint carries none. Approved on 2026-12-08; the folder's README and section 7 carry the record | `GST-R09`, `GST-R12`, `GST-R14` |
+| D56 | **The wording of the Bills, the two detail areas and Settings is rewritten in plain words, and two guards hold it there.** The member's request of 2026-12-09: the pages this pass reaches are read as plainly as the rest of the application, no screen carries a rule or a scenario number again, and the server's refusals read as sentences rather than as field names. The word sheet is `docs/amendments/000-vision-plain-words-second-pass.md`, **approved on 2026-12-09**, with its nine mock folders redrawn and re-rendered first (`b7e7fe6`, `22613a0`, `2d099ba`, `b571023`): it renames six settings destinations — `Settings → Your profile` for `Profile & sessions`, `AI summaries` for `Narration`, and four more — shortens the words used everywhere, gives each screen its own sentences, and gives `IDN-S58` the new name. **Section 7 asks for two guards before any of the wording is written.** `frontend/src/test/visibleText.ts` reads a mounted screen — its text, the text only a screen reader reads, and the `aria-label`, `title`, `placeholder` and `alt` of everything inside it — and `frontend/src/test/setup.ts` calls `specNumbersOnScreen(document.body)` in its `afterEach`, so every screen any test mounts is checked without a test per screen. `backend/tests/unit/test_plain_messages.py` reads the sources of the nine areas section 9's slices name and every page of the eight mock folders they redraw: a refusal's sentence starts with a capital, ends with `.`, `!` or `?`, names no rule or scenario, prints no raw code and uses none of section 6's engineering words, while a label, a pill and a clause a sentence is composed from — which are not sentences — are held to the rule numbers and the engineering words alone. **No route, no answer and no rule of the API changes**: what changes is the wording, the six items `SettingsLayout.tsx` draws, and the six defects section 8 names, among them a hard-coded 01:00 in the time-zone dialog, a raw role code on the export page and two screens drawing an id column. Built in slices 15.0 to 15.4; 15.0 (done 2026-12-09) wrote both guards and ran them failing, and its cases turn green a slice at a time, so the guard is green only when 15.4 lands. Two readings this build makes where the sheet was a list rather than a sentence, both recorded in the slice note: the guard reads the areas its slices name and leaves `accounts` and `dashboard` alone, and the mock reading leaves `phase-12-not-signed-in` and `phase-14-getting-started` alone, which section 8 says do not move and which carry twenty-three rule numbers between them. | `IDN-S58`, `SPD-R27`, `SPD-R34`, `BIL-R31`, `SYN-R30` |
 
 
 
@@ -2723,6 +2724,39 @@ specification and re-rendered (`gst-14-mocks5 exit=0`, nine pages and 27 capture
   and section 7's note. See section 7 for the six of this change's own tests that were wrong and were
   corrected, and the limits, among them that a Member's steps 1 to 3 are judged from the accounts list
   because a Member may not read the connections.
+
+### Phase 15 — The plain-words second pass: the Bills, the two detail areas and Settings (2026-12-09)
+The word sheet: `docs/amendments/000-vision-plain-words-second-pass.md`, **approved on 2026-12-09**
+with `docs/mocks/phase-01-identity/`, `phase-03-simplefin/`, `phase-04-categories/`, `phase-05-bills/`,
+`phase-06-forecast/`, `phase-07-insights/`, `phase-09-operations/` and `phase-10-narration/` redrawn
+and re-rendered. Decision **D56**; the heading takes its `[x]` when 15.4's gate passes. Each slice
+writes its tests first, runs them failing, records the failure here, then changes the code, and runs
+`scripts/check-slice.sh`; 15.4 runs the whole battery through `scripts/check.sh`.
+
+- [x] **15.0 The two guards, written and run failing. Done on 2026-12-09.** `visibleText.ts` and its
+  thirteen cases, with `setup.ts` calling `specNumbersOnScreen(document.body)` in its `afterEach`;
+  **RED** `slice15.0-red exit=1` — `Failed to resolve import "./visibleText" from "src/test/setup.ts"`
+  — then the frontend half **GREEN**, `Test Files 1 passed (1)` and `Tests 13 passed (13)`, with
+  `tsc --noEmit` clean. `test_plain_messages.py` holds the server's sentences and the mocks; its first
+  run is red on purpose — `slice15.0 exit=1`, `8 failed, 7 passed` — the eight areas whose wording the
+  slices still have to change, with the forecast already green and the five holding cases green. It
+  turns green a slice at a time. See section 7 for the failures themselves, the three exemptions and
+  the two readings this adds to the sheet.
+- [ ] **15.1 Bills.** The eight screens, `wording.ts`'s condition words and tolerance line, `cadences.ts`
+  and `StatePill.tsx`; the server's refusals in `bills/domain/errors.py` and `bills/domain/bills.py`,
+  and the bill state text; the mocks of `phase-05-bills/` if a drawing moves.
+- [ ] **15.2 The Forecast's and the Insights' detail pages.** `CommittedScreen`, `ProjectedScreen`,
+  `IncomeScreen`, `ExcludedScreen`, `monthly.tsx`, `wording.ts`; `InsightScreen`, `EvidenceScreen`,
+  `RulesScreen`, `wording.ts`; the two sentences `insights/domain/engine.py` returns with a rule number
+  in them.
+- [ ] **15.3 Household, Export, Members, Your profile, Activity log, AI summaries.** The identity,
+  operations and narration screens, the time-zone dialog's hard-coded hour, the export page's raw role
+  code, an invitation's raw state, the act `narration_settings_changed`, two id columns and a missing
+  React key; the export README and the identity, operations and narration server text.
+- [ ] **15.4 Connections, Choose accounts, Sync history, Categories, Rules.** The connections and
+  categories screens, `sync/domain/states.py`'s five sentences, the categories and shared server text,
+  and the mocks of `phase-03-simplefin/`, `phase-04-categories/` and `phase-09-operations/` where a
+  drawing moves. **The last slice: the full `scripts/check.sh`, with zero failures.**
 
 ---
 
@@ -16476,6 +16510,88 @@ mypy *Success: no issues found in 704 source files*, `Test Files 58 passed (58)`
 made outside the phase list is recorded in section 1's table and in a note here.
 
 - **Nothing is committed.** The change set is the user's to commit.
+
+### The two plain-words guards, written and run failing (slice 15.0 of **D56**), 2026-12-09
+
+**A guard first, because the promise is about every screen at once.**
+`docs/amendments/000-vision-plain-words-second-pass.md` section 7 asks for two tests before any of the
+wording it approves is written, and both are here. They are two because a member's screen and the
+server's sentence are read in two different places: a screen is a document in `jsdom`, which a `vitest`
+test can walk, and a sentence is a literal inside a Python file, which `vitest` cannot read at all —
+the same reason `test_tokens.py` reads a stylesheet in Python.
+
+**The screens' guard** — `frontend/src/test/visibleText.ts`, with its thirteen cases in
+`visibleText.test.ts`. `SPEC_NUMBER` is built from the thirteen families the specs really define
+(`ACC`, `BIL`, `CAT`, `DSH`, `FCT`, `GST`, `IDN`, `INS`, `LLM`, `NAV`, `OPS`, `SPD`, `SYN`), so
+`one-off`, `mid-2026`, `SPD-2026` and `INS-R4` are never caught; `textOnScreen` reads every text node
+a member can read, the `sr-only` spans a screen reader alone reads, and the `aria-label`, `title`,
+`placeholder` and `alt` of everything inside the container; and `specNumbersOnScreen` answers each hit
+with the element it was in and forty characters either side. `setup.ts` calls the last of them in its
+`afterEach`, **before** `cleanup()` and only while the test has not already failed, so every screen any
+test mounts is checked and no test has to be written for it. What counts as hidden is decided by the
+`hidden` attribute, `aria-hidden="true"` and an inline `display: none` or `visibility: hidden`, never
+by a stylesheet: `jsdom` has no layout, and the file says so.
+
+**Its failing run, quoted.** The guard's own file was run before the module existed — `slice15.0-red
+exit=1`, `Test Files 1 failed (1)`, `Tests no tests`, and `Error: Failed to resolve import
+"./visibleText" from "src/test/setup.ts". Does the file exist?`. With the module written the same file
+is green: `Test Files 1 passed (1)`, `Tests 13 passed (13)`, and `pnpm tsc --noEmit` clean
+(`slice15.0 exit=1`, of which this half is `frontend-slice=0`).
+
+**The server's guard** — `backend/tests/unit/test_plain_messages.py`, one case per area so that the
+bills case turns green in 15.1 and the rest in theirs. It reads the nine areas section 9's slices name
+(the bills, the forecast, the insights, the identity, the operations, the narration, the categories,
+the connections and the shared domain) and every page of the eight mock folders section 8 redraws —
+with the mocks' comments, `<style>` and `<script>` stripped, the way `test_tokens.py` reads a mock's
+stylesheet. Two sizes of text are held, and they are held differently. **A refusal's sentence** — the
+argument of an error the domain raises, and the five sentences `sync/domain/states.py` keeps for a
+connection's state — starts with a capital, ends with `.`, `!` or `?`, names no rule or scenario,
+prints no raw code (`{value!r}`, `{role.value}`) and uses none of section 6's engineering words.
+**Everything else a member can read** — a label, a pill's words, a clause a sentence is composed from,
+the README inside an export — is not required to be a sentence, because section 6 keeps the due-soon
+words as they are and a pill is not a sentence; it is held to the rule numbers and the engineering
+words alone.
+
+**Its failing run, quoted.** The first run is red on purpose: `8 failed, 7 passed in 0.69s`
+(`slice15.0 exit=1`), and the bills case's own words are section 6's examples back again —
+`bills/domain/errors.py:264: it says 'minor units'`, `:264: it says 'nought'`, `:296: it says 'per
+cent'`, `:307` and `:318`: `there is no bill kind {{value!r}}…` and `there is no cadence {{value!r}}…`
+each failing for a capital, a full stop and a raw code, with `bills/domain/bills.py:411`'s
+`not a date: {{value!r}}` failing the same three. The forecast's case is green already — its server
+text reads plainly, and only its screens change, which is 15.2's work. The other seven cases hold the
+guard itself: the two scope statements, the exemptions, the mock folders, and that the reading really
+reaches what it says it reaches (13 families, more than 80 readings, more than 50 pages).
+
+**Four readings this change takes where the sheet was a list rather than a sentence**, each written
+into the file so that the next pass can overrule it:
+
+- **the guard reads the nine areas its slices name, not every area**: section 7 says
+  `spendle/<area>/domain/` and `spendle/<area>/api/`, while section 9's slices name no accounts or
+  dashboard sentence and this pass's screens are the bills, the two detail areas and settings — so
+  `accounts` and `dashboard` are named as unreached, and their own refusals (several printing a raw
+  `{value!r}`) wait for the pass that reaches one of their screens;
+- **the mocks of `phase-12-not-signed-in` and `phase-14-getting-started` are not read**, because
+  section 8 says they do not move — and they are not clean: they carry **twenty-three rule numbers in
+  visible text** (`<p class="note">` and a subtitle, not comments). That is a defect this pass leaves
+  where it is, by the sheet's own scope, recorded here so the pass that redraws those pages turns the
+  guard loose on them;
+- **three modules are exempt from the sentence rule** because only whoever starts the application or
+  runs its commands reads them — `operations/domain/settings.py` (the `.env.example` refusals),
+  `operations/domain/roles.py` (the command-line helper) and `shared/domain/pagination.py` (a page
+  window the API has already checked) — and a case asserts each still earns its exemption, so rewriting
+  one of them makes the test say which line to delete. Section 6's own two groups are outside the
+  collection entirely: a `raise ValueError`/`raise TypeError` guard is skipped wherever it is, and the
+  sentences a start returns as a string (`migrations.py`, `restoring.py`) are never mistaken for a
+  refusal's;
+- **no page of the eight redrawn folders carries a rule number** — the reading is 55 pages and it finds
+  none, which is the first time that has been asserted rather than believed.
+
+**What 15.1 does next.** The bills: the eight screens' wording, `wording.ts`'s condition words and
+tolerance line, `cadences.ts` and `StatePill.tsx`, and the server's refusals in `bills/domain/errors.py`
+and `bills/domain/bills.py` with the bill state text — the sentences this note quotes first.
+
+**Nothing is committed.** The change set is the four files (the two guards, their two test files and
+`setup.ts`) and this plan's own record.
 
 
 
