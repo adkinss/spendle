@@ -141,4 +141,36 @@ describe("the export screen", () => {
     // Section 5.3 removed the pill beside each line, so the list is words and nothing else.
     expect(screen.queryByText("Never")).toBeNull();
   });
+
+  it("draws the two columns level, with the title and its sentence above them", async () => {
+    stubApi({ "GET /me": { body: viewerFor(SAM) } });
+    mountScreen(<ExportScreen />);
+
+    // No requirement covers where a panel sits, and jsdom lays nothing out, so this holds the
+    // *cause* of the two columns' tops falling level — `docs/mocks/phase-09-operations/export.png`
+    // holds their pixels. The page's own title and the sentence under it stand above the grid
+    // rather than inside its left column, and each column begins with a panel, so neither column
+    // has a heading stacked over it that the other has not got. A title moved back inside a column
+    // pushes that column's panel down while the other column's stays at the grid's top.
+    const title = await screen.findByRole("heading", { name: "Export" });
+    const download = screen
+      .getByRole("heading", { name: "Download your data" })
+      .closest("section") as HTMLElement;
+    const never = screen
+      .getByRole("heading", { name: "Never included" })
+      .closest("section") as HTMLElement;
+    const left = download.parentElement as HTMLElement;
+    const right = never.parentElement as HTMLElement;
+    const grid = left.parentElement as HTMLElement;
+
+    // The two columns are the grid's own two children, in this order.
+    expect(grid).toBe(right.parentElement);
+    expect(Array.from(grid.children)).toEqual([left, right]);
+    // Each column's first child is its panel, so both start at the grid's own top.
+    expect(left.firstElementChild).toBe(download);
+    expect(right.firstElementChild).toBe(never);
+    // The title and its sentence are outside that grid, above it.
+    expect(grid.contains(title)).toBe(false);
+    expect(title.parentElement).toBe(grid.parentElement);
+  });
 });

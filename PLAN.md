@@ -17050,6 +17050,44 @@ and a README in `phase-03-simplefin/`, three and a README in `phase-04-categorie
 the renderer rewrote out of thirty captures, the rest having rendered byte-identical; and this plan's own
 two edits.
 
+### A bug fix outside the phase list — the export page's two columns begin level, 2026-12-09
+
+**The report.** The member's screenshot of 2026-12-09: on `/settings/export` the *Never included* card
+sat a heading and a sentence higher than *Download your data*, so the two columns did not begin level.
+
+**The cause.** `frontend/src/features/operations/ExportScreen.tsx` put the page's `<h2>Export</h2>` and
+the sentence under it *inside* the left column of the two-column grid, so that column's panel was pushed
+down by a heading the right column has not got, while the right column's first panel began at the grid's
+own top. The approved `docs/mocks/phase-09-operations/export.png` draws the two panels level, with the
+title and its sentence above the grid, so the screen had drifted from the mock, not the other way.
+
+**The change.** The title and its sentence moved out of the column and stand above the grid, so each
+column begins with a panel. Nothing else moved — the same classes and the same gap between the sentence
+and the grid's top — so the left column's panel sits exactly where it did and the right column's drops
+to meet it. **The mock is unchanged**, because it already drew this; no page was re-rendered.
+
+**RED, then GREEN.** `export-level-red` — `finished name=export-level-red exit=1`, `Test Files 1 failed
+(1)`, `Tests 1 failed | 4 passed (5)`, the new test failing with
+`AssertionError: expected <h2 …(1)></h2> to be <section …(1)>…(4)</section>` — the left column's first
+child was the heading rather than its panel. `export-level-green` — `finished name=export-level-green
+exit=0`, `Test Files 1 passed (1)`, `Tests 5 passed (5)`, the slice gate's own run;
+`export-level-types` — `finished … exit=0`, `tsc --noEmit` clean.
+
+**What the test holds, and what it does not, said out loud.** jsdom lays nothing out, so the new test in
+`ExportScreen.test.tsx` holds the *cause* of the two tops falling level — the title outside the grid and
+each column's first child being its panel — while `export.png` holds the pixels
+(`frontend/vitest.config.ts` gives pixel work to the mocks, never to a test). No requirement covers where
+a panel sits, so the test is named for what it draws rather than for a rule.
+
+**`HouseholdScreen.tsx` has the same shape, and was left alone.** Its title and sentence stand inside the
+left column too, so *Recent changes* begins a heading higher than the settings panel beside it. The
+member asked about the export only, so it is reported here rather than changed.
+
+**The gate.** `export-level-gate` — `finished name=export-level-gate exit=0 seconds=140`,
+**`GATE PASSED`**: `1713 passed`, the dashboard budget's `1 passed`, the operations tests' `3 passed`,
+`Test Files 59 passed (59)`, `Tests 442 passed (442)` (441 before, plus the one above), and
+`scenario coverage: 429 scenario tests, every spec covered`.
+
 
 
 
