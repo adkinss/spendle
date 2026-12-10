@@ -8,6 +8,7 @@
 # (OPS-R01). Docker and Docker Compose are all a machine needs.
 #
 #   make            # the list of targets, with a one-line description each
+#   make setup      # the first run: create .env, ask a couple of questions, build, start
 #   make up         # start the whole instance (open its address with `make open`)
 #
 # Run make from the project root. Variables are passed on the command line, as in
@@ -32,7 +33,7 @@ PG_DB := $(or $(shell grep -E '^POSTGRES_DB=' $(ENV_FILE) 2>/dev/null | tail -1 
 
 .DEFAULT_GOAL := help
 
-.PHONY: help env up up-build build rebuild migrate restart down down-v ps status logs logs-api \
+.PHONY: help env setup up up-build build rebuild migrate restart down down-v ps status logs logs-api \
 	logs-worker health url open shell-api shell-worker psql job-runs migration-records backup \
 	backups cp-backup recover restore restore-replace config test-db lint format format-check \
 	typecheck frontend-check gate slice test-ops mocks
@@ -47,6 +48,8 @@ help: ## Show this help
 
 # --- The instance: start, stop, rebuild (runbook section 1 and 2) ------------
 
+# `sed -i.bak` rather than `sed -i` throughout: the backup suffix is the one form both GNU sed and
+# the BSD sed on macOS accept, so `make env` and `make setup` work on every machine.
 env: ## Create .env from .env.example, with fresh secrets, if it does not exist
 	@if [ -f "$(ROOT)/.env" ]; then \
 		echo ".env already exists; leaving it alone"; \
@@ -55,13 +58,43 @@ env: ## Create .env from .env.example, with fresh secrets, if it does not exist
 		if command -v openssl >/dev/null 2>&1; then \
 			s=$$(openssl rand -base64 48 | tr -d '\n'); \
 			k=$$(openssl rand -base64 32 | tr -d '\n'); \
-			sed -i "s|^SESSION_SECRET=.*|SESSION_SECRET=$$s|" "$(ROOT)/.env"; \
-			sed -i "s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=$$k|" "$(ROOT)/.env"; \
+			sed -i.bak "s|^SESSION_SECRET=.*|SESSION_SECRET=$$s|" "$(ROOT)/.env"; \
+			sed -i.bak "s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=$$k|" "$(ROOT)/.env"; \
+			rm -f "$(ROOT)/.env.bak"; \
 			echo "Created .env with freshly generated SESSION_SECRET and ENCRYPTION_KEY."; \
 		else \
 			echo "Created .env — replace SESSION_SECRET and ENCRYPTION_KEY before exposing it."; \
 		fi; \
 	fi
+
+# `make setup` is the first-run path an installer follows: it creates .env through `env`, asks the
+# two questions that have a useful default (the household's time zone and the port), then builds and
+# starts. A port that moves takes `APP_BASE_URL` with it, because that is the address `make open`,
+# `make url` and the links Spendle prints are built from.
+setup: ## First run: create .env if needed, ask a couple of questions, then build and start
+	@docker compose version >/dev/null 2>&1 || { \
+		echo "Docker Compose is not available. See INSTALL.md for how to install Docker,"; \
+		echo "then run 'make setup' again."; exit 1; }
+	@if [ -f "$(ROOT)/.env" ]; then \
+		echo ".env already exists; leaving it as it is (edit it by hand to change an answer)."; \
+	else \
+		$(MAKE) --no-print-directory env; \
+		printf 'What time zone is your household in? [America/Chicago]: '; \
+		read tz; \
+		if [ -n "$$tz" ]; then \
+			sed -i.bak "s|^DEFAULT_TIME_ZONE=.*|DEFAULT_TIME_ZONE=$$tz|" "$(ROOT)/.env"; \
+			rm -f "$(ROOT)/.env.bak"; \
+		fi; \
+		printf 'Which port should Spendle open on this computer? [8080]: '; \
+		read port; \
+		if [ -n "$$port" ]; then \
+			sed -i.bak -e "s|^APP_PORT=.*|APP_PORT=$$port|" \
+				-e "s|^APP_BASE_URL=.*|APP_BASE_URL=http://localhost:$$port|" "$(ROOT)/.env"; \
+			rm -f "$(ROOT)/.env.bak"; \
+		fi; \
+	fi
+	@$(MAKE) --no-print-directory up-build
+	@echo "Open that address in your browser and create the first account (the Owner)."
 
 up: ## Start the whole instance: migrate, api, worker, web
 	$(APP) up -d
