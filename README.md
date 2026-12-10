@@ -76,6 +76,66 @@ filling it in makes you the household's Owner.
 Other devices on your network cannot reach Spendle unless you ask them to. `docs/operations.md`
 explains how.
 
+## Getting your bank data into Spendle
+
+Spendle starts empty. There are two ways to fill it, and it is best to use both: connect your bank
+through SimpleFIN for new transactions, and import files from your bank for your older history.
+
+### Connecting your bank through SimpleFIN
+
+[SimpleFIN Bridge](https://bridge.simplefin.org) is a paid service that signs in to your bank for
+you and shares your accounts, read-only, with apps you choose. Once it is set up, Spendle fetches
+new transactions and balances every day without you doing anything. Spendle never sees your bank
+password.
+
+**In SimpleFIN Bridge:**
+
+1. Create an account at https://bridge.simplefin.org and open **My account**.
+2. Under **Financial Institutions**, press **New connection**, search for your bank under
+   **Select your institution**, and sign in to it. Repeat for each bank you use.
+3. Under **Apps**, press **New app connection**. Type `Spendle` as the **Name / Description** and
+   press **Create Setup Token**. Copy the token it shows you. It works only once, so if a
+   connection fails, create a new one.
+
+**In Spendle**, signed in as the household's Owner:
+
+4. Open **Settings → Connections**. Paste the token into **Setup token** under
+   **Add a connection**, and press **Connect**.
+5. Press **Check connection**. Spendle makes one call to SimpleFIN to prove the token worked.
+6. Press **Choose accounts** and decide, for each account your bank reported, whether Spendle
+   tracks it or ignores it.
+7. Press **Sync now** for the first sync, or wait for the daily one.
+
+After that Spendle syncs once a day, and **Sync now** can be pressed once an hour. SimpleFIN
+itself refreshes from your bank about once a day, and a new transaction can take a few days to
+appear, so Spendle runs a few days behind your bank. SimpleFIN's access link is kept encrypted
+with your `ENCRYPTION_KEY`.
+
+### Importing files from your bank
+
+SimpleFIN only brings in recent history: the first sync reaches back 90 days. Most banks let you
+download a year or more of transactions from their website, as a CSV file or as an OFX or QFX file
+(sometimes labelled "Quicken" or "Microsoft Money"). Pick OFX or QFX when your bank offers it,
+because Spendle reads those files as they are.
+
+Press **Import a file** on the **Transactions** or **Accounts** page, choose the account the file
+belongs to, and pick the file. For a CSV file you also tell Spendle which columns hold the date,
+the amount and the description. You see a preview before anything is saved, and a report
+afterwards of what was imported, what was skipped as a duplicate and what was rejected. Importing
+the same file twice adds nothing.
+
+### Using both together
+
+1. Connect SimpleFIN first and let the first sync finish, so your bank's accounts exist in Spendle.
+2. Then import your older history into **those same accounts**, not into new ones.
+3. Download a file that ends around the date of your oldest synced transaction.
+
+Spendle skips a transaction it already has, but your bank's file and SimpleFIN do not always
+describe the same purchase in the same words. A large overlap can therefore leave the odd
+transaction in twice, which you can delete from the transaction list.
+
+You can also add accounts and transactions by hand under **Accounts → Add an account**.
+
 ## The settings file
 
 `.env` holds everything Spendle reads when it starts. Usually you change nothing beyond the two
