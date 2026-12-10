@@ -300,19 +300,21 @@ site open in a browser. Nothing here is automated, and no credential is ever wri
 2. **Sign in as the Owner and open Settings → Connections.** The item is the second one, and a
    Member's and a Viewer's Settings do not have it at all (`SYN-R01`, `SYN-R48`).
 3. **Get a setup token from the bridge**, from the bridge's own site, into the clipboard
-   (`SYN-R02`). Paste it into *Setup token* and press *Claim this token*.
-   - **Expect:** a connection appears, the claim address is shown redacted to its host, and nothing
-     else about the credential is on the page — no token, no Access URL, not masked (`SYN-R11`).
+   (`SYN-R02`). Paste it into *Setup token* and press *Connect*.
+   - **Expect:** a connection appears, not checked yet, the claim address is shown redacted to its
+     host, and nothing else about the credential is on the page — no token, no Access URL, not
+     masked (`SYN-R08`, `SYN-R11`).
    - **If the bridge answers `403`:** the token has been used already, or is not valid. It is not
      retried; get a fresh one (`SYN-R04`).
-4. **Press *Validate*.** One call is made, and the connection's state becomes *Active* — or
+4. **Press *Check connection*.** One call is made, and the connection's state becomes *Active* — or
    *Payment due* if the bridge's subscription has lapsed, or *Needs re-attach* if the credential was
    refused (`SYN-R32`, `SYN-R33`). Read the sentence under the state: it is the one an Owner acts on.
-5. **Open *Map accounts*.** The accounts the bridge reports are listed with their currencies. Map one
+   Until it is pressed the connection is staged, and *Remove* is what deletes it (`SYN-R08`).
+5. **Open *Choose accounts*.** The accounts the bridge reports are listed with their currencies. Map one
    to a new Spendle account — the form is the accounts area's own, so the name, the type, the
    visibility and the owner are Spendle's fields (`SYN-R15`). An account in a currency the household
    does not keep cannot be mapped, and the refusal names the currency (`SYN-R17`).
-6. **Press *Sync now*.** The run is recorded and its counts are shown on *Run history*: added,
+6. **Press *Sync now*.** The run is recorded and its counts are shown on *Sync history*: added,
    updated, duplicates, rejected and snapshots written (`SYN-R47`). The linked account now has a
    balance and its transactions (`SYN-R24`, `SYN-R34` to `SYN-R39`).
    - **Expect:** transactions arrive dated in the household's own zone, and a second *Sync now* inside
@@ -322,7 +324,7 @@ site open in a browser. Nothing here is automated, and no credential is ever wri
      the connection was claimed with (`SYN-R03`), so a redirect that points inside the household's
      own network is refused before anything is sent to it rather than followed — and a *second*
      redirect is refused rather than walked.
-   - **If a run fails:** read its sentence on *Run history* before doing anything else. It names the
+   - **If a run fails:** read its sentence on *Sync history* before doing anything else. It names the
      kind of failure — a deadline that passed, a connection that could not be made, a name that could
      not be resolved — or the bank's own words, and it is never blank (`SYN-R42`, `SYN-R51`).
 7. **Read the same run twice.** Press *Sync now* again an hour later, and check that the run reports
@@ -407,7 +409,7 @@ figures appear in the fields of the lines that were already being written, which
 useful for diagnosing a sync against real data. Three things about it are worth knowing before it is
 turned on:
 
-- **The act is recorded** (`OPS-R34`): *Settings → Audit trail* shows who turned it on and when, so
+- **The act is recorded** (`OPS-R34`): *Settings → Activity log* shows who turned it on and when, so
   a raise in detail is never invisible.
 - **Credentials stay redacted.** *Still redacted*, at the raised level as much as at the normal one:
   the switch raises what a line may carry about a household's money, never what it may carry about a
@@ -440,8 +442,9 @@ a public service, or a model on this network such as Ollama or llama.cpp (`LLM-R
 URL, its model name and its API key. Nothing here is automated, and the key is never written down:
 it is typed into the form and stored encrypted (`LLM-R08`), and no route ever returns it (`LLM-R05`).
 
-1. **See the payload before turning anything on.** *Settings → Narration*, signed in as an Owner: the
-   base URL, the model name and the key, then **See the payload** — and read the body.
+1. **See what would be sent before turning anything on.** *Settings → AI summaries*, signed in as an
+   Owner: fill in *Service address*, *Model* and *Key*, then press *Review and turn on…* — and read
+   the preview, which *Turn on* then accepts.
    - **Expect:** the month's category totals, the forecast's figures, the bills and the insights, and
      no transaction description, payee, note, account name, institution name, member name or balance
      (`LLM-R12`, `LLM-R13`).
@@ -452,8 +455,8 @@ it is typed into the form and stored encrypted (`LLM-R08`), and no route ever re
    and the time it was made (`LLM-R21`, `LLM-R22`).
 3. **Ask again, inside the day.** Press the button a second time.
    - **Expect:** the same words and the same instant as the first answer, and **no new row** in
-     *Recent calls* — a reuse makes no call (`LLM-R18`, `LLM-R25`).
-4. **Read *Recent calls***, under the settings on the same page: one row per call that reached the
+     *Recent requests* — a reuse makes no call (`LLM-R18`, `LLM-R25`).
+4. **Read *Recent requests***, under the settings on the same page: one row per call that reached the
    provider, with the time, the member who asked, the model, the token counts, the outcome and a
    fingerprint of the payload (`LLM-R24`).
    - **Expect:** no row holds the body that was sent or the summary that came back — a fingerprint is
