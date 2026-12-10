@@ -407,6 +407,22 @@ table.plain td.pick {
   color: var(--text-muted);
 }
 
+/* A field and the button that saves it, on one line: the two are aligned to the foot of the control,
+   and the hint belongs *below* the row rather than inside the field — a button is exactly as tall as
+   an input, so the two stand level only while the field holds nothing under its input. */
+.field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* The field takes the room and the Save sits at its right, which is the shape the built screen draws:
+   an `inputClass()` control is as wide as the field it is in. */
+.field-row .field {
+  flex: 1 1 12rem;
+}
+
 /* An error is carried by a word and a glyph as well as by colour (`SPD-R34`). */
 .field__error {
   display: flex;

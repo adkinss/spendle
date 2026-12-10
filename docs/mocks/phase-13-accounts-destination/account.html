@@ -131,40 +131,50 @@
         <section class="panel">
           <h2 class="panel__title" style="margin-bottom: var(--space-4)">Rename this account</h2>
           <!-- `ACC-R63`: the name is the member's own — one field, one Save, and no call to the bank.
-               The source's own name is kept beside it (`ACC-R64`) and a later sync leaves this alone. -->
+               The source's own name is kept beside it (`ACC-R64`) and a later sync leaves this alone.
+               The Save sits on the input's own line, with the hint below the row: a button is exactly as
+               tall as an input, so `items-end` stands the two level only while the field holds nothing
+               under its input. -->
           <div class="form">
-            <div class="field">
-              <label class="field__label" for="rename-name">Name</label>
-              <input class="field__input" id="rename-name" value="Personal Loan" />
-              <span class="field__hint">
-                Your bank calls this account NORTHFIELD CHECKING 3365. Renaming it changes only what
-                Spendle calls it: the bank's own name is kept beside it, and the next sync leaves your
-                name alone.
-              </span>
-            </div>
-            <div class="form__actions">
+            <div class="field-row">
+              <div class="field">
+                <label class="field__label" for="rename-name">Name</label>
+                <input class="field__input" id="rename-name" value="Personal Loan" />
+              </div>
               <button class="button button--primary" type="button">Save the name</button>
             </div>
+            <span class="field__hint">
+              Your bank calls this account NORTHFIELD CHECKING 3365. Renaming it changes only what
+              Spendle calls it: the bank's own name is kept beside it, and the next sync leaves your
+              name alone.
+            </span>
           </div>
         </section>
 
         <section class="panel">
           <p class="caption"><strong>A name another account already holds.</strong></p>
           <div class="form">
-            <div class="field">
-              <label class="field__label" for="rename-taken">Name</label>
-              <input class="field__input" id="rename-taken" value="Savings" />
-              <span class="field__error">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 8v4M12 15.8v.1" />
-                </svg>
-                You already have an account named 'Savings'.
-              </span>
+            <div class="field-row">
+              <div class="field">
+                <label class="field__label" for="rename-taken">Name</label>
+                <input class="field__input" id="rename-taken" value="Savings" />
+              </div>
+              <button class="button button--primary" type="button">Save the name</button>
             </div>
-            <div class="form__actions">
-              <button class="button button--primary" type="button" disabled>Save the name</button>
+            <span class="field__hint">
+              One to 64 characters, and not a name another active account of the household already
+              holds.
+            </span>
+            <!-- The refusal is the API's own sentence, drawn under the row the act was made in. -->
+            <div class="banner banner--alert">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v4M12 15.8v.1" />
+              </svg>
+              <div>
+                <p class="banner__title">You already have an account named 'Savings'.</p>
+              </div>
             </div>
           </div>
           <p class="field__hint" style="margin-top: var(--space-3)">

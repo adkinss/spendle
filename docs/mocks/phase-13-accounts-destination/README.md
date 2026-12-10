@@ -213,3 +213,10 @@ states, a Member who does not own the account and a Viewer.
 `frontend/src/features/accounts/AccountScreen.tsx`, over `renameAccount` in
 `frontend/src/lib/api/accounts.ts` and the `reported_name` field an account's own answer now carries. The
 mock, the spec and the screen move together, as the wording pass above did.
+
+**The Save stands level with the input, corrected on 2026-12-09.** The first drawing put the hint inside
+the field, so the row's `items-end` pushed the Save to the foot of the hint and the two read as
+misaligned — the member reported it from the built screen. The hint is now **below** the row, which is
+what the visibility panel has always done, and a button is exactly as tall as an input, so the two stand
+level. The refusal is drawn as a banner under the row rather than as a field error, because that is where
+the built screen puts it.

@@ -17301,6 +17301,20 @@ reported-name line and the two new tests in
 Viewer, a Member who owns neither, and an archived account get no field and no Save at all, which the
 `ACC-R13` test now asserts by name.
 
+**The Save did not stand level with the input, and that was fixed on 2026-12-09.** The member reported it
+from the built screen: the button sat at the foot of the two-line hint instead of level with the input.
+The cause was `Field`'s own `hint`, which draws *inside* the field's column — and the row is
+`flex flex-wrap items-end`, so the button lined up with the field's last line rather than with its
+control. `Button` is deliberately exactly as tall as an `inputClass()` control (42px), so the two stand
+level only while the field holds nothing under its input. The hint now sits in a `Note` below the row,
+which is what the visibility panel on the same screen has always done; the field takes the room and the
+Save sits at its right, so the row is the shape the drawing shows. The mock's own rename panel was
+corrected with it — its hint moved out of the field, its refusal became a banner under the row rather
+than a field error, and `nav.css` gained the `.field-row` the drawing needed — and the page was
+re-rendered (`render-mocks2`, exit 0). The full battery was run again as `align-gate` —
+`finished name=align-gate exit=0 seconds=140`, **`GATE PASSED`**, `1720 passed`, `Test Files 59 passed
+(59)` / `Tests 448 passed (448)`, `scenario coverage: 433 scenario tests, every spec covered`.
+
 **The files this change set touches.** `specs/002-accounts-transactions.md` (two requirements, four
 scenarios, a new section 4.10); `docs/amendments/002-accounts-transactions-rename-an-account.md` (new);
 `docs/mocks/phase-13-accounts-destination/` (`account.html`, `nav.css`, `README.md`, and the page's

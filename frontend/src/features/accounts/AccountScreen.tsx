@@ -404,22 +404,18 @@ export function AccountScreen(): JSX.Element {
         <Section>
           <h2 className="mt-0 mb-4 text-lg font-semibold">Rename this account</h2>
           <div className="flex flex-wrap items-end gap-4">
-            <Field
-              label="Name"
-              htmlFor="rename-name"
-              hint={
-                reportedName === null
-                  ? "One to 64 characters, and not a name another active account of the household already holds."
-                  : `Your bank calls this account ${reportedName}. Renaming it changes only what Spendle calls it: the bank's own name is kept beside it, and the next sync leaves your name alone.`
-              }
-            >
-              <input
-                className={inputClass()}
-                id="rename-name"
-                value={nameDraft}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </Field>
+            {/* The field takes the room and the Save sits at its right, which is what the drawing shows:
+                a bare `Field` would be as wide as its control, and a name deserves more than that. */}
+            <div className="min-w-[12rem] flex-1">
+              <Field label="Name" htmlFor="rename-name">
+                <input
+                  className={`${inputClass()} w-full`}
+                  id="rename-name"
+                  value={nameDraft}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </Field>
+            </div>
             <Button
               disabled={rename.isPending || nameDraft.trim() === "" || nameDraft === held.name}
               onClick={() => rename.mutate(nameDraft)}
@@ -427,6 +423,15 @@ export function AccountScreen(): JSX.Element {
               Save the name
             </Button>
           </div>
+          {/* The hint is below the row rather than inside the field, which is what stands the Save level
+              with the input: a button is exactly as tall as an `inputClass()` control, so `items-end`
+              lines the two up only while the field holds nothing under the input. The visibility panel
+              above has the same arrangement, for the same reason. */}
+          <Note>
+            {reportedName === null
+              ? "One to 64 characters, and not a name another active account of the household already holds."
+              : `Your bank calls this account ${reportedName}. Renaming it changes only what Spendle calls it: the bank's own name is kept beside it, and the next sync leaves your name alone.`}
+          </Note>
           {/* A name another active account already holds is the API's own sentence, drawn where the
               field is so the words already typed are kept. */}
           {renameRefusal === null ? null : <Banner title={renameRefusal} tone="alert" />}
