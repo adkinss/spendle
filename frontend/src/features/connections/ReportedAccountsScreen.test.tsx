@@ -60,6 +60,7 @@ function reported(
 const LINKED_ACCOUNT = {
   id: "a-1",
   name: "Everyday Checking",
+  reported_name: null,
   type: "CHECKING",
   institution_name: "Northfield Bank",
   owner_member_id: "m-1",

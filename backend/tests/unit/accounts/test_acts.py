@@ -19,13 +19,25 @@ from dataclasses import replace
 import pytest
 
 from spendle.accounts.domain.accounts import AccountStatus, LinkedSource
-from spendle.accounts.domain.acts import archived, require_archivable, require_deletable
+from spendle.accounts.domain.acts import (
+    archived,
+    renamed,
+    require_archivable,
+    require_deletable,
+    require_may_rename,
+    require_renameable,
+)
 from spendle.accounts.domain.errors import (
     AccountHasTransactions,
     AccountHasTransferLinks,
+    ArchivedAccountCannotBeRenamed,
+    CannotRenameThisAccount,
+    DuplicateAccountName,
+    InvalidAccountName,
     LinkedAccountNotDeletable,
 )
-from tests.support.accounts import account
+from spendle.shared.domain.viewer import Role
+from tests.support.accounts import OWNER_MEMBER_ID, account, actor
 
 
 def test_ACC_R06_an_account_with_a_transaction_is_archived_and_never_deleted() -> None:
@@ -91,3 +103,45 @@ def test_a_linked_account_is_disconnected_rather_than_deleted() -> None:
     require_archivable(linked, transfer_link_count=0)
     with pytest.raises(LinkedAccountNotDeletable):
         require_deletable(linked, transaction_count=0, transfer_link_count=0)
+
+
+def test_ACC_R63_the_owner_or_an_owner_of_the_household_may_rename_and_nobody_else() -> None:
+    """`ACC-R63`, `ACC-S63`: the owner's act and an Owner's, and a Member who is neither.
+
+    The owning member is a plain `MEMBER` and still renames their own account, which is what makes
+    this `ACC-R10`'s rule for a grant rather than `ACC-R04`'s owner-only visibility change. An Owner
+    of the household renames an account they do not own; a Member who owns neither is refused.
+    """
+    held = account(name="Personal Expense with Signature - 3365")
+
+    require_may_rename(actor(OWNER_MEMBER_ID, role=Role.MEMBER), held)
+    require_may_rename(actor("member-pat", role=Role.OWNER), held)
+    with pytest.raises(CannotRenameThisAccount) as refusal:
+        require_may_rename(actor("member-alex", role=Role.MEMBER), held)
+    assert "Owner of the household" in str(refusal.value)
+
+
+def test_ACC_R63_a_rename_obeys_the_name_rule_and_may_fix_a_names_own_case() -> None:
+    """`ACC-R63`, `ACC-R03`: the same account under a new name, and the two refusals a name gets."""
+    held = account(name="Everyday Checking")
+    held_names = ["Everyday Checking", "Savings"]
+
+    changed = renamed(held, name="Personal Loan", active_names=held_names)
+    assert changed == replace(held, name="Personal Loan")
+    # The account's own name, differently capitalised, is not held against itself (`ACC-R63`).
+    fixed = renamed(held, name="everyday checking", active_names=held_names)
+    assert fixed.name == "everyday checking"
+    # Another active account's name is refused without regard to case, and a blank name is refused.
+    with pytest.raises(DuplicateAccountName):
+        renamed(held, name="savings", active_names=held_names)
+    with pytest.raises(InvalidAccountName):
+        renamed(held, name="   ", active_names=held_names)
+
+
+def test_ACC_S65_an_archived_account_is_not_renamed() -> None:
+    """`ACC-S65`, `ACC-R63`, `ACC-R06`: an archived account keeps the name it was archived with."""
+    held = account(name="Old Joint Checking")
+
+    require_renameable(held)
+    with pytest.raises(ArchivedAccountCannotBeRenamed):
+        require_renameable(archived(held))

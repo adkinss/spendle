@@ -101,6 +101,15 @@ class SqlAccounts:
         """`ACC-R04`: the visibility, and nothing else about the account."""
         await self._update(account_id, visibility=Visibility(visibility).value)
 
+    async def save_name(self, account_id: str, name: str) -> None:
+        """`ACC-R63`: the name, and nothing else about the account.
+
+        `name_key` is not passed and is not a column a caller could write: the schema generates it
+        from the name, so writing the name is what moves the key that `ACC-R03`'s uniqueness is held
+        by — at the write as well as in the domain check.
+        """
+        await self._update(account_id, name=name)
+
     async def remove(self, account_id: str) -> None:
         """`ACC-R07`: the row itself. Only an account with nothing behind it is ever passed here."""
         await self._connection.execute(

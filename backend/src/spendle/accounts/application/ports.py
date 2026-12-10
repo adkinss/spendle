@@ -72,6 +72,16 @@ class Accounts(Protocol):
         """
         ...
 
+    async def save_name(self, account_id: str, name: str) -> None:
+        """`ACC-R63`: the name, and nothing else about the account.
+
+        One column, like the visibility, because `ACC-R63` is about what an account is called rather
+        than about what it holds. The name key the schema generates from the name moves with it,
+        which is what keeps `ACC-R03`'s case-insensitive uniqueness a property of the row as well as
+        of the domain check.
+        """
+        ...
+
     async def remove(self, account_id: str) -> None:
         """`ACC-R07`: the row itself, which only an account with nothing behind it reaches."""
         ...
@@ -423,6 +433,33 @@ class BillMatching(Protocol):
 
 
 @runtime_checkable
+class ReportedNames(Protocol):
+    """`ACC-R64`, `SYN-R14`: the name a connection reported for the account it feeds.
+
+    A port of this area's, satisfied by the sync area's own adapter
+    (`spendle.sync.adapters.reported.SqlReportedNames`) and handed in by the composition root over
+    this transaction's own connection — the arrangement `RuleCategories` and `BillMatching` already
+    have. The reported names are the sync area's rows (`003`), so this area may not read them; what
+    crosses the port is plain values rather than this area's own record, a link being the two
+    strings that name it, `(connection_id, source_account_id)`, for the reason `RuleCategories`
+    passes five plain facts: a module of one area may not name another area's domain, and the sync
+    area may not import this one's (`tests/unit/test_layering.py`).
+    """
+
+    async def reported_names(
+        self, links: Sequence[tuple[str, str]]
+    ) -> Mapping[tuple[str, str], str]:
+        """The name the source reported for each of these links, for the ones it has reported.
+
+        A link the source has never reported is absent from the answer rather than present with
+        nothing in it, so a caller cannot tell a report that was never made from one that carried no
+        name — the shape `Splits.all_for_many` already has. One read for the whole set, because a
+        list of accounts is one query here as it is everywhere (`SPD-R33`).
+        """
+        ...
+
+
+@runtime_checkable
 class TheInsightsRun(Protocol):
     """`INS-R09`: the engine run this area asks for after a file of its own has been stored.
 
@@ -492,6 +529,10 @@ class Repositories(Protocol):
     #: because the bills are that area's rows, and run inside this transaction so that a row and
     #: the date it paid commit together (`SPD-R26`).
     bill_matching: BillMatching
+    #: `ACC-R64`: the name a connection reported for a linked account. Handed in by the composition
+    #: root because the reported accounts are the sync area's rows (`003`), and read inside this
+    #: transaction so an account and the name it is shown with come back from one consistent read.
+    reported_names: ReportedNames
     audit: AuditTrail
     #: `OPS-R27`, `OPS-R28`: the five files this area contributes to an export, read inside this
     #: transaction so one export sees one database rather than five reads that could interleave.

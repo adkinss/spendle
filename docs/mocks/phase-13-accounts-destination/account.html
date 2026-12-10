@@ -16,6 +16,14 @@
 
       The one thing to read here is the sub-navigation: it is the Accounts area's, so **Accounts** is
       the item marked and the address — not a remembered choice — is what marks it (`R05`).
+
+      **Added 2026-12-09** (`ACC-R63`, `ACC-R64`): the Rename control this page already drew but no
+      requirement and no screen backed is now the act it stands for, and a linked account's page says
+      what its bank calls it. The title is the name the member gave the account — "Personal Loan",
+      where the bank calls the same account "NORTHFIELD CHECKING 3365" — so the two names are visibly
+      different things: one the member chose, one the source's own word, kept beside it and never
+      acted on. The panel draws the rename form, its refusal when a name is already taken, and the two
+      read-only states: a Member who does not own the account, and a Viewer.
     -->
     <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
     <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
@@ -57,9 +65,14 @@
       <main class="main">
         <div class="row-head">
           <div>
-            <h1 class="page__title">Everyday Checking</h1>
+            <h1 class="page__title">Personal Loan</h1>
             <p class="page__subtitle">
-              Checking · Northfield Bank · Shared
+              Checking · Northfield Bank · Shared · linked
+            </p>
+            <!-- `ACC-R64`: the name the connection reported, beside the member's own name and never
+                 acted on. A manual account has no connection, so it draws no such line. -->
+            <p class="reported-name">
+              Your bank calls it: NORTHFIELD CHECKING 3365
             </p>
           </div>
           <div class="row-head__actions">
@@ -114,6 +127,77 @@
             </div>
           </section>
         </div>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">Rename this account</h2>
+          <!-- `ACC-R63`: the name is the member's own — one field, one Save, and no call to the bank.
+               The source's own name is kept beside it (`ACC-R64`) and a later sync leaves this alone. -->
+          <div class="form">
+            <div class="field">
+              <label class="field__label" for="rename-name">Name</label>
+              <input class="field__input" id="rename-name" value="Personal Loan" />
+              <span class="field__hint">
+                Your bank calls this account NORTHFIELD CHECKING 3365. Renaming it changes only what
+                Spendle calls it: the bank's own name is kept beside it, and the next sync leaves your
+                name alone.
+              </span>
+            </div>
+            <div class="form__actions">
+              <button class="button button--primary" type="button">Save the name</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <p class="caption"><strong>A name another account already holds.</strong></p>
+          <div class="form">
+            <div class="field">
+              <label class="field__label" for="rename-taken">Name</label>
+              <input class="field__input" id="rename-taken" value="Savings" />
+              <span class="field__error">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 8v4M12 15.8v.1" />
+                </svg>
+                You already have an account named 'Savings'.
+              </span>
+            </div>
+            <div class="form__actions">
+              <button class="button button--primary" type="button" disabled>Save the name</button>
+            </div>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            A name is compared without regard to case, and against the household's active accounts
+            only. An archived account keeps its name without standing in the way of a new one.
+          </p>
+        </section>
+
+        <section class="panel">
+          <p class="caption">
+            <strong>A Member who does not own this account.</strong> No rename control at all.
+          </p>
+          <p class="field__hint">
+            The act goes to the member who owns an account, or to an Owner of the household. Anyone
+            else reads the account and finds nothing to change: no name field and no Save — and an
+            archived account keeps the name it was archived with.
+          </p>
+        </section>
+
+        <section class="panel">
+          <p class="caption">
+            <strong>What a Viewer is given.</strong> The same screen, with nothing to change.
+          </p>
+          <p class="field__hint">
+            A Viewer reads the account and its balance, and every control that would change it is
+            absent — the name among them.
+          </p>
+          <div class="form__actions" style="margin-top: var(--space-3)">
+            <button class="button" type="button" disabled>Rename</button>
+            <button class="button" type="button" disabled>Archive this account</button>
+            <button class="button" type="button" disabled>Delete this account</button>
+          </div>
+        </section>
 
         <section class="panel">
           <h2 class="panel__title" style="margin-bottom: var(--space-4)">

@@ -20,7 +20,9 @@ Three decisions in this module are the slice's rather than the spec's, and each 
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 from spendle.accounts.application.balances import balance_of
 from spendle.accounts.application.ports import Database, Repositories
@@ -36,7 +38,14 @@ from spendle.accounts.domain.accounts import (
     require_a_creator,
     require_a_writer,
 )
-from spendle.accounts.domain.acts import archived, require_archivable, require_deletable
+from spendle.accounts.domain.acts import (
+    archived,
+    renamed,
+    require_archivable,
+    require_deletable,
+    require_may_rename,
+    require_renameable,
+)
 from spendle.accounts.domain.balances import AccountBalance
 from spendle.accounts.domain.errors import AccountNotFound, GrantNotFound
 from spendle.accounts.domain.net_worth import NetWorth, net_worth_of
@@ -53,14 +62,63 @@ from spendle.shared.domain.viewer import Viewer
 
 #: `IDN-R51`: the one act of this slice the trail records, with the account's whole record.
 ACCOUNT_DELETED_KIND = "account_deleted"
+#: `IDN-R51`, `ACC-R63`: the rename of an account, recorded with the name before and the name after.
+ACCOUNT_RENAMED_KIND = "account_renamed"
 
 
 @dataclass(frozen=True)
 class AccountWithBalance:
-    """`ACC-R16`: an account and the balance a reader is shown with it, or nothing where none is."""
+    """`ACC-R16`: an account and the balance a reader is shown with it, or nothing where none is.
+
+    `reported_name` is `ACC-R64`'s: for a linked account, the name the connection last reported
+    (`SYN-R14`), a fact beside the member's own name rather than a second name to act on. It is
+    nothing for a manual account, and nothing for a linked one the source has not reported yet.
+    """
 
     account: Account
     balance: AccountBalance | None
+    reported_name: str | None = None
+
+
+async def reported_names_of(
+    repositories: Repositories, accounts: Sequence[Account]
+) -> dict[str, str]:
+    """`ACC-R64`, `SYN-R14`: the reported name of each linked account, keyed by the account's id.
+
+    The links are gathered first and asked for in one read (`SPD-R33`), so a list of twenty linked
+    accounts is one query rather than twenty. A manual account has no link and is not asked about
+    (`ACC-R64`), and a link the source has never reported is simply absent from the answer.
+    """
+    links: dict[tuple[str, str], list[str]] = {}
+    for account in accounts:
+        linked = account.linked_to
+        if linked is not None:
+            links.setdefault((linked.connection_id, linked.source_account_id), []).append(
+                account.id
+            )
+    if not links:
+        return {}
+    found = await repositories.reported_names.reported_names(list(links))
+    return {
+        account_id: found[pair]
+        for pair, account_ids in links.items()
+        if pair in found
+        for account_id in account_ids
+    }
+
+
+async def shown(
+    repositories: Repositories, account: Account, *, now: datetime
+) -> AccountWithBalance:
+    """`ACC-R16`, `ACC-R64`: an account as a reader is shown it — its balance, and its bank's name.
+
+    One helper for every place an account is answered with, so a create, an archive, a rename and a
+    read cannot disagree about what a linked account is shown with — the shape `balance_of` already
+    has for the balance.
+    """
+    balance = await balance_of(repositories, account, now=now)
+    names = await reported_names_of(repositories, [account])
+    return AccountWithBalance(account=account, balance=balance, reported_name=names.get(account.id))
 
 
 def account_details(account: Account) -> dict[str, object]:
@@ -141,9 +199,9 @@ class CreateAccount:
                 institution_name=institution_name,
             )
             await repositories.accounts.add(made)
-            balance = await balance_of(repositories, made, now=now)
+            answer = await shown(repositories, made, now=now)
 
-        return AccountWithBalance(account=made, balance=balance)
+        return answer
 
 
 class ReadAccounts:
@@ -169,9 +227,12 @@ class ReadAccounts:
                 viewer_member_id=viewer.member_id,
                 grants_by_account=await repositories.grants.by_account(viewer.household_id),
             )
+            names = await reported_names_of(repositories, held)
             return [
                 AccountWithBalance(
-                    account=one, balance=await balance_of(repositories, one, now=now)
+                    account=one,
+                    balance=await balance_of(repositories, one, now=now),
+                    reported_name=names.get(one.id),
                 )
                 for one in held
             ]
@@ -189,9 +250,7 @@ class ReadAccount:
         now = self._clock.now()
         async with self._database.repositories() as repositories:
             account = await readable_account(repositories, viewer=viewer, account_id=account_id)
-            return AccountWithBalance(
-                account=account, balance=await balance_of(repositories, account, now=now)
-            )
+            return await shown(repositories, account, now=now)
 
 
 class ReadAccountTransactions:
@@ -262,10 +321,10 @@ class ArchiveAccount:
                 account,
                 transfer_link_count=await repositories.accounts.count_transfer_links(account.id),
             )
-            balance = await balance_of(repositories, account, now=now)
             await repositories.accounts.archive(account.id)
+            answer = await shown(repositories, archived(account), now=now)
 
-        return AccountWithBalance(account=archived(account), balance=balance)
+        return answer
 
 
 class DeleteAccount:
@@ -401,6 +460,55 @@ class ChangeVisibility:
             account = await readable_account(repositories, viewer=viewer, account_id=account_id)
             changed = check_visibility_change(viewer.member_id, account, wanted)
             await repositories.accounts.save_visibility(changed.id, changed.visibility)
-            balance = await balance_of(repositories, changed, now=now)
+            answer = await shown(repositories, changed, now=now)
 
-        return AccountWithBalance(account=changed, balance=balance)
+        return answer
+
+
+class RenameAccount:
+    """`ACC-S63`, `ACC-R63`: an account is renamed by its owner or an Owner, and it is recorded.
+
+    The rule itself is `domain/acts`, which slice 2.1's tests hold; what is here is the order and
+    two writes. The role comes first (`ACC-R13`, so a Viewer is refused before anything is read),
+    then the account the viewer may see — which is what makes an account another member owns and has
+    hidden refused as *absent* rather than as theirs (`ACC-R11`) — then who may rename it
+    (`require_may_rename`), then the one thing `ACC-R06` forbids (`require_renameable`), and only
+    then the name. The write and its record are one transaction (`SPD-R26`), so an act and the
+    record of it are never one without the other.
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(self, *, viewer: Viewer, account_id: str, name: str) -> AccountWithBalance:
+        """`ACC-R63`: the account as it now stands, with the name it was given (`ACC-R16`)."""
+        actor = Actor.of(viewer)
+        require_a_writer(actor)
+        now = self._clock.now()
+
+        async with self._database.repositories() as repositories:
+            account = await readable_account(repositories, viewer=viewer, account_id=account_id)
+            require_may_rename(actor, account)
+            require_renameable(account)
+            changed = renamed(
+                account,
+                name=name,
+                active_names=await repositories.accounts.active_names(viewer.household_id),
+            )
+            await repositories.accounts.save_name(changed.id, changed.name)
+            await repositories.audit.record(
+                id=new_id(self._clock),
+                household_id=viewer.household_id,
+                acting_member_id=viewer.member_id,
+                kind=ACCOUNT_RENAMED_KIND,
+                at=now,
+                details={
+                    "account_id": changed.id,
+                    "from": account.name,
+                    "to": changed.name,
+                },
+            )
+            answer = await shown(repositories, changed, now=now)
+
+        return answer

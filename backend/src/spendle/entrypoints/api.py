@@ -53,6 +53,7 @@ from spendle.accounts.application.accounts import (
     ReadAccountTransactions,
     ReadGrants,
     ReadNetWorth,
+    RenameAccount,
     RevokeGrant,
 )
 from spendle.accounts.application.exporting import ExportTransactionsCsv
@@ -299,6 +300,7 @@ from spendle.sync.adapters.database import SqlDatabase as SyncDatabase
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.forecast import LastSyncForTheForecast
 from spendle.sync.adapters.insights import LastSyncForTheInsights
+from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.api.connections import connections_router
 from spendle.sync.api.reported import reported_accounts_router
@@ -375,12 +377,15 @@ def build(
     # category is chosen by: the identity area's writer and the categories area's engine over the
     # accounts connection, so a deletion and its record commit together (`SPD-R26`, `ACC-R07`) and
     # a transaction is stored with the category a rule gives it (`CAT-R16`). One trail, one
-    # writer, two areas that append to it (`IDN-R51`).
+    # writer, two areas that append to it (`IDN-R51`). `reported_names` is the sync area's own
+    # adapter (`ACC-R64`): the name a connection reported is that area's row (`003`), read here over
+    # this transaction's connection so an account and what its bank calls it come back together.
     accounts_database = create_accounts_database(
         settings.database_url,
         trail=SqlAuditTrail,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        reported_names=SqlReportedNames,
         exporting=SqlTheAccountFiles,
     )
     # The sync area's own transaction, its cipher, and the same trail (`SYN-R09`, `SYN-R12`): the
@@ -676,6 +681,7 @@ def build(
                 archive_account=ArchiveAccount(database=accounts_database, clock=clock),
                 delete_account=DeleteAccount(database=accounts_database, clock=clock),
                 change_visibility=ChangeVisibility(database=accounts_database, clock=clock),
+                rename_account=RenameAccount(database=accounts_database, clock=clock),
                 grant_access=GrantAccess(database=accounts_database, clock=clock),
                 revoke_grant=RevokeGrant(database=accounts_database),
             ),

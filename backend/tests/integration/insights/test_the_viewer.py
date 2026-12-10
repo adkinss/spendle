@@ -39,6 +39,7 @@ from spendle.insights.domain.insight import EvidenceKind
 from spendle.insights.domain.states import State
 from spendle.shared.domain.errors import Forbidden
 from spendle.shared.domain.viewer import Role, Viewer
+from spendle.sync.adapters.reported import SqlReportedNames
 from tests.support import accounts as accounts_support
 from tests.support import bills as bills_support
 from tests.support import identity
@@ -88,6 +89,7 @@ async def the_accounts_acts(database: TestDatabase) -> AsyncIterator[EditTransac
         trail=SqlAuditTrail,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        reported_names=SqlReportedNames,
         exporting=SqlTheAccountFiles,
     )
     try:

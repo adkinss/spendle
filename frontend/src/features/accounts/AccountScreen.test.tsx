@@ -1,9 +1,13 @@
 /**
- * One account: its balance, its recent rows, who may see it, and the two acts that end it.
+ * One account: its balance, its recent rows, who may see it, its name, and the two acts that end it.
  *
  * Named after the requirements, as the other accounts tests are. Two decisions of the approved mock
  * shape this file: the grants panel is drawn while an account is private, and the archive refusal is
  * the API's own sentence rather than a copy of it here.
+ *
+ * `ACC-R63` and `ACC-R64` (2026-12-09) add three tests: the rename control and the refusal a taken
+ * name gets, the name a connection reported on a linked account's page, and the absence of that line
+ * on a manual account's.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
@@ -46,6 +50,7 @@ function viewer(member: typeof SAM) {
 const REWARDS = {
   id: "a-1",
   name: "Rewards Card",
+  reported_name: null,
   type: "CREDIT_CARD",
   institution_name: "Northfield Bank",
   owner_member_id: "m-1",
@@ -249,7 +254,12 @@ describe("one account", () => {
     atTheAccount();
 
     expect(await screen.findByText("-$1,242.55")).toBeDefined();
-    for (const control of ["Archive this account", "Delete this account", "Save the visibility"]) {
+    for (const control of [
+      "Archive this account",
+      "Delete this account",
+      "Save the visibility",
+      "Save the name",
+    ]) {
       expect(screen.queryByRole("button", { name: control })).toBeNull();
     }
   });
@@ -386,5 +396,57 @@ describe("one account", () => {
 
     expect(await screen.findByText("The accounts list")).toBeDefined();
     expect(callsTo(api.calls, "/accounts/a-1/archive").length).toBe(1);
+  });
+
+  it("ACC-S66 shows the name the bank calls a linked account, beside the member's own", async () => {
+    theScreen({
+      "GET /accounts/a-1": {
+        body: { account: { ...REWARDS, reported_name: "NORTHFIELD CHECKING 3365" } },
+      },
+    });
+    atTheAccount();
+
+    expect(await screen.findByText("Your bank calls it: NORTHFIELD CHECKING 3365")).toBeDefined();
+    // `ACC-R63` with `ACC-R64`: the member's own name is the page's title, and the bank's is a fact
+    // beside it — no field of its own and nothing to press.
+    expect(screen.getByRole("heading", { name: "Rewards Card" })).toBeDefined();
+  });
+
+  it("ACC-S66 draws no reported name for a manual account", async () => {
+    theScreen({ "GET /accounts/a-1": { body: { account: { ...REWARDS, linked: false } } } });
+    atTheAccount();
+
+    await screen.findByText("-$1,242.55");
+    expect(screen.queryByText(/Your bank calls it/)).toBeNull();
+  });
+
+  it("ACC-S63 renames an account from its own page, and draws the refusal a taken name gets", async () => {
+    const api = theScreen({
+      "POST /accounts/a-1/rename": {
+        status: 409,
+        body: {
+          error: {
+            code: "duplicate_account_name",
+            message: "You already have an account named 'Savings'.",
+          },
+        },
+      },
+    });
+    atTheAccount();
+    await screen.findByText("-$1,242.55");
+
+    // The act is one field and one Save, and it is the account's own name until the member types.
+    const field = (await screen.findByLabelText("Name")) as HTMLInputElement;
+    expect(field.value).toBe("Rewards Card");
+    fireEvent.change(field, { target: { value: "Savings" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save the name" }));
+
+    await waitFor(() => {
+      const [renamed] = callsTo(api.calls, "/accounts/a-1/rename");
+      expect(renamed?.body).toEqual({ name: "Savings" });
+    });
+    // The API's own sentence is what the member reads, and the words they typed are still there.
+    expect(await screen.findByText("You already have an account named 'Savings'.")).toBeDefined();
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Savings");
   });
 });

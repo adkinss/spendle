@@ -64,6 +64,9 @@ class AccountFacts(BaseModel):
 
     id: str
     name: str
+    #: `ACC-R64`: the name the connection last reported for a linked account (`SYN-R14`), and
+    #: nothing for a manual account — a fact beside `name` rather than a second name to act on.
+    reported_name: str | None
     type: str
     institution_name: str | None
     owner_member_id: str
@@ -345,6 +348,7 @@ def account_facts(held: AccountWithBalance) -> AccountFacts:
     return AccountFacts(
         id=account.id,
         name=account.name,
+        reported_name=held.reported_name,
         type=account.type.value,
         institution_name=account.institution_name,
         owner_member_id=account.owner_member_id,

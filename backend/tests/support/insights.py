@@ -90,6 +90,7 @@ from spendle.shared.domain.viewer import Role, Viewer
 from spendle.sync.adapters import tables as sync_tables
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.insights import LastSyncForTheInsights
+from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.domain.states import ConnectionState
 from tests.support import api
@@ -402,6 +403,7 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
         trail=SqlAuditTrail,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        reported_names=SqlReportedNames,
         exporting=SqlTheAccountFiles,
     )
     async with the_last_sync(database) as last_sync:

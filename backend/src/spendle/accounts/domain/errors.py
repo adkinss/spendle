@@ -120,6 +120,37 @@ class NotAccountOwner(Conflict):
         super().__init__("Only the member who owns an account can change its visibility.")
 
 
+class CannotRenameThisAccount(Conflict):
+    """`ACC-R63`: a member who is neither the account's owner nor an Owner of the household.
+
+    The act goes to the owning member or to an `OWNER`, which is `ACC-R10`'s rule for a grant rather
+    than `ACC-R04`'s owner-only visibility. A Viewer never reaches this refusal: the role is refused
+    first (`ACC-R13`), so what is left here is the one Member who owns neither the account nor the
+    household.
+    """
+
+    code = "cannot_rename_this_account"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Only the member who owns an account, or an Owner of the household, can rename it."
+        )
+
+
+class ArchivedAccountCannotBeRenamed(Conflict):
+    """`ACC-R63` with `ACC-R06`: an archived account keeps the name it was archived with.
+
+    `ACC-R06` keeps an archived account as it was, and its name is part of what is kept. The
+    refusal is the whole of the rule — an archived account is not renamed — and nothing about the
+    account moves.
+    """
+
+    code = "archived_account_cannot_be_renamed"
+
+    def __init__(self) -> None:
+        super().__init__("An archived account keeps the name it was archived with.")
+
+
 class AccountNotFound(NotFound):
     """An account that is not there, or one the viewer may not know is there (`ACC-R11`, `ACC-R12`).
 

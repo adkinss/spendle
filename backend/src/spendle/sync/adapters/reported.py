@@ -191,3 +191,48 @@ def _reported_account(row: RowMapping) -> ReportedAccount:
         reported_at=row["reported_at"],
         spendle_account_id=(None if spendle_account_id is None else str(spendle_account_id)),
     )
+
+
+class SqlReportedNames:
+    """`ACC-R64`, `SYN-R14`: the name the source reported, read for the accounts area's own page.
+
+    Satisfies the accounts area's `ReportedNames` port (`spendle.accounts.application.ports`),
+    handed in by the composition root over the caller's own connection — exactly as
+    `SqlRuleCategories` and `SqlBillMatching` are handed to the accounts area, and for the same
+    reason: these are this area's rows (`003`) and no other area may read them. Nothing here decides
+    anything. What the source calls an account is `SYN-R14`'s own word, kept beside the name the
+    member gave it (`ACC-R63`); this read hands that word over and nothing more.
+    """
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def reported_names(
+        self, links: Sequence[tuple[str, str]]
+    ) -> Mapping[tuple[str, str], str]:
+        """The reported name of each `(connection_id, source_account_id)`, for the ones reported.
+
+        One read for the whole set (`SPD-R33`): the pairs are matched in a single statement rather
+        than one per link, so a list of twenty linked accounts is one query. A link the source has
+        never reported is absent from the answer, which is what tells a caller there is no reported
+        name to show.
+        """
+        if not links:
+            return {}
+        wanted = [(pair[0], pair[1]) for pair in links]
+        found = await self._connection.execute(
+            sa.select(
+                tables.connection_accounts.c.connection_id,
+                tables.connection_accounts.c.source_account_id,
+                tables.connection_accounts.c.name,
+            ).where(
+                sa.tuple_(
+                    tables.connection_accounts.c.connection_id,
+                    tables.connection_accounts.c.source_account_id,
+                ).in_(wanted)
+            )
+        )
+        return {
+            (str(connection_id), str(source_account_id)): str(name)
+            for connection_id, source_account_id, name in found
+        }

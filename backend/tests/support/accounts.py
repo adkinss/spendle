@@ -46,6 +46,7 @@ from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Role
+from spendle.sync.adapters.reported import SqlReportedNames
 from tests.support import api
 from tests.support.database import TestDatabase
 
@@ -83,6 +84,11 @@ def account_transactions_path(account_id: str) -> str:
 def account_visibility_path(account_id: str) -> str:
     """The visibility of one account, which only its owning member changes (`ACC-R04`)."""
     return f"{account_path(account_id)}/visibility"
+
+
+def account_rename_path(account_id: str) -> str:
+    """The renaming of one account, which its owner or a household Owner makes (`ACC-R63`)."""
+    return f"{account_path(account_id)}/rename"
 
 
 def account_grants_path(account_id: str) -> str:
@@ -243,6 +249,19 @@ async def change_visibility(
     body = {"visibility": visibility}
     return await client.post(
         account_visibility_path(account_id), json=body, headers=api.headers(token)
+    )
+
+
+async def rename_account(
+    client: httpx.AsyncClient, account_id: str, *, name: str, token: str | None
+) -> httpx.Response:
+    """`POST /api/accounts/{id}/rename`: the owner or an Owner changes the name (`ACC-R63`).
+
+    One field, because `ACC-R63` changes the name and no other fact — the shape `change_visibility`
+    has for the one fact it changes.
+    """
+    return await client.post(
+        account_rename_path(account_id), json={"name": name}, headers=api.headers(token)
     )
 
 
@@ -699,6 +718,7 @@ async def database_on(database: TestDatabase) -> AsyncIterator[Repositories]:
         trail=SqlAuditTrail,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        reported_names=SqlReportedNames,
         exporting=SqlTheAccountFiles,
     )
     try:

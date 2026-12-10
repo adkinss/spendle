@@ -51,6 +51,7 @@ from spendle.accounts.application.ports import (
     BillMatching,
     Exporting,
     Grants,
+    ReportedNames,
     Repositories,
     RuleCategories,
     Splits,
@@ -66,6 +67,10 @@ type RuleChooser = Callable[[AsyncConnection], RuleCategories]
 #: How a transaction's connection becomes the matcher a stored row is judged by (`BIL-R25`): the
 #: bills area's own adapter, handed in for the same reason — a bill is that area's record.
 type Matcher = Callable[[AsyncConnection], BillMatching]
+#: How a transaction's connection becomes the reported names a linked account is shown with
+#: (`ACC-R64`): the sync area's own adapter, handed in for the same reason — a reported account is
+#: that area's row (`003`), and no area reads another's tables.
+type ReportedNameReader = Callable[[AsyncConnection], ReportedNames]
 #: How a transaction's connection becomes `OPS-R27`'s five files. This area's own adapter rather
 #: than another area's, unlike the three above: an export of this area's tables is this area's read,
 #: and it is built per transaction so one export sees one consistent database.
@@ -82,6 +87,7 @@ class SqlRepositories:
         audit: AuditTrail,
         rules: RuleCategories,
         bill_matching: BillMatching,
+        reported_names: ReportedNames,
         exporting: Exporting,
     ) -> None:
         self.accounts: Accounts = SqlAccounts(connection)
@@ -92,6 +98,7 @@ class SqlRepositories:
         self.snapshots: BalanceSnapshots = SqlBalanceSnapshots(connection)
         self.rules: RuleCategories = rules
         self.bill_matching: BillMatching = bill_matching
+        self.reported_names: ReportedNames = reported_names
         self.audit: AuditTrail = audit
         # `OPS-R27`: the five files this area contributes to an export (`OPS-S21`, `OPS-S22`).
         self.exporting: Exporting = exporting
@@ -107,12 +114,14 @@ class SqlDatabase:
         trail: TrailWriter,
         rules: RuleChooser,
         matching: Matcher,
+        reported_names: ReportedNameReader,
         exporting: ExportingReader,
     ) -> None:
         self._engine = engine
         self._trail = trail
         self._rules = rules
         self._matching = matching
+        self._reported_names = reported_names
         self._exporting = exporting
 
     @asynccontextmanager
@@ -124,6 +133,7 @@ class SqlDatabase:
                 audit=self._trail(connection),
                 rules=self._rules(connection),
                 bill_matching=self._matching(connection),
+                reported_names=self._reported_names(connection),
                 exporting=self._exporting(connection),
             )
 
@@ -138,21 +148,24 @@ def create_database(
     trail: TrailWriter,
     rules: RuleChooser,
     matching: Matcher,
+    reported_names: ReportedNameReader,
     exporting: ExportingReader,
 ) -> SqlDatabase:
     """A database on `url`, writing the trail through `trail`, choosing categories with `rules`,
-    matching stored rows with `matching`, and answering an export with `exporting`.
+    matching stored rows with `matching`, reading reported names with `reported_names`, and
+    answering an export with `exporting`.
 
-    The first three are handed in for the reason this module's docstring gives: the trail is the
-    identity area's table, the rules are the categories area's and the bills are the bills area's,
-    and the composition root is the only layer allowed to know all three areas. `exporting` is this
-    area's own read, handed in like the others so that the composition root builds every database
-    the same way.
+    The first four are handed in for the reason this module's docstring gives: the trail is the
+    identity area's table, the rules are the categories area's, the bills are the bills area's and
+    the reported accounts are the sync area's, and the composition root is the only layer allowed to
+    know all four areas. `exporting` is this area's own read, handed in like the others so that the
+    composition root builds every database the same way.
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
         trail=trail,
         rules=rules,
         matching=matching,
+        reported_names=reported_names,
         exporting=exporting,
     )

@@ -76,6 +76,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D54 | **A `307` from the Bridge is followed once, and a failed call's sentence names the kind of failure.** The member's report of 2026-12-08, with two screenshots: **Run history** showing every scheduled sync failed since 6 December — one row reading *"The bank answered 307, which is not an answer Spendle accepts."* and two reading *"The bank did not answer: ."* — and the Bridge's own access log showing only **five** requests in all. Two defects, two rules. **`SYN-R50`** — a sync's read of the Access URL's account set follows at most one redirect, and only to an `https` target that itself passes `SYN-R03`; a target the rule refuses is `SYN-R03`'s own refusal, raised before any request to it, and a second redirect is not followed. The reason the old "no redirect at all" did not hold is that decision 7 below cited `SYN-R05`, which governs the **claim address** — and the `307` arrived on the Access URL's `/accounts`, an address `003` said nothing at all about, while the Bridge's own developer guide reaches that endpoint with `curl -L`. **`SYN-R51`** — a call that fails at the transport records the *kind* of failure (a deadline that passed, a connection that could not be made, a name that could not be resolved) rather than the `str(exception)` that was thrown away, which is what produced *"The bank did not answer: ."*; `SYN-R42` and `SYN-R47` are amended to say the sentence names the kind. The two blank rows never reached the Bridge — the log's five requests are the claim, the validate, two 6 December syncs and the 8 December `307` — so they are a pre-connection failure whose type was discarded, and they are the defect that reads as *nothing available*. `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` carries it, **approved on 2026-12-08**; **no schema, no route and no screen changes**, because a run's sentence is the API's and the Run history screen renders it verbatim | `SYN-R50`, `SYN-R51`, `SYN-R42`, `SYN-R47`, `SYN-S47`, `SYN-S48`, `SYN-S49`, `SYN-R03` |
 | D55 | **The guide's card and its one-line hints wear an amber of their own, so they are read as the guide and not as one more panel.** The member's request of 2026-12-08: the guide's hints should stand out from the rest of the page, and the boxes should be amber rather than blue. `.clinerules` section 7 makes a drawing the gate before any UI code, so `docs/mocks/phase-14-getting-started/guide-options.html` put three treatments — *Today*, the neutral panel; **A**, a lightly warmed ground with an amber border and a 4px amber edge; and **B**, a light amber fill in both themes — side by side in dark and light, and **the member approved A on 2026-12-08**. Two tokens carry it, `--guide` and `--guide-soft` (`--color-guide` / `--color-guide-soft`), in `docs/mocks/phase-00-foundation/tokens.css` and `frontend/src/app/tokens.css`, held in step by `backend/tests/unit/test_tokens.py`: dark `#fbbf24` on `#3a2c10`, light `#92400e` on `#fffbeb`. `GuideCard.tsx` wears them, and the three hints (`TransferSuggestions.tsx`, `ReviewQueueScreen.tsx`, `CandidatesScreen.tsx`) take the same box with a new `BulbGlyph` heading each, so the meaning is a shape as well as a colour (`SPD-R34`); every action keeps the app's primary blue, so *blue is the thing you press* still holds. **No requirement changed** — it is `GST-R09`, `GST-R12` and `GST-R14` drawn in amber, and no route, answer or rule of the API is touched. Two drawings in this folder that had fallen behind the built screens were put right with it: a hint's action is the app's own primary button, and the bills' hint carries none. Approved on 2026-12-08; the folder's README and section 7 carry the record | `GST-R09`, `GST-R12`, `GST-R14` |
 | D56 | **The wording of the Bills, the two detail areas and Settings is rewritten in plain words, and two guards hold it there.** The member's request of 2026-12-09: the pages this pass reaches are read as plainly as the rest of the application, no screen carries a rule or a scenario number again, and the server's refusals read as sentences rather than as field names. The word sheet is `docs/amendments/000-vision-plain-words-second-pass.md`, **approved on 2026-12-09**, with its nine mock folders redrawn and re-rendered first (`b7e7fe6`, `22613a0`, `2d099ba`, `b571023`): it renames six settings destinations — `Settings → Your profile` for `Profile & sessions`, `AI summaries` for `Narration`, and four more — shortens the words used everywhere, gives each screen its own sentences, and gives `IDN-S58` the new name. **Section 7 asks for two guards before any of the wording is written.** `frontend/src/test/visibleText.ts` reads a mounted screen — its text, the text only a screen reader reads, and the `aria-label`, `title`, `placeholder` and `alt` of everything inside it — and `frontend/src/test/setup.ts` calls `specNumbersOnScreen(document.body)` in its `afterEach`, so every screen any test mounts is checked without a test per screen. `backend/tests/unit/test_plain_messages.py` reads the sources of the nine areas section 9's slices name and every page of the eight mock folders they redraw: a refusal's sentence starts with a capital, ends with `.`, `!` or `?`, names no rule or scenario, prints no raw code and uses none of section 6's engineering words, while a label, a pill and a clause a sentence is composed from — which are not sentences — are held to the rule numbers and the engineering words alone. **No route, no answer and no rule of the API changes**: what changes is the wording, the six items `SettingsLayout.tsx` draws, and the six defects section 8 names, among them a hard-coded 01:00 in the time-zone dialog, a raw role code on the export page and two screens drawing an id column. Built in slices 15.0 to 15.4; 15.0 (done 2026-12-09) wrote both guards and ran them failing, and its cases turn green a slice at a time, so the guard is green only when 15.4 lands. Two readings this build makes where the sheet was a list rather than a sentence, both recorded in the slice note: the guard reads the areas its slices name and leaves `accounts` and `dashboard` alone, and the mock reading leaves `phase-12-not-signed-in` and `phase-14-getting-started` alone, which section 8 says do not move and which carry twenty-three rule numbers between them. | `IDN-S58`, `SPD-R27`, `SPD-R34`, `BIL-R31`, `SYN-R30` |
+| D57 | **An account can be renamed by the member who owns it or by an Owner of the household, and a linked account's page says what its bank calls it.** The member's question of 2026-12-09 — *"Is it possible to rename accounts? For example, 'Personal Expense with Signature - 3365 (3365)' would become 'Personal Loan'"* — with three answers the same day: the act goes to the owning member or an Owner of the household (`ACC-R10`'s rule for a grant, chosen over `ACC-R04`'s owner-only visibility change); an archived account keeps the name it was archived with (`ACC-R06`); and a linked account's page shows the name its connection last reported (`SYN-R14`) beside the member's own, drawn as a fact and never acted on. **`ACC-R63`** is the act — one name, `ACC-R03`'s rule with the account's own name excepted so a case fix is allowed, a Viewer refused by role, an account the viewer may not see refused as absent, no call to the source, and one record in the trail naming the name before and the name after (`IDN-R51`, `SPD-R28`) — and **`ACC-R64`** is the page. The wording pass of `docs/mocks/phase-13-accounts-destination/` is carried in the same build, as the user decided with its approval on 2026-12-08. **Built on 2026-12-09, backend and screen**: `scripts/check.sh` printed **GATE PASSED** with `1720 passed`, the operations tests' `3 passed`, `tsc --noEmit` clean, `Test Files 59 passed (59)` / `Tests 448 passed (448)`, and `scenario coverage: 433 scenario tests, every spec covered`. Approved on 2026-12-08 and 2026-12-09; `specs/002-accounts-transactions.md` carries it and `docs/mocks/phase-13-accounts-destination/` is the drawing | `ACC-R63`, `ACC-R64`, `ACC-S63` to `ACC-S66` |
+
 
 
 
@@ -17210,4 +17212,110 @@ sheet; `connections.html`, its three re-rendered images and its README; and this
 
 
 
+
+
+### An account can be renamed, and a linked account's page says what its bank calls it (D57), 2026-12-09
+
+**The question, then the amendment, then the answer.** The member asked whether accounts can be renamed,
+and named the case: *"Personal Expense with Signature - 3365 (3365)"* becoming *"Personal Loan"*.
+Nothing in the application renamed one — the name is set once, at creation for a manual account and at
+mapping for a linked one (`SYN-R15`) — and the one drawing that suggested otherwise,
+`docs/mocks/phase-13-accounts-destination/account.html`, drew a **Rename** button no requirement and no
+screen backed. Three answers came the same day, and
+`docs/amendments/002-accounts-transactions-rename-an-account.md` was written for them and **approved on
+2026-12-09**: the act goes to the owning member or an Owner of the household (`ACC-R10`'s rule for a
+grant, chosen over `ACC-R04`'s owner-only visibility); an archived account keeps the name it was
+archived with; and a linked account's page says what its bank calls it. `ACC-R63` and `ACC-R64` are the
+requirements, `ACC-S63` to `ACC-S66` the scenarios, and the tree goes from **429** scenarios to **433**.
+
+**The mock, corrected where the button already stood.** `account.html` gains the rename form, its
+refusal, its two read-only states (a Member who does not own the account, and a Viewer) and the reported
+name beside the member's own; `nav.css` gains the form, the field, the hint, the field error, the caption
+and the reported-name line, repeated from `phase-02-accounts/accounts.css` because a mock folder is read
+and rendered on its own. Rendered through the watcher with `scripts/render-mocks.sh`: `render-mocks` —
+`finished name=render-mocks exit=0 seconds=20`, twenty-one PNGs — each page alone, inside a
+browser-window frame, and at a phone width. The folder's README gains **The rename act, added
+2026-12-09**, which records the five decisions and corrects the folder's own preamble, since that
+preamble says nothing in the folder is new behaviour and this act is.
+
+**The backend, built.** The domain's three functions are `renamed`, `require_may_rename` and
+`require_renameable` in `accounts/domain/acts.py`, beside the archive and the delete; the two refusals are
+`CannotRenameThisAccount` and `ArchivedAccountCannotBeRenamed` in `accounts/domain/errors.py`; the use
+case is `RenameAccount` and `ACCOUNT_RENAMED_KIND = "account_renamed"` in
+`accounts/application/accounts.py`, writing the name and its record in one transaction; the port and its
+adapter are `Accounts.save_name` and `SqlAccounts.save_name`; and the route is
+`POST /api/accounts/{account_id}/rename`, taking a `RenameSubmission` of one `name` and answering with
+the same `MadeAccountFacts` every other act on an account answers with. `ACC-R64` adds a `ReportedNames`
+port to the accounts area, satisfied by `SqlReportedNames` in `sync/adapters/reported.py` and handed in
+by the composition root over the accounts area's transaction — the arrangement `RuleCategories` and
+`BillMatching` already have, with plain values across it (`(connection_id, source_account_id)` in, a name
+or nothing out) because no area may name another's domain. `AccountWithBalance` and `AccountFacts` gain
+`reported_name`, and one helper `shown` fills it wherever an account is answered with, so a create, an
+archive, a rename and a read cannot disagree about what a linked account is shown with.
+**No schema, no migration and no change to `003`**: `accounts.name`, the partial unique index over the
+generated `name_key`, and the route shape `POST /api/categories/{id}/rename` already has are what it
+uses. Every call site of `create_accounts_database` gains the new port — the entrypoint, the worker, and
+five test helpers — which is the cost of a port being handed in rather than defaulted.
+
+**RED, and the one place this note is not what it should be.** The four scenarios were written
+*with* the code rather than before it. The amendment was drafted and approved first, and the tests
+were written from its scenarios — but the tests and the implementation were written in the same pass,
+so no failing run of `ACC-S63` to `ACC-S66` was recorded before the code that satisfies them. That is a
+departure from `.clinerules` section 4, and it is recorded here rather than passed over. What can be
+said is narrower and verifiable: `POST /api/accounts/{id}/rename`, the domain functions `renamed`,
+`require_may_rename` and `require_renameable`, the two refusal codes, and the `reported_name` field are
+all additions of this change set, so none of the four tests could have passed before it.
+
+**The gate, and what has not been run.** `slice-rename` — `finished name=slice-rename exit=0
+seconds=30`: `All checks passed!`, `ruff format --check` clean, mypy *Success: no issues found in 680
+source files*, and `31 passed in 17.84s` over the three named test files. The wider backend run,
+`backend-all` — `finished name=backend-all exit=1 seconds=400`: `1 failed, 1720 passed, 3 errors`. The
+failure is `tests/unit/test_scripts.py::test_check_scenarios_reads_every_spec_and_counts_its_scenarios`,
+which pins the whole tree's scenario count at 429 and `ACC`'s at 62; this change corrects both to 433
+and 66, with the count comments naming this amendment, and that correction is the intended maintenance
+of a bookkeeping test rather than a weakened assertion — no assertion about behaviour was touched. The
+three errors are `tests/docker_stack/*`, which error at setup because the toolchain container has no
+Docker socket; they are run by `scripts/test-ops.sh`, not by a plain `pytest` run, and they are
+unaffected by this change. **The phase gate, run once the screen was built**: `rename-gate2` —
+`finished name=rename-gate2 exit=0 seconds=151`, **`GATE PASSED`**: ruff `All checks passed!` and its
+format check clean, mypy *Success: no issues found in 705 source files*, `1720 passed in 61.09s`, the
+dashboard budget's `1 passed`, the operations tests' `3 passed in 55.25s`, `tsc --noEmit` clean,
+`Test Files 59 passed (59)` and `Tests 448 passed (448)`, the Compose configuration check clean, and
+`scenario coverage: 433 scenario tests, every spec covered`. It was run again as `rename-gate3` on the
+finished tree — `finished name=rename-gate3 exit=0 seconds=150`, the same counts and **`GATE PASSED`** —
+because the plan's own notes were edited after `rename-gate2`. A first gate run, `rename-gate`, exited 1
+with `2 failed | 446 passed`: the script that added `reported_name` to the frontend's account fixtures
+matched by `name:` followed by `type:`, which is also the shape of two *request bodies* — the account
+form's submission and a mapping's — so `reported_name: null` was written into those two assertions as
+well. Both were taken back out and the two tests pass; the rule the script should have used, and now
+did, is that an account fixture is `name:`, then `type:`, then `institution_name:`.
+
+**The screen, built after the drawing was approved.** `.clinerules` section 7 makes a drawing the gate
+before any UI code, and the member approved `docs/mocks/phase-13-accounts-destination/account.html` on
+2026-12-09. The slice is `renameAccount` and the `reported_name` field in
+`frontend/src/lib/api/accounts.ts`; the `reported_name` field on the frontend's `AccountFacts` type and
+in the eighteen account fixtures across seventeen frontend test files; the rename control, the
+reported-name line and the two new tests in
+`frontend/src/features/accounts/AccountScreen.tsx` and its test file. The control is drawn only where
+`ACC-R63` gives the act — `mayWrite && held.status === "ACTIVE" && (mine || role === "OWNER")` — so a
+Viewer, a Member who owns neither, and an archived account get no field and no Save at all, which the
+`ACC-R13` test now asserts by name.
+
+**The files this change set touches.** `specs/002-accounts-transactions.md` (two requirements, four
+scenarios, a new section 4.10); `docs/amendments/002-accounts-transactions-rename-an-account.md` (new);
+`docs/mocks/phase-13-accounts-destination/` (`account.html`, `nav.css`, `README.md`, and the page's
+three re-rendered images); the accounts area's `domain/acts.py`, `domain/errors.py`,
+`application/accounts.py`, `application/ports.py`, `adapters/accounts.py`, `adapters/database.py`,
+`api/accounts.py` and `api/facts.py`; `sync/adapters/reported.py`; `entrypoints/api.py` and
+`entrypoints/worker.py`; `backend/tests/unit/accounts/test_acts.py`,
+`backend/tests/integration/accounts/test_account_acts.py`,
+`backend/tests/integration/sync/test_syncing.py`, `backend/tests/support/accounts.py`,
+`backend/tests/support/forecast.py`, `backend/tests/support/insights.py`,
+`backend/tests/integration/insights/test_sifted_transactions.py`,
+`backend/tests/integration/insights/test_the_viewer.py`, `backend/tests/unit/test_scripts.py`; the
+frontend's `lib/api/accounts.ts`, `features/accounts/AccountScreen.tsx` and its test file, and the
+eighteen account fixtures across seventeen frontend test files that now carry `reported_name`; and this
+plan.
+
+**Nothing is committed.** The change set is the user's to commit.
 

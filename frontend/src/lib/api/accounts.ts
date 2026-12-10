@@ -33,6 +33,11 @@ export type BalanceFacts = {
 export type AccountFacts = {
   id: string;
   name: string;
+  /**
+   * `ACC-R64`: the name the connection last reported for a linked account, and nothing for a manual
+   * one — a fact beside `name` rather than a second name to act on.
+   */
+  reported_name: string | null;
   type: AccountType;
   institution_name: string | null;
   owner_member_id: string;
@@ -305,6 +310,19 @@ export const changeVisibility = (
   visibility: Visibility,
 ): Promise<{ account: AccountFacts }> =>
   apiRequest(`accounts/${accountId}/visibility`, write("POST", { visibility }));
+
+/**
+ * `ACC-R63`: the name an account is to be given.
+ *
+ * One field and nothing else, because a rename changes what an account is called and no other fact.
+ * The act goes to the member who owns the account or to an Owner of the household, and the API
+ * refuses everybody else; the screen draws no control for them at all.
+ */
+export const renameAccount = (
+  accountId: string,
+  name: string,
+): Promise<{ account: AccountFacts }> =>
+  apiRequest(`accounts/${accountId}/rename`, write("POST", { name }));
 
 export const readGrants = (accountId: string): Promise<{ grants: GrantFacts[] }> =>
   apiRequest(`accounts/${accountId}/grants`);

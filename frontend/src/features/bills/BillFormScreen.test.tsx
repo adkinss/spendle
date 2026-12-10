@@ -57,6 +57,7 @@ function theScreen(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeo
           {
             id: "a-2",
             name: "Rewards Card",
+            reported_name: null,
             type: "CREDIT_CARD",
             institution_name: null,
             owner_member_id: "m-1",

@@ -39,6 +39,7 @@ const VIEWER = {
 const REWARDS = {
   id: "a-1",
   name: "Rewards Card",
+  reported_name: null,
   type: "CREDIT_CARD",
   institution_name: "Northfield Bank",
   owner_member_id: "m-1",

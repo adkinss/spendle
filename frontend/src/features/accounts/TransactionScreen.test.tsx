@@ -35,6 +35,7 @@ const VIEWER = {
 const CHECKING = {
   id: "a-1",
   name: "Everyday Checking",
+  reported_name: null,
   type: "CHECKING",
   institution_name: null,
   owner_member_id: "m-1",

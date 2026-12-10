@@ -55,6 +55,7 @@ from spendle.identity.adapters.households import SqlHouseholds
 from spendle.shared.adapters.encryption import AesGcmCipher
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.forecast import LastSyncForTheForecast
+from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from tests.support import api, categories
 from tests.support.database import TestDatabase
@@ -140,6 +141,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             trail=SqlAuditTrail,
             rules=SqlRuleCategories,
             matching=SqlBillMatching,
+            reported_names=SqlReportedNames,
             exporting=SqlTheAccountFiles,
         )
         cash_flow = ReadCashFlow(

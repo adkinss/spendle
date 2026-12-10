@@ -56,6 +56,7 @@ const THE_ACCOUNT_LIST = [
   {
     id: "checking",
     name: "Everyday Checking",
+    reported_name: null,
     type: "CHECKING",
     institution_name: "SimpleFIN",
     owner_member_id: "sam",
@@ -75,6 +76,7 @@ const THE_ACCOUNT_LIST = [
   {
     id: "card",
     name: "Rewards Card",
+    reported_name: null,
     type: "CREDIT_CARD",
     institution_name: "SimpleFIN",
     owner_member_id: "sam",

@@ -36,7 +36,7 @@ bar and the pager.
 |---|---|---|
 | `accounts.html` | `/accounts`, dark: the header's **six** destinations with Accounts marked, the two-item sub-navigation (Accounts · To review **214**), the net worth with the count of accounts it covers, the active list with owner, visibility, last-synced and balance, and a private account with nothing synced | `NAV-R01`, `R02`, `R04`, `R05`, `R06`, `R07`, `R14`; `NAV-S01`, `S03`, `S04`; `ACC-R01`–`R17` unchanged |
 | `accounts-light.html` | The same page with the theme changed and nothing else | `SPD-R35`, `NAV-R01` |
-| `account.html` | `/accounts/{id}`: the balance with the day it was taken, the snapshots keeping the one in use apart from the one written later, one account's recent rows read twenty at a time, and the two acts that end an account | `NAV-R14`, `R17`; `NAV-S03`, `S12`; `ACC-R14`, `R15`, `R59`, `R60` unchanged |
+| `account.html` | `/accounts/{id}`: the balance with the day it was taken, the snapshots keeping the one in use apart from the one written later, one account's recent rows read twenty at a time, the **rename form with its refusal and its read-only states**, **the name the bank calls the account**, and the two acts that end an account | `NAV-R14`, `R17`; `NAV-S03`, `S12`; **`ACC-R63`, `R64` and `S63`, `S65`, `S66` (added 2026-12-09)**; `ACC-R14`, `R15`, `R59`, `R60` unchanged |
 | `accounts-review.html` | `/accounts/review`, titled **Transfers to review**: the pairs as a paged table with its sizes, a tick a row and the heading's select-all, the review bar's two presses over the ticks, and the pager | `NAV-R07`, `R08`, `R15`; `NAV-S05`, `S06`; `ACC-R57`, `R58` unchanged |
 | `accounts-review-states.html` | The five states of that screen: a press that linked eleven pairs and refused one; nothing left to answer (the item carries **0**); a read in flight (the item carries **no figure**); a read that failed; and a Viewer's view with no tick column and no presses | `NAV-R06`, `R09`, `R11`; `NAV-S04`, `S07`, `S09`; `ACC-R13`, `R58` unchanged |
 | `transactions.html` | `/transactions` with the transfer table gone: the header, the two-item sub-navigation (Transactions · To review **6,012**), the month's figures and the list | `NAV-R08`, `R12`, `R18`; `NAV-S06`, `S13`; `ACC-R35`–`R38` unchanged |
@@ -174,3 +174,42 @@ for* on the queue, and the net worth's sentence. The user's decision is that the
 that builds `specs/011-accounts-destination.md`, so the mock, the spec and the screen move together
 rather than a copy pass changing the app on its own. Section 5 of that specification lists every string
 and names the tests that assert them.
+
+## The rename act, added 2026-12-09
+
+**What changed, and why it is here rather than in a folder of its own.** `account.html` already drew a
+**Rename** button, and no requirement and no screen backed it: this folder's own preamble says nothing
+in it is new behaviour, and the button was the one thing that broke that. The user's question of
+2026-12-09 — *"Is it possible to rename accounts?"* — is what the button was waiting for, so the act is
+drawn where the button already stood, and the preamble above is corrected by this section rather than by
+a rewrite of it.
+
+**Two requirements and three scenarios, all of them `002`'s.** `ACC-R63` gives the rename to the member
+who owns an account or to an Owner of the household — `ACC-R10`'s rule for a grant, not `ACC-R04`'s
+owner-only visibility — with `ACC-R03`'s name rule, a refusal for an archived account, a Viewer refused
+by role, and one record in the trail naming the name before and the name after. `ACC-R64` puts the name
+the connection last reported (`SYN-R14`) on a linked account's page, beside the member's own name and
+never acted on. `ACC-S63` is the act and its refusals, `ACC-S65` the archived refusal, and `ACC-S66` the
+page's two names. The amendment proposing all of it is
+`docs/amendments/002-accounts-transactions-rename-an-account.md`.
+
+**What the page draws.** The title is the name the member gave the account — **Personal Loan** — and the
+line under the subtitle is the bank's own word for the same account, **NORTHFIELD CHECKING 3365**, so the
+two names are visibly different things. The rename panel draws the form, its hint, and the refusal a
+taken name gets (`You already have an account named 'Savings'.`); two more panels draw the read-only
+states, a Member who does not own the account and a Viewer.
+
+**The decisions this sheet carries**, each reversible and each in the amendment's section 5:
+
+1. The act goes to the owning member or an Owner of the household, not to the owner alone.
+2. An Owner cannot rename a private account `ACC-R11` keeps from them: the refusal is absence, as it is
+   for every other read and act.
+3. An archived account keeps the name it was archived with.
+4. The bank's name is shown to anyone who may read the account, not to an Owner alone — the member
+   already reads that account's balance and its transactions, so it is no new disclosure.
+5. `ACC-R64` is a display rule of `002`'s, reading a fact `003` stores; `003` is unchanged.
+
+**Where the words change in the code.** The rename control and the reported-name line land in
+`frontend/src/features/accounts/AccountScreen.tsx`, over `renameAccount` in
+`frontend/src/lib/api/accounts.ts` and the `reported_name` field an account's own answer now carries. The
+mock, the spec and the screen move together, as the wording pass above did.

@@ -43,6 +43,7 @@ from spendle.categories.adapters.choosing import SqlRuleCategories
 from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.shared.domain.categorisation import SiftedTransaction
+from spendle.sync.adapters.reported import SqlReportedNames
 from tests.support import identity
 from tests.support.database import TestDatabase
 
@@ -84,6 +85,7 @@ async def the_read(database: TestDatabase) -> AsyncIterator[ReadSiftedTransactio
         trail=SqlAuditTrail,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        reported_names=SqlReportedNames,
         exporting=SqlTheAccountFiles,
     )
     try:

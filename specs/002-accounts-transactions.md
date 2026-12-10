@@ -81,6 +81,20 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   account's recent transactions, the heading of the amount column — *Amount* on the two transaction
   tables and *Balance* on the accounts table — SHALL sit over the figures beneath it rather than at the
   column's left edge (`SPD-R08`).
+- **ACC-R63** *(added 2026-12-09)* An account SHALL be renameable by its owning member or by an
+  `OWNER` of the household, and by nobody else. The new name SHALL satisfy `ACC-R03` — 1 to 64
+  characters, unique among the household's active accounts compared without regard to case — the
+  account's own current name excepted, so fixing a name's capitalisation is an act a member can make.
+  An account whose status is `ARCHIVED` SHALL NOT be renamed (`ACC-R06`). A `VIEWER` SHALL be refused
+  by role (`ACC-R13`), and an account the viewer may not see SHALL be refused as if it did not exist
+  (`ACC-R11`, `ACC-R12`). A rename SHALL change the name and nothing else about the account, and for a
+  linked account SHALL make no call to the source and SHALL NOT change what the source reported
+  (`SYN-R14`, `003`), so a later sync cannot overwrite it. The act SHALL be recorded in the audit
+  trail with the name before and the name after (`IDN-R51`, `SPD-R28`).
+- **ACC-R64** *(added 2026-12-09)* An account's own page SHALL show, for a linked account, the name
+  the connection last reported for it (`SYN-R14`, `003`), when the source has reported one, and SHALL
+  show none for a manual account. It SHALL be drawn as a fact about the account beside the name the
+  member gave it, and not as a second name to act on (`ACC-R63`).
 
 ### 3.2 Visibility and access to an account
 
@@ -472,3 +486,22 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **ACC-S62** *(R62)* GIVEN the transactions list, the active accounts list and one account's recent
   transactions, WHEN each table is drawn, THEN the heading of its money column is right-justified, so it
   sits over the figures beneath it and not over the width to their left.
+
+### 4.10 Renaming an account, and the name the bank calls it (`ACC-R63` to `R64`, added 2026-12-09)
+
+- **ACC-S63** *(R63)* GIVEN a shared account `sam` owns and a shared account another member owns, WHEN
+  `sam` renames the account they own, THEN it reads back under the new name and the old name is free;
+  WHEN a Member who owns neither renames the other member's account, THEN it is refused and the name is
+  unchanged; WHEN an `OWNER` of the household renames it, THEN it changes and the audit trail holds one
+  record naming the name before and the name after; WHEN the new name is one another active account
+  already holds, compared without regard to case, THEN it is refused; WHEN the new name is the account's
+  own, differently capitalised, THEN it is accepted; and WHEN a `VIEWER` asks, THEN the request is
+  refused by role without storing anything.
+- **ACC-S64** *(R63, R14)* GIVEN a linked account renamed to "Personal Loan", WHEN the connection's
+  next sync runs and reports the account again, THEN the Spendle account still reads "Personal Loan" and
+  the name the source reported for it is exactly what it was.
+- **ACC-S65** *(R63, R06)* GIVEN an archived account, WHEN a rename is attempted, THEN it is refused and
+  the account's name is exactly as it was.
+- **ACC-S66** *(R64)* GIVEN a manual account and a linked account whose connection has reported a name
+  for it, WHEN each account's page is read, THEN the linked account's page shows the reported name
+  beside the member's own, and the manual account's page shows no reported name.

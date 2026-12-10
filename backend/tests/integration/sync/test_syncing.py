@@ -761,3 +761,66 @@ async def test_SYN_R47_a_run_that_failed_names_what_happened_and_stores_nothing(
         held[0]["snapshots_written"],
     ) == (0, 0, 0)
     assert await accounts_api.transaction_rows(database, account_id=account_id) == []
+
+
+@pytest.mark.anyio
+async def test_ACC_S64_a_rename_of_a_linked_account_survives_the_next_sync(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S64`, `ACC-R63`, `SYN-R14`: the member's own name, and a re-report that cannot undo it.
+
+    The linked account is renamed, and then the connection syncs again and reports the same account.
+    The rename writes one column of Spendle's own row (`ACC-R63`) and the re-report upserts the sync
+    area's row (`SYN-R14`), so the two never meet: the account still reads what the member called
+    it, and the name the source reported is exactly what it was.
+    """
+    with FakeBank() as bank:
+        async with api.signed_in(app) as (sam, sam_token):
+            connection_id, account_id = await a_mapped_connection(sam, token=sam_token, bank=bank)
+
+            renamed = await accounts_api.rename_account(
+                sam, account_id, name="Personal Loan", token=sam_token
+            )
+            assert renamed.status_code == 200, renamed.text
+
+            synced = await sync.sync_connection(sam, connection_id, token=sam_token)
+            assert synced.status_code == 200, synced.text
+
+        held = await accounts_api.account_row(database, account_id)
+        assert held is not None
+        assert held["name"] == "Personal Loan"
+        reported = {
+            row["source_account_id"]: row for row in await sync.reported_account_rows(database)
+        }
+        assert reported[CHECKING[0]]["name"] == CHECKING[1]
+
+
+@pytest.mark.anyio
+async def test_ACC_S66_a_linked_accounts_page_shows_the_name_the_bank_reported(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S66`, `ACC-R64`, `ACC-R63`: what the bank calls it, beside what the member calls it.
+
+    The linked account is renamed, so the two names differ and the account's answer carries both:
+    what the member calls it and the name the connection last reported (`SYN-R14`). A manual account
+    has no connection and so no reported name, and its answer carries none — which is what
+    `ACC-R64`'s "SHALL NOT show one for a manual account" is read as.
+    """
+    with FakeBank() as bank:
+        async with api.signed_in(app) as (sam, sam_token):
+            _, account_id = await a_mapped_connection(sam, token=sam_token, bank=bank)
+            renamed = await accounts_api.rename_account(
+                sam, account_id, name="Personal Loan", token=sam_token
+            )
+            assert renamed.status_code == 200, renamed.text
+            manual = await accounts_api.create_account(sam, token=sam_token, name="Cash")
+            manual_id = str(manual.json()["account"]["id"])
+
+            linked_page = await accounts_api.read_account(sam, account_id)
+            assert linked_page.status_code == 200, linked_page.text
+            manual_page = await accounts_api.read_account(sam, manual_id)
+            assert manual_page.status_code == 200, manual_page.text
+
+    assert linked_page.json()["account"]["name"] == "Personal Loan"
+    assert linked_page.json()["account"]["reported_name"] == CHECKING[1]
+    assert manual_page.json()["account"]["reported_name"] is None

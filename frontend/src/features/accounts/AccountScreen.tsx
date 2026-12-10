@@ -32,6 +32,15 @@
  * list of them. Decision 3 of the mock sheet names exactly this as the alternative, so the screen
  * shows the balance in use with when it was taken and stops there. The slice's note has both this and
  * the missing unarchive.
+ *
+ * `ACC-R63` and `ACC-R64` are the amendment of 2026-12-09
+ * (`docs/amendments/002-accounts-transactions-rename-an-account.md`). **The name is the member's own:**
+ * one field and one Save, drawn for the member who owns the account or for an Owner of the household —
+ * `ACC-R10`'s rule for a grant, not `ACC-R04`'s owner-only visibility — and for nobody else, and not at
+ * all while the account is archived, which keeps the name it was archived with (`ACC-R06`). **And a
+ * linked account's page says what its bank calls it:** `ACC-R64`'s reported name, drawn under the
+ * member's own name as a fact and never as a second name to act on, with no line at all for a manual
+ * account.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
@@ -51,6 +60,7 @@ import {
   readAccount,
   readGrants,
   readTransactions,
+  renameAccount,
   revokeAccess,
 } from "../../lib/api/accounts";
 import { ApiError } from "../../lib/api/client";
@@ -151,6 +161,10 @@ export function AccountScreen(): JSX.Element {
   // Which of the two acts that end the account is being confirmed, and the refusal it met (`ACC-R59`).
   const [ending, setEnding] = useState<Ending | null>(null);
   const [endingRefusal, setEndingRefusal] = useState<string | null>(null);
+  // `ACC-R63`: the name being typed, and the refusal it met — a name another active account already
+  // holds is drawn where the field is, so the words already typed are kept.
+  const [name, setName] = useState<string | null>(null);
+  const [renameRefusal, setRenameRefusal] = useState<string | null>(null);
 
   const zone = zoneOf(viewer.data);
   const viewerMemberId = viewer.data?.member.id ?? null;
@@ -220,6 +234,19 @@ export function AccountScreen(): JSX.Element {
     },
     onError: (error: unknown) => {
       setEndingRefusal(refusalOf(error));
+    },
+  });
+  // `ACC-R63`: one field, one Save, one request — the shape the visibility's own Save has. The draft
+  // is not cleared on success: it already holds what was stored, and the refetch that follows brings
+  // the same name back, so clearing it would only flicker the old one.
+  const rename = useMutation({
+    mutationFn: (wanted: string) => renameAccount(accountId, wanted),
+    onSuccess: () => {
+      setRenameRefusal(null);
+      afterWriting();
+    },
+    onError: (error: unknown) => {
+      setRenameRefusal(refusalOf(error));
     },
   });
 
@@ -308,6 +335,10 @@ export function AccountScreen(): JSX.Element {
   ]
     .filter((each): each is string => each !== null && each !== "")
     .join(" · ");
+  // `ACC-R63`: the field holds what the member is typing, and the account's own name until they type.
+  const nameDraft = name ?? held.name;
+  // `ACC-R64`: the bank's own name for this account, where the connection has reported one.
+  const reportedName = held.reported_name ?? null;
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -315,6 +346,11 @@ export function AccountScreen(): JSX.Element {
         <div>
           <h1 className="m-0 text-2xl font-semibold">{held.name}</h1>
           <p className="mt-1 text-sm text-text-muted">{subtitle}</p>
+          {/* `ACC-R64`: the name the connection reported, beside the member's own and never acted on.
+              A manual account has no connection, so it draws no such line. */}
+          {reportedName === null ? null : (
+            <p className="mt-1 text-sm text-text-muted">Your bank calls it: {reportedName}</p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link className={LINK_BUTTON} to="/transactions/import">
@@ -359,6 +395,43 @@ export function AccountScreen(): JSX.Element {
           card or a loan shows as a negative balance.
         </Note>
       </Section>
+
+      {/* `ACC-R63`: the name is the member's own. The act goes to the member who owns the account or to
+          an Owner of the household — `ACC-R10`'s rule for a grant, not `ACC-R04`'s owner-only
+          visibility — so nobody else is drawn a control at all; and an archived account keeps the name
+          it was archived with (`ACC-R06`), so no control is drawn for one either. */}
+      {mayWrite && held.status === "ACTIVE" && (mine || viewer.data?.member.role === "OWNER") ? (
+        <Section>
+          <h2 className="mt-0 mb-4 text-lg font-semibold">Rename this account</h2>
+          <div className="flex flex-wrap items-end gap-4">
+            <Field
+              label="Name"
+              htmlFor="rename-name"
+              hint={
+                reportedName === null
+                  ? "One to 64 characters, and not a name another active account of the household already holds."
+                  : `Your bank calls this account ${reportedName}. Renaming it changes only what Spendle calls it: the bank's own name is kept beside it, and the next sync leaves your name alone.`
+              }
+            >
+              <input
+                className={inputClass()}
+                id="rename-name"
+                value={nameDraft}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </Field>
+            <Button
+              disabled={rename.isPending || nameDraft.trim() === "" || nameDraft === held.name}
+              onClick={() => rename.mutate(nameDraft)}
+            >
+              Save the name
+            </Button>
+          </div>
+          {/* A name another active account already holds is the API's own sentence, drawn where the
+              field is so the words already typed are kept. */}
+          {renameRefusal === null ? null : <Banner title={renameRefusal} tone="alert" />}
+        </Section>
+      ) : null}
 
       <Section>
         <h2 className="mt-0 mb-4 text-lg font-semibold">Recent transactions</h2>

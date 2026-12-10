@@ -452,6 +452,10 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 433 after the user's approval of 2026-12-09,
+    # `docs/amendments/002-accounts-transactions-rename-an-account.md` (D57): `ACC-S63` to
+    # `ACC-S66`, the rename and its refusals, an archived account's refusal, the name a
+    # connection reported on an account's page, and a rename that survives the next sync.
     # 429 after the user's amendment of 2026-12-08,
     # `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` (D54):
     # `SYN-S47` to `SYN-S49`, the one redirect a read follows, the target the address
@@ -465,7 +469,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 429, f"the specs define 429 scenarios; the checker counted {total}"
+    assert total == 433, f"the specs define 433 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 58 after the user's amendment of 2026-12-08,
@@ -484,8 +488,12 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # (D38), and `ACC-S59` to `ACC-S61` by
         # `docs/amendments/002-accounts-transactions-confirmed-acts-a-paged-account-and-edit.md`
         # (D41), and `ACC-S62` by
-        # `docs/amendments/002-accounts-transactions-money-headings-over-figures.md` (D44).
-        "ACC": 62,
+        # `docs/amendments/002-accounts-transactions-money-headings-over-figures.md` (D44), and
+        # `ACC-S63` to `ACC-S66` by
+        # `docs/amendments/002-accounts-transactions-rename-an-account.md` (D57): the rename and
+        # its refusals, an archived account's refusal, the name a connection reported on an
+        # account's page, and a rename that survives the next sync.
+        "ACC": 66,
         # 49 after the user's amendment of 2026-12-08,
         # `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` (D54):
         # `SYN-S47` is the one redirect a read follows, `SYN-S48` the target the address

@@ -88,6 +88,7 @@ from spendle.shared.domain.errors import InvalidSetting
 from spendle.shared.domain.log_detail import LogDetail
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.insights import LastSyncForTheInsights
+from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.application.retrying import Sleeper, wait_for
 from spendle.sync.application.scheduling import RunDailySyncs
@@ -189,6 +190,7 @@ def build_the_days_work(
         trail=SqlAuditTrail,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
+        reported_names=SqlReportedNames,
         exporting=SqlTheAccountFiles,
     )
     categories_database = create_categories_database(

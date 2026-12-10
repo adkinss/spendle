@@ -46,6 +46,7 @@ from spendle.accounts.application.accounts import (
     ReadAccountTransactions,
     ReadGrants,
     ReadNetWorth,
+    RenameAccount,
     RevokeGrant,
 )
 from spendle.accounts.domain.accounts import AccountStatus, Visibility
@@ -94,6 +95,21 @@ class VisibilitySubmission(BaseModel):
     visibility: str
 
 
+class RenameSubmission(BaseModel):
+    """`ACC-R63`: the name an account is to be given.
+
+    One field and nothing else: a rename changes what an account is called and no other fact, so a
+    body that also named a type or a visibility would be a request the spec has no word for. The
+    name itself is read as text and judged by `ACC-R03` in the domain, so a name that is empty,
+    too long or already taken is a `code` a client branches on rather than the framework's own body
+    shape (`SPD-R27`).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+
+
 def accounts_router(
     *,
     viewer_for: RequestViewer,
@@ -106,6 +122,7 @@ def accounts_router(
     archive_account: ArchiveAccount,
     delete_account: DeleteAccount,
     change_visibility: ChangeVisibility,
+    rename_account: RenameAccount,
     grant_access: GrantAccess,
     revoke_grant: RevokeGrant,
 ) -> APIRouter:
@@ -179,6 +196,19 @@ def accounts_router(
         changed = await change_visibility(
             viewer=viewer, account_id=account_id, visibility=submission.visibility
         )
+        return JSONResponse(MadeAccountFacts(account=account_facts(changed)).model_dump())
+
+    @router.post("/api/accounts/{account_id}/rename", response_model=None)
+    async def rename_an_account(
+        request: Request, account_id: str, submission: RenameSubmission
+    ) -> Response:
+        """`ACC-S63`, `ACC-R63`: the name changes, and the act is recorded with both names.
+
+        The answer is the account as the list and the one-account read would show it
+        (`MadeAccountFacts`), so a screen reads one kind of body for every act on an account.
+        """
+        viewer = await viewer_for(request, writes=True)
+        changed = await rename_account(viewer=viewer, account_id=account_id, name=submission.name)
         return JSONResponse(MadeAccountFacts(account=account_facts(changed)).model_dump())
 
     @router.get("/api/accounts/{account_id}/grants", response_model=None)

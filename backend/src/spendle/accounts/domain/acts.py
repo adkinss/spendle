@@ -17,19 +17,61 @@ deleting the row a connection's mapping points at is not a state this phase shou
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import replace
 
-from spendle.accounts.domain.accounts import Account, AccountStatus
+from spendle.accounts.domain.accounts import (
+    Account,
+    AccountStatus,
+    Actor,
+    check_account_name,
+)
 from spendle.accounts.domain.errors import (
     AccountHasTransactions,
     AccountHasTransferLinks,
+    ArchivedAccountCannotBeRenamed,
+    CannotRenameThisAccount,
     LinkedAccountNotDeletable,
 )
+from spendle.shared.domain.viewer import Role
 
 
 def archived(account: Account) -> Account:
     """`ACC-R06`: the same account, kept, with the one fact an archive changes."""
     return replace(account, status=AccountStatus.ARCHIVED)
+
+
+def require_may_rename(actor: Actor, account: Account) -> None:
+    """`ACC-R63`: the owning member or an `OWNER` of the household, and nobody else.
+
+    The role a Viewer fails on is not read here: whether the actor may write at all is
+    `require_a_writer`'s refusal, and it comes first, so a Viewer is refused by role rather than by
+    ownership (`ACC-R13`). What is left is the rule this function is named for — `ACC-R10`'s rule
+    for a grant, chosen over `ACC-R04`'s owner-only visibility change — which an Owner is exempt
+    from and a Member who is not the owner is not.
+    """
+    if actor.role is Role.OWNER or actor.member_id == account.owner_member_id:
+        return
+    raise CannotRenameThisAccount()
+
+
+def require_renameable(account: Account) -> None:
+    """`ACC-R63` with `ACC-R06`: an archived account is not renamed."""
+    if account.status is AccountStatus.ARCHIVED:
+        raise ArchivedAccountCannotBeRenamed()
+
+
+def renamed(account: Account, *, name: str, active_names: Sequence[str]) -> Account:
+    """`ACC-R63`: the same account under a new name, or the refusal a taken one gets.
+
+    The comparison is against the household's *other* active accounts, so an account never holds its
+    own name against itself and fixing a name's case — `"personal loan"` becoming `"Personal Loan"`
+    — is an act a member can make (`ACC-R03`, read as `spendle.categories.domain.acts.renamed` reads
+    it). Everything else about the account is untouched, and its status in particular cannot move:
+    `require_renameable` has already refused an archived one.
+    """
+    others = [held for held in active_names if held != account.name]
+    return replace(account, name=check_account_name(name, active_names=others))
 
 
 def require_archivable(account: Account, *, transfer_link_count: int) -> None:

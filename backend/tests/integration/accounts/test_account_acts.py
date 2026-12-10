@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 import pytest
 from starlette.types import ASGIApp
 
+from spendle.shared.domain.viewer import Role
 from tests.support import accounts as accounts_api
 from tests.support import api, identity
 from tests.support.database import TestDatabase
@@ -150,3 +151,113 @@ async def test_ACC_S08_a_transfer_link_refuses_both_acts_and_names_the_count(
         assert await accounts_api.transfer_link_count(database, card_id) == 1
         assert len(await accounts_api.transaction_rows(database)) == 2
         assert await identity.audit_rows(database, "account_deleted") == []
+
+
+@pytest.mark.anyio
+async def test_ACC_S63_a_rename_is_the_owners_or_an_owners_and_the_act_is_recorded(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S63`, `ACC-R63`: who may rename, the name's own refusals, and the record the act leaves.
+
+    Five acts in one test because they are one rule read from five sides: the owning member renames
+    their own account and it reads back under the new name; a name another active account holds,
+    compared without regard to case, is refused; the account's own name, differently capitalised, is
+    accepted; a Member who owns neither is refused and the name is unchanged; an Owner of the
+    household renames an account they do not own; and a Viewer is refused by role. The trail is read
+    rather than assumed: the three acts that went through left one record each, naming the name
+    before and the name after (`IDN-R51`, `SPD-R28`).
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        sam_id = str((await identity.member_row(database, "sam"))["id"])
+        await identity.add_member(database, login_name="alex", created_at=NOW, display_name="Alex")
+        await identity.add_member(
+            database, login_name="pat", created_at=NOW, display_name="Pat", role=Role.OWNER
+        )
+        await identity.add_member(
+            database, login_name="vic", created_at=NOW, display_name="Vic", role=Role.VIEWER
+        )
+        own = await accounts_api.create_account(
+            sam, token=sam_token, name="Personal Expense with Signature - 3365"
+        )
+        account_id = str(own.json()["account"]["id"])
+        await accounts_api.create_account(sam, token=sam_token, name="Savings")
+
+        renamed = await accounts_api.rename_account(
+            sam, account_id, name="Personal Loan", token=sam_token
+        )
+        assert renamed.status_code == 200, renamed.text
+        assert renamed.json()["account"]["name"] == "Personal Loan"
+        held = await accounts_api.account_row(database, account_id)
+        assert held is not None
+        assert held["name"] == "Personal Loan"
+
+        clash = await accounts_api.rename_account(sam, account_id, name="savings", token=sam_token)
+        assert clash.status_code == 409, clash.text
+        assert clash.json()["error"]["code"] == "duplicate_account_name"
+        still = await accounts_api.account_row(database, account_id)
+        assert still is not None
+        assert still["name"] == "Personal Loan", "a refused rename changed the name"
+
+        fixed = await accounts_api.rename_account(
+            sam, account_id, name="personal loan", token=sam_token
+        )
+        assert fixed.status_code == 200, fixed.text
+        assert fixed.json()["account"]["name"] == "personal loan"
+
+        events = await identity.audit_rows(database, "account_renamed")
+        assert {(event["details"]["from"], event["details"]["to"]) for event in events} == {
+            ("Personal Expense with Signature - 3365", "Personal Loan"),
+            ("Personal Loan", "personal loan"),
+        }
+        assert {str(event["details"]["account_id"]) for event in events} == {account_id}
+        assert {str(event["acting_member_id"]) for event in events} == {sam_id}
+
+    async with api.joined(app, login_name="alex") as (alex, alex_token):
+        refused = await accounts_api.rename_account(
+            alex, account_id, name="Alex's Loan", token=alex_token
+        )
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["error"]["code"] == "cannot_rename_this_account"
+
+    async with api.joined(app, login_name="pat") as (pat, pat_token):
+        by_owner = await accounts_api.rename_account(
+            pat, account_id, name="Sam's Loan", token=pat_token
+        )
+        assert by_owner.status_code == 200, by_owner.text
+        assert by_owner.json()["account"]["name"] == "Sam's Loan"
+
+    async with api.joined(app, login_name="vic") as (vic, vic_token):
+        by_viewer = await accounts_api.rename_account(
+            vic, account_id, name="Anything", token=vic_token
+        )
+        assert by_viewer.status_code == 403, by_viewer.text
+        assert by_viewer.json()["error"]["code"] == "forbidden"
+
+    after = await accounts_api.account_row(database, account_id)
+    assert after is not None
+    assert after["name"] == "Sam's Loan"
+    assert len(await identity.audit_rows(database, "account_renamed")) == 3
+
+
+@pytest.mark.anyio
+async def test_ACC_S65_an_archived_account_is_refused_a_rename(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S65`, `ACC-R63`, `ACC-R06`: an archived account keeps the name it was archived with."""
+    async with api.signed_in(app) as (sam, sam_token):
+        created = await accounts_api.create_account(sam, token=sam_token, name="Old Joint Checking")
+        account_id = str(created.json()["account"]["id"])
+        await accounts_api.add_transaction(database, account_id=account_id, amount_minor=-2500)
+        kept = await accounts_api.archive_account(sam, account_id, token=sam_token)
+        assert kept.status_code == 200, kept.text
+
+        refused = await accounts_api.rename_account(
+            sam, account_id, name="Still Wanted", token=sam_token
+        )
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["error"]["code"] == "archived_account_cannot_be_renamed"
+
+        held = await accounts_api.account_row(database, account_id)
+        assert held is not None
+        assert held["name"] == "Old Joint Checking"
+        assert await identity.audit_rows(database, "account_renamed") == []

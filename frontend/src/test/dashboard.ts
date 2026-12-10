@@ -44,6 +44,7 @@ export const THE_ACCOUNTS = {
     {
       id: "checking",
       name: "Everyday Checking",
+      reported_name: null,
       type: "CHECKING",
       institution_name: null,
       owner_member_id: "sam",
