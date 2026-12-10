@@ -17161,6 +17161,45 @@ tests, every spec covered`.
 `AuditScreen.tsx` and their two test files; the sheet; the two mock pages, their two sheets and their two
 READMEs; the six images the renderer rewrote; and this plan.
 
+### The connections count says *inactive*, 2026-12-09
+
+**The report.** The member's message of 2026-12-09 carried a picture of `/settings/connections`' totals
+row with their words: *"change 'not' to 'inactive'."* The row read **1 active · 0 not** — the plain-words
+pass had shortened *not active* to *not*, which reads as a stray negative rather than a state.
+
+**The word, and why it is a summary word rather than a state's.** The count is every connection that is
+not active: *needs attention*, *payment due*, *needs re-attach* and *disconnected* alike. The five state
+words of section 6 each name one state and only a connection in the first of them is active, so this
+count needs a word of its own, and **inactive** is it. Section 5.7 of
+`docs/amendments/000-vision-plain-words-second-pass.md` carries the new string with a dated note, because
+a word is approved there before it is written, as section 5.10's spelling change was. No requirement
+changed: no `SHALL` ever named this total.
+
+**The screen and the drawing had also drifted apart.** `connections.html` said **2 active · 1 needs
+attention**, naming one of the four non-active states for all of them, where the screen beside it said
+*not*. Both say **2 active · 1 inactive** now. `conns-render` — `finished name=conns-render exit=0` —
+rewrote **three images**, `connections.png`, its `.frame.png` and its `.phone.png`, and every other page
+of the folder rendered byte-identical. `connections.png` was read: the row shows **2 active · 1 inactive**.
+
+**RED, then GREEN.** `conns-red` — `finished name=conns-red exit=1`, `Failed Tests 1`, `Tests 1 failed |
+11 passed (12)`, failing for the right reason: `Unable to find an element with the text: 1 active · 4
+inactive`. `conns-green` — `finished name=conns-green exit=0`, `Test Files 1 passed (1)`, `Tests 12
+passed (12)`, the slice gate's own run of the new test beside the eleven that were there.
+
+**Noticed, and not changed.** That mock draws the figure with its `totals__value--muted` modifier, which
+has no counterpart in `primitives.tsx`'s `TotalsItem` — the app draws the same figure in the text colour
+— and no token in `docs/research/discovery.md` or test in `tests/unit/test_tokens.py` settles which is
+right. It is out of the member's request, so it stands and is reported here for them to rule on.
+
+**The gate.** `conns-gate` — `finished name=conns-gate exit=0 seconds=150`, **`GATE PASSED`**: `1713
+passed`, the dashboard budget's `1 passed`, the operations tests' `3 passed`, `tsc --noEmit` clean,
+`Test Files 59 passed (59)`, `Tests 445 passed (445)` (444 before, plus the one above), and `scenario
+coverage: 429 scenario tests, every spec covered`.
+
+**Nothing is committed.** The change set is nine files: `ConnectionsScreen.tsx` and its test file; the
+sheet; `connections.html`, its three re-rendered images and its README; and this plan.
+
+
 
 
 

@@ -369,7 +369,10 @@ export function ConnectionsScreen(): JSX.Element {
 
       <Section>
         <Totals>
-          <TotalsItem label="Connections" value={`${active} active · ${held.length - active} not`} />
+          {/* The count that is not active says *inactive*: it covers every state that is not active —
+              needs attention, payment due, needs re-attach and disconnected — so no single state's
+              word can carry it (`docs/amendments/000-vision-plain-words-second-pass.md` section 5.7). */}
+          <TotalsItem label="Connections" value={`${active} active · ${held.length - active} inactive`} />
           <TotalsItem label="Accounts synced" value={String(fed)} />
           <TotalsItem
             label="Syncs daily at"

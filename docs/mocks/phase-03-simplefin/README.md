@@ -162,3 +162,12 @@ loud: the sync history's third total read *Next sync* with an instant, which no 
 screen names the household's own daily hour under **Syncs daily at** — and the pill that once carried a
 second phrase beside it now carries the state alone.
 
+**The member's second request of 2026-12-09: the count that is not active says *inactive*.** Their words,
+beside a picture of the totals row: *"change 'not' to 'inactive'."* The row read **2 active · 1 needs
+attention**, which named one of the four non-active states — needs attention, payment due, needs
+re-attach and disconnected — for all of them, and the screen beside it had shortened *not active* to
+*not*. Both say **2 active · 1 inactive** now, which is the word that covers every state that is not
+active (`docs/amendments/000-vision-plain-words-second-pass.md` section 5.7). Three images were
+re-rendered and changed — `connections.png`, its `.frame.png` and its `.phone.png` — and every other
+page of this folder rendered byte-identical.
+

@@ -384,6 +384,7 @@ The two top-level pages were done in D45 and D47 and do not move. These are the 
 |---|---|
 | "The banks Spendle reads from. A connection is read-only: it can bring balances and transactions in, and it can never move money." | "The banks Spendle reads from. Spendle can read your accounts and never move money." |
 | "Accounts fed by them" · "Syncs every day at" · "Last sync" | **Accounts synced** · **Syncs daily at** · **Last sync** |
+| totals: the count of what is not active, "1 active · 0 not" | **"1 active · 0 inactive"**, the member's request of 2026-12-09 (below) |
 | the note about the server's schedule and the household's zone | removed |
 | card line "Created 3 Nov 2026 by Sam · 3 accounts mapped" | "Added 3 Nov 2026 by Sam · 3 accounts" |
 | the card's duplicate short line "Syncing normally" beside the state pill | removed — the pill and the sentence are enough |
@@ -408,6 +409,16 @@ The two top-level pages were done in D45 and D47 and do not move. These are the 
 | "The bank did not answer on time. Nothing was lost, nothing was changed, and Spendle will try again at the next daily run." | "The bank didn't answer. Nothing was lost, and Spendle tries again at the next daily sync." |
 | "The Bridge answered 402: this is a billing problem at SimpleFIN, not a fault in Spendle." | "SimpleFIN Bridge says its subscription has lapsed. That's a billing problem at SimpleFIN, not a fault in Spendle." |
 | "The bank answered 403, so the credential Spendle holds is no longer accepted." | "The bank refuses the sign-in Spendle holds. Only a new setup token fixes it." |
+
+**The member's second request of 2026-12-09: the count that is not active says *inactive*.** Their
+words, beside a picture of the row: *"change 'not' to 'inactive'."* The first pass had shortened *not
+active* to *not*, which reads as a stray negative rather than a state, and the mock beside it said
+*1 needs attention*, which names one of the four non-active states for all of them. The word is
+**inactive** for every connection that is not active — *needs attention*, *payment due*, *needs
+re-attach* and *disconnected* alike — and it is a summary word rather than a state's own, because the
+five state words of section 6 each name one state and only a connection in the first of them is active.
+`connections.html` says **2 active · 1 inactive** now, so the drawing and the screen count the same
+things in the same word. No requirement changes: a `SHALL` never named this total.
 
 ### 5.8 Choose accounts (`map-accounts.html`)
 

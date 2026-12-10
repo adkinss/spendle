@@ -195,6 +195,17 @@ describe("the connections screen", () => {
     expect(screen.getAllByText(/Last sync 29 Nov 2026, 06:14/).length).toBeGreaterThan(0);
   });
 
+  it("counts the connections that are not active as inactive", async () => {
+    theScreen();
+    mountScreen(<ConnectionsScreen />);
+
+    // The member asked for this word on 2026-12-09
+    // (`docs/amendments/000-vision-plain-words-second-pass.md` section 5.7): the count covers every
+    // state that is not active — needs attention, payment due, needs re-attach and disconnected — so
+    // one summary word covers all four, where the mock's *needs attention* named only one of them.
+    expect(await screen.findByText("1 active · 4 inactive")).toBeDefined();
+  });
+
   it("SYN-R07 SYN-R14 shows what each bank reported and the accounts it feeds", async () => {
     theScreen();
     mountScreen(<ConnectionsScreen />);
