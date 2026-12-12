@@ -172,6 +172,21 @@ describe("the split editor", () => {
     expect(screen.queryByLabelText("Amount of part 21")).toBeNull();
   });
 
+  it("ACC-R32 says how the parts must agree, and who refuses a split that is out", async () => {
+    theEditor();
+    atTheEditor();
+    await screen.findByLabelText("Amount of part 1");
+
+    // `D61` of `PLAN.md`: the sentence the drawing carries, in the app's own words — the passive *a
+    // part that is a minor unit out is refused* became *Spendle refuses a split that is out by even
+    // the smallest amount*, and the full stop the note was missing is back.
+    expect(
+      screen.getByText(
+        /The parts must add up to the transaction exactly\. Spendle refuses a split that is out by even the smallest amount\./,
+      ),
+    ).toBeDefined();
+  });
+
   it("ACC-R34 ACC-R33 divides a row a file gave, and offers every part as the member's own", async () => {
     const imported = { ...ROW, origin: "IMPORT", source_id: "202611200009" };
     const api = theEditor({

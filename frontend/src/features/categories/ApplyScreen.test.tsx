@@ -150,9 +150,11 @@ describe("applying a rule to past transactions", () => {
 
     // The reasons are separate facts and the report says how many rows carry each — named in one
     // sentence rather than in a table of transaction ids, which told a member nothing (section 5.13).
+    // The words are D61's of 2026-12-12, which took the passive *are skipped* out of the sentence;
+    // this expectation follows the approved wording, and it is the only test that pins it.
     expect(
       screen.getByText(
-        "10 are skipped: 3 have a category you set yourself, 2 are split transactions, and 5 carry a tag of another category.",
+        "The rule skips 10: 3 have a category you set yourself, 2 are split transactions, and 5 carry a tag of another category.",
       ),
     ).toBeDefined();
   });

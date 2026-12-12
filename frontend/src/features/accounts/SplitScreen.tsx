@@ -268,12 +268,12 @@ export function SplitScreen(): JSX.Element {
           </Link>
         </div>
         <Note>
-          Two parts at least and twenty at most, each with a category and an amount that is not zero
-         The parts must add up to the transaction exactly; a part that is a minor unit
-          out is refused. Saving parts clears the row&apos;s own category, so a
-          transaction is counted once and in one way, and a row a file or a sync gave may
-          be split like any other. The instant these parts were read was shown in your
-          zone, {zone}, and a posted date never moves.
+          Two parts at least and twenty at most, each with a category and an amount that is not zero.
+          The parts must add up to the transaction exactly. Spendle refuses a split that is out by
+          even the smallest amount. Saving parts clears the row&apos;s own category, so a transaction
+          is counted once and in one way, and a row a file or a sync gave may be split like any other.
+          The instant these parts were read was shown in your zone, {zone}, and a posted date never
+          moves.
         </Note>
         <Note>
           A split clears the category of the transaction. Thus a tag of a category comes off with the

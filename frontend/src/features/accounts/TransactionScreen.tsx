@@ -253,7 +253,7 @@ export function TransactionScreen(): JSX.Element {
       <span>
         Leave out of reports
         <span className="block text-xs text-text-muted">
-          It stays in the account&apos;s list and balance, and it is left out of every income,
+          It stays in the account&apos;s list and balance, and Spendle leaves it out of every income,
           spending and forecast figure.
         </span>
       </span>

@@ -61,12 +61,32 @@
     aggregator, SMTP, a model provider), and only when the spec and `PLAN.md` name them.
   - A test that would still pass with the implementation deleted, or that only asserts on its own
     double, is not a test; rewrite it.
+- **A Check That Reads Files Has a Test That Proves What It Reads:**
+  - A script whose verdict is a claim about files — the mock sheet's style check, the scenario
+    checker, a reader of the plan — is backed by a test that proves its reach: it reads fixture files
+    whose answer is known, and over the real target it asserts a floor on what it read (pages, pieces,
+    and a sentence known to be there), so a run that reads nothing can never pass as a green.
+  - The check belongs in the gate as a pytest case, so the thing it covers cannot drift back while
+    every run still prints `GATE PASSED`. Nothing in `scripts/check.sh` has to move for that: the
+    pytest step runs `tests/`.
+  - The worked example is D61 of `PLAN.md`. `scripts/check-ste-text.py`, the mock sheet's first
+    checker, read text only where `>` and `<` stood on the same line: 558 pieces of the folder's 677,
+    so every sentence that wrapped onto lines of its own went unchecked, and two `PLAN.md` notes
+    recorded its `0 problems` as a clean verdict before a third looked inside it. A hand-run check is
+    not evidence; a tested one is.
 - **Never Change a Test to Make It Pass:**
   - A failing test is a bug report about the code, or a wrong spec. Fix the code, or stop and ask the
     user to amend the spec (section 6).
   - Never weaken, skip, `xfail`, delete or renumber a test, and never edit its assertions to get a
     green run. Editing a test is allowed only to correct a genuine mistake in the test itself, and
     that must be said out loud in the handoff.
+  - **An approved change to the spec or to the words is the one other reason a test's expectation may
+    move, and it is not this rule's case.** When the user amends a requirement (section 6) or approves
+    new words for a screen (section 7), the test that pins the old rule or the old sentence changes
+    with the approved thing, and the handoff and the `PLAN.md` note name the test, what it said before
+    and what it says now. A test is still never edited to fit code that was written first, and a
+    sentence comes from the drawing or the spec rather than from the code that draws it: D61's
+    `ApplyScreen.test.tsx` expectation followed the approved drawing, not the other way round.
 - **Test Scope: Minimal per Slice, Full at Phase End:**
   - **A slice that is not the last one in its phase:** run `scripts/check-slice.sh <test paths...>`.
     It lints, format-checks and type-checks the changed files and runs only the named test files.
@@ -187,6 +207,18 @@
 - **Review is a stop point.** The mocks are listed with the spec IDs they satisfy, and the user
   approves or sends them back. Approved mocks are the UI's reference; where a mock and a spec
   differ, the spec wins and the mock is corrected.
+- **A sheet written to a style rule is checked, not believed.** The words of
+  `docs/mocks/phase-16-tags/` are held to ASD-STE100, the rules the folder's own README states: one
+  idea to a sentence, 25 words to a description, the active voice, no contraction, no `-ing` word used
+  as a noun, and one word for one meaning. `scripts/check-ste-text.sh [folder]` is the hand-run way to
+  read a folder, and `backend/tests/unit/test_ste_text.py` runs it over that folder inside the gate,
+  so a sentence the rules do not allow fails a run rather than waiting for a reviewer.
+  - The check reads the whole page: the text, and the words of an accessible name or a tooltip. A
+    sentence written across several lines is read like any other, which is the property D61 of
+    `PLAN.md` rebuilt the reading for.
+  - A folder that has not been rewritten to these rules is not pointed at the check, and `PLAN.md`
+    names which folders that is. Rewriting one is a change of its own, with the review that goes with
+    a mock (2026-12-12).
 
 ---
 
@@ -243,3 +275,7 @@
   at, and never describe work as done while it is still running.
 - If a step was skipped, done differently, or could not be completed, say so plainly in the handoff.
 - A limitation in a solution is stated with the solution, not discovered later by the user.
+- **A check's green is evidence for what that check really read, and no more.** Where a verdict covers
+  less than its words suggest, say what it covered, and quote a count with the reach behind it: the
+  mock sheet's first checker reported `0 problems` over 558 of the folder's 677 pieces of text, and
+  two `PLAN.md` notes recorded that as a clean verdict before a third looked inside the checker (D61).

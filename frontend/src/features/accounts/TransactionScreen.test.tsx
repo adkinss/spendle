@@ -293,6 +293,20 @@ describe("editing a transaction", () => {
     expect(screen.queryByText(/Your bank gives/)).toBeNull();
   });
 
+  it("ACC-R23 says what leaving a row out of reports does, in Spendle's own voice", async () => {
+    theScreen();
+    mountScreen(<TransactionScreen />, { route: "/transactions/new", at: "/transactions/new" });
+
+    await screen.findByRole("option", { name: "Everyday Checking" });
+    // `D61` of `PLAN.md`: the row stays in the list and Spendle does the leaving out, so the sentence
+    // carries no passive — and it is drawn on the add form and on the editor alike.
+    expect(
+      screen.getByText(
+        "It stays in the account's list and balance, and Spendle leaves it out of every income, spending and forecast figure.",
+      ),
+    ).toBeDefined();
+  });
+
   it("ACC-R67 TAG-R09 draws no explanation of what a tag is under the Save button", async () => {
     theScreen();
     mountScreen(<TransactionScreen />, {

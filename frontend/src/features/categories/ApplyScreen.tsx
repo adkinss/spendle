@@ -191,7 +191,8 @@ export function ApplyScreen(): JSX.Element {
             <Figure label="Accounts checked" value={String(shown.accounts_looked_at)} />
           </div>
           <p className="mt-4 mb-0 text-xs text-text-muted">
-            {`${String(skippedCount)} are skipped: ${String(shown.skipped_a_member_set)} have a category you set yourself, `}
+            {`The rule skips ${String(skippedCount)}: `}
+            {`${String(shown.skipped_a_member_set)} have a category you set yourself, `}
             {`${String(shown.skipped_a_split)} are split transactions, and `}
             {`${String(shown.skipped_a_tag_of_another_category)} carry a tag of another category.`}
           </p>

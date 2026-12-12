@@ -80,6 +80,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D58 | **A transaction carries any number of tags, and a tag is the household's own word rather than a second category.** The user's request of 2026-12-10, and the thirteen rules they approved with it the same day (`docs/amendments/013-tags-a-transaction-may-carry-tags.md`, which records the two readings and the one screen the request did not name). A tag's name is 1 to 30 characters of letters, digits, `_` and `-`, unique in the household without regard to case (`TAG-R02`); a tag is global or tied to exactly one category, and its scope is settled when it is made, so renaming and recolouring are offered and moving a tag between scopes is not (`TAG-R04`); the household holds at most 200 tags and a transaction at most 20 (`TAG-R05`, `TAG-R09`); a Viewer reads the set and the pills and changes neither (`TAG-R07`, `TAG-R10`); every tag act — create, rename, recolor, delete, add to a transaction, remove — is recorded in the trail (`IDN-R51`); deleting a tag removes it from every transaction that carries it, after a confirmation that reports the count (`TAG-R08`); a transaction's category changing removes the tags the new category does not tie, in the same act, after a confirmation that names them (`TAG-R15`); a split removes the row's category tags for the same reason it clears the category (`TAG-R16`); a category's delete moves the tags tied to it to its target, or makes them global when the target is uncategorized, so no transaction loses a tag (`TAG-R18`); an application of a rule skips a row carrying a tag of another category, and an undo removes the tags the restored category does not tie (`TAG-R19`, `TAG-R20`); and an export gains a file of the tags and a file of which transaction carries which (`TAG-R21`). **The screens:** the transaction editor gains the Tags row — a picker of the tags in scope that the row does not already carry, an *Add Tag* button that is unavailable until one is chosen, and the assigned tags drawn as coloured pills under the note with an (x) that confirms before removing, or *No tags assigned* — and the review queue's row gains the Edit control the transactions list uses, after Save and before *Make a rule*, with nothing else about that screen changed (`CAT-R42`). **Save returns to the address the editor was opened from**, which is the one screen the request did not name. Built in Phase 16; `PLAN.md` section 7 records each slice | `TAG-R01` to `TAG-R21`, `TAG-S01` to `TAG-S24`, `ACC-R67` to `R70`, `CAT-R42`, `OPS-R27` |
 | D59 | **A tag's name may hold spaces, one between two words, and the editor's tags are its right column.** The user's request of 2026-12-12, and their choice the same day of the first of three readings: a name holds letters, digits, `_`, `-` and the space; two spaces in a row are refused with a sentence of their own (`invalid_tag_name_spacing`); a tab or a newline is still refused; the space around a name is still removed first; the comparison is still without regard to case (`TAG-R02`, `TAG-S02` amended). The database check `ck_tags_name_shape` is replaced by revision `0026_tag_names_with_spaces`, and every name the old check allowed the new one allows. **The editor of a transaction is two columns:** Payee, Category and *Leave out of reports* on the left; Note, Tags (optional) and Assigned Tags on the right; the picker fills the right column with *Add Tag* at its right end; Save below both; at a phone width the left column first. The add form carries no tags and is not changed. D58 keeps its words as the record of what phase 16 built. Record: `docs/amendments/013-tags-a-name-may-hold-spaces.md` | `TAG-R02`, `TAG-S02`, `TAG-R13` |
 | D60 | **The editor states which half of it is the bank's: the three facts a file gave stand above its two columns, and one sentence under them says what each half is.** The user's request of 2026-12-12, whose own words were *Posted date, amount and description come from the bank and cannot be changed. Information below is provided by you and will not be overwritten by a later import or sync. Multiple tags can be assigned.* The sentence stood under the Save button and now stands between the row of three facts and the member's own fields, so *below* in its own words is the half it means; and the three facts are drawn as facts and not as controls, which the phase 16 mock had left out (`ACC-R21`). **The words drawn are an active reading of that request, offered because the mock sheet's rule asks for the active voice, and chosen by the user on 2026-12-12 over their passive wording:** *Your bank gives the posted date, the amount and the description, and you cannot change them. You give the information below, and a later import or sync will not overwrite it. A transaction can carry several tags.* The sentence is drawn only where the facts came from the bank, because on a manual row those three fields are the member's own. **And the editor's own explanation of what a tag is is withdrawn** (D60.3, the user's word of the same day): the picker's hint and the pills say what this page needs, and the Tags screen keeps *A tag is a word that you put on a transaction … No figure is made from a tag.* No specification word changes — the sentence is the drawing's, as the editor's two columns were D59's. Record: `docs/mocks/phase-16-tags/transaction-edit.html` and its light twin, and D60's own note in section 7 | `ACC-R21`, `ACC-R22`, `ACC-R67` |
+| D61 | **The mock sheet's style check reads the whole page, is tested, is in the gate, and the folder it covers is clean of what it finds.** The user's request of 2026-12-12, after D60: *"Address the issue where the mock sheet's checker still cannot read a sentence written on lines of its own."* `scripts/check-ste-text.py` ran `>([^<>]+)<` over one line at a time, so every sentence that wrapped onto lines of its own went unread — the sentence D60 added among them — and a check that read 558 pieces of the folder's text missed 119 that a parser reads. Read properly, the committed sheet carried **seven** problems the old green had passed over: *10 are skipped* and *the row is left as it is* (both in `apply-with-tags.html`), *a minor unit out is refused* (`split.html`), and, twice on the editor and its light twin, the `-ing` word *Stabling* and *it is left out of every … figure*. **The reading moves to `tests/support/ste_text.py`**, built on the standard library's HTML parser: block elements end a piece of text and inline ones do not, comments, `<style>`, `<script>` and `<code>`/`<pre>` are not read, and an attribute is read even when its tag wraps. `scripts/check-ste-text.sh [folder]` is the hand-run way in, and `backend/tests/unit/test_ste_text.py` is both the reader's own cases and **a guard in the gate**: it runs the check over the folder and fails if any problem comes back, so a hidden sentence cannot sit unread again. The rules are unchanged, with one word added to those the sheet may use: *Spending*, a figure's own name, like *Dining*. **The five sentences the reader found are rewritten in the drawing, then in the app they are the app's** — the mock first for the user's approval, and the review report a test pins follows the approved words. Record: the D61.1 to D61.4 notes in section 7, and the correction beside the three places the old green was recorded | `CAT-R22` (the count each reason is reported by), `ACC-R32` (the parts and the remainder) |
 
 
 
@@ -2941,7 +2942,9 @@ tree is clean at that commit.
   `transaction-edit-light.html`, `tags-row-detail.html`, `tags-states.html` and
   `settings-tags-states.html` redrawn, `tags.css` gains `.form-column`, and the README's table and
   first decision rewritten. `mocks-d59-render exit=0`; `check-ste-text.py` "0 problems in the visible
-  text of the phase 16 mocks". See the D59.1 note.
+  text of the phase 16 mocks" *(a green that did not cover a sentence written on lines of its own: D61
+  rebuilt the reading on 2026-12-12 and found the seven problems this line had passed over)*. See the
+  D59.1 note.
 - [x] **D59.2 The backend: the name rule, the refusal, the check and revision `0026`. Done on
   2026-12-12; the slice gate is green.** Tests first and run failing (`d59-backend-red exit=2`,
   `ImportError: cannot import name 'InvalidTagNameSpacing'`; `d59-backend-red-integration exit=1`,
@@ -2986,6 +2989,38 @@ and its light twin.
   text-text-muted"></p> to be null`, `1 failed | 12 passed`), then the code, then `d60-3-slice-2 exit=0`
   (13 passed) and `d60-3-gate`, `GATE PASSED`. One of my own assertions was wrong on the first green run
   and was corrected rather than worked around. See the D60.3 note.
+
+### A change outside the phase list — the mock sheet's style check reads the whole page (D61, 2026-12-12)
+The user's request of 2026-12-12, after D60. No specification word changes. The reading moves into the
+tests, where ruff, mypy and pytest reach it; the script becomes a wrapper; and a guard in the gate holds
+the one folder these rules were written for. The drawing is `docs/mocks/phase-16-tags/`.
+
+- [x] **D61.1 The reader: a page read by a parser, and tested. Done on 2026-12-12.** Test first and run
+  failing (`d61-1-red exit=2`: `ModuleNotFoundError: No module named 'tests.support.ste_text'`), then
+  `tests/support/ste_text.py` — the standard library's `HTMLParser`, block and inline elements told
+  apart, comments, `<style>`, `<script>` and `<code>`/`<pre>` unread, attributes read with their line —
+  and `scripts/check-ste-text.sh` in place of the `.py`, which is deleted. `d61-1-slice2`: `ruff` *All
+  checks passed!*, `713 files already formatted`, `mypy --strict` *Success: no issues found in 713 source
+  files*, and the named tests `1 failed, 7 passed` — the one failure being the guard below, which is the
+  failing test the sheet's own text had to clear. See the D61.1 note.
+- [x] **D61.2 The guard: the check runs over the folder in the gate. Done on 2026-12-12.** Two cases in
+  `backend/tests/unit/test_ste_text.py`: the folder is clean (`assert not found`), and the check is held
+  to its own reach — more than 600 pieces read, the sentence D60 added among them, so a reader that read
+  nothing cannot pass. `d61-1-reader2`, the guard failing before the text moved: `1 failed, 7 passed`,
+  naming all seven problems. After the text: `d61-2-guard exit=0`, `8 passed in 0.04s`. See the D61.2
+  note.
+- [x] **D61.3 The five sentences the reader found, rewritten in the drawing. Done on 2026-12-12;
+  awaiting the user's approval for the app's half.** `apply-with-tags.html`'s two, `split.html`'s one, and
+  `transaction-edit.html`'s two (the exclusion hint and the sample description), with the light twin
+  rebuilt from the dark page. `mocks-d61-render exit=0`; `scripts/check-ste-text.sh` reports `0 problems
+  in the visible text of docs/mocks/phase-16-tags`; the mock-text guard `16 passed in 0.68s`
+  (`d61-2-script-guards exit=0`). See the D61.3 note.
+- [x] **D61.4 The same words in the app, and the full gate. Done on 2026-12-12.** Tests first and run
+  failing (`d61-4-red exit=1`: `Test Files 3 failed (3)`, `Tests 3 failed | 24 passed (27)`), one failing
+  test per screen — the report's sentence in `ApplyScreen.test.tsx` follows the approved wording rather
+  than the other way round — then the three screens, then `d61-4-slice exit=0` (27 passed) and
+  `d61-4-gate exit=0`, `GATE PASSED`. See the D61.4 note.
+
 
 ---
 
@@ -17629,7 +17664,10 @@ shapes of the passive voice. It sets possessives aside, because *"the tag's name
 and it knows the names the application already gives a thing — *Dining*, *Getting started*, *Streaming*
 — because those are not the mock's words to change. It is run by hand; it is not part of either gate,
 and it is not wired into `scripts/check.sh`. **Its verdict on the finished sheet: `0 problems in the
-visible text of the phase 16 mocks`.** The three real violations it found on its first run were fixed:
+visible text of the phase 16 mocks`.** *(Corrected on 2026-12-12: that reader read only text with `>`
+and `<` on the same line, so its verdict passed over every sentence written on lines of its own — seven
+problems in all, found the day D61 rebuilt the reading. The line stands as what was recorded then.)* The
+three real violations it found on its first run were fixed:
 *Removing a tag*, *Changing the category*, and one passive sentence in a dialog.
 
 **Re-rendered.** `mocks16-ste4 exit=0`, twenty-seven captures, all read back and checked: the editor,
@@ -18685,7 +18723,9 @@ not overwrite it. A transaction can carry several tags.* The mock was redrawn wi
 again through the same two `sed` substitutions, and the folder rendered again: `mocks-d60-render-2` —
 `finished name=mocks-d60-render-2 exit=0 seconds=40`. **The checker's blind spot stays reported, not
 patched**: widening it changes an untested script, so it belongs with a test of its own rather than
-inside a mock slice, and the sentence's own compliance is what the pattern run above shows.
+inside a mock slice, and the sentence's own compliance is what the pattern run above shows. *(D61, on
+2026-12-12, is that slice: the reading moved into `tests/support/ste_text.py`, where ruff, mypy and
+pytest reach it, and a guard in the gate now reads this folder — and the sentence — on every run.)*
 
 **One reading the request left open, drawn the way `ACC-R21` reads.** The sentence is drawn only where
 the facts came from the bank — the app's `locked`, a row whose origin is a sync or a file. On a manual
@@ -18797,4 +18837,140 @@ formatted`, `mypy --strict` `Success: no issues found in 738 source files`, `pyt
 coverage: 465 scenario tests, every spec covered`.
 
 **What is left.** Nothing of D60. The user has not been asked to commit it.
+
+### D61.1 — the mock sheet's style check reads the whole page (2026-12-12)
+
+**The bug, in one line.** `scripts/check-ste-text.py` read each line of a page on its own with
+`>([^<>]+)<`, so a sentence whose `>` and `<` stood on other lines was never read; and text either side
+of an inline element became two fragments rather than one sentence. That is how the sentence D60 added
+went unread, and how seven problems sat hidden in the one folder these rules were written for. Across
+the folder's eleven pages the old reader found 558 pieces of text where a parser finds 677: 119 pieces,
+whole sentences among them, were never checked at all.
+
+**Test first, and it failed for the right reason.** `d61-1-red` — `finished name=d61-1-red exit=2
+seconds=10`, `ModuleNotFoundError: No module named 'tests.support.ste_text'`. Then the module:
+`backend/tests/support/ste_text.py`, reading a page with the standard library's `HTMLParser`. Block
+elements end a piece of text and `a`, `strong`, `em` and their like do not, so a label and the hint under
+it are never read as one run-on sentence; `aria-label`, `title`, `placeholder` and `alt` are read even
+when their tag wraps; comments, `<style>`, `<script>` and `<code>`/`<pre>` are not read, and the export
+page's `code` block — a table of a file's columns — is why `code` is on that list. The rules are the ones
+the sheet was written to, with one word added to those a sentence may use: *Spending*, which is a
+figure's own name (`TransactionsScreen.tsx` calls its filter that), in the manner of *Dining*.
+
+**Three of my own expectations were wrong, and one was a real bug in the reader.** The first run was
+`4 failed, 4 passed`. The real bug: the parser's own position is where the previous token ended, so a
+piece of text beginning on a line of its own was reported one line early; `handle_data` now counts the
+newlines the data starts with. It is fixed in the reader, not written around in the test. Two
+expectations were mine and wrong: the attribute case's tag starts on line 4 of its fixture, not 3, and
+the word-limit fixture's sentence is longer than I had counted, so it was rewritten to the 26 words the
+case claims. Both were corrected in the test, and that is what the second run's `1 failed, 7 passed` is:
+the one failure the guard below, which is the failing test the sheet's own words had to clear.
+
+**The script.** `scripts/check-ste-text.py` is deleted, and `scripts/check-ste-text.sh [folder]` takes
+its place, running the reading in the toolchain container the way `check-scenarios.sh` runs its own.
+**The command changes**: it is the `.sh` now, with an optional folder, and the summary line names that
+folder (`0 problems in the visible text of docs/mocks/phase-16-tags`) rather than the sheet by nickname.
+
+**The slice gate, and what is left red.** `d61-1-slice2` — `finished name=d61-1-slice2 exit=1`: `ruff`
+*All checks passed!*, `ruff format --check` `713 files already formatted`, `mypy --strict` *Success: no
+issues found in 713 source files*, and the named tests `1 failed, 7 passed`. The failure is the guard,
+on purpose, and the sheet's own text is what clears it.
+
+### D61.2 — the guard: the check runs over the folder inside the gate (2026-12-12)
+
+**Two cases, and the second is what makes the first mean something.**
+`test_the_phase_16_sheet_is_read_with_no_problems` runs the check over `docs/mocks/phase-16-tags/` and
+asks for nothing; `test_the_check_reads_the_pages_it_claims_to_read` holds it to its own reach — at least
+eleven pages, more than six hundred pieces read, and the sentence D60 added among them — because a
+reader that reads nothing reports nothing.
+
+**The failing run names what was hidden.** `d61-1-reader2` — `finished name=d61-1-reader2 exit=1`,
+`1 failed, 7 passed`, and the guard's own message lists all seven problems, each with the page and the
+line it sits on, before the text moved.
+
+**Green once the words moved.** `d61-2-guard` — `finished name=d61-2-guard exit=0 seconds=10`,
+`8 passed in 0.04s`.
+
+**Why it is in the gate without the gate changing.** The guard is a pytest case and `check.sh`'s pytest
+step runs `tests/`, so nothing in `scripts/check.sh` moved for it, and the steps the gate prints are the
+list they already were.
+
+### D61.3 — the five sentences the reader found, rewritten in the drawing (2026-12-12)
+
+**Every replacement was put through the checker before it was drawn**, by calling `problems_in` on the
+new sentence on its own, and all five came back clean. The words are:
+
+| Page and line | Was | Drawn |
+|---|---|---|
+| `apply-with-tags.html:122` | *10 are skipped: 3 have a category you set yourself, …* | *The rule skips 10: 3 have a category you set yourself, …* |
+| `apply-with-tags.html:149` | *The tag stays, and the row is left as it is.* | *The tag stays, and the row does not change.* |
+| `split.html:117` | *…; a part that is a minor unit out is refused.* | *… exactly. Spendle refuses a split that is out by even the smallest amount.* |
+| `transaction-edit.html:140` | *… and it is left out of every income, spending and forecast figure.* | *… and Spendle leaves it out of every income, spending and forecast figure.* |
+| `transaction-edit.html:97` | *Horse & Harness Stabling* (sample data) | *Horse & Harness Stable* |
+
+**The count each reason is reported by is kept** (`CAT-R22`): the first of those sentences is the
+report's own line, and it still gives a figure for each of the three reasons. The light twin is the dark
+page again through the same two `sed` substitutions, so the two differ in the theme and the title alone.
+
+**Green, and the guards that read the folder.** `mocks-d61-render` — `finished name=mocks-d61-render
+exit=0 seconds=40`. `d61-2-script-guards` — `finished name=d61-2-script-guards exit=0 seconds=10`: the
+hand-run script reports `0 problems in the visible text of docs/mocks/phase-16-tags` — the container
+path, not the reading on its own — and `tests/unit/test_plain_messages.py` `16 passed in 0.68s`, so the
+new sentences carry no rule number and no engineering word either.
+
+**What is left.** D61.4: the same words in the app. The mock was drawn first and is put to the user; the
+app's half waits for that word, and the test that pins the review report's sentence follows the approved
+wording rather than the other way round.
+
+### D61.4 — the same words in the app, and the whole battery (2026-12-12)
+
+**Tests first, one per screen, and all three failed for the right reason.** `d61-4-red` — `finished
+name=d61-4-red exit=1 seconds=10`, `Test Files 3 failed (3)`, `Tests 3 failed | 24 passed (27)`:
+`SplitScreen.test.tsx`'s new *ACC-R32 says how the parts must agree, and who refuses a split that is
+out*, `TransactionScreen.test.tsx`'s new *ACC-R23 says what leaving a row out of reports does, in
+Spendle's own voice*, and `ApplyScreen.test.tsx`'s report case, whose expectation now names the approved
+words. **That last one is a test edited because the approved text changed**, and it is the only test
+that pins that sentence; the comment above it says so, so a later reader meets the reason where the
+assertion is. Nothing else in that case moved, and no assertion was weakened.
+
+**The three screens.** `ApplyScreen.tsx`'s report line became `The rule skips ${count}: ` followed by the
+same three clauses, so the figures a member reads for each reason are unchanged (`CAT-R22`).
+`SplitScreen.tsx`'s note gained the full stop it had been missing after *an amount that is not zero* and
+took the new refusal sentence. `TransactionScreen.tsx`'s flag hint now says Spendle does the leaving out,
+and it is the same element on the add form and on the editor, so both read the drawing's words.
+
+**Green, and the whole battery.** `d61-4-slice` — `finished name=d61-4-slice exit=0 seconds=10`,
+`Test Files 3 passed (3)`, `Tests 27 passed (27)`. Then `d61-4-gate` — `finished name=d61-4-gate exit=0
+seconds=151`, **`GATE PASSED`**: `ruff check` *All checks passed!*, `ruff format --check` `740 files
+already formatted`, `mypy --strict` *Success: no issues found in 740 source files* (the two new Python
+files are inside the checks now, which the old script in `scripts/` never was), `pytest` `1802 passed in
+65.07s` (the eight new cases among them), the dashboard budget `1 passed in 2.51s`, the operations tests
+`3 passed in 55.75s`, `tsc --noEmit` clean, `vitest` 62 files and `497 passed (497)`, `docker compose
+config` clean, and `scenario coverage: 465 scenario tests, every spec covered`.
+
+**One disagreement left standing, on purpose.** The phase-02 pages `split.html` and
+`add-transaction.html` still draw the old wording, because that folder is not under these rules and the
+plain-words guard treats it as left alone. The app now follows the `phase-16-tags` drawing. A later
+change that redraws phase 2 is where those two pages would catch up.
+
+**And the rules themselves, on the user's word of 2026-12-12.** *"Update `.clinerules` as recommended."*
+The four lessons this change proved are now written into `.clinerules`, each in the section it belongs
+to and each citing D61 as its worked example:
+
+- **Section 4** gains **A Check That Reads Files Has a Test That Proves What It Reads**: a script whose
+  verdict is a claim about files is backed by a test that proves its reach (fixtures with a known answer,
+  a floor on what it read over the real target, and a known sentence among the pieces), and the check
+  belongs in the gate as a pytest case. Its worked example is the one this slice replaced.
+- **Section 4's Never Change a Test to Make It Pass** gains the one other reason a test's expectation may
+  move: an approved amendment to a requirement or to a screen's words, named in the handoff and the
+  `PLAN.md` note, with the drawing or the spec as the source of a sentence rather than the code that
+  draws it.
+- **Section 7** gains **A sheet written to a style rule is checked, not believed**: the folder's words,
+  the two commands that read them, and that a folder not written to those rules is not pointed at the
+  check.
+- **Section 13** gains that a check's green is evidence for what that check really read, and that a count
+  is quoted with the reach behind it.
+
+**What is left.** Nothing of D61 and nothing of the rules update. The user has not been asked to commit
+either.
 
