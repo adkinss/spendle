@@ -387,9 +387,9 @@ export function CategoriesScreen(): JSX.Element {
           {income === null ? "—" : money(income, currency)}
         </td>
         <td className="border-b border-line p-2">{rulesByCategory.get(category.id) ?? 0}</td>
-        <td className="border-b border-line p-2">
+        <td className="border-b border-line whitespace-nowrap p-2 pr-0">
           {mayWrite ? (
-            <span className="flex flex-wrap gap-2">
+            <span className="flex flex-nowrap gap-2">
               <Button variant="quiet" onClick={() => setOpen({ kind: "rename", id: category.id })}>
                 Rename
               </Button>
@@ -489,11 +489,29 @@ export function CategoriesScreen(): JSX.Element {
           <table className="w-full min-w-[48rem] border-collapse text-sm">
             <thead>
               <tr className="text-left text-text-muted">
-                {["Category", "Kind", "Spent", "Received", "Rules", "Actions"].map((heading) => (
-                  <th scope="col" className="border-b border-line p-2" key={heading}>
-                    {heading}
-                  </th>
-                ))}
+                {/* Decisions 6 and 7 of `docs/mocks/phase-17-filters-and-tables/README.md`: the
+                    *Category* column holds the longest words of a row, so it takes the width the other
+                    columns leave. Every other column is then exactly as wide as what it holds, and the
+                    *Actions* column — three small presses — is no wider than those presses, stands at
+                    the table's right edge and holds no space after the last of them. */}
+                <th scope="col" className="w-full border-b border-line p-2">
+                  Category
+                </th>
+                <th scope="col" className="border-b border-line p-2">
+                  Kind
+                </th>
+                <th scope="col" className="border-b border-line p-2">
+                  Spent
+                </th>
+                <th scope="col" className="border-b border-line p-2">
+                  Received
+                </th>
+                <th scope="col" className="border-b border-line p-2">
+                  Rules
+                </th>
+                <th scope="col" className="border-b border-line whitespace-nowrap p-2 pr-0">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -514,8 +532,8 @@ export function CategoriesScreen(): JSX.Element {
                     : money(figures?.uncategorized.income_minor ?? 0, currency)}
                 </td>
                 <td className="border-b border-line p-2">—</td>
-                <td className="border-b border-line p-2">
-                  <span className="flex flex-wrap items-center gap-2">
+                <td className="border-b border-line whitespace-nowrap p-2 pr-0">
+                  <span className="flex flex-nowrap items-center gap-2">
                     <span>{`${String(figures?.uncategorized.counted ?? 0)} this month`}</span>
                     {/* `NAV-R13`: outside the money area the queue is named in full, because "To
                         review" alone does not say which of the two queues it means. */}

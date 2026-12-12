@@ -232,9 +232,10 @@ describe("where the categories screens are reached from", () => {
     theApp();
     mount([settingsRoutes], { at: "/settings/categories/tags" });
 
-    // Decision 1 of the phase 4 sheet gave the level two items; `TAG-R07`'s screen is the third, and
+    // Decision 1 of the phase 4 sheet gave the level two items; `TAG-R07`'s screen is one of them, and
     // it hangs here rather than under a section of its own, which is what the approved
-    // `settings-tags.html` draws: Settings → Categories → Categories | Rules | Tags.
+    // `settings-tags.html` draws. The order the request of 2026-12-12 asks for, and the order drawn
+    // today, is Settings → Categories → Categories | Tags | Rules.
     const categories = await screen.findByRole("navigation", { name: "Categories" });
     const tags = within(categories).getByRole("link", { name: /Tags/ });
     expect(tags.getAttribute("aria-current")).toBe("page");
@@ -246,6 +247,22 @@ describe("where the categories screens are reached from", () => {
     // And the route is real: the screen behind the item is drawn rather than a placeholder.
     expect(await screen.findByRole("heading", { name: "Tags" })).toBeDefined();
     expect(screen.getByText("Horse")).toBeDefined();
+  });
+
+  it("TAG-R06 draws the three sub-tabs in the order Categories, Tags, Rules", async () => {
+    theApp();
+    mount([settingsRoutes], { at: "/settings/categories" });
+
+    // Decision 5 of `docs/mocks/phase-17-filters-and-tables/README.md`, the request of 2026-12-12: the
+    // tags stand beside the categories and before the rules, because a rule gives a transaction a
+    // category rather than a tag. The order is read off the addresses, which is the order a member
+    // reads across.
+    const categories = await screen.findByRole("navigation", { name: "Categories" });
+    expect(within(categories).getAllByRole("link").map((one) => one.getAttribute("href"))).toEqual([
+      "/settings/categories",
+      "/settings/categories/tags",
+      "/settings/categories/rules",
+    ]);
   });
 });
 

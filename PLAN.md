@@ -19142,3 +19142,66 @@ count was relaxed.
 the *Matches* column of the rules table each taking the table's spare width, so the *Actions* column
 sits at the table's right edge — and the sub-tab order *Categories*, *Tags*, *Rules*.
 
+
+### D62.3 — the two tables' columns, and the sub-tab order (2026-12-12)
+
+**The RED, before a line of the implementation.** `d62-3-red` — `finished name=d62-3-red exit=1`,
+`Test Files 3 failed (3)`, and the three failures were the three new tests, each for the reason it was
+written: `AssertionError: expected 'border-b border-line p-2' to contain 'w-full'` on the categories
+table's *Category* heading and again on the rules table's *Matches* heading, and
+`expected [ '/settings/categories', …(2) ] to deeply equal [ '/settings/categories', …(2) ]` with the
+received order `Categories, Rules, Tags` against the asked-for `Categories, Tags, Rules`.
+
+**The two columns that take the slack.** The *Category* column of the categories table and the
+*Matches* column of the rules table each carry the longest words of their rows, so each is drawn
+`w-full`: the browser gives it every pixel the content does not need, so every other column is exactly
+as wide as what it holds and the *Actions* column is no wider than its own presses (decision 6 of the
+mock sheet). The request's second half is the last cell's own `pr-0` — the table's right edge is the
+last button's right edge — and `flex-nowrap` on the acts span is what makes that hold: with `flex-wrap`
+the growing column would leave the acts only their longest button and they would stack, which is the
+fault `render-phase17-mocks` caught in the drawing.
+
+**The heading rows became explicit.** Each table's heading row was one `map` over the column names, and
+the two columns that are not like the others cannot be named by it. Both are now written out — which is
+also what the mock draws, `<th class="col--grow">Category</th>` — and what those tables' cells already
+did: every `td` writes its own edge classes.
+
+**What the drawing does not show, and the app does.** The rules table carries a fourth press the mock's
+three do not — *Apply to past transactions* — so its *Actions* column is wider than the drawing's. The
+decision is unchanged: the presses stand on one line, flush right, with no space after the last.
+
+**The sub-tab order.** `CategoriesLayout`'s second level now reads **Categories**, **Tags**, **Rules**
+(decision 5): the tags stand beside the categories and before the rules, because a rule gives a
+transaction a category rather than a tag. Nothing else moved — the addresses, the two counts and the
+screens behind them are what they were.
+
+**One comment moved with the words.** `navigation.test.tsx`'s comment on the Tags item said the level
+was drawn `Categories | Rules | Tags`; it now says `Categories | Tags | Rules`, which is the order its
+own neighbour pins. No assertion was changed.
+
+**The green.** `d62-3-green` — `finished name=d62-3-green exit=0`: the slice gate's
+`Tests 31 passed (31)` over the three files (the rules screen 10, the categories screen 15, the sub-tabs
+6), then `tsc --noEmit` clean. And the phase gate, `scripts/check.sh` — `d62-3-gate2`,
+`finished name=d62-3-gate2 exit=0`: the backend's `1804 passed`, the operations suite's `1 passed` and
+`3 passed`, the frontend's `63 passed (63)` files and `510 passed (510)` tests,
+`scenario coverage: 466 scenario tests, every spec covered`, and **`GATE PASSED`**. `d62-3-gate3` —
+`finished name=d62-3-gate3 exit=0` — then ran the same battery again over the tree that carries this
+note: the same counts, and `GATE PASSED` again.
+
+**A flake the first gate run met, which is not this slice's.** `d62-3-gate` —
+`finished name=d62-3-gate exit=1` — failed on one test of another area,
+`SettingsScreens.test.tsx > IDN-S58 IDN-R59 signs out, lands on the sign-in page, and keeps nothing of
+the member`: `AssertionError: expected { Object (household, member, ...) } to be undefined` at
+`client.getQueryData(["me"])`. It is a race rather than a wrong answer. `useSignOut`'s `onSuccess` calls
+`client.clear()` and then navigates, and the navigation does not commit until a later task, so
+`ProfileScreen` re-renders while it is still mounted — the mutation's own success is what re-renders it
+— and its `useViewer` observer rebuilds the query the clear has just removed and reads it again. The
+rebuild reaches the cache only if it resolves before the tree unmounts and `gcTime: 0` collects it, and
+that is what the load of a gate run changes. The measured rate: **1 failure in 10 full frontend runs
+and 0 in 20 runs of that file alone**, and the gate run after it passed. The application's own
+behaviour is right — the session has ended, so the rebuild is refused and no figure is kept — and the
+file's stub answers `/me` with `200` whatever has happened, so it is the drawing of the double rather
+than the code that the race exposes. Nothing of this slice is in it, and it is left for the user's
+decision rather than fixed here: the two candidates are clearing the cache after the navigation has
+committed, and a stub that models the ended session.
+

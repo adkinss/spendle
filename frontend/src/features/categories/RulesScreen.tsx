@@ -169,11 +169,26 @@ export function RulesScreen(): JSX.Element {
           <table className="w-full min-w-[48rem] border-collapse text-sm">
             <thead>
               <tr className="text-left text-text-muted">
-                {["Order", "Matches", "Category", "Status", "Actions"].map((heading) => (
-                  <th scope="col" className="border-b border-line p-2" key={heading}>
-                    {heading}
-                  </th>
-                ))}
+                {/* Decisions 6 and 7 of `docs/mocks/phase-17-filters-and-tables/README.md`: *Matches*
+                    holds the longest words of a rule, so it takes the width the other columns leave,
+                    and the *Actions* column is exactly as wide as its own presses, stands at the
+                    table's right edge and holds no space after the last of them. The order stays the
+                    first column, which is the whole of `CAT-R15`. */}
+                <th scope="col" className="border-b border-line p-2">
+                  Order
+                </th>
+                <th scope="col" className="w-full border-b border-line p-2">
+                  Matches
+                </th>
+                <th scope="col" className="border-b border-line p-2">
+                  Category
+                </th>
+                <th scope="col" className="border-b border-line p-2">
+                  Status
+                </th>
+                <th scope="col" className="border-b border-line whitespace-nowrap p-2 pr-0">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -218,9 +233,9 @@ export function RulesScreen(): JSX.Element {
                   <td className="border-b border-line p-2">
                     <Pill>{stateWords(rule.state)}</Pill>
                   </td>
-                  <td className="border-b border-line p-2">
+                  <td className="border-b border-line whitespace-nowrap p-2 pr-0">
                     {mayWrite ? (
-                      <span className="flex flex-wrap gap-2">
+                      <span className="flex flex-nowrap gap-2">
                         <Button
                           variant="quiet"
                           onClick={() => void navigate(`${RULES_PATH}/${rule.id}`)}

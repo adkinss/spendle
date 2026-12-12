@@ -390,4 +390,41 @@ describe("the categories screen", () => {
     // title's own line and the gap beneath it (`text-sm`'s 1.25rem and `gap-1`).
     expect(actions.className).toContain("pt-6");
   });
+
+  it("CAT-R11 gives the Category column the spare width, so the acts sit at the table's right edge", async () => {
+    theSet();
+    mountScreen(<CategoriesScreen />);
+    await screen.findByText("Groceries");
+
+    // No requirement covers where a column's edge falls and jsdom lays nothing out, so this holds the
+    // *cause* of the acts standing flush right — `docs/mocks/phase-17-filters-and-tables/categories.png`
+    // holds the pixels. Decisions 6 and 7 of its sheet are what is held here: the Category column
+    // holds the longest words of a row, so it takes the width the other columns leave; every other
+    // column is then exactly as wide as what it holds; and the last column is exactly as wide as its
+    // own three presses and carries no space after the last of them.
+    expect(screen.getAllByRole("columnheader").map((one) => one.textContent)).toEqual([
+      "Category",
+      "Kind",
+      "Spent",
+      "Received",
+      "Rules",
+      "Actions",
+    ]);
+    expect(screen.getByRole("columnheader", { name: "Category" }).className).toContain("w-full");
+    for (const other of ["Kind", "Spent", "Received", "Rules"]) {
+      expect(screen.getByRole("columnheader", { name: other }).className).not.toContain("w-full");
+    }
+    // The heading stands over the presses it names, and it holds no space after it either.
+    const actsHeading = screen.getByRole("columnheader", { name: "Actions" });
+    expect(actsHeading.className).toContain("pr-0");
+    expect(actsHeading.className).toContain("whitespace-nowrap");
+    const cells = within(rowOf("Groceries")).getAllByRole("cell");
+    expect((cells[cells.length - 1] as HTMLElement).className).toContain("pr-0");
+    // The presses stay on one line, so the column is as wide as the row of them rather than as wide as
+    // its longest press — without this the growing column would leave the acts only that one button.
+    const presses = within(rowOf("Groceries")).getByRole("button", { name: "Rename" })
+      .parentElement as HTMLElement;
+    expect(presses.className).toContain("flex-nowrap");
+    expect(presses.className).not.toContain("flex-wrap");
+  });
 });

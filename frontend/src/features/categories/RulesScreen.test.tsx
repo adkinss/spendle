@@ -230,4 +230,34 @@ describe("the rules screen", () => {
       expect(link.getAttribute("href")).toBe("/transactions/review");
     }
   });
+
+  it("CAT-R15 gives the Matches column the spare width, so the acts sit at the table's right edge", async () => {
+    theRules();
+    mountScreen(<RulesScreen />);
+    await screen.findByRole("table");
+
+    // The same cause as the categories table's, and decisions 6 and 7 of the same sheet
+    // (`docs/mocks/phase-17-filters-and-tables/rules.png` holds the pixels): Matches holds the longest
+    // words of a rule, so it takes the width the other columns leave, and the last column is exactly
+    // as wide as its own presses and carries no space after the last of them. The order stays the
+    // first column, which is the whole of `CAT-R15`.
+    expect(screen.getAllByRole("columnheader").map((one) => one.textContent)).toEqual([
+      "Order",
+      "Matches",
+      "Category",
+      "Status",
+      "Actions",
+    ]);
+    expect(screen.getByRole("columnheader", { name: "Matches" }).className).toContain("w-full");
+    for (const other of ["Order", "Category", "Status"]) {
+      expect(screen.getByRole("columnheader", { name: other }).className).not.toContain("w-full");
+    }
+    const actsHeading = screen.getByRole("columnheader", { name: "Actions" });
+    expect(actsHeading.className).toContain("pr-0");
+    const cells = within(rowOf("10")).getAllByRole("cell");
+    expect((cells[cells.length - 1] as HTMLElement).className).toContain("pr-0");
+    const presses = within(rowOf("10")).getByRole("button", { name: "Edit" })
+      .parentElement as HTMLElement;
+    expect(presses.className).toContain("flex-nowrap");
+  });
 });
