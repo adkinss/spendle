@@ -2,7 +2,7 @@
  * Settings → Export: everything a member may read, as one ZIP (`OPS-R27` to `OPS-R31`).
  *
  * Three things the page says, and each is a rule. **What is in the archive** (`OPS-R27`, `OPS-R30`):
- * the ten CSVs and the README, named exactly as the archive names them, so what a member reads here is
+ * the twelve CSVs and the README, named exactly as the archive names them, so what a member reads here is
  * what they go looking for inside the ZIP — the list is `wording.ts`'s, and a backend test holds it to
  * the domain's own list. **Who gets more** (`OPS-R29`): an Owner's export also holds the members, the
  * settings and the trail, and those three rows carry the words rather than a shade of grey. A Member's

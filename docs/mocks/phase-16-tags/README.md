@@ -2,7 +2,10 @@
 
 These are the screens of `specs/013-tags.md` (code `TAG`). They are drawn before any of them is built.
 Phase 16 builds all 24 scenarios of that spec. **The user's approval of this folder is the gate before
-any UI test or UI code** (`.clinerules` section 7, `PLAN.md` section 5 step 2).
+any UI test or UI code** (`.clinerules` section 7, `PLAN.md` section 5 step 2). Three of the pages are
+the screens of other specs that this change touches — the split screen (`002`), the apply screen
+(`004`) and the export screen (`009`) — and each says in its own notes what it adds to the page it
+follows.
 
 The request is the user's of 2026-12-10. `docs/amendments/013-tags-a-transaction-may-carry-tags.md`
 records it in full. The rules of this phase are decision **D58** of `PLAN.md`.
@@ -44,7 +47,9 @@ row with the picker and the *Add Tag* button, the list of a transaction's tags, 
 confirmations, and the icon control of the queue's Edit.
 
 A mock folder is read and rendered on its own. Thus the pieces that `nav.css` already holds are not
-repeated.
+repeated. `export-with-tags.html` loads `../phase-09-operations/operations.css` as well, because the
+export list and the README's own block are that sheet's and this change adds two rows to them rather
+than drawing them again.
 
 **No token was added.** A tag's colour is one of the eight chart colours that `CAT-R05` names
 (`--chart-1` to `--chart-8`). Thus a tag and a category use one palette, and no sheet declares a new
@@ -59,6 +64,7 @@ token.
 | `tags-confirmations.html` | The two dialogs. One for a removal, which names the tag. One for a category change, which names each tag that will come off. Nothing changes before you press the button. | `TAG-R14`, `R15`; `TAG-S18`, `S19` |
 | `transactions-review.html` | The queue with **Edit** on each row. Edit comes after Save and before *Make a rule*. Its words are its accessible name and its tooltip. Nothing else on the page changes. | `CAT-R42`, `SPD-R37`; `CAT-S39` |
 | `apply-with-tags.html` | Applying a rule to rows that already exist, with the third reason to skip. The report names the count for each reason, one of them *another category's tag*. The panel below names the five rows and the tags they keep. The undo panel says that the undo takes off the tags the restored category does not tie. The rest of the page is the approved apply screen. | `CAT-R22`, `TAG-R19`, `TAG-R20`; `TAG-S22`, `S23` |
+| `export-with-tags.html` | Settings → Export, with the two files this change adds. **tags.csv** and **transaction-tags.csv** come after **rules.csv**, so a member's export holds twelve files. An Owner's export holds the same twelve and the three of `OPS-R29`. The Member's panel says the same thirteen files. The README's panel names the columns of the two files. The rest of the page is the approved export screen. | `TAG-R21`, `OPS-R27`, `OPS-R30`; `TAG-S24`, `OPS-S32` |
 | `split.html` | Split one transaction, with the one sentence that this change adds. A split clears the category. Thus a tag of a category comes off with it. The other tags stay. | `TAG-R16`; `TAG-S20` |
 | `settings-tags.html` | Settings → Categories → **Tags**. The tags of the household, with the scope and the colour of each. The number of transactions that carry each tag. The acts: rename, recolor, delete. | `TAG-R01` to `R08`; `TAG-S01`, `S04`, `S05`, `S08`, `S10` |
 | `settings-tags-states.html` | Make a tag: its name, its scope and the palette. The two refusals of the name rule. Rename and recolor, which keep the scope. Delete, with the count first. The 200 limit. The view of a Viewer. A household with no tags. A read on its way. | `TAG-R02`, `R03`, `R05`, `R07`, `R08`; `TAG-S02`, `S03`, `S06`, `S07` |

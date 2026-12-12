@@ -3,8 +3,8 @@
 These three are the Owner's, and `OPS-R29` is the requirement that gives them: an `OWNER`'s export
 holds "the member list without password hashes or tokens, the household settings, and the audit
 trail". So this adapter answers **nothing at all** to a Member — an empty tuple rather than a
-refusal — because the export is not the member list screen: a Member's export simply has ten files,
-and a refusal here would turn a complete export into an error a member cannot act on. The
+refusal — because the export is not the member list screen: a Member's export simply has twelve
+files, and a refusal here would turn a complete export into an error a member cannot act on. The
 operations area asks for these three only when the viewer is an Owner, and this is the second place
 that decides it, for the reason role checks are given twice everywhere: a bug in the caller must not
 become a leak.

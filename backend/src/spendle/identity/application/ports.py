@@ -332,7 +332,7 @@ class Exporting(Protocol):
     """`OPS-R29`, `OPS-R30`: this area's three files, which are an `OWNER`'s and nobody else's.
 
     The adapter behind this answers no files at all to a member who is not an Owner rather than
-    refusing: a Member's export is ten files and complete, and `OPS-R29` is a rule about who may
+    refusing: a Member's export is twelve files and complete, and `OPS-R29` is a rule about who may
     *read* the member list (`IDN-R52`) that this area owns and the operations area asks about.
     """
 

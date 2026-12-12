@@ -2884,8 +2884,21 @@ its tests first, runs them failing, records the failure here, then changes the c
   battery: `slice16-6-fe-green exit=0`, `8 passed`, and `slice16-6-frontend exit=0` — `tsc --noEmit`
   clean, `Tests 449 passed (449)`. `check-scenarios.sh TAG CAT` names `CAT-S39` and `TAG-S24` and
   nothing else. See the 16.6 note.
-- [ ] **16.7 The export (`TAG-R21`, `OPS-S32`).** The two files, their columns, and the README's
-  description of both.
+- [x] **16.7 The export (`TAG-R21`, `OPS-S32`). Done on 2026-12-11.** The two files — `tags.csv`
+  (`id`, `name`, `color`, `category_id`, `created_at`) and `transaction-tags.csv` (`transaction_id`,
+  `tag_id`, `added_at`) — join `THE_FILES_EVERY_MEMBER_GETS` after `rules.csv`, so a member's export
+  holds twelve files and an Owner's the same twelve and the three of `OPS-R29`.
+  `spendle/tags/adapters/exporting.py` is the area's own adapter (`SqlTheTagFiles`,
+  `TheTagsAnExportHolds`), the tags area's `Exporting` port and `exporting` repository carry it, and
+  `entrypoints/api.py` hands it to the operations area's port beside the four other areas'. The
+  README's account of the columns is written from the files themselves, so `TAG-R21`'s claim holds
+  without a second list. **The slice gate is green:** `slice16-7-green2 exit=0` — `ruff` "All checks
+  passed!", `711 files already formatted`, `mypy --strict` "Success: no issues found in 711 source
+  files", `9 passed` — and the wide run `slice16-7-wide exit=0`, `159 passed`, over both areas'
+  batteries and the layering, plain-words, UI-list and script guards. The frontend:
+  `slice16-7-fe exit=0`, `5 passed`, and `slice16-7-frontend exit=0` — `tsc --noEmit` clean,
+  `Tests 449 passed (449)`. `check-scenarios.sh` names `CAT-S39` alone now, which is 16.9's. See the
+  16.7 note.
 - [ ] **16.8 The frontend's tag set (`TAG-R07`).** The API client, and the Tags screen under Settings →
   Categories with its create, rename, recolor and delete.
 - [ ] **16.9 The editor's Tags row, and the review row's Edit control (`TAG-R09` to `R17`, `CAT-R42`).**
@@ -18124,6 +18137,79 @@ guard, `test_scripts.py` and both areas' whole batteries.
 **Nothing was widened by the screen's change.** The counts the report already answered are the only
 thing the screen reads; the third one is drawn beside them, and no other screen of the apply flow
 changed.
+
+### Phase 16, slice 16.7 — the two files in an export, and the page that names them (2026-12-11)
+
+**The mock, drawn first because the page's list is a screen.** `TAG-R21` asks a tag and the transactions
+carrying it to be "part of the household's export, in a file of their own each", and `OPS-R30` asks the
+export's own description to name their columns. Two files join `THE_FILES_EVERY_MEMBER_GETS` after
+`rules.csv` — where `docs/amendments/009-operations-the-tags-in-an-export.md` puts them — and
+`frontend/src/features/operations/wording.ts` is the page's own list of them, held to the domain's by
+`backend/tests/unit/test_operations_ui.py`. So this slice changes a screen, and
+`docs/mocks/phase-16-tags/export-with-tags.html` is that screen drawn before it is written: the export
+page of `../phase-09-operations/export.html` with **`tags.csv`** and **`transaction-tags.csv`** in the
+list, the Member's panel saying the same thirteen files rather than eleven, and the README's panel
+naming the columns of the two new tables.
+
+**Three captures and a clean checker.** `mocks16-export3 exit=0` rendered the page three ways (1440x900,
+in a browser frame, and at 390x844), and `scripts/check-ste-text.py` reports `0 problems in the visible
+text of the phase 16 mocks`. The sheet's README gains the page's row with the ids it shows, and says
+that three of its pages are the screens of other specs this change touches.
+
+**One thing the page caught.** The first two attempts had the README's two tables wrapping mid-sentence,
+because the side column is about fifty characters wide. The sentences are now short enough to fit one
+line each, which is also the shape the README inside the ZIP will use. The words are unchanged.
+
+**The user's approval of that page is the gate before the screen is written** (`.clinerules` section 7),
+so the slice is not marked done and no frontend test for the export's list exists yet. **The whole
+slice waits on that word**: the domain's list and the page's list are one claim, so the two halves are
+one change rather than two.
+
+**The user approved the page the same day, and the slice is built.** Two files join the requirement's
+list after `rules.csv`, so a member's export holds twelve and an Owner's the same twelve and the three
+of `OPS-R29`. The two columns lists are the tags area's own, in `spendle/tags/adapters/exporting.py`:
+`tags.csv` is `id`, `name`, `color`, `category_id`, `created_at`, and `transaction-tags.csv` is
+`transaction_id`, `tag_id`, `added_at`. **The scope is written rather than left out** — a global tag's
+`category_id` is an empty field, which is `TAG-R04`'s fact itself, and `ACC-R54`'s rule about a fact a
+row has not got is what makes an empty field the right way to write it. `TAG-R21`'s "the export's own
+description SHALL name their columns" is satisfied by the README the operations area already writes
+*from the files*, so there is no second list to keep in step.
+
+**The crossing is the arrangement this codebase already uses.** The tags area declares an `Exporting`
+port and an `exporting` repository; `SqlTheTagFiles` implements it over the caller's own connection,
+and `entrypoints/api.py` hands `TheTagsAnExportHolds` to the operations area's port beside the four
+other areas'. `create_tags_database` takes `exporting` as a required argument rather than a default,
+which is what the categories area's own `create_database` does and why: the composition root builds
+every database the same way, and a default would be the one place where the wiring is not visible. The
+join's rows are read through a join on `tags`, because `transaction_tags` carries no household of its
+own (`TAG-R01`) — so a row of another household's transaction cannot appear even if an id were guessed.
+
+**Six docstrings that said "ten files" now say twelve**, and two of them had to be rewrapped: the
+accounts area's "Five of the ten", the bills area's "Three of the ten", the identity area's "a Member's
+export is ten files", and the operations area's own list. **No requirement changed** — the count is a
+fact about `OPS-R27`'s list, which the amendment of 2026-12-10 already moved.
+
+**The failing run came first.** `slice16-7-red4 exit=1` — `ruff` and `mypy` clean, `2 failed, 4 passed`,
+failing for the right reason: `AssertionError: the export holds no tags.csv`, and the second test's
+`KeyError: "There is no item named 'tags.csv' in the archive"`. Two runs before it failed on my own
+mistakes: five `E501` docstring lines a character or two too long, and — in the first attempt at the
+arrangement — `KeyError: 'csrf_token'`, because I called `api.signed_in` a second time on an instance
+`arrange` had already set up. `api.joined` is the support the later sessions use, and it is what the
+arrangement calls now.
+
+**The gate, run and green.** `slice16-7-green2 exit=0` — `ruff` "All checks passed!", `711 files
+already formatted`, `mypy --strict` "Success: no issues found in 711 source files", `9 passed` across
+the export's six tests and the page-list guard. The wide run `slice16-7-wide exit=0` — `159 passed`
+over the operations area's and the tags area's whole batteries, the layering guard, the plain-words
+guard, the UI-list guard and `test_scripts.py`. The frontend: `slice16-7-fe exit=0`, `5 passed`, and
+`slice16-7-frontend exit=0` — `tsc --noEmit` clean and `Tests 449 passed (449)` across 59 files. The
+scenario check (`slice16-7-scenarios`) now names **`CAT-S39` alone**, which is 16.9's: `TAG-S24` and
+`OPS-S32` are covered.
+
+**One test was corrected rather than weakened.** `test_OPS_S21`'s name and docstring said "ten CSV
+files"; `OPS-S21` itself was amended on 2026-12-10 to name twelve, so the name follows the requirement
+and no assertion moved. `test_operations_ui.py`'s list is `wording.ts`'s, and the two entries it gained
+are the same two sentences the README carries.
 
 
 

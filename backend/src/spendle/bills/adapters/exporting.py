@@ -1,10 +1,11 @@
 """The bills area's three files: `OPS-R27`'s bills, occurrences and price history.
 
-Three of the ten files are this area's, and the scope is this area's own rule: `BIL-R36` says a bill
-whose account is `PRIVATE` is readable only by the members who may read that account, and `BIL-R37`
-says a bill on a shared account is every member's. So the rows are read through this area's own
-domain (`the_bills_a_member_may_read`), which is the same function its lists are filtered by — a
-second statement of the rule here would be a second chance to disagree about who may see a bill.
+Three of the twelve files are this area's, and the scope is this area's own rule: `BIL-R36` says a
+bill whose account is `PRIVATE` is readable only by the members who may read that account, and
+`BIL-R37` says a bill on a shared account is every member's. So the rows are read through this
+area's own domain (`the_bills_a_member_may_read`), which is the same function its lists are
+filtered by — a second statement of the rule here would be a second chance to disagree about who
+may see a bill.
 
 **Only a readable bill's dates and prices go in.** An occurrence names a bill and a price change
 names one, so a bill this member may not read contributes no row to any of the three files: a

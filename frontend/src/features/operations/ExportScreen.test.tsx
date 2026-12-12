@@ -1,7 +1,7 @@
 /**
  * Settings → Export: everything a member may read, as one ZIP (`OPS-R27` to `OPS-R31`).
  *
- * The page is a list and a link, and both are claims. The list is `OPS-R27`'s ten files and `OPS-R30`'s
+ * The page is a list and a link, and both are claims. The list is `OPS-R27`'s twelve files and `OPS-R30`'s
  * README, named exactly as the archive names them, because what a member reads here is what they go
  * looking for in the ZIP. `OPS-S23` is the half that differs by role: an Owner's page lists the three
  * files an Owner's export adds — the members, the settings and the trail — and a Member's page does not
@@ -44,7 +44,7 @@ function viewerFor(member: typeof SAM): {
   return { household: SETTINGS, member, time_zone: SETTINGS.time_zone };
 }
 
-/** `OPS-R27`: the ten files every member's export holds, in the requirement's own order. */
+/** `OPS-R27`: the twelve files every member's export holds, in the requirement's own order. */
 const EVERYONES_FILES = [
   "accounts.csv",
   "balance-snapshots.csv",
@@ -53,6 +53,8 @@ const EVERYONES_FILES = [
   "transfer-links.csv",
   "categories.csv",
   "rules.csv",
+  "tags.csv",
+  "transaction-tags.csv",
   "bills.csv",
   "bill-occurrences.csv",
   "price-history.csv",
@@ -66,7 +68,7 @@ afterEach(() => {
 });
 
 describe("the export screen", () => {
-  it("OPS-S21 OPS-R27 OPS-R30 names the ten files and the README, and downloads them as one ZIP", async () => {
+  it("OPS-S21 OPS-R27 OPS-R30 names the twelve files and the README, and downloads them as one ZIP", async () => {
     stubApi({ "GET /me": { body: viewerFor(ALEX) } });
     mountScreen(<ExportScreen />);
 
@@ -106,7 +108,7 @@ describe("the export screen", () => {
     expect(screen.getByText(/A file is a copy of what you may read/)).toBeTruthy();
   });
 
-  it("OPS-R29 a Member's list is the eleven files they get, with nothing shown and refused", async () => {
+  it("OPS-R29 a Member's list is the thirteen files they get, with nothing shown and refused", async () => {
     stubApi({ "GET /me": { body: viewerFor(ALEX) } });
     mountScreen(<ExportScreen />);
 

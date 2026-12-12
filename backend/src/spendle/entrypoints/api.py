@@ -331,6 +331,7 @@ from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
 from spendle.tags.adapters.database import SqlDatabase as TagsDatabase
 from spendle.tags.adapters.database import create_database as create_tags_database
+from spendle.tags.adapters.exporting import SqlTheTagFiles, TheTagsAnExportHolds
 from spendle.tags.adapters.on_categories import SqlTiedTags
 from spendle.tags.adapters.on_transactions import SqlTransactionTags
 from spendle.tags.api.tags import tags_router
@@ -463,13 +464,16 @@ def build(
     # appends to (`TAG-R07`), and the names a tag's scope is drawn by (`TAG-R04`), which are the
     # categories area's own column and so are read through that area's own adapter. The scope's
     # name is read by that area's use case over its own transaction, exactly as the narration's
-    # crossing reads it (`spendle.categories.adapters.narration`).
+    # crossing reads it (`spendle.categories.adapters.narration`). `exporting` is this area's own
+    # adapter (`OPS-R27`, `TAG-R21`), handed in like the rest so that the composition root builds
+    # every database the same way.
     tags_database = create_tags_database(
         settings.database_url,
         trail=SqlAuditTrail,
         category_names=lambda _connection: CategoryNamesForTags(
             categories=ReadCategories(database=categories_database)
         ),
+        exporting=SqlTheTagFiles,
     )
     # The bills area's own transaction (`005`). Five answers come in from other areas, and each is
     # that area's own adapter over this transaction's connection, so a bill and the rows it was
@@ -1044,7 +1048,7 @@ def build(
                 read_the_records=ReadTheCallRecords(database=narration_database, clock=clock),
             ),
             # The operations area's one route of this slice (`009`, slice 9.6): the export, as the
-            # ZIP a member downloads for everything they may read (`OPS-R27`). The four areas'
+            # ZIP a member downloads for everything they may read (`OPS-R27`). The five areas'
             # answers arrive as their own adapters — each scoped by that area's own rule, so no
             # visibility rule is written twice (`OPS-R28`) — and the archive is the operations
             # area's own writer, because a ZIP of CSVs is an operational file rather than any one
@@ -1055,6 +1059,7 @@ def build(
                     areas=(
                         TheAccountsAnExportHolds(database=accounts_database),
                         TheCategoriesAnExportHolds(database=categories_database),
+                        TheTagsAnExportHolds(database=tags_database),
                         TheBillsAnExportHolds(database=bills_database),
                         TheHouseholdAnExportHolds(database=database),
                     ),

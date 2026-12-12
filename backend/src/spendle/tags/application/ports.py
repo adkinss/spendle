@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
+from spendle.shared.domain.exporting import AFile
 from spendle.shared.domain.viewer import Viewer
 from spendle.tags.domain.tags import Tag, TagColor, TagUsage
 
@@ -130,6 +131,25 @@ class Repositories(Protocol):
     tags: Tags
     category_names: CategoryNames
     audit: AuditTrail
+    #: `OPS-R27`, `TAG-R21`: the two files this area contributes to an export, read inside this
+    #: transaction so that one export sees one database.
+    exporting: Exporting
+
+
+@runtime_checkable
+class Exporting(Protocol):
+    """`OPS-R27`, `TAG-R21`: this area's two files, which are the household's and so are every
+    member's.
+
+    `TAG-R06` makes the tags one set per household that every member reads, so there is no member
+    to scope these rows to: the viewer is handed over for the same reason every read here is
+    scoped by a household, and no row is filtered. An Owner's export holds these two files as well
+    (`OPS-R29`).
+    """
+
+    async def the_files(self, *, viewer: Viewer) -> tuple[AFile, ...]:
+        """`TAG-R21`: the household's tags, and which transaction carries which."""
+        ...
 
 
 @runtime_checkable

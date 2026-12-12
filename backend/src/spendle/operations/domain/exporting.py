@@ -2,8 +2,8 @@
 
 Five things are decided here and nothing is read — not a database, not a file, not the clock:
 
-- **What an export holds** (`THE_FILES_EVERY_MEMBER_GETS`, `THE_FILES_AN_OWNER_ADDS`): the ten files
-`OPS-R27` names, in the order it names them, and the three `OPS-R29` adds for an Owner.
+- **What an export holds** (`THE_FILES_EVERY_MEMBER_GETS`, `THE_FILES_AN_OWNER_ADDS`): the twelve
+files `OPS-R27` names, in the order it names them, and the three `OPS-R29` adds for an Owner.
 - **That all of them are there** (`the_files_in_the_order_of_the_requirement`): the four areas each
 answer the files they own, and this is where their answers are checked against the requirement's
 list — a gap or an extra file is a refusal rather than a ZIP nobody counted.
@@ -28,9 +28,11 @@ from spendle.operations.domain.errors import (
 )
 from spendle.shared.domain.exporting import AFile, AnEntry, TheReadme
 
-#: `OPS-R27`: the ten files every member's export holds, in the order the requirement names them.
+#: `OPS-R27`: the twelve files every member's export holds, in the order the requirement names them.
 #: The names are the approved `docs/mocks/phase-09-operations/export.html`'s own, so what a member
-#: reads on the page is what they find in the archive.
+#: reads on the page is what they find in the archive. The two tag files join the list after
+#: `rules.csv`, where `docs/amendments/009-operations-the-tags-in-an-export.md` puts them
+#: (`TAG-R21`).
 THE_FILES_EVERY_MEMBER_GETS: tuple[str, ...] = (
     "accounts.csv",
     "balance-snapshots.csv",
@@ -39,6 +41,8 @@ THE_FILES_EVERY_MEMBER_GETS: tuple[str, ...] = (
     "transfer-links.csv",
     "categories.csv",
     "rules.csv",
+    "tags.csv",
+    "transaction-tags.csv",
     "bills.csv",
     "bill-occurrences.csv",
     "price-history.csv",
@@ -64,6 +68,8 @@ WHAT_EACH_FILE_HOLDS: Mapping[str, str] = {
     "transfer-links.csv": "both sides of a transfer",
     "categories.csv": "your categories",
     "rules.csv": "the rules that assign categories",
+    "tags.csv": "your tags",
+    "transaction-tags.csv": "which transaction carries which tag",
     "bills.csv": "your bills",
     "bill-occurrences.csv": "due dates and payments",
     "price-history.csv": "price changes",
@@ -110,7 +116,7 @@ def the_files_in_the_order_of_the_requirement(
     wanted = (
         "every file an Owner's export holds"
         if for_an_owner
-        else "the ten files a member's export holds"
+        else "the twelve files a member's export holds"
     )
     missing = [name for name in expected if name not in held]
     if missing:
@@ -165,7 +171,8 @@ def the_readme(files: Sequence[AFile]) -> str:
         "nothing here says such an account exists.",
         "",
         "Ids appear in more than one file, so the files can be joined: account_id is an id in",
-        "accounts.csv, category_id one in categories.csv, and bill_id one in bills.csv.",
+        "accounts.csv, category_id one in categories.csv, bill_id one in bills.csv, and tag_id",
+        "one in tags.csv.",
         "",
     ]
     for one in files:
@@ -193,7 +200,7 @@ def the_readme(files: Sequence[AFile]) -> str:
 def the_entries(files: Sequence[AFile], *, readme: str, for_an_owner: bool) -> tuple[AnEntry, ...]:
     """`OPS-R27`, `OPS-R30`: what the archive holds, in the order it holds it.
 
-    The order is the approved mock's own list: the member's ten files, then the README that
+    The order is the approved mock's own list: the member's twelve files, then the README that
     describes them, then the three an Owner's export adds. The README sitting between the two is
     what makes an Owner's extra files read as extra rather than as a second archive.
     """

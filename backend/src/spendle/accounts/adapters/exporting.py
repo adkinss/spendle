@@ -1,8 +1,8 @@
 """The accounts area's five files: `OPS-R27` with `OPS-R28`'s scope and `OPS-R31`'s order.
 
-Five of the ten files a member's export holds are this area's tables — the accounts, their balance
-snapshots, the transactions, the splits and the transfer links — and this module is where its own
-rule about who may read them is applied (`ACC-R11`, through the one function
+Five of the twelve files a member's export holds are this area's tables — the accounts, their
+balance snapshots, the transactions, the splits and the transfer links — and this module is where
+its own rule about who may read them is applied (`ACC-R11`, through the one function
 `adapters/scope.py` already keeps for four other readers) rather than in the operations area.
 
 **Four of the five are read through this area's own reads.** The transactions come from

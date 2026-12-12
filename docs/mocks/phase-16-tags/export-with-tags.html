@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — export</title>
+    <!--
+      Settings → Export, once a household has tags (`specs/013-tags.md` `TAG-R21`,
+      `specs/009-operations.md` `OPS-R27`, `OPS-R30`).
+
+      The page is `../phase-09-operations/export.html` with two files added: **`tags.csv`**, one row
+      for each tag, and **`transaction-tags.csv`**, one row for each tag a transaction carries. They
+      come after `rules.csv`, which is where
+      `docs/amendments/009-operations-the-tags-in-an-export.md` puts them, and a member's export now
+      holds twelve files rather than ten. An Owner's export holds the same twelve and the three of
+      `OPS-R29`: the tags are every member's data rather than an Owner's (`TAG-R06`).
+
+      Two sentences change with the count:
+
+      - the Member's panel says the same thirteen files, not eleven;
+      - the README's panel names the columns of the two files, because `TAG-R21` asks the export's own
+        description to name them. The README inside the ZIP carries the whole description, and this
+        panel shows the two tables this change adds to it.
+
+      Nothing else on the page changes: the same five things never appear in an export, the same one
+      button downloads the archive, and the same sub-navigation holds Export.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <!-- The export list and the README's own block are the phase 9 sheet's, which drew this page. -->
+    <link rel="stylesheet" href="../phase-09-operations/operations.css" />
+    <link rel="stylesheet" href="nav.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="settings-tags.html">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Export</h1>
+          <p class="page__subtitle">
+            Everything you can see in Spendle, as CSV files in one ZIP.</p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Export</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <div class="grid-split">
+          <div class="stack">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Download your data</h2>
+              <p class="field__hint">
+                Made when you ask for it. Nothing about an account you may not read appears in any file.</p>
+
+              <ul class="export-files">
+                <li><span><code>accounts.csv</code> &mdash; your accounts</span><span>6 rows</span></li>
+                <li><span><code>balance-snapshots.csv</code> &mdash; one balance per day</span><span>1,284 rows</span></li>
+                <li><span><code>transactions.csv</code> &mdash; every transaction</span><span>4,912 rows</span></li>
+                <li><span><code>splits.csv</code> &mdash; split parts</span><span>318 rows</span></li>
+                <li><span><code>transfer-links.csv</code> &mdash; both sides of a transfer</span><span>74 rows</span></li>
+                <li><span><code>categories.csv</code> &mdash; your categories</span><span>31 rows</span></li>
+                <li><span><code>rules.csv</code> &mdash; the rules that assign categories</span><span>58 rows</span></li>
+                <li><span><code>tags.csv</code> &mdash; your tags</span><span>9 rows</span></li>
+                <li><span><code>transaction-tags.csv</code> &mdash; which transaction carries which tag</span><span>214 rows</span></li>
+                <li><span><code>bills.csv</code> &mdash; your bills</span><span>23 rows</span></li>
+                <li><span><code>bill-occurrences.csv</code> &mdash; due dates and payments</span><span>196 rows</span></li>
+                <li><span><code>price-history.csv</code> &mdash; price changes</span><span>88 rows</span></li>
+                <li><span><code>README.txt</code> &mdash; what every column means</span><span>&nbsp;</span></li>
+                <li>
+                  <span><code>members.csv</code> &mdash; your household's members</span>
+                  <span class="export-files__owner">Owners only</span>
+                </li>
+                <li>
+                  <span><code>settings.csv</code> &mdash; the settings</span>
+                  <span class="export-files__owner">Owners only</span>
+                </li>
+                <li>
+                  <span><code>audit-trail.csv</code> &mdash; your activity log</span>
+                  <span class="export-files__owner">Owners only</span>
+                </li>
+              </ul>
+
+              <div class="row" style="justify-content: space-between; margin-top: var(--space-4)">
+                <span class="field__hint">
+                  Read as Sam Rivera (Owner), in the household's own time zone.
+                </span>
+                <button class="button button--primary" type="button">Download</button>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">As a Member sees it</h2>
+              <p class="field__hint">
+                Alex is a Member. The page offers the same thirteen files, and it does not list the
+                three files an Owner's export adds: the members, the settings and the audit trail.</p>
+              <ul class="export-files">
+                <li><span><code>accounts.csv</code> &mdash; your accounts</span><span>4 rows</span></li>
+                <li><span><code>balance-snapshots.csv</code> &mdash; one balance per day</span><span>742 rows</span></li>
+                <li><span><code>transactions.csv</code> &mdash; every transaction</span><span>3,105 rows</span></li>
+                <li><span><code>splits.csv</code> &mdash; split parts</span><span>201 rows</span></li>
+                <li><span><code>transfer-links.csv</code> &mdash; both sides of a transfer</span><span>41 rows</span></li>
+                <li><span><code>categories.csv</code> &mdash; your categories</span><span>31 rows</span></li>
+                <li><span><code>rules.csv</code> &mdash; the rules that assign categories</span><span>58 rows</span></li>
+                <li><span><code>tags.csv</code> &mdash; your tags</span><span>9 rows</span></li>
+                <li><span><code>transaction-tags.csv</code> &mdash; which transaction carries which tag</span><span>131 rows</span></li>
+                <li><span><code>bills.csv</code> &mdash; your bills</span><span>23 rows</span></li>
+                <li><span><code>bill-occurrences.csv</code> &mdash; due dates and payments</span><span>196 rows</span></li>
+                <li><span><code>price-history.csv</code> &mdash; price changes</span><span>88 rows</span></li>
+                <li><span><code>README.txt</code> &mdash; what every column means</span><span>&nbsp;</span></li>
+              </ul>
+              <div class="row" style="justify-content: space-between; margin-top: var(--space-4)">
+                <span class="field__hint">
+                  Read as Alex Chen (Member) &middot; Sam's private account is not among the counts,
+                  and no file names it.
+                </span>
+                <button class="button button--primary" type="button">Download</button>
+              </div>
+            </section>
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title">The README inside</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-3)">
+                The ZIP holds a description of every file. These are the two tables this change adds
+                to it.</p>
+              <code class="codeblock">tags.csv
+  id           the tag's own id
+  name         the name a member sees and edits
+  color        the chart slot the tag uses
+  category_id  the category it is tied to, or
+               empty for a global tag
+  created_at   when a member made the tag, in UTC</code>
+              <code class="codeblock" style="margin-top: var(--space-3)">transaction-tags.csv
+  transaction_id  the transaction it belongs to
+  tag_id          the tag it carries
+  added_at        when a member put it there, in UTC</code>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title">Never included</h2>
+              <ul class="export-files" style="grid-template-columns: minmax(0, 1fr)">
+                <li><span>Passwords</span></li>
+                <li><span>Sign-in sessions</span></li>
+                <li><span>Invite and reset links</span></li>
+                <li><span>Your bank login</span></li>
+                <li><span>The encryption key</span></li>
+              </ul>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                A file is a copy of what you may read, never of Spendle&rsquo;s own keys.</p>
+            </section>
+
+            <p class="note">
+              The ZIP is about 1.2&nbsp;MB and takes a moment to make.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

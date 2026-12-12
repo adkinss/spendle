@@ -29,6 +29,7 @@ from spendle.tags.adapters.tags import SqlTags
 from spendle.tags.application.ports import (
     AuditTrail,
     CategoryNames,
+    Exporting,
     Repositories,
     Tags,
 )
@@ -38,6 +39,8 @@ type TrailWriter = Callable[[AsyncConnection], AuditTrail]
 #: `TAG-R04`: how a connection becomes the household's category names. The categories area's own
 #: adapter, handed in here because a category is that area's row.
 type CategoryNameReader = Callable[[AsyncConnection], CategoryNames]
+#: `OPS-R27`, `TAG-R21`: how a connection becomes this area's two export files.
+type ExportingWriter = Callable[[AsyncConnection], Exporting]
 
 
 class SqlRepositories:
@@ -49,11 +52,14 @@ class SqlRepositories:
         *,
         category_names: CategoryNames,
         audit: AuditTrail,
+        exporting: Exporting,
     ) -> None:
         # `TAG-R01`, `TAG-R09`: this area's own two tables, so its store is built here.
         self.tags: Tags = SqlTags(connection)
         self.category_names: CategoryNames = category_names
         self.audit: AuditTrail = audit
+        # `OPS-R27`: the two files this area contributes to an export (`TAG-R21`).
+        self.exporting: Exporting = exporting
 
 
 class SqlDatabase:
@@ -65,10 +71,12 @@ class SqlDatabase:
         *,
         trail: TrailWriter,
         category_names: CategoryNameReader,
+        exporting: ExportingWriter,
     ) -> None:
         self._engine = engine
         self._trail = trail
         self._category_names = category_names
+        self._exporting = exporting
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
@@ -78,6 +86,7 @@ class SqlDatabase:
                 connection,
                 category_names=self._category_names(connection),
                 audit=self._trail(connection),
+                exporting=self._exporting(connection),
             )
 
     async def dispose(self) -> None:
@@ -90,15 +99,19 @@ def create_database(
     *,
     trail: TrailWriter,
     category_names: CategoryNameReader,
+    exporting: ExportingWriter,
 ) -> SqlDatabase:
     """A database on `url`: the trail, and the reader of the names a scope is drawn by.
 
     Both are handed in for the reason this module's docstring gives: the trail is the identity
     area's table, and the names are the categories area's column (`TAG-R04`) — and the composition
-    root is the only layer allowed to know both areas.
+    root is the only layer allowed to know both areas. `exporting` is this area's own adapter
+    (`OPS-R27`, `TAG-R21`), handed in like the rest so that the composition root builds every
+    database the same way.
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
         trail=trail,
         category_names=category_names,
+        exporting=exporting,
     )

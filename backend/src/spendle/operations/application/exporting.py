@@ -6,7 +6,7 @@
    check in one (`spendle.operations.application.ports.TheRowsAnAreaExports` says why).
 2. **The answers are checked and ordered** (`the_files_in_the_order_of_the_requirement`), the README
    is written from them (`the_readme`), and what the archive holds is that order with the README
-   between the member's ten files and an Owner's three (`the_entries`). A file that is missing or
+   between the member's twelve files and an Owner's three (`the_entries`). A file that is missing or
    that carries a credential is refused here, before any bytes exist.
 3. **The archive is written** (`TheArchives`) and named for the day the household is having
    (`SPD-R06`), which is the day a member reading the file list would name.
