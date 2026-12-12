@@ -22,7 +22,11 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict
 
-from spendle.accounts.api.facts import MadeTransactionFacts, transaction_facts
+from spendle.accounts.api.facts import (
+    MadeTransactionFacts,
+    tag_on_a_transaction_facts,
+    transaction_facts,
+)
 from spendle.accounts.api.viewer import RequestViewer
 from spendle.accounts.application.transactions import (
     CreateTransaction,
@@ -109,14 +113,19 @@ def transactions_router(
 
     @router.get("/api/transactions/{transaction_id}", response_model=None)
     async def one_transaction(request: Request, transaction_id: str) -> Response:
-        """`ACC-R20`, `ACC-R22`: one row, which is what the edit form and the split editor open.
+        """`ACC-R20`, `ACC-R22`, `ACC-R67`: one row and its tags, which is what the editor opens.
 
         A read of the row's own resource, refused the way absence is refused when the viewer may not
         see the account behind it (`ACC-R11`, `ACC-R12`) — the same refusal a row nobody holds gets.
         """
         viewer = await viewer_for(request)
         held = await read_transaction(viewer=viewer, transaction_id=transaction_id)
-        return JSONResponse(MadeTransactionFacts(transaction=transaction_facts(held)).model_dump())
+        return JSONResponse(
+            MadeTransactionFacts(
+                transaction=transaction_facts(held.transaction),
+                tags=[tag_on_a_transaction_facts(one) for one in held.tags],
+            ).model_dump()
+        )
 
     @router.post("/api/accounts/{account_id}/transactions", response_model=None)
     async def make_a_transaction(
@@ -136,7 +145,10 @@ def transactions_router(
             excluded_from_reports=submission.excluded_from_reports,
         )
         return JSONResponse(
-            MadeTransactionFacts(transaction=transaction_facts(made)).model_dump(),
+            MadeTransactionFacts(
+                transaction=transaction_facts(made.transaction),
+                tags=[tag_on_a_transaction_facts(one) for one in made.tags],
+            ).model_dump(),
             status_code=CREATED,
         )
 
@@ -144,13 +156,16 @@ def transactions_router(
     async def change_a_transaction(
         request: Request, transaction_id: str, submission: TransactionEdit
     ) -> Response:
-        """`ACC-S20` to `ACC-S21`, `ACC-R21`, `ACC-R22`: the member's fields, and no others."""
+        """`ACC-S20`, `ACC-R21`, `ACC-R22`, `ACC-R69`: the member's own fields, and no others."""
         viewer = await viewer_for(request, writes=True)
         changed = await edit_transaction(
             viewer=viewer, transaction_id=transaction_id, changes=changes_of(submission)
         )
         return JSONResponse(
-            MadeTransactionFacts(transaction=transaction_facts(changed)).model_dump()
+            MadeTransactionFacts(
+                transaction=transaction_facts(changed.transaction),
+                tags=[tag_on_a_transaction_facts(one) for one in changed.tags],
+            ).model_dump()
         )
 
     @router.delete("/api/transactions/{transaction_id}", response_model=None)
@@ -165,6 +180,11 @@ def transactions_router(
         """`ACC-S19`, `ACC-R20`: the undo of a delete, every value as it was."""
         viewer = await viewer_for(request, writes=True)
         back = await restore_transaction(viewer=viewer, transaction_id=transaction_id)
-        return JSONResponse(MadeTransactionFacts(transaction=transaction_facts(back)).model_dump())
+        return JSONResponse(
+            MadeTransactionFacts(
+                transaction=transaction_facts(back.transaction),
+                tags=[tag_on_a_transaction_facts(one) for one in back.tags],
+            ).model_dump()
+        )
 
     return router

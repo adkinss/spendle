@@ -47,6 +47,7 @@ from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Role
 from spendle.sync.adapters.reported import SqlReportedNames
+from spendle.tags.adapters.on_transactions import SqlTransactionTags
 from tests.support import api
 from tests.support.database import TestDatabase
 
@@ -720,6 +721,7 @@ async def database_on(database: TestDatabase) -> AsyncIterator[Repositories]:
         matching=SqlBillMatching,
         reported_names=SqlReportedNames,
         exporting=SqlTheAccountFiles,
+        transaction_tags=SqlTransactionTags,
     )
     try:
         async with made.repositories() as repositories:

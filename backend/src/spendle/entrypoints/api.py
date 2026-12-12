@@ -40,6 +40,7 @@ from spendle.accounts.api.accounts import accounts_router
 from spendle.accounts.api.imports import imports_router
 from spendle.accounts.api.listings import listings_router
 from spendle.accounts.api.splits import splits_router
+from spendle.accounts.api.tags import tags_router as transaction_tags_router
 from spendle.accounts.api.transactions import transactions_router
 from spendle.accounts.api.transfers import transfers_router
 from spendle.accounts.application.accounts import (
@@ -69,6 +70,11 @@ from spendle.accounts.application.splits import (
     ReadTransactionSplits,
     RemoveTransactionSplits,
     SetTransactionSplits,
+)
+from spendle.accounts.application.tags import (
+    AddTagToTransaction,
+    ReadTransactionTags,
+    RemoveTagFromTransaction,
 )
 from spendle.accounts.application.transactions import (
     CreateTransaction,
@@ -325,6 +331,7 @@ from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
 from spendle.tags.adapters.database import SqlDatabase as TagsDatabase
 from spendle.tags.adapters.database import create_database as create_tags_database
+from spendle.tags.adapters.on_transactions import SqlTransactionTags
 from spendle.tags.api.tags import tags_router
 from spendle.tags.application.tags import (
     CreateTag,
@@ -398,6 +405,11 @@ def build(
         matching=SqlBillMatching,
         reported_names=SqlReportedNames,
         exporting=SqlTheAccountFiles,
+        # `ACC-R67` to `ACC-R70`: the tags one transaction carries. A tag is the tags area's row
+        # (`013`), so that area's own adapter is handed in over this transaction's connection —
+        # which is what makes a tag commit with the act that put it there, and the removal a
+        # category change makes commit with the change (`SPD-R26`).
+        transaction_tags=SqlTransactionTags,
     )
     # The sync area's own transaction, its cipher, and the same trail (`SYN-R09`, `SYN-R12`): the
     # credential is encrypted with the instance's key and read back only to call the bank, and a
@@ -715,6 +727,17 @@ def build(
                 edit_transaction=EditTransaction(database=accounts_database, clock=clock),
                 delete_transaction=DeleteTransaction(database=accounts_database, clock=clock),
                 restore_transaction=RestoreTransaction(database=accounts_database, clock=clock),
+            ),
+            # `TAG-R09` to `TAG-R17`, `ACC-R67` to `ACC-R70`: the tags of one transaction. The
+            # routes are this area's because the row is; every rule behind them is the tags area's,
+            # reached through the port the accounts database was handed.
+            transaction_tags_router(
+                viewer_for=viewer_for,
+                read_transaction_tags=ReadTransactionTags(database=accounts_database),
+                add_tag_to_transaction=AddTagToTransaction(database=accounts_database, clock=clock),
+                remove_tag_from_transaction=RemoveTagFromTransaction(
+                    database=accounts_database, clock=clock
+                ),
             ),
             listings_router(
                 viewer_for=viewer_for,

@@ -29,6 +29,7 @@ from collections.abc import Collection, Sequence
 
 from spendle.accounts.application.ports import Database
 from spendle.accounts.application.rows import readable_transaction, transaction_details
+from spendle.accounts.application.tags import take_off_what_the_category_leaves_out
 from spendle.accounts.domain.accounts import Actor, require_a_writer
 from spendle.accounts.domain.splits import (
     RequestedPart,
@@ -99,6 +100,16 @@ class SetTransactionSplits:
             cleared = cleared_of_its_category(held)
             await repositories.transactions.save(cleared)
             await repositories.splits.replace(whole=cleared, parts=made)
+            # `TAG-R16`, `ACC-R70`: a split clears the row's own category, so the tags tied to it
+            # come off in this same act — before the record below, which is the act's own account of
+            # itself, and in this commit, so a split and the tags it took off are never half done.
+            await take_off_what_the_category_leaves_out(
+                repositories,
+                viewer=viewer,
+                whole=cleared,
+                category_id=cleared.category_id,
+                clock=self._clock,
+            )
             await repositories.audit.record(
                 id=new_id(self._clock),
                 household_id=viewer.household_id,

@@ -57,6 +57,7 @@ from spendle.sync.adapters.database import create_database as create_sync_databa
 from spendle.sync.adapters.forecast import LastSyncForTheForecast
 from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
+from spendle.tags.adapters.on_transactions import SqlTransactionTags
 from tests.support import api, categories
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
@@ -143,6 +144,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             matching=SqlBillMatching,
             reported_names=SqlReportedNames,
             exporting=SqlTheAccountFiles,
+            transaction_tags=SqlTransactionTags,
         )
         cash_flow = ReadCashFlow(
             clock=clock,

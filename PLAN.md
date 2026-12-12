@@ -2855,10 +2855,22 @@ its tests first, runs them failing, records the failure here, then changes the c
   files", `11 passed` — and `slice16-4c exit=0`, `67 passed`, for the area's whole battery with the
   layering guard and the plain-words guard. `TAG-S10` is covered; `check-scenarios.sh TAG` now names
   `TAG-S11` to `S24` and nothing else. See the 16.4 note.
-- [ ] **16.5 The tags on a transaction (`TAG-R09` to `R17`, `ACC-R67` to `R70`).** The two acts on a
-  transaction's tags, the tags in scope it may be given, the single-transaction read's tags, the
-  category change that removes what the new category does not tie, the split that does the same, and
-  the two refusals a limit and a Viewer get.
+- [x] **16.5 The tags on a transaction (`TAG-R09` to `R17`, `ACC-R67` to `R70`). Done on 2026-12-11.**
+  Four routes and everything behind them: `spendle/shared/domain/tagging.py` (the record that crosses),
+  the tags area's own rules for a tag on a row (`in_scope_for`, `check_room_for_another_tag`,
+  `what_the_category_leaves_out` in `tags/domain/tags.py`, with two new refusals), the join's rows in
+  `tags/adapters/tags.py`, the port's implementation in `tags/adapters/on_transactions.py`,
+  `spendle/accounts/application/tags.py` (three use cases and the removal the edit and the split make),
+  the `TransactionTags` port, the router in `accounts/api/tags.py`, the tags beside the row in
+  `MadeTransactionFacts`, and the wiring in both composition roots. Fifteen tests in
+  `tests/integration/tags/test_transaction_tags_api.py`. **The slice gate is green:** `slice16-5b
+  exit=0` — `ruff check` "All checks passed!", `708 files already formatted`, `mypy --strict`
+  "Success: no issues found in 708 source files", `15 passed`; and `slice16-5c exit=0`, `20 passed`,
+  once the five `ACC-S*`-named tests were added. The whole battery ran too (`phase16-5-full2`): `1784
+  passed`, the operations tests' `3 passed`, `tsc --noEmit` clean, `Tests 448 passed (448)`, Compose
+  clean — the only failure is the scenario coverage of the slices still to come. `TAG-S11` to `S20`
+  and `ACC-S67` to `S71` are covered; `check-scenarios.sh` names `CAT-S38`, `CAT-S39`, `OPS-S32` and
+  `TAG-S21` to `S24` and nothing else. See the 16.5 note.
 - [ ] **16.6 The category acts a tag meets (`TAG-R18` to `R20`, `CAT-R42`).** A category's delete
   moving its tags, a rule's application skipping a row tagged elsewhere and its report naming that
   reason, and an undo removing what the restored category does not tie.
@@ -17811,6 +17823,160 @@ four instants, so the test now advances the clock between them and says why in a
 was weakened: the four kinds, the member named in each, and the details of the rename and the
 recolour are all still asserted, and the order is now asserted of four acts that really are four
 instants.
+
+### Phase 16, slice 16.5 — the tags on a transaction (2026-12-11)
+
+**What was built.** Four routes and everything behind them:
+
+```
+GET    /api/transactions/{id}          -> {"transaction": {...}, "tags": [...]}   ACC-R67, TAG-R17
+GET    /api/transactions/{id}/tags     -> {"transaction_id", "tags", "addable", "coming_off"}
+                                         [?category_id=X names what a change would take off]
+POST   /api/transactions/{id}/tags     -> 201, the same shape, the tag on the row
+DELETE /api/transactions/{id}/tags/{id}-> 204
+```
+
+`spendle/shared/domain/tagging.py` is the record that crosses (`CarriedTag`: an id, a name, a
+colour). The tags area holds the rules for a tag on a row — `in_scope_for`, `check_room_for_another_tag`
+and `what_the_category_leaves_out` in `tags/domain/tags.py`, with `TagNotInScope` and
+`TooManyTagsOnATransaction` beside them — and the join's own rows in `tags/adapters/tags.py`. The port
+the accounts area declares is satisfied by `spendle/tags/adapters/on_transactions.SqlTransactionTags`,
+handed in by both composition roots over the caller's connection, and the accounts area's use cases are
+`spendle/accounts/application/tags.py` (the read, the add, the removal, and the removal the edit and
+the split make). The routes are `spendle/accounts/api/tags.py`; the tags ride beside the row in
+`MadeTransactionFacts`; `ReadTransaction`, `CreateTransaction`, `EditTransaction` and
+`RestoreTransaction` answer a `TaggedTransaction`; `EditTransaction` and `SetTransactionSplits` call
+the removal when the category they leave is not the one they found.
+
+**The failing run, before any of it existed.** `slice16-5-red`, the slice gate over the new test file:
+
+```
+slice16-5-red:   finished name=slice16-5-red exit=1 seconds=20
+==> ruff check (src tests)            All checks passed!
+==> ruff format --check (src tests)   708 files already formatted
+==> mypy --strict (src and tests)     Success: no issues found in 708 source files
+==> pytest (named backend tests)
+    E   KeyError: 'tags'
+    E   KeyError: 'addable'
+    15 failed in 6.21s
+```
+
+Every failure is the right one: the routes answered FastAPI's own `Not Found`, so what was missing was
+the four routes and not a rule. One of the fifteen was a mistake of mine in the test rather than a
+missing route — `TAG-S20`'s split named a category called *Household*, which the household does not
+have; `CAT-R03`'s own list names *Housing*, and the test was corrected.
+
+**Two failures on the first green run, and both were mine.** `slice16-5a` exited 1 with
+`2 failed, 13 passed in 6.36s`:
+
+- `TAG-S13`'s pills came back `['Horse', 'Takeout']` where the test said `['Takeout', 'Horse']`. The
+  cause is the one the 16.4 note records: `TAG-R09`'s pills are drawn in the order the tags were
+  added, that order is `added_at`'s, and a `FixedClock` gives two acts *one* instant — so the names
+  decided. The test now advances the clock between the two adds, which makes the order it asserts the
+  order of two acts that really are two instants.
+- `TAG-R10`'s trail order came back `['sign_in', 'transaction_tag_removed']`, because the sign-in that
+  made the session shares the first act's instant. The test now asserts the order of the two acts
+  among themselves, which is what it is about.
+
+Neither assertion was weakened: both became true statements about the instants they describe.
+
+**The gate, run and passed.** `slice16-5b`, the slice gate over the new test file:
+
+```
+slice16-5b:      finished name=slice16-5b exit=0 seconds=20
+==> ruff check (src tests)            All checks passed!
+==> ruff format --check (src tests)   708 files already formatted
+==> mypy --strict (src and tests)     Success: no issues found in 708 source files
+==> pytest (named backend tests)      15 passed in 6.22s
+```
+
+**Decisions this slice took where the spec was silent.** Each is written into the module it belongs
+to, and the first is the one a reader should weigh:
+
+- **`TAG-R17`'s "wherever the transaction itself is readable" is read as the row's own answers.** The
+  tags ride with the read of one row and with the four acts that answer one row; the paged list of
+  `ACC-R35`, the account's own list and the other reads of many rows carry no tags. The argument is
+  the spec's own company for the sentence — it sits beside `SPD-R11`, which is about *who* may read
+  what — and the scenarios: `TAG-S16`, `TAG-S17` and `ACC-S71` each read *the* transaction, and the
+  approved mocks draw a tag on the editor and the split screen alone
+  (`docs/mocks/phase-16-tags/transactions-review.html` says "Nothing else on the page changes"). If
+  the list should carry them too, that is a widening to ask for: it is one grouped read per page
+  (`carried_by_many`) and a field on `TransactionFacts`, not a new rule.
+- **The rules stay in the tags area and are applied behind the port.** `TAG-R09`'s twenty,
+  `TAG-R11`'s scope and `TAG-R15`'s "what the new category does not tie" are the tags spec's, so they
+  live in `spendle.tags.domain.tags` and the refusals are `spendle.tags.domain.errors` — the
+  arrangement `BillMatching` and `RuleCategories` already have ("Nothing here decides a match — the
+  bills area's own domain does"). The accounts area's acts hold the role, the row and the trail, and
+  decide no tag rule at all. What crosses is three facts about a tag; the scope, which the rules turn
+  on, never leaves the area that owns it, so there is no second reading of the rule to drift.
+- **The tags ride beside the row rather than inside it.** `MadeTransactionFacts` gained `tags`, and
+  `TransactionFacts` — the row — is unchanged, so the same row shape is answered everywhere it is
+  answered and no read has to say "tags: not read here". `MadeSplitsFacts` puts the parts of a split
+  beside the row for the same reason.
+- **One read answers the whole Tags row, and the confirmation is part of it.**
+  `GET /api/transactions/{id}/tags` answers the pills, the picker and the tags a category the request
+  names would take off — so `TAG-S19`'s "the read that would change its category is answered" is one
+  request with a `category_id`, and `coming_off` is empty unless that category differs from the row's
+  own. Nothing is written by asking, and the mock's dialog is drawn from one answer.
+- **The add answers the whole Tags row and the removal answers `204`.** The add's answer is what the
+  screen redraws: the tag it added leaves the picker (`TAG-R13`). The removal has nothing to say, like
+  every other removal here, and the read is what a client makes again.
+- **A second add of a tag the row already carries is recorded; a removal that changes nothing is
+  not.** `TAG-R12` makes the *state* idempotent and says nothing about the trail, and `TAG-R10` says
+  both acts are recorded with the acting member — so a member who pressed the button twice has two
+  records, while a removal of a tag the row does not carry leaves the row in the state the request
+  asked for and is not an act (the shape `RemoveTransactionSplits` already has).
+- **The removal a category makes has a trail kind of its own** (`transaction_category_tags_removed`,
+  recorded with the category the row was left with and the tags that went), because the edit makes no
+  record of its own: `SPD-R28` records what destroys, and this is what it destroyed.
+
+**Not done here, and expected.** No screen calls any of this yet: the editor's Tags row is slice 16.9.
+The paged list carries no tags, as the first decision above records. `TAG-S21` to `S24` have no test
+yet; slices 16.6 and 16.7 write them.
+
+**`002`'s own five scenarios are covered too.** `ACC-R67` to `R70` are the accounts area's
+requirements and `ACC-S67` to `S71` its own statements of these five acts, so the phase gate requires
+a test named after each of them as well. Five tests carry those names, and none of them is a copy of a
+`TAG-S*` test: each drives the same act and asserts it through the reads *that* spec names — the tags
+read and the set's own count for `ACC-S67` (`ACC-R67`'s "readable wherever the row itself is
+readable"), the answer of the change rather than the read after it for `ACC-S68`, the confirmation
+read's list against the act's own record for `ACC-S69`, the parts beside the tags for `ACC-S70`, and
+the tags read answered to a Viewer for `ACC-S71`.
+
+**The full battery, run and passed except the coverage of the later slices.** `phase16-5-full`, which
+is `scripts/check.sh`:
+
+```
+phase16-5-full:  finished name=phase16-5-full exit=1 seconds=151
+1779 passed in 63.15s          the backend suite, whole
+3 passed in 59.78s             the operations tests
+tsc --noEmit                   clean
+Test Files 59 passed (59) / Tests 448 passed (448)
+docker compose config          clean
+scenario coverage:             exit 1, naming ACC-S67 to S71, CAT-S38, CAT-S39, OPS-S32 and
+                               TAG-S21 to S24
+```
+
+That last line was the run's only failure, and it is the mid-phase state the 16.0 note records:
+`CAT-S38` and `CAT-S39` are 16.6's and 16.9's, `OPS-S32` and `TAG-S21` to `S24` are 16.6's and
+16.7's. `ACC-S67` to `S71` were this slice's and are now covered, which is why the run above was made
+before them and `phase16-5-full2` after.
+
+`phase16-5-full2`, the same battery once the five were written:
+
+```
+phase16-5-full2: finished name=phase16-5-full2 exit=1 seconds=150
+1784 passed in 62.68s          the backend suite, whole — five more than the run above
+3 passed in 54.88s             the operations tests
+tsc --noEmit                   clean
+Test Files 59 passed (59) / Tests 448 passed (448)
+docker compose config          clean
+scenario coverage:             exit 1, naming CAT-S38, CAT-S39, OPS-S32 and TAG-S21 to S24
+```
+
+Every step of the battery passes and the only failure left is the four scenarios of the slices still
+to come, which is the honest state of a phase in the middle. **The phase gate will print `GATE
+PASSED` when 16.6 and 16.7 have written those seven.**
 
 **Decisions this slice took where the spec was silent.** Each is written into the module it belongs
 to:

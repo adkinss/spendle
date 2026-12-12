@@ -1,10 +1,17 @@
-"""A tag, the rules that make one, and the two reads a set is answered by: `TAG-R01` to
-`TAG-R08`.
+"""A tag, the rules that make one, and the reads a set and a transaction are answered by:
+`TAG-R01` to `TAG-R17`.
 
 A tag belongs to a household and to nobody inside it: `TAG-R06` says every member reads the same
 names, colours and scopes, so the record carries no owner and no visibility, unlike an account
 (`ACC-R09`). Every rule here takes the household's tags as they stand and the acting member, so
 a refusal is decided without a database.
+
+**Two rules of this module are about a tag *on a transaction*.** `in_scope_for` is `TAG-R11`'s and
+`TAG-R15`'s: a global tag goes on any transaction and a tied one only on a transaction of its own
+category. `check_room_for_another_tag` is `TAG-R09`'s twenty. The accounts area's acts are what call
+them, through the port that area declares (`spendle.accounts.application.ports.TransactionTags`),
+because the row is that area's — and the rules stay here, with the spec they come from, exactly as
+`spendle.categories.domain.rules.matching_rule` decides a category for the accounts area's row.
 
 **A tag is not a category.** A category is the one bucket a transaction is counted in, and every
 figure the household reads is built from it (`CAT-R29`). A tag is a word a member puts on a
@@ -34,12 +41,14 @@ from datetime import datetime
 from enum import StrEnum
 
 from spendle.shared.domain.errors import Forbidden
+from spendle.shared.domain.tagging import CarriedTag
 from spendle.shared.domain.viewer import Role, Viewer
 from spendle.tags.domain.errors import (
     DuplicateTagName,
     InvalidTagName,
     InvalidTagNameCharacters,
     TagLimitReached,
+    TooManyTagsOnATransaction,
     UnknownTagColor,
 )
 
@@ -49,6 +58,9 @@ NAME_MAX_LENGTH = 30
 
 #: `TAG-R05`: a household holds at most this many tags.
 TAG_LIMIT = 200
+
+#: `TAG-R09`: a transaction carries at most this many tags.
+TAGS_ON_A_TRANSACTION_LIMIT = 20
 
 #: `TAG-R02`: the whole of what a name may hold — the letters, the digits, the underscore and
 #: the dash.
@@ -270,3 +282,44 @@ def renamed(tag: Tag, *, name: str, held: Sequence[Tag]) -> Tag:
 def recolored(tag: Tag, *, color: TagColor | str) -> Tag:
     """`TAG-R03`, `TAG-R04`, `TAG-R07`: the same tag in another colour from the palette."""
     return replace(tag, color=parse_tag_color(color))
+
+
+def in_scope_for(scope: str | None, *, category_id: str | None) -> bool:
+    """`TAG-R11`, `TAG-R15`: whether a tag of this scope belongs on a transaction of this category.
+
+    A global tag (`scope` is nothing) is in scope for every transaction; a tied tag is in scope only
+    for the one category it names. That is the whole of the rule, and it is one sentence because
+    `TAG-R04` settles a tag's scope when the tag is made: nothing moves one afterwards, so a row's
+    tags are in scope for the category it carries unless the *category* is what changed — which is
+    `TAG-R15`'s act and the two that clear a category (`TAG-R16`).
+    """
+    return scope is None or scope == category_id
+
+
+def what_the_category_leaves_out(carried: Sequence[Tag], *, category_id: str | None) -> list[Tag]:
+    """`TAG-R15`, `TAG-R16`: the tags a transaction keeps not carrying once this is its category.
+
+    Read by the confirmation a member answers (`TAG-S19`) and by the act that removes them, so the
+    tags a member is shown and the tags that go are one list from one rule.
+    """
+    return [one for one in carried if not in_scope_for(one.category_id, category_id=category_id)]
+
+
+def check_room_for_another_tag(carried_count: int) -> None:
+    """`TAG-R09`: a transaction carries at most twenty tags, and the refusal names the limit.
+
+    The count is passed in rather than derived, for the reason `TAG-R05`'s own check gives: the rule
+    is one sentence in one place, and a caller that has already read the tags does not read them
+    twice.
+    """
+    if carried_count >= TAGS_ON_A_TRANSACTION_LIMIT:
+        raise TooManyTagsOnATransaction(TAGS_ON_A_TRANSACTION_LIMIT)
+
+
+def as_carried(tag: Tag) -> CarriedTag:
+    """`TAG-R04`, `TAG-R09`: one tag as a transaction's screen is told about it.
+
+    The three facts `spendle.shared.domain.tagging` names, and no fourth: the scope is this area's
+    rule and stays behind the port the accounts area declares.
+    """
+    return CarriedTag(id=tag.id, name=tag.name, color=tag.color.value)

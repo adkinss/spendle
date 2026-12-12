@@ -2,13 +2,22 @@
 
 Both of this area's tables are here, and the join among them is why the counts need no other area:
 `TAG-R08`'s "how many transactions carry this tag" is a count of `transaction_tags`, which slice
-16.3 gave this area. A tag's *scope name* is not here — that is a category's own column, and it
+16.3 gave this area. Slice 16.5 adds the join's own rows: which tags one transaction carries
+(`TAG-R09`), one tag put on it or taken off it (`TAG-R10`), and the set a category change takes off
+(`TAG-R15`, `TAG-R16`). A tag's *scope name* is not here — that is a category's own column, and it
 crosses through `spendle.categories.adapters.tags`.
+
+**The rules about a tag on a transaction are not here either.** What is in scope for a row, how many
+tags one may carry, and which of them a category leaves out are
+`spendle.tags.domain.tags.in_scope_for` and its neighbours, and
+`spendle.tags.adapters.on_transactions` is what applies them over this store — so no statement below
+decides anything.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from datetime import datetime
 
 import sqlalchemy as sa
 from sqlalchemy.engine import RowMapping
@@ -70,6 +79,65 @@ class SqlTags:
             .order_by(tables.tags.c.name_key, tables.tags.c.created_at)
         )
         return [_tag(row) for row in found.mappings()]
+
+    async def carried_tags(self, transaction_id: str) -> list[Tag]:
+        """`TAG-R09`: the tags one transaction carries, in the order they were added.
+
+        The order is `added_at`'s and then the tag's name, which is `TAG-S11`'s: the pills are drawn
+        in the order a member put them on, and two tags added at one instant have an order two reads
+        of them agree on rather than one the ids' random tails decide.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.tags)
+            .select_from(
+                tables.transaction_tags.join(
+                    tables.tags, tables.tags.c.id == tables.transaction_tags.c.tag_id
+                )
+            )
+            .where(tables.transaction_tags.c.transaction_id == transaction_id)
+            .order_by(tables.transaction_tags.c.added_at, tables.tags.c.name_key)
+        )
+        return [_tag(row) for row in found.mappings()]
+
+    async def add_a_carrier(self, *, transaction_id: str, tag_id: str, at: datetime) -> None:
+        """`TAG-R09`, `TAG-R12`: one tag on one transaction, once.
+
+        The pair is the join's primary key, so a second write of the same pair would fail rather
+        than store a second row (`SPD-R19`); what a caller does with a tag the row already carries
+        is `TAG-R12`'s, and it is decided before this is called.
+        """
+        await self._connection.execute(
+            sa.insert(tables.transaction_tags).values(
+                transaction_id=transaction_id, tag_id=tag_id, added_at=at
+            )
+        )
+
+    async def remove_a_carrier(self, *, transaction_id: str, tag_id: str) -> bool:
+        """`TAG-R10`: one tag off one transaction, and whether the row was carrying it."""
+        removed = await self._connection.execute(
+            sa.delete(tables.transaction_tags).where(
+                tables.transaction_tags.c.transaction_id == transaction_id,
+                tables.transaction_tags.c.tag_id == tag_id,
+            )
+        )
+        return bool(removed.rowcount)
+
+    async def remove_carriers_of_a_row(self, *, transaction_id: str, tag_ids: Sequence[str]) -> int:
+        """`TAG-R15`, `TAG-R16`: these tags off one transaction, and how many rows went.
+
+        One statement for the whole set, because the tags a category takes off are a set rather than
+        an act per tag: `TAG-R15` makes the removal part of the act that changed the category, and a
+        member made one change.
+        """
+        if not tag_ids:
+            return 0
+        removed = await self._connection.execute(
+            sa.delete(tables.transaction_tags).where(
+                tables.transaction_tags.c.transaction_id == transaction_id,
+                tables.transaction_tags.c.tag_id.in_(list(tag_ids)),
+            )
+        )
+        return int(removed.rowcount or 0)
 
     async def counts_of_household(self, household_id: str) -> Mapping[str, int]:
         """`TAG-R08`: how many transactions carry each tag of the household, by the tag's id.

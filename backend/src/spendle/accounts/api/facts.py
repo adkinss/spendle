@@ -33,6 +33,7 @@ from pydantic import BaseModel
 from spendle.accounts.application.accounts import AccountWithBalance
 from spendle.accounts.application.importing import ImportedFile, PreviewedFile
 from spendle.accounts.application.listing import TransactionList
+from spendle.accounts.application.tags import TagsOfATransaction
 from spendle.accounts.application.transfers import BulkTransferAnswers
 from spendle.accounts.domain.balances import AccountBalance
 from spendle.accounts.domain.importing import MappedRow, Rejection
@@ -47,6 +48,7 @@ from spendle.accounts.domain.transfers import (
     TransferLink,
     TransferSuggestion,
 )
+from spendle.shared.domain.tagging import CarriedTag
 
 
 class BalanceFacts(BaseModel):
@@ -194,14 +196,48 @@ class MonthAnswer(BaseModel):
     month: MonthFiguresFacts
 
 
+class TagOnATransactionFacts(BaseModel):
+    """`TAG-R04`, `TAG-R09`: one tag on a transaction, drawn by its name and its colour together.
+
+    Two facts and an id, which is the whole of what a pill says: a name a member reads and the
+    palette slot it is drawn in. A colour alone never names a tag (`SPD-R34`), so this shape is
+    never read for its colour without its name beside it.
+    """
+
+    id: str
+    name: str
+    color: str
+
+
+class TransactionTagsFacts(BaseModel):
+    """`TAG-R09`, `TAG-R13`, `TAG-R15`: the pills, the picker and the confirmation of one row.
+
+    The three lists of the editor's Tags row, and each is one requirement: `TAG-R09`'s tags the row
+    carries, in the order they were added; `TAG-R13`'s tags a member may add, by name; and
+    `TAG-R15`'s tags a category the request named would take off, which is empty when it named none
+    or named the row's own — so "nothing has changed yet" is a fact about the answer (`TAG-S19`).
+    """
+
+    transaction_id: str
+    tags: list[TagOnATransactionFacts]
+    addable: list[TagOnATransactionFacts]
+    coming_off: list[TagOnATransactionFacts]
+
+
 class MadeTransactionFacts(BaseModel):
     """`ACC-S18`, `ACC-S19`: the row a create, an edit or an undo leaves behind.
 
     `deleted_at` is why it is one shape for all three: after a delete the row is not in any list,
     and after an undo the answer says the mark is gone (`ACC-R20`).
+
+    Slice 16.5 adds the tags it carries (`ACC-R67`, `TAG-R17`). They are beside the row rather than
+    inside it because a tag is not a fact of a transaction: the row is `ACC-R18`'s shape and stays
+    that shape wherever it is answered, and the tags travel beside it exactly as the parts of a
+    split travel beside the row in `MadeSplitsFacts`.
     """
 
     transaction: TransactionFacts
+    tags: list[TagOnATransactionFacts]
 
 
 class GrantFacts(BaseModel):
@@ -436,6 +472,27 @@ def transaction_facts(row: Transaction) -> TransactionFacts:
         transfer_link_id=row.transfer_link_id,
         import_file_name=row.import_file_name,
         imported_by_member_id=row.imported_by_member_id,
+    )
+
+
+def tag_on_a_transaction_facts(one: CarriedTag) -> TagOnATransactionFacts:
+    """`TAG-R04`: one tag of a transaction, as a client is told about it."""
+    return TagOnATransactionFacts(id=one.id, name=one.name, color=one.color)
+
+
+def tags_of_a_transaction_facts(
+    *, transaction_id: str, held: TagsOfATransaction
+) -> TransactionTagsFacts:
+    """`TAG-R09`, `TAG-R13`, `TAG-R15`: the three lists the editor's Tags row is drawn from.
+
+    Each list keeps the order its own read gave it, because each order means something: the pills
+    are in the order the tags were added, and the picker is by name (`TAG-S11`, `TAG-R13`).
+    """
+    return TransactionTagsFacts(
+        transaction_id=transaction_id,
+        tags=[tag_on_a_transaction_facts(one) for one in held.carried],
+        addable=[tag_on_a_transaction_facts(one) for one in held.addable],
+        coming_off=[tag_on_a_transaction_facts(one) for one in held.coming_off],
     )
 
 

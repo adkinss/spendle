@@ -5,8 +5,10 @@ place and a rule never becomes an accidental 500 (`SPD-R27`). Slice 16.2 adds th
 own rules raise: a colour outside the palette, a name that is not one to 30 characters, a name
 holding a character `TAG-R02` does not name, a name another tag of the household already holds,
 the two-hundred-and-first tag, and a delete whose tag the household does not hold. Slice 16.4 adds
-the seventh, for a create whose scope names no category of the household; the slices that follow add
-theirs where they are written.
+the seventh, for a create whose scope names no category of the household; slice 16.5 adds the
+eighth and ninth, for the two rules about a tag *on a transaction* — one tied to another category,
+and the twenty-first tag a transaction may carry. The slices that follow add theirs where they are
+written.
 
 `InvalidTagNameCharacters` is a kind of `InvalidTagName`, and that is deliberate: `TAG-R02`
 states the length and the four characters as one rule about one field, so a caller that does not
@@ -97,6 +99,37 @@ class UnknownTag(NotFound):
 
     def __init__(self) -> None:
         super().__init__("That tag is not here.")
+
+
+class TagNotInScope(ValidationFailed):
+    """`TAG-R11`: a tag tied to a category this transaction is not counted in.
+
+    Slice 16.5 adds it, and it is the scope rule's own refusal rather than the table's: a tag is in
+    scope for a transaction when it is global or when its category is the transaction's own, so a
+    tag of another category is refused with a sentence a member reads rather than by a key
+    (`SPD-R27`).
+    """
+
+    code = "tag_not_in_scope"
+    field = "tag_id"
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"The tag {name} belongs to another category.")
+
+
+class TooManyTagsOnATransaction(Conflict):
+    """`TAG-R09`: a transaction carries at most 20 tags, and this one is full.
+
+    The sentence names the limit, because a member who has to take a tag off before this one can go
+    on needs to know which number they have reached — the shape `TAG-R05`'s own refusal has.
+    """
+
+    code = "too_many_tags_on_a_transaction"
+    field = "tag_id"
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        super().__init__(f"A transaction carries at most {limit} tags.")
 
 
 class UnknownTagCategory(ValidationFailed):

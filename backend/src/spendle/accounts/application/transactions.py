@@ -24,6 +24,12 @@ Slice 2.6 adds two rules to the edit, and both are in `EditTransaction`'s own do
 the splits when a category is set directly. The row-read every act here begins with, and the
 account of a row the trail keeps, are `spendle.accounts.application.rows`'s: the split acts need
 the same two, and neither module is the other's.
+
+Slice 16.5 gives the edit a third rule and the row read a second answer. `ACC-R69` with `TAG-R15`:
+a category that changes takes off the tags the new one does not tie, in this act's own commit — one
+call to `spendle.accounts.application.tags`, which is also what the split's act makes. And the read
+of one row answers the tags it carries (`ACC-R67`, `TAG-R17`), read in the same transaction as the
+row itself.
 """
 
 from __future__ import annotations
@@ -41,6 +47,10 @@ from spendle.accounts.application.rows import (
 from spendle.accounts.application.splits import (
     TRANSACTION_SPLITS_REMOVED_KIND,
     cleared_details,
+)
+from spendle.accounts.application.tags import (
+    TaggedTransaction,
+    take_off_what_the_category_leaves_out,
 )
 from spendle.accounts.domain.accounts import Actor, require_a_writer
 from spendle.accounts.domain.splits import SplitPart, require_parts_sum_to_the_whole
@@ -85,8 +95,8 @@ class CreateTransaction:
         note: str | None = None,
         category_id: str | None = None,
         excluded_from_reports: bool = False,
-    ) -> Transaction:
-        """The row as it was stored (`ACC-R18`, `ACC-R19`).
+    ) -> TaggedTransaction:
+        """The row as it was stored, and the tags it carries — none, because it is new (`ACC-R19`).
 
         The role is asked first (`ACC-R13`), then the account the viewer may see, then `ACC-R06`'s
         and `ACC-R19`'s rules about entries, and the row is written only once all of them pass —
@@ -142,7 +152,9 @@ class CreateTransaction:
                 [matchable_row_of(made)], household_id=viewer.household_id
             )
 
-        return made
+        # A row a member has just entered carries no tags: `TAG-R09`'s join is written by the acts
+        # of `TAG-R10`, and none of them has run. The answer says so rather than leaving it out.
+        return TaggedTransaction(transaction=made, tags=[])
 
 
 class EditTransaction:
@@ -165,13 +177,14 @@ class EditTransaction:
 
     async def __call__(
         self, *, viewer: Viewer, transaction_id: str, changes: TransactionChanges
-    ) -> Transaction:
-        """The row after the change, which is written only when something actually changed.
+    ) -> TaggedTransaction:
+        """The row after the change, and the tags it carries then, written only if it changed.
 
         A request that repeats what the row already holds — a whole-form submission does — is
         answered with the row and no write at all, so an edit that changes nothing leaves no trace
         of having happened. The splits are read first when there are any, because both of slice
-        2.6's rules are about them.
+        2.6's rules are about them, and the tags are read last, because `TAG-R15`'s removal is part
+        of this act and the answer has to show what it left (`ACC-R69`).
         """
         actor = Actor.of(viewer)
         require_a_writer(actor)
@@ -187,6 +200,18 @@ class EditTransaction:
                 require_parts_sum_to_the_whole(standing, whole=changed, field="amount")
             if changed != held:
                 await repositories.transactions.save(changed)
+            if changed.category_id != held.category_id:
+                # `TAG-R15`, `ACC-R69`: the tags in scope for the category the row is left with, and
+                # no others, in this act's own commit. A change that leaves the category alone
+                # cannot take a tag off: `TAG-R04` settles a tag's scope when the tag is made, so a
+                # row's tags are in scope for the category it carries unless the category moved.
+                await take_off_what_the_category_leaves_out(
+                    repositories,
+                    viewer=viewer,
+                    whole=changed,
+                    category_id=changed.category_id,
+                    clock=self._clock,
+                )
             if standing and changed.category_id is not None:
                 await _clear_the_splits(
                     repositories,
@@ -195,8 +220,9 @@ class EditTransaction:
                     standing=standing,
                     clock=self._clock,
                 )
+            tags = await repositories.transaction_tags.carried_by(changed.id)
 
-        return changed
+        return TaggedTransaction(transaction=changed, tags=tags)
 
 
 async def _clear_the_splits(
@@ -267,13 +293,14 @@ class RestoreTransaction:
         self._database = database
         self._clock = clock
 
-    async def __call__(self, *, viewer: Viewer, transaction_id: str) -> Transaction:
+    async def __call__(self, *, viewer: Viewer, transaction_id: str) -> TaggedTransaction:
         """The row as it is again, every other value as it was (`ACC-R20`).
 
         This is the one act that looks past the delete — `deleted=True` on the lookup — which is
         what makes `ACC-R20`'s delete reversible at all: the row was never removed, so the undo is
         the mark gone and nothing else, and the record of it is the other half of "its restoration
-        is recorded".
+        is recorded". The tags are still on it, because a delete marks the row rather than emptying
+        it, and the answer shows them (`TAG-R17`).
         """
         actor = Actor.of(viewer)
         require_a_writer(actor)
@@ -293,26 +320,31 @@ class RestoreTransaction:
                 at=now,
                 details=transaction_details(back),
             )
+            tags = await repositories.transaction_tags.carried_by(back.id)
 
-        return back
+        return TaggedTransaction(transaction=back, tags=tags)
 
 
 class ReadTransaction:
-    """`ACC-R20`: one row, which is what the edit form and the split editor open.
+    """`ACC-R20`, `ACC-R67`: one row and its tags, which is what the edit form opens.
 
-    A read rather than an act, and here rather than in the list's own module because it is the
-    same row the four acts above reach: scoped to the viewer's household and then to the account
-    behind it (`ACC-R11`, `ACC-R12`), so a row of an account the viewer may not see is refused as
-    absent exactly as the list would leave it out. `application/rows.py` is where that scoping
-    lives.
+    A read rather than an act, and here rather than in the list's own module because it is the same
+    row the four acts above reach: scoped to the viewer's household and then to the account behind
+    it (`ACC-R11`, `ACC-R12`), so a row of an account the viewer may not see is refused as absent
+    exactly as the list would leave it out. `application/rows.py` is where that scoping lives.
+
+    The tags are read inside the same transaction as the row (`TAG-R17`, `ACC-R67`), so an answer
+    cannot show a row and a set of tags that never held at one instant.
     """
 
     def __init__(self, *, database: Database) -> None:
         self._database = database
 
-    async def __call__(self, *, viewer: Viewer, transaction_id: str) -> Transaction:
+    async def __call__(self, *, viewer: Viewer, transaction_id: str) -> TaggedTransaction:
         """The row the viewer may read, or the refusal absence gets (`ACC-R12`)."""
         async with self._database.repositories() as repositories:
-            return await readable_transaction(
+            held = await readable_transaction(
                 repositories, viewer=viewer, transaction_id=transaction_id
             )
+            tags = await repositories.transaction_tags.carried_by(held.id)
+        return TaggedTransaction(transaction=held, tags=tags)

@@ -40,6 +40,7 @@ from spendle.insights.domain.states import State
 from spendle.shared.domain.errors import Forbidden
 from spendle.shared.domain.viewer import Role, Viewer
 from spendle.sync.adapters.reported import SqlReportedNames
+from spendle.tags.adapters.on_transactions import SqlTransactionTags
 from tests.support import accounts as accounts_support
 from tests.support import bills as bills_support
 from tests.support import identity
@@ -91,6 +92,7 @@ async def the_accounts_acts(database: TestDatabase) -> AsyncIterator[EditTransac
         matching=SqlBillMatching,
         reported_names=SqlReportedNames,
         exporting=SqlTheAccountFiles,
+        transaction_tags=SqlTransactionTags,
     )
     try:
         yield EditTransaction(database=rows, clock=FixedClock(NOW))

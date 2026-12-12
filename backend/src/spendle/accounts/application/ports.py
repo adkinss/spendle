@@ -29,6 +29,7 @@ from spendle.accounts.domain.transfers import TransferDismissal, TransferLink
 from spendle.shared.domain.exporting import AFile
 from spendle.shared.domain.matching import MatchableRow
 from spendle.shared.domain.money import Money
+from spendle.shared.domain.tagging import CarriedTag
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.viewer import Viewer
 
@@ -357,6 +358,81 @@ class Splits(Protocol):
 
 
 @runtime_checkable
+class TransactionTags(Protocol):
+    """`TAG-R09` to `TAG-R17`, `ACC-R67` to `ACC-R70`: the tags one transaction carries.
+
+    A port of this area's, satisfied by the tags area's own adapter
+    (`spendle.tags.adapters.on_transactions.SqlTransactionTags`) over this transaction's own
+    connection, so a tag and the act that put it there commit together (`SPD-R26`) — the
+    arrangement `RuleCategories` and `BillMatching` already have. Every rule is the tags area's:
+    which tags are in scope for a row (`TAG-R11`), that a row carries each at most once
+    (`TAG-R12`) and at most twenty of them (`TAG-R09`), and which of them a category it is left
+    with does not tie (`TAG-R15`, `TAG-R16`). Nothing here decides one of those, and the refusals
+    are the tags area's own.
+
+    What crosses is `spendle.shared.domain.tagging.CarriedTag` — an id, a name and a colour — so a
+    screen has one shape to draw a pill with (`TAG-R04`, `SPD-R34`) and the scope the rules turn
+    on never leaves the area that owns it.
+    """
+
+    async def carried_by(self, transaction_id: str) -> list[CarriedTag]:
+        """`TAG-R09`, `TAG-R17`: the tags this row carries, in the order they were added."""
+        ...
+
+    async def offered_to(
+        self, *, household_id: str, category_id: str | None, carried: Sequence[str]
+    ) -> list[CarriedTag]:
+        """`TAG-R13`: the tags in scope for this row that it does not already carry, by name.
+
+        The ids the row already carries are passed in rather than read again, because the caller
+        that offers a picker has just read them (`TAG-R13` is one read of a row and one of a
+        household's tags).
+        """
+        ...
+
+    async def coming_off(self, *, transaction_id: str, category_id: str | None) -> list[CarriedTag]:
+        """`TAG-R15`: the tags this row would lose if this were its category, and nothing written.
+
+        The read a member answers a confirmation from (`TAG-S19`, `ACC-S69`), so what it answers is
+        what the act will do rather than a prediction of it.
+        """
+        ...
+
+    async def add(
+        self,
+        *,
+        transaction_id: str,
+        tag_id: str,
+        household_id: str,
+        category_id: str | None,
+        at: datetime,
+    ) -> CarriedTag:
+        """`TAG-R09`, `TAG-R11`, `TAG-R12`: one tag on this row, and the tags area's refusals.
+
+        The category is the row's own at this moment, because that is what the scope rule is read
+        against; the household is the viewer's, so a tag of another household is refused as absent
+        (`SPD-R11`).
+        """
+        ...
+
+    async def remove(
+        self, *, transaction_id: str, tag_id: str, household_id: str
+    ) -> CarriedTag | None:
+        """`TAG-R10`, `TAG-R11`: one tag off this row, or nothing when it did not carry it."""
+        ...
+
+    async def remove_out_of_scope(
+        self, *, transaction_id: str, category_id: str | None
+    ) -> list[CarriedTag]:
+        """`TAG-R15`, `TAG-R16`: the tags this category does not tie, taken off, and which went.
+
+        Called inside the act that changed or cleared the category, so the removal is part of that
+        act's one commit (`SPD-R26`) and the trail's account of it is what really went.
+        """
+        ...
+
+
+@runtime_checkable
 class Grants(Protocol):
     """The members one account has been opened to (`ACC-R10`)."""
 
@@ -525,6 +601,10 @@ class Repositories(Protocol):
     splits: Splits
     snapshots: BalanceSnapshots
     rules: RuleCategories
+    #: `ACC-R67` to `ACC-R70`: the tags one transaction carries, and the acts on them. Handed in by
+    #: the composition root because a tag is the tags area's row (`013`), and read and written
+    #: inside this transaction so a tag and the act that put it there commit together (`SPD-R26`).
+    transaction_tags: TransactionTags
     #: `BIL-R25`: the dates a row just stored may have paid. Handed in by the composition root
     #: because the bills are that area's rows, and run inside this transaction so that a row and
     #: the date it paid commit together (`SPD-R26`).

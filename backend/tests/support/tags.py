@@ -1,5 +1,9 @@
 """Support for the tags area's tests: the requests a screen makes, and the rows it starts from.
 
+Slice 16.5 adds the acts on a transaction's own tags (`TAG-R09` to `TAG-R17`): the requests below
+are the pills, the picker and the two acts of the editor, and `tags_carried_by` reads back which
+tags a row carries after them.
+
 `PLAN.md` section 4 asks for the real database and the real tables, so a test that needs a stored
 tag writes it through `spendle.tags.adapters.tables` — the metadata the repositories use — and the
 file fails the moment the migration and that metadata disagree. The household, the member, the
@@ -14,7 +18,8 @@ a member did and one file knows the addresses. Every one carries the session's o
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from collections.abc import Sequence
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -91,6 +96,73 @@ async def delete_tag(
 ) -> httpx.Response:
     """`DELETE /api/tags/{id}`: the rows that carry it go, and then the tag (`TAG-R08`)."""
     return await client.delete(tag_path(tag_id), headers=headers(token))
+
+
+#: `TAG-R09`, `TAG-R13`: the tags one transaction carries, the ones it may be given, and the ones a
+#: category it is asked about would take off. The acts of `TAG-R10` are on the same address.
+TRANSACTION_TAGS_PATH = "/api/transactions/{transaction_id}/tags"
+
+
+def transaction_tags_path(transaction_id: str) -> str:
+    """`TAG-R09`, `TAG-R13`: the tags of one transaction, which is the editor's own row."""
+    return TRANSACTION_TAGS_PATH.format(transaction_id=transaction_id)
+
+
+def transaction_tag_path(transaction_id: str, tag_id: str) -> str:
+    """`TAG-R10`: one tag on one transaction, which is what a removal addresses."""
+    return f"{transaction_tags_path(transaction_id)}/{tag_id}"
+
+
+async def read_transaction_tags(
+    client: httpx.AsyncClient, transaction_id: str, *, category_id: str | None = None
+) -> httpx.Response:
+    """`GET /api/transactions/{id}/tags`: the pills, the picker, and the confirmation (`TAG-R13`,
+    `TAG-R15`).
+
+    A category the request names is the one the form holds but has not saved, which is what the
+    confirmation read of `TAG-S19` asks with: nothing is written by asking.
+    """
+    return await client.get(
+        transaction_tags_path(transaction_id),
+        params={} if category_id is None else {"category_id": category_id},
+    )
+
+
+async def add_tag_to_transaction(
+    client: httpx.AsyncClient, transaction_id: str, *, tag_id: str, token: str | None
+) -> httpx.Response:
+    """`POST /api/transactions/{id}/tags`: one tag put on one transaction (`TAG-R10`)."""
+    return await client.post(
+        transaction_tags_path(transaction_id),
+        json={"tag_id": tag_id},
+        headers=headers(token),
+    )
+
+
+async def remove_tag_from_transaction(
+    client: httpx.AsyncClient, transaction_id: str, tag_id: str, *, token: str | None
+) -> httpx.Response:
+    """`DELETE /api/transactions/{id}/tags/{tag_id}`: one tag taken off (`TAG-R10`)."""
+    return await client.delete(transaction_tag_path(transaction_id, tag_id), headers=headers(token))
+
+
+async def tags_carried_by(database: TestDatabase, transaction_id: str) -> list[str]:
+    """`TAG-R09`: the names of the tags one transaction carries, in the order they were added.
+
+    Read from the join itself rather than from an answer, so a test can say what a refused act left
+    behind: the order is `added_at`'s, which is what `TAG-S11` reads and what the pills are drawn
+    in.
+    """
+    carried = [
+        row
+        for row in await rows(database, tables.transaction_tags)
+        if str(row["transaction_id"]) == transaction_id
+    ]
+    by_id = {str(row["id"]): str(row["name"]) for row in await rows(database, tables.tags)}
+    return [
+        by_id[str(row["tag_id"])]
+        for row in sorted(carried, key=lambda row: (row["added_at"], str(row["tag_id"])))
+    ]
 
 
 async def rows(database: TestDatabase, table: sa.Table) -> list[dict[str, Any]]:
@@ -220,6 +292,23 @@ async def carried_by(database: TestDatabase, *, tag_id: str, transaction_ids: li
             transaction_id=transaction_id,
             tag_id=tag_id,
             added_at=NOW.replace(second=number),
+        )
+
+
+async def carry_in_order(
+    database: TestDatabase, *, transaction_id: str, tag_ids: Sequence[str]
+) -> None:
+    """`TAG-R09`: these tags on one transaction, in the order they are given.
+
+    `added_at` is what `TAG-S11` reads — the pills are drawn in the order the tags were added — so a
+    test that starts from a row already carrying some writes them a second apart.
+    """
+    for number, tag_id in enumerate(tag_ids):
+        await carry(
+            database,
+            transaction_id=transaction_id,
+            tag_id=tag_id,
+            added_at=NOW + timedelta(seconds=number),
         )
 
 

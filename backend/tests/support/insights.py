@@ -93,6 +93,7 @@ from spendle.sync.adapters.insights import LastSyncForTheInsights
 from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.domain.states import ConnectionState
+from spendle.tags.adapters.on_transactions import SqlTransactionTags
 from tests.support import api
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
@@ -405,6 +406,7 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
         matching=SqlBillMatching,
         reported_names=SqlReportedNames,
         exporting=SqlTheAccountFiles,
+        transaction_tags=SqlTransactionTags,
     )
     async with the_last_sync(database) as last_sync:
         mine = insights_database(

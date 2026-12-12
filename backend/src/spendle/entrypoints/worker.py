@@ -94,6 +94,7 @@ from spendle.sync.application.retrying import Sleeper, wait_for
 from spendle.sync.application.scheduling import RunDailySyncs
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
+from spendle.tags.adapters.on_transactions import SqlTransactionTags
 
 REFUSED_TO_START = 2
 #: How often a pass is made. The schedule decides what is owed (`OPS-R14`), so passing more often
@@ -192,6 +193,7 @@ def build_the_days_work(
         matching=SqlBillMatching,
         reported_names=SqlReportedNames,
         exporting=SqlTheAccountFiles,
+        transaction_tags=SqlTransactionTags,
     )
     categories_database = create_categories_database(
         settings.database_url,
