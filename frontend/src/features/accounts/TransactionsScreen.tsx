@@ -24,6 +24,13 @@
  * this screen keeps is the list itself, and its own pager, which offers First and Last as well as the
  * size the member wants a page to hold (`ACC-R35`).
  *
+ * **The alert icon's *Unlink* asks first (`ACC-R71`, `ACC-R27`).** The press sends nothing: it opens the
+ * confirmation the drawing
+ * (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`) draws, which names the act
+ * and says what happens to the two transactions, and the act is that dialog's own press. Its skin is the
+ * alert one, because the control that opened it wears the alert one, and its refusal is drawn inside the
+ * dialog where the act was asked.
+ *
  * Two limits are stated here rather than discovered later. A row's own facts do not say it is split
  * (`ACC-R18`), so the parts of the rows on this page *with no category of their own* are read to draw
  * the mock's "Split · 2": that is one read per such row, bounded by the page size, and the alternative
@@ -209,6 +216,10 @@ export function TransactionsScreen(): JSX.Element {
   const [deleted, setDeleted] = useState<TransactionFacts[]>([]);
   // `ACC-R61`: the row a delete would remove, held while the confirmation is open.
   const [deleting, setDeleting] = useState<TransactionFacts | null>(null);
+  // `ACC-R71`: the transfer link an alert icon's *Unlink* would take away, held while the confirmation
+  // is open, and the refusal it met — the dialog's own, because that is where the act was asked.
+  const [unlinking, setUnlinking] = useState<string | null>(null);
+  const [unlinkRefusal, setUnlinkRefusal] = useState<string | null>(null);
 
   const filters = filtersOf(params);
   const currency = viewer.data?.household.currency ?? "USD";
@@ -252,7 +263,16 @@ export function TransactionsScreen(): JSX.Element {
   });
   const unlink = useMutation({
     mutationFn: (linkId: string) => removeTransferLink(linkId),
-    onSuccess: afterWriting,
+    onSuccess: () => {
+      // The link is gone, so the confirmation has nothing left to ask about.
+      setUnlinking(null);
+      setUnlinkRefusal(null);
+      afterWriting();
+    },
+    onError: (error: unknown) => {
+      // `ACC-R71`: the refusal is drawn inside the confirmation that asked for the act.
+      setUnlinkRefusal(error instanceof ApiError ? error.message : null);
+    },
   });
   const flag = useMutation({
     mutationFn: (row: TransactionFacts) =>
@@ -613,7 +633,10 @@ export function TransactionsScreen(): JSX.Element {
                           <IconButton
                             label="Unlink"
                             skin="danger"
-                            onClick={() => unlink.mutate(row.transfer_link_id as string)}
+                            onClick={() => {
+                              setUnlinkRefusal(null);
+                              setUnlinking(row.transfer_link_id as string);
+                            }}
                           >
                             <UnlinkGlyph />
                           </IconButton>
@@ -737,6 +760,27 @@ export function TransactionsScreen(): JSX.Element {
           pending={drop.isPending}
           onCancel={() => setDeleting(null)}
           onConfirm={() => drop.mutate(deleting)}
+        />
+      )}
+
+      {/* `ACC-R71` and `ACC-R27`: the row's own alert icon sends nothing, and this dialog's own press is
+          the act. The words are the drawing's own
+          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`), and the skin is the
+          alert one, because the control that opened it wears the alert one (decision 3 of the amendment's
+          section 5). */}
+      {unlinking === null ? null : (
+        <ConfirmDialog
+          title="Unlink the transfer?"
+          body="The two transactions stop being one transfer. Each keeps its own category and its own amount, and you can link them again."
+          confirmLabel="Unlink the transfer"
+          confirmSkin="danger"
+          refusal={unlinkRefusal}
+          pending={unlink.isPending}
+          onCancel={() => {
+            setUnlinking(null);
+            setUnlinkRefusal(null);
+          }}
+          onConfirm={() => unlink.mutate(unlinking)}
         />
       )}
     </div>

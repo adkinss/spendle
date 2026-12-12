@@ -1,21 +1,26 @@
 /**
  * The confirmation that stands between a press and an act that cannot be waved away.
  *
- * Three acts use it. `ACC-R59` is the account's two: the dialog names the account, says what the act
- * does to it, and keeps the act's own control unavailable until the act's own label has been typed
- * into the box — the words are the button's own, so nothing about what to type has to be remembered.
- * `ACC-R61` is a row's delete: it names the row field by field and asks for a second press and
- * nothing else, because that one is reversible. `TAG-R14` and `ACC-R69` are the tags of a transaction
- * — a removal, which the tags row opens, and a category change that would take tags off — and each of
- * those names the tags it is about and asks for one press, because neither is offered as an undo.
+ * `ACC-R59` is the account's two ending acts, and they are drawn by `AccountEndingDialog` rather than
+ * here: the dialog names the account, says what the act does to it, and keeps the act's own control
+ * unavailable until the act's own label has been typed into the box — the words are the button's own,
+ * so nothing about what to type has to be remembered. Every other act of the phase-20 amendment asks
+ * with **one press and nothing typed** (`SPD-R38`: a typed word where nothing can put the thing back,
+ * one press where something can), and each of those names what it is about: `ACC-R61` a transaction's
+ * delete, naming the row field by field; `TAG-R14` and `ACC-R69` the tags of a transaction, naming the
+ * tags; `CAT-R43` a rule's delete; `ACC-R71` an account archived from the accounts list — which is
+ * `AccountEndingDialog` again, the same dialog the account's own page opens — a member's access to one
+ * account, and a transfer link; `BIL-R39` a bill's payment link and a candidate's dismissal, the second
+ * naming the candidate's evidence; `INS-R34` a finding's dismissal, naming the engine's own sentence;
+ * and `SYN-R52` a connection that never attached, naming it and the day it was claimed.
  *
  * Three things are the caller's. The words — the heading, the sentence, the label of the confirm button
  * and the phrase to type where there is one — because they are the act's rather than the dialog's.
- * `summary`, because an act about rows or tags is named by drawing them. `refusal`, because a refusal
- * is the API's own sentence and, per the amendment's decision 4, it is drawn inside the dialog rather
- * than under the buttons, so a member who has typed the words is told which rule stopped the act
- * without losing what they typed. And `pending`, so the confirm cannot be pressed twice while the
- * first press is on its way.
+ * `summary`, because an act about rows, tags, candidates, findings or connections is named by drawing
+ * them. `refusal`, because a refusal is the API's own sentence and, per the amendment's decision 4, it is
+ * drawn inside the dialog rather than under the buttons, so a member who has typed the words is told
+ * which rule stopped the act without losing what they typed. And `pending`, so the confirm cannot be
+ * pressed twice while the first press is on its way.
  *
  * What it deliberately is not: there is no Escape handler, no click-outside handler and no focus trap
  * in this change. The application's other two dialogs have none either, and adding them to one of the

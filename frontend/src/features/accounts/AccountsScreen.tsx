@@ -12,6 +12,11 @@
  * What the screen does not draw, and says so in its own note: an account's transaction count, which
  * no route reports, and a way to bring an archived account back, which no requirement asks for and no
  * route does. Both are in the slice's note rather than faked here.
+ *
+ * **Archiving a row asks first (`ACC-R71`).** The row's own *Archive* sends nothing: it opens the
+ * account's own confirmation, with the act's own word to be typed (`ACC-R59`), which is the same
+ * `AccountEndingDialog` the account's page opens — one act, one dialog, one set of words. A cancelled
+ * confirmation sends nothing and leaves the account exactly as it is.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
@@ -40,6 +45,7 @@ import {
   inputClass,
 } from "../../components/ui/primitives";
 import { useViewer, zoneOf } from "../identity/useViewer";
+import { AccountEndingDialog } from "./AccountEndingDialog";
 import { TYPE_WORDS, money, moment, ownerWords, postedWords, typeWords, visibilityWords } from "./wording";
 
 const LINK_BUTTON =
@@ -92,6 +98,11 @@ export function AccountsScreen(): JSX.Element {
   const viewer = useViewer();
   const [held, setHeld] = useState<NewAccount>(A_NEW_ACCOUNT);
   const [refused, setRefused] = useState<ApiError | null>(null);
+  // `ACC-R71`: the account a row's *Archive* would end, held while the account's own confirmation is
+  // open, and the refusal it met. The refusal is the dialog's rather than the form's, because that is
+  // where the act was asked.
+  const [archiving, setArchiving] = useState<AccountFacts | null>(null);
+  const [archiveRefusal, setArchiveRefusal] = useState<string | null>(null);
 
   const zone = zoneOf(viewer.data);
   const memberId = viewer.data?.member.id ?? null;
@@ -129,7 +140,16 @@ export function AccountsScreen(): JSX.Element {
   });
   const archive = useMutation({
     mutationFn: (accountId: string) => archiveAccount(accountId),
-    onSuccess: afterWriting,
+    onSuccess: () => {
+      // The account left the list, so the confirmation has nothing left to ask about.
+      setArchiving(null);
+      setArchiveRefusal(null);
+      afterWriting();
+    },
+    onError: (error: unknown) => {
+      // `ACC-R71`: the refusal is drawn inside the confirmation that asked for the act.
+      setArchiveRefusal(error instanceof ApiError ? error.message : null);
+    },
   });
 
   function submit(event: FormEvent<HTMLFormElement>): void {
@@ -196,7 +216,13 @@ export function AccountsScreen(): JSX.Element {
               Open
             </Link>
             {mayWrite && !isArchived ? (
-              <Button variant="quiet" onClick={() => archive.mutate(account.id)}>
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  setArchiveRefusal(null);
+                  setArchiving(account);
+                }}
+              >
                 Archive
               </Button>
             ) : null}
@@ -369,6 +395,23 @@ export function AccountsScreen(): JSX.Element {
           )}
         </Section>
       ) : null}
+
+      {/* `ACC-R71` and `ACC-R59`: the account's own confirmation, opened from its row rather than from
+          its page. The act is the dialog's own press, and the act's own word is typed before that press
+          is available, because the account leaves the list and the deletion has no undo. */}
+      {archiving === null ? null : (
+        <AccountEndingDialog
+          account={archiving}
+          ending="ARCHIVE"
+          refusal={archiveRefusal}
+          pending={archive.isPending}
+          onCancel={() => {
+            setArchiving(null);
+            setArchiveRefusal(null);
+          }}
+          onConfirm={() => archive.mutate(archiving.id)}
+        />
+      )}
     </div>
   );
 }

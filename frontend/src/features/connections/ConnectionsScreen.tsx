@@ -44,6 +44,7 @@ import {
   inputClass,
 } from "../../components/ui/primitives";
 import { useViewer, zoneOf } from "../identity/useViewer";
+import { ConfirmDialog } from "../accounts/ConfirmDialog";
 import { ConnectionStateBlock } from "./ConnectionStateBlock";
 import { moment, momentOrNever, outcomeWords, syncHourWords } from "./wording";
 
@@ -83,7 +84,8 @@ function ConnectionCard({
     rename: (name: string) => void;
     disconnect: () => void;
     reattach: () => void;
-    abandon: () => void;
+    /** `SYN-R52`: this asks the question rather than removing anything. */
+    remove: () => void;
     validate: () => void;
   };
 }): JSX.Element {
@@ -162,7 +164,7 @@ function ConnectionCard({
             <Button onClick={acts.validate} disabled={busy}>
               Check connection
             </Button>
-            <Button variant="quiet" onClick={acts.abandon} disabled={busy}>
+            <Button variant="quiet" onClick={acts.remove} disabled={busy}>
               Remove
             </Button>
           </span>
@@ -246,6 +248,10 @@ export function ConnectionsScreen(): JSX.Element {
   const [refusal, setRefusal] = useState<ApiError | null>(null);
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
   const [reattaching, setReattaching] = useState<string | null>(null);
+  // `SYN-R52`: the staged connection a card's *Remove* would take away, held while the confirmation is
+  // open, and the refusal it met — the dialog's own, because that is where the act was asked.
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removalRefusal, setRemovalRefusal] = useState<string | null>(null);
 
   const held = connections.data?.connections ?? [];
   // `SYN-R14`: one read per connection, because the counts and the mapped names are that
@@ -281,8 +287,16 @@ export function ConnectionsScreen(): JSX.Element {
   });
   const abandon = useMutation({
     mutationFn: (connectionId: string) => abandonConnection(connectionId),
-    onSuccess: afterWriting,
-    onError: refused,
+    onSuccess: () => {
+      // The staged credential is gone, so the confirmation has nothing left to ask about.
+      setRemoving(null);
+      setRemovalRefusal(null);
+      afterWriting();
+    },
+    onError: (error: unknown) => {
+      // `SYN-R52`: the refusal is drawn inside the confirmation that asked for the act.
+      setRemovalRefusal(error instanceof ApiError ? error.message : null);
+    },
   });
   const rename = useMutation({
     mutationFn: (each: { id: string; name: string }) => renameConnection(each.id, each.name),
@@ -404,7 +418,10 @@ export function ConnectionsScreen(): JSX.Element {
             rename: (name) => rename.mutate({ id: one.id, name }),
             disconnect: () => setDisconnecting(one.id),
             reattach: () => setReattaching(one.id),
-            abandon: () => abandon.mutate(one.id),
+            remove: () => {
+              setRemovalRefusal(null);
+              setRemoving(one.id);
+            },
             validate: () => validate.mutate(one.id),
           }}
         />
@@ -428,6 +445,30 @@ export function ConnectionsScreen(): JSX.Element {
             </Button>
           </div>
         </Section>
+      )}
+
+      {/* `SYN-R52`: the staged card's own *Remove* sends nothing, and this dialog's own press is the act.
+          The words are the drawing's own
+          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`), with this
+          connection's own name and the day it was claimed (`SYN-R08`). */}
+      {removing === null ? null : (
+        <ConfirmDialog
+          title="Remove this connection?"
+          body={`Spendle forgets the setup token of ${
+            held.find((one) => one.id === removing)?.name ?? "this connection"
+          }, claimed ${moment(
+            held.find((one) => one.id === removing)?.created_at ?? "",
+            zone,
+          )} and never checked. No account was attached, so nothing else changes.`}
+          confirmLabel="Remove the connection"
+          refusal={removalRefusal}
+          pending={abandon.isPending}
+          onCancel={() => {
+            setRemoving(null);
+            setRemovalRefusal(null);
+          }}
+          onConfirm={() => abandon.mutate(removing)}
+        />
       )}
 
       <Section>

@@ -333,6 +333,58 @@ describe("the connections screen", () => {
     expect(screen.getByRole("button", { name: "Remove" })).toBeDefined();
   });
 
+  it("SYN-S50 SYN-R52 asks before a staged connection is removed, and names it", async () => {
+    // The list answers without the connection once it has gone, so "the staged credential is gone and
+    // the connection with it" is read off the list rather than off the call the screen made.
+    const staged = connection(
+      "c-9",
+      "Fresh Claim",
+      "ACTIVE",
+      "Everything is working.",
+      null,
+      null,
+      null,
+    );
+    let removed = false;
+    const api = theScreen({
+      "GET /connections": () => ({ body: { connections: removed ? [] : [staged] } }),
+      "POST /connections/c-9/abandon": () => {
+        removed = true;
+        return { status: 204 };
+      },
+    });
+    mountScreen(<ConnectionsScreen />);
+    await screen.findByText("Fresh Claim");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    // The connection is still staged, and the confirmation names it.
+    expect(callsTo(api.calls, "/connections/c-9/abandon").length).toBe(0);
+    expect(screen.getByText("Fresh Claim")).toBeDefined();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Remove this connection?")).toBeDefined();
+    expect(within(dialog).getByText(/Fresh Claim/)).toBeDefined();
+    expect(within(dialog).getByText(/never checked/)).toBeDefined();
+
+    // A cancelled confirmation sends nothing and leaves the connection staged.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsTo(api.calls, "/connections/c-9/abandon").length).toBe(0);
+    expect(screen.getByText("Fresh Claim")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Remove the connection" }),
+    );
+
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/connections/c-9/abandon").length).toBe(1);
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("Fresh Claim")).toBeNull();
+    });
+  });
+
   it("SYN-R12 SYN-R13 disconnects only after saying what is left alone", async () => {
     const api = theScreen({
       "DELETE /connections/c-1": { body: { connection: { ...NORTHFIELD, state: "DISCONNECTED" } } },

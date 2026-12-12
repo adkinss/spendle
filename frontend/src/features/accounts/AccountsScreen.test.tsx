@@ -248,6 +248,66 @@ describe("the accounts screen", () => {
     expect(screen.getByText("+$4,215.60")).toBeDefined();
   });
 
+  it("ACC-S72 ACC-R71 ACC-R59 asks before the accounts list archives an account", async () => {
+    // The list answers without the account once the archive has gone through, so "the account leaves
+    // the list" is read off the table rather than off the call the screen made.
+    let archived = false;
+    const api = theScreens({
+      "POST /accounts/a-1/archive": () => {
+        archived = true;
+        return { status: 204 };
+      },
+      "GET /accounts": (call) =>
+        call.query.get("status") === "ARCHIVED"
+          ? { body: { accounts: [ARCHIVED] } }
+          : { body: { accounts: archived ? [REWARDS] : [CHECKING, REWARDS] } },
+    });
+    mountScreen(<AccountsScreen />);
+    await screen.findByText("Everyday Checking");
+
+    const row = screen.getByText("Everyday Checking").closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Archive" }));
+
+    // The row's own press sends nothing (`ACC-R71`), and the account is still in the list.
+    expect(callsTo(api.calls, "/accounts/a-1/archive").length).toBe(0);
+    expect(screen.getByText("Everyday Checking")).toBeDefined();
+    // The account's own confirmation is drawn, with the act's own word to be typed (`ACC-R59`), and
+    // the act's own control is unavailable until it is.
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Archive this account?")).toBeDefined();
+    expect(
+      within(dialog).getByText(/Everyday Checking is kept, with its whole history/),
+    ).toBeDefined();
+    const confirm = within(dialog).getByRole("button", { name: "Archive this account" });
+    expect((confirm as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(within(dialog).getByLabelText("Type Archive this account to confirm"), {
+      target: { value: "Archive this account" },
+    });
+    fireEvent.click(confirm);
+
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/accounts/a-1/archive").length).toBe(1);
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("Everyday Checking")).toBeNull();
+    });
+  });
+
+  it("ACC-S72 cancelling the archive leaves the account exactly as it was", async () => {
+    const api = theScreens({ "POST /accounts/a-1/archive": { status: 204 } });
+    mountScreen(<AccountsScreen />);
+    await screen.findByText("Everyday Checking");
+
+    const row = screen.getByText("Everyday Checking").closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Archive" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsTo(api.calls, "/accounts/a-1/archive").length).toBe(0);
+    expect(screen.getByText("Everyday Checking")).toBeDefined();
+  });
+
   it("says so when the household has no account yet, and offers the two ways to start", async () => {
     theScreens({
       "GET /accounts": { body: { accounts: [] } },

@@ -10,7 +10,7 @@
  * here is a bill yet, and `BIL-R11` gives the two answers, Confirm and Dismiss.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import { Link } from "react-router";
 
 import { type CandidateFacts, dismissCandidate, readBills, readCandidates } from "../../lib/api/bills";
@@ -19,6 +19,7 @@ import { THE_BILLS_HINT } from "../getting-started/hints";
 import { Banner, Button, Note, Placeholder, Section } from "../../components/ui/primitives";
 import { BulbGlyph } from "../../app/icons";
 import { money, postedWords } from "../accounts/wording";
+import { ConfirmDialog } from "../accounts/ConfirmDialog";
 import { useViewer } from "../identity/useViewer";
 import { BILLS_PATH } from "./BillsLayout";
 import { useLabels, type Labels } from "./names";
@@ -78,6 +79,8 @@ export function CandidatesScreen(): JSX.Element {
   const client = useQueryClient();
   const mayAct = viewer.data !== undefined && viewer.data.member.role !== "VIEWER";
   const candidates = useQuery({ queryKey: ["bill-candidates"], queryFn: readCandidates });
+  // `BIL-R39`: the candidate a *Dismiss* would take away, held while the confirmation is open.
+  const [dismissing, setDismissing] = useState<CandidateFacts | null>(null);
   // `GST-R14`: the guide's line belongs here while step 8 is not done — no bill yet, or a finding
   // still waiting to be answered. Both halves are the step's own facts, so the line is gone exactly
   // when the guide's step 8 reads Done.
@@ -87,6 +90,8 @@ export function CandidatesScreen(): JSX.Element {
   const dismiss = useMutation({
     mutationFn: (candidate: CandidateFacts) => dismissCandidate(candidate.id),
     onSuccess: () => {
+      // The candidate is out of this list, so the confirmation has nothing left to ask about.
+      setDismissing(null);
       void client.invalidateQueries();
     },
   });
@@ -135,10 +140,6 @@ export function CandidatesScreen(): JSX.Element {
         </div>
       ) : null}
 
-      {dismiss.error === null || dismiss.error === undefined ? null : (
-        <Banner title={refusalOf(dismiss.error) ?? "The dismissal was refused"} tone="alert" />
-      )}
-
       {held.length === 0 ? (
         <Section>
           <Placeholder title="Nothing to confirm">
@@ -156,7 +157,7 @@ export function CandidatesScreen(): JSX.Element {
               candidate={candidate}
               labels={labels}
               mayAct={mayAct}
-              onDismiss={(one) => dismiss.mutate(one)}
+              onDismiss={(one) => setDismissing(one)}
               busy={dismiss.isPending}
             />
           ))}
@@ -164,6 +165,35 @@ export function CandidatesScreen(): JSX.Element {
             Confirm opens it with these details filled in, and every one of them can be changed.
           </Note>
         </Section>
+      )}
+
+      {/* `BIL-R39`: the finding's own *Dismiss* sends nothing, and this dialog's own press is the no.
+          The words are the drawing's own
+          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`), which names the
+          candidate and says it can be restored by hand (`BIL-R12`). */}
+      {dismissing === null ? null : (
+        <ConfirmDialog
+          title="Dismiss this candidate?"
+          body="Spendle stops proposing it as a bill. It stays in Dismissed with the evidence it was found by, and you can restore it there at any time."
+          summary={
+            <dl className="my-4 grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt className="text-text-muted">The candidate</dt>
+              <dd className="m-0">
+                {`${dismissing.merchant} · ${cadenceWords(
+                  dismissing.cadence,
+                  dismissing.day,
+                )} · ${money(dismissing.expected_amount_minor, "USD")} · seen ${String(
+                  dismissing.occurrences,
+                )} times`}
+              </dd>
+            </dl>
+          }
+          confirmLabel="Dismiss it"
+          refusal={refusalOf(dismiss.error)}
+          pending={dismiss.isPending}
+          onCancel={() => setDismissing(null)}
+          onConfirm={() => dismiss.mutate(dismissing)}
+        />
       )}
     </div>
   );

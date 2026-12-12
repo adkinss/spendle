@@ -33,6 +33,7 @@ import {
 import { ApiError } from "../../lib/api/client";
 import { Banner, Button, Note, Section } from "../../components/ui/primitives";
 import { money, moment, ownerWords, postedWords } from "../accounts/wording";
+import { ConfirmDialog } from "../accounts/ConfirmDialog";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { BILLS_PATH } from "./BillsLayout";
 import { useLabels, type Labels } from "./names";
@@ -117,6 +118,8 @@ export function BillScreen(): JSX.Element {
   const viewer = useViewer();
   const labels = useLabels();
   const [linking, setLinking] = useState<string | null>(null);
+  // `BIL-R39`: the date whose payment an *Unlink* would take away, held while the confirmation is open.
+  const [unlinking, setUnlinking] = useState<string | null>(null);
 
   const bill = useQuery({ queryKey: ["bill", billId], queryFn: () => readOneBill(billId) });
   const dates = useQuery({
@@ -140,7 +143,11 @@ export function BillScreen(): JSX.Element {
   });
   const unlink = useMutation({
     mutationFn: (occurrenceId: string) => unlinkTransaction(occurrenceId),
-    onSuccess: afterWriting,
+    onSuccess: () => {
+      // The link is gone, so the confirmation has nothing left to ask about.
+      setUnlinking(null);
+      afterWriting();
+    },
   });
   const link = useMutation({
     mutationFn: (transactionId: string) => linkTransaction(linking ?? "", transactionId),
@@ -198,7 +205,7 @@ export function BillScreen(): JSX.Element {
         </p>
       </div>
 
-      {[pause, resume, link, unlink, skip]
+      {[pause, resume, link, skip]
         .map((mutation) => refusalOf(mutation.error))
         .filter((message): message is string => message !== null)
         .map((message) => (
@@ -255,7 +262,7 @@ export function BillScreen(): JSX.Element {
                         {paid ? (
                           <Button
                             variant="quiet"
-                            onClick={() => unlink.mutate(occurrence.id)}
+                            onClick={() => setUnlinking(occurrence.id)}
                             disabled={unlink.isPending}
                           >
                             Unlink
@@ -373,6 +380,22 @@ export function BillScreen(): JSX.Element {
             date on its own.
           </Note>
         </Section>
+      )}
+
+      {/* `BIL-R39`: the date's own *Unlink* sends nothing, and this dialog's own press is the act. The
+          words are the drawing's own
+          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`), and a refusal is
+          drawn here rather than at the top of the page, because this is where the act was asked. */}
+      {unlinking === null ? null : (
+        <ConfirmDialog
+          title="Unlink this payment?"
+          body="The transaction stops paying this bill. The bill stays with its own due date, the transaction stays in its account, and you can link the two again."
+          confirmLabel="Unlink the payment"
+          refusal={refusalOf(unlink.error)}
+          pending={unlink.isPending}
+          onCancel={() => setUnlinking(null)}
+          onConfirm={() => unlink.mutate(unlinking)}
+        />
       )}
     </div>
   );

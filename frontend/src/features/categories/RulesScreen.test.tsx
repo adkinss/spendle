@@ -167,6 +167,59 @@ describe("the rules screen", () => {
     });
   });
 
+  it("CAT-S41 CAT-R43 asks before a rule is deleted, names it, and sends nothing itself", async () => {
+    // The list answers again after the delete, so "the rule is gone" is read off the table rather
+    // than off the call the screen made.
+    let deleted = false;
+    const api = theRules({
+      "GET /category-rules": () => ({
+        body: { rules: deleted ? [AT_20, AT_60_PAUSED] : [AT_10, AT_20, AT_60_PAUSED] },
+      }),
+      "DELETE /category-rules/r-1": () => {
+        deleted = true;
+        return { status: 204 };
+      },
+    });
+    mountScreen(<RulesScreen />);
+    await screen.findByText("Name starts with WHOLE FOODS");
+
+    fireEvent.click(within(rowOf("10")).getByRole("button", { name: "Delete" }));
+
+    // The row's own press sends nothing (`CAT-R43`), and the rule is still in the table.
+    expect(callsTo(api.calls, "/category-rules/r-1").length).toBe(0);
+    expect(within(rowOf("10")).getByText("Name starts with WHOLE FOODS")).toBeDefined();
+    // The confirmation names the rule by what it matches and the category it gives, and says what
+    // happens to the categories it already gave.
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Delete this rule?")).toBeDefined();
+    expect(within(dialog).getByText("Name starts with WHOLE FOODS")).toBeDefined();
+    expect(within(dialog).getByText("Gives Groceries · order 10")).toBeDefined();
+    expect(
+      within(dialog).getByText(/The categories it already gave stay as they are/),
+    ).toBeDefined();
+
+    // A cancelled confirmation sends nothing and leaves the rule exactly as it was.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsTo(api.calls, "/category-rules/r-1").length).toBe(0);
+    expect(within(rowOf("10")).getByText("Name starts with WHOLE FOODS")).toBeDefined();
+
+    // The confirmation's own press is what deletes the rule.
+    fireEvent.click(within(rowOf("10")).getByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Delete the rule" }),
+    );
+
+    await waitFor(() => {
+      expect(
+        callsTo(api.calls, "/category-rules/r-1").some((call) => call.method === "DELETE"),
+      ).toBe(true);
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("Name starts with WHOLE FOODS")).toBeNull();
+    });
+  });
+
   it("CAT-R12 CAT-S15 a Viewer reads the list and is offered none of the acts", async () => {
     theRules({}, VIV);
     mountScreen(<RulesScreen />);
@@ -186,7 +239,7 @@ describe("the rules screen", () => {
     expect(screen.getByText("2 of 4")).toBeDefined();
   });
 
-  it("answers a refused act with the API's own words beside the list", async () => {
+  it("answers a refused delete with the API's own words inside the confirmation", async () => {
     theRules({
       "DELETE /category-rules/r-1": {
         status: 403,
@@ -197,8 +250,31 @@ describe("the rules screen", () => {
     await screen.findByText("Name contains TRADER JOE");
 
     fireEvent.click(within(rowOf("10")).getByRole("button", { name: "Delete" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete the rule" }));
 
-    expect(await screen.findByText("Only an active member may delete a rule.")).toBeDefined();
+    // The refusal is the API's own sentence, drawn where the act was asked: the confirmation stays
+    // open with it, so a member reads why without losing the rule they were looking at.
+    expect(await within(dialog).findByText("Only an active member may delete a rule.")).toBeDefined();
+    expect(screen.getByRole("dialog")).toBeDefined();
+  });
+
+  it("answers a refused pause with the API's own words beside the list", async () => {
+    // A pause removes nothing, so `SPD-R38` does not reach it and there is no confirmation to hold
+    // its refusal (`CAT-R19`): the sentence stands beside the list, where it always has.
+    theRules({
+      "POST /category-rules/r-1/state": {
+        status: 403,
+        body: { error: { code: "forbidden", message: "Only an active member may change a rule." } },
+      },
+    });
+    mountScreen(<RulesScreen />);
+    await screen.findByText("Name contains TRADER JOE");
+
+    fireEvent.click(within(rowOf("10")).getByRole("button", { name: "Pause" }));
+
+    expect(await screen.findByText("Only an active member may change a rule.")).toBeDefined();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("says so when the household has no rule yet", async () => {

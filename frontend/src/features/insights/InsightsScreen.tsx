@@ -25,6 +25,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type JSX } from "react";
 import { Link } from "react-router";
 
+import { ApiError } from "../../lib/api/client";
 import {
   Banner,
   Button,
@@ -39,6 +40,7 @@ import { ClockGlyph, DismissGlyph, MagnifierGlyph } from "../../app/icons";
 import { dismissInsight, readInsights, RULES, snoozeInsight } from "../../lib/api/insights";
 import type { RuleName, SeenInsightFacts, TheListFacts } from "../../lib/api/insights";
 import { useViewer, zoneOf } from "../identity/useViewer";
+import { ConfirmDialog } from "../accounts/ConfirmDialog";
 import { InsightCard } from "./InsightCard";
 import { INSIGHTS_PATH, THE_RULES_PATH } from "./routes";
 import {
@@ -48,12 +50,14 @@ import {
   chipWords,
   COULD_NOT_READ_BODY,
   COULD_NOT_READ_TITLE,
+  foundWords,
   headerWords,
   hiddenCount,
   hiddenTotal,
   NO_INSIGHTS_AFTER,
   NO_INSIGHTS_WORDS,
   NOTHING_MATCHES_WORDS,
+  ROW_LABELS,
   savingsLabel,
   showingWords,
   ruleWords,
@@ -64,6 +68,11 @@ import {
 const PAGE_SIZE = 25;
 /** `INS-R24`: the window a card's one-press snooze takes, which is the approved page's own example. */
 const A_SNOOZE_FROM_A_CARD = 30;
+
+/** `INS-R34`: the refusal a dismissal met, in the API's own sentence. */
+function refusalOf(error: unknown): string | null {
+  return error instanceof ApiError ? error.message : null;
+}
 
 /** `INS-R26`, `INS-R28`: the count one chip carries, which is the answer's rather than the page's. */
 function countFor(chip: Chip, answer: TheListFacts): number {
@@ -80,6 +89,8 @@ export function InsightsScreen(): JSX.Element {
   const [chip, setChip] = useState<Chip>("OPEN");
   const [rule, setRule] = useState<RuleName | "">("");
   const [offset, setOffset] = useState(0);
+  // `INS-R34`: the finding a card's *Dismiss* would take away, held while the confirmation is open.
+  const [dismissing, setDismissing] = useState<SeenInsightFacts | null>(null);
   const client = useQueryClient();
   const viewer = useViewer();
   const zone = zoneOf(viewer.data);
@@ -102,7 +113,11 @@ export function InsightsScreen(): JSX.Element {
   };
   const dismiss = useMutation({
     mutationFn: (insightId: string) => dismissInsight(insightId),
-    onSuccess: afterAnAct,
+    onSuccess: (answered) => {
+      // The finding is out of this member's open list, so the confirmation has nothing left to ask.
+      setDismissing(null);
+      afterAnAct(answered);
+    },
   });
   const snooze = useMutation({
     mutationFn: (insightId: string) => snoozeInsight(insightId, A_SNOOZE_FROM_A_CARD),
@@ -249,7 +264,7 @@ export function InsightsScreen(): JSX.Element {
                 <IconButton
                   label={CARD_ACTS.dismiss}
                   onClick={() => {
-                    dismiss.mutate(seen.insight.id);
+                    setDismissing(seen);
                   }}
                 >
                   <DismissGlyph />
@@ -329,6 +344,32 @@ export function InsightsScreen(): JSX.Element {
           </p>
         ) : null}
       </Section>
+
+      {/* `INS-R34`: a card's own *Dismiss* sends nothing, and this dialog's own press is the act. The
+          words are the drawing's own
+          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`), which names the
+          finding and says it stays dismissed while its evidence is unchanged (`INS-R23`). The finding
+          is named by the engine's own sentence (`INS-R03`) and the instant it was read, which are the
+          two facts the card carries under *Found*. */}
+      {dismissing === null ? null : (
+        <ConfirmDialog
+          title="Dismiss this finding?"
+          body="The finding leaves your list and stops being counted among the open ones. It stays dismissed while the figures behind it do not change, and it comes back if they do."
+          summary={
+            <dl className="my-4 grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt className="text-text-muted">The finding</dt>
+              <dd className="m-0">{dismissing.insight.explanation}</dd>
+              <dt className="text-text-muted">{ROW_LABELS.found}</dt>
+              <dd className="m-0">{foundWords(dismissing.insight, zone)}</dd>
+            </dl>
+          }
+          confirmLabel="Dismiss it"
+          refusal={refusalOf(dismiss.error)}
+          pending={dismiss.isPending}
+          onCancel={() => setDismissing(null)}
+          onConfirm={() => dismiss.mutate(dismissing.insight.id)}
+        />
+      )}
     </div>
   );
 }

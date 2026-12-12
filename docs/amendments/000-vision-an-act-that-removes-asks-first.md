@@ -209,8 +209,8 @@ and the play while it is paused — which is the one press the table has always 
 
 ## 5. The readings this change takes, and the points the review settles
 
-Beyond the three readings of `SPD-R38` in section 2, four decisions are made here and each is named so that
-the review can move it. **The first two were put to the user and answered on 2026-12-12**, so they are
+Beyond the three readings of `SPD-R38` in section 2, five decisions are made here and each is named so that
+the review can move it. **Three of them were put to the user and answered on 2026-12-12**, so they are
 settled rather than open; the drawing follows the answers.
 
 1. **Signing a session out is not a removal — settled by the user on 2026-12-12.** *"Signing a session out
@@ -222,12 +222,22 @@ settled rather than open; the drawing follows the answers.
    settled by the user on 2026-12-12.** *"The typed word is fine."* The act is the same act, so the
    safeguard is the same safeguard, and `ACC-R71`'s first clause sends the accounts list's press to the
    confirmation the account's own page opens.
-3. **The confirmation's control wears the skin of the control that opened it**, which is what the
+3. **A rule's delete asks for one press, not a typed word — settled by the user on 2026-12-12.** The
+   drawing asked for one press while `SPD-R38` says a typed word is for what cannot be undone, and a
+   rule's delete cannot be undone: the two did not agree, and the question was put to the user before the
+   tests of slice 20.3 were written rather than settled quietly either way. *"The delete rule just needs a
+   confirmation box for them to confirm deletion. We do not need to type 'Delete the rule' as part of the
+   confirmation."* So the rule's delete — from the table and from the rule's own page alike — is one
+   press, `confirmations-settings.html` stands exactly as approved, and `SPD-R38`'s second sentence is
+   read as naming the act the drawing does show it for, the ending of an account, where the act takes a
+   whole history with it. **Narrowing that sentence's own words is a change of its own** and it is named
+   here rather than made on the strength of an answer about one act.
+4. **The confirmation's control wears the skin of the control that opened it**, which is what the
    application already does for a row's delete and for a tag's removal. The transfer link's own press is an
    alert icon and so is its confirmation; the other ten acts open from a plain press and confirm in the
    primary skin. **One act carries two skins today** — the transaction list's *Unlink* is an alert icon and
    the bill's *Unlink* is a plain press — and the review may settle that either way.
-4. **A finding's dismissal promises no undo, because there is none.** The dialog says what actually
+5. **A finding's dismissal promises no undo, because there is none.** The dialog says what actually
    happens: the finding stays dismissed while the figures behind it do not change and comes back if they do
    (`INS-R23`). A *Restore* for a finding is a change of its own.
 
@@ -239,8 +249,10 @@ drawing beside it.
 
 ## 6. What is applied where, and when
 
-**Nothing yet.** When the user approves, the slices land in this order, and each is a RED run of its own
-tests and then the least code that passes them:
+**Approved on 2026-12-12, and the slices are landing.** The user approved this amendment with
+`docs/mocks/phase-20-confirmations-and-icon-acts/`, so the words below are in `specs/` already (slice
+20.1). The slices land in this order, and each is a RED run of its own tests and then the least code that
+passes them; `PLAN.md`'s phase 20 note is where their status and their runs are recorded.
 
 | Slice | What it does |
 |---|---|

@@ -7,7 +7,7 @@
  * names the transaction behind it and offers Unlink (`BIL-R26`), that a skipped date says who skipped
  * it (`BIL-R30`), and that a Viewer is offered no act at all (`BIL-R15`).
  */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { callsTo, stubApi } from "../../test/apiFake";
 import { mountScreen } from "../../test/mount";
@@ -254,9 +254,67 @@ describe("one bill", () => {
     expect(screen.getAllByRole("button", { name: "Skip" }).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Unlink" }));
+    // `BIL-R39`: the row's own press asks first, and the link goes on the confirmation's own press.
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Unlink the payment" }),
+    );
     await waitFor(() => {
       expect(callsTo(api.calls, "/bill-occurrences/o-1/link").length).toBe(1);
     });
+  });
+
+  it("BIL-S38 BIL-R39 asks before a payment is unlinked, and names the act", async () => {
+    // The dates answer with the date unpaid once the link has gone, so "the occurrence reads as unpaid"
+    // is read off the table rather than off the call the screen made (`BIL-R26`, `BIL-R29`).
+    let unlinked = false;
+    const api = theScreen(VIEWER, {
+      "GET /bills/b-1/occurrences": () => ({
+        body: {
+          occurrences: [
+            unlinked
+              ? occurrence({ id: "o-1", state: "OVERDUE", text: "Overdue" })
+              : occurrence({ id: "o-1", paid_transaction_id: "tx-1", state: "PAID", text: "Paid" }),
+          ],
+        },
+      }),
+      "DELETE /bill-occurrences/o-1/link": () => {
+        unlinked = true;
+        return { body: { occurrence: occurrence({ id: "o-1" }) } };
+      },
+    });
+    atTheBill();
+
+    expect(await screen.findByText("Paid")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Unlink" }));
+
+    // The link still stands, and the confirmation names the act.
+    expect(callsTo(api.calls, "/bill-occurrences/o-1/link").length).toBe(0);
+    expect(screen.getByText("Paid")).toBeDefined();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Unlink this payment?")).toBeDefined();
+    expect(within(dialog).getByText(/The transaction stops paying this bill/)).toBeDefined();
+
+    // A cancelled confirmation sends nothing and leaves the date paid.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsTo(api.calls, "/bill-occurrences/o-1/link").length).toBe(0);
+    expect(screen.getByText("Paid")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Unlink" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Unlink the payment" }),
+    );
+
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/bill-occurrences/o-1/link").length).toBe(1);
+    });
+    // The date reads as unpaid and the transaction is still in its account: the date offers the two
+    // acts an open date offers, which is what "the transaction stays in its account" leaves behind.
+    await waitFor(() => {
+      expect(screen.queryByText("Paid")).toBeNull();
+    });
+    expect(await screen.findByText("Overdue")).toBeDefined();
+    expect(screen.getAllByRole("button", { name: "Link a payment" }).length).toBe(1);
   });
 
   it("BIL-R15 offers a Viewer the read and no act", async () => {

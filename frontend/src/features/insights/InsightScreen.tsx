@@ -29,6 +29,7 @@ import {
 import { dismissInsight, readOneInsight, snoozeInsight } from "../../lib/api/insights";
 import type { SeenInsightFacts } from "../../lib/api/insights";
 import { useViewer, zoneOf } from "../identity/useViewer";
+import { ConfirmDialog } from "../accounts/ConfirmDialog";
 import { theEvidencePath } from "./routes";
 import { Working } from "./Working";
 import {
@@ -68,6 +69,8 @@ export function InsightScreen(): JSX.Element {
   const { insight_id: insightId = "" } = useParams();
   const [reason, setReason] = useState("");
   const [days, setDays] = useState(String(A_SNOOZE_BY_DEFAULT));
+  // `INS-R34`: the page's own *Dismiss* asks first, and this is the question it is asking.
+  const [asking, setAsking] = useState(false);
   const client = useQueryClient();
   const viewer = useViewer();
   const zone = zoneOf(viewer.data);
@@ -85,7 +88,11 @@ export function InsightScreen(): JSX.Element {
   };
   const dismiss = useMutation({
     mutationFn: () => dismissInsight(insightId, reason === "" ? null : reason),
-    onSuccess: afterAnAct,
+    onSuccess: (answered) => {
+      // The finding is dismissed for this member, so the question has been answered.
+      setAsking(false);
+      afterAnAct(answered);
+    },
   });
   const snooze = useMutation({
     mutationFn: () =>
@@ -269,7 +276,7 @@ export function InsightScreen(): JSX.Element {
             <Button
               disabled={dismiss.isPending || snooze.isPending}
               onClick={() => {
-                dismiss.mutate();
+                setAsking(true);
               }}
             >
               Dismiss
@@ -286,16 +293,38 @@ export function InsightScreen(): JSX.Element {
           </span>
         </div>
 
-        {dismiss.error === null || dismiss.error === undefined ? null : (
-          <div className="mt-3">
-            <Banner title="That insight could not be hidden" tone="alert">
-              {refusalOf(dismiss.error)}
-            </Banner>
-          </div>
-        )}
-
         <p className="mt-3 mb-0 text-sm text-text-muted">{HIDING_WORDS}</p>
       </Section>
+
+      {/* `INS-R34`: the page's own *Dismiss* sends nothing, and this dialog's own press is the act. The
+          words are the drawing's own
+          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`), which names the
+          finding and says it stays dismissed while its evidence is unchanged (`INS-R23`). The reason
+          the member typed is the act's, so the dialog's own press carries it — and a refusal is drawn
+          here rather than beside the form, because this is where the act was asked. */}
+      {asking ? (
+        <ConfirmDialog
+          title="Dismiss this finding?"
+          body="The finding leaves your list and stops being counted among the open ones. It stays dismissed while the figures behind it do not change, and it comes back if they do."
+          summary={
+            <dl className="my-4 grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt className="text-text-muted">The finding</dt>
+              <dd className="m-0">{insight.explanation}</dd>
+              <dt className="text-text-muted">{ROW_LABELS.found}</dt>
+              <dd className="m-0">{foundWords(insight, zone)}</dd>
+            </dl>
+          }
+          confirmLabel="Dismiss it"
+          refusal={refusalOf(dismiss.error)}
+          pending={dismiss.isPending}
+          onCancel={() => {
+            setAsking(false);
+          }}
+          onConfirm={() => {
+            dismiss.mutate();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

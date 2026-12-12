@@ -19739,15 +19739,192 @@ new tests failing on `AssertionError: expected null to be 'Rename'` and `'Edit'`
 `d65-fe-all` → `exit=0`, `10 passed (10)`, `134 passed (134)` over the categories, tags and transactions
 features, so no other screen's test reads these acts.
 
-**What is left.** Slices 20.3 to 20.6: the rule's delete
-confirmed from the table and from the rule's own page; the accounts area's three confirmations; the bills',
-the insights' and the connections'; and the identity's two, with the phase's full gate at the end. Each is a
+**Slice 20.3, a rule's delete asks first, from the table and from its own page (2026-12-12).** The
+Rules table's trashcan and the rule page's *Delete this rule* both send nothing now: each opens the
+confirmation `docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-settings.html` draws, and the
+act is that dialog's own press. One act offered in two places, so it is one dialog with one set of words,
+held in `frontend/src/features/accounts/ConfirmDialog.tsx`, which `ACC-R59`, `ACC-R61`, `TAG-R14` and
+`ACC-R69` already use. The table's dialog names the rule by what it matches and the category it gives —
+the same `conditionWords` lines the row draws, under the drawing's own label *The rule*, then
+*Gives Groceries · order 10* — and the page's dialog carries no summary, because the page names the rule
+in its heading and draws its conditions above it. Both say *The rule stops matching new transactions. The
+categories it already gave stay as they are, and the transactions that carry them keep them*, which is
+`CAT-R43`'s third clause in the drawing's words.
+
+**A refusal follows the act that was refused, and that split is this slice's one design decision.** A
+delete's refusal is drawn inside the confirmation that asked for the act, the way the account's ending
+already draws its own, so a member who has read a rule sees why the delete did not go through without
+losing the rule they were looking at; a pause removes nothing, has no confirmation to hold one, and its
+refusal stands beside the list where it always has. Both are asserted.
+
+**A conflict between two approved things was found here and settled by the user rather than by me.** The
+drawing asks for one press for a rule's delete; `SPD-R38` says a typed word is for an act that cannot be
+undone, and a rule's delete cannot be undone — nothing restores a deleted rule, and this folder's own
+README calls it *"the one act where nothing can put the thing back"*. The area's `CAT-R43` and `CAT-S41`
+say only *"the confirmation's own press"*, which either version satisfies, so the two could not be
+reconciled by reading. The question was put to the user before any test of this slice was written, and
+the answer of 2026-12-12 is *"The delete rule just needs a confirmation box for them to confirm deletion.
+We do not need to type 'Delete the rule' as part of the confirmation."* So one press is what is built,
+`confirmations-settings.html` stands exactly as approved, and **`SPD-R38`'s second sentence is read as
+naming the act the drawing does show it for — the ending of an account, where the act takes a whole
+history with it.** The answer is recorded with its own words in section 5 of
+`docs/amendments/000-vision-an-act-that-removes-asks-first.md` (settled point 3) and in section 5 of the
+mock folder's README. **Narrowing the vision sentence's own words is a change of its own and was not
+made**: it would be an amendment to `specs/000-vision.md`, and it is offered in the handoff rather than
+written on the strength of an answer about one act.
+
+**Two tests were written first and two existing ones moved with the approved spec.** The new ones are
+`CAT-S41` on the rules table — press the row's Delete, the rule is still in the table, nothing is sent,
+the confirmation names its conditions and its category, cancel sends nothing and changes nothing, and the
+confirmation's own press deletes it — and `CAT-R43` on the rule's own page, which is the same chain for
+the page's own press. Both read the table's second answer, so *the rule is gone* is read off the table
+rather than off the call the screen made. The two that moved are named here with what they said before
+and what they say now, which is the only reason a test's expectation may move (`.clinerules` section 4):
+`RulesScreen.test.tsx`'s **"answers a refused act with the API's own words beside the list"** is now
+**"answers a refused delete with the API's own words inside the confirmation"**, because `CAT-R43` says
+the row's own press sends nothing and so a delete's refusal can no longer arrive from that press; its
+purpose is unchanged and it now presses the dialog's own control before reading the sentence.
+`RuleEditorScreen.test.tsx`'s **"CAT-R19 deletes the rule the editor was opened on"** is now **"…on the
+confirmation's own press"** and presses the dialog's control between the page's press and the DELETE it
+reads. **No assertion was weakened, none was deleted and none was skipped.** A third test was added
+beside the first of those — *"answers a refused pause with the API's own words beside the list"* — so the
+banner path the split could have broken stays covered; it pins behaviour that did not change, and it
+passed before the code was written.
+
+**One of my own test's mistakes, found by the first GREEN run and fixed in the test rather than worked
+around.** `d65-green4` → `finished name=d65-green4 exit=1`, `Tests 1 failed | 24 passed (25)`, the
+failure on `expected 1 to be +0` at the `CAT-R43` test's *nothing was sent* line: the count included the
+editor's own `GET /category-rules/r-1` read, which is the same path as the delete. The test now counts
+only DELETEs. That is a mistake in the test itself — the same mistake the *right* answer would have been
+for — and it is said out loud rather than quietly corrected.
+
+**The runs, all through the watcher.** `d65-red3` → `finished name=d65-red3 exit=1`, `Tests 4 failed |
+21 passed (25)`, and all four failures read `TestingLibraryElementError: Unable to find an accessible
+element with the role "dialog"` — the confirmation did not exist yet, which is the right reason for RED.
+`d65-green5` → `finished name=d65-green5 exit=0`, `Test Files 2 passed (2)`, `Tests 25 passed (25)`, and
+`d65-green6` is the same gate run again after the summary was drawn as the sheet's own box — a bordered
+`bg-surface-high` panel with the label *The rule* over the conditions, which is `.confirm-summary` in
+`docs/mocks/phase-16-tags/tags.css`, the sheet the drawing takes it from. `d65-green6` reads `finished
+name=d65-green6 exit=0`, `All checks passed!` (ruff, format and `mypy --strict` over `src` and `tests`),
+`60 passed in 11.68s` for `test_scripts.py` and `test_plain_messages.py`, and `Test Files 2 passed (2)`,
+`Tests 25 passed (25)`. The two backend files were run because this slice edited the amendment and the
+folder's README, and those two are the files that read `docs/`: the amendment is named in
+`test_scripts.py`'s pin comments, and `test_plain_messages.py` classifies every folder under `docs/mocks/`.
+**Neither file reads a mock folder's README**, so that run is a check that the edits broke nothing rather
+than a check of the new words themselves, and it is reported as the former. `d65-fe-type2` → `exit=0`
+(`tsc --noEmit`). `d65-fe-all2` → `exit=0`, `63 passed (63)`, `521 passed (521)` — the whole frontend
+suite, because the dialog is shared with four other acts.
+
+**Slice 20.4, the accounts area's three confirmations (2026-12-12).** `ACC-R71`'s three acts now ask
+before they are sent, and each draws the words of
+`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html` and
+`.../confirmations-settings.html`.
+
+*Archiving from the accounts list* is the account's own confirmation, which is what `ACC-R71`'s first
+clause asks for in as many words. Rather than draw a second dialog that says the same thing, the two
+ending acts moved out of `AccountScreen` into a new `frontend/src/features/accounts/AccountEndingDialog.tsx`
+— the component holds `THE_ENDINGS` and the two bodies — and both screens open it: the account's page with
+`ending` as the member chose it, the list with `ARCHIVE`. So the list's press asks for `Archive this
+account` to be typed, exactly as the page's does (`ACC-R59`), and the two cannot drift apart as the words
+change. *Removing a member's access* opens a confirmation that names the member in its heading and in its
+sentence, and *unlinking a transfer* opens one that names the act, in the alert skin the alert icon that
+opened it wears (decision 3 of the amendment's section 5).
+
+**A refusal follows the act that was refused, as in slice 20.3.** Each of the three dialogs holds its own
+act's refusal, so a member reads why without losing what they typed or the row they were looking at, and
+`AccountScreen`'s `refused` no longer reads `close.error`: with the grant's refusal drawn in the dialog,
+leaving it in the form's own line would draw one sentence twice. The grant form's own refusals — the
+visibility change and the grant itself — are untouched.
+
+**Three tests were written first, and two existing ones moved with the approved spec.** The new ones are
+`ACC-S72` in `AccountsScreen.test.tsx` — the row's press sends nothing, the account is still in the list,
+the account's own confirmation is drawn with the act's own word to be typed, its control is unavailable
+until the word is typed, and the account leaves the list on that press — with a second `ACC-S72` for the
+cancelled confirmation; `ACC-S73` in `AccountScreen.test.tsx`, which is the whole chain for a grant and
+reads "one grant fewer" off the grants table; and `ACC-S74` in `TransactionsScreen.test.tsx`, which is the
+whole chain for a transfer link and reads "the link is gone and both transactions stay" off the table. The
+two that moved, with what they said before and what they say now: `AccountScreen.test.tsx`'s **"ACC-R10
+names the members the account is open to and takes one off it"** and `TransactionsScreen.test.tsx`'s
+**"ACC-R29 unlinks a transfer from the row a member is reading"** each now press the confirmation's own
+control between the row's press and the call they read, because `ACC-R71` says the row's own press sends
+nothing. **No assertion was weakened, deleted or skipped**, and both keep their names' requirements.
+
+**Two readings are taken here, and the review may move either.** First, the confirmation names a member by
+their **display name** — *Remove Alex Chen's access?*, which is what the drawing speaks — while the row
+itself still draws `Alex Chen (alex)`, because a row names a member so that two members who share a first
+name are told apart and the dialog speaks to one act about one member. A second reading would put the row's
+own pair in the dialog. Second, the drawing's archive body reads *"Everyday Account is kept, with its whole
+history. Every one of its transactions still reads back…"* where the application's existing sentence — kept
+verbatim, character for character, in `AccountEndingDialog` — reads *"…with its whole history — every one of
+its transactions still reads back…"*. The drawing's own README says its words are inherited from the
+application's dialog, so the sentence that stands is the application's, and the dash is named here rather
+than quietly harmonised with the drawing.
+
+**The runs, all through the watcher.** `d65-red4` → `finished name=d65-red4 exit=1`, `Tests 6 failed | 50
+passed (56)`, and all six failures read `TestingLibraryElementError: Unable to find an accessible element
+with the role "dialog"` — the confirmations did not exist yet, which is the right reason for RED.
+`d65-green7` → `finished name=d65-green7 exit=0`, `Test Files 3 passed (3)`, `Tests 56 passed (56)`.
+`d65-fe-type3` → `exit=0` (`tsc --noEmit`). `d65-fe-all3` → `exit=0`, `63 passed (63)`, `525 passed (525)`
+— four more than slice 20.3's 521, which are this slice's four new tests.
+
+**Slice 20.5, the bills', the insights' and the connections' confirmations (2026-12-12).** Five more acts
+now ask before they are sent, each drawing the words of
+`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`: a bill's date *Unlink*
+(`BIL-S38`), a candidate's *Dismiss* (`BIL-S39`), a finding's *Dismiss* on its card (`INS-S39`) and on the
+finding's own page (`INS-R34`), and a staged connection's *Remove* (`SYN-S50`). Each dialog names what would
+go — the act, the candidate with its cadence and count, the finding with the engine's own sentence and its
+*Found* instant, the connection with the day it was claimed — and each holds its own act's refusal, so a
+refusal is read where the act was asked. `BillScreen`'s banner list no longer carries `unlink` and
+`CandidatesScreen`'s no longer carries the dismissal, for the same reason `AccountScreen`'s stopped carrying
+`close.error` in slice 20.4: a sentence drawn twice is not a better refusal.
+
+**A finding's dismissal is one act offered twice, and both controls now ask.** `INS-R34`'s scenario names the
+card; the requirement's own words name *the act*, which the card's icon and the finding's own page both
+perform through the same route, so the page's *Dismiss* asks too and its confirmation's own press carries the
+reason the member typed beside it. This is the one place this slice reads wider than its scenario, and it is
+recorded as reading 10 of the mock folder's section 5, where the review can take the page's dialog back out.
+The connections screen's act key was renamed from `abandon` to `remove` as part of the change, because the
+control's own word is *Remove* and the card's press now asks rather than acts.
+
+**Five tests are new and four moved with the approved spec.** The new ones are `BIL-S38`, `BIL-S39`,
+`INS-S39`, `SYN-S50` and the page's own `INS-R34` test, each reading its scenario's own second half off the
+screen rather than off the call — the date reading *Overdue* with *Link a payment* offered again, the
+candidate's list answering empty, the open total one smaller with the hidden count one larger, and the
+connection gone from the list. **One of them reads a second half the frontend cannot own**: `BIL-S39`'s *"it
+is in Dismissed"* is the API's own act (`BIL-R12`, `test_BIL_S11_a_dismissal_keeps_a_candidate_away_and_a_
+restore_brings_it_back` and the Dismissed screen's own read), so the frontend test proves the candidate leaves
+the list and the sentence above names where the other half is proved. The four that moved —
+`BillScreen.test.tsx`'s *"BIL-R21 BIL-R26 offers a member the acts, and unlinks against the date's own id"*,
+`CandidatesScreen.test.tsx`'s *"BIL-R11 BIL-R12 dismisses a finding against its own id"*,
+`InsightsScreen.test.tsx`'s *"INS-R22 INS-R25 INS-S25 INS-S28 hides a finding from the member who asked, and
+no one else"* and `InsightScreen.test.tsx`'s *"INS-R22 INS-R23 INS-R24 INS-R25 INS-S25 INS-S27 hides it with
+a reason and a window"* — each press the confirmation's own control between the control's press and the call
+they read, because `BIL-R39` and `INS-R34` say the control sends nothing itself. **No assertion was weakened,
+deleted or skipped**, and every name still carries its own requirements.
+
+**One mistake of my own, corrected in the test rather than in the code.** `SYN-S50`'s first run stubbed
+`DELETE /connections/c-9`; the route is `POST /connections/c-9/abandon`, so the run failed with
+`AssertionError: expected +0 to be 1` and the dialog's own words were already drawn in the failure's HTML.
+The stub's path and its `callsTo` path were corrected to the route the client really calls, and the code was
+not touched: the fault was the test's, and it is named here rather than quietly fixed.
+
+**The runs, all through the watcher.** `d65-red5` → `finished name=d65-red5 exit=1`, `Tests 9 failed | 33
+passed (42)`, and every one of the nine read `TestingLibraryElementError: Unable to find an accessible element
+with the role "dialog"`. `d65-green8` → `exit=1`, `Tests 1 failed | 41 passed (42)` — the wrong route above.
+`d65-green9` → `finished name=d65-green9 exit=0`, `Test Files 5 passed (5)`, `Tests 42 passed (42)`.
+`d65-fe-type4` → `exit=0` (`tsc --noEmit`). `d65-fe-all4` → `exit=0`, `63 passed (63)`, `530 passed (530)` —
+five more than slice 20.4's 525, which are this slice's five new tests.
+
+**What is left.** Slice 20.6, the identity's two confirmations — deactivating a member and revoking an
+invitation, `IDN-R60` and its two scenarios — with the phase's full gate, `scripts/check.sh`, at the end. Each
+is a
 RED run of the screens' own tests and then the least code that passes them, and each adds the test named
-after its own scenario, so the nine definitions this slice added are covered by the time the gate runs. The
-two points the sheet went to review with were settled by the user's answers of 2026-12-12 — the accounts
-list's *Archive* asks for the act's own word (*"The typed word is fine."*), and signing a session out is not
+after its own scenario, so the nine definitions slice 20.1 added are covered by the time the gate runs. The
+three points the sheet went to review with were settled by the user's answers of 2026-12-12 — the accounts
+list's *Archive* asks for the act's own word (*"The typed word is fine."*), signing a session out is not
 a removal (*"Signing a session out does NOT count as removal."*, so the two session dialogs were dropped from
-the sheet) — and the drawing follows both. The two guards that moved with the amendment —
-`test_scripts.py`'s six scenario pins and `test_plain_messages.py`'s registry — are named in section 6 of the
-amendment rather than left to be discovered, and the pins moved in this slice.
+the sheet), and a rule's delete asks for one press rather than a typed word (*"The delete rule just needs a
+confirmation box for them to confirm deletion."*) — and the drawing follows all three. The two guards that
+moved with the amendment — `test_scripts.py`'s six scenario pins and `test_plain_messages.py`'s registry —
+are named in section 6 of the amendment rather than left to be discovered, and the pins moved in slice 20.1.
 

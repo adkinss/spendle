@@ -14,6 +14,12 @@
  * `CAT-R19`'s "change" is what this screen *is*: the same conditions, category and priority the
  * create fixes, saved under the id the rule always had, with the rule's own row left out of the
  * priority comparison so a member can save a rule without renaming its priority.
+ *
+ * **Deleting the rule asks first (`CAT-R43`).** *Delete this rule* sends nothing: it opens the same
+ * confirmation the rules table's trashcan opens, with the same words, because it is one act offered in
+ * two places. The act is the confirmation's own press, and one press is enough rather than a typed word
+ * (the user's answer of 2026-12-12). A cancelled confirmation sends nothing and leaves the rule exactly
+ * as it was.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
@@ -44,6 +50,7 @@ import {
   inputClass,
 } from "../../components/ui/primitives";
 import { useViewer } from "../identity/useViewer";
+import { ConfirmDialog } from "../accounts/ConfirmDialog";
 import { RULES_PATH } from "./RulesScreen";
 import { amountText, kindWords, minorUnitsOf, normalize, stateWords } from "./wording";
 
@@ -261,6 +268,11 @@ export function RuleEditorScreen(): JSX.Element {
   const [conditions, setConditions] = useState<Condition[] | null>(null);
   const [refused, setRefused] = useState<ApiError | null>(null);
   const [amountRefused, setAmountRefused] = useState<string | null>(null);
+  // `CAT-R43`: the page's own *Delete this rule* sends nothing, and the confirmation it opens is the
+  // act's own press. Its refusal is kept apart from the form's, because it is drawn inside the dialog
+  // that asked for the act rather than under the form's buttons.
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteRefused, setDeleteRefused] = useState<ApiError | null>(null);
 
   // The rule's own facts are what the fields start on, and they are read once: a member who is
   // typing is never overruled by a query that answers again.
@@ -289,9 +301,16 @@ export function RuleEditorScreen(): JSX.Element {
   });
   const remove = useMutation({
     mutationFn: () => deleteRule(ruleId ?? ""),
-    onSuccess: afterWriting,
+    onSuccess: () => {
+      // The rule is gone, so the confirmation has nothing left to ask about.
+      setConfirmingDelete(false);
+      setDeleteRefused(null);
+      afterWriting();
+    },
     onError: (error: unknown) => {
-      setRefused(refusalOf(error));
+      // `CAT-R43`: the refusal is drawn inside the confirmation, so a member reads why and can cancel
+      // without losing the rule they were looking at.
+      setDeleteRefused(refusalOf(error));
     },
   });
   const changeState = useMutation({
@@ -563,7 +582,13 @@ export function RuleEditorScreen(): JSX.Element {
               Cancel
             </Button>
             {creating ? null : (
-              <Button variant="quiet" onClick={() => remove.mutate()}>
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  setDeleteRefused(null);
+                  setConfirmingDelete(true);
+                }}
+              >
                 Delete this rule
               </Button>
             )}
@@ -579,6 +604,28 @@ export function RuleEditorScreen(): JSX.Element {
           <Banner title="View only.">You can read the rule, and not change it.</Banner>
         </Section>
       )}
+
+      {/* `CAT-R43`: one act, one dialog, one set of words, whether the delete is asked for from the
+          rules table or from here. This page already names the rule in its heading and draws its
+          conditions above, so its dialog carries no summary — which is how the drawing
+          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-settings.html`) draws the two.
+          It stands inside the form rather than beside it, and every control in it is a `type="button"`,
+          so nothing here submits the form. */}
+      {confirmingDelete ? (
+        <ConfirmDialog
+          title="Delete this rule?"
+          body="The rule stops matching new transactions. The categories it already gave stay as they are, and the transactions that carry them keep them."
+          confirmLabel="Delete the rule"
+          confirmSkin="danger"
+          refusal={deleteRefused?.message ?? null}
+          pending={remove.isPending}
+          onCancel={() => {
+            setConfirmingDelete(false);
+            setDeleteRefused(null);
+          }}
+          onConfirm={() => remove.mutate()}
+        />
+      ) : null}
     </form>
   );
 }

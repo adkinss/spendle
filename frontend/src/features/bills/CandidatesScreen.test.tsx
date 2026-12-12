@@ -6,7 +6,7 @@
  * the number of rows and the amount of the most recent one (`BIL-R07`) — and that Dismiss records the
  * household's no against that finding (`BIL-R11`, `BIL-R12`).
  */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { callsTo, stubApi } from "../../test/apiFake";
 import { mountScreen } from "../../test/mount";
@@ -191,9 +191,74 @@ describe("the findings screen", () => {
     atTheFindings();
 
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    // `BIL-R39`: the finding's own press asks first, and the no goes on the confirmation's own press.
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Dismiss it" }),
+    );
     await waitFor(() => {
       expect(callsTo(api.calls, "/bill-candidates/cand-1/dismiss").length).toBe(1);
     });
+  });
+
+  it("BIL-S39 BIL-R39 asks before a candidate is dismissed, and says it can be restored", async () => {
+    // The list answers without the candidate once the dismissal has gone through, so "it leaves the
+    // list" is read off the list rather than off the call the screen made. That it is *in Dismissed* is
+    // the API's own act (`BIL-R12`, `test_BIL_S11_a_dismissal_keeps_a_candidate_away_and_a_restore_
+    // brings_it_back`) and the Dismissed screen's own read.
+    let dismissed = false;
+    const api = theScreen({
+      "GET /bill-candidates": () => ({ body: { candidates: dismissed ? [] : [THE_FINDING] } }),
+      "POST /bill-candidates/cand-1/dismiss": () => {
+        dismissed = true;
+        return {
+          body: {
+            dismissal: {
+              id: "dis-1",
+              merchant: "DISNEY PLUS",
+              account_id: "a-2",
+              cadence: "MONTHLY",
+              dismissed_by_member_id: "m-1",
+              dismissed_at: "2026-11-30T09:00:00+00:00",
+              keeps_it_away_until: "2027-05-30T09:00:00+00:00",
+              in_force: true,
+              restored_by_member_id: null,
+              restored_at: null,
+            },
+          },
+        };
+      },
+    });
+    atTheFindings();
+
+    expect(await screen.findByText("DISNEY PLUS")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+
+    // The candidate is still proposed, and the confirmation names it and says it can be restored.
+    expect(callsTo(api.calls, "/bill-candidates/cand-1/dismiss").length).toBe(0);
+    expect(screen.getByText("DISNEY PLUS")).toBeDefined();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Dismiss this candidate?")).toBeDefined();
+    expect(within(dialog).getByText(/It stays in Dismissed/)).toBeDefined();
+    expect(
+      within(dialog).getByText("DISNEY PLUS · Monthly on the 9th · -$13.99 · seen 3 times"),
+    ).toBeDefined();
+
+    // A cancelled confirmation sends nothing and leaves the candidate proposed.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsTo(api.calls, "/bill-candidates/cand-1/dismiss").length).toBe(0);
+    expect(screen.getByText("DISNEY PLUS")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Dismiss it" }));
+
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/bill-candidates/cand-1/dismiss").length).toBe(1);
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("DISNEY PLUS")).toBeNull();
+    });
+    expect(await screen.findByText("Nothing to confirm")).toBeDefined();
   });
 
   it("says so when nothing is waiting on a decision", async () => {

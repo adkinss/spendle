@@ -156,26 +156,52 @@ and the drawing follows the answers:
    and 11 of the audit are read and left alone: *Sign out* and *Sign out everywhere else* keep their one
    press, their two dialogs are gone from `confirmations-settings.html`, and `IDN-R60` reaches only
    deactivating a member and revoking an invitation.
+3. **A rule's delete asks for one press, not a typed word.** *"The delete rule just needs a confirmation box
+   for them to confirm deletion. We do not need to type 'Delete the rule' as part of the confirmation."*
+   The two rule dialogs on `confirmations-settings.html` stand exactly as drawn, and a rule's delete — from
+   the table and from the rule's own page — is the confirmation's own press and nothing else. This answer
+   was given on 2026-12-12 while slice 20.3 was being written, because the drawing and `SPD-R38` did not
+   agree: the drawing asked for one press and the rule asks for a typed word for an act that cannot be
+   undone, and a rule's delete cannot be undone. **`SPD-R38`'s second sentence is read, by that answer, as
+   naming the act the drawing shows it for** — the ending of an account, where the act takes a whole history
+   with it. Narrowing the sentence's own words is a change of its own; it is named in the amendment's
+   section 5 rather than made quietly.
 
 **Still open, and each is a point the review may move:**
 
-3. **One control wears the pause and the play.** The table has always drawn one press that reads *Pause*
+4. **One control wears the pause and the play.** The table has always drawn one press that reads *Pause*
    when the rule is active and *Resume* when it is paused, and the drawing keeps that. Two separate icons
    would be a change of its own.
-4. **The rule's own page keeps *Save*, *Cancel* and *Delete this rule* in words.** The request names the
+5. **The rule's own page keeps *Save*, *Cancel* and *Delete this rule* in words.** The request names the
    table's four acts. **If the review wants *Delete this rule* as an icon too**, it is the same glyph on one
    more page.
-5. **The Tags table keeps its words.** Its three acts are the same three as the Categories table's, so the
+6. **The Tags table keeps its words.** Its three acts are the same three as the Categories table's, so the
    two tables would read differently once this lands. **If the review wants them to match**, that is one
    more page and one more row of the same change.
-6. **One act, two skins, today.** The transaction list's *Unlink* is an alert icon and the bill's *Unlink*
+7. **One act, two skins, today.** The transaction list's *Unlink* is an alert icon and the bill's *Unlink*
    is a plain press, and the confirmation follows the control that opened it. **If the review wants one
    skin for the act**, say which, and both the control and its confirmation move together.
-7. **A finding's dismissal promises no undo**, because there is none: the dialog says the finding stays
+8. **A finding's dismissal promises no undo**, because there is none: the dialog says the finding stays
    dismissed while the figures behind it do not change and comes back if they do (`INS-R23`). A *Restore*
    for a finding is a change of its own.
-8. **The five acts left alone, and the four named as out of scope, are in section 1.** Any of them can be
+9. **The five acts left alone, and the four named as out of scope, are in section 1.** Any of them can be
    brought in, and the audit is written so that the review can see each one was read rather than missed.
+
+**Recorded while slice 20.5 was written (2026-12-12), and each is a point the review may move.**
+
+10. **A finding's dismissal asks in both places it is offered.** `INS-R34`'s scenario names the card, and the
+    requirement's own words name *the act* — which the list card's icon and the finding's own page both
+    perform, through the same route. Both now ask, and each has its own test: `INS-S39` for the card, and a
+    second test named after `INS-R34` for the page, which also proves the reason typed on the page is carried
+    by the confirmation's own press. **If the review reads the requirement as reaching the card alone**, the
+    page's dialog and that one test come out and nothing else moves.
+11. **The dialogs name their subject with the drawing's own labels and the application's own words.** *The
+    candidate* and *The finding* are the drawing's labels; the values are the facts the cards already carry —
+    for a finding, the engine's own sentence (`INS-R03`) and the *Found* instant, and for a candidate, the
+    merchant, the cadence with its day, the latest amount and how many payments were seen. The drawing's own
+    single lines (`monthly · about −$19.99 · seen 6 times`) print a lower-case cadence and an *about* that
+    this application's `cadenceWords` and `money` do not, so the two labelled rows are the application's
+    words rather than a second copy of the drawing's line that could drift from them.
 
 ## 6. The words, the registry, the slices, and the status
 

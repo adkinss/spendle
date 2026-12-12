@@ -8,7 +8,7 @@
  * sentence. The second is that a condition is a list of fields rather than a sentence in a box, so a
  * refusal can name the half that is missing (`CAT-R13`, `RuleTestIsIncomplete`).
  */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { callsTo, stubApi } from "../../test/apiFake";
 import { mountScreen } from "../../test/mount";
@@ -300,11 +300,40 @@ describe("the rule editor", () => {
     });
   });
 
-  it("CAT-R19 deletes the rule the editor was opened on", async () => {
+  it("CAT-R43 asks before the rule is deleted from the rule's own page, and cancelling sends nothing", async () => {
     const api = theEditorOfARule({ "DELETE /category-rules/r-1": { status: 204 } });
     await screen.findByLabelText("Order");
 
     fireEvent.click(screen.getByRole("button", { name: "Delete this rule" }));
+
+    // The page's own press sends nothing (`CAT-R43`): one act, one dialog, one set of words, whether
+    // the act is asked for from the table or from here. Only the DELETEs are counted, because this
+    // path is also the editor's own read of the rule.
+    const sends = (): number =>
+      callsTo(api.calls, "/category-rules/r-1").filter((call) => call.method === "DELETE").length;
+    expect(sends()).toBe(0);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Delete this rule?")).toBeDefined();
+    expect(
+      within(dialog).getByText(/The categories it already gave stay as they are/),
+    ).toBeDefined();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    // A cancelled confirmation changes nothing: no call, and the rule is still the one on the page.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sends()).toBe(0);
+    expect(screen.getByLabelText("Order")).toBeDefined();
+  });
+
+  it("CAT-R19 deletes the rule the editor was opened on, on the confirmation's own press", async () => {
+    const api = theEditorOfARule({ "DELETE /category-rules/r-1": { status: 204 } });
+    await screen.findByLabelText("Order");
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete this rule" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Delete the rule" }),
+    );
 
     await waitFor(() => {
       expect(

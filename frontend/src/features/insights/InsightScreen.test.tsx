@@ -8,7 +8,7 @@
  * (`INS-R04`, `INS-R29`), and that both acts are here as the forms that can carry a reason and a window,
  * redrawing the finding from the answer the act gave (`INS-R22` to `INS-R25`, `INS-S25`, `INS-S28`).
  */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { callsTo, stubApi } from "../../test/apiFake";
 import { theApi, theShoppingFinding } from "../../test/insights";
@@ -99,16 +99,57 @@ describe("one finding taken apart", () => {
     expect(await screen.findByText(/Snoozed by you on 16 Dec 2026, 08:00/)).toBeDefined();
     expect(screen.getByText(/on 30 Dec 2026, 08:00/)).toBeDefined();
 
-    // A dismissal needs no reason at all, and asks none of the window's own words (`INS-R23`).
+    // A dismissal needs no reason at all, and asks none of the window's own words (`INS-R23`). It asks
+    // first, though (`INS-R34`), and the act is the confirmation's own press.
     fireEvent.change(screen.getByLabelText("Reason (optional)"), {
       target: { value: "" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Dismiss it" }));
     await waitFor(() => {
       expect(callsTo(api.calls, `/insights/${THE_ID}/dismiss`)).toHaveLength(1);
     });
     expect(callsTo(api.calls, `/insights/${THE_ID}/dismiss`)[0]?.body).toEqual({});
     expect(await screen.findByText(/Dismissed by you on 16 Dec 2026, 08:00/)).toBeDefined();
+  });
+
+  it("INS-R34 INS-R23 asks before the page dismisses the finding, and names it", async () => {
+    const api = theScreen();
+    await screen.findByText("Could save");
+
+    // The reason the member typed is the act's, so it is typed before the press that asks (`INS-R23`).
+    fireEvent.change(screen.getByLabelText("Reason (optional)"), {
+      target: { value: "I will ask them to refund it" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+
+    // Nothing has been sent, and the confirmation names the finding.
+    expect(callsTo(api.calls, `/insights/${THE_ID}/dismiss`)).toHaveLength(0);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Dismiss this finding?")).toBeDefined();
+    expect(
+      within(dialog).getByText(/stays dismissed while the figures behind it do not change/),
+    ).toBeDefined();
+    expect(
+      within(dialog).getByText(
+        "You've spent $400.00 on Shopping so far this month, $100.00 more than the usual $300.00 by this date.",
+      ),
+    ).toBeDefined();
+
+    // A cancelled confirmation sends nothing.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsTo(api.calls, `/insights/${THE_ID}/dismiss`)).toHaveLength(0);
+
+    // The confirmation's own press carries the reason that was typed.
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Dismiss it" }));
+    await waitFor(() => {
+      expect(callsTo(api.calls, `/insights/${THE_ID}/dismiss`)).toHaveLength(1);
+    });
+    expect(callsTo(api.calls, `/insights/${THE_ID}/dismiss`)[0]?.body).toEqual({
+      reason: "I will ask them to refund it",
+    });
   });
 
   it("SPD-R25 SPD-R27 names a failure of its own when the finding cannot be read", async () => {

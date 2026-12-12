@@ -211,8 +211,10 @@ describe("the insights list", () => {
     const shopping = theCard("Spending more than usual");
 
     // A card's buttons are one press each: a dismissal carries no reason, because the reason is
-    // optional in the route's own body, and a snooze takes the approved page's own 30 days.
+    // optional in the route's own body, and a snooze takes the approved page's own 30 days. The
+    // dismissal asks first (`INS-R34`), and the act is the confirmation's own press.
     fireEvent.click(within(shopping).getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Dismiss it" }));
     await waitFor(() => {
       expect(
         callsTo(api.calls, "/insights/b41d0e2a-6f5c-4a1e-9d7b-2c8f0a5e13a4/dismiss"),
@@ -246,6 +248,47 @@ describe("the insights list", () => {
     ).toBeNull();
     // The type filter still offers every type, because a type is not hidden with a finding.
     expect(within(screen.getByLabelText("Type")).getAllByRole("option")).toHaveLength(7);
+  });
+
+  it("INS-S39 INS-R34 asks before a finding is dismissed from its card, and names it", async () => {
+    const api = theScreen();
+    const dismissals = "/insights/b41d0e2a-6f5c-4a1e-9d7b-2c8f0a5e13a4/dismiss";
+    await within(await screen.findByRole("list", { name: "The findings" })).findByText(
+      "Spending more than usual",
+    );
+    fireEvent.click(within(theCard("Spending more than usual")).getByRole("button", { name: "Dismiss" }));
+
+    // The finding is still open, the open total is unchanged, and the confirmation names it.
+    expect(callsTo(api.calls, dismissals)).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Open 4" })).toBeDefined();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Dismiss this finding?")).toBeDefined();
+    expect(
+      within(dialog).getByText(/stays dismissed while the figures behind it do not change/),
+    ).toBeDefined();
+    expect(
+      within(dialog).getByText(
+        "You've spent $400.00 on Shopping so far this month, $100.00 more than the usual $300.00 by this date.",
+      ),
+    ).toBeDefined();
+
+    // A cancelled confirmation sends nothing and leaves the finding open.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsTo(api.calls, dismissals)).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Open 4" })).toBeDefined();
+
+    // The confirmation's own press is the act, and it carries no reason from a card.
+    fireEvent.click(within(theCard("Spending more than usual")).getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Dismiss it" }));
+
+    await waitFor(() => {
+      expect(callsTo(api.calls, dismissals)).toHaveLength(1);
+    });
+    expect(callsTo(api.calls, dismissals)[0]?.body).toEqual({});
+    // It is dismissed for that member and the open total is one smaller (`INS-R23`).
+    expect(await screen.findByRole("button", { name: "Open 3" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Dismissed 2" })).toBeDefined();
   });
 
   it("INS-R06 INS-R10 SPD-R25 INS-S02 draws the empty state when every rule found nothing", async () => {

@@ -16,13 +16,33 @@
  * rule's own state (`CAT-R19`). Each icon carries its words as its accessible name and as its tooltip
  * (`SPD-R37`). *Apply to past transactions* keeps its words, because its own sentence is longer than a
  * glyph can carry, and it stands right-most of the row's acts.
+ *
+ * **Deleting a rule asks first (`CAT-R43`).** The trashcan sends nothing: it opens the confirmation
+ * `docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-settings.html` draws, which names the
+ * rule by what it matches and the category it gives, and says that the categories it already gave stay
+ * as they are. The act is the confirmation's own press, and one press is enough rather than a typed
+ * word, by the user's answer of 2026-12-12: *"The delete rule just needs a confirmation box for them to
+ * confirm deletion. We do not need to type 'Delete the rule' as part of the confirmation."* A cancelled
+ * confirmation sends nothing. The same dialog, with the same words, stands on the rule's own page
+ * (`RuleEditorScreen`), because it is one act offered in two places.
+ *
+ * A refusal follows the act that was refused. The delete's refusal is drawn inside the confirmation,
+ * where the act was asked, so a member reads why without losing the rule they were looking at; a pause
+ * removes nothing and has no confirmation to hold one, so its refusal stands beside the list, where it
+ * always has.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type JSX } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { readAccounts } from "../../lib/api/accounts";
-import { deleteRule, readCategories, readRules, setRuleState } from "../../lib/api/categories";
+import {
+  deleteRule,
+  readCategories,
+  readRules,
+  setRuleState,
+  type RuleFacts,
+} from "../../lib/api/categories";
 import { ApiError } from "../../lib/api/client";
 import {
   Banner,
@@ -37,6 +57,7 @@ import {
 } from "../../components/ui/primitives";
 import { PauseGlyph, PencilGlyph, PlayGlyph, TrashGlyph } from "../../app/icons";
 import { moment } from "../accounts/wording";
+import { ConfirmDialog } from "../accounts/ConfirmDialog";
 import { useViewer } from "../identity/useViewer";
 import { colorToken, conditionWords, kindWords, stateWords } from "./wording";
 
@@ -60,7 +81,11 @@ export function RulesScreen(): JSX.Element {
   const rules = useQuery({ queryKey: ["category-rules"], queryFn: readRules });
   const categories = useQuery({ queryKey: ["categories"], queryFn: readCategories });
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
+  // Two refusals, because two acts are refused in two places: a pause's sentence stands beside the
+  // list, and a delete's stands inside the confirmation that asked for it (`CAT-R43`).
   const [refused, setRefused] = useState<ApiError | null>(null);
+  const [deleteRefused, setDeleteRefused] = useState<ApiError | null>(null);
+  const [deleting, setDeleting] = useState<RuleFacts | null>(null);
 
   const afterWriting = (): void => {
     setRefused(null);
@@ -76,9 +101,15 @@ export function RulesScreen(): JSX.Element {
   });
   const remove = useMutation({
     mutationFn: (ruleId: string) => deleteRule(ruleId),
-    onSuccess: afterWriting,
+    onSuccess: () => {
+      // The rule left the list, so the confirmation has nothing left to ask about.
+      setDeleteRefused(null);
+      setDeleting(null);
+      afterWriting();
+    },
     onError: (error: unknown) => {
-      setRefused(refusalOf(error));
+      // The confirmation stays open with the refusal in it, so a member reads why and can cancel.
+      setDeleteRefused(refusalOf(error));
     },
   });
 
@@ -115,6 +146,12 @@ export function RulesScreen(): JSX.Element {
   const accountNames = new Map((accounts.data?.accounts ?? []).map((one) => [one.id, one.name]));
   const accountName = (accountId: string): string =>
     accountNames.get(accountId) ?? accountId.slice(0, 8);
+  // What the confirmation says the rule gives, in the drawing's own words. A category the screen
+  // cannot name is drawn as its id, the same way the table draws one (`CAT-R13`).
+  const givesWords = (rule: RuleFacts): string => {
+    const category = byCategory.get(rule.category_id);
+    return `Gives ${category?.name ?? rule.category_id.slice(0, 8)} · order ${String(rule.priority)}`;
+  };
   const active = held.filter((one) => one.state === "ACTIVE").length;
   const namedCategories = new Set(held.map((one) => one.category_id));
   const unnamed = heldCategories.filter((one) => !namedCategories.has(one.id)).length;
@@ -262,7 +299,13 @@ export function RulesScreen(): JSX.Element {
                           >
                             {rule.state === "ACTIVE" ? <PauseGlyph /> : <PlayGlyph />}
                           </IconButton>
-                          <IconButton label="Delete" onClick={() => remove.mutate(rule.id)}>
+                          <IconButton
+                            label="Delete"
+                            onClick={() => {
+                              setDeleteRefused(null);
+                              setDeleting(rule);
+                            }}
+                          >
                             <TrashGlyph />
                           </IconButton>
                         </span>
@@ -283,6 +326,41 @@ export function RulesScreen(): JSX.Element {
             Every condition must match. Matching ignores case and punctuation.
           </Note>
         </Section>
+      )}
+
+      {/* `CAT-R43`: the trashcan sends nothing, and this dialog's own press is the act. The rule is
+          named by what it matches and the category it gives, so a member who has read the wrong row of
+          a long table sees it before they press. Nothing is typed, by the user's answer of 2026-12-12,
+          and the words are the drawing's own
+          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-settings.html`). */}
+      {deleting === null ? null : (
+        <ConfirmDialog
+          title="Delete this rule?"
+          body="The rule stops matching new transactions. The categories it already gave stay as they are, and the transactions that carry them keep them."
+          summary={
+            <div className="mt-4 rounded-md border border-line bg-surface-high px-4 py-3 text-sm">
+              <span className="mb-2 block text-text-muted">The rule</span>
+              <ul className="m-0 list-none p-0">
+                {conditionWords(deleting, currency, accountName).map((line, index) => (
+                  <li key={line}>
+                    {index === 0 ? null : <span className="text-text-muted">and </span>}
+                    {line}
+                  </li>
+                ))}
+              </ul>
+              <span className="mt-1 block text-xs text-text-muted">{givesWords(deleting)}</span>
+            </div>
+          }
+          confirmLabel="Delete the rule"
+          confirmSkin="danger"
+          refusal={deleteRefused?.message ?? null}
+          pending={remove.isPending}
+          onCancel={() => {
+            setDeleting(null);
+            setDeleteRefused(null);
+          }}
+          onConfirm={() => remove.mutate(deleting.id)}
+        />
       )}
 
       {!mayWrite ? (

@@ -633,10 +633,66 @@ describe("the transaction list", () => {
     const drawn = (await screen.findByText("Payment")).closest("tr");
     expect(within(drawn as HTMLElement).getByText("Transfer")).toBeDefined();
     fireEvent.click(within(drawn as HTMLElement).getByRole("button", { name: "Unlink" }));
+    // `ACC-R71`: the alert icon asks first, and the link goes on the confirmation's own press.
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Unlink the transfer" }),
+    );
 
     await waitFor(() => {
       expect(callsTo(api.calls, "/transfers/l-1").length).toBe(1);
     });
+  });
+
+  it("ACC-S74 ACC-R71 ACC-R27 asks before a transfer is unlinked, and names the act", async () => {
+    // The two rows answer without their link once it has gone, so "the link is gone and both
+    // transactions stay" is read off the table rather than off the call the screen made.
+    let unlinked = false;
+    const linked = (id: string, description: string, amount: number): Record<string, unknown> => ({
+      ...ROW,
+      id,
+      description,
+      amount_minor: amount,
+      transfer_link_id: unlinked ? null : "l-1",
+    });
+    const api = theList({
+      "GET /transactions": () => ({
+        body: {
+          transactions: [linked("t-7", "Payment", -25000), linked("t-8", "Deposit", 25000)],
+          page: { number: 1, per_page: 20, rows: 2, pages: 1 },
+          total_count: 2,
+          month: MONTH,
+        },
+      }),
+      "DELETE /transfers/l-1": () => {
+        unlinked = true;
+        return { status: 204 };
+      },
+    });
+    mountScreen(<TransactionsScreen />);
+
+    const payment = (await screen.findByText("Payment")).closest("tr") as HTMLElement;
+    fireEvent.click(within(payment).getByRole("button", { name: "Unlink" }));
+
+    // The link still stands, both rows are drawn, and the confirmation names the act.
+    expect(callsTo(api.calls, "/transfers/l-1").length).toBe(0);
+    expect(within(payment).getByText("Transfer")).toBeDefined();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Unlink the transfer?")).toBeDefined();
+    expect(
+      within(dialog).getByText(/The two transactions stop being one transfer/),
+    ).toBeDefined();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Unlink the transfer" }));
+
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/transfers/l-1").length).toBe(1);
+    });
+    // Both transactions stay, and neither is drawn as a transfer any more.
+    await waitFor(() => {
+      expect(screen.queryByText("Transfer")).toBeNull();
+    });
+    expect(screen.getByText("Payment")).toBeDefined();
+    expect(screen.getByText("Deposit")).toBeDefined();
   });
 
 

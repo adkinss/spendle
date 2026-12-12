@@ -243,9 +243,62 @@ describe("one account", () => {
     const panel = (await screen.findByText("Who may see it")).closest("section");
     expect(await within(panel as HTMLElement).findByText("Alex Chen (alex)")).toBeDefined();
     fireEvent.click(within(panel as HTMLElement).getByRole("button", { name: "Remove" }));
+    // `ACC-R71`: the row's own press asks first, and the access goes on the confirmation's own press.
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Remove the access" }),
+    );
 
     await waitFor(() => {
       expect(callsTo(api.calls, "/accounts/a-1/grants/m-2").length).toBe(1);
+    });
+  });
+
+  it("ACC-S73 ACC-R71 asks before a member's access is removed, and names the member", async () => {
+    // The grants answer with one grant fewer once the removal has gone through, so "the account holds
+    // one grant fewer" is read off the table rather than off the call the screen made.
+    let removed = false;
+    const api = theScreen({
+      "GET /accounts/a-1": { body: { account: { ...REWARDS, visibility: "PRIVATE" } } },
+      "GET /accounts/a-1/grants": () => ({
+        body: { grants: removed ? [] : [{ account_id: "a-1", member_id: "m-2" }] },
+      }),
+      "DELETE /accounts/a-1/grants/m-2": () => {
+        removed = true;
+        return { status: 204 };
+      },
+    });
+    atTheAccount();
+
+    const panel = (await screen.findByText("Who may see it")).closest("section");
+    expect(await within(panel as HTMLElement).findByText("Alex Chen (alex)")).toBeDefined();
+    fireEvent.click(within(panel as HTMLElement).getByRole("button", { name: "Remove" }));
+
+    // The access is still granted, and the confirmation names the member.
+    expect(callsTo(api.calls, "/accounts/a-1/grants/m-2").length).toBe(0);
+    expect(within(panel as HTMLElement).getByText("Alex Chen (alex)")).toBeDefined();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Remove Alex Chen's access?")).toBeDefined();
+    expect(
+      within(dialog).getByText(/Alex Chen can no longer read this account or its transactions/),
+    ).toBeDefined();
+
+    // A cancelled confirmation sends nothing and leaves the grant as it was.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsTo(api.calls, "/accounts/a-1/grants/m-2").length).toBe(0);
+    expect(within(panel as HTMLElement).getByText("Alex Chen (alex)")).toBeDefined();
+
+    // The confirmation's own press is the act.
+    fireEvent.click(within(panel as HTMLElement).getByRole("button", { name: "Remove" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Remove the access" }),
+    );
+
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/accounts/a-1/grants/m-2").length).toBe(1);
+    });
+    await waitFor(() => {
+      expect(within(panel as HTMLElement).queryByText("Alex Chen (alex)")).toBeNull();
     });
   });
 

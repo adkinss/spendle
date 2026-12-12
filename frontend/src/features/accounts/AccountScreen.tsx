@@ -23,6 +23,12 @@
  * two routes are untouched, one request each, and a client that never draws this screen is as free of
  * the typed words as the amendment says.
  *
+ * **`ACC-R71` adds the third act that removes something on this screen**: taking a member's access away.
+ * The grants row's *Remove* sends nothing and opens a confirmation that names the member, and the act is
+ * that dialog's own press. The two ending acts are drawn by `AccountEndingDialog`, which the accounts
+ * list's own *Archive* also opens, because `ACC-R71` makes the list's press the same act with the same
+ * words (`docs/amendments/000-vision-an-act-that-removes-asks-first.md`).
+ *
  * **And the visibility's Save sits on the select's own line.** The field's hint is outside the row
  * rather than inside the field, which is what puts the two on one line instead of the button at the
  * foot of the field.
@@ -79,6 +85,7 @@ import {
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { tagAfterCategoryChange } from "../tags/inScope";
 import { useCategoryList } from "./categories";
+import { AccountEndingDialog } from "./AccountEndingDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { TagFilter } from "./TagFilter";
 import {
@@ -157,12 +164,6 @@ function refusalOf(error: unknown): string | null {
 /** Which of the two acts that end an account is being confirmed, or neither (`ACC-R59`). */
 type Ending = "ARCHIVE" | "DELETE";
 
-/** The words each act speaks, which are its own button's words (`ACC-R59`). */
-const THE_ENDINGS = {
-  ARCHIVE: { title: "Archive this account?", verb: "Archive this account", label: "Archive this account" },
-  DELETE: { title: "Delete this account?", verb: "Delete this account", label: "Delete this account" },
-} as const;
-
 export function AccountScreen(): JSX.Element {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -175,6 +176,11 @@ export function AccountScreen(): JSX.Element {
   // Which of the two acts that end the account is being confirmed, and the refusal it met (`ACC-R59`).
   const [ending, setEnding] = useState<Ending | null>(null);
   const [endingRefusal, setEndingRefusal] = useState<string | null>(null);
+  // `ACC-R71`: the member whose access a grants row's *Remove* would take away, held while the
+  // confirmation is open, and the refusal it met — the dialog's own, because that is where the act was
+  // asked, and a member reads why without losing the row they were looking at.
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removalRefusal, setRemovalRefusal] = useState<string | null>(null);
   // `ACC-R63`: the name being typed, and the refusal it met — a name another active account already
   // holds is drawn where the field is, so the words already typed are kept.
   const [name, setName] = useState<string | null>(null);
@@ -228,7 +234,16 @@ export function AccountScreen(): JSX.Element {
   });
   const close = useMutation({
     mutationFn: (member: string) => revokeAccess(accountId, member),
-    onSuccess: afterWriting,
+    onSuccess: () => {
+      // The grant is gone, so the confirmation has nothing left to ask about.
+      setRemoving(null);
+      setRemovalRefusal(null);
+      afterWriting();
+    },
+    onError: (error: unknown) => {
+      // `ACC-R71`: the refusal is drawn inside the confirmation that asked for the act.
+      setRemovalRefusal(refusalOf(error));
+    },
   });
   // `ACC-R59`: the confirmation is the screen's step, and the act behind it is the same one request
   // the route always was. A refusal is drawn in the dialog, so the words already typed are kept.
@@ -356,7 +371,7 @@ export function AccountScreen(): JSX.Element {
   const membersHeld = members.data?.members ?? [];
   const granted = grants.data?.grants ?? [];
   const refused =
-    refusalOf(setVisibility.error) ?? refusalOf(open.error) ?? refusalOf(close.error);
+    refusalOf(setVisibility.error) ?? refusalOf(open.error);
   const subtitle = [
     typeWords(held.type),
     held.institution_name,
@@ -691,7 +706,13 @@ export function AccountScreen(): JSX.Element {
                     </td>
                     <td className="border-b border-line p-2">
                       {mayWrite && mine ? (
-                        <Button variant="quiet" onClick={() => close.mutate(grant.member_id)}>
+                        <Button
+                          variant="quiet"
+                          onClick={() => {
+                            setRemovalRefusal(null);
+                            setRemoving(grant.member_id);
+                          }}
+                        >
                           Remove
                         </Button>
                       ) : null}
@@ -788,16 +809,9 @@ export function AccountScreen(): JSX.Element {
       ) : null}
 
       {ending === null ? null : (
-        <ConfirmDialog
-          title={THE_ENDINGS[ending].title}
-          body={
-            ending === "ARCHIVE"
-              ? `${held.name} is kept, with its whole history — every one of its transactions still reads back and its balance still counts toward your net worth. What changes is that it takes no new entry and leaves your account list.`
-              : `${held.name} and the transactions it holds are removed for good, and the deletion is recorded in the audit trail with the account's full record. This one has no undo.`
-          }
-          phrase={THE_ENDINGS[ending].verb}
-          phraseLabel={`Type ${THE_ENDINGS[ending].verb} to confirm`}
-          confirmLabel={THE_ENDINGS[ending].label}
+        <AccountEndingDialog
+          account={held}
+          ending={ending}
           refusal={endingRefusal}
           pending={archive.isPending || remove.isPending}
           onCancel={() => {
@@ -813,6 +827,25 @@ export function AccountScreen(): JSX.Element {
           }}
         />
       )}
+
+      {/* `ACC-R71`: the row's own *Remove* sends nothing, and this dialog's own press is the act. The
+          member is named in the heading and in the sentence, so a member who has read the wrong row of
+          the grants table sees who the press would cut off before they make it. The words are the
+          drawing's own (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-settings.html`). */}
+      {removing === null ? null : (
+        <ConfirmDialog
+          title={`Remove ${memberName(membersHeld, removing)}'s access?`}
+          body={`${memberName(membersHeld, removing)} can no longer read this account or its transactions. Nothing in the account changes, and you can grant the access again.`}
+          confirmLabel="Remove the access"
+          refusal={removalRefusal}
+          pending={close.isPending}
+          onCancel={() => {
+            setRemoving(null);
+            setRemovalRefusal(null);
+          }}
+          onConfirm={() => close.mutate(removing)}
+        />
+      )}
     </div>
   );
 }
@@ -824,4 +857,19 @@ function memberWords(
 ): string {
   const held = members.find((each) => each.id === memberId);
   return held === undefined ? memberId.slice(0, 8) : `${held.display_name} (${held.login_name})`;
+}
+
+/**
+ * `ACC-R71`: the name a confirmation says, which is the member's own display name — *Remove Alex Chen's
+ * access?* — rather than the row's own `display_name (login_name)` pair. The row names a member so that
+ * two members who share a first name are told apart; the dialog speaks to one act about one member, and
+ * the drawing (`confirmations-settings.html`) speaks a plain name there. A member the list cannot name
+ * is drawn as their id, the same way the row draws one.
+ */
+function memberName(
+  members: readonly { id: string; display_name: string; login_name: string }[],
+  memberId: string,
+): string {
+  const held = members.find((each) => each.id === memberId);
+  return held === undefined ? memberId.slice(0, 8) : held.display_name;
 }
