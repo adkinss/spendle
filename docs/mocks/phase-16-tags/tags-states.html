@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — tags, and the confirmations they need</title>
+    <!--
+      The other states of a transaction's tags (`TAG-R13` to `TAG-R17`, `ACC-R69`).
+
+      Four things are on this page:
+
+        - **No tags yet.** *No tags assigned* is in the position of the pills (`TAG-R13`). The picker
+          shows its first line, and **Add Tag** is not available. The button waits for a tag (`TAG-R13`).
+        - **The two confirmations.** A removal asks first, and it names the tag (`TAG-R14`). A category
+          change names each tag that it will take off the transaction (`TAG-R15`).
+        - **A Viewer's editor.** The pills are there. The picker, the *Add Tag* button and each (x) are
+          not there. A Viewer reads the tags and changes none of them (`TAG-R10`).
+        - **A refusal and a failed read.** Each one has the shape that the application already uses.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+    <link rel="stylesheet" href="tags.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">The tags on a transaction, and what they ask first</h1>
+          <p class="page__subtitle">
+            The states of the editor. Also the two confirmations: one for a removal and one for a
+            category change.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption"><strong>No tags yet.</strong> These words are in the position of the pills.</p>
+            <div class="field">
+              <span class="field__label" id="none-label">Assigned Tags</span>
+              <div class="tag-list" aria-labelledby="none-label">
+                <span class="tag-list__none">No tags assigned</span>
+              </div>
+            </div>
+            <div class="field" style="margin-top: var(--space-4)">
+              <label class="field__label" for="none-tag">Tags (optional)</label>
+              <div class="tag-add">
+                <select class="select" id="none-tag">
+                  <option selected>No tag selected</option>
+                  <option>Horse (Pink)</option>
+                  <option>Streaming (Cyan)</option>
+                  <option>Reimbursable (Teal)</option>
+                </select>
+                <button class="button button--primary" type="button" disabled>Add Tag</button>
+              </div>
+              <span class="field__hint">
+                Add Tag is not available until you choose a tag. A chosen tag applies immediately.
+              </span>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption">
+              <strong>A transaction with no category.</strong> Spendle offers only the global tags here.
+            </p>
+            <div class="field">
+              <label class="field__label" for="nocar-tag">Tags (optional)</label>
+              <div class="tag-add">
+                <select class="select" id="nocar-tag">
+                  <option selected>Horse (Pink)</option>
+                  <option>Streaming (Cyan)</option>
+                  <option>Reimbursable (Teal)</option>
+                </select>
+                <button class="button button--primary" type="button">Add Tag</button>
+              </div>
+              <span class="field__hint">
+                This picker shows only the global tags. The transaction has no category, and thus no
+                tag of a category is in scope.
+              </span>
+            </div>
+            <div class="field" style="margin-top: var(--space-4)">
+              <span class="field__label" id="full-label">Assigned Tags</span>
+              <div class="tag-list" role="list" aria-labelledby="full-label">
+                <span class="tag-pill" role="listitem">
+                  <span class="tag-pill__dot" style="background: var(--chart-3)"></span>
+                  Horse
+                  <button class="tag-pill__remove" type="button"
+                          aria-label="Remove the tag Horse">&times;</button>
+                </span>
+                <span class="tag-pill" role="listitem">
+                  <span class="tag-pill__dot" style="background: var(--chart-2)"></span>
+                  Streaming
+                  <button class="tag-pill__remove" type="button"
+                          aria-label="Remove the tag Streaming">&times;</button>
+                </span>
+                <span class="tag-pill" role="listitem">
+                  <span class="tag-pill__dot" style="background: var(--chart-7)"></span>
+                  Reimbursable
+                  <button class="tag-pill__remove" type="button"
+                          aria-label="Remove the tag Reimbursable">&times;</button>
+                </span>
+                <span class="tag-pill" role="listitem">
+                  <span class="tag-pill__dot" style="background: var(--chart-4)"></span>
+                  Vacation
+                  <button class="tag-pill__remove" type="button"
+                          aria-label="Remove the tag Vacation">&times;</button>
+                </span>
+              </div>
+              <span class="field__hint">The pills move to the next line. Thus many tags stay easy to read.</span>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption">
+              <strong>A Viewer's editor.</strong> The pills are there. Nothing that changes them is.
+            </p>
+            <div class="field">
+              <span class="field__label" id="viewer-label">Assigned Tags</span>
+              <div class="tag-list" role="list" aria-labelledby="viewer-label">
+                <span class="tag-pill" role="listitem">
+                  <span class="tag-pill__dot" style="background: var(--chart-3)"></span>
+                  Horse
+                </span>
+                <span class="tag-pill" role="listitem">
+                  <span class="tag-pill__dot" style="background: var(--chart-6)"></span>
+                  Takeout
+                </span>
+              </div>
+            </div>
+            <p class="field__hint" style="margin-top: var(--space-4)">
+              Your role lets you read the tags of a transaction. Spendle refuses an add and a removal
+              for you.
+            </p>
+          </section>
+
+          <section class="panel">
+            <p class="caption"><strong>A read that failed.</strong></p>
+            <div class="banner banner--alert">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 4l9 16H3z" />
+                <path d="M12 10v4M12 17.2v.1" />
+              </svg>
+              <div>
+                <p class="banner__title">The tags could not be read</p>
+                <p class="banner__body">
+                  Nothing changed. Try again. Spendle reads the tags of this transaction with it.
+                </p>
+                <p style="margin: var(--space-2) 0 0">
+                  <button class="button button--small" type="button">Try again</button>
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

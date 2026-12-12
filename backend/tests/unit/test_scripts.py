@@ -452,7 +452,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
-    # 433 after the user's approval of 2026-12-09,
+    # 465 after the user's approval of 2026-12-10,
+    # `docs/amendments/013-tags-a-transaction-may-carry-tags.md` (D58) and the four
+    # amendments that landed with it: `specs/013-tags.md` (code `TAG`, 24 scenarios,
+    # `TAG-S01` to `TAG-S24`), `ACC-S67` to `ACC-S71`, `CAT-S38` and `CAT-S39`, and
+    # `OPS-S32`. 433 after the user's approval of 2026-12-09,
     # `docs/amendments/002-accounts-transactions-rename-an-account.md` (D57): `ACC-S63` to
     # `ACC-S66`, the rename and its refusals, an archived account's refusal, the name a
     # connection reported on an account's page, and a rename that survives the next sync.
@@ -469,7 +473,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 433, f"the specs define 433 scenarios; the checker counted {total}"
+    assert total == 465, f"the specs define 465 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 58 after the user's amendment of 2026-12-08,
@@ -493,13 +497,21 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/002-accounts-transactions-rename-an-account.md` (D57): the rename and
         # its refusals, an archived account's refusal, the name a connection reported on an
         # account's page, and a rename that survives the next sync.
-        "ACC": 66,
+        # 71 after the user's approval of 2026-12-10,
+        # `docs/amendments/002-accounts-transactions-a-transaction-may-carry-tags.md` (D58):
+        # `ACC-S67` to `ACC-S71`, the tags a transaction carries, the category change that
+        # removes what the new category does not tie, the read that names them first, the
+        # split that does the same, and a Viewer's refusals. 66 after
+        "ACC": 71,
         # 49 after the user's amendment of 2026-12-08,
         # `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` (D54):
         # `SYN-S47` is the one redirect a read follows, `SYN-S48` the target the address
         # rule refuses, and `SYN-S49` the sentence that names the kind of failure.
         "SYN": 49,
-        # 37 after the user's decision of 2026-12-08, Reading A of
+        # 39 after the user's approval of 2026-12-10,
+        # `docs/amendments/004-categories-tags-and-a-category-delete.md` (D58): `CAT-S38` is
+        # the category delete that moves the tags tied to it, and `CAT-S39` the queue row's
+        # Edit control. 37 after the user's decision of 2026-12-08, Reading A of
         # `docs/amendments/005-bills-and-a-category-delete.md`: `CAT-S37` is the
         # bill that names a deleted category, which moves with it now that
         # `CAT-R08` names bills as well. 36 after the user's amendment of 2026-12-07,
@@ -510,7 +522,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/004-categories-the-review-queue-at-scale.md`, added `CAT-S32` to
         # `CAT-S34`, the queue's paging, its narrowing and its plural acts; the one before it added
         # `CAT-S31` (`docs/amendments/004-the-name-setup-recorded.md`, 2026-12-03).
-        "CAT": 37,
+        "CAT": 39,
         "BIL": 37,
         # 34 and 28 after the user's amendment of 2026-12-04 grew section 3.7 of `006` by six
         # scenarios and the dashboard by four
@@ -527,7 +539,10 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` (D46): `DSH-S29`
         # to `DSH-S31`, spending without its minus, the over-usual mark and money with no category.
         "DSH": 31,
-        "OPS": 31,
+        # 32 after the user's approval of 2026-12-10,
+        # `docs/amendments/009-operations-the-tags-in-an-export.md` (D58): `OPS-S32` is the
+        # two tag files in a member's export and the README's description of both.
+        "OPS": 32,
         "LLM": 22,
         # 13 after the user's approval of 2026-12-08:
         # `specs/011-accounts-destination.md` (code `NAV`, D50): the destinations,
@@ -544,6 +559,12 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # with `NAV` and built after it, so its own gate names `GST` when that
         # change lands.
         "GST": 13,
+        # 24 with the user's approval of 2026-12-10:
+        # `specs/013-tags.md` (code `TAG`, D58), the tag set, its names, colours and scopes,
+        # the acts on a tag, and the rules that hold a transaction's tags to its category.
+        # The request was the user's of that day; the spec, the four amendments and this
+        # phase's plan were approved together, and Phase 16 builds it.
+        "TAG": 24,
     }
     assert {spec.code: len(spec.scenarios) for spec in specs if spec.code in expected} == expected
 

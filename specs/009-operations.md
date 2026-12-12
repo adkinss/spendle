@@ -112,7 +112,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 
 - **OPS-R27** Any member SHALL be able to download an export of everything they may read as a ZIP of
   CSV files: accounts, balance snapshots, transactions, splits, transfer links, categories, rules,
-  bills, occurrences and price history.
+  tags, the tags a transaction carries, bills, occurrences and price history. *(Amended on 2026-12-10
+  by `docs/amendments/009-operations-the-tags-in-an-export.md`: the two tag files are the eleventh and
+  twelfth, and a member's export holds twelve files.)*
 - **OPS-R28** An export SHALL contain exactly the rows that member may read, and SHALL NOT contain a
   row of an account they may not read (`ACC-R12`, `ACC-R09`).
 - **OPS-R29** An `OWNER`'s export SHALL additionally contain the member list without password hashes or
@@ -220,7 +222,7 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 
 - **OPS-S21** *(R27)* GIVEN a household with data, WHEN a member downloads their export, THEN it is a
   ZIP holding a CSV for each of accounts, balance snapshots, transactions, splits, transfer links,
-  categories, rules, bills, occurrences and price history.
+  categories, rules, tags, the tags a transaction carries, bills, occurrences and price history.
 - **OPS-S22** *(R28)* GIVEN `sam`'s private account and another member, WHEN that member's export is
   read, THEN no row of the private account appears in it, and WHEN `sam`'s export is read, THEN its
   rows do appear.
@@ -251,4 +253,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **OPS-S31** *(R39)* GIVEN any browser response, WHEN its headers are read, THEN it carries a Content
   Security Policy that permits only the application's own script and style, `X-Content-Type-Options:
   nosniff`, a frame policy that forbids embedding, and a referrer policy.
+
+
+### 4.7 The tags in an export (`OPS-R27`, added 2026-12-10)
+
+- **OPS-S32** *(R27, R30)* GIVEN a household with two tags, one of them carried by three transactions,
+  WHEN a member's export is read, THEN it holds a file of the tags and a file of which transaction
+  carries which tag, each column of both is described in the README, and the same export taken twice
+  holds the same rows in the same order.
 

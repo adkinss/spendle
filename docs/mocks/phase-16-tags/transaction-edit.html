@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — edit a transaction, with tags</title>
+    <!--
+      Edit one transaction. Its tags are on this page (`TAG-R09` to `TAG-R17`, `ACC-R67` to `ACC-R70`).
+
+      The form is the same as `../phase-02-accounts/add-transaction.html`. The payee and the note are on
+      one line. The category comes next. Then come the member's own flag and Save. This page adds the
+      tags:
+
+        - **Category (optional)** and **Assigned Tags** are on one line. The pills are thus on the right
+          of the category, below the note (`TAG-R13`).
+        - **Tags (optional)** holds the picker and the *Add Tag* button. They fill the space below the
+          category box. The button is at the right end of the line (`TAG-R13`).
+        - Each pill shows a colour dot **and** a name. A colour alone does not name a tag (`SPD-R34`,
+          `TAG-R04`). Each pill also has an (x). The (x) carries the tag's own name (`TAG-R14`).
+
+      The picker shows only the tags that are in scope for this transaction. A tag that the transaction
+      already carries is not in the list (`TAG-R11`, `TAG-R13`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+    <link rel="stylesheet" href="tags.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Edit a transaction</h1>
+          <p class="page__subtitle">
+            One transaction you may change, with the facts its source gave kept as facts.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">To review <span class="subnav__count">6,012</span></span>
+        </nav>
+
+        <section class="panel">
+          <form class="form">
+            <div class="grid-2">
+              <div class="field">
+                <label class="field__label" for="t-payee">Payee (optional)</label>
+                <input class="input" id="t-payee" value="Horse &amp; Harness" />
+              </div>
+              <div class="field">
+                <label class="field__label" for="t-note">Note (optional)</label>
+                <input class="input" id="t-note" value="monthly stabling" />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label class="field__label" for="t-category">Category (optional)</label>
+                <select class="select" id="t-category">
+                  <option selected>Dining</option>
+                  <option>Groceries</option>
+                  <option>Shopping</option>
+                  <option>Subscriptions</option>
+                  <option>No category</option>
+                </select>
+                <span class="field__hint">
+                  A category counts a transaction one time and in one way. Thus a category clears a
+                  split, and a split clears the category. A tag that belongs to another category comes
+                  off the transaction when the category changes.
+                </span>
+              </div>
+              <div class="field">
+                <span class="field__label" id="t-tags-label">Assigned Tags</span>
+                <div class="tag-list" role="list" aria-labelledby="t-tags-label">
+                  <span class="tag-pill" role="listitem">
+                    <span class="tag-pill__dot" style="background: var(--chart-3)"></span>
+                    Horse
+                    <button class="tag-pill__remove" type="button"
+                            aria-label="Remove the tag Horse">&times;</button>
+                  </span>
+                  <span class="tag-pill" role="listitem">
+                    <span class="tag-pill__dot" style="background: var(--chart-2)"></span>
+                    Streaming
+                    <button class="tag-pill__remove" type="button"
+                            aria-label="Remove the tag Streaming">&times;</button>
+                  </span>
+                  <span class="tag-pill" role="listitem">
+                    <span class="tag-pill__dot" style="background: var(--chart-6)"></span>
+                    Takeout
+                    <button class="tag-pill__remove" type="button"
+                            aria-label="Remove the tag Takeout">&times;</button>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="t-tag">Tags (optional)</label>
+              <div class="tag-add">
+                <select class="select" id="t-tag">
+                  <option selected>Reimbursable (Teal)</option>
+                  <option>Vacation (Blue)</option>
+                  <option>Work (Slate)</option>
+                </select>
+                <button class="button button--primary" type="button">Add Tag</button>
+              </div>
+              <span class="field__hint">
+                The picker shows the global tags and the tags of Dining. A tag that this transaction
+                already carries is not in the list. An added tag applies immediately.
+              </span>
+            </div>
+
+            <div class="field">
+              <label class="checkbox" for="t-exclude">
+                <input type="checkbox" id="t-exclude" />
+                <span>
+                  Leave out of reports
+                  <span class="cell__sub">
+                    It stays in the account's list and balance, and it is left out of every income,
+                    spending and forecast figure.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <div class="form__actions">
+              <button class="button button--primary" type="button">Save</button>
+            </div>
+          </form>
+          <p class="field__hint" style="margin-top: var(--space-4)">
+            A tag is a word that you put on a transaction. A transaction can have its category and
+            many tags. No figure is made from a tag.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

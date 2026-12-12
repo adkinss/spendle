@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the two confirmations a tag asks for</title>
+    <!--
+      The two dialogs that the tags of a transaction ask for (`TAG-R14`, `TAG-R15`).
+
+      **A removal** needs a confirmation. You cannot undo a removal. The heading names the tag. The
+      sentence tells you what changes on the transaction. The act's own button is the only way through.
+
+      **A category change** needs a confirmation when it takes tags off the transaction. The dialog
+      names those tags. It shows the new category and each tag that will come off. The pills are the
+      pills of the editor. Nothing has changed yet. The act applies when you press the button.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+    <link rel="stylesheet" href="tags.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">The two confirmations a tag asks for</h1>
+          <p class="page__subtitle">
+            One before a tag comes off. One before a category change takes tags off with it.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption"><strong>Remove a tag.</strong> Spendle asks one time. Then the tag is gone.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="remove-tag-title">
+              <h2 class="dialog__title" id="remove-tag-title">Remove the tag Takeout?</h2>
+              <p class="dialog__body">
+                The tag comes off NORTHFIELD COFFEE ROASTERS. Spendle keeps the tag. You can thus put
+                it on another transaction, or put it back on this one.
+              </p>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--danger" type="button">Remove the tag</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption">
+              <strong>Change the category.</strong> Spendle names the tags that will come off.
+            </p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="change-category-title">
+              <h2 class="dialog__title" id="change-category-title">
+                Change the category to Groceries?
+              </h2>
+              <p class="dialog__body">
+                Spendle counts the transaction in Groceries from now on. The transaction no longer has
+                these tags, because they belong to Dining. Spendle keeps the tags.
+              </p>
+              <div class="confirm-summary">
+                <span class="confirm-summary__label">Tags that will come off</span>
+                <div class="tag-list">
+                  <span class="tag-pill">
+                    <span class="tag-pill__dot" style="background: var(--chart-6)"></span>
+                    Takeout
+                  </span>
+                  <span class="tag-pill">
+                    <span class="tag-pill__dot" style="background: var(--chart-4)"></span>
+                    Dining out
+                  </span>
+                </div>
+              </div>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--primary" type="button">
+                  Change the category and remove two tags
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -143,7 +143,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   description and the source id SHALL NOT be changeable by any route (`SPD-R18`).
 - **ACC-R22** For any transaction, regardless of origin, a member SHALL be able to set and change its
   category, its payee, its note, its splits and its "leave out of reports" flag, and no import or
-  sync SHALL overwrite any of them (`SPD-R18`).
+  sync SHALL overwrite any of them (`SPD-R18`). *(Amended on 2026-12-10 by
+  `docs/amendments/002-accounts-transactions-a-transaction-may-carry-tags.md`, which added the tags a
+  member may also add and remove: `ACC-R68`.)*
 - **ACC-R23** A transaction whose "leave out of reports" flag is set SHALL still appear in the
   account's list and SHALL still count toward the account's balance, and SHALL be excluded from every
   income, spending and forecast figure.
@@ -194,8 +196,25 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **ACC-R32** The parts of a split SHALL sum exactly to the transaction's amount, and a split that
   does not SHALL be refused (`SPD-R26`).
 - **ACC-R33** A transaction with a category set directly SHALL NOT also carry splits, and setting one
-  SHALL clear the other, so a transaction is counted once and in one way (`SPD-R21`).
+  SHALL clear the other, so a transaction is counted once and in one way (`SPD-R21`). *(Amended on
+  2026-12-10 by `docs/amendments/002-accounts-transactions-a-transaction-may-carry-tags.md`: setting
+  a split also removes the transaction's category tags, because the category they are tied to is the
+  one the split clears — `ACC-R70`, `TAG-R16`.)*
 - **ACC-R34** Splits SHALL be changeable on a transaction of any origin (`ACC-R22`).
+- **ACC-R67** A transaction SHALL carry any number of tags (`TAG-R09`), and its tags SHALL be readable
+  wherever the row itself is readable. *(Added on 2026-12-10 by
+  `docs/amendments/002-accounts-transactions-a-transaction-may-carry-tags.md`.)*
+- **ACC-R68** For any transaction, regardless of origin, a member SHALL be able to add a tag to it and
+  remove a tag from it, and no import and no sync SHALL add or remove one (`ACC-R22`, `SPD-R18`,
+  `TAG-R10`). *(Added on 2026-12-10, the same amendment.)*
+- **ACC-R69** Setting or changing a transaction's category SHALL leave it carrying exactly the tags in
+  scope for the category it is left with, removing any tag the new category does not tie in the same
+  act, and where tags would be removed this way the member SHALL be told which ones and SHALL confirm
+  first (`TAG-R15`). *(Added on 2026-12-10, the same amendment.)*
+- **ACC-R70** Setting a split on a transaction SHALL leave it carrying its global tags and SHALL remove
+  its category tags in the same act, because a split clears the transaction's own category
+  (`ACC-R33`, `TAG-R16`). *(Added on 2026-12-10, the same amendment.)*
+
 
 ### 3.7 The transaction list
 
@@ -504,4 +523,22 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   the account's name is exactly as it was.
 - **ACC-S66** *(R64)* GIVEN a manual account and a linked account whose connection has reported a name
   for it, WHEN each account's page is read, THEN the linked account's page shows the reported name
+
+### 4.11 The tags a transaction carries (`ACC-R67` to `R70`, added 2026-12-10)
+
+- **ACC-S67** *(R67, R68)* GIVEN a synced transaction and an imported transaction, WHEN a Member adds a
+  tag to each, THEN both carry it; and WHEN the same sync runs again, THEN both still carry it.
+- **ACC-S68** *(R69)* GIVEN a transaction carrying the global tag "Horse" and the "Dining" tag
+  "Takeout", WHEN its category is changed to "Groceries", THEN it carries "Horse", no longer carries
+  "Takeout", and the trail holds the removal.
+- **ACC-S69** *(R69)* GIVEN a transaction carrying the global tag "Horse" and the "Dining" tag
+  "Takeout", WHEN the read that would change its category to "Groceries" is answered, THEN it names
+  "Takeout" as a tag the act would remove and nothing has changed yet.
+- **ACC-S70** *(R70)* GIVEN a transaction carrying the global tag "Horse" and the "Dining" tag
+  "Takeout", WHEN a split is set on it, THEN it carries "Horse", no longer carries "Takeout", and the
+  trail holds the removal.
+- **ACC-S71** *(R67, R68)* GIVEN an active Viewer and a transaction carrying a tag, WHEN the Viewer
+  reads the row, THEN its tags are returned; and WHEN the Viewer adds or removes one, THEN each attempt
+  is refused by role and nothing is stored.
+
   beside the member's own, and the manual account's page shows no reported name.

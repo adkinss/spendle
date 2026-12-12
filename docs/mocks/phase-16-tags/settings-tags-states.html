@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Categories · Tags, and its states</title>
+    <!--
+      The other states of the tags screen (`TAG-R01` to `TAG-R08`). They are: make a tag, rename a tag,
+      recolor a tag, and delete a tag. The delete reports its count first. The page also shows the 200
+      limit, the view of a Viewer, a household with no tags, and the load.
+
+      The name rule is `TAG-R02`, and it is below the field. A name has letters, digits, the underscore
+      and the dash. It has 1 to 30 characters. Two tags of one household do not share a name. The
+      refusals below are the sentences of that rule.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+    <link rel="stylesheet" href="tags.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Tags, and the acts on one</h1>
+          <p class="page__subtitle">Make a tag. Rename it. Recolor it. Delete it.</p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <nav class="subnav subnav--child" aria-label="Categories">
+          <span class="subnav__where">Categories</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Rules <span class="subnav__count">7</span></span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            Tags <span class="subnav__count">6</span>
+          </span>
+        </nav>
+
+        <div class="grid-2">
+          <section class="panel">
+            <h2 class="panel__title">New tag</h2>
+            <div class="form">
+              <div class="field">
+                <label class="field__label" for="new-name">Name</label>
+                <input class="input" id="new-name" value="horse_2" />
+                <span class="field__hint">
+                  A name has letters, digits, the underscore and the dash. It has 1 to 30 characters.
+                  Two tags of one household do not share a name.
+                </span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="new-scope">Scope</label>
+                <select class="select" id="new-scope">
+                  <option selected>Everywhere — a global tag</option>
+                  <option>Dining</option>
+                  <option>Groceries</option>
+                  <option>Shopping</option>
+                </select>
+                <span class="field__hint">
+                  A tag of a category can go on a transaction only while the category of that
+                  transaction is that category. You set the scope here. It does not change later.
+                </span>
+              </div>
+              <div class="field">
+                <span class="field__label">Color</span>
+                <div class="palette">
+                  <button class="swatch" type="button" aria-label="Color Pink">
+                    <span class="swatch__chip" style="background: var(--chart-3)"></span>
+                    <span class="swatch__name">Pink</span>
+                  </button>
+                  <button class="swatch" type="button" aria-label="Color Cyan">
+                    <span class="swatch__chip" style="background: var(--chart-2)"></span>
+                    <span class="swatch__name">Cyan</span>
+                  </button>
+                  <button class="swatch" type="button" aria-label="Color Blue">
+                    <span class="swatch__chip" style="background: var(--chart-4)"></span>
+                    <span class="swatch__name">Blue</span>
+                  </button>
+                  <button class="swatch" type="button" aria-label="Color Teal">
+                    <span class="swatch__chip" style="background: var(--chart-7)"></span>
+                    <span class="swatch__name">Teal</span>
+                  </button>
+                </div>
+              </div>
+              <div class="form__actions">
+                <button class="button button--primary" type="button">Create the tag</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title">The name rule's refusals</h2>
+            <div class="form">
+              <div class="field">
+                <label class="field__label" for="bad-name">Name</label>
+                <input class="input input--invalid" id="bad-name" value="horse tag!" />
+                <span class="field__error">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  A name has letters, digits, the underscore and the dash.
+                </span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="dupe-name">Name</label>
+                <input class="input input--invalid" id="dupe-name" value="Horse" />
+                <span class="field__error">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  A tag named Horse is already here.
+                </span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel">
+            <h2 class="panel__title">Rename and recolor a tag</h2>
+            <div class="form">
+              <div class="field">
+                <label class="field__label" for="rename-name">Name</label>
+                <input class="input" id="rename-name" value="Takeaway" />
+                <span class="field__hint">The scope stays Dining. The tag's colour stays Amber.</span>
+              </div>
+              <div class="form__actions">
+                <button class="button button--primary" type="button">Save the name</button>
+                <button class="button" type="button">Cancel</button>
+              </div>
+            </div>
+            <div class="form" style="margin-top: var(--space-6)">
+              <div class="field">
+                <span class="field__label">Color</span>
+                <div class="palette">
+                  <button class="swatch" type="button" aria-label="Color Amber">
+                    <span class="swatch__chip" style="background: var(--chart-6)"></span>
+                    <span class="swatch__name">Amber</span>
+                  </button>
+                  <button class="swatch" type="button" aria-label="Color Lime">
+                    <span class="swatch__chip" style="background: var(--chart-5)"></span>
+                    <span class="swatch__name">Lime</span>
+                  </button>
+                  <button class="swatch" type="button" aria-label="Color Slate">
+                    <span class="swatch__chip" style="background: var(--chart-8)"></span>
+                    <span class="swatch__name">Slate</span>
+                  </button>
+                </div>
+              </div>
+              <div class="form__actions">
+                <button class="button button--primary" type="button">Save the color</button>
+                <button class="button" type="button">Cancel</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title">Delete a tag</h2>
+            <p class="field__hint">
+              The count comes first. Thus the number that Spendle shows is never smaller than the number
+              that the act removes.
+            </p>
+            <div class="banner">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13" />
+              </svg>
+              <div>
+                <p class="banner__title">Delete the tag Takeout?</p>
+                <p class="banner__body">
+                  The tag comes off 41 transactions. Spendle keeps the transactions and all their other
+                  tags.
+                </p>
+                <p style="margin: var(--space-2) 0 0">
+                  <button class="button button--small button--danger" type="button">Delete</button>
+                  <button class="button button--small" type="button">Keep it</button>
+                </p>
+              </div>
+            </div>
+            <div class="banner" style="margin-top: var(--space-4)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 4l9 16H3z" />
+                <path d="M12 10v4M12 17.2v.1" />
+              </svg>
+              <div>
+                <p class="banner__title">A household holds 200 tags</p>
+                <p class="banner__body">
+                  Delete a tag that you no longer use before you make another tag.
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel">
+            <h2 class="panel__title">The view of a Viewer</h2>
+            <div class="banner">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 17h16" />
+                <circle cx="9" cy="7" r="2.5" />
+                <circle cx="15" cy="17" r="2.5" />
+              </svg>
+              <div>
+                <p class="banner__title">You can read the tags, but not change them</p>
+                <p class="banner__body">
+                  Your role lets you see the tags of the household and the tags of each transaction.
+                  Spendle refuses a create, a rename, a recolor and a delete for you.
+                </p>
+              </div>
+            </div>
+            <div class="table-scroll" style="margin-top: var(--space-4)">
+              <table class="money-table ledger">
+                <thead>
+                  <tr>
+                    <th scope="col">Tag</th>
+                    <th scope="col">Scope</th>
+                    <th scope="col" class="amount">Transactions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <span class="tag-pill">
+                        <span class="tag-pill__dot" style="background: var(--chart-3)"></span>
+                        Horse
+                      </span>
+                    </td>
+                    <td>Everywhere</td>
+                    <td class="amount">3</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <span class="tag-pill">
+                        <span class="tag-pill__dot" style="background: var(--chart-6)"></span>
+                        Takeout
+                      </span>
+                    </td>
+                    <td>Dining</td>
+                    <td class="amount">41</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title">A household with no tags, and a read on its way</h2>
+            <div class="placeholder">
+              <p class="placeholder__title">No tags yet</p>
+              <p class="field__hint">
+                A tag is a word that you put on a transaction. A transaction can have its category and
+                many tags. Make a tag here. Then add it on the screen of a transaction.
+              </p>
+            </div>
+            <div style="margin-top: var(--space-6)">
+              <div class="skeleton skeleton--title" aria-hidden="true"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+              <span class="sr-only">Loading the tags</span>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

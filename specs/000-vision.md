@@ -50,6 +50,12 @@ Terms are used with exactly these meanings throughout every spec, the code and t
   a category, and an origin (synced from a connection, imported from a file, or entered by hand;
   `SPD-R16`).
 - **Category** — a named bucket a transaction belongs to, either income or expense, with a color.
+- **Tag** — a household's own word, with a color, that a member may put on a transaction. A tag is
+  either **global**, and so may go on a transaction whatever category it carries, or tied to one
+  **category**, and then it may go on a transaction only while that transaction's own category is that
+  category. A transaction carries any number of tags, and no figure is built from one. *(Added on
+  2026-12-10 by the user's approval of `docs/amendments/000-vision-the-word-tag.md`, which the tags of
+  `specs/013-tags.md` needed.)*
 - **Split** — a transaction divided across more than one category so the parts sum to its amount.
 - **Category rule** — a saved condition (match on description, payee, amount range or account) that
   assigns a category and a priority, applied to transactions as they are created.
@@ -210,6 +216,7 @@ parent but never contradict it.
 | `010-ai-insights.md` | `LLM` | The optional narrated summary, its provider, its redaction and its off-by-default state |
 | `011-accounts-destination.md` | `NAV` | The header's six destinations and their order, the Accounts area and its two items, the two queue titles, and which address each screen is reached by |
 | `012-getting-started.md` | `GST` | The getting-started guide: its nine steps and their order, the stored fact that decides each one, who may do it, where the card, the page and the hints are drawn, and how it is hidden |
+| `013-tags.md` | `TAG` | The tag set, its names, colours and scopes, the acts on a tag, and the rules that hold a transaction's tags to its category |
 
 ---
 

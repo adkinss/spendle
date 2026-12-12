@@ -23,7 +23,11 @@ per month. It does not cover transactions, splits or imports (002), the connecti
 the forecast (006), the rules that produce insights (007), or the dashboard's composition (008).
 
 **Out of scope:** budgets and spending targets, sub-categories and category trees, per-merchant
-memory beyond the rules here, tags, and a rule whose action spans several categories.
+memory beyond the rules here, and a rule whose action spans several categories. **Tags** are
+`specs/013-tags.md`'s: a transaction carries any number of them, and no figure of this specification is
+built from one. *(Amended on 2026-12-10 by
+`docs/amendments/004-categories-tags-and-a-category-delete.md`: this line used to name tags as out of
+scope, and `013` now owns them.)*
 
 ---
 
@@ -61,12 +65,16 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   to a category of the other kind SHALL be refused, naming both kinds.
 - **CAT-R08** Deleting a category SHALL require a target of either another category of the same kind
   or uncategorized, SHALL move every transaction, every split part, every rule condition and every
-  bill that names it, and SHALL happen in one transaction (`SPD-R26`). A transaction and a bill MAY
-  move to uncategorized, because each may carry no category (`ACC-R18`, `BIL-R10`); a split part and
-  a rule condition SHALL NOT, because each has to name one (`ACC-R31`, `CAT-R12`), so a delete whose
-  target is uncategorized while either of those names the category SHALL be refused rather than
-  guessed at. *(Widened on 2026-12-08 by `docs/amendments/005-bills-and-a-category-delete.md`: a bill
-  is the fourth kind of row that names a category, added by `BIL-R10` after `004` was written.)*
+  bill that names it, SHALL move every tag tied to it to that target — or make it global when the
+  target is uncategorized (`TAG-R18`) — and SHALL happen in one transaction (`SPD-R26`). A transaction
+  and a bill MAY move to uncategorized, because each may carry no category (`ACC-R18`, `BIL-R10`); a
+  split part and a rule condition SHALL NOT, because each has to name one (`ACC-R31`, `CAT-R12`), so a
+  delete whose target is uncategorized while either of those names the category SHALL be refused rather
+  than guessed at. *(Widened on 2026-12-08 by `docs/amendments/005-bills-and-a-category-delete.md`: a
+  bill is the fourth kind of row that names a category, added by `BIL-R10` after `004` was written.
+  Widened again on 2026-12-10 by
+  `docs/amendments/004-categories-tags-and-a-category-delete.md`: a tag tied to the category is the
+  fifth kind, and it moves rather than being removed, so no transaction loses a tag.)*
 - **CAT-R09** A delete whose target is a category of the other kind SHALL be refused (`CAT-R07`), and
   a delete with no target SHALL be refused rather than guess.
 - **CAT-R10** Every category change — create, rename, recolor, delete with its target — SHALL be
@@ -99,8 +107,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **CAT-R21** An application of `CAT-R20` SHALL be undoable as one act, restoring the previous
   category of every transaction it changed (`SPD-R28`).
 - **CAT-R22** An application of `CAT-R20` SHALL skip any transaction whose category a member has set
-  (`CAT-R36`), and any transaction that carries a split (`ACC-R31`), and the report SHALL say how many
-  it skipped for each reason.
+  (`CAT-R36`), any transaction that carries a split (`ACC-R31`), and any transaction carrying a tag tied
+  to a category other than the rule's own (`TAG-R19`), and the report SHALL say how many it skipped for
+  each reason. *(Amended on 2026-12-10 by
+  `docs/amendments/004-categories-tags-and-a-category-delete.md`, which added the third reason.)*
 - **CAT-R23** An application of `CAT-R20` SHALL run over the transactions the acting member may see
   and SHALL NOT count or change a transaction they may not see (`ACC-R12`).
 - **CAT-R36** A transaction SHALL record how its category came to be set: `MEMBER` when a member set or
@@ -153,11 +163,18 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **CAT-R41** The queue's table SHALL draw the same columns on every page, whatever words a page's rows
   carry: its column widths SHALL be taken from the table's heading row (`table-layout: fixed`) rather
   than from the rows beneath it, and the description's column SHALL be the one that takes the width the
-  fixed columns leave. The last column, which holds a row's picker and its two presses, SHALL be no
+  fixed columns leave. The last column, which holds a row's picker and its three presses, SHALL be no
   wider than they need, and its controls SHALL be right-justified so the column's right edge sits over
   the pager's buttons below it. *(Added on 2026-12-07 by the user's approval of
   `docs/amendments/004-categories-the-review-queue-table-columns.md`, which the member's report of the
-  *Waiting* table's shifting columns and last-column gap needed.)*
+  *Waiting* table's shifting columns and last-column gap needed. Amended on 2026-12-10 by
+  `docs/amendments/004-categories-tags-and-a-category-delete.md`: the row's third press is the Edit
+  control of `CAT-R42`.)*
+- **CAT-R42** A row of the queue SHALL offer an Edit control that opens that transaction's own editor,
+  drawn as the icon the transactions list uses for its own edit (`SPD-R37`), placed after the row's
+  Save and before its *Make a rule*; a `VIEWER` SHALL NOT be offered it (`CAT-R28`). *(Added on
+  2026-12-10 by `docs/amendments/004-categories-tags-and-a-category-delete.md`: the editor is where a
+  member adds and removes a transaction's tags for now.)*
 
 ### 3.4 Monthly totals, which the forecast and dashboard both read
 
@@ -312,4 +329,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   category of the same kind, THEN the bill names the target and stays; and GIVEN the same bill, WHEN
   "Dining" is deleted with uncategorized as its target, THEN the bill carries no category and stays.
   *(Added on 2026-12-08 by `docs/amendments/005-bills-and-a-category-delete.md`, its Reading A.)*
+- **CAT-S38** *(R08)* GIVEN the category "Dining" with 2 tags tied to it and 3 transactions carrying
+  one of them, WHEN "Dining" is deleted with "Groceries" as its target, THEN both tags carry
+  "Groceries" and the 3 transactions keep them; and WHEN the same is done with uncategorized as the
+  target, THEN both tags are global and the transactions keep them. *(Added on 2026-12-10 by
+  `docs/amendments/004-categories-tags-and-a-category-delete.md`.)*
+- **CAT-S39** *(R42)* GIVEN a Member reading the queue and a Viewer reading it, WHEN each row is
+  drawn, THEN the Member's row offers an Edit control that opens that transaction's editor and the
+  Viewer's does not. *(Added on 2026-12-10 by the same amendment.)*
 

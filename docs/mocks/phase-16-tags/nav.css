@@ -1,0 +1,457 @@
+/*
+ * The accounts destination mocks' own sheet — docs/mocks/phase-13-accounts-destination/nav.css
+ *
+ * Every page here loads the approved phase 0 sheets first (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), so the tokens, the font, the header, the panels, the banners, the pills, the buttons
+ * and the money table are the ones already approved and are not repeated. This file adds only what
+ * this change needs on top: the two areas' sub-navigation with a figure beside an item, the plain
+ * tables the accounts list and the two queues are drawn in, and the review bar the transfer table
+ * carries.
+ *
+ * The sub-navigation, the scrolling table and the small buttons are repeated from
+ * `../phase-02-accounts/accounts.css` rather than imported, because a mock folder is read on its own
+ * and rendered on its own. The application declares each of them once under
+ * `frontend/src/components/ui/`, and the repetition does not survive into it.
+ *
+ * The header has no rail to link to: `docs/mocks/phase-11-shell-header/` withdrew it
+ * (`docs/amendments/000-vision-shell-header-and-user-menu.md`), so every page here draws the header
+ * as the whole navigation, with Accounts added to the five of phase 11's sheet.
+ */
+
+/* ── The two areas' sub-navigation ────────────────────────────────────────────────────────────── */
+
+.subnav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.subnav__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  position: relative;
+  white-space: nowrap;
+}
+
+.subnav__item--active {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.subnav__item--active::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-3) -1px;
+  height: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+/* The figure an item carries (`NAV-R06`): the count a read answered with, in text beside the item's
+   own words. It is a shape and a figure, never a coloured dot (`SPD-R34`, `SPD-R37`), and it is
+   drawn flat rather than as a line of its own so it reads as part of the item it belongs to. */
+.subnav__count {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.0625rem var(--space-2);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-strong);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* An item whose count has not been read yet (`NAV-R11`): no figure is drawn at all, and the item
+   says so rather than showing a nought it does not have (`SPD-R25`). */
+.subnav__unread {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+}
+
+/* ── The month's figures, the net worth, and the banners ──────────────────────────────────────── */
+
+/* Repeated from `../phase-02-accounts/accounts.css`, because the Transactions page and the accounts
+   list draw them: four labelled figures across a panel. */
+.totals {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.totals__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.totals__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.totals__value {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.totals__value--up {
+  color: var(--positive);
+}
+
+.totals__value--down {
+  color: var(--alert);
+}
+
+.balance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.balance__figure {
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-semibold);
+}
+
+.balance__when {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The sheet's `.banner` is a row, which suits a banner whose parts sit side by side. The banners on
+   these pages carry a title and a sentence under it, so their two children take a column each and
+   the title gets a line of its own. */
+.banner {
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.banner__title {
+  display: block;
+}
+
+/* ── A layout ─────────────────────────────────────────────────────────────────────────────────── */
+
+.row-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.row-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+/* ── The plain tables these pages are drawn in ────────────────────────────────────────────────── */
+
+.table-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+table.plain {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+table.plain th {
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+table.plain td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+table.plain td.amount,
+table.plain th.amount {
+  text-align: right;
+}
+
+table.plain td.pick {
+  width: 2.5rem;
+}
+
+.cell__name {
+  display: block;
+  font-weight: var(--weight-semibold);
+}
+
+.cell__sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.cell__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ── The review bar and the pager ─────────────────────────────────────────────────────────────── */
+
+.review-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.review-bar__count {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.review-bar__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.pager__info {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.pager__buttons {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.button--small {
+  padding: 0.25rem var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.button--quiet {
+  border-color: var(--line);
+  color: var(--text-muted);
+}
+
+/* A row a press refused (`ACC-R58`): named in the row it belongs to as well as above the table. */
+.row--refused {
+  background: var(--alert-soft);
+}
+
+/* ── A phone ──────────────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row-head {
+    align-items: flex-start;
+  }
+}
+
+/* ── The member's menu at the header's end (`docs/mocks/phase-11-shell-header/`) ──────────────── */
+
+.usermenu {
+  position: relative;
+}
+
+.usermenu__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.usermenu__button[aria-expanded="true"] {
+  border-color: var(--line-strong);
+  background: var(--surface-high);
+}
+
+.usermenu__panel {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-2));
+  min-width: 12rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+  box-shadow: var(--shadow-md);
+  z-index: var(--z-menu);
+}
+
+.usermenu__button[aria-expanded="true"] + .usermenu__panel {
+  display: block;
+}
+
+.usermenu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.usermenu__sep {
+  display: block;
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--line);
+}
+
+.button--danger {
+  border-color: var(--alert);
+  color: var(--alert);
+}
+
+/* ── The filter bar, repeated from ../phase-02-accounts/accounts.css ──────────────────────────── */
+
+.filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 10rem;
+}
+
+.field__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.field__input,
+.select {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.field__actions {
+  margin-left: auto;
+}
+
+/* ── Renaming an account, and the name the bank calls it (`ACC-R63`, `ACC-R64`) ──────────────── */
+
+/* Repeated from `../phase-02-accounts/accounts.css`: a form, its fields, its hints and its errors. A
+   mock folder is read and rendered on its own, so nothing here is imported. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.form__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.field__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* A field and the button that saves it, on one line: the two are aligned to the foot of the control,
+   and the hint belongs *below* the row rather than inside the field — a button is exactly as tall as
+   an input, so the two stand level only while the field holds nothing under its input. */
+.field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* The field takes the room and the Save sits at its right, which is the shape the built screen draws:
+   an `inputClass()` control is as wide as the field it is in. */
+.field-row .field {
+  flex: 1 1 12rem;
+}
+
+/* An error is carried by a word and a glyph as well as by colour (`SPD-R34`). */
+.field__error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-xs);
+  color: var(--alert);
+}
+
+.field__error svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+/* A caption over one state, in the manner of the phase 0 sheets. */
+.caption {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.caption strong {
+  color: var(--text);
+}
+
+/* `ACC-R64`: the name the connection reported for a linked account, drawn as a fact beside the
+   member's own name rather than as a second name to act on — no field, no press. */
+.reported-name {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

@@ -77,6 +77,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D55 | **The guide's card and its one-line hints wear an amber of their own, so they are read as the guide and not as one more panel.** The member's request of 2026-12-08: the guide's hints should stand out from the rest of the page, and the boxes should be amber rather than blue. `.clinerules` section 7 makes a drawing the gate before any UI code, so `docs/mocks/phase-14-getting-started/guide-options.html` put three treatments — *Today*, the neutral panel; **A**, a lightly warmed ground with an amber border and a 4px amber edge; and **B**, a light amber fill in both themes — side by side in dark and light, and **the member approved A on 2026-12-08**. Two tokens carry it, `--guide` and `--guide-soft` (`--color-guide` / `--color-guide-soft`), in `docs/mocks/phase-00-foundation/tokens.css` and `frontend/src/app/tokens.css`, held in step by `backend/tests/unit/test_tokens.py`: dark `#fbbf24` on `#3a2c10`, light `#92400e` on `#fffbeb`. `GuideCard.tsx` wears them, and the three hints (`TransferSuggestions.tsx`, `ReviewQueueScreen.tsx`, `CandidatesScreen.tsx`) take the same box with a new `BulbGlyph` heading each, so the meaning is a shape as well as a colour (`SPD-R34`); every action keeps the app's primary blue, so *blue is the thing you press* still holds. **No requirement changed** — it is `GST-R09`, `GST-R12` and `GST-R14` drawn in amber, and no route, answer or rule of the API is touched. Two drawings in this folder that had fallen behind the built screens were put right with it: a hint's action is the app's own primary button, and the bills' hint carries none. Approved on 2026-12-08; the folder's README and section 7 carry the record | `GST-R09`, `GST-R12`, `GST-R14` |
 | D56 | **The wording of the Bills, the two detail areas and Settings is rewritten in plain words, and two guards hold it there.** The member's request of 2026-12-09: the pages this pass reaches are read as plainly as the rest of the application, no screen carries a rule or a scenario number again, and the server's refusals read as sentences rather than as field names. The word sheet is `docs/amendments/000-vision-plain-words-second-pass.md`, **approved on 2026-12-09**, with its nine mock folders redrawn and re-rendered first (`b7e7fe6`, `22613a0`, `2d099ba`, `b571023`): it renames six settings destinations — `Settings → Your profile` for `Profile & sessions`, `AI summaries` for `Narration`, and four more — shortens the words used everywhere, gives each screen its own sentences, and gives `IDN-S58` the new name. **Section 7 asks for two guards before any of the wording is written.** `frontend/src/test/visibleText.ts` reads a mounted screen — its text, the text only a screen reader reads, and the `aria-label`, `title`, `placeholder` and `alt` of everything inside it — and `frontend/src/test/setup.ts` calls `specNumbersOnScreen(document.body)` in its `afterEach`, so every screen any test mounts is checked without a test per screen. `backend/tests/unit/test_plain_messages.py` reads the sources of the nine areas section 9's slices name and every page of the eight mock folders they redraw: a refusal's sentence starts with a capital, ends with `.`, `!` or `?`, names no rule or scenario, prints no raw code and uses none of section 6's engineering words, while a label, a pill and a clause a sentence is composed from — which are not sentences — are held to the rule numbers and the engineering words alone. **No route, no answer and no rule of the API changes**: what changes is the wording, the six items `SettingsLayout.tsx` draws, and the six defects section 8 names, among them a hard-coded 01:00 in the time-zone dialog, a raw role code on the export page and two screens drawing an id column. Built in slices 15.0 to 15.4; 15.0 (done 2026-12-09) wrote both guards and ran them failing, and its cases turn green a slice at a time, so the guard is green only when 15.4 lands. Two readings this build makes where the sheet was a list rather than a sentence, both recorded in the slice note: the guard reads the areas its slices name and leaves `accounts` and `dashboard` alone, and the mock reading leaves `phase-12-not-signed-in` and `phase-14-getting-started` alone, which section 8 says do not move and which carry twenty-three rule numbers between them. | `IDN-S58`, `SPD-R27`, `SPD-R34`, `BIL-R31`, `SYN-R30` |
 | D57 | **An account can be renamed by the member who owns it or by an Owner of the household, and a linked account's page says what its bank calls it.** The member's question of 2026-12-09 — *"Is it possible to rename accounts? For example, 'Personal Expense with Signature - 3365 (3365)' would become 'Personal Loan'"* — with three answers the same day: the act goes to the owning member or an Owner of the household (`ACC-R10`'s rule for a grant, chosen over `ACC-R04`'s owner-only visibility change); an archived account keeps the name it was archived with (`ACC-R06`); and a linked account's page shows the name its connection last reported (`SYN-R14`) beside the member's own, drawn as a fact and never acted on. **`ACC-R63`** is the act — one name, `ACC-R03`'s rule with the account's own name excepted so a case fix is allowed, a Viewer refused by role, an account the viewer may not see refused as absent, no call to the source, and one record in the trail naming the name before and the name after (`IDN-R51`, `SPD-R28`) — and **`ACC-R64`** is the page. The wording pass of `docs/mocks/phase-13-accounts-destination/` is carried in the same build, as the user decided with its approval on 2026-12-08. **Built on 2026-12-09, backend and screen**: `scripts/check.sh` printed **GATE PASSED** with `1720 passed`, the operations tests' `3 passed`, `tsc --noEmit` clean, `Test Files 59 passed (59)` / `Tests 448 passed (448)`, and `scenario coverage: 433 scenario tests, every spec covered`. Approved on 2026-12-08 and 2026-12-09; `specs/002-accounts-transactions.md` carries it and `docs/mocks/phase-13-accounts-destination/` is the drawing | `ACC-R63`, `ACC-R64`, `ACC-S63` to `ACC-S66` |
+| D58 | **A transaction carries any number of tags, and a tag is the household's own word rather than a second category.** The user's request of 2026-12-10, and the thirteen rules they approved with it the same day (`docs/amendments/013-tags-a-transaction-may-carry-tags.md`, which records the two readings and the one screen the request did not name). A tag's name is 1 to 30 characters of letters, digits, `_` and `-`, unique in the household without regard to case (`TAG-R02`); a tag is global or tied to exactly one category, and its scope is settled when it is made, so renaming and recolouring are offered and moving a tag between scopes is not (`TAG-R04`); the household holds at most 200 tags and a transaction at most 20 (`TAG-R05`, `TAG-R09`); a Viewer reads the set and the pills and changes neither (`TAG-R07`, `TAG-R10`); every tag act — create, rename, recolor, delete, add to a transaction, remove — is recorded in the trail (`IDN-R51`); deleting a tag removes it from every transaction that carries it, after a confirmation that reports the count (`TAG-R08`); a transaction's category changing removes the tags the new category does not tie, in the same act, after a confirmation that names them (`TAG-R15`); a split removes the row's category tags for the same reason it clears the category (`TAG-R16`); a category's delete moves the tags tied to it to its target, or makes them global when the target is uncategorized, so no transaction loses a tag (`TAG-R18`); an application of a rule skips a row carrying a tag of another category, and an undo removes the tags the restored category does not tie (`TAG-R19`, `TAG-R20`); and an export gains a file of the tags and a file of which transaction carries which (`TAG-R21`). **The screens:** the transaction editor gains the Tags row — a picker of the tags in scope that the row does not already carry, an *Add Tag* button that is unavailable until one is chosen, and the assigned tags drawn as coloured pills under the note with an (x) that confirms before removing, or *No tags assigned* — and the review queue's row gains the Edit control the transactions list uses, after Save and before *Make a rule*, with nothing else about that screen changed (`CAT-R42`). **Save returns to the address the editor was opened from**, which is the one screen the request did not name. Built in Phase 16; `PLAN.md` section 7 records each slice | `TAG-R01` to `TAG-R21`, `TAG-S01` to `TAG-S24`, `ACC-R67` to `R70`, `CAT-R42`, `OPS-R27` |
+
 
 
 
@@ -2795,7 +2797,60 @@ writes its tests first, runs them failing, records the failure here, then change
   exit=0` — `GATE PASSED`, `1713 passed`, `Test Files 59 passed (59)`, `Tests 441 passed (441)`,
   `429 scenario tests, every spec covered`. See the slice 15.4 note.
 
+### Phase 16 — Tags (2026-12-10)
+The user's request of 2026-12-10, with the thirteen rules they approved the same day. Spec:
+`specs/013-tags.md`, all 24 scenarios (`TAG-R01` to `TAG-R21`), approved with this phase's plan and
+landed with four amendments: `docs/amendments/000-vision-the-word-tag.md` (the word *Tag*, and the new
+child), `002-accounts-transactions-a-transaction-may-carry-tags.md` (`ACC-R67` to `R70`, `ACC-S67` to
+`S71`, and `R22` and `R33` amended),
+`004-categories-tags-and-a-category-delete.md` (`CAT-R42`, `CAT-S38`, `CAT-S39`, and `R08`, `R22` and
+`R41` amended) and `009-operations-the-tags-in-an-export.md` (`OPS-R27` and `OPS-S21` amended,
+`OPS-S32` added). Decision **D58**; the change's own record is
+`docs/amendments/013-tags-a-transaction-may-carry-tags.md`. Mocks:
+`docs/mocks/phase-16-tags/` — the editor with tags, its confirmations and its states, the review row's
+Edit control, the Settings → Categories → Tags screen, and the split screen's one new sentence.
+**Approval of 16.0 and of 16.1 is the gate before any test or UI code is written.** Each slice writes
+its tests first, runs them failing, records the failure here, then changes the code and runs
+`scripts/check-slice.sh`; 16.9 runs the whole battery through `scripts/check.sh`.
+
+- [x] **16.0 The spec and the four amendments. Done on 2026-12-10.** `specs/013-tags.md` written with
+  its 24 scenarios; `specs/000-vision.md` gains the word *Tag* and the child's row;
+  `specs/002-accounts-transactions.md` gains `ACC-R67` to `R70` and `ACC-S67` to `S71`; `specs/004-
+  categories.md` gains `CAT-R42`, `CAT-S38` and `CAT-S39`; `specs/009-operations.md` gains `OPS-S32`;
+  the four amendment documents are written; and `PLAN.md` gains D58 and this checklist. The scenario
+  count the specs hold moved 433 → 465 and `TAG` is 24, and both are pinned in
+  `backend/tests/unit/test_scripts.py` (44 passed, ruff and format clean). See the 16.0 note.
+- [x] **16.1 The mocks, drawn, rendered. Awaiting the user's approval. Done on 2026-12-10.**
+  `docs/mocks/phase-16-tags/`: seven pages and twenty-seven captures (`mocks16-render4 exit=0`), with
+  a README naming the spec ids each screen shows. **No frontend test for a screen is written before
+  this is approved** (`.clinerules` section 7). See the 16.1 note.
+- [ ] **16.2 The tag rules (`TAG-R01` to `R08`).** The name, its shape and its uniqueness, the colour
+  from the palette, the scope settled at creation, the 200 limit, the Viewer's refusal, and the two
+  reads a set is answered by. RED first, then the code.
+- [ ] **16.3 The schema (`TAG-R01`, `R02`, `R04`, `R08`, `R09`).** One revision adding `tags` and
+  `transaction_tags`, the keys they carry, the generated name key, and the two constraints the schema
+  can hold: a name unique in the household, and a transaction carrying a tag at most once. The schema
+  and migration tests are written against the migration's own database, as every other area's are.
+- [ ] **16.4 The tag set's API (`TAG-R05` to `R08`).** The list, the create, the rename, the recolor,
+  the delete with its count, and the trail entries for each.
+- [ ] **16.5 The tags on a transaction (`TAG-R09` to `R17`, `ACC-R67` to `R70`).** The two acts on a
+  transaction's tags, the tags in scope it may be given, the single-transaction read's tags, the
+  category change that removes what the new category does not tie, the split that does the same, and
+  the two refusals a limit and a Viewer get.
+- [ ] **16.6 The category acts a tag meets (`TAG-R18` to `R20`, `CAT-R42`).** A category's delete
+  moving its tags, a rule's application skipping a row tagged elsewhere and its report naming that
+  reason, and an undo removing what the restored category does not tie.
+- [ ] **16.7 The export (`TAG-R21`, `OPS-S32`).** The two files, their columns, and the README's
+  description of both.
+- [ ] **16.8 The frontend's tag set (`TAG-R07`).** The API client, and the Tags screen under Settings →
+  Categories with its create, rename, recolor and delete.
+- [ ] **16.9 The editor's Tags row, and the review row's Edit control (`TAG-R09` to `R17`, `CAT-R42`).**
+  The picker, the Add Tag button, the pills with their confirming (x), the two confirmations, the
+  return address, and the queue's third press. **The last slice, so the whole battery:** `scripts/check.sh`
+  and its `GATE PASSED`.
+
 ---
+
 
 ## 7. Progress notes
 
@@ -17332,4 +17387,115 @@ eighteen account fixtures across seventeen frontend test files that now carry `r
 plan.
 
 **Nothing is committed.** The change set is the user's to commit.
+
+### Phase 16, slice 16.0 — the tags spec, and the four amendments it lands with (2026-12-10)
+
+**The request first, then the spec.** The user asked for tags on 2026-12-10 and, shown a plan the same
+day, answered *"Recommendations are approved."* — which settled the thirteen rules the plan proposed and
+its two questions (the rules table, and where Save returns to). `specs/013-tags.md` is new: code `TAG`,
+`TAG-R01` to `TAG-R21`, `TAG-S01` to `TAG-S24`. **`004` had named tags as out of scope**, so this is a
+spec change rather than a detail of one, and four amendments land with it:
+
+- `docs/amendments/000-vision-the-word-tag.md` — the word *Tag* in section 2, and `013` in section 6's
+  list of children.
+- `docs/amendments/002-accounts-transactions-a-transaction-may-carry-tags.md` — `ACC-R67` to `R70`,
+  `ACC-S67` to `S71`, and `R22` and `R33` amended.
+- `docs/amendments/004-categories-tags-and-a-category-delete.md` — `CAT-R42`, `CAT-S38`, `CAT-S39`, and
+  `R08`, `R22` and `R41` amended.
+- `docs/amendments/009-operations-the-tags-in-an-export.md` — `OPS-R27` and `OPS-S21` amended,
+  `OPS-S32` added, and a member's export is twelve files rather than ten.
+
+The change's own record is `docs/amendments/013-tags-a-transaction-may-carry-tags.md`, which quotes the
+request in full and names the two readings the request did not settle: **a tag's scope is settled when
+it is made** (moving one would silently strip it from transactions), and **a category's delete moves the
+tags tied to it** rather than removing them (removing them would lose a member's own word).
+
+**The scenario count, pinned.** The specs hold **465** scenarios now, up from 433: `TAG` 24, `ACC` 66 →
+71, `CAT` 37 → 39, `OPS` 31 → 32. `backend/tests/unit/test_scripts.py` carries the new total, the four
+child counts and the reason for each, and the file passes: `44 passed in 11.50s`, with `ruff check` "All
+checks passed!" and `ruff format --check` "1 file already formatted".
+
+**No application code and no test of a scenario yet.** `scripts/check-scenarios.sh` fails on purpose
+right now — `013-tags.md: TAG-S20 has no test named after it`, and the same for every other new
+scenario — because 16.2 writes the first of them. That is the honest state of a phase whose spec has
+landed before its code, and it is why this slice's own evidence is the checker's *count* rather than its
+verdict.
+
+### Phase 16, slice 16.1 — the mocks, drawn and rendered (2026-12-10)
+
+`docs/mocks/phase-16-tags/`, rendered by `scripts/render-mocks.sh` through the watcher
+(`mocks16-render4 exit=0`, twenty-seven captures: nine pages at 1440x900, in a browser frame and at a
+phone width). Nine pages:
+
+| Page | What it is |
+|---|---|
+| `transaction-edit.html`, and `transaction-edit-light.html` | The editor with its tags: Category and **Assigned Tags** on one line, the **Tags** picker and *Add Tag* filling the row under the category, and the pills under the note |
+| `tags-row-detail.html` | The Tags row close up, so the pills and the picker can be read |
+| `tags-states.html` | *No tags assigned*; *Add Tag* unavailable until a tag is chosen; no category, so only global tags; four pills wrapping; a Viewer's editor; a failed read |
+| `tags-confirmations.html` | Removing a tag, and changing a category when it would take tags off — naming each tag as a pill |
+| `transactions-review.html` | The queue with **Edit** after Save and before *Make a rule*, and nothing else changed |
+| `split.html` | The split screen with its one new sentence |
+| `settings-tags.html`, `settings-tags-states.html` | Settings → Categories → **Tags**: the set, the acts on one, the 200 limit, the name rule's refusals, a Viewer's view, an empty set and a read on its way |
+
+**`tags.css` declares no token.** A tag's colour is one of the eight chart colours `CAT-R05` already
+names, so a tag and a category are drawn from one palette. `nav.css` is copied from
+`docs/mocks/phase-13-accounts-destination/` and `tags.css` adds only the pill, the picker's row, the
+tags list, the confirmations' summary and the icon control the queue's Edit uses.
+
+**Two things the sheet settles, so a review can disagree with them.** The Tags row sits **under the
+Category box with the pills beside the category**, which is the user's own drawing; and **every pill
+carries its name as well as its colour**, because a colour never names a tag alone (`SPD-R34`,
+`TAG-R04`), which is also why the picker's lines read *Horse (Pink)*.
+
+**What was found while drawing them, and said out loud.** The queue's **Edit is an icon**, not a third
+word button: the user asked for *"the same button used for edit on `/transactions`"*, and that button is
+the pencil icon the list draws (`SPD-R37`), so the row reads Save, the pencil, *Make a rule*. The
+drawn-tooltip bubble the phase 2 sheets use for an icon's words was **not** copied: at the queue's row
+height it overlapped the table's heading, and the words are already the control's `title` and
+`aria-label`, so the bubble was removed from the sheet rather than left to spoil a capture.
+
+**Awaiting the user's approval.** No frontend test for a screen is written before this folder is
+approved (`.clinerules` section 7). The next task is 16.2, the tag rules, whose tests are written and
+run failing before the code.
+
+### Phase 16, slice 16.1, second half — the sheet rewritten in ASD-STE100 (2026-12-10)
+
+**The user's instruction:** *"Rewrite the mocks to follow the ASD-STE100 standard."* Every sentence a
+member can read in `docs/mocks/phase-16-tags/` was rewritten to Simplified Technical English, and the
+engineer's own HTML comments with it. The rules applied are in the folder's README: one idea in one
+sentence, 20 words in an instruction and 25 in a description, the active voice, the simple tenses, one
+word for one meaning, no contractions and no gerund as a noun.
+
+**What changed, and what did not.**
+
+- **The words of the request are untouched.** *Add Tag*, *Assigned Tags*, *No tags assigned* and
+  *Tags (optional)* are the user's own, and a rewrite that renamed them would be a different screen.
+- **Every hint, caption, banner, dialog and table note was rewritten.** The clearest examples:
+  *"The global tags, and the tags tied to Dining. A tag this transaction already carries is not offered
+  again. Adding one takes effect at once."* became *"The picker shows the global tags and the tags of
+  Dining. A tag that this transaction already carries is not in the list. An added tag applies
+  immediately."*; *"Removing a tag"* became *"Remove a tag"*; and the category dialog's *"These tags
+  are tied to Dining, so they come off it"* became *"The transaction no longer has these tags, because
+  they belong to Dining."*
+- **The page comments were rewritten too.** They are the engineer's notes rather than the screen, but
+  the same instruction covers the folder, and a note that reads as plainly as the screen is easier to
+  review beside it.
+- **No layout, no colour and no requirement changed.** The pages draw the same controls in the same
+  places. The rewrite is text only, and `tags.css` gained one block it was missing: the palette's
+  swatches, which the colour field of *New tag* needs and which `nav.css` does not carry.
+
+**A checker, so the rule is not a memory.** `scripts/check-ste-text.py` reads the visible text of the
+folder — the text between tags and the words of an `aria-label`, a `title` and a `placeholder` — and
+reports a sentence over the word limit, a contraction, an `-ing` word used as a noun, and the common
+shapes of the passive voice. It sets possessives aside, because *"the tag's name"* is not a contraction,
+and it knows the names the application already gives a thing — *Dining*, *Getting started*, *Streaming*
+— because those are not the mock's words to change. It is run by hand; it is not part of either gate,
+and it is not wired into `scripts/check.sh`. **Its verdict on the finished sheet: `0 problems in the
+visible text of the phase 16 mocks`.** The three real violations it found on its first run were fixed:
+*Removing a tag*, *Changing the category*, and one passive sentence in a dialog.
+
+**Re-rendered.** `mocks16-ste4 exit=0`, twenty-seven captures, all read back and checked: the editor,
+its states, the two confirmations, the queue, the split screen and the two Settings pages.
+
+
 

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Categories · Tags</title>
+    <!--
+      The tags of a household (`TAG-R01` to `TAG-R08`). They are the third item under Settings →
+      Categories, after Categories and Rules.
+
+      Four things are on this page. **The set belongs to the household.** Each member reads the same
+      names, colours and scopes (`TAG-R06`). **A tag is global or it belongs to one category.** The
+      Scope column shows this. It shows *Everywhere* for a global tag, and the name of the category for
+      a tag of a category (`TAG-R04`). **Each tag shows its colour and its name.** A pill shows a colour
+      dot and a word. A colour alone does not name a tag (`SPD-R34`). **The acts are the acts of the
+      categories screen.** They are create, rename, recolor and delete. Spendle refuses each one for a
+      Viewer (`TAG-R07`). Before a delete, the screen reports the number of transactions that carry the
+      tag (`TAG-R08`).
+
+      A tag's scope is set when you make the tag. This screen does not change it. A change of scope
+      would take the tag off each transaction that is not in the new scope. No member asks for that
+      (`TAG-R04`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+    <link rel="stylesheet" href="tags.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <span class="usermenu__item" role="menuitem">Settings</span>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Tags</h1>
+          <p class="page__subtitle">
+            Words that you put on a transaction. Everyone in the household shares the same list.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <nav class="subnav subnav--child" aria-label="Categories">
+          <span class="subnav__where">Categories</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Rules <span class="subnav__count">7</span></span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            Tags <span class="subnav__count">6</span>
+          </span>
+        </nav>
+
+        <section class="panel">
+          <div class="totals">
+            <span class="totals__item">
+              <span class="totals__label">Tags</span>
+              <span class="totals__value">6 <span class="totals__value--muted">of 200</span></span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Global</span>
+              <span class="totals__value">3</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Tied to a category</span>
+              <span class="totals__value">3</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">On transactions</span>
+              <span class="totals__value">214</span>
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Tag</th>
+                  <th scope="col">Scope</th>
+                  <th scope="col" class="amount">Transactions</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="tag-pill">
+                      <span class="tag-pill__dot" style="background: var(--chart-3)"></span>
+                      Horse
+                    </span>
+                  </td>
+                  <td>Everywhere</td>
+                  <td class="amount">3</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--quiet" type="button">Rename</button>
+                      <button class="button button--small button--quiet" type="button">Recolor</button>
+                      <button class="button button--small button--quiet" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="tag-pill">
+                      <span class="tag-pill__dot" style="background: var(--chart-2)"></span>
+                      Streaming
+                    </span>
+                  </td>
+                  <td>Everywhere</td>
+                  <td class="amount">6</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--quiet" type="button">Rename</button>
+                      <button class="button button--small button--quiet" type="button">Recolor</button>
+                      <button class="button button--small button--quiet" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="tag-pill">
+                      <span class="tag-pill__dot" style="background: var(--chart-7)"></span>
+                      Reimbursable
+                    </span>
+                  </td>
+                  <td>Everywhere</td>
+                  <td class="amount">11</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--quiet" type="button">Rename</button>
+                      <button class="button button--small button--quiet" type="button">Recolor</button>
+                      <button class="button button--small button--quiet" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="tag-pill">
+                      <span class="tag-pill__dot" style="background: var(--chart-6)"></span>
+                      Takeout
+                    </span>
+                  </td>
+                  <td>Dining</td>
+                  <td class="amount">41</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--quiet" type="button">Rename</button>
+                      <button class="button button--small button--quiet" type="button">Recolor</button>
+                      <button class="button button--small button--quiet" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="tag-pill">
+                      <span class="tag-pill__dot" style="background: var(--chart-4)"></span>
+                      Dining out
+                    </span>
+                  </td>
+                  <td>Dining</td>
+                  <td class="amount">27</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--quiet" type="button">Rename</button>
+                      <button class="button button--small button--quiet" type="button">Recolor</button>
+                      <button class="button button--small button--quiet" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="tag-pill">
+                      <span class="tag-pill__dot" style="background: var(--chart-5)"></span>
+                      Bulk
+                    </span>
+                  </td>
+                  <td>Groceries</td>
+                  <td class="amount">126</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small button--quiet" type="button">Rename</button>
+                      <button class="button button--small button--quiet" type="button">Recolor</button>
+                      <button class="button button--small button--quiet" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-4)">
+            A rename and a recolor keep the scope of a tag. The name of a tag does not change when you
+            rename its category.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

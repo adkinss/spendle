@@ -1,0 +1,77 @@
+# Phase 16 mocks — tags
+
+These are the screens of `specs/013-tags.md` (code `TAG`). They are drawn before any of them is built.
+Phase 16 builds all 24 scenarios of that spec. **The user's approval of this folder is the gate before
+any UI test or UI code** (`.clinerules` section 7, `PLAN.md` section 5 step 2).
+
+The request is the user's of 2026-12-10. `docs/amendments/013-tags-a-transaction-may-carry-tags.md`
+records it in full. The rules of this phase are decision **D58** of `PLAN.md`.
+
+## The words in these mocks
+
+**The text follows ASD-STE100, Simplified Technical English.** These rules apply to each sentence that
+a member can read:
+
+- One idea in one sentence.
+- A maximum of 20 words in an instruction, and 25 words in a description.
+- The active voice.
+- The simple present, the simple past and the simple future. No present perfect.
+- One word for one meaning: *tag*, *category*, *transaction*, *add*, *remove*, *save*.
+- No contractions, no gerund as a noun, and no noun of three or more words.
+
+The words of the request are the words of the screen. The user wrote *Add Tag*, *Assigned Tags*,
+*No tags assigned* and *Tags (optional)*, and these mocks use them.
+
+## How they are rendered
+
+```
+scripts/render-mocks.sh docs/mocks/phase-16-tags
+```
+
+Each page becomes three PNGs:
+
+- the page alone at 1440x900;
+- the page inside a browser-window frame (`*.frame.png`);
+- the page at a narrow phone width (`*.phone.png`, 390x844).
+
+Headless Firefox does the rendering in a throwaway container. Thus nothing is installed on the host
+(`OPS-R01`).
+
+These pages load the approved phase 0 sheets, `../phase-00-foundation/tokens.css` and `sheet.css`, and
+then `nav.css`. The Accounts destination drew `nav.css` for the header-only shell, the panels, the
+tables, the forms and the sub-navigation. `tags.css` adds only what a tag needs: the coloured pill, the
+row with the picker and the *Add Tag* button, the list of a transaction's tags, the summary of the two
+confirmations, and the icon control of the queue's Edit.
+
+A mock folder is read and rendered on its own. Thus the pieces that `nav.css` already holds are not
+repeated.
+
+**No token was added.** A tag's colour is one of the eight chart colours that `CAT-R05` names
+(`--chart-1` to `--chart-8`). Thus a tag and a category use one palette, and no sheet declares a new
+token.
+
+## The pages
+
+| Page | What it shows | Requirements and scenarios |
+|---|---|---|
+| `transaction-edit.html` | Edit one transaction with its tags. **Assigned Tags** is beside Category. The pills are below the note. The **Tags** picker and the *Add Tag* button fill the row below the category. Each pill has its colour and its name, and an (x) that removes it. | `TAG-R04`, `R09`, `R11`, `R13`, `R14`; `TAG-S11`, `S14` |
+| `tags-states.html` | *No tags assigned*. *Add Tag* is not available until you choose a tag. A transaction with no category shows only the global tags. Four pills move to the next line. A Viewer's editor shows the pills and no control that changes them. A read that failed. | `TAG-R10`, `R13`; `TAG-S14`, `S15`, `S16` |
+| `tags-confirmations.html` | The two dialogs. One for a removal, which names the tag. One for a category change, which names each tag that will come off. Nothing changes before you press the button. | `TAG-R14`, `R15`; `TAG-S18`, `S19` |
+| `transactions-review.html` | The queue with **Edit** on each row. Edit comes after Save and before *Make a rule*. Its words are its accessible name and its tooltip. Nothing else on the page changes. | `CAT-R42`, `SPD-R37`; `CAT-S39` |
+| `split.html` | Split one transaction, with the one sentence that this change adds. A split clears the category. Thus a tag of a category comes off with it. The other tags stay. | `TAG-R16`; `TAG-S20` |
+| `settings-tags.html` | Settings → Categories → **Tags**. The tags of the household, with the scope and the colour of each. The number of transactions that carry each tag. The acts: rename, recolor, delete. | `TAG-R01` to `R08`; `TAG-S01`, `S04`, `S05`, `S08`, `S10` |
+| `settings-tags-states.html` | Make a tag: its name, its scope and the palette. The two refusals of the name rule. Rename and recolor, which keep the scope. Delete, with the count first. The 200 limit. The view of a Viewer. A household with no tags. A read on its way. | `TAG-R02`, `R03`, `R05`, `R07`, `R08`; `TAG-S02`, `S03`, `S06`, `S07` |
+
+## Three decisions of this sheet
+
+- **The Tags row is below the Category box, and the pills are beside the category.** The user's drawing
+  puts **Assigned Tags** on the right of the category and the picker below it. Thus the form is: Payee
+  and Note, then Category and Assigned Tags, then Tags and *Add Tag*, then the flag, then Save. The
+  picker and the button are on one line, and the button is at the right end.
+- **Each pill shows a colour dot and a name.** A colour alone does not name a tag (`SPD-R34`). Thus each
+  pill reads *Horse*, *Takeout* and so on, with the colour beside the word. For the same reason, the
+  lines of the picker read *Horse (Pink)*: the colour is a word, not a swatch that a member must know.
+- **Each confirmation uses the dialog of the application.** A member does not type the words of either
+  act. Thus neither dialog uses the typed box of `ACC-R59`. Each dialog has a heading that names the
+  thing, a sentence that tells what changes, and the button of the act. A removal names the tag. A
+  category change names the new category and each tag that will come off.

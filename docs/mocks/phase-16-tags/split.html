@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — split this transaction, and the tags it keeps</title>
+    <!--
+      Split one transaction (`ACC-R31` to `R34`). This change adds one sentence (`TAG-R16`, `ACC-R70`).
+
+      A split clears the category of the transaction (`ACC-R33`). Thus a tag of that category is no
+      longer in scope, and it comes off in the same act. The global tags stay. The sentence below the
+      parts says this. The row above shows the tags that stay.
+
+      This screen has one other change: none. The parts, the amounts, the left-to-allocate line and the
+      refusals are the screen that phase 2 approved.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+    <link rel="stylesheet" href="tags.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Split this transaction</h1>
+          <p class="page__subtitle">
+            Northfield Coffee Roasters, 20 Nov 2026, on Rewards Card — one amount, divided into parts
+            that add up to it exactly.
+          </p>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">To review <span class="subnav__count">6,012</span></span>
+        </nav>
+
+        <section class="panel">
+          <div class="row" style="justify-content: space-between">
+            <span>
+              <span class="cell__name">Northfield Coffee Roasters</span>
+              <span class="cell__sub">Rewards Card · 20 Nov 2026 · entered by hand</span>
+            </span>
+            <span class="balance__figure money">&minus;$41.20</span>
+          </div>
+
+          <div class="field" style="margin-top: var(--space-4)">
+            <span class="field__label" id="split-tags-label">Assigned Tags</span>
+            <div class="tag-list" role="list" aria-labelledby="split-tags-label">
+              <span class="tag-pill" role="listitem">
+                <span class="tag-pill__dot" style="background: var(--chart-3)"></span>
+                Horse
+                <button class="tag-pill__remove" type="button"
+                        aria-label="Remove the tag Horse">&times;</button>
+              </span>
+              <span class="tag-pill" role="listitem">
+                <span class="tag-pill__dot" style="background: var(--chart-7)"></span>
+                Reimbursable
+                <button class="tag-pill__remove" type="button"
+                        aria-label="Remove the tag Reimbursable">&times;</button>
+              </span>
+            </div>
+          </div>
+
+          <div class="parts" style="margin-top: var(--space-6)">
+            <div class="part">
+              <select class="select" aria-label="Category of part 1">
+                <option selected>Groceries</option>
+                <option>Household</option>
+                <option>Shopping</option>
+              </select>
+              <input class="input input--amount" aria-label="Amount of part 1" value="-24.00" />
+              <button class="button button--small button--danger" type="button">Remove</button>
+            </div>
+            <div class="part">
+              <select class="select" aria-label="Category of part 2">
+                <option>Groceries</option>
+                <option selected>Household</option>
+                <option>Shopping</option>
+              </select>
+              <input class="input input--amount" aria-label="Amount of part 2" value="-17.20" />
+              <button class="button button--small button--danger" type="button">Remove</button>
+            </div>
+            <div class="form__actions">
+              <button class="button button--small" type="button">Add a part</button>
+            </div>
+          </div>
+
+          <div class="unallocated" style="margin-top: var(--space-4)">
+            <span>Left to allocate</span>
+            <span class="unallocated__value money">$0.00</span>
+          </div>
+
+          <div class="form__actions" style="margin-top: var(--space-6)">
+            <button class="button button--primary" type="button">Save the split</button>
+            <button class="button" type="button">Cancel</button>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-4)">
+            Two parts at least and twenty at most, each with a category and an amount that is not
+            zero. The parts must add up to the transaction exactly; a part that is a minor unit out is
+            refused.
+          </p>
+          <p class="field__hint">
+            A split clears the category of the transaction. Thus a tag of a category comes off with the
+            category. The other tags stay. Spendle keeps the tag itself.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
