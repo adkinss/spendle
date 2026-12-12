@@ -76,12 +76,27 @@
 
 /* ── The row that adds one: the picker, and the button at its right end ───────────────────────── */
 
-/* `TAG-R13`: the picker and the *Add Tag* button fill the space under the category box, and the
-   button sits at the right end of that line, so the pair reads as one control rather than two. */
+/* `TAG-R13`: the picker and the *Add Tag* button fill the width of the editor's right column, between
+   the note and the pills. The picker takes the rest of the line from the left, and the button sits
+   at the right end of it, so the pair reads as one control rather than two. */
 .tag-add {
   display: flex;
   align-items: stretch;
   gap: var(--space-2);
+}
+
+/* ── The editor's two columns ─────────────────────────────────────────────────────────────────── */
+
+/* The editor of a transaction is two stacks side by side (`../../amendments/013-tags-a-name-may-hold-
+   spaces.md` section 4): Payee, Category and the flag on the left, and Note, Tags and the pills on the
+   right. Each stack keeps its own spacing, so the flag is directly below the category whatever the
+   height of the hints beside it. At a phone width `.grid-2` is one column, and the left stack comes
+   first. */
+.form-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
 .tag-add .select {

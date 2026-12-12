@@ -9,9 +9,10 @@
       recolor a tag, and delete a tag. The delete reports its count first. The page also shows the 200
       limit, the view of a Viewer, a household with no tags, and the load.
 
-      The name rule is `TAG-R02`, and it is below the field. A name has letters, digits, the underscore
-      and the dash. It has 1 to 30 characters. Two tags of one household do not share a name. The
-      refusals below are the sentences of that rule.
+      The name rule is `TAG-R02`, and it is below the field. A name has letters, digits, spaces, the
+      underscore and the dash, with one space between two words. It has 1 to 30 characters. Two tags of
+      one household do not share a name. The three refusals below are the sentences of that rule
+      (spaces added on 2026-12-12, `docs/amendments/013-tags-a-name-may-hold-spaces.md`).
     -->
     <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
     <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
@@ -68,10 +69,10 @@
             <div class="form">
               <div class="field">
                 <label class="field__label" for="new-name">Name</label>
-                <input class="input" id="new-name" value="horse_2" />
+                <input class="input" id="new-name" value="Work trip" />
                 <span class="field__hint">
-                  A name has letters, digits, the underscore and the dash. It has 1 to 30 characters.
-                  Two tags of one household do not share a name.
+                  A name has letters, digits, spaces, the underscore and the dash. Put one space between
+                  two words. It has 1 to 30 characters. Two tags of one household do not share a name.
                 </span>
               </div>
               <div class="field">
@@ -126,7 +127,19 @@
                     <path d="M12 4l9 16H3z" />
                     <path d="M12 10v4M12 17.2v.1" />
                   </svg>
-                  A name has letters, digits, the underscore and the dash.
+                  A tag name has letters, digits, spaces, the underscore and the dash.
+                </span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="spaced-name">Name</label>
+                <input class="input input--invalid" id="spaced-name" value="Take  out" />
+                <span class="field__error">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 4l9 16H3z" />
+                    <path d="M12 10v4M12 17.2v.1" />
+                  </svg>
+                  A tag name has one space between two words.
                 </span>
               </div>
               <div class="field">

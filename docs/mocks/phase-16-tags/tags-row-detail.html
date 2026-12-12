@@ -7,9 +7,10 @@
     <!--
       The Tags row alone, at a size that is easy to read (`TAG-R13`).
 
-      This row is the row of `transaction-edit.html`, larger. It shows the category box, the pills
-      beside it, and the picker with the *Add Tag* button at the right end of one line. The words below
-      each control are the same words.
+      This is the right column of `transaction-edit.html`, larger. The picker is first, and the
+      *Add Tag* button is at the right end of its line. The picker fills the rest of the line. The pills
+      are below it. The words below each control are the same words. The category box is in the left
+      column, and it is drawn here beside the column only to show where the column is.
 
       The pills are the important part. Each pill shows the colour of the tag **and** its name. Each
       pill has an (x). The (x) carries the name of the tag. Thus no tag is known by its colour alone
@@ -27,54 +28,57 @@
           <h1 class="page__title" style="font-size: var(--text-lg)">The Tags row</h1>
           <div class="form" style="margin-top: var(--space-4)">
             <div class="grid-2">
-              <div class="field">
-                <label class="field__label" for="c-category">Category (optional)</label>
-                <select class="select" id="c-category">
-                  <option selected>Dining</option>
-                  <option>Groceries</option>
-                  <option>Shopping</option>
-                  <option>No category</option>
-                </select>
-              </div>
-              <div class="field">
-                <span class="field__label" id="c-tags-label">Assigned Tags</span>
-                <div class="tag-list" role="list" aria-labelledby="c-tags-label">
-                  <span class="tag-pill" role="listitem">
-                    <span class="tag-pill__dot" style="background: var(--chart-3)"></span>
-                    Horse
-                    <button class="tag-pill__remove" type="button"
-                            aria-label="Remove the tag Horse">&times;</button>
-                  </span>
-                  <span class="tag-pill" role="listitem">
-                    <span class="tag-pill__dot" style="background: var(--chart-2)"></span>
-                    Streaming
-                    <button class="tag-pill__remove" type="button"
-                            aria-label="Remove the tag Streaming">&times;</button>
-                  </span>
-                  <span class="tag-pill" role="listitem">
-                    <span class="tag-pill__dot" style="background: var(--chart-6)"></span>
-                    Takeout
-                    <button class="tag-pill__remove" type="button"
-                            aria-label="Remove the tag Takeout">&times;</button>
-                  </span>
+              <div class="form-column">
+                <div class="field">
+                  <label class="field__label" for="c-category">Category (optional)</label>
+                  <select class="select" id="c-category">
+                    <option selected>Dining</option>
+                    <option>Groceries</option>
+                    <option>Shopping</option>
+                    <option>No category</option>
+                  </select>
                 </div>
               </div>
-            </div>
-
-            <div class="field">
-              <label class="field__label" for="c-tag">Tags (optional)</label>
-              <div class="tag-add">
-                <select class="select" id="c-tag">
-                  <option selected>Reimbursable (Teal)</option>
-                  <option>Vacation (Blue)</option>
-                  <option>Work (Slate)</option>
-                </select>
-                <button class="button button--primary" type="button">Add Tag</button>
+              <div class="form-column">
+                <div class="field">
+                  <label class="field__label" for="c-tag">Tags (optional)</label>
+                  <div class="tag-add">
+                    <select class="select" id="c-tag">
+                      <option selected>Reimbursable (Teal)</option>
+                      <option>Vacation (Blue)</option>
+                      <option>Work trip (Slate)</option>
+                    </select>
+                    <button class="button button--primary" type="button">Add Tag</button>
+                  </div>
+                  <span class="field__hint">
+                    The picker shows the global tags and the tags of Dining. A tag that this transaction
+                    already carries is not in the list. An added tag applies immediately.
+                  </span>
+                </div>
+                <div class="field">
+                  <span class="field__label" id="c-tags-label">Assigned Tags</span>
+                  <div class="tag-list" role="list" aria-labelledby="c-tags-label">
+                    <span class="tag-pill" role="listitem">
+                      <span class="tag-pill__dot" style="background: var(--chart-3)"></span>
+                      Horse
+                      <button class="tag-pill__remove" type="button"
+                              aria-label="Remove the tag Horse">&times;</button>
+                    </span>
+                    <span class="tag-pill" role="listitem">
+                      <span class="tag-pill__dot" style="background: var(--chart-2)"></span>
+                      Streaming
+                      <button class="tag-pill__remove" type="button"
+                              aria-label="Remove the tag Streaming">&times;</button>
+                    </span>
+                    <span class="tag-pill" role="listitem">
+                      <span class="tag-pill__dot" style="background: var(--chart-6)"></span>
+                      Take out
+                      <button class="tag-pill__remove" type="button"
+                              aria-label="Remove the tag Take out">&times;</button>
+                    </span>
+                  </div>
+                </div>
               </div>
-              <span class="field__hint">
-                The picker shows the global tags and the tags of Dining. A tag that this transaction
-                already carries is not in the list. An added tag applies immediately.
-              </span>
             </div>
           </div>
         </section>

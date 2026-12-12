@@ -3,6 +3,8 @@
 > Child of `specs/000-vision.md`. Where this file and the parent differ, the parent wins.
 
 - **Code:** `TAG`
+- **Amended:** 2026-12-12, `TAG-R02` and `TAG-S02` (a name may hold spaces):
+  `docs/amendments/013-tags-a-name-may-hold-spaces.md`.
 - **Status:** draft for the user's approval, 2026-12-10. The user asked for it on 2026-12-10 in the
   words of `docs/amendments/013-tags-a-transaction-may-carry-tags.md`, and the same change lands the
   four amendments that name it: `000` (the word *Tag*, and this file as a child), `002` (a
@@ -54,9 +56,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Four more are 
 
 - **TAG-R01** A tag SHALL have: an id, the household id, a name, an optional category, a color, and a
   creation time (`SPD-R05`).
-- **TAG-R02** A tag's name SHALL be 1 to 30 characters, SHALL hold only the letters `A` to `Z` and `a`
-  to `z`, the digits `0` to `9`, the underscore and the dash, and SHALL be unique within the household
-  without regard to case.
+- **TAG-R02** A tag's name SHALL be 1 to 30 characters once the space around it is removed, SHALL hold
+  only the letters `A` to `Z` and `a` to `z`, the digits `0` to `9`, the underscore, the dash and the
+  space, SHALL NOT hold two spaces in a row, and SHALL be unique within the household without regard
+  to case. *(Spaces added on 2026-12-12: `docs/amendments/013-tags-a-name-may-hold-spaces.md`.)*
 - **TAG-R03** A tag's color SHALL come from the project's chart palette (`CAT-R05`), and two tags MAY
   share a color.
 - **TAG-R04** A tag SHALL be either global or tied to exactly one category of its household, and that
@@ -128,8 +131,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Four more are 
 - **TAG-S01** *(R01, R03)* GIVEN an active Member, WHEN they create a tag named `horse` in a colour of
   the palette, THEN it is stored with that name, that colour, a scope and a creation time.
 - **TAG-S02** *(R02)* GIVEN a tag named `horse`, WHEN another is created as `Horse`, THEN it is
-  refused; WHEN one is created as `horse-2` or `horse_2`, THEN it is created; and WHEN one is created
-  as `hors e` or `horse!`, THEN each is refused.
+  refused; WHEN one is created as `horse-2`, `horse_2` or `horse 2`, THEN it is created; WHEN one is
+  created as `horse  2` (two spaces), THEN it is refused; and WHEN one is created as `horse!` or
+  with a tab in it, THEN each is refused.
 - **TAG-S03** *(R02)* GIVEN a tag name of 30 characters, WHEN a 31-character one is created, THEN it
   is refused; and WHEN an empty one is created, THEN it is refused.
 - **TAG-S04** *(R04)* GIVEN the category "Dining" and the category "Groceries", WHEN a tag is created

@@ -7,14 +7,14 @@
     <!--
       Edit one transaction. Its tags are on this page (`TAG-R09` to `TAG-R17`, `ACC-R67` to `ACC-R70`).
 
-      The form is the same as `../phase-02-accounts/add-transaction.html`. The payee and the note are on
-      one line. The category comes next. Then come the member's own flag and Save. This page adds the
-      tags:
+      The form has two columns (`docs/amendments/013-tags-a-name-may-hold-spaces.md` section 4):
 
-        - **Category (optional)** and **Assigned Tags** are on one line. The pills are thus on the right
-          of the category, below the note (`TAG-R13`).
-        - **Tags (optional)** holds the picker and the *Add Tag* button. They fill the space below the
-          category box. The button is at the right end of the line (`TAG-R13`).
+        - **The left column** is Payee, then Category, then the member's own flag. *Leave out of
+          reports* is directly below the category.
+        - **The right column** is Note, then **Tags (optional)**, then **Assigned Tags**. The picker
+          fills the width of the column, and the *Add Tag* button is at its right end (`TAG-R13`).
+        - Save is below both columns. At a phone width, the left column comes first.
+        - A tag name can hold a space: *Take out* and *Work trip* (`TAG-R02`).
         - Each pill shows a colour dot **and** a name. A colour alone does not name a tag (`SPD-R34`,
           `TAG-R04`). Each pill also has an (x). The (x) carries the tag's own name (`TAG-R14`).
 
@@ -75,84 +75,84 @@
         <section class="panel">
           <form class="form">
             <div class="grid-2">
-              <div class="field">
-                <label class="field__label" for="t-payee">Payee (optional)</label>
-                <input class="input" id="t-payee" value="Horse &amp; Harness" />
-              </div>
-              <div class="field">
-                <label class="field__label" for="t-note">Note (optional)</label>
-                <input class="input" id="t-note" value="monthly stabling" />
-              </div>
-            </div>
-
-            <div class="grid-2">
-              <div class="field">
-                <label class="field__label" for="t-category">Category (optional)</label>
-                <select class="select" id="t-category">
-                  <option selected>Dining</option>
-                  <option>Groceries</option>
-                  <option>Shopping</option>
-                  <option>Subscriptions</option>
-                  <option>No category</option>
-                </select>
-                <span class="field__hint">
-                  A category counts a transaction one time and in one way. Thus a category clears a
-                  split, and a split clears the category. A tag that belongs to another category comes
-                  off the transaction when the category changes.
-                </span>
-              </div>
-              <div class="field">
-                <span class="field__label" id="t-tags-label">Assigned Tags</span>
-                <div class="tag-list" role="list" aria-labelledby="t-tags-label">
-                  <span class="tag-pill" role="listitem">
-                    <span class="tag-pill__dot" style="background: var(--chart-3)"></span>
-                    Horse
-                    <button class="tag-pill__remove" type="button"
-                            aria-label="Remove the tag Horse">&times;</button>
-                  </span>
-                  <span class="tag-pill" role="listitem">
-                    <span class="tag-pill__dot" style="background: var(--chart-2)"></span>
-                    Streaming
-                    <button class="tag-pill__remove" type="button"
-                            aria-label="Remove the tag Streaming">&times;</button>
-                  </span>
-                  <span class="tag-pill" role="listitem">
-                    <span class="tag-pill__dot" style="background: var(--chart-6)"></span>
-                    Takeout
-                    <button class="tag-pill__remove" type="button"
-                            aria-label="Remove the tag Takeout">&times;</button>
+              <div class="form-column">
+                <div class="field">
+                  <label class="field__label" for="t-payee">Payee (optional)</label>
+                  <input class="input" id="t-payee" value="Horse &amp; Harness" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="t-category">Category (optional)</label>
+                  <select class="select" id="t-category">
+                    <option selected>Dining</option>
+                    <option>Groceries</option>
+                    <option>Shopping</option>
+                    <option>Subscriptions</option>
+                    <option>No category</option>
+                  </select>
+                  <span class="field__hint">
+                    A category counts a transaction one time and in one way. Thus a category clears a
+                    split, and a split clears the category. A tag that belongs to another category comes
+                    off the transaction when the category changes.
                   </span>
                 </div>
+                <div class="field">
+                  <label class="checkbox" for="t-exclude">
+                    <input type="checkbox" id="t-exclude" />
+                    <span>
+                      Leave out of reports
+                      <span class="cell__sub">
+                        It stays in the account's list and balance, and it is left out of every income,
+                        spending and forecast figure.
+                      </span>
+                    </span>
+                  </label>
+                </div>
               </div>
-            </div>
 
-            <div class="field">
-              <label class="field__label" for="t-tag">Tags (optional)</label>
-              <div class="tag-add">
-                <select class="select" id="t-tag">
-                  <option selected>Reimbursable (Teal)</option>
-                  <option>Vacation (Blue)</option>
-                  <option>Work (Slate)</option>
-                </select>
-                <button class="button button--primary" type="button">Add Tag</button>
-              </div>
-              <span class="field__hint">
-                The picker shows the global tags and the tags of Dining. A tag that this transaction
-                already carries is not in the list. An added tag applies immediately.
-              </span>
-            </div>
-
-            <div class="field">
-              <label class="checkbox" for="t-exclude">
-                <input type="checkbox" id="t-exclude" />
-                <span>
-                  Leave out of reports
-                  <span class="cell__sub">
-                    It stays in the account's list and balance, and it is left out of every income,
-                    spending and forecast figure.
+              <div class="form-column">
+                <div class="field">
+                  <label class="field__label" for="t-note">Note (optional)</label>
+                  <input class="input" id="t-note" value="monthly stabling" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="t-tag">Tags (optional)</label>
+                  <div class="tag-add">
+                    <select class="select" id="t-tag">
+                      <option selected>Reimbursable (Teal)</option>
+                      <option>Vacation (Blue)</option>
+                      <option>Work trip (Slate)</option>
+                    </select>
+                    <button class="button button--primary" type="button">Add Tag</button>
+                  </div>
+                  <span class="field__hint">
+                    The picker shows the global tags and the tags of Dining. A tag that this transaction
+                    already carries is not in the list. An added tag applies immediately.
                   </span>
-                </span>
-              </label>
+                </div>
+                <div class="field">
+                  <span class="field__label" id="t-tags-label">Assigned Tags</span>
+                  <div class="tag-list" role="list" aria-labelledby="t-tags-label">
+                    <span class="tag-pill" role="listitem">
+                      <span class="tag-pill__dot" style="background: var(--chart-3)"></span>
+                      Horse
+                      <button class="tag-pill__remove" type="button"
+                              aria-label="Remove the tag Horse">&times;</button>
+                    </span>
+                    <span class="tag-pill" role="listitem">
+                      <span class="tag-pill__dot" style="background: var(--chart-2)"></span>
+                      Streaming
+                      <button class="tag-pill__remove" type="button"
+                              aria-label="Remove the tag Streaming">&times;</button>
+                    </span>
+                    <span class="tag-pill" role="listitem">
+                      <span class="tag-pill__dot" style="background: var(--chart-6)"></span>
+                      Take out
+                      <button class="tag-pill__remove" type="button"
+                              aria-label="Remove the tag Take out">&times;</button>
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="form__actions">

@@ -59,7 +59,8 @@ token.
 
 | Page | What it shows | Requirements and scenarios |
 |---|---|---|
-| `transaction-edit.html` | Edit one transaction with its tags. **Assigned Tags** is beside Category. The pills are below the note. The **Tags** picker and the *Add Tag* button fill the row below the category. Each pill has its colour and its name, and an (x) that removes it. | `TAG-R04`, `R09`, `R11`, `R13`, `R14`; `TAG-S11`, `S14` |
+| `transaction-edit.html` | Edit one transaction with its tags, in two columns. Left: Payee, Category, then *Leave out of reports*. Right: Note, the **Tags** picker, then **Assigned Tags**. The picker fills the right column, and *Add Tag* is at its right end. Each pill has its colour and its name, and an (x) that removes it. A tag name can hold a space (*Take out*). `transaction-edit-light.html` is the same page in the light theme. | `TAG-R02`, `R04`, `R09`, `R11`, `R13`, `R14`; `TAG-S11`, `S14` |
+| `tags-row-detail.html` | The right column of the editor, close up: the picker and *Add Tag* on one line, and the pills below them. | `TAG-R04`, `R13`, `R14` |
 | `tags-states.html` | *No tags assigned*. *Add Tag* is not available until you choose a tag. A transaction with no category shows only the global tags. Four pills move to the next line. A Viewer's editor shows the pills and no control that changes them. A read that failed. | `TAG-R10`, `R13`; `TAG-S14`, `S15`, `S16` |
 | `tags-confirmations.html` | The two dialogs. One for a removal, which names the tag. One for a category change, which names each tag that will come off. Nothing changes before you press the button. | `TAG-R14`, `R15`; `TAG-S18`, `S19` |
 | `transactions-review.html` | The queue with **Edit** on each row. Edit comes after Save and before *Make a rule*. Its words are its accessible name and its tooltip. Nothing else on the page changes. | `CAT-R42`, `SPD-R37`; `CAT-S39` |
@@ -67,14 +68,16 @@ token.
 | `export-with-tags.html` | Settings → Export, with the two files this change adds. **tags.csv** and **transaction-tags.csv** come after **rules.csv**, so a member's export holds twelve files. An Owner's export holds the same twelve and the three of `OPS-R29`. The Member's panel says the same thirteen files. The README's panel names the columns of the two files. The rest of the page is the approved export screen. | `TAG-R21`, `OPS-R27`, `OPS-R30`; `TAG-S24`, `OPS-S32` |
 | `split.html` | Split one transaction, with the one sentence that this change adds. A split clears the category. Thus a tag of a category comes off with it. The other tags stay. | `TAG-R16`; `TAG-S20` |
 | `settings-tags.html` | Settings → Categories → **Tags**. The tags of the household, with the scope and the colour of each. The number of transactions that carry each tag. The acts: rename, recolor, delete. | `TAG-R01` to `R08`; `TAG-S01`, `S04`, `S05`, `S08`, `S10` |
-| `settings-tags-states.html` | Make a tag: its name, its scope and the palette. The two refusals of the name rule. Rename and recolor, which keep the scope. Delete, with the count first. The 200 limit. The view of a Viewer. A household with no tags. A read on its way. | `TAG-R02`, `R03`, `R05`, `R07`, `R08`; `TAG-S02`, `S03`, `S06`, `S07` |
+| `settings-tags-states.html` | Make a tag: its name, its scope and the palette. The three refusals of the name rule (a character it does not allow, two spaces in a row, a name already here). Rename and recolor, which keep the scope. Delete, with the count first. The 200 limit. The view of a Viewer. A household with no tags. A read on its way. | `TAG-R02`, `R03`, `R05`, `R07`, `R08`; `TAG-S02`, `S03`, `S06`, `S07` |
 
 ## Three decisions of this sheet
 
-- **The Tags row is below the Category box, and the pills are beside the category.** The user's drawing
-  puts **Assigned Tags** on the right of the category and the picker below it. Thus the form is: Payee
-  and Note, then Category and Assigned Tags, then Tags and *Add Tag*, then the flag, then Save. The
-  picker and the button are on one line, and the button is at the right end.
+- **The tags are the right column of the editor.** The first drawing (2026-12-10) put **Assigned Tags**
+  on the right of the category and the picker below both. The user moved the picker on 2026-12-12
+  (`docs/amendments/013-tags-a-name-may-hold-spaces.md` section 4). Thus the left column is Payee,
+  Category and the flag, and the right column is Note, Tags and *Add Tag*, then Assigned Tags. Save is
+  below both columns. The picker fills the right column, and the button is at the right end of its
+  line. At a phone width the left column comes first.
 - **Each pill shows a colour dot and a name.** A colour alone does not name a tag (`SPD-R34`). Thus each
   pill reads *Horse*, *Takeout* and so on, with the colour beside the word. For the same reason, the
   lines of the picker read *Horse (Pink)*: the colour is a word, not a swatch that a member must know.

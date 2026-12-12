@@ -78,6 +78,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D56 | **The wording of the Bills, the two detail areas and Settings is rewritten in plain words, and two guards hold it there.** The member's request of 2026-12-09: the pages this pass reaches are read as plainly as the rest of the application, no screen carries a rule or a scenario number again, and the server's refusals read as sentences rather than as field names. The word sheet is `docs/amendments/000-vision-plain-words-second-pass.md`, **approved on 2026-12-09**, with its nine mock folders redrawn and re-rendered first (`b7e7fe6`, `22613a0`, `2d099ba`, `b571023`): it renames six settings destinations — `Settings → Your profile` for `Profile & sessions`, `AI summaries` for `Narration`, and four more — shortens the words used everywhere, gives each screen its own sentences, and gives `IDN-S58` the new name. **Section 7 asks for two guards before any of the wording is written.** `frontend/src/test/visibleText.ts` reads a mounted screen — its text, the text only a screen reader reads, and the `aria-label`, `title`, `placeholder` and `alt` of everything inside it — and `frontend/src/test/setup.ts` calls `specNumbersOnScreen(document.body)` in its `afterEach`, so every screen any test mounts is checked without a test per screen. `backend/tests/unit/test_plain_messages.py` reads the sources of the nine areas section 9's slices name and every page of the eight mock folders they redraw: a refusal's sentence starts with a capital, ends with `.`, `!` or `?`, names no rule or scenario, prints no raw code and uses none of section 6's engineering words, while a label, a pill and a clause a sentence is composed from — which are not sentences — are held to the rule numbers and the engineering words alone. **No route, no answer and no rule of the API changes**: what changes is the wording, the six items `SettingsLayout.tsx` draws, and the six defects section 8 names, among them a hard-coded 01:00 in the time-zone dialog, a raw role code on the export page and two screens drawing an id column. Built in slices 15.0 to 15.4; 15.0 (done 2026-12-09) wrote both guards and ran them failing, and its cases turn green a slice at a time, so the guard is green only when 15.4 lands. Two readings this build makes where the sheet was a list rather than a sentence, both recorded in the slice note: the guard reads the areas its slices name and leaves `accounts` and `dashboard` alone, and the mock reading leaves `phase-12-not-signed-in` and `phase-14-getting-started` alone, which section 8 says do not move and which carry twenty-three rule numbers between them. | `IDN-S58`, `SPD-R27`, `SPD-R34`, `BIL-R31`, `SYN-R30` |
 | D57 | **An account can be renamed by the member who owns it or by an Owner of the household, and a linked account's page says what its bank calls it.** The member's question of 2026-12-09 — *"Is it possible to rename accounts? For example, 'Personal Expense with Signature - 3365 (3365)' would become 'Personal Loan'"* — with three answers the same day: the act goes to the owning member or an Owner of the household (`ACC-R10`'s rule for a grant, chosen over `ACC-R04`'s owner-only visibility change); an archived account keeps the name it was archived with (`ACC-R06`); and a linked account's page shows the name its connection last reported (`SYN-R14`) beside the member's own, drawn as a fact and never acted on. **`ACC-R63`** is the act — one name, `ACC-R03`'s rule with the account's own name excepted so a case fix is allowed, a Viewer refused by role, an account the viewer may not see refused as absent, no call to the source, and one record in the trail naming the name before and the name after (`IDN-R51`, `SPD-R28`) — and **`ACC-R64`** is the page. The wording pass of `docs/mocks/phase-13-accounts-destination/` is carried in the same build, as the user decided with its approval on 2026-12-08. **Built on 2026-12-09, backend and screen**: `scripts/check.sh` printed **GATE PASSED** with `1720 passed`, the operations tests' `3 passed`, `tsc --noEmit` clean, `Test Files 59 passed (59)` / `Tests 448 passed (448)`, and `scenario coverage: 433 scenario tests, every spec covered`. Approved on 2026-12-08 and 2026-12-09; `specs/002-accounts-transactions.md` carries it and `docs/mocks/phase-13-accounts-destination/` is the drawing | `ACC-R63`, `ACC-R64`, `ACC-S63` to `ACC-S66` |
 | D58 | **A transaction carries any number of tags, and a tag is the household's own word rather than a second category.** The user's request of 2026-12-10, and the thirteen rules they approved with it the same day (`docs/amendments/013-tags-a-transaction-may-carry-tags.md`, which records the two readings and the one screen the request did not name). A tag's name is 1 to 30 characters of letters, digits, `_` and `-`, unique in the household without regard to case (`TAG-R02`); a tag is global or tied to exactly one category, and its scope is settled when it is made, so renaming and recolouring are offered and moving a tag between scopes is not (`TAG-R04`); the household holds at most 200 tags and a transaction at most 20 (`TAG-R05`, `TAG-R09`); a Viewer reads the set and the pills and changes neither (`TAG-R07`, `TAG-R10`); every tag act — create, rename, recolor, delete, add to a transaction, remove — is recorded in the trail (`IDN-R51`); deleting a tag removes it from every transaction that carries it, after a confirmation that reports the count (`TAG-R08`); a transaction's category changing removes the tags the new category does not tie, in the same act, after a confirmation that names them (`TAG-R15`); a split removes the row's category tags for the same reason it clears the category (`TAG-R16`); a category's delete moves the tags tied to it to its target, or makes them global when the target is uncategorized, so no transaction loses a tag (`TAG-R18`); an application of a rule skips a row carrying a tag of another category, and an undo removes the tags the restored category does not tie (`TAG-R19`, `TAG-R20`); and an export gains a file of the tags and a file of which transaction carries which (`TAG-R21`). **The screens:** the transaction editor gains the Tags row — a picker of the tags in scope that the row does not already carry, an *Add Tag* button that is unavailable until one is chosen, and the assigned tags drawn as coloured pills under the note with an (x) that confirms before removing, or *No tags assigned* — and the review queue's row gains the Edit control the transactions list uses, after Save and before *Make a rule*, with nothing else about that screen changed (`CAT-R42`). **Save returns to the address the editor was opened from**, which is the one screen the request did not name. Built in Phase 16; `PLAN.md` section 7 records each slice | `TAG-R01` to `TAG-R21`, `TAG-S01` to `TAG-S24`, `ACC-R67` to `R70`, `CAT-R42`, `OPS-R27` |
+| D59 | **A tag's name may hold spaces, one between two words, and the editor's tags are its right column.** The user's request of 2026-12-12, and their choice the same day of the first of three readings: a name holds letters, digits, `_`, `-` and the space; two spaces in a row are refused with a sentence of their own (`invalid_tag_name_spacing`); a tab or a newline is still refused; the space around a name is still removed first; the comparison is still without regard to case (`TAG-R02`, `TAG-S02` amended). The database check `ck_tags_name_shape` is replaced by revision `0026_tag_names_with_spaces`, and every name the old check allowed the new one allows. **The editor of a transaction is two columns:** Payee, Category and *Leave out of reports* on the left; Note, Tags (optional) and Assigned Tags on the right; the picker fills the right column with *Add Tag* at its right end; Save below both; at a phone width the left column first. The add form carries no tags and is not changed. D58 keeps its words as the record of what phase 16 built. Record: `docs/amendments/013-tags-a-name-may-hold-spaces.md` | `TAG-R02`, `TAG-S02`, `TAG-R13` |
+
 
 
 
@@ -2919,6 +2921,25 @@ its tests first, runs them failing, records the failure here, then changes the c
   `none` — is stated where the route is declared and pinned by a backend test. **The last slice, so
   the whole battery:** `gate16-9b exit=0` — `GATE PASSED`, `1794 passed`, `Test Files 62 passed (62)`,
   `Tests 489 passed (489)`, `465 scenario tests, every spec covered`. See the 16.9 note.
+
+### A change outside the phase list — tag names with spaces, and the editor's tags column (D59, 2026-12-12)
+The user's request of 2026-12-12. Spec: `TAG-R02` and `TAG-S02` amended
+(`docs/amendments/013-tags-a-name-may-hold-spaces.md`); the scenario count stays 465. Mocks: the five
+pages of `docs/mocks/phase-16-tags/` that draw the editor or the name rule. **Approval of the mocks is
+the gate before the frontend's tests and code** (`.clinerules` section 7).
+
+- [x] **D59.1 The amendment and the mocks. Done on 2026-12-12. Awaiting the user's approval.** The
+  amendment written and applied to `specs/013-tags.md`; `transaction-edit.html`,
+  `transaction-edit-light.html`, `tags-row-detail.html`, `tags-states.html` and
+  `settings-tags-states.html` redrawn, `tags.css` gains `.form-column`, and the README's table and
+  first decision rewritten. `mocks-d59-render exit=0`; `check-ste-text.py` "0 problems in the visible
+  text of the phase 16 mocks". See the D59.1 note.
+- [ ] **D59.2 The backend: the name rule, the refusal, the check and revision `0026`.** Tests first
+  (`tests/unit/tags/test_tags.py`, `tests/integration/tags/test_schema.py`,
+  `tests/integration/tags/test_tags_api.py`), run failing, then the code; the slice gate.
+- [ ] **D59.3 The frontend: the editor's two columns, the picker that fills its column, and the name
+  hint.** Tests first (`TransactionScreen.test.tsx`, `TagRow.test.tsx`, `TagsScreen.test.tsx`), run
+  failing, then the code; the slice gate, then the whole battery through `scripts/check.sh`.
 
 ---
 
@@ -18451,3 +18472,36 @@ covered, and the whole battery passes. Nothing is committed by this slice on its
 
 
 
+
+
+### D59.1 — tag names with spaces, and the editor's tags column: the amendment and the mocks (2026-12-12)
+
+**The request first, then the reading.** The user asked on 2026-12-12 for spaces in a tag's name and
+for the editor's *Tags (optional)* to move into the right column, between the note and the pills,
+filling the column with *Add Tag* at its right end. Asked how a run of spaces reads, they chose **one
+space between two words, two in a row refused** over collapsing a run and over allowing any. The
+record is `docs/amendments/013-tags-a-name-may-hold-spaces.md`, and it is applied to
+`specs/013-tags.md`: `TAG-R02` names the space and refuses two in a row, and `TAG-S02` creates `horse 2`
+and refuses `horse  2` and a tab. No scenario is added or removed, so the count stays **465** and
+`backend/tests/unit/test_scripts.py` is untouched.
+
+**The layout is the mocks', not the spec's.** `TAG-R13` says which tags the picker offers and how,
+and says nothing about where it is drawn, so the move is a change of the approved mocks. The editor
+is drawn as two stacks inside `.grid-2` — a new `.form-column` in `tags.css` — rather than as rows of
+a grid. That is what makes *Leave out of reports* directly below the category whatever the height of
+the hints in the other column; the cost, stated in the amendment, is that at a phone width the left
+stack comes first, so Note follows the flag instead of the payee.
+
+**The pages.** `transaction-edit.html` and its light twin (now made from the dark page with `sed`, so
+the two differ in the theme and the title alone), `tags-row-detail.html` (the right column, close up),
+`tags-states.html` (the picker above *No tags assigned*), and `settings-tags-states.html` (the hint
+names spaces, the characters refusal says *spaces*, and a third refusal draws `Take  out` with *A tag
+name has one space between two words.*). Two sample tags gain a space — *Take out* and *Work trip* —
+so the review sees one. The README's table row and its first decision say the new arrangement.
+
+**Rendered and read.** `mocks-d59-render exit=0` (the watcher's status file: `finished
+name=mocks-d59-render exit=0 seconds=40`), and `scripts/check-ste-text.py` reports "0 problems in the
+visible text of the phase 16 mocks". The text inputs render thin in headless Firefox; the committed
+capture of 2026-12-10 shows the same, so that is the renderer's and not this change's.
+
+**No application code and no test yet.** D59.2 and D59.3 wait for the user's approval of these mocks.
