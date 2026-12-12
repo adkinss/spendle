@@ -4,7 +4,8 @@
 `docs/mocks/phase-20-confirmations-and-icon-acts/` is approved with it, and the two answers of that day
 settled the two points section 5 names. `SPD-R38` is in `specs/000-vision.md` after `SPD-R37`, and each
 area's own rule and scenarios are in its spec, each with the attribution line naming this amendment. The
-application code follows slice by slice and none of it is written yet. The decision it carries is **D65** of
+application code followed slice by slice, and the six slices of section 6 are built, each with its RED and
+GREEN runs recorded in the phase's note in `PLAN.md`. The decision it carries is **D65** of
 `PLAN.md` section 1; the drawing of it is the folder above, whose README holds the audit this amendment's
 section 5 summarises.
 

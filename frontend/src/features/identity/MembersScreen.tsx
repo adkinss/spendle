@@ -3,9 +3,20 @@
  *
  * What the screen shows is what the API says, and nothing it does not: the member list with every
  * status in words (`IDN-R47`), the invitations with the state each stands in now (`IDN-R22`), and the
- * reset requests nobody has answered (`IDN-R31`). A role change, a deactivation, a reactivation and a
- * reset link are the Owner's acts of `IDN-R09`, `IDN-R44`, `IDN-R46` and `IDN-R27`; a refusal is shown
- * as the API's own sentence, because each one means something different and only the API knows which.
+ * reset requests nobody has answered (`IDN-R31`). A role change, a reactivation and a reset link are
+ * the Owner's acts of `IDN-R09`, `IDN-R46` and `IDN-R27`; a refusal is shown as the API's own
+ * sentence, because each one means something different and only the API knows which.
+ *
+ * **The two acts that take an access away ask before they are sent** (`IDN-R60`, added 2026-12-12).
+ * *Deactivate* and *Revoke* send nothing themselves: each opens the confirmation drawn in
+ * `docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-settings.html`, which names what would
+ * go — the member, with `IDN-R47`'s promise that their records stay; the invitation, by the facts the
+ * API keeps about one (`IDN-R20`) — and the act goes only on the confirmation's own press. A cancelled
+ * confirmation sends nothing. The refusal of each is read **inside** the confirmation that asked for
+ * the act, rather than in the page's banner, because that is where the act was asked (decision 4 of
+ * `docs/amendments/000-vision-an-act-that-removes-asks-first.md`). **The two session acts keep their
+ * one press and no dialog**, which is the user's answer of 2026-12-12 — *"Signing a session out does
+ * NOT count as removal."* — and `IDN-R60`'s own last sentence.
  *
  * **The words are section 5.4 of the plain-words amendment's**, which is the approved `members.html`
  * redrawn in this pass: *Reset password* in place of *Reset link*, *Role* and *Create invite link*,
@@ -34,6 +45,7 @@ import {
   readMembers,
   readResetRequests,
   revokeInvitation,
+  type InvitationFacts,
   type MadeInvitationFacts,
   type MadeResetFacts,
   type MemberFacts,
@@ -48,6 +60,7 @@ import {
   Pill,
   inputClass,
 } from "../../components/ui/primitives";
+import { ConfirmDialog } from "../accounts/ConfirmDialog";
 import { INVITATION_STATE_WORDS, ROLE_WORDS, STATUS_WORDS, moment } from "./wording";
 import { useViewer, zoneOf } from "./useViewer";
 
@@ -56,6 +69,11 @@ const ROLES: Role[] = ["OWNER", "MEMBER", "VIEWER"];
 /** The refusal a screen shows, in the API's own words. */
 function refusalOf(error: unknown): string | null {
   return error instanceof ApiError ? error.message : null;
+}
+
+/** The name a confirmation's own control speaks, which is the first word of a display name. */
+function firstNameOf(displayName: string): string {
+  return displayName.split(" ")[0] ?? displayName;
 }
 
 /** The address inside a link, which is what a member copies by hand (`IDN-R19`). */
@@ -107,6 +125,10 @@ export function MembersScreen(): JSX.Element {
   const requests = useQuery({ queryKey: ["reset-requests"], queryFn: readResetRequests });
   const [madeInvite, setMadeInvite] = useState<MadeInvitationFacts | null>(null);
   const [madeReset, setMadeReset] = useState<MadeResetFacts | null>(null);
+  // `IDN-R60`: the member a *Deactivate* would take away, and the invitation a *Revoke* would stop,
+  // each held while its confirmation is open — because the press that offers the act sends nothing.
+  const [deactivating, setDeactivating] = useState<MemberFacts | null>(null);
+  const [revoking, setRevoking] = useState<InvitationFacts | null>(null);
 
   const afterWriting = (): void => {
     void client.invalidateQueries();
@@ -124,7 +146,12 @@ export function MembersScreen(): JSX.Element {
   });
   const deactivate = useMutation({
     mutationFn: (id: string) => deactivateMember(id),
-    onSuccess: afterWriting,
+    onSuccess: () => {
+      // The member is deactivated, so the confirmation has nothing left to ask about. A refusal is not
+      // this: it keeps the dialog open, and the dialog reads it from this mutation's own error.
+      setDeactivating(null);
+      afterWriting();
+    },
   });
   const reactivate = useMutation({
     mutationFn: (id: string) => reactivateMember(id),
@@ -146,7 +173,11 @@ export function MembersScreen(): JSX.Element {
   });
   const revoke = useMutation({
     mutationFn: (id: string) => revokeInvitation(id),
-    onSuccess: afterWriting,
+    onSuccess: () => {
+      // The link is revoked, so the confirmation has nothing left to ask about.
+      setRevoking(null);
+      afterWriting();
+    },
   });
 
   if (members.isPending) {
@@ -160,17 +191,17 @@ export function MembersScreen(): JSX.Element {
 
   // `IDN-R11`, `IDN-R53`: membership is an active Owner's, and a Member or a Viewer is refused by
   // role. The words are the API's, because the refusal names the role that may not act (`IDN-R50`).
+  // The two acts of `IDN-R60` are deliberately not here: each is refused inside the confirmation that
+  // asked for it, so a member reads which rule stopped the act without losing what they had done.
   const refusal =
     refusalOf(members.error) ??
     refusalOf(invitations.error) ??
     refusalOf(requests.error) ??
     refusalOf(invite.error) ??
     refusalOf(changeRole.error) ??
-    refusalOf(deactivate.error) ??
     refusalOf(reactivate.error) ??
     refusalOf(makeResetLink.error) ??
-    refusalOf(answerRequest.error) ??
-    refusalOf(revoke.error);
+    refusalOf(answerRequest.error);
 
   const held: MemberFacts[] = members.data?.members ?? [];
   const zone = zoneOf(viewer.data);
@@ -273,7 +304,7 @@ export function MembersScreen(): JSX.Element {
                 <td className="border-b border-line p-2">
                   <div className="flex flex-wrap gap-2">
                     {member.status === "ACTIVE" ? (
-                      <Button variant="quiet" onClick={() => deactivate.mutate(member.id)}>
+                      <Button variant="quiet" onClick={() => setDeactivating(member)}>
                         Deactivate
                       </Button>
                     ) : (
@@ -326,7 +357,7 @@ export function MembersScreen(): JSX.Element {
                 {moment(each.expires_at, zone)}
               </span>
               {each.state === "PENDING" ? (
-                <Button variant="quiet" onClick={() => revoke.mutate(each.id)}>
+                <Button variant="quiet" onClick={() => setRevoking(each)}>
                   Revoke
                 </Button>
               ) : null}
@@ -361,6 +392,47 @@ export function MembersScreen(): JSX.Element {
           ) : null}
         </ul>
       </Panel>
+
+      {/* `IDN-R60`: the row's own *Deactivate* sends nothing, and this dialog's own press is the act. The
+          words are the drawing's own
+          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-settings.html`) with this
+          member's own name, and the sentence about their records staying is `IDN-R47`'s own promise. */}
+      {deactivating === null ? null : (
+        <ConfirmDialog
+          title={`Deactivate ${deactivating.display_name}?`}
+          body={`${firstNameOf(deactivating.display_name)} keeps every transaction and every record that names them. ${firstNameOf(deactivating.display_name)} cannot sign in until you activate the account again.`}
+          confirmLabel={`Deactivate ${firstNameOf(deactivating.display_name)}`}
+          refusal={refusalOf(deactivate.error)}
+          pending={deactivate.isPending}
+          onCancel={() => setDeactivating(null)}
+          onConfirm={() => deactivate.mutate(deactivating.id)}
+        />
+      )}
+
+      {/* `IDN-R60`: *Revoke* sends nothing either. The invitation is named by the facts the API keeps
+          about one (`IDN-R20`) — its role, the state it stands in now, and the day its link stops
+          working — and the confirmation says what happens to the link (`IDN-R21`). */}
+      {revoking === null ? null : (
+        <ConfirmDialog
+          title="Revoke this invitation?"
+          body="The link in the invitation stops working at once. Nobody who has not used it can use it, and you can invite a member again."
+          summary={
+            <dl className="my-4 grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt className="text-text-muted">The invitation</dt>
+              <dd className="m-0">
+                {ROLE_WORDS[revoking.role]} ·{" "}
+                {INVITATION_STATE_WORDS[revoking.state] ?? revoking.state} · expires{" "}
+                {moment(revoking.expires_at, zone)}
+              </dd>
+            </dl>
+          }
+          confirmLabel="Revoke the invitation"
+          refusal={refusalOf(revoke.error)}
+          pending={revoke.isPending}
+          onCancel={() => setRevoking(null)}
+          onConfirm={() => revoke.mutate(revoking.id)}
+        />
+      )}
     </div>
   );
 }

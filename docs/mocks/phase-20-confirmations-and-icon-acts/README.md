@@ -1,8 +1,8 @@
 # Phase 20 mocks — the acts that remove ask first, and the settings tables' acts become icons
 
-These are the drawings of the request of 2026-12-12. **They wait on the user's approval**, which is the
-gate before any UI test or UI code (`.clinerules` section 7, `PLAN.md` section 5 step 2). The request, in
-the user's own words:
+These are the drawings of the request of 2026-12-12. **The user approved them on 2026-12-12**, which is the
+gate before any UI test or UI code (`.clinerules` section 7, `PLAN.md` section 5 step 2), and the slices that
+built them are recorded in the phase's note in `PLAN.md`. The request, in the user's own words:
 
 > * Settings -> Categories -> Rules: The delete button doesn't have a safeguard to confirm deletion. Add
 >   the safeguard.
@@ -203,6 +203,18 @@ and the drawing follows the answers:
     this application's `cadenceWords` and `money` do not, so the two labelled rows are the application's
     words rather than a second copy of the drawing's line that could drift from them.
 
+**Recorded while slice 20.6 was written (2026-12-12), and it is a point the review may move.**
+
+12. **The invitation is named by the facts the API keeps about one, and not by the address the drawing
+    prints.** `confirmations-settings.html` draws its summary as `alex@example.com · Member · expires
+    19 Dec 2026`, and this application's invitation carries no address at all: `IDN-R20`'s own facts about
+    one are its role, its state, its expiry and who made it, `POST /invites` takes a role and nothing else,
+    and the list's row already prints exactly those. The dialog therefore names the invitation by its role,
+    the state it stands in now and the day its link stops working, and its body says *you can invite a
+    member again* rather than *you can invite the address again*. **If the review wants an address kept**,
+    that is a change to what an invitation is — `specs/001-household-identity.md` and the backend — rather
+    than a change to this dialog.
+
 ## 6. The words, the registry, the slices, and the status
 
 **The words are read, not believed.** `scripts/check-ste-text.sh
@@ -231,7 +243,7 @@ from the rule's page; 20.4 the accounts area's three confirmations; 20.5 the bil
 connections'; 20.6 the identity's two. Each slice is a RED run of the screens' own tests and then the
 least code that passes them, and the phase's last slice runs the whole gate.
 
-**Status: awaiting approval.** Nothing of this change is written beyond the drawings, the amendment and the
-decision. The two points this sheet went to review with were settled by the user's answers of 2026-12-12 —
-section 5 — and the drawing follows them, so what is left is the approval of the folder and the amendment
-that the answers were read against.
+**Status: approved by the user on 2026-12-12, and built slice by slice.** The folder and the amendment were
+approved that day, the drawing follows the answers of section 5, and the six slices section 6 lists are built,
+each with its RED and GREEN runs recorded in the phase's note in `PLAN.md`. What is still open is the folder's
+own words: they are not rewritten to ASD-STE100, which is a change of its own with its own review (section 6).

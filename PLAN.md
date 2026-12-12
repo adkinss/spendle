@@ -19928,3 +19928,88 @@ confirmation box for them to confirm deletion."*) — and the drawing follows al
 moved with the amendment — `test_scripts.py`'s six scenario pins and `test_plain_messages.py`'s registry —
 are named in section 6 of the amendment rather than left to be discovered, and the pins moved in slice 20.1.
 
+**Slice 20.6, the identity's two confirmations (2026-12-12).** The last two of the eleven controls the
+amendment's report named now ask before they are sent, drawing the words of
+`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-settings.html`: a member's *Deactivate* and an
+invitation's *Revoke* (`IDN-R60`, `IDN-S59`). Each control sends nothing itself; each opens a confirmation that
+names what would go — the member, with `IDN-R47`'s promise that every record that names them stays; the
+invitation, by the role it is for, the state it stands in now and the day its link stops working — and the act
+goes only on the confirmation's own press. A cancelled confirmation sends nothing. `MembersScreen`'s page
+banner no longer carries either refusal, for the same reason `AccountScreen`'s stopped carrying `close.error`
+in slice 20.4 and `BillScreen`'s stopped carrying `unlink` in slice 20.5: a sentence drawn twice is not a
+better refusal, and each dialog now reads its own mutation's error.
+
+**The two session acts keep their one press, and the clause that proves it is tested where the sessions
+are.** `IDN-S59`'s last clause — *"WHEN Sign out is pressed on one of the member's own sessions, THEN that
+session is ended with no confirmation"* — is about a control this screen does not draw, so it is proved in
+`SettingsScreens.test.tsx`'s `IDN-R43` test, which now asserts that no dialog stands between the press and the
+`DELETE`. The `IDN-S59` test names that in its own comment rather than leaving the clause to be assumed, and
+the clause's reason is the user's answer of 2026-12-12: *"Signing a session out does NOT count as removal."*
+
+**One test is new and two moved with the approved spec.** The new one is `IDN-S59`, which reads the scenario's
+halves off the screen rather than off the calls: the member's row still reads *Active* and the invitation still
+reads *waiting* until each confirmation's own press is made, and the list then answers with what the API did —
+the row offering *Reactivate*, the invitation reading *revoked* with no revoke offered a second time
+(`IDN-R22`). The two that moved are `MembersScreen.test.tsx`'s *"IDN-R44 deactivates the member whose control
+was pressed, and only that one"* and *"IDN-R10 shows the API's own refusal when the last Owner tries to
+deactivate himself"*: each presses the confirmation's own control between the row's press and what it reads,
+because `IDN-R60` says the row's control sends nothing itself, and the second reads the refusal **inside** the
+dialog, which is where decision 4 of the amendment puts it. One assertion was added to
+`SettingsScreens.test.tsx`'s `IDN-R43` test for the session clause above. **No assertion was weakened,
+deleted, skipped or renumbered**, and every name still carries its own requirements.
+
+**Two mistakes, one mine in the test and one the code's.** The `IDN-S59` test's first run read the
+invitation's own line with `screen.getByText(/waiting/)` and failed with `Found multiple elements with the
+text: /waiting/`, because the confirmation draws the invitation's line too; the read is now scoped to the
+invitations panel, and no application code moved for it. The other was the code's and the code moved: the
+drawing's body speaks the member's **first** name — *"Jordan keeps every transaction and every record that
+names them."* — where the dialog said the whole display name, so the dialog now says the drawing's own words.
+The order they were found in is the runs below.
+
+**The runs, all through the watcher.** `d65-red6` → `finished name=d65-red6 exit=1`, `Test Files 1 failed | 1
+passed (2)`, `Tests 3 failed | 12 passed (15)`, and all three failures read
+`TestingLibraryElementError: Unable to find an accessible element with the role "dialog"` — the right reason
+for RED. `d65-green11` → `exit=1`, `Tests 1 failed | 14 passed (15)`, the drawing's sentence above.
+`d65-green12` → `exit=1`, `Tests 1 failed | 14 passed (15)`, the test's own duplicate read.
+`d65-green13` → `finished name=d65-green13 exit=0`, `Test Files 2 passed (2)`, `Tests 15 passed (15)`.
+`d65-slice6` → `exit=0`, `Test Files 2 passed (2)`, `Tests 15 passed (15)`. `d65-fe-type5` → `exit=0`
+(`tsc --noEmit`). `d65-fe-all5` → `exit=0`, `63 passed (63)`, `531 passed (531)` — one more than slice 20.5's
+530, which is this slice's one new test.
+
+**One reading is recorded while this slice was written, and it is the folder's twelfth.** The invitation is
+named by the facts the API keeps about one rather than by the address `confirmations-settings.html` prints:
+`IDN-R20`'s invitation carries a role, a state, an expiry and who made it, `POST /invites` takes a role and
+nothing else, and the list's row already prints exactly those three facts. So the dialog's summary is the
+application's own line and its body says *you can invite a member again*. **If the review wants an address
+kept**, that is a change to what an invitation is — the spec and the backend — and not to this dialog. It is
+reading 12 of the mock folder's section 5.
+
+**The folder's own status was stale and is corrected.** The mock folder's README said the drawings *"wait on
+the user's approval"* at its head and *"Status: awaiting approval"* at its end, which stopped being true on
+2026-12-12 when the user approved them, and the amendment's own opening said the application code *"follows
+slice by slice and none of it is written yet"*. All three now record the approval and point at this note for
+what each slice built. Nothing else in either document moved.
+
+**What is left was the gate, and it has now run.** `scripts/check.sh` was the next run, and it was the first in
+this phase where the scenario-coverage step had all nine of the amendment's new scenarios to find: `CAT-S41`,
+`ACC-S72` to `ACC-S74`, `BIL-S38`, `BIL-S39`, `INS-S39`, `IDN-S59` and `SYN-S50` each name a test now, so the
+step that reported a gap while the phase was half-built had nothing left to report.
+
+**The gate's first run failed in one step, and the failure was the stack's, not the code's.** `d65-gate` →
+`finished name=d65-gate exit=1`. Every step before the ops tests passed — `All checks passed!`, `Success: no
+issues found in 740 source files`, `1807 passed in 65.61s`, `1 passed in 2.52s` — and the ops step ended
+`3 errors in 13.23s` with `Failed: the instance did not come up` and the throwaway stack's own `migrate`
+container unable to reach its postgres while that database's two-phase initialisation restarted it. Nothing in
+the failing area is touched by this slice, which is frontend and documents only. **The step was re-run alone
+before anything was concluded**: `d65-ops` → `finished name=d65-ops exit=0`, `3 passed in 55.07s`, so the
+failure was the startup race rather than a defect, and the whole gate was then run again rather than the one
+step's green being accepted for it.
+
+**The phase's gate, run and passed.** `d65-gate2` → `finished name=d65-gate2 exit=0`, and every step of it:
+`All checks passed!` (ruff check), ruff format, `Success: no issues found in 740 source files` (`mypy
+--strict`), the test database up, `1807 passed in 65.38s` (pytest), `1 passed in 2.51s` (the dashboard's
+budget, serial), `3 passed in 54.94s` (the ops tests, a real throwaway stack), `tsc --noEmit`, `Test Files 63
+passed (63)` and `Tests 531 passed (531)` (vitest), the Compose configuration check, and **`scenario coverage:
+479 scenario tests, every spec covered`** — the step that had been reporting the phase's nine unwritten tests
+until this slice wrote the last of them. The run ends **`GATE PASSED`**.
+

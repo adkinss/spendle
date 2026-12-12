@@ -9,7 +9,7 @@
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
-import { stubApi } from "../../test/apiFake";
+import { callsTo, stubApi } from "../../test/apiFake";
 import { mountScreen } from "../../test/mount";
 import { MembersScreen } from "./MembersScreen";
 
@@ -39,6 +39,14 @@ const VIEWER = {
   },
   member: SAM,
   time_zone: "UTC",
+};
+const INVITATION = {
+  id: "i-1",
+  role: "MEMBER",
+  state: "PENDING",
+  created_by: "m-1",
+  created_at: "2026-12-12T12:00:00+00:00",
+  expires_at: "2026-12-19T12:00:00+00:00",
 };
 
 function theScreen(
@@ -85,6 +93,10 @@ describe("the members screen", () => {
 
     const samRow = (await screen.findByText("Sam Rivera")).closest("tr");
     fireEvent.click(within(samRow as HTMLElement).getByRole("button", { name: "Deactivate" }));
+    // `IDN-R60`: the row's own control sends nothing, and the confirmation's own press is the act.
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Deactivate Sam" }),
+    );
 
     await waitFor(() => {
       expect(api.calls.some((call) => call.path === "/members/m-1/deactivate")).toBe(true);
@@ -114,6 +126,11 @@ describe("the members screen", () => {
 
     const samRow = (await screen.findByText("Sam Rivera")).closest("tr");
     fireEvent.click(within(samRow as HTMLElement).getByRole("button", { name: "Deactivate" }));
+    // `IDN-R60`, decision 4 of the amendment: the refusal is read inside the confirmation that asked
+    // for the act, so the dialog stands while its own sentence is on it.
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Deactivate Sam" }),
+    );
 
     await waitFor(() => {
       expect(
@@ -151,5 +168,95 @@ describe("the members screen", () => {
     // than drawn as a colour.
     expect(screen.getByText(/Copy it now/)).toBeTruthy();
     expect(screen.getByText(/Dec 6, 2026/)).toBeTruthy();
+  });
+
+  it("IDN-S59 IDN-R60 asks before a member is deactivated and before an invitation is revoked, and sends nothing itself", async () => {
+    // The scenario's own halves are read off the screen rather than off the call: the member's row still
+    // reads *Active* and the invitation still reads *waiting* until each confirmation's own press is made,
+    // and then the list answers with what the API did. The scenario's last clause — a session signed out
+    // with no confirmation, because that act removes nothing from the household — is proved where the
+    // sessions stand, in `SettingsScreens.test.tsx`'s `IDN-R43` test, because this screen draws no session.
+    const alex = { ...ALEX, status: "ACTIVE" };
+    let deactivated = false;
+    let revoked = false;
+    const api = theScreen({
+      "GET /members": () => ({
+        body: { members: [SAM, deactivated ? { ...alex, status: "DEACTIVATED" } : alex] },
+      }),
+      "GET /invites": () => ({
+        body: { invitations: [revoked ? { ...INVITATION, state: "REVOKED" } : INVITATION] },
+      }),
+      "POST /members/m-2/deactivate": () => {
+        deactivated = true;
+        return { body: { ...alex, status: "DEACTIVATED" } };
+      },
+      "POST /invites/i-1/revoke": () => {
+        revoked = true;
+        return { body: { ...INVITATION, state: "REVOKED" } };
+      },
+    });
+    mountScreen(<MembersScreen />);
+    await screen.findByText("Alex Chen");
+
+    // *Deactivate* sends nothing itself: the member is still active and a confirmation names them.
+    const alexRow = (): HTMLElement => screen.getByText("Alex Chen").closest("tr") as HTMLElement;
+    fireEvent.click(within(alexRow()).getByRole("button", { name: "Deactivate" }));
+    expect(callsTo(api.calls, "/members/m-2/deactivate").length).toBe(0);
+    expect(within(alexRow()).getByText("Active")).toBeTruthy();
+    let dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Deactivate Alex Chen?")).toBeTruthy();
+    // The member's records are said to stay, which is `IDN-R47`'s own promise.
+    expect(within(dialog).getByText(/Alex keeps every transaction/)).toBeTruthy();
+
+    // A cancelled confirmation sends nothing and leaves everything exactly as it was.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsTo(api.calls, "/members/m-2/deactivate").length).toBe(0);
+    expect(within(alexRow()).getByText("Active")).toBeTruthy();
+
+    // The confirmation's own press is the act, and the row reads what the API answered.
+    fireEvent.click(within(alexRow()).getByRole("button", { name: "Deactivate" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Deactivate Alex" }),
+    );
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/members/m-2/deactivate").length).toBe(1);
+    });
+    await waitFor(() => {
+      expect(within(alexRow()).getByRole("button", { name: "Reactivate" })).toBeTruthy();
+    });
+
+    // *Revoke* sends nothing itself either: the link still works and the confirmation names the
+    // invitation, by the facts the API keeps about one — its role, its state and its expiry (`IDN-R20`).
+    // The list's own line is read inside its panel, so the confirmation's copy of it is not mistaken
+    // for the invitation still standing.
+    const invitations = (): HTMLElement =>
+      screen.getByRole("heading", { name: "Invitations" }).closest("div") as HTMLElement;
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+    expect(callsTo(api.calls, "/invites/i-1/revoke").length).toBe(0);
+    expect(within(invitations()).getByText(/waiting/)).toBeTruthy();
+    dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Revoke this invitation?")).toBeTruthy();
+    expect(within(dialog).getByText(/Member · waiting · expires Dec 19, 2026/)).toBeTruthy();
+
+    // A cancelled confirmation sends nothing, and the link still works.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsTo(api.calls, "/invites/i-1/revoke").length).toBe(0);
+    expect(within(invitations()).getByText(/waiting/)).toBeTruthy();
+
+    // The confirmation's own press is the act, and the invitation's link stops working at once.
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Revoke the invitation" }),
+    );
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/invites/i-1/revoke").length).toBe(1);
+    });
+    await waitFor(() => {
+      expect(within(invitations()).getByText(/revoked/)).toBeTruthy();
+    });
+    // A revoked invitation offers no second revoke (`IDN-R22`).
+    expect(screen.queryByRole("button", { name: "Revoke" })).toBeNull();
   });
 });

@@ -72,11 +72,15 @@ describe("the profile and sessions screen", () => {
     expect(screen.getByText("This device")).toBeTruthy();
     // The session in use has no Sign out control beside it; the other has one.
     expect(screen.getAllByRole("button", { name: "Sign out" })).toHaveLength(2);
+    // `IDN-S59`'s last clause, and the answer the user settled on 2026-12-12 — *"Signing a session out
+    // does NOT count as removal."*: no confirmation stands between the press and the call.
+    expect(screen.queryByRole("dialog")).toBeNull();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Sign out" })[0] as HTMLElement);
     await waitFor(() => {
       expect(api.calls.some((call) => call.path === "/me/sessions/s-2-another-one")).toBe(true);
     });
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(api.calls.find((call) => call.path === "/me/sessions/s-2-another-one")?.method).toBe(
       "DELETE",
     );
