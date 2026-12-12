@@ -217,6 +217,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **ACC-R70** Setting a split on a transaction SHALL leave it carrying its global tags and SHALL remove
   its category tags in the same act, because a split clears the transaction's own category
   (`ACC-R33`, `TAG-R16`). *(Added on 2026-12-10, the same amendment.)*
+- **ACC-R71** The three acts of this area that remove something SHALL each ask before they are sent:
+  archiving an account from the accounts list SHALL open the same confirmation the account's own page
+  opens, with the act's own word typed (`ACC-R59`); removing a member's access to an account SHALL ask
+  first and SHALL name the member; and unlinking a transfer SHALL ask first and SHALL name the act
+  (`ACC-R27`). A cancelled confirmation SHALL send nothing. *(Added on 2026-12-12 by
+  `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 
 
 ### 3.7 The transaction list
@@ -528,6 +534,7 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   the account's name is exactly as it was.
 - **ACC-S66** *(R64)* GIVEN a manual account and a linked account whose connection has reported a name
   for it, WHEN each account's page is read, THEN the linked account's page shows the reported name
+  beside the member's own, and the manual account's page shows no reported name.
 
 ### 4.11 The tags a transaction carries (`ACC-R67` to `R70`, added 2026-12-10)
 
@@ -546,4 +553,18 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   reads the row, THEN its tags are returned; and WHEN the Viewer adds or removes one, THEN each attempt
   is refused by role and nothing is stored.
 
-  beside the member's own, and the manual account's page shows no reported name.
+### 4.12 The acts that remove something ask first (`ACC-R71`, added 2026-12-12)
+
+- **ACC-S72** *(R71, R59)* GIVEN an account that may be archived, WHEN *Archive* is pressed in the
+  accounts list, THEN the account is still in the list and the account's own confirmation is drawn with
+  the act's word to be typed; and WHEN that word is typed and the act's own control is pressed, THEN the
+  account leaves the list. *(Added on 2026-12-12 by
+  `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
+- **ACC-S73** *(R71)* GIVEN an account a member may read, WHEN *Remove* is pressed on that member's
+  access, THEN the access is still granted and a confirmation names the member; and WHEN the
+  confirmation's own press is made, THEN the access is gone and the account holds one grant fewer.
+  *(Added on 2026-12-12 by the same amendment.)*
+- **ACC-S74** *(R71, R27)* GIVEN two transactions linked as a transfer, WHEN *Unlink* is pressed on
+  either of them, THEN the link still stands and a confirmation names the act; and WHEN the
+  confirmation's own press is made, THEN the link is gone and both transactions stay. *(Added on
+  2026-12-12 by the same amendment.)*

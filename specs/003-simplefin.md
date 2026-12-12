@@ -195,6 +195,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **SYN-R51** When a call fails at the transport (`SYN-R42`), the sentence the run is recorded with
   SHALL name the kind of failure — a deadline that passed, a connection that could not be made, a
   name that could not be resolved — and SHALL NOT be blank.
+- **SYN-R52** Removing a connection that has never been validated SHALL ask before it is sent and SHALL
+  name the connection (`SYN-R08`). A cancelled confirmation SHALL send nothing. *(Added on 2026-12-12 by
+  `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 
 ---
 
@@ -367,4 +370,11 @@ off. A check against the real SimpleFIN Bridge is a manual step at the end of th
 - **SYN-S49** *(R51, R42)* GIVEN a bank that accepts the connection and never answers, WHEN the run
   fails after its retries, THEN the run's recorded sentence names the deadline that passed rather
   than being blank, and the connection is marked `NEEDS_ATTENTION`.
+
+### 5.9 The act that removes asks first (`SYN-R52`, added 2026-12-12)
+
+- **SYN-S50** *(R52, R08)* GIVEN a staged connection whose validation has not been asked for, WHEN
+  *Remove* is pressed, THEN the connection is still staged and a confirmation names it; and WHEN the
+  confirmation's own press is made, THEN the staged credential is gone and the connection with it.
+  *(Added on 2026-12-12 by `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 

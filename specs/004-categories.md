@@ -192,6 +192,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   member adds and removes a transaction's tags for now. Amended on 2026-12-12 by
   `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md`: it is placed before the row's
   *Make a rule*, which the row's picker and its Save stood between.)*
+- **CAT-R43** Deleting a rule SHALL be confirmed before it is sent, from the rules table and from the
+  rule's own page alike: the confirmation SHALL name the rule by what it matches and the category it
+  gives, SHALL send nothing on its own, and SHALL say that the categories the rule already gave stay as
+  they are. A cancelled confirmation SHALL send nothing. *(Added on 2026-12-12 by
+  `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 
 ### 3.4 Monthly totals, which the forecast and dashboard both read
 
@@ -361,4 +366,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **CAT-S39** *(R42)* GIVEN a Member reading the queue and a Viewer reading it, WHEN each row is
   drawn, THEN the Member's row offers an Edit control that opens that transaction's editor and the
   Viewer's does not. *(Added on 2026-12-10 by the same amendment.)*
+
+### 4.5 The act that removes asks first (`CAT-R43`, added 2026-12-12)
+
+- **CAT-S41** *(R43)* GIVEN a rule that matches `WHOLE FOODS` and gives *Groceries*, WHEN its Delete is
+  pressed in the rules table, THEN the rule is still in the table and a confirmation names its
+  conditions and its category; and WHEN the confirmation's own press is made, THEN the rule is gone;
+  and WHEN the confirmation is cancelled instead, THEN nothing is sent and the rule is unchanged.
+  *(Added on 2026-12-12 by `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 

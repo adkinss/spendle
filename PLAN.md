@@ -19629,7 +19629,7 @@ section 1 here.
 that removes a record, a link or an access asks first, the control that offers it sends nothing itself, a
 typed word is required where nothing can put the thing back and one press where something can, and a
 cancelled confirmation changes nothing — and each area says which of its own acts that reaches: `CAT-R43`,
-`ACC-R71`, `BIL-R39`, `INS-R34`, `IDN-R60` and `SYN-R52`, with eight scenarios. **`SPD-R37` itself does not
+`ACC-R71`, `BIL-R39`, `INS-R34`, `IDN-R60` and `SYN-R52`, with nine scenarios. **`SPD-R37` itself does not
 move**: the sentence its own amendment used to keep the settings tables in words is what the third and
 fourth instructions overrule, and that sentence said a later amendment would be the place to overrule it.
 The amendment is `docs/amendments/000-vision-an-act-that-removes-asks-first.md`, **drafted with the mock
@@ -19668,11 +19668,47 @@ review, so this change does not claim a clean reading it does not have.
 its visible text — which is why every rule number in these pages stands in a comment, where the reader
 strips it.
 
-**What is left.** The user's approval of the folder and of the amendment. The two points the sheet went to
-review with were settled by the user's answers of 2026-12-12 — the accounts list's *Archive* asks for the
-act's own word (*"The typed word is fine."*), and signing a session out is not a removal (*"Signing a session
-out does NOT count as removal."*, so the two session dialogs were dropped from the sheet) — and the drawing
-follows both. The six slices the work would land in are section 6 of the amendment, and the two guards that
-move with it — `test_scripts.py`'s six scenario pins and `test_plain_messages.py`'s registry — are named
-there rather than left to be discovered.
+**Slice 20.1, the amendment applied (2026-12-12).** `SPD-R38` is in `specs/000-vision.md` after `SPD-R37`,
+and each area's own rule and scenarios are in its spec: `CAT-R43` with `CAT-S41`, `ACC-R71` with
+`ACC-S72` to `ACC-S74`, `BIL-R39` with `BIL-S38` and `BIL-S39`, `INS-R34` with `INS-S39`, `IDN-R60` with
+`IDN-S59`, and `SYN-R52` with `SYN-S50`, each carrying an attribution line naming this amendment. The new
+scenario group of each area sits in a new subsection at the end of that spec's acceptance scenarios —
+`4.5`, `4.12`, `4.7`, `4.5`, `4.10` and `5.9` — which is where the amendments of 2026-12-10 and 2026-12-08
+put theirs.
+
+**The pin caught the amendment's own arithmetic, and that is the pin working.** This note and the amendment
+said the change adds eight scenarios.
+`test_check_scenarios_reads_every_spec_and_counts_its_scenarios` counted 479 against the 478 the pin asked
+for, so the count was wrong rather than the specs: one scenario of `CAT`, three of `ACC`, two of `BIL` and
+one each of `INS`, `IDN` and `SYN` make **nine**. The pins now read 479, and the amendment, this note and
+the folder's README all say nine. **This is the first note here that records the pin catching a hand
+count**, and it is the reason the count is pinned rather than trusted: the amendment's own sentence and
+this note's first draft both said eight.
+
+**A defect D62's edit left behind was repaired while the file was open.** `ACC-S66`'s sentence was split by
+that amendment of the same day, which left its last clause at the end of `specs/002-accounts-transactions.md`
+as a stray paragraph after the last scenario. The clause is back inside its sentence — "the linked account's
+page shows the reported name **beside the member's own, and the manual account's page shows no reported
+name**" — and the stray line is gone. **No word changed**; the sentence is the one D62 approved, in the
+place it belongs, and this note records the move rather than leaving it to be found.
+
+**The runs, all through the watcher.** `d65-red1` → `finished name=d65-red1 exit=1`, "1 failed, 43 passed in
+11.06s", `AssertionError: the specs define 478 scenarios; the checker counted 470` — the pin failing against
+the specs as they stood, for the right reason. `d65-green1` → `exit=1`, "the checker counted 479", which is
+the arithmetic above and not a wrong spec. `d65-green2` → `finished name=d65-green2 exit=0`, "All checks
+passed!", "Success: no issues found in 713 source files", "44 passed in 11.08s". **The full gate is not run
+for this slice**: it is not the phase's last, and the scenario-coverage step of `scripts/check.sh` would fail
+until slices 20.2 to 20.6 add the nine tests, which is what the plan says happens.
+
+**What is left.** Slices 20.2 to 20.6: the two tables' icons and the three glyphs; the rule's delete
+confirmed from the table and from the rule's own page; the accounts area's three confirmations; the bills',
+the insights' and the connections'; and the identity's two, with the phase's full gate at the end. Each is a
+RED run of the screens' own tests and then the least code that passes them, and each adds the test named
+after its own scenario, so the nine definitions this slice added are covered by the time the gate runs. The
+two points the sheet went to review with were settled by the user's answers of 2026-12-12 — the accounts
+list's *Archive* asks for the act's own word (*"The typed word is fine."*), and signing a session out is not
+a removal (*"Signing a session out does NOT count as removal."*, so the two session dialogs were dropped from
+the sheet) — and the drawing follows both. The two guards that moved with the amendment —
+`test_scripts.py`'s six scenario pins and `test_plain_messages.py`'s registry — are named in section 6 of the
+amendment rather than left to be discovered, and the pins moved in this slice.
 

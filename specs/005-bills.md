@@ -150,6 +150,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **BIL-R38** Every act on a bill — confirm, dismiss, restore, add, change, pause, resume, link,
   unlink, accept a price — SHALL be recorded in the audit trail with the acting member
   (`IDN-R51`).
+- **BIL-R39** Unlinking a payment from a bill and dismissing a candidate SHALL each ask before they are
+  sent: each SHALL name what would go, and the dismissal's confirmation SHALL say that the candidate can
+  be restored by hand (`BIL-R12`). A cancelled confirmation SHALL send nothing. *(Added on 2026-12-12 by
+  `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 
 
 ---
@@ -264,3 +268,14 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **BIL-S37** *(R38)* GIVEN a bill confirmed, changed, paused, resumed, linked, unlinked and priced by
   a Member, WHEN an Owner reads the audit trail, THEN it holds one record of each act with the Member
   named.
+
+### 4.7 The acts that remove something ask first (`BIL-R39`, added 2026-12-12)
+
+- **BIL-S38** *(R39)* GIVEN an occurrence paid by a transaction, WHEN *Unlink* is pressed, THEN the
+  link still stands and a confirmation names the act; and WHEN the confirmation's own press is made,
+  THEN the occurrence reads as unpaid and the transaction stays in its account. *(Added on 2026-12-12
+  by `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
+- **BIL-S39** *(R39, R12)* GIVEN a candidate, WHEN *Dismiss* is pressed, THEN the candidate is still
+  proposed and a confirmation names it and says it can be restored; and WHEN the confirmation's own
+  press is made, THEN it leaves the list and is in Dismissed. *(Added on 2026-12-12 by the same
+  amendment.)*

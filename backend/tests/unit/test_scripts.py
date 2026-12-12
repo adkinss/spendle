@@ -452,6 +452,13 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 479 after the user's approval of 2026-12-12,
+    # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `CAT-S41` (the rule
+    # delete confirmed from the table and from the rule's own page), `ACC-S72` to `ACC-S74` (the
+    # archive from the accounts list, the access taken back, the transfer unlinked), `BIL-S38`
+    # and `BIL-S39` (the payment unlinked, the candidate dismissed), `INS-S39` (the finding
+    # dismissed), `IDN-S59` (the deactivation and the revocation, and a session signed out with
+    # no confirmation) and `SYN-S50` (the connection removed). The specs gain exactly nine.
     # 470 after the user's approval of 2026-12-12,
     # `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md` (D64): `CAT-S40`
     # (the leaving chosen in the bar's picker) and `TAG-S26` to `TAG-S28` (the tags the queue's
@@ -482,15 +489,19 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 470, f"the specs define 470 scenarios; the checker counted {total}"
+    assert total == 479, f"the specs define 479 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
+        # 59 after the user's approval of 2026-12-12,
+        # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `IDN-S59` is the
+        # member deactivated and the invitation revoked, each asking first, and a session signed
+        # out with no confirmation, because that act removes nothing from the household.
         # 58 after the user's amendment of 2026-12-08,
         # `docs/amendments/001-household-identity-a-member-who-is-not-signed-in.md` (D49):
         # `IDN-S50` to `IDN-S58`: the gate in front of the shell, the page a member is returned
         # to, the retries across a restart, and the two ways to sign out. It drafted a tenth,
         # `IDN-S59`, which was folded into `IDN-S58` because it said the same thing.
-        "IDN": 58,
+        "IDN": 59,
         # 62 after the user's amendments of 2026-12-06 and 2026-12-07: `ACC-S53` added by
         # `docs/amendments/002-accounts-transactions-deleted-and-duplicates.md` (D35),
         # `ACC-S54` to `ACC-S56` by
@@ -506,17 +517,25 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/002-accounts-transactions-rename-an-account.md` (D57): the rename and
         # its refusals, an archived account's refusal, the name a connection reported on an
         # account's page, and a rename that survives the next sync.
+        # 74 after the user's approval of 2026-12-12,
+        # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `ACC-S72` is the
+        # archive pressed in the accounts list, which opens the account's own confirmation with
+        # the act's own word typed; `ACC-S73` the access taken back from one member; and
+        # `ACC-S74` the transfer unlinked.
         # 71 after the user's approval of 2026-12-10,
         # `docs/amendments/002-accounts-transactions-a-transaction-may-carry-tags.md` (D58):
         # `ACC-S67` to `ACC-S71`, the tags a transaction carries, the category change that
         # removes what the new category does not tie, the read that names them first, the
         # split that does the same, and a Viewer's refusals. 66 after
-        "ACC": 71,
+        "ACC": 74,
+        # 50 after the user's approval of 2026-12-12,
+        # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `SYN-S50` is the
+        # connection that never validated removed, which asks first and names the connection.
         # 49 after the user's amendment of 2026-12-08,
         # `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` (D54):
         # `SYN-S47` is the one redirect a read follows, `SYN-S48` the target the address
         # rule refuses, and `SYN-S49` the sentence that names the kind of failure.
-        "SYN": 49,
+        "SYN": 50,
         # 39 after the user's approval of 2026-12-10,
         # `docs/amendments/004-categories-tags-and-a-category-delete.md` (D58): `CAT-S38` is
         # the category delete that moves the tags tied to it, and `CAT-S39` the queue row's
@@ -534,8 +553,14 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # user's approval of 2026-12-12,
         # `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md` (D64):
         # `CAT-S40` is the leaving chosen in the bar's picker, which the press records.
-        "CAT": 40,
-        "BIL": 37,
+        # 41 after the user's approval of 2026-12-12,
+        # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `CAT-S41` is a
+        # rule's delete confirmed, from the rules table and from the rule's own page alike.
+        "CAT": 41,
+        # 39 after the user's approval of 2026-12-12,
+        # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `BIL-S38` is the
+        # payment unlinked from an occurrence, and `BIL-S39` the candidate dismissed.
+        "BIL": 39,
         # 34 and 28 after the user's amendment of 2026-12-04 grew section 3.7 of `006` by six
         # scenarios and the dashboard by four
         # (`docs/amendments/008-dashboard-pay-period-cash-flow.md`). 38 after the user's amendment
@@ -543,10 +568,13 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `FCT-S35` to `FCT-S38`: the next sync, the plain statement and the right-justified
         # headings.
         "FCT": 38,
+        # 39 after the user's approval of 2026-12-12,
+        # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `INS-S39` is a
+        # finding dismissed from its card, which asks first and names the finding.
         # 38 after the user's amendment of 2026-12-07,
         # `docs/amendments/007-insights-plain-words-and-a-readable-card.md` (D47): `INS-S35` to
         # `INS-S38`, the plain type names, the labelled rows and the sync named once.
-        "INS": 38,
+        "INS": 39,
         # 31 after the user's amendment of 2026-12-07,
         # `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` (D46): `DSH-S29`
         # to `DSH-S31`, spending without its minus, the over-usual mark and money with no category.

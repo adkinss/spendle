@@ -138,7 +138,7 @@ leaves everything as it was. Each area then says which of its own acts that is, 
 name and as its tooltip, and the two tables' new controls do exactly that. What moves is **D42's own
 carve-out**, which kept the settings tables' acts in words: the two tables it names — `categories.html` and
 `rules.html` — now draw icons, and the rule's own page keeps its words. The amendment records that, and
-`backend/tests/unit/test_scripts.py`'s scenario pins move with the eight new scenarios when they land.
+`backend/tests/unit/test_scripts.py`'s scenario pins move with the nine new scenarios when they land.
 
 The amendment is `docs/amendments/000-vision-an-act-that-removes-asks-first.md`, **drafted with this folder
 and not yet approved**. No application code is written until the folder and the amendment are approved

@@ -144,6 +144,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   confidence with its measure, the rows it rests on, when it was found — rather than as one line of
   facts; an act on a card SHALL be an icon button carrying its words (`SPD-R37`); and a one-off
   estimate SHALL NOT be presented as a monthly one (`INS-R04`, `SPD-R23`).
+- **INS-R34** Dismissing a finding SHALL ask before it is sent, SHALL name the finding, and SHALL say
+  that the finding stays dismissed while its evidence is unchanged (`INS-R23`). A cancelled
+  confirmation SHALL send nothing. *(Added on 2026-12-12 by
+  `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 
 
 ---
@@ -256,4 +260,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   them as its accessible name.
 - **INS-S38** *(R30)* GIVEN a list whose findings share one sync, WHEN it is drawn, THEN the last sync
   is named once under the title and not on each card.
+
+### 4.5 The act that removes asks first (`INS-R34`, added 2026-12-12)
+
+- **INS-S39** *(R34, R23)* GIVEN an open finding, WHEN *Dismiss* is pressed on its card, THEN the
+  finding is still open and a confirmation names it; and WHEN the confirmation's own press is made,
+  THEN it is dismissed for that member and the open total is one smaller. *(Added on 2026-12-12 by
+  `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 

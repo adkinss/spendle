@@ -1,9 +1,12 @@
 # An amendment to `000-vision.md`: an act that removes asks first
 
-**Status: drafted with `docs/mocks/phase-20-confirmations-and-icon-acts/` and not yet approved.** Nothing of
-it is applied to `specs/` yet, and no application code is written until the user approves the folder and
-this draft (`.clinerules` sections 6 and 7). The decision it carries is **D65** of `PLAN.md` section 1; the
-drawing of it is the folder above, whose README holds the audit this amendment's section 5 summarises.
+**Status: approved by the user on 2026-12-12, and applied to `specs/` in slice 20.1 of Phase 20.**
+`docs/mocks/phase-20-confirmations-and-icon-acts/` is approved with it, and the two answers of that day
+settled the two points section 5 names. `SPD-R38` is in `specs/000-vision.md` after `SPD-R37`, and each
+area's own rule and scenarios are in its spec, each with the attribution line naming this amendment. The
+application code follows slice by slice and none of it is written yet. The decision it carries is **D65** of
+`PLAN.md` section 1; the drawing of it is the folder above, whose README holds the audit this amendment's
+section 5 summarises.
 
 The request, in the user's own words, is four instructions of 2026-12-12:
 
@@ -21,13 +24,13 @@ The request, in the user's own words, is four instructions of 2026-12-12:
 
 ## 1. The report
 
-**The second instruction is a review, and the review found twelve acts with no safeguard, offered by
-thirteen controls.** The application already asks before the acts that remove something in these places:
+**The second instruction is a review, and the review found ten acts with no safeguard, offered by eleven
+controls.** The application already asks before the acts that remove something in these places:
 the two acts that end an account (`ACC-R59`, with the act's own word typed), a transaction's delete
 (`ACC-R61`, naming the row field by field), a tag taken off a transaction (`TAG-R14`), a category change
 that takes tags off with it (`ACC-R69`), a category's delete (a panel naming what the category names and
 where those names move), a tag's delete (a panel naming how many rows it comes off), and a connection's
-disconnect (a panel that says what stays, with *Keep it* beside it). **Thirteen controls were sent by one
+disconnect (a panel that says what stays, with *Keep it* beside it). **Eleven controls were sent by one
 press and nothing else**, and they make ten acts, because a rule's delete is offered twice — on its row
 of the table and on its own page:
 
@@ -241,7 +244,7 @@ tests and then the least code that passes them:
 
 | Slice | What it does |
 |---|---|
-| 20.1 | the amendment applied: `SPD-R38` added, and `CAT-R43`, `ACC-R71`, `BIL-R39`, `INS-R34`, `IDN-R60` and `SYN-R52` added with their eight scenarios |
+| 20.1 | the amendment applied: `SPD-R38` added, and `CAT-R43`, `ACC-R71`, `BIL-R39`, `INS-R34`, `IDN-R60` and `SYN-R52` added with their nine scenarios |
 | 20.2 | the two tables' icons, and the three new glyphs |
 | 20.3 | the rule's delete confirmed, from the table and from the rule's own page |
 | 20.4 | the accounts area's three confirmations |
@@ -249,9 +252,9 @@ tests and then the least code that passes them:
 | 20.6 | the identity's two, and the phase's full gate |
 
 **Two guards move with them, and both are named here rather than discovered later.** First,
-`backend/tests/unit/test_scripts.py` pins the tree's scenario count and each spec's own, so the eight new
+`backend/tests/unit/test_scripts.py` pins the tree's scenario count and each spec's own, so the nine new
 scenarios move six pins — `ACC` 71 → 74, `BIL` 37 → 39, `CAT` 40 → 41, `IDN` 58 → 59, `INS` 38 → 39,
-`SYN` 49 → 50 — and the tree's total by eight, each with a history line naming this amendment. That is the
+`SYN` 49 → 50 — and the tree's total by nine, each with a history line naming this amendment. That is the
 one other reason a test's expectation may move (`.clinerules` section 4), and it is the same move D64 made
 on 2026-12-12. Second, `backend/tests/unit/test_plain_messages.py`'s `DRAWN_MOCKS` gains
 `phase-20-confirmations-and-icon-acts`, because every folder under `docs/mocks/` is classified as drawn or

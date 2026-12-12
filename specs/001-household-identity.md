@@ -220,6 +220,13 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Two more are u
   member, so that no figure read for one member is ever shown to the next. The rule SHALL hold wherever
   the act is taken: the member's menu at the header's end, and the *Sign out* beside the sessions of
   `IDN-R43`.
+- **IDN-R60** The two acts of this area that take an access away SHALL each ask before they are sent:
+  deactivating a member SHALL name the member and SHALL say that the member's records stay (`IDN-R47`);
+  and revoking a pending invitation SHALL name the invitation and SHALL say that its link stops working
+  at once (`IDN-R21`). A cancelled confirmation SHALL send nothing. Ending a member's own session and
+  ending every other session SHALL NOT ask, because a member ending their own sessions is not removing
+  anything from the household. *(Added on 2026-12-12 by
+  `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 
 ---
 
@@ -398,4 +405,14 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Two more are u
   session ends, the sign-in page is shown, and everything cached about them is discarded; and WHEN they
   sign out from Settings → Your profile, THEN the same, so that a second member signing in at the
   same browser is shown their own figures and none of the first member's.
+
+### 4.10 The acts that remove something ask first (`IDN-R60`, added 2026-12-12)
+
+- **IDN-S59** *(R60, R21, R47)* GIVEN an active member and a pending invitation, WHEN *Deactivate* is
+  pressed on the member, THEN the member is still active and a confirmation names them; and WHEN
+  *Revoke* is pressed on the invitation, THEN its link still works and a confirmation names the
+  invitation; and WHEN each confirmation's own press is made, THEN the member is deactivated and the
+  invitation's link stops working; and WHEN *Sign out* is pressed on one of the member's own sessions,
+  THEN that session is ended with no confirmation, because that act removes nothing from the household.
+  *(Added on 2026-12-12 by `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 

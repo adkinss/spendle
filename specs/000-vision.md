@@ -236,6 +236,12 @@ parent but never contradict it.
   accessible name and as a tooltip, so that no control in the application is named by its drawing alone
   and none is named only by a tooltip. A control whose label is a sentence, a count or a state SHALL
   keep its words (`SPD-R34`, added 2026-12-07).
+- **SPD-R38** An act that removes a record, a link or an access SHALL ask before it is sent: the control
+  that offers the act SHALL send nothing itself and SHALL open a confirmation that names what would go,
+  and the act SHALL be sent only by the confirmation's own control. An act that cannot be undone SHALL
+  require the act's own word to be typed before its control is available; an act that can be undone
+  SHALL require one press. A cancelled confirmation SHALL leave everything exactly as it was. *(Added on
+  2026-12-12 by `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 
 Concrete thresholds — session lifetimes, password rules, sync intervals, forecast horizons, the
 numbers behind each insight rule and each import limit — are owned by the child specification named
