@@ -77,6 +77,31 @@ function theApp(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof s
         ],
       },
     },
+    // The tags area's own read (`TAG-R06`): the third item under Categories is drawn from it.
+    "GET /tags": {
+      body: {
+        tags: [
+          {
+            id: "tg-horse",
+            name: "Horse",
+            color: "chart-3",
+            category_id: null,
+            category_name: null,
+            created_at: "2026-11-20T12:00:00+00:00",
+            transactions: 3,
+          },
+          {
+            id: "tg-takeout",
+            name: "Takeout",
+            color: "chart-6",
+            category_id: "c-groceries",
+            category_name: "Groceries",
+            created_at: "2026-11-21T12:00:00+00:00",
+            transactions: 41,
+          },
+        ],
+      },
+    },
     "GET /category-rules": {
       body: {
         rules: [
@@ -202,4 +227,25 @@ describe("where the categories screens are reached from", () => {
     expect(link.getAttribute("href")).toBe("/transactions/review");
     expect(screen.queryByRole("link", { name: "To review" })).toBeNull();
   });
+
+  it("TAG-R06 TAG-R07 draws Tags under Categories, with how many there are, and the screen behind it", async () => {
+    theApp();
+    mount([settingsRoutes], { at: "/settings/categories/tags" });
+
+    // Decision 1 of the phase 4 sheet gave the level two items; `TAG-R07`'s screen is the third, and
+    // it hangs here rather than under a section of its own, which is what the approved
+    // `settings-tags.html` draws: Settings → Categories → Categories | Rules | Tags.
+    const categories = await screen.findByRole("navigation", { name: "Categories" });
+    const tags = within(categories).getByRole("link", { name: /Tags/ });
+    expect(tags.getAttribute("aria-current")).toBe("page");
+    // `SPD-R34`: the count is a figure rather than a badge dot.
+    await waitFor(() => {
+      expect(within(tags).getByText("2")).toBeDefined();
+    });
+
+    // And the route is real: the screen behind the item is drawn rather than a placeholder.
+    expect(await screen.findByRole("heading", { name: "Tags" })).toBeDefined();
+    expect(screen.getByText("Horse")).toBeDefined();
+  });
 });
+

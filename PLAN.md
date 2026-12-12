@@ -2899,8 +2899,17 @@ its tests first, runs them failing, records the failure here, then changes the c
   `slice16-7-fe exit=0`, `5 passed`, and `slice16-7-frontend exit=0` — `tsc --noEmit` clean,
   `Tests 449 passed (449)`. `check-scenarios.sh` names `CAT-S39` alone now, which is 16.9's. See the
   16.7 note.
-- [ ] **16.8 The frontend's tag set (`TAG-R07`).** The API client, and the Tags screen under Settings →
-  Categories with its create, rename, recolor and delete.
+- [x] **16.8 The frontend's tag set (`TAG-R07`). Done on 2026-12-11.** The area's own client
+  (`frontend/src/lib/api/tags.ts`), its words (`features/tags/wording.ts`) and the screen
+  (`features/tags/TagsScreen.tsx`): the set with each tag's scope and count, the create form with its
+  scope and its palette, the rename, recolour and delete panels, the two refusals of the name rule,
+  the panel that names the 200 limit, the Viewer's view, the empty set and the failed read. The third
+  item of Settings → Categories is drawn by `CategoriesLayout` and its address is stated in
+  `categories/routes.tsx`. **The slice gate is green:** `slice16-8-green3 exit=0` — `tsc --noEmit`
+  clean, `24 passed` — and the wide runs `slice16-8-frontend exit=0` (`tsc --noEmit` clean, `Test Files
+  61 passed (61)`, `Tests 469 passed (469)`) and `slice16-8-guards exit=0` (`ruff` "All checks
+  passed!", `63 passed`). The mock sheet's own checker: `slice16-8-ste2 exit=0`, "0 problems in the
+  visible text of the phase 16 mocks". See the 16.8 note.
 - [ ] **16.9 The editor's Tags row, and the review row's Edit control (`TAG-R09` to `R17`, `CAT-R42`).**
   The picker, the Add Tag button, the pills with their confirming (x), the two confirmations, the
   return address, and the queue's third press. **The last slice, so the whole battery:** `scripts/check.sh`
@@ -18210,6 +18219,96 @@ scenario check (`slice16-7-scenarios`) now names **`CAT-S39` alone**, which is 1
 files"; `OPS-S21` itself was amended on 2026-12-10 to name twelve, so the name follows the requirement
 and no assertion moved. `test_operations_ui.py`'s list is `wording.ts`'s, and the two entries it gained
 are the same two sentences the README carries.
+
+
+
+---
+
+### Phase 16, slice 16.8 — the tags screen, and the client behind it (2026-12-11)
+
+**What the slice is.** The tags area's own client, its own words, and the screen `TAG-R07` is about:
+Settings → Categories → **Tags**, where a member reads the household's tags with the scope and the
+count of each, makes one, renames one, recolours one and deletes one. The API behind all of it is
+slice 16.4's, so this slice writes no Python: it is the first slice of phase 16 whose whole change is
+in `frontend/`.
+
+**The screen is the tags area's, and only its address is the categories area's.** A folder per area is
+what the frontend has (`accounts`, `categories`, `bills`, `connections`, …) and `spendle.tags` is an
+area of its own, so the screen is `frontend/src/features/tags/TagsScreen.tsx` with its own `wording.ts`
+and its own client at `frontend/src/lib/api/tags.ts`. It hangs under the Categories *layout* because
+that is where the approved `settings-tags.html` draws it — Settings → Categories → Categories | Rules |
+Tags — so `categories/routes.tsx` states the address and `CategoriesLayout` draws the third item with
+its count. That is the same arrangement the identity area's route table uses for `categoriesRoutes`
+itself: a route table may name another area's screen, and the area that owns the screen owns its code.
+
+**The client's four shapes are 16.4's decisions, and each is one a screen must not invent.** The set
+is the only read, and it is also the read a delete is confirmed from (`TAG-R08`), so nothing asks for
+one tag and `TagRowFacts` carries `transactions`. A create always states `category_id`, as `null` for
+a global tag, because a tag is global or tied to exactly one category and there is no third thing
+(`TAG-R04`) — which is the shape `tests/support/tags.py` sends and the shape the route reads. A rename
+and a recolour are two acts on one tag, each carrying one field, so neither can move a scope. And a
+delete answers `204`, because what it removes was read from the set before it was asked for.
+`TagColor` is declared in the tags module rather than imported from `./categories`, which declares the
+same eight slots: two areas do not reach into one another's modules, and the API states the same shape
+twice for the same reason (`QueuePageFacts` in `categories/api/facts.py`).
+
+**The palette's *words* are read from the categories area, and that is not the same decision.** The
+backend declares the eight colours apart in each area (16.2's note) because no area reaches into
+another's *layers* — a domain rule is a layer. A screen's vocabulary is not: the categories wording
+module already reads the accounts area's `money` for exactly this reason, and `TAG-R03`'s palette is
+`CAT-R05`'s, so `features/tags/wording.ts` re-exports `colorWords`, `COLOR_TOKENS` and `colorToken`
+from `features/categories/wording.ts`. A second copy of the eight words is a second thing to keep in
+step, and a member who read *Violet* on one screen and *Purple* on another would have been shown two
+names for one colour (`SPD-R34`).
+
+**Four places the mock was silent, and what was decided.**
+
+- **The rename panel's field is named *Rename {tag}*, not *Name*.** The approved
+  `settings-tags-states.html` draws that panel alone on a page, where *Name* is unambiguous; on the
+  real screen it stands under a row with the create form's own *Name* field beside it, so two fields
+  called *Name* would be on the page at once — for a screener as much as for a test. The approved
+  categories screen names its rename field the same way, so this is that screen's own reading.
+- **The limit is a panel in place of the form, not a form whose button is refused.** `TAG-R05` says
+  creating beyond two hundred is refused, and this codebase never draws an act that would be refused
+  (`CAT-R06`'s Viewer rule is the same reading): at the limit the screen says *A household holds 200
+  tags* and what to do about it, and no *Create the tag* button is drawn at all. The approved page
+  draws that panel beside the delete panel; on the screen its place is the form's.
+- **A failed read is one short banner with *Try again*.** That is
+  `docs/amendments/000-vision-plain-words-second-pass.md` section 2, and the sentence the categories
+  screen already uses: *Couldn't load tags.* The tags mock draws the read *on its way* and not a
+  failed one, so there was no page to follow here — only the rule the pass set.
+- **The Viewer's table drops the *Actions* column rather than drawing it empty.** The approved page's
+  Viewer table has three columns, and a column of nothing is a column a reader has to work out is
+  empty (`TAG-R07`).
+
+**One sentence of the categories screen was deliberately not carried over.** That screen's palette
+says *Two categories can share a color.* The approved tags page draws its palette with no hint under
+it, and the mock is the UI's reference, so the tags form does not say it. `TAG-R03` allows two tags to
+share a colour, so nothing is refused for it; the page simply does not say so, and `.clinerules`
+section 7 gives the mock the last word where the spec is silent.
+
+**The failing run came first.** `slice16-8-red exit=1` — `Test Files 3 failed (3)`, `Tests no tests`,
+with `Error: Failed to resolve import "./TagsScreen" from "src/features/tags/TagsScreen.test.tsx"` and
+`Error: Failed to resolve import "./tags" from "src/lib/api/tags.test.ts"`. That is the right failure:
+the two modules the tests name did not exist. **One run after it failed on my own mistake**, and it is
+recorded rather than hidden: `slice16-8-green exit=1`, `error TS1128: Declaration or statement
+expected` at `navigation.test.tsx(251,1)`, because the edit that added the new case left the
+`describe`'s closing brace above it — a stray `});` of mine, not a test weakened.
+
+**The gate, run and green.** `slice16-8-green3 exit=0` — `tsc --noEmit` clean and `24 passed` across
+the screen's fourteen tests, the client's five and the navigation's one new case. The wide run
+`slice16-8-frontend exit=0`: `tsc --noEmit` clean, `Test Files 61 passed (61)`, `Tests 469 passed
+(469)` — twenty more tests than 16.7's 449, and two more files. The guards that read the frontend from
+the backend: `slice16-8-guards exit=0` — `ruff` "All checks passed!", `711 files already formatted`,
+`mypy --strict` "Success: no issues found in 711 source files", `63 passed`. And the mock sheet's own
+checker, `slice16-8-ste2 exit=0`: "0 problems in the visible text of the phase 16 mocks".
+
+**Not done here, and expected.** No scenario of `013` is written by this slice: every scenario of the
+tag set is the API's and was written in 16.4 and 16.5, so `check-scenarios.sh` still names `CAT-S39`
+alone, which is 16.9's. The editor's Tags row, the pills with their confirming (x), the two
+confirmations and the review row's Edit control are 16.9's, which is the phase's last slice and runs
+the whole battery.
+
 
 
 
