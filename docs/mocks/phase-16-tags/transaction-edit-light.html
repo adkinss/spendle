@@ -9,11 +9,19 @@
 
       The form has two columns (`docs/amendments/013-tags-a-name-may-hold-spaces.md` section 4):
 
+        - **Above both columns** stand the three facts a file or a sync gave — the posted date, the
+          amount and the description — as facts and not as controls (`ACC-R21`), and directly under
+          them one sentence: the bank gives those three and the member cannot change them, everything
+          below them is the member's and no later import and no later sync overwrites it, and one
+          transaction can carry several tags (`ACC-R22`, `ACC-R67`).
         - **The left column** is Payee, then Category, then the member's own flag. *Leave out of
           reports* is directly below the category.
         - **The right column** is Note, then **Tags (optional)**, then **Assigned Tags**. The picker
           fills the width of the column, and the *Add Tag* button is at its right end (`TAG-R13`).
         - Save is below both columns. At a phone width, the left column comes first.
+        - **Nothing under Save explains what a tag is.** The picker's own hint and the pills say what a
+          member needs on this page; what a tag is, that a transaction carries any number, and that no
+          figure is made from one are the Tags screen's own words and stay there (2026-12-12).
         - A tag name can hold a space: *Take out* and *Work trip* (`TAG-R02`).
         - Each pill shows a colour dot **and** a name. A colour alone does not name a tag (`SPD-R34`,
           `TAG-R04`). Each pill also has an (x). The (x) carries the tag's own name (`TAG-R14`).
@@ -74,6 +82,34 @@
 
         <section class="panel">
           <form class="form">
+            <dl class="facts">
+              <div>
+                <dt class="facts__label">Posted date</dt>
+                <dd class="facts__value">29 Nov 2026</dd>
+              </div>
+              <div>
+                <dt class="facts__label">Amount</dt>
+                <dd class="facts__value money">&minus;$96.00</dd>
+              </div>
+              <div>
+                <dt class="facts__label">Description</dt>
+                <dd class="facts__value">
+                  Horse &amp; Harness Stabling
+                  <span class="facts__sub">from northfield-nov-2026.csv</span>
+                </dd>
+              </div>
+            </dl>
+            <!-- `ACC-R21`, `ACC-R22`, `ACC-R67`: the sentence that tells the member which half of this
+                 form is the bank's and which is theirs. It stands under the three facts and above both
+                 columns, so *below* in its own words is the half it means. Its words are an active
+                 reading of the user's request of 2026-12-12, offered because the sheet's own rule asks
+                 for the active voice and chosen by the user over their passive wording (**D60** of
+                 `PLAN.md`). -->
+            <p class="field__hint">
+              Your bank gives the posted date, the amount and the description, and you cannot change
+              them. You give the information below, and a later import or sync will not overwrite it. A
+              transaction can carry several tags.
+            </p>
             <div class="grid-2">
               <div class="form-column">
                 <div class="field">
@@ -159,10 +195,6 @@
               <button class="button button--primary" type="button">Save</button>
             </div>
           </form>
-          <p class="field__hint" style="margin-top: var(--space-4)">
-            A tag is a word that you put on a transaction. A transaction can have its category and
-            many tags. No figure is made from a tag.
-          </p>
         </section>
       </main>
     </div>

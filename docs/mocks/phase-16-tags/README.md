@@ -59,7 +59,7 @@ token.
 
 | Page | What it shows | Requirements and scenarios |
 |---|---|---|
-| `transaction-edit.html` | Edit one transaction with its tags, in two columns. Left: Payee, Category, then *Leave out of reports*. Right: Note, the **Tags** picker, then **Assigned Tags**. The picker fills the right column, and *Add Tag* is at its right end. Each pill has its colour and its name, and an (x) that removes it. A tag name can hold a space (*Take out*). `transaction-edit-light.html` is the same page in the light theme. | `TAG-R02`, `R04`, `R09`, `R11`, `R13`, `R14`; `TAG-S11`, `S14` |
+| `transaction-edit.html` | Edit one transaction with its tags. Above the form's two columns stand the three facts a file gave — posted date, amount, description — as facts and not as controls, and under them the sentence that says which half of the form is the bank's and which is the member's. Left: Payee, Category, then *Leave out of reports*. Right: Note, the **Tags** picker, then **Assigned Tags**. The picker fills the right column, and *Add Tag* is at its right end. Each pill has its colour and its name, and an (x) that removes it. A tag name can hold a space (*Take out*). Save stands below both columns, and nothing under it explains what a tag is: the picker's own hint and the pills say what this page needs, and the Tags screen keeps the rest. `transaction-edit-light.html` is the same page in the light theme. | `ACC-R21`, `R22`, `R67`; `TAG-R02`, `R04`, `R09`, `R11`, `R13`, `R14`; `TAG-S11`, `S14` |
 | `tags-row-detail.html` | The right column of the editor, close up: the picker and *Add Tag* on one line, and the pills below them. | `TAG-R04`, `R13`, `R14` |
 | `tags-states.html` | *No tags assigned*. *Add Tag* is not available until you choose a tag. A transaction with no category shows only the global tags. Four pills move to the next line. A Viewer's editor shows the pills and no control that changes them. A read that failed. | `TAG-R10`, `R13`; `TAG-S14`, `S15`, `S16` |
 | `tags-confirmations.html` | The two dialogs. One for a removal, which names the tag. One for a category change, which names each tag that will come off. Nothing changes before you press the button. | `TAG-R14`, `R15`; `TAG-S18`, `S19` |
@@ -70,8 +70,23 @@ token.
 | `settings-tags.html` | Settings → Categories → **Tags**. The tags of the household, with the scope and the colour of each. The number of transactions that carry each tag. The acts: rename, recolor, delete. | `TAG-R01` to `R08`; `TAG-S01`, `S04`, `S05`, `S08`, `S10` |
 | `settings-tags-states.html` | Make a tag: its name, its scope and the palette. The three refusals of the name rule (a character it does not allow, two spaces in a row, a name already here). Rename and recolor, which keep the scope. Delete, with the count first. The 200 limit. The view of a Viewer. A household with no tags. A read on its way. | `TAG-R02`, `R03`, `R05`, `R07`, `R08`; `TAG-S02`, `S03`, `S06`, `S07` |
 
-## Three decisions of this sheet
+## Five decisions of this sheet
 
+- **Nothing under the editor's Save button explains what a tag is.** The editor drew the Tags screen's
+  own three sentences there until 2026-12-12, when the user asked for them to go: the picker's hint and
+  the pills say what this page needs, and what a tag is, that a transaction carries any number of them,
+  and that no figure is made from one are the Tags screen's words, where a tag is made. The Tags screen
+  keeps them.
+- **The three facts a file gave stand above the editor's two columns, with one sentence under them.**
+  The facts — the posted date, the amount and the description — are the bank's and are drawn as facts
+  and not as controls (`ACC-R21`), and the sentence under them says so and says that everything below
+  is the member's, that no later import and no later sync overwrites it, and that one transaction can
+  carry several tags (`ACC-R22`, `ACC-R67`). Its home is the user's request of 2026-12-12 and its words
+  are an active reading they chose over their own passive wording, because this sheet's rule asks for
+  the active voice: *Your bank gives the posted date, the amount and the description, and you cannot
+  change them. You give the information below, and a later import or sync will not overwrite it. A
+  transaction can carry several tags.* No specification word changes for it — it is the drawing's, the
+  way the two columns of the editor are (**D60** of `PLAN.md`).
 - **The tags are the right column of the editor.** The first drawing (2026-12-10) put **Assigned Tags**
   on the right of the category and the picker below both. The user moved the picker on 2026-12-12
   (`docs/amendments/013-tags-a-name-may-hold-spaces.md` section 4). Thus the left column is Payee,

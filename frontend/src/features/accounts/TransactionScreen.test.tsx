@@ -244,6 +244,76 @@ describe("editing a transaction", () => {
     expect(screen.getByLabelText(/Leave out of reports/)).toBeDefined();
   });
 
+  it("ACC-R21 ACC-R22 draws the bank's sentence under the three facts and above the member's fields", async () => {
+    theScreen();
+    mountScreen(<TransactionScreen />, {
+      route: "/transactions/:transactionId/edit",
+      at: "/transactions/t-4/edit",
+    });
+
+    // The words are D60's, spelled here rather than read out of the screen's own constant, so a change
+    // to them fails this test instead of following it (`PLAN.md`, `docs/mocks/phase-16-tags/`).
+    const sentence = await screen.findByText(
+      "Your bank gives the posted date, the amount and the description, and you cannot change them. " +
+        "You give the information below, and a later import or sync will not overwrite it. " +
+        "A transaction can carry several tags.",
+    );
+    // It stands under the three facts a file gave and above the member's own fields, and it is the
+    // form's own row rather than a piece of either column.
+    expect(comesBefore(screen.getByText("Posted date").closest("dl"), sentence)).toBe(true);
+    const payeeField = screen.getByLabelText("Payee (optional)");
+    const left = payeeField.parentElement?.parentElement;
+    expect(comesBefore(sentence, payeeField)).toBe(true);
+    expect(left?.contains(sentence)).toBe(false);
+    expect(sentence.parentElement?.parentElement).toBe(left?.parentElement);
+    expect(left?.parentElement?.tagName).toBe("FORM");
+    // The sentence that stood below the Save button is gone with them.
+    expect(screen.queryByText(/come from the bank and cannot be changed/)).toBeNull();
+  });
+
+  it("ACC-R22 draws no bank sentence on a manual row, whose three facts are the member's own", async () => {
+    theScreen();
+    mountScreen(<TransactionScreen />, {
+      route: "/transactions/:transactionId/edit",
+      at: "/transactions/t-1/edit",
+    });
+
+    expect(await screen.findByText("Takeout")).toBeDefined();
+    // Nothing claims a bank gave facts the member typed themselves, so the sentence is not drawn —
+    // and the calendar's own sentence keeps its place under the Save button.
+    expect(screen.queryByText(/Your bank gives/)).toBeNull();
+    expect(screen.getByText(/the household's own calendar day/)).toBeDefined();
+  });
+
+  it("ACC-R22 draws no bank sentence on the add form, which has no bank's facts", async () => {
+    theScreen();
+    mountScreen(<TransactionScreen />, { route: "/transactions/new", at: "/transactions/new" });
+
+    await screen.findByRole("option", { name: "Everyday Checking" });
+    expect(screen.queryByText(/Your bank gives/)).toBeNull();
+  });
+
+  it("ACC-R67 TAG-R09 draws no explanation of what a tag is under the Save button", async () => {
+    theScreen();
+    mountScreen(<TransactionScreen />, {
+      route: "/transactions/:transactionId/edit",
+      at: "/transactions/t-1/edit",
+    });
+
+    // The editor is drawn, so the absences below are the screen's own and not a screen that failed.
+    expect(await screen.findByText("Takeout")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDefined();
+
+    // What a tag is, that a transaction carries many of them, and that no figure is made from one are
+    // the Tags screen's words, where a tag is made; the picker's own hint and the pills say what this
+    // page needs (`PLAN.md` D60.3, `docs/mocks/phase-16-tags/transaction-edit.html`).
+    expect(screen.queryByText(/A tag is a word/)).toBeNull();
+    expect(screen.queryByText(/No figure is made from a tag/)).toBeNull();
+    // And what this page does need is still drawn: the picker, its own hint, and its control.
+    expect(screen.getByLabelText("Tags (optional)")).toBeDefined();
+    expect(screen.getByText(/Add Tag is not available until you choose a tag/)).toBeDefined();
+  });
+
   it("ACC-R22 changes the member's own fields on a row a file gave, and none of the file's", async () => {
     const api = theScreen({
       "PATCH /transactions/t-4": {

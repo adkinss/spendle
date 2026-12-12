@@ -79,6 +79,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D57 | **An account can be renamed by the member who owns it or by an Owner of the household, and a linked account's page says what its bank calls it.** The member's question of 2026-12-09 — *"Is it possible to rename accounts? For example, 'Personal Expense with Signature - 3365 (3365)' would become 'Personal Loan'"* — with three answers the same day: the act goes to the owning member or an Owner of the household (`ACC-R10`'s rule for a grant, chosen over `ACC-R04`'s owner-only visibility change); an archived account keeps the name it was archived with (`ACC-R06`); and a linked account's page shows the name its connection last reported (`SYN-R14`) beside the member's own, drawn as a fact and never acted on. **`ACC-R63`** is the act — one name, `ACC-R03`'s rule with the account's own name excepted so a case fix is allowed, a Viewer refused by role, an account the viewer may not see refused as absent, no call to the source, and one record in the trail naming the name before and the name after (`IDN-R51`, `SPD-R28`) — and **`ACC-R64`** is the page. The wording pass of `docs/mocks/phase-13-accounts-destination/` is carried in the same build, as the user decided with its approval on 2026-12-08. **Built on 2026-12-09, backend and screen**: `scripts/check.sh` printed **GATE PASSED** with `1720 passed`, the operations tests' `3 passed`, `tsc --noEmit` clean, `Test Files 59 passed (59)` / `Tests 448 passed (448)`, and `scenario coverage: 433 scenario tests, every spec covered`. Approved on 2026-12-08 and 2026-12-09; `specs/002-accounts-transactions.md` carries it and `docs/mocks/phase-13-accounts-destination/` is the drawing | `ACC-R63`, `ACC-R64`, `ACC-S63` to `ACC-S66` |
 | D58 | **A transaction carries any number of tags, and a tag is the household's own word rather than a second category.** The user's request of 2026-12-10, and the thirteen rules they approved with it the same day (`docs/amendments/013-tags-a-transaction-may-carry-tags.md`, which records the two readings and the one screen the request did not name). A tag's name is 1 to 30 characters of letters, digits, `_` and `-`, unique in the household without regard to case (`TAG-R02`); a tag is global or tied to exactly one category, and its scope is settled when it is made, so renaming and recolouring are offered and moving a tag between scopes is not (`TAG-R04`); the household holds at most 200 tags and a transaction at most 20 (`TAG-R05`, `TAG-R09`); a Viewer reads the set and the pills and changes neither (`TAG-R07`, `TAG-R10`); every tag act — create, rename, recolor, delete, add to a transaction, remove — is recorded in the trail (`IDN-R51`); deleting a tag removes it from every transaction that carries it, after a confirmation that reports the count (`TAG-R08`); a transaction's category changing removes the tags the new category does not tie, in the same act, after a confirmation that names them (`TAG-R15`); a split removes the row's category tags for the same reason it clears the category (`TAG-R16`); a category's delete moves the tags tied to it to its target, or makes them global when the target is uncategorized, so no transaction loses a tag (`TAG-R18`); an application of a rule skips a row carrying a tag of another category, and an undo removes the tags the restored category does not tie (`TAG-R19`, `TAG-R20`); and an export gains a file of the tags and a file of which transaction carries which (`TAG-R21`). **The screens:** the transaction editor gains the Tags row — a picker of the tags in scope that the row does not already carry, an *Add Tag* button that is unavailable until one is chosen, and the assigned tags drawn as coloured pills under the note with an (x) that confirms before removing, or *No tags assigned* — and the review queue's row gains the Edit control the transactions list uses, after Save and before *Make a rule*, with nothing else about that screen changed (`CAT-R42`). **Save returns to the address the editor was opened from**, which is the one screen the request did not name. Built in Phase 16; `PLAN.md` section 7 records each slice | `TAG-R01` to `TAG-R21`, `TAG-S01` to `TAG-S24`, `ACC-R67` to `R70`, `CAT-R42`, `OPS-R27` |
 | D59 | **A tag's name may hold spaces, one between two words, and the editor's tags are its right column.** The user's request of 2026-12-12, and their choice the same day of the first of three readings: a name holds letters, digits, `_`, `-` and the space; two spaces in a row are refused with a sentence of their own (`invalid_tag_name_spacing`); a tab or a newline is still refused; the space around a name is still removed first; the comparison is still without regard to case (`TAG-R02`, `TAG-S02` amended). The database check `ck_tags_name_shape` is replaced by revision `0026_tag_names_with_spaces`, and every name the old check allowed the new one allows. **The editor of a transaction is two columns:** Payee, Category and *Leave out of reports* on the left; Note, Tags (optional) and Assigned Tags on the right; the picker fills the right column with *Add Tag* at its right end; Save below both; at a phone width the left column first. The add form carries no tags and is not changed. D58 keeps its words as the record of what phase 16 built. Record: `docs/amendments/013-tags-a-name-may-hold-spaces.md` | `TAG-R02`, `TAG-S02`, `TAG-R13` |
+| D60 | **The editor states which half of it is the bank's: the three facts a file gave stand above its two columns, and one sentence under them says what each half is.** The user's request of 2026-12-12, whose own words were *Posted date, amount and description come from the bank and cannot be changed. Information below is provided by you and will not be overwritten by a later import or sync. Multiple tags can be assigned.* The sentence stood under the Save button and now stands between the row of three facts and the member's own fields, so *below* in its own words is the half it means; and the three facts are drawn as facts and not as controls, which the phase 16 mock had left out (`ACC-R21`). **The words drawn are an active reading of that request, offered because the mock sheet's rule asks for the active voice, and chosen by the user on 2026-12-12 over their passive wording:** *Your bank gives the posted date, the amount and the description, and you cannot change them. You give the information below, and a later import or sync will not overwrite it. A transaction can carry several tags.* The sentence is drawn only where the facts came from the bank, because on a manual row those three fields are the member's own. **And the editor's own explanation of what a tag is is withdrawn** (D60.3, the user's word of the same day): the picker's hint and the pills say what this page needs, and the Tags screen keeps *A tag is a word that you put on a transaction … No figure is made from a tag.* No specification word changes — the sentence is the drawing's, as the editor's two columns were D59's. Record: `docs/mocks/phase-16-tags/transaction-edit.html` and its light twin, and D60's own note in section 7 | `ACC-R21`, `ACC-R22`, `ACC-R67` |
 
 
 
@@ -2952,6 +2953,39 @@ tree is clean at that commit.
   failing (`d59-frontend-red exit=1`: `expected 'SECTION' to be 'FORM'`, `expected +0 to be truthy`,
   and the hint not found), then the code, then `d59-frontend-slice exit=0` (37 passed) and
   `d59-gate-2 exit=0`, `GATE PASSED`. See the D59.3 note.
+
+### A change outside the phase list — the editor's facts sentence moves above the fields (D60, 2026-12-12)
+The user's request of 2026-12-12. No specification word changes: the sentence is the drawing's, as the
+editor's two columns were D59's, so the gate is the mock sheet's own approval (`.clinerules` section 7)
+and then the frontend's tests and code. The drawing is `docs/mocks/phase-16-tags/transaction-edit.html`
+and its light twin.
+
+- [x] **D60.1 The mock: the three facts and the sentence above the columns. Done on 2026-12-12 and
+  approved by the user the same day.** The editor's page gained the row of three facts a file gave —
+  posted date, amount and description, with the file the description came from — which no mock of this
+  folder had drawn before, and under it one sentence above both columns; `nav.css` gained `.facts` for
+  that row and its phone width. The light twin is the dark page again through the same two `sed`
+  substitutions, so the two differ in the theme and the title alone. **The request's own words carried
+  three passive shapes and the sheet's rule asks for the active voice**, so an active reading was
+  drafted, checked against the sheet's own patterns and offered; the user took it on 2026-12-12. The
+  reading was drawn and the folder rendered again: `mocks-d60-render-2 exit=0`. The sheet's checker
+  reports "0 problems in the visible text of the phase 16 mocks" — **a green narrower than it looks**,
+  because the checker reads only text that a `>` and a `<` bracket on the same line, so the sentence,
+  written on lines of its own, is not read at all. See the D60.1 note.
+- [x] **D60.2 The frontend: the sentence's new home and its new words. Done on 2026-12-12; the whole
+  battery is green.** Tests first and run failing (`d60-frontend-red exit=1`: `Unable to find an element
+  with the text: Your bank gives …`, `1 failed | 11 passed`), then the code, then `d60-frontend-slice
+  exit=0` (12 passed) and `d60-gate exit=0`, `GATE PASSED`. See the D60.2 note.
+- [x] **D60.3 The editor's explanation of what a tag is, withdrawn. Done on 2026-12-12; the mock was
+  approved by the user and the whole battery is green.** The user's word of 2026-12-12: the three
+  sentences below the Save button (*A tag is a word that you put on a transaction. A transaction can have
+  its category and many tags. No figure is made from a tag.*) go, because the picker's own hint and the
+  pills say what this page needs and the Tags screen keeps the explanation. The paragraph is out of
+  `transaction-edit.html` and its light twin, the folder rendered again — `mocks-d60-render-3 exit=0` —
+  and then the frontend: tests first and run failing (`d60-3-red exit=1`: `expected <p class="text-sm
+  text-text-muted"></p> to be null`, `1 failed | 12 passed`), then the code, then `d60-3-slice-2 exit=0`
+  (13 passed) and `d60-3-gate`, `GATE PASSED`. One of my own assertions was wrong on the first green run
+  and was corrected rather than worked around. See the D60.3 note.
 
 ---
 
@@ -18611,3 +18645,156 @@ passed, `ruff format --check` clean, `mypy --strict` clean, `pytest` 1794 passed
 and by the approved mocks; no browser was opened against the Compose stack in this slice, and the
 migration was not applied to the development database by hand — the API container runs the migration
 step when it is next started.
+
+### D60.1 — the editor's facts sentence moves above the fields: the mock (2026-12-12)
+
+**The request, and why no specification moves.** The user asked on 2026-12-12 that the sentence drawn
+under the Save button of the editor — the one saying which facts came from the bank — be moved to
+between the row of three facts and the member's own fields, with words they gave in full: *Posted date,
+amount and description come from the bank and cannot be changed. Information below is provided by you
+and will not be overwritten by a later import or sync. Multiple tags can be assigned.* No specification
+word changes for it. `ACC-R21` already says the three facts are not changeable on a row a file gave and
+`ACC-R22` already says the rest is the member's and no import and no sync overwrites it, and neither
+says where the screen states them. It is therefore the drawing's, as the editor's two columns were
+D59's, and the sheet's own approval is the gate before the frontend's tests and code.
+
+**What the page gained.** Two things, and the first was missing from every mock of this folder: the row
+of three facts a file gave — *Posted date* 29 Nov 2026, *Amount* −$96.00 and *Description* Horse &
+Harness Stabling with the file it came from under it — drawn as facts and not as controls, which is the
+row the built screen has drawn since phase 2 and no sheet had shown; and, under it, the user's sentence,
+before the two columns. `nav.css` gained `.facts` for that row — three columns of `var(--space-4)`,
+one at `48rem`, which is the built screen's `grid-cols-1 md:grid-cols-3` — with its labels at
+`--text-sm` and semibold, the geometry the app's own `dl` uses. Save stays under both columns, and the
+explanation of what a tag is, drawn below it until then, is withdrawn in D60.3 on the user's word of the
+same day.
+
+**The words: the request's own, and then the sheet's rule.** The first drawing carried the request's own
+words, and `mocks-d60-render` — `finished name=mocks-d60-render exit=0 seconds=40`, the
+`JavaScript error: … NS_ERROR_FAILURE` lines in its log being Firefox's own teardown noise, as phase 16's
+renders recorded — drew them. Put to the sheet's own checker they reported `0 problems in the visible
+text of the phase 16 mocks`, and that green is narrower than it reads: `scripts/check-ste-text.py` finds
+text with `>` and `<` on the same line, so a sentence written on lines of its own is not read at all, and
+the request's sentence is one. Read directly — the patterns run without the file walk — the request's
+words carry three passive shapes the sheet's rules (*The active voice*, in the folder's README) do not
+allow: *be changed*, *is provided*, *be assigned*. That was put to the user rather than settled here,
+with an active reading drafted and put through the same patterns first (no passive, no `-ing` noun and no
+contraction, every sentence inside the twenty-word limit, and none of section 6's engineering words).
+**On 2026-12-12 the user chose the active reading:** *Your bank gives the posted date, the amount and the
+description, and you cannot change them. You give the information below, and a later import or sync will
+not overwrite it. A transaction can carry several tags.* The mock was redrawn with it, the light twin
+again through the same two `sed` substitutions, and the folder rendered again: `mocks-d60-render-2` —
+`finished name=mocks-d60-render-2 exit=0 seconds=40`. **The checker's blind spot stays reported, not
+patched**: widening it changes an untested script, so it belongs with a test of its own rather than
+inside a mock slice, and the sentence's own compliance is what the pattern run above shows.
+
+**One reading the request left open, drawn the way `ACC-R21` reads.** The sentence is drawn only where
+the facts came from the bank — the app's `locked`, a row whose origin is a sync or a file. On a manual
+row those three fields are the member's own controls and the first half of the sentence would be false,
+so the app draws nothing there and the zone sentence stays under the Save button, as it is today. The
+request was made against an imported row and the mock draws one. If the member wants a sentence on every
+editor, it is a second sentence, because `ACC-R22` is the only half of it that holds on a manual row.
+
+**One divergence of the sheet, said rather than left.** The sheet draws this sentence and the tag
+sentence below Save in `field__hint`, which is `--text-xs`, while the app draws both as `Note`, which is
+`text-sm`: one step larger. It is the sheet's own existing convention, approved in phase 16 and again in
+D59, so this slice keeps the two notes consistent with each other rather than making one of them the
+only `text-sm` note on the page. No mock and no spec is contradicted by it.
+
+**And the guard that really reads the page.** A mock's visible text is read by
+`backend/tests/unit/test_plain_messages.py`, which fails a rule or a scenario number in a text node or
+in a `title`, `aria-label`, `placeholder` or `alt` — the promise that nothing a member reads names a
+rule again (`docs/amendments/000-vision-plain-words-second-pass.md` section 7). It reads this folder, so
+it was run over the page, with the plan's own deferral check after it: `d60-records` —
+`finished name=d60-records exit=0 seconds=20`, `ruff` *All checks passed!*, the guard `16 passed in
+0.68s`, and `scenario coverage: 465 scenario tests, every spec covered`. The sentence carries no rule
+number and no engineering word, which is what that guard asks of it.
+
+**What is left.** Nothing of D60.1: the user approved both the drawing and its words on 2026-12-12. D60.2
+is the slice below.
+
+### D60.2 — the editor's facts sentence moves above the fields: the frontend (2026-12-12)
+
+**The tests first, and what each one pins.** Three tests joined `editing a transaction` in
+`frontend/src/features/accounts/TransactionScreen.test.tsx`. The first is this slice's own: the sentence
+the review approved — *Your bank gives the posted date, the amount and the description, and you cannot
+change them. You give the information below, and a later import or sync will not overwrite it. A
+transaction can carry several tags.* — spelled in the test rather than read out of the screen's own
+constant, on the imported row, standing after the `dl` of the three facts and before the payee field,
+inside the form and inside neither column, with the sentence it replaces (*come from the bank and cannot
+be changed*) nowhere on the page. The other two hold what must not change: a manual row's editor draws no
+bank sentence at all, because its three facts are the member's own controls, and the calendar's sentence
+keeps its place under Save; and neither does the add form. `d60-frontend-red` — `finished
+name=d60-frontend-red exit=1 seconds=10`, `Tests 1 failed | 11 passed (12)`, the failure being `Unable to
+find an element with the text: Your bank gives …`. Said plainly: the other two **passed before the code
+existed**, which is what a test of unchanged behaviour does, and the one that failed is the one whose
+behaviour the slice writes.
+
+**The code.** `TransactionScreen.tsx` gains `THE_FACTS_SENTENCE`, one constant holding the approved words
+with the requirement and the reading written above it, and the editor draws it as one full-width row
+(`md:col-span-2`, so that a `Note` is not pulled into the grid's first column) between the row of three
+facts and the two stacks, and only where `locked` — a row whose origin is a file or a sync. The note
+under the Save button is now the calendar's alone and is not drawn on such a row, because the sentence
+that used to stand there has moved up. The screen's own docstring says the same, so the next reader meets
+the rule where the code is, and no specification word moved for any of it.
+
+**Green, and the whole battery.** `d60-frontend-slice` — `finished name=d60-frontend-slice exit=0
+seconds=10`, `Test Files 1 passed (1)`, `Tests 12 passed (12)`. Then the whole battery, because this is
+the change's last slice: `d60-gate` — `finished name=d60-gate exit=0 seconds=150`, **`GATE PASSED`**:
+`ruff check` *All checks passed!*, `ruff format --check` `738 files already formatted`, `mypy --strict`
+`Success: no issues found in 738 source files`, `pytest` `1794 passed in 65.03s`, the dashboard budget
+`1 passed in 2.49s`, the operations tests `3 passed in 55.63s` — the web image built, so the new test's
+types were compiled — `tsc --noEmit` clean, `vitest` 62 files and `494 passed (494)` with the three new
+tests among them, `docker compose config` clean, and `scenario coverage: 465 scenario tests, every spec
+covered`. The `Error: this screen failed` and `ApiError: The API could not be reached` lines in that log
+are the suite's own deliberate broken-screen and unreachable-API fixtures, not failures of this change.
+
+**No live look at the running app.** The sentence's home and its words are held by the screen's own DOM
+assertions, by the three tests above and by the approved render; no browser was opened against the
+Compose stack in this slice, and no database was touched — this change writes no schema.
+
+### D60.3 — the editor's explanation of what a tag is, withdrawn (2026-12-12)
+
+**The request, and what it is not.** The user's word of 2026-12-12, after seeing D60.2's drawing: the
+text below the Save button goes. It was the Tags screen's own explanation of a tag — *A tag is a word that
+you put on a transaction. A transaction can have its category and many tags. No figure is made from a
+tag.* — drawn on the editor as well, and the page does not need it twice, because the picker's own hint
+and the pills say what this page is for. **No requirement asks the editor to say it.** Section 2 of
+`013-tags.md` and the vision's own scope say that no figure is built from a tag, which is a rule about
+figures rather than a sentence on a screen, and nothing in `ACC` or `TAG` puts those words on this page.
+What a tag is is said where a tag is made: the Tags screen keeps its own sentence, and
+`TagsScreen.test.tsx` pins it, so nothing was withdrawn from there.
+
+**The mock first.** `transaction-edit.html` loses the paragraph — the page now ends at Save — and its
+light twin is the dark page again through the same two `sed` substitutions. The head comment says why,
+and the sheet's README gains a first decision, *Nothing under the editor's Save button explains what a
+tag is*, with a clause in the page's own row. `mocks-d60-render-3` — `finished name=mocks-d60-render-3
+exit=0 seconds=40` — re-rendered the folder's six images of those two pages, and the checker reports `0
+problems in the visible text of the phase 16 mocks` once more, with the same narrowness D60.1 records.
+The drawing was put to the user and approved before any frontend line moved.
+
+**The frontend, tests first.** One test joined the `editing a transaction` group: *ACC-R67 TAG-R09 draws
+no explanation of what a tag is under the Save button* — the editor drawn (the pills and Save are there,
+so a screen that failed cannot pass this test by being empty), neither sentence present, and what the
+page does need still drawn. `d60-3-red` — `finished name=d60-3-red exit=1 seconds=10`, `Tests 1 failed |
+12 passed (13)`, `AssertionError: expected <p class="text-sm text-text-muted"></p> to be null`. Then the
+code: the `{editing ? <Note>…</Note> : null}` block goes from `TransactionScreen.tsx`, and the module
+docstring and the comment above the note that remains say that the explanation lives on the Tags screen.
+
+**One assertion of mine was wrong, and it is corrected rather than worked around.** The first green run
+failed — `d60-3-slice exit=1` — not on the change but on my own third assertion, which read
+`/A tag that this transaction already carries is not in the list/`. That sentence is the picker's hint
+only where the transaction's category is one the household's list knows; this fixture's row is counted in
+a category it does not, so the hint the screen really draws is *Add Tag is not available until you choose
+a tag…*. The assertion was corrected to the hint this state draws, and nothing in the code and nothing in
+the drawing moved for it. `d60-3-slice-2` — `finished name=d60-3-slice-2 exit=0 seconds=10`, `Test Files
+1 passed (1)`, `Tests 13 passed (13)`.
+
+**Green, and the whole battery.** `d60-3-gate` — `finished name=d60-3-gate exit=0 seconds=140`,
+**`GATE PASSED`**: `ruff check` *All checks passed!*, `ruff format --check` `738 files already
+formatted`, `mypy --strict` `Success: no issues found in 738 source files`, `pytest` `1794 passed in
+63.79s`, the dashboard budget `1 passed in 2.49s`, the operations tests `3 passed in 51.12s`, `tsc
+--noEmit` clean, `vitest` 62 files and `495 passed (495)`, `docker compose config` clean, and `scenario
+coverage: 465 scenario tests, every spec covered`.
+
+**What is left.** Nothing of D60. The user has not been asked to commit it.
+

@@ -13,11 +13,20 @@
  * being changed, in the right column of the editor `transaction-edit.html` draws — the picker under the
  * note and the pills under the picker (`docs/amendments/013-tags-a-name-may-hold-spaces.md` §4).
  *
+ * **The page explains nothing about what a tag is.** The picker's own hint and the pills say what this
+ * page needs, and what a tag is, that a transaction carries any number of them and that no figure is
+ * made from one are the Tags screen's words, where a tag is made (D60.3 of `PLAN.md`).
+ *
  * **The editor is two columns.** Its facts — read as facts for a row a file gave, or as the member's
  * own fields otherwise — stand on one full-width row above them (`ACC-R21`, `ACC-R22`), so that the
  * left column is the payee, the category and the flag and the right column is the note and the tags
  * whatever the row's origin. The add form keeps the single flow its own mock draws, because a
  * transaction that does not exist yet has no tags to place.
+ *
+ * **The row a file gave says so once.** Between the three facts and the member's own fields stands the
+ * sentence that tells the two halves apart, and it is drawn only where a bank really gave them: on a
+ * manual row those three are the member's own controls, so no sentence claims otherwise
+ * (`docs/mocks/phase-16-tags/transaction-edit.html`, D60 of `PLAN.md`).
  *
  * **`ACC-R69`'s confirmation is this screen's**, because the category is: the row's own read names the
  * tags a change would take off (`TAG-R15`), and Save asks before the act when there are any. Save
@@ -67,6 +76,20 @@ const AN_EMPTY_DRAFT: Draft = {
   category_id: "",
   excluded_from_reports: false,
 };
+
+/**
+ * `ACC-R21`, `ACC-R22`: the sentence that tells the editor's two halves apart — the three facts a bank
+ * gave, and everything below them, which is the member's own.
+ *
+ * It stands under the three facts and above both columns, so *below* in its own words is the half it
+ * means (`docs/mocks/phase-16-tags/transaction-edit.html`). Its words are the active reading the user
+ * chose for D60 over their own passive wording, because the mock sheet's rule asks for the active voice
+ * (`PLAN.md`; the sheet's README).
+ */
+const THE_FACTS_SENTENCE =
+  "Your bank gives the posted date, the amount and the description, and you cannot change them. " +
+  "You give the information below, and a later import or sync will not overwrite it. " +
+  "A transaction can carry several tags.";
 
 /** The form's own state, seeded from the row an edit opened and from the address an add was reached. */
 function draftOf(row: TransactionFacts | undefined, accountId: string | null): Draft {
@@ -385,6 +408,14 @@ export function TransactionScreen(): JSX.Element {
                   the right stack is Note, the picker and Assigned Tags. At a phone width the left
                   stack comes first. */}
               {theFactsOnOneRow}
+              {/* `ACC-R21`, `ACC-R22`: the sentence that says which half of this form is the bank's,
+                  under the facts it is about and above both columns, so *below* in its own words is
+                  the half it means (`docs/mocks/phase-16-tags/transaction-edit.html`). */}
+              {locked ? (
+                <div className="md:col-span-2">
+                  <Note>{THE_FACTS_SENTENCE}</Note>
+                </div>
+              ) : null}
               <div className="flex min-w-0 flex-col gap-4">
                 {payeeField}
                 {categoryField}
@@ -423,17 +454,15 @@ export function TransactionScreen(): JSX.Element {
             </Button>
           </div>
         </form>
-        <Note>
-          {locked
-            ? "The date, the amount and the description come from your bank and cannot be changed here. The payee, the note, the category, the tags and the flag are yours, and a later import or sync will not overwrite them."
-            : `A date is the household's own calendar day, and an instant you read anywhere is shown in your zone, ${zone}.`}
-        </Note>
-        {editing ? (
+        {/* `ACC-R21`: the sentence about the bank's facts stands above the two columns with the facts
+            themselves, so what is left here is the member's own calendar. `D60.3`: the explanation of
+            what a tag is, drawn here until 2026-12-12, is withdrawn — the picker's own hint and the
+            pills say what this page needs, and the Tags screen keeps the rest. */}
+        {locked ? null : (
           <Note>
-            A tag is a word that you put on a transaction. A transaction can have its category and
-            many tags. No figure is made from a tag.
+            {`A date is the household's own calendar day, and an instant you read anywhere is shown in your zone, ${zone}.`}
           </Note>
-        ) : null}
+        )}
       </Section>
 
       {/* `ACC-R69`, `TAG-R15`: the tags this act would take off, named before it is made. The row is

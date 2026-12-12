@@ -455,3 +455,41 @@ table.plain td.pick {
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+/* ── The three facts a bank's file gave (`ACC-R21`, `ACC-R22`) ───────────────────────────────── */
+
+/* `ACC-R21`: a row whose origin is a file or a sync keeps its posted date, its amount and its
+   description, so the editor draws them as facts rather than as controls — no field, no press. The
+   row stands above the editor's two columns, and a sentence under it tells the member that the fields
+   below are their own (`ACC-R22`). At a phone width the three stack, as the built screen's
+   `grid-cols-1 md:grid-cols-3` does. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.facts__label {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.facts__value {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* What a description is and where it came from, in the sheet's caption manner. */
+.facts__sub {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+@media (max-width: 48rem) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
