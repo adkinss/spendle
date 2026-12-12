@@ -1,9 +1,9 @@
 # 004 — the queue's row edits, and the bar answers
 
-**Status: drafted on 2026-12-12 and waiting on the user's approval.** It is not applied to
-`specs/004-categories.md` yet. It is the amendment of that spec's §3.3 and §4.3, and it changes three
-requirements (`CAT-R25`, `CAT-R41`, `CAT-R42`) and one scenario (`CAT-S35`). It adds no requirement and
-no scenario, and it moves five tests, each named in §5.
+**Status: approved by the user on 2026-12-12 and applied to `specs/004-categories.md` the same day.** It
+is the amendment of that spec's §3.3 and §4.3, and it changes three requirements (`CAT-R25`, `CAT-R41`,
+`CAT-R42`) and one scenario (`CAT-S35`). It adds no requirement and no scenario, and it moves five tests,
+each named in §5.
 
 ## 1. The report
 
@@ -99,13 +99,18 @@ quoted beneath it.
 
 `frontend/src/features/categories/ReviewQueueScreen.test.tsx` carries five cases that drive the row's
 picker or its Save. Each moves with this amendment and with nothing else; none is weakened, skipped or
-deleted, and each keeps the claim it made.
+deleted, and each keeps the claim it made. **Two of them are renamed**, because the name of a case that
+named the row's picker would otherwise name a control that no longer exists: `…records the row's own
+choice, and only when the press is made` and `…leaves a row uncategorized from the bar's own press`. The
+press each of them makes is the bar's own, so it is one `POST /review-queue/bulk` (`CAT-R40`) rather
+than the row's `PATCH` or its own leaving route — the routes are the bar's, and the rows named in the
+request are the same.
 
 | Case | What it says now | What it says after |
 |---|---|---|
 | `CAT-S35 draws every column at the same width on two pages of different descriptions` | the widths are `w-10, w-28, "", w-60, w-28, w-80`, and the row's Save is the child of the right-justified span | the widths are `w-10, w-28, "", w-60, w-28, w-48`, and the row's acts are read from the span that holds its Edit and its *Make a rule* |
-| `CAT-R25 CAT-S23 records the row's own choice, and only when Save is pressed` | the row's picker is read, its entries asserted, its Save disabled until the choice is made, then pressed | the row is ticked, the bar's picker is read and its *Set for 1 row* is pressed; the same `PATCH`, the same body, the same row leaving and the same count |
-| `CAT-R25 CAT-R27 CAT-S24 leaves a row uncategorized from the picker's second entry` | the picker is set to its second entry and the row's Save is pressed | the row is ticked and the bar's *Leave 1 uncategorized* is pressed; the same `POST`, the same row leaving |
+| `CAT-R25 CAT-S23 records the row's own choice, and only when the press is made` | the row's picker is read, its entries asserted, its Save disabled until the choice is made, then pressed | the row is ticked, the bar's picker is read and its *Set for 1 rows* is pressed; one `POST /review-queue/bulk` naming `t-1` with the chosen category, and the same row leaving and the same count |
+| `CAT-R25 CAT-R27 CAT-S24 leaves a row uncategorized from the bar's own press` | the picker is set to its second entry and the row's Save is pressed | the row is ticked and the bar's *Leave 1 uncategorized* is pressed; one `POST /review-queue/bulk` naming `t-1` with the leaving action, and the same row leaving |
 | `SPD-R37 names the row's two icon presses in their words, for a reader and on hover` | the picker is changed, then *Save* and *Make a rule* are asserted | the picker step goes; *Edit* and *Make a rule* are asserted, which are the row's two presses |
 | `CAT-S39 CAT-R42 offers each row an Edit control that opens its own editor` | the row's controls are asserted in the order `Category for …, Save, Edit, Make a rule` | the order is `Edit, Make a rule`, and the comment that placed the Edit after the Save is re-worded to place it first |
 

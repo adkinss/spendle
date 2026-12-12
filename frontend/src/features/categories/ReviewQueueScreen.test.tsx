@@ -4,9 +4,11 @@
  * `docs/mocks/phase-04-categories/review.html` and its `review-states.html` are the reference, and the
  * decisions this file holds are D39's (`docs/amendments/004-categories-the-review-queue-at-scale.md`,
  * `CAT-R25` re-worded): the queue is a table read a page at a time, it opens at twenty (D40), it is
- * narrowed by the list's own five controls (`CAT-R39`), the presses above it answer the rows a member
- * ticked (`CAT-R40`), and the row's own Save is disabled until the picker leaves *Choose a category…*
- * with *Leave uncategorized* as the picker's second entry (`CAT-R25` with `CAT-R27`).
+ * narrowed by the list's own five controls (`CAT-R39`), and the presses above it answer the rows a
+ * member ticked (`CAT-R40`). Since 2026-12-12 a row offers no picker of its own (`CAT-R25` amended by
+ * `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md`): the bar over the ticked rows
+ * is where a choice is made and recorded, and a row's own path to a category and its tags is its Edit
+ * (`CAT-R42`).
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
@@ -247,15 +249,20 @@ describe("the review queue", () => {
       screen
         .getAllByRole("columnheader")
         .map((one) => one.className.split(" ").find((word) => word.startsWith("w-")) ?? "");
-    const fixedWidths = ["w-10", "w-28", "", "w-60", "w-28", "w-80"];
+    const fixedWidths = ["w-10", "w-28", "", "w-60", "w-28", "w-48"];
     expect(screen.getByRole("table").className).toContain("table-fixed");
     expect(widthsOf()).toEqual(fixedWidths);
-    // The last column is right-justified, heading and presses alike, so it sits over the pager.
+    // The last column is right-justified, heading and acts alike, so it sits over the pager.
     const lastHeading = screen.getByRole("columnheader", { name: "What you can do" });
     expect(lastHeading.className).toContain("text-right");
-    const firstPresses = within(rowOf("HOMEDEPOT")).getByRole("button", { name: "Save" })
-      .parentElement as HTMLElement;
-    expect(firstPresses.className).toContain("justify-end");
+    // `CAT-R25` amended: the column's acts are the row's own two — its Edit and its *Make a rule* —
+    // read from the span that holds them, because the picker and its Save are gone.
+    const firstActs = within(rowOf("HOMEDEPOT")).getByLabelText("Edit").parentElement as HTMLElement;
+    expect(firstActs.className).toContain("justify-end");
+    expect([...firstActs.children].map((one) => one.getAttribute("aria-label"))).toEqual([
+      "Edit",
+      "Make a rule",
+    ]);
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findByText(LONG.description)).toBeDefined();
@@ -264,9 +271,9 @@ describe("the review queue", () => {
     // first page's.
     expect(screen.getByRole("table").className).toContain("table-fixed");
     expect(widthsOf()).toEqual(fixedWidths);
-    const secondPresses = within(rowOf("AMAZON MKTPLACE")).getByRole("button", { name: "Save" })
+    const secondActs = within(rowOf("AMAZON MKTPLACE")).getByLabelText("Edit")
       .parentElement as HTMLElement;
-    expect(secondPresses.className).toContain("justify-end");
+    expect(secondActs.className).toContain("justify-end");
   });
 
   it("CAT-R39 narrows the queue and keeps the scope's count whole", async () => {
@@ -470,7 +477,7 @@ describe("the review queue", () => {
     expect(screen.getByText("1 selected")).toBeDefined();
   });
 
-  it("CAT-R25 CAT-S23 records the row's own choice, and only when Save is pressed", async () => {
+  it("CAT-R25 CAT-S23 records the row's own choice, and only when the press is made", async () => {
     let reads = 0;
     const api = theQueue({
       "GET /review-queue": () => {
@@ -487,45 +494,56 @@ describe("the review queue", () => {
               },
             };
       },
-      "PATCH /transactions/t-1": { body: { transaction: { id: "t-1", category_id: "c-housing" } } },
+      "POST /review-queue/bulk": {
+        body: { action: "SET_CATEGORY", answered: ["t-1"], refused: [] },
+      },
     });
     mountScreen(<ReviewQueueScreen />);
     await screen.findByText("HOMEDEPOT #4471");
 
+    // `CAT-R25` amended: a row offers no picker and no Save of its own, so what a member chooses for
+    // one row is chosen in the bar over the ticked rows — and the row's own path to its editor is
+    // still there beside it (`CAT-R42`).
     const row = rowOf("HOMEDEPOT");
-    const picker = within(row).getByLabelText(
-      "Category for HOMEDEPOT #4471",
-    ) as HTMLSelectElement;
-    // The picker's own two entries first: what a waiting row says, then the deliberate leaving
-    // (`CAT-R25`), and only then the set of categories.
+    expect(within(row).queryByLabelText(/Category for HOMEDEPOT/)).toBeNull();
+    expect(within(row).queryByRole("button", { name: "Save" })).toBeNull();
+    expect(within(row).getByLabelText("Edit")).toBeDefined();
+    fireEvent.click(screen.getByLabelText("Tick HOMEDEPOT #4471"));
+
+    const picker = screen.getByLabelText("The category the press sets") as HTMLSelectElement;
+    // The bar's picker names categories only, and the deliberate leaving is the press beside it.
     expect([...picker.options].map((option) => option.textContent)).toEqual([
       "Choose a category…",
-      "Leave uncategorized",
       "Housing",
       "Shopping",
       "Dining",
     ]);
-    // A selection records nothing on its own, so the Save waits until the picker changes.
-    expect((within(row).getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    // A choice records nothing on its own, so the press waits until the picker changes.
+    expect(
+      (screen.getByRole("button", { name: "Set for 1 rows" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
     fireEvent.change(picker, { target: { value: "c-housing" } });
-    expect((within(row).getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(
-      false,
-    );
-    fireEvent.click(within(row).getByRole("button", { name: "Save" }));
+    expect(
+      (screen.getByRole("button", { name: "Set for 1 rows" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Set for 1 rows" }));
 
     await waitFor(() => {
-      const [changed] = callsTo(api.calls, "/transactions/t-1");
-      // `CAT-R25` with `ACC-R22`: one field, so a payee or a note is never erased by this act.
-      expect(changed?.body).toEqual({ category_id: "c-housing" });
+      const [pressed] = callsTo(api.calls, "/review-queue/bulk");
+      // `CAT-R40` with `ACC-R22`: one request naming the one ticked row, and the one field — so a
+      // payee or a note is never erased by this act.
+      expect(pressed?.body).toEqual({
+        action: "SET_CATEGORY",
+        transaction_ids: ["t-1"],
+        category_id: "c-housing",
+      });
     });
     expect(screen.queryByText("HOMEDEPOT #4471")).toBeNull();
     const waiting = screen.getByText("Need a category").closest("div") as HTMLElement;
     expect(within(waiting).getByText("411")).toBeDefined();
   });
 
-  it("CAT-R25 CAT-R27 CAT-S24 leaves a row uncategorized from the picker's second entry", async () => {
+  it("CAT-R25 CAT-R27 CAT-S24 leaves a row uncategorized from the bar's own press", async () => {
     let reads = 0;
     const api = theQueue({
       "GET /review-queue": () => {
@@ -542,21 +560,30 @@ describe("the review queue", () => {
               },
             };
       },
-      "POST /review-queue/t-1/leave-uncategorized": { status: 204 },
+      "POST /review-queue/bulk": {
+        body: { action: "LEAVE_UNCATEGORIZED", answered: ["t-1"], refused: [] },
+      },
     });
     mountScreen(<ReviewQueueScreen />);
     await screen.findByText("HOMEDEPOT #4471");
 
-    // The instant button the mock's change removed is gone, with its own one-click risk.
+    // The instant button the mock's change removed is gone, with its own one-click risk — and the
+    // row's picker went with it, so `CAT-R27`'s explicit leaving is reached from the bar over the
+    // ticked rows: tick the one row and press it.
     expect(screen.queryByRole("button", { name: "Leave uncategorized" })).toBeNull();
-    const row = rowOf("HOMEDEPOT");
-    fireEvent.change(within(row).getByLabelText("Category for HOMEDEPOT #4471"), {
-      target: { value: "LEAVE_UNCATEGORIZED" },
-    });
-    fireEvent.click(within(row).getByRole("button", { name: "Save" }));
+    expect(
+      within(rowOf("HOMEDEPOT")).queryByLabelText(/Category for HOMEDEPOT/),
+    ).toBeNull();
+    fireEvent.click(screen.getByLabelText("Tick HOMEDEPOT #4471"));
+    fireEvent.click(screen.getByRole("button", { name: "Leave 1 uncategorized" }));
 
     await waitFor(() => {
-      expect(callsTo(api.calls, "/review-queue/t-1/leave-uncategorized").length).toBe(1);
+      const [pressed] = callsTo(api.calls, "/review-queue/bulk");
+      // One request naming the one ticked row, with the leaving as its action (`CAT-R40`).
+      expect(pressed?.body).toEqual({
+        action: "LEAVE_UNCATEGORIZED",
+        transaction_ids: ["t-1"],
+      });
     });
     // The box that announced the leaving is gone with the panel of explanation, so what says the act
     // landed is the row itself: the read that follows the act is what takes it out of the queue.
@@ -650,15 +677,15 @@ describe("the review queue", () => {
     // Waited for, because the row is a fact about the read rather than of the first paint.
     await screen.findByText("HOMEDEPOT #4471");
     const row = rowOf("HOMEDEPOT");
-    // `CAT-R25`: the picker is chosen, so the row's Save is live — and it is a tick that says *Save*.
-    fireEvent.change(within(row).getByLabelText(/Category for HOMEDEPOT/), {
-      target: { value: "c-shopping" },
-    });
-    for (const act of ["Save", "Make a rule"]) {
+    // `CAT-R25` amended: the row's two presses are its Edit and its *Make a rule*, and each carries
+    // its words as its accessible name and its tooltip (`SPD-R37`). The Save it used to carry went
+    // with the picker that chose what to save.
+    expect(within(row).queryByRole("button", { name: "Save" })).toBeNull();
+    for (const act of ["Edit", "Make a rule"]) {
       const control = within(row).getByLabelText(act);
       expect(control.getAttribute("title")).toBe(act);
     }
-    // The bulk presses and the picker keep their words: a count and a sentence are not a name.
+    // The bar's presses and its picker keep their words: a count and a sentence are not a name.
     expect(screen.getByRole("button", { name: /^Set for \d+ rows$/ })).toBeDefined();
   });
   it("CAT-S39 CAT-R42 offers each row an Edit control that opens its own editor", async () => {
@@ -674,11 +701,10 @@ describe("the review queue", () => {
     const edit = within(row).getByLabelText("Edit");
     // `CAT-R42` with `SPD-R37`: its words are its accessible name and its tooltip.
     expect(edit.getAttribute("title")).toBe("Edit");
-    // After the row's Save and before its *Make a rule*, which is where the amendment put it.
-    const presses = edit.parentElement as HTMLElement;
-    expect([...presses.children].map((one) => one.getAttribute("aria-label"))).toEqual([
-      "Category for HOMEDEPOT #4471",
-      "Save",
+    // Before the row's *Make a rule*, which is where the amendment of 2026-12-12 put it: the row's
+    // picker and its Save used to stand between the two.
+    const acts = edit.parentElement as HTMLElement;
+    expect([...acts.children].map((one) => one.getAttribute("aria-label"))).toEqual([
       "Edit",
       "Make a rule",
     ]);

@@ -7,9 +7,12 @@
  * time and it opens at twenty (`CAT-R38`, D40); it is narrowed by the transaction list's own five
  * controls (`CAT-R39`) — no month and no category, because the queue is the month's own answer to
  * "what has no category"; its rows are ticked and one press answers the ticked ones, row by row
- * (`CAT-R40`); and the row's own action is a picker whose Save is disabled until a choice is made,
- * with *Leave uncategorized* as its second entry (`CAT-R25` with `CAT-R27`) — the instant button this
- * replaced took a row out of the queue on one stray click, with no undo of its own.
+ * (`CAT-R40`); and the row's own two actions are its Edit, which opens the transaction's own editor
+ * where its category and its tags are set (`CAT-R42`), and *Make a rule* (`CAT-R18`). A row's picker
+ * and the Save that recorded its choice left the queue on 2026-12-12 (`CAT-R25` amended by
+ * `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md`), so the bar over the ticked
+ * rows is where a choice is made and recorded; the instant button that preceded the picker took a row
+ * out of the queue on one stray click, with no undo of its own.
  *
  * Two figures sit above the table and they are not the same figure (`CAT-R26`, `CAT-R38`). The first is
  * the count over the whole scope, which is the sub-navigation's own number and does not move when a
@@ -18,7 +21,7 @@
  * matches, rather than calling a queue that still holds work empty (`SPD-R25`).
  *
  * Setting a category is not this screen's act: `CAT-R25` says the action in a row is a transaction's
- * own edit (`ACC-R22`), so it is `setTransactionCategory`, which sends the one field and leaves the
+ * own edit (`ACC-R22`), and the bar's press over the ticked rows sends the one field and leaves the
  * payee, the note and the report flag as the row has them. Making a rule (`CAT-R18`) and `CAT-R27`'s
  * explicit leaving are what this area adds, and since `CAT-R40` the leaving has a plural.
  */
@@ -26,7 +29,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useState, type JSX } from "react";
 import { useSearchParams } from "react-router";
 
-import { readAccounts, setTransactionCategory } from "../../lib/api/accounts";
+import { readAccounts } from "../../lib/api/accounts";
 import {
   type BulkQueueAnswerFacts,
   type QueueAction,
@@ -36,7 +39,6 @@ import {
   REVIEW_QUEUE_SIZES,
   answerQueueRows,
   createRuleFromTransaction,
-  leaveUncategorized,
   readCategories,
   readReviewQueue,
   readRules,
@@ -55,7 +57,7 @@ import {
   TotalsItem,
   inputClass,
 } from "../../components/ui/primitives";
-import { BulbGlyph, PencilGlyph, TickGlyph, WandGlyph } from "../../app/icons";
+import { BulbGlyph, PencilGlyph, WandGlyph } from "../../app/icons";
 import { money, originWords, postedWords } from "../accounts/wording";
 import { SHOW_THE_WINDOW, theQueueHint } from "../getting-started/hints";
 import { theWindowStart } from "../getting-started/theWindow";
@@ -82,14 +84,6 @@ const NO_FILTERS: Draft = {
   amount_from: "",
   amount_to: "",
 };
-
-/**
- * `CAT-R25`: the picker's second entry, and the word the row's Save reads to leave a row alone.
- *
- * It is the API's own action word (`CAT-R40`), and it can never be mistaken for a category: those are
- * identifiers, and this is the one word the picker holds that names no category at all.
- */
-const LEAVE_CHOICE = "LEAVE_UNCATEGORIZED";
 
 function filtersOf(params: URLSearchParams): QueueFilters {
   const page = params.get(PAGE_WORD);
@@ -235,8 +229,8 @@ export function ReviewQueueScreen(): JSX.Element {
   const onThisPage = `${params.get(PAGE_WORD) ?? "1"}/${String(perPage)}`;
   const [ticks, setTicks] = useState<{ on: string; rows: string[] }>({ on: "", rows: [] });
   const ticked = ticks.on === onThisPage ? ticks.rows : [];
-  // Each row's own picker, and the bar's own. A choice is a choice; the press is what records it.
-  const [choices, setChoices] = useState<Record<string, string>>({});
+  // The bar's own picker, over the rows a member has ticked. A choice is a choice; the press is what
+  // records it.
   const [setting, setSetting] = useState("");
   const [makingRule, setMakingRule] = useState<string | null>(null);
   const [refused, setRefused] = useState<ApiError | null>(null);
@@ -262,44 +256,22 @@ export function ReviewQueueScreen(): JSX.Element {
   const inside = theWindow.data?.total_count ?? 0;
   const outside = Math.max((queue.data?.count ?? 0) - inside, 0);
 
-  const afterWriting = (rowId: string): void => {
+  const afterWriting = (): void => {
     setMakingRule(null);
     setRefused(null);
-    // The row's picker goes back to what it says by not being set: a choice belongs to one press.
-    setChoices((given) => {
-      const next = { ...given };
-      delete next[rowId];
-      return next;
-    });
     void client.invalidateQueries();
   };
-
-  /** `CAT-R25`: the row's own Save, recording a category — or `CAT-R27`'s deliberate leaving. */
-  const setCategory = useMutation({
-    mutationFn: (pressed: { row: WaitingTransactionFacts; choice: string }) =>
-      pressed.choice === LEAVE_CHOICE
-        ? leaveUncategorized(pressed.row.id)
-        : setTransactionCategory(pressed.row.id, pressed.choice),
-    onSuccess: (_answer: unknown, pressed: { row: WaitingTransactionFacts; choice: string }) => {
-      // A set and a leaving are one act each (`CAT-R25`), and the row leaves the queue either way: the
-      // read that follows is what says so.
-      afterWriting(pressed.row.id);
-    },
-    onError: (error: unknown) => {
-      setRefused(refusalOf(error));
-    },
-  });
 
   /** `CAT-R40`: one request for the rows a member ticked, answered and refused row by row. */
   const pressRows = useMutation({
     mutationFn: (pressed: { action: QueueAction; ids: string[]; categoryId?: string }) =>
       answerQueueRows(pressed.action, pressed.ids, pressed.categoryId),
-    onSuccess: (done, pressed) => {
+    onSuccess: (done) => {
       // An answered row is gone from the next read, so its tick goes with it; a refused row keeps its
       // own, because its answer is still the member's to make.
       const gone = new Set(done.answered);
       setTicks({ on: onThisPage, rows: ticked.filter((id) => !gone.has(id)) });
-      afterWriting(pressed.ids[0] ?? "");
+      afterWriting();
     },
     onError: (error: unknown) => {
       setRefused(refusalOf(error));
@@ -615,8 +587,8 @@ export function ReviewQueueScreen(): JSX.Element {
           <div className="overflow-x-auto">
             {/* The columns are fixed so a shorter description on one page does not move them on the
                 next: `table-fixed` reads the widths from this heading row, the description column takes
-                what the fixed columns leave, and the last column is only as wide as the picker and its
-                two presses need, right-justified so it sits over the pager's buttons below. */}
+                what the fixed columns leave, and the last column is only as wide as the row's two acts
+                need (`CAT-R41`), right-justified so it sits over the pager's buttons below. */}
             <table className="w-full min-w-[64rem] table-fixed border-collapse text-sm">
               <caption className="mb-2 text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
                 {`All ${String(rows.length)} on this page · the queue holds ${String(held.count)}`}
@@ -653,7 +625,7 @@ export function ReviewQueueScreen(): JSX.Element {
                     </th>
                   ))}
                   {mayWrite ? (
-                    <th scope="col" className="w-80 border-b border-line p-2 text-right">
+                    <th scope="col" className="w-48 border-b border-line p-2 text-right">
                       What you can do
                     </th>
                   ) : null}
@@ -662,7 +634,6 @@ export function ReviewQueueScreen(): JSX.Element {
               <tbody>
                 {rows.map((row) => {
                   const reason = refusedRows.get(row.id);
-                  const choice = choices[row.id] ?? "";
                   return (
                     // `CAT-R40`: a refused row is marked in its own row, because the refusal is a
                     // fact about that row rather than about the press.
@@ -697,41 +668,15 @@ export function ReviewQueueScreen(): JSX.Element {
                           {reason === undefined ? null : (
                             <span className="mb-2 block text-xs text-alert">{`Refused: ${reason}`}</span>
                           )}
-                          <span className="flex flex-wrap items-center justify-end gap-2">
-                            {/* `CAT-R25`: *Choose a category…* first and *Leave uncategorized*
-                                second, then the set. The Save waits for a change, so neither a
-                                category nor a deliberate leaving is recorded by a stray click. */}
-                            <select
-                              className={inputClass()}
-                              aria-label={`Category for ${row.description}`}
-                              value={choice}
-                              onChange={(event) =>
-                                setChoices({ ...choices, [row.id]: event.target.value })
-                              }
-                            >
-                              <option value="">Choose a category…</option>
-                              <option value={LEAVE_CHOICE}>Leave uncategorized</option>
-                              {offered.map((category) => (
-                                <option key={category.id} value={category.id}>
-                                  {category.name}
-                                </option>
-                              ))}
-                            </select>
-                            {/* `SPD-R37`: the row's two presses are icons that carry their words, and
-                                `CAT-R25` still holds — the tick's Save is disabled until the picker
-                                leaves *Choose a category…*. The bar's own presses, the picker and the
-                                counts keep their words, because a sentence and a count are not a name. */}
-                            <IconButton
-                              label="Save"
-                              skin="primary"
-                              disabled={choice === "" || setCategory.isPending}
-                              onClick={() => setCategory.mutate({ row, choice })}
-                            >
-                              <TickGlyph />
-                            </IconButton>
-                            {/* `CAT-R42`: the row's third press opens the transaction's own editor,
-                                which is where a member adds and removes its tags for now. It carries
-                                this queue, on this page, so the editor's Save comes back here. */}
+                          {/* `CAT-R41`: the row's two acts stay on one line at the column's right
+                              edge, so the column is as wide as they need and no wider. */}
+                          <span className="flex flex-nowrap items-center justify-end gap-2">
+                            {/* `CAT-R42`: the row's own path to a category and to its tags is this
+                                press, which opens the transaction's own editor. It carries this queue,
+                                on this page, so the editor's Save comes back here. `SPD-R37`: it is an
+                                icon that carries its words, and so is *Make a rule*. The bar's own
+                                presses, its picker and the counts keep their words, because a sentence
+                                and a count are not a name. */}
                             <IconLink
                               label="Edit"
                               to={`/transactions/${row.id}/edit?from=${encodeURIComponent(theQueueAddress)}`}
@@ -765,9 +710,7 @@ export function ReviewQueueScreen(): JSX.Element {
                     key={row.id}
                     row={row}
                     currency={currency}
-                    onDone={() => {
-                      afterWriting(row.id);
-                    }}
+                    onDone={afterWriting}
                   />
                 ))}
             </div>

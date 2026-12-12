@@ -133,10 +133,16 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **CAT-R24** A transaction that no rule categorized SHALL appear in a "To review" queue, and the
   queue SHALL be ordered by date descending and SHALL be scoped to what the viewer may see.
 - **CAT-R25** One action in the queue SHALL set a transaction's category, or leave it uncategorized on
-  purpose (`CAT-R27`), and SHALL offer, as a second choice, to create a rule from that transaction
-  (`CAT-R18`). Neither choice SHALL take effect until the member takes the action — choosing a category, or
-  choosing to leave one, is a selection that records nothing on its own (`CAT-R27`). The action SHALL be
-  available over several chosen rows at once (`CAT-R40`).
+  purpose (`CAT-R27`), and a row of the queue SHALL offer two actions: an Edit control that opens that
+  transaction's own editor (`CAT-R42`), which is where its category and its tags are set, and, as a
+  second choice, to create a rule from that transaction (`CAT-R18`). A category SHALL be recorded only
+  when the member takes an action: a choice in the bar over the chosen rows records nothing until that
+  bar's press (`CAT-R40`), and a choice in the transaction's editor records nothing until the editor's
+  own Save (`ACC-R22`). The action SHALL be available over several chosen rows at once (`CAT-R40`).
+  *(Amended on 2026-12-12 by the user's approval of
+  `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md`: the queue's row offers its
+  editor rather than a picker and a Save of its own, and the bar over the chosen rows is what records a
+  choice.)*
 - **CAT-R26** The queue SHALL show a count of how many transactions await review, and the count SHALL
   reach zero only when every transaction in the viewer's scope carries a category.
 - **CAT-R27** A transaction a member has explicitly left uncategorized SHALL leave the queue, and an
@@ -163,18 +169,22 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **CAT-R41** The queue's table SHALL draw the same columns on every page, whatever words a page's rows
   carry: its column widths SHALL be taken from the table's heading row (`table-layout: fixed`) rather
   than from the rows beneath it, and the description's column SHALL be the one that takes the width the
-  fixed columns leave. The last column, which holds a row's picker and its three presses, SHALL be no
-  wider than they need, and its controls SHALL be right-justified so the column's right edge sits over
-  the pager's buttons below it. *(Added on 2026-12-07 by the user's approval of
+  fixed columns leave. The last column, which holds **a row's two actions**, SHALL be no wider than they
+  need, and its controls SHALL be right-justified so the column's right edge sits over the pager's
+  buttons below it. *(Added on 2026-12-07 by the user's approval of
   `docs/amendments/004-categories-the-review-queue-table-columns.md`, which the member's report of the
   *Waiting* table's shifting columns and last-column gap needed. Amended on 2026-12-10 by
   `docs/amendments/004-categories-tags-and-a-category-delete.md`: the row's third press is the Edit
-  control of `CAT-R42`.)*
+  control of `CAT-R42`. Amended on 2026-12-12 by
+  `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md`: the column holds the row's two
+  actions rather than its picker and its three presses.)*
 - **CAT-R42** A row of the queue SHALL offer an Edit control that opens that transaction's own editor,
-  drawn as the icon the transactions list uses for its own edit (`SPD-R37`), placed after the row's
-  Save and before its *Make a rule*; a `VIEWER` SHALL NOT be offered it (`CAT-R28`). *(Added on
+  drawn as the icon the transactions list uses for its own edit (`SPD-R37`), placed **before the row's
+  *Make a rule***; a `VIEWER` SHALL NOT be offered it (`CAT-R28`). *(Added on
   2026-12-10 by `docs/amendments/004-categories-tags-and-a-category-delete.md`: the editor is where a
-  member adds and removes a transaction's tags for now.)*
+  member adds and removes a transaction's tags for now. Amended on 2026-12-12 by
+  `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md`: it is placed before the row's
+  *Make a rule*, which the row's picker and its Save stood between.)*
 
 ### 3.4 Monthly totals, which the forecast and dashboard both read
 
@@ -296,7 +306,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **CAT-S35** *(R41)* GIVEN two pages of the queue whose rows carry descriptions of different lengths,
   WHEN each page is drawn, THEN every column of the first page has the width of the same column of the
   second — the description column taking what the fixed columns leave — and the last column is only as
-  wide as its picker and presses need, with those presses right-justified.
+  wide as its **presses** need, with those presses right-justified. *(Amended on 2026-12-12 by
+  `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md`: the last column holds the row's
+  two actions rather than its picker and its three presses.)*
 
 ### 4.4 Monthly totals
 

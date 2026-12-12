@@ -82,6 +82,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D60 | **The editor states which half of it is the bank's: the three facts a file gave stand above its two columns, and one sentence under them says what each half is.** The user's request of 2026-12-12, whose own words were *Posted date, amount and description come from the bank and cannot be changed. Information below is provided by you and will not be overwritten by a later import or sync. Multiple tags can be assigned.* The sentence stood under the Save button and now stands between the row of three facts and the member's own fields, so *below* in its own words is the half it means; and the three facts are drawn as facts and not as controls, which the phase 16 mock had left out (`ACC-R21`). **The words drawn are an active reading of that request, offered because the mock sheet's rule asks for the active voice, and chosen by the user on 2026-12-12 over their passive wording:** *Your bank gives the posted date, the amount and the description, and you cannot change them. You give the information below, and a later import or sync will not overwrite it. A transaction can carry several tags.* The sentence is drawn only where the facts came from the bank, because on a manual row those three fields are the member's own. **And the editor's own explanation of what a tag is is withdrawn** (D60.3, the user's word of the same day): the picker's hint and the pills say what this page needs, and the Tags screen keeps *A tag is a word that you put on a transaction … No figure is made from a tag.* No specification word changes — the sentence is the drawing's, as the editor's two columns were D59's. Record: `docs/mocks/phase-16-tags/transaction-edit.html` and its light twin, and D60's own note in section 7 | `ACC-R21`, `ACC-R22`, `ACC-R67` |
 | D61 | **The mock sheet's style check reads the whole page, is tested, is in the gate, and the folder it covers is clean of what it finds.** The user's request of 2026-12-12, after D60: *"Address the issue where the mock sheet's checker still cannot read a sentence written on lines of its own."* `scripts/check-ste-text.py` ran `>([^<>]+)<` over one line at a time, so every sentence that wrapped onto lines of its own went unread — the sentence D60 added among them — and a check that read 558 pieces of the folder's text missed 119 that a parser reads. Read properly, the committed sheet carried **seven** problems the old green had passed over: *10 are skipped* and *the row is left as it is* (both in `apply-with-tags.html`), *a minor unit out is refused* (`split.html`), and, twice on the editor and its light twin, the `-ing` word *Stabling* and *it is left out of every … figure*. **The reading moves to `tests/support/ste_text.py`**, built on the standard library's HTML parser: block elements end a piece of text and inline ones do not, comments, `<style>`, `<script>` and `<code>`/`<pre>` are not read, and an attribute is read even when its tag wraps. `scripts/check-ste-text.sh [folder]` is the hand-run way in, and `backend/tests/unit/test_ste_text.py` is both the reader's own cases and **a guard in the gate**: it runs the check over the folder and fails if any problem comes back, so a hidden sentence cannot sit unread again. The rules are unchanged, with one word added to those the sheet may use: *Spending*, a figure's own name, like *Dining*. **The five sentences the reader found are rewritten in the drawing, then in the app they are the app's** — the mock first for the user's approval, and the review report a test pins follows the approved words. Record: the D61.1 to D61.4 notes in section 7, and the correction beside the three places the old green was recorded | `CAT-R22` (the count each reason is reported by), `ACC-R32` (the parts and the remainder) |
 | D62 | **The transaction list and one account's recent rows may be narrowed by one tag, the settings tables' acts sit flush at their right edge, and the sub-tabs under Categories read Categories, Tags, Rules.** The user's request of 2026-12-12, in their own words: *"Add 'Tag' dropdown based on the selected category. I acknowledge only one tag can be selected at a time for the filter, and that is okay. Rearrange the items in the filter so first row contains 'Find a description', 'Category', 'Tag'. Second row contains 'Source', 'From', 'To'. Third row contains 'Amount from', 'Amount to' and the buttons."*; *"'Transactions' page in the filter box at top of page - Add 'Tag' dropdown like for 'Bills Checking'. Rearrange the fields as follows: First row contains Month, Account and 'Find in the description'. Second row contains Source, Category and Tag. Third row contains 'Amount from', 'Amount to' and buttons."*; *"Expand the 'Category' column so that the last column ('Actions') is flush to the right side of the buttons and there is no space between the last button of that column and the edge of the table."*; and *"Rearrange the sub-tabs so that it is 'Categories', then 'Tags', and then 'Rules'."* **The Tag filter is new behaviour, not a screen drawn differently**: `013` put *"a filter, a search or a report by tag"* out of scope and `ACC-R36` named no tag, so `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md` carries it — `ACC-R36` re-worded (a tag is one more AND), `013`'s out-of-scope line narrowed, `TAG-R22` added, `ACC-S33` extended and `TAG-S25` added. **The filter offers the tags in scope for the chosen category** — the global tags and the tags tied to it (`TAG-R11`, `TAG-R13`) — every tag when *All categories* is chosen, and one tag narrows the list as the other filters do, so the count and the month are the narrowed list's own (`ACC-R38`). **The three drawing parts move no specification word**: the *Category* column of the categories table and the *Matches* column of the rules table each take the table's spare width, so the *Actions* column is exactly as wide as its presses and sits at the table's right edge, and the sub-tabs read *Categories*, *Tags*, *Rules*. Approved on 2026-12-12 with `docs/mocks/phase-17-filters-and-tables/`; the amendment is applied to `specs/002` and `specs/013` in the change that builds the filter, because the scenario checker counts every scenario of `specs/` and a scenario lands with the test that names it | `ACC-R36`, `ACC-R60`, `TAG-R11`, `TAG-R13`, `TAG-R22`, `CAT-R15`, `TAG-R06` |
+| D63 | **The transactions list's *Description* column takes the table's spare width, so the acts on a row sit at the table's right edge; and the *To review* queue's rows no longer carry a *Choose a category* picker, the row's own editor being its path to a category and to its tags.** The user's request of 2026-12-12, in their own words: *"On the Transactions page and Transactions tab, expand the Description column so that the last column (Actions) is right justified to the table (no extra gap between the last button and edge of table)."*; and *"On the Transactions page and 'To review' tab, remove the 'Choose a category' dropdown from each transaction row, leaving the edit button to handle category and tag selection."* **Part 2 changes a requirement rather than a screen**: `CAT-R41` said the last column holds *"a row's picker and its three presses"* and `CAT-R42` placed the row's Edit after its Save, so `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md` re-words `CAT-R25`, `CAT-R41` and `CAT-R42`, amends `CAT-S35`, and moves five cases of `ReviewQueueScreen.test.tsx` — `CAT-S23`'s and `CAT-S24`'s among them, whose claims now ride the bar over the ticked rows (`CAT-R40`), which is also what keeps `CAT-R27`'s explicit leaving reachable per row. **The bar above the table is unchanged**, and so are *Make a rule* and `CAT-R42`'s editor; the last column narrows from `w-80` to `w-48`. **Part 1 moves no specification word**, and the *Recently deleted* panel below the list is drawn the same way. Every column but the one that grows holds its words on one line, because a column asking for all the spare width takes it from its neighbours — the first render of the sheet read `29 / Nov / 2026` down three lines, which is the fault the review caught. Approved on 2026-12-12 with `docs/mocks/phase-18-review-rows-and-list-columns/`, and the amendment is applied to `specs/004` in the change that satisfies it | `CAT-R25`, `CAT-R41`, `CAT-R42`, `CAT-S23`, `CAT-S24`, `CAT-S35`, `ACC-R35` |
+
 
 
 
@@ -19257,8 +19259,102 @@ in its visible text — which is why every rule number in these pages stands in 
 reader strips it. `scripts/check-slice.sh backend/tests/unit/test_plain_messages.py` — `mock18-plain` →
 `finished name=mock18-plain exit=0`, `All checks passed!` and `16 passed in 0.69s`.
 
-**What is waiting, and what has not moved.** The user's approval of the sheet and of the amendment.
-Nothing under `frontend/src/` or `backend/src/` has moved, and no specification file has: the amendment
-is drafted and not applied, and the spec's words land with the code that satisfies them. **The decision
-number is not assigned yet** — it lands with the approval, as D62's did.
+**Approved and built the same day.** The user's word of 2026-12-12 approved the sheet and the amendment
+and asked for the change; the decision is **D63** in section 1. The amendment is applied to `specs/004` in
+the change that satisfies it, and the five cases it names moved with it.
+
+### D63.1 — the queue's rows: the picker and its Save leave (2026-12-12)
+
+**The words, applied.** `specs/004-categories.md` carries the amendment: `CAT-R25` re-worded (a row of
+the queue offers its editor and, as a second choice, a rule; a choice in the bar over the chosen rows
+records nothing until that bar's press, and a choice in the editor records nothing until the editor's own
+Save), `CAT-R41`'s last column re-worded to *a row's two actions*, `CAT-R42`'s Edit placed **before** the
+row's *Make a rule*, and `CAT-S35` amended to *its **presses***. Each carries its own *Amended on
+2026-12-12 by …* note, as `CAT-R41` and `CAT-R42` already carried theirs.
+
+**Two corrections to the amendment, said out loud.** Its §5 table said the two cases that move onto the
+bar make *"the same `PATCH`"* and *"the same `POST`"*. They do not: the bar's press is one
+`POST /review-queue/bulk` naming the ticked rows (`CAT-R40`), and the per-row `PATCH /transactions/{id}`
+and `POST /review-queue/{id}/leave-uncategorized` are no longer sent from this screen. The table now
+names the real route, and the two cases whose names said *the picker's second entry* and *when Save is
+pressed* are renamed with it. Neither correction weakens a claim: the row still leaves the queue and the
+count still falls by one.
+
+**The failing run, before the code changed.** `scripts/check-slice.sh
+frontend/src/features/categories/ReviewQueueScreen.test.tsx` — `d63-1-red` → `finished name=d63-1-red
+exit=1`, `Tests 3 failed | 17 passed (20)`: the three cases that pin the removal (`CAT-S35`'s widths and
+its acts, `CAT-R25 CAT-S23`'s absent picker, `CAT-S39 CAT-R42`'s two-item order). **Two of the five
+passed before the code changed**, because they had moved onto the bar, which already existed — so each
+was given the absence it moves with (`CAT-R25 CAT-R27 CAT-S24` reads the row for no picker, `SPD-R37`
+reads it for no Save). The second run, `d63-1-red2` → `exit=1`, is the clean RED: `Tests 5 failed | 15
+passed (20)`, every one of the five named cases failing for the right reason — the widths `w-10, w-28,
+"", w-60, w-28, w-80` against the `w-48` list, *expected `<select …>` to be null*, *expected `<button
+…>` to be null*, and *expected `[Array(4)]` to deeply equal `['Edit', 'Make a rule']`*.
+
+**The passing run.** `d63-1-green` → `finished name=d63-1-green exit=0`, `Tests 20 passed (20)`. What
+left `ReviewQueueScreen.tsx`: the row's `<select>`, its Save `IconButton`, the `choices` state and the
+`LEAVE_CHOICE` sentinel, the `setCategory` mutation, and the `leaveUncategorized` /
+`setTransactionCategory` / `TickGlyph` imports only they used; the last heading narrows to `w-48`, and
+the row's acts are `flex-nowrap` at the column's right edge. `afterWriting` lost the row id it held only
+to clear that row's choice.
+
+**One copy wart the moved cases pin, and did not create.** The bar's press reads `` `Set for
+${ticked.length} rows` ``, so one ticked row draws *Set for 1 rows*. `CAT-R25 CAT-S23` now presses that
+button, so the test names the string as the screen really draws it. Every drawing of this bar shows `N`
+of 2 or more — `review.html` of phases 04, 16 and 18 — so no approved sheet has ever shown the singular,
+and correcting it is a change to a screen's words with a mock of its own (`.clinerules` section 7). It is
+reported here rather than fixed in this change.
+
+**The frontend slice gate does not type-check.** `scripts/check-slice.sh` lints, format-checks and
+type-checks a *backend* path, and for a frontend one runs `vitest` alone — so a slice of this phase is
+type-checked by the full gate only. The gap was closed by hand for this change:
+`scripts/tool.sh frontend pnpm tsc --noEmit` through the watcher — `d63-1-tsc` → `finished
+name=d63-1-tsc exit=0`.
+
+### D63.2 — the list's columns: the Description column takes the spare width (2026-12-12)
+
+**The failing run.** One new case, `ACC-R35 gives each table's Description column the spare width, so
+Actions sits at its edge`, added to `TransactionsScreen.test.tsx` — named for the requirement the list
+already answers to for its shape, as D62.3's three drawing tests were named for theirs. `d63-2-red` →
+`finished name=d63-2-red exit=1`, `Tests 1 failed | 24 passed (25)`, and the failure is the change's own
+claim: *expected `'w-full min-w-[48rem] border-collapse …'` to contain `'whitespace-nowrap'`*.
+
+**The passing run.** `d63-2-green` → `finished name=d63-2-green exit=0`, `Tests 25 passed (25)`. Both of
+the tab's tables take `whitespace-nowrap`, their *Description* heading `w-full` and their *Description*
+cell `whitespace-normal`, and their last heading and last cell `pr-0`; the list's acts are
+`flex-nowrap`. The case reads the deleted panel too, by deleting the one row so its own table is drawn.
+
+**What the drawing carries that this change does not.** The sheet's `transactions-deleted.html` draws the
+*Recently deleted* panel's *Amount* heading over its figure (`class="amount"`) and a sub-line under each
+deleted row's description. **The application draws neither**: that table's heading keeps the heading
+row's left alignment while its figure is right-justified — the fault `ACC-S62` fixed for the list and
+which nobody has fixed here — and a deleted row shows its description alone. Both are left as they are,
+because neither is what the request asked for and neither is named in the amendment; they are recorded
+here rather than changed in a drawing the user has approved.
+
+### D63's gate, run and passed (2026-12-12)
+
+**The first run, and the flake it found.** `d63-gate` → `finished name=d63-gate exit=1` after 80 seconds,
+stopping at the pytest step with `1 failed, 1803 passed`. The failure is
+`tests/unit/narration/test_provider.py::test_a_provider_that_answers_past_the_deadline_is_a_failure_and_is_retried_once[asyncio]`
+— *"the call was not retried exactly once"*, `assert 1 == 2`. **Nothing in this change touches it**:
+`git diff --stat HEAD -- backend/` is empty for this change, and the file has not moved since Phase 10
+slice 10.1 (`746ae77`). The root cause is the test's instrument rather than the code. The client's retry
+is a loop that runs exactly twice (`RETRIES = 1`, and `D32` gives this test a deadline of a fraction of a
+second), and the fake records a request *before* its delay (`server.py`'s `record`, above
+`time.sleep(self.owner.delay)`) — but `httpx.AsyncClient(timeout=self._deadline)` puts that same 0.1
+second on connect as well, and `pytest -n auto` on this 32-thread machine starts 32 workers, so the
+fake's handler thread can be scheduled later than the retry's deadline and the second request is never
+recorded at all. The diagnostic settles it: the same file run alone, with no parallel load —
+`d63-diag-provider` → `finished name=d63-diag-provider exit=0`, `15 passed in 5.90s`. **The test is not
+edited here.** Its claim is sound and the code answers it; what is wrong is a timing margin in another
+area's test, and that is the user's to approve. It is recorded as a finding rather than quietly widened.
+
+**The second run.** `d63-gate2` → `finished name=d63-gate2 exit=0 seconds=161 lines=845`, ending `GATE
+PASSED` with every step green: `ruff check` *All checks passed!*, `ruff format --check`, `mypy --strict`,
+the test database, `pytest` **1804 passed in 67.19s**, the dashboard budget **1 passed in 2.59s**, the
+ops tests **3 passed in 56.21s**, `tsc --noEmit`, `vitest` **63 files, 511 passed**, `docker compose
+config`, and scenario coverage.
+
+**What is left.** The flake above, for the user's decision. Nothing of D63 is unwritten.
 

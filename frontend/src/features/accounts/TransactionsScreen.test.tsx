@@ -231,6 +231,63 @@ describe("the transaction list", () => {
     ).not.toContain("text-right");
   });
 
+  it("ACC-R35 gives each table's Description column the spare width, so Actions sits at its edge", async () => {
+    const api = theList({ "DELETE /transactions/t-1": { status: 204 } });
+    mountScreen(<TransactionsScreen />);
+    await screen.findByText("Whole Foods Market");
+
+    /**
+     * What each of the list's two tables answers to. The Description column asks for all the width the
+     * other columns leave, and every other column holds its words on one line, so the spare width comes
+     * from the table rather than from a neighbour left below its own words — which is what the first
+     * drawing of this change read as a date stacked down three lines.
+     */
+    const theColumnsOf = (table: HTMLElement): void => {
+      expect(table.className).toContain("whitespace-nowrap");
+      expect(
+        within(table).getByRole("columnheader", { name: "Description" }).className,
+      ).toContain("w-full");
+      // The last column holds no space after its last press: its heading carries no right padding, so
+      // the table's right edge is the last control's own.
+      const headings = within(table).getAllByRole("columnheader");
+      expect(headings.at(-1)?.className).toContain("pr-0");
+      expect((headings.at(-1) as HTMLElement).textContent).toBe("Actions");
+    };
+
+    const listTable = screen
+      .getByText("Transactions, newest posted first")
+      .closest("table") as HTMLElement;
+    theColumnsOf(listTable);
+    // The row's own Description cell is the one that wraps instead, so a long description is what
+    // makes a row taller rather than what makes its column wider.
+    expect(
+      (within(listTable).getByText("Whole Foods Market").closest("td") as HTMLElement).className,
+    ).toContain("whitespace-normal");
+    // The acts on a row are one line at the column's right edge, and their cell is that column's own.
+    const acts = within(listTable).getByLabelText("Edit").parentElement as HTMLElement;
+    expect(acts.className).toContain("flex-nowrap");
+    expect((acts.closest("td") as HTMLElement).className).toContain("pr-0");
+
+    // The second table on the tab is drawn the same way, which the review settled: delete the one row
+    // and its own table appears beneath the list.
+    const drawn = (await screen.findByText("Whole Foods Market")).closest("tr") as HTMLElement;
+    fireEvent.click(within(drawn).getByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/transactions/t-1").length).toBe(1);
+    });
+
+    const deletedTable = (
+      await screen.findByRole("button", { name: "Undo the delete" })
+    ).closest("table") as HTMLElement;
+    theColumnsOf(deletedTable);
+    expect(
+      (within(deletedTable).getByText("Whole Foods Market").closest("td") as HTMLElement).className,
+    ).toContain("whitespace-normal");
+  });
+
   it("ACC-R36 sends every filter a member chose, and clears them all again", async () => {
     const api = theList();
     mountScreen(<TransactionsScreen />);

@@ -5,6 +5,12 @@
  * count below the table is the count over every page rather than of the rows in hand, and the month's
  * income, spending and net are the API's own figures with the words that say what is in them.
  *
+ * **The *Description* column takes the table's spare width** (the user's request of 2026-12-12, drawn
+ * in `docs/mocks/phase-18-review-rows-and-list-columns/`): the acts on a row are as wide as their own
+ * controls and the last of them sits at the table's right edge, and every other column holds its words
+ * on one line, so the spare width comes from the table rather than from a neighbour left below its own
+ * words. The *Recently deleted* panel below the list is drawn the same way.
+ *
  * Three things the approved mock decides and this screen keeps. Every row state is drawn in place
  * (decision 4): a hand-entered row, a row a file gave, a row left out of reports and a row linked as a
  * transfer are one table with four shapes of row. The delete is offered from the row and undone from a
@@ -519,30 +525,40 @@ export function TransactionsScreen(): JSX.Element {
         </Section>
       ) : (
         <Section>
-          <table className="w-full min-w-[48rem] border-collapse text-sm">
+          <table className="w-full min-w-[48rem] whitespace-nowrap border-collapse text-sm">
             <caption className="mb-2 text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
               Transactions, newest posted first
             </caption>
             <thead>
               <tr className="text-left text-text-muted">
-                {["Date", "Description", "Account", "Category", "Source", "Amount", "Actions"].map(
-                  (heading) => (
-                    <th
-                      scope="col"
-                      className={`border-b border-line p-2${heading === "Amount" ? " text-right" : ""}`}
-                      key={heading}
-                    >
-                      {heading}
-                    </th>
-                  ),
-                )}
+                {[
+                  { heading: "Date", extra: "" },
+                  // `ACC-R35`: the description is the column that takes the width the other columns
+                  // leave, so the acts column is as wide as its own controls and no wider.
+                  { heading: "Description", extra: " w-full" },
+                  { heading: "Account", extra: "" },
+                  { heading: "Category", extra: "" },
+                  { heading: "Source", extra: "" },
+                  { heading: "Amount", extra: " text-right" },
+                  // The acts column holds no space after its last press, so the table's right edge is
+                  // the last control's own.
+                  { heading: "Actions", extra: " pr-0" },
+                ].map((column) => (
+                  <th
+                    scope="col"
+                    className={`border-b border-line p-2${column.extra}`}
+                    key={column.heading}
+                  >
+                    {column.heading}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {held.transactions.map((row) => (
                 <tr key={row.id}>
                   <td className="border-b border-line p-2">{postedWords(row.posted_date)}</td>
-                  <td className="border-b border-line p-2">
+                  <td className="border-b border-line p-2 whitespace-normal">
                     <span className="font-semibold">{row.description}</span>
                     {row.payee === null ? null : (
                       <span className="block text-xs text-text-muted">{`payee: ${row.payee}`}</span>
@@ -566,13 +582,13 @@ export function TransactionsScreen(): JSX.Element {
                   <td className="border-b border-line p-2 text-right">
                     <span className="money">{money(row.amount_minor, currency)}</span>
                   </td>
-                  <td className="border-b border-line p-2">
+                  <td className="border-b border-line p-2 pr-0">
                     {mayWrite ? (
                       // `SPD-R37`: every act in a row is an icon, and each carries its words as its
                       // accessible name and its tooltip. *Edit* reads the same for a row entered by
                       // hand and a row a bank sent (`ACC-R21`, `ACC-R22`): the screen shows the three
                       // values a locked row does not offer rather than naming itself after a subset.
-                      <span className="flex flex-wrap gap-2">
+                      <span className="flex flex-nowrap gap-2">
                         <IconLink label="Edit" to={`/transactions/${row.id}/edit`}>
                           <PencilGlyph />
                         </IconLink>
@@ -625,12 +641,23 @@ export function TransactionsScreen(): JSX.Element {
       {deleted.length === 0 ? null : (
         <Section>
           <h2 className="mt-0 mb-4 text-lg font-semibold">Recently deleted</h2>
-          <table className="w-full min-w-[32rem] border-collapse text-sm">
+          <table className="w-full min-w-[32rem] whitespace-nowrap border-collapse text-sm">
             <thead>
               <tr className="text-left text-text-muted">
-                {["Date", "Description", "Amount", "Actions"].map((heading) => (
-                  <th scope="col" className="border-b border-line p-2" key={heading}>
-                    {heading}
+                {[
+                  { heading: "Date", extra: "" },
+                  // The same treatment the list's own table takes: the description takes the width
+                  // the other columns leave, and the acts column holds no space after its last press.
+                  { heading: "Description", extra: " w-full" },
+                  { heading: "Amount", extra: "" },
+                  { heading: "Actions", extra: " pr-0" },
+                ].map((column) => (
+                  <th
+                    scope="col"
+                    className={`border-b border-line p-2${column.extra}`}
+                    key={column.heading}
+                  >
+                    {column.heading}
                   </th>
                 ))}
               </tr>
@@ -639,11 +666,11 @@ export function TransactionsScreen(): JSX.Element {
               {deleted.map((row) => (
                 <tr key={row.id}>
                   <td className="border-b border-line p-2">{postedWords(row.posted_date)}</td>
-                  <td className="border-b border-line p-2">{row.description}</td>
+                  <td className="border-b border-line p-2 whitespace-normal">{row.description}</td>
                   <td className="border-b border-line p-2 text-right">
                     <span className="money">{money(row.amount_minor, currency)}</span>
                   </td>
-                  <td className="border-b border-line p-2">
+                  <td className="border-b border-line p-2 pr-0">
                     <Button variant="quiet" onClick={() => bringBack.mutate(row)}>
                       Undo the delete
                     </Button>
