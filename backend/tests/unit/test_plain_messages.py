@@ -55,6 +55,11 @@ SCREENS_GUARD = REPO_ROOT / "frontend" / "src" / "test" / "visibleText.ts"
 #: The areas section 9's slices reach, one case apiece: the bills (15.1), the forecast's and the
 #: insights' server text (15.2), the identity, operations and narration text (15.3) and the
 #: connections', categories' and shared text (15.4). No other area of `spendle/` is read.
+#:
+#: The tags area (16.2) is here as well, and it is not one of section 9's slices: it is a new area
+#: whose every sentence was written after the pass, in the plain words this amendment asks for and
+#: then in ASD-STE100, which is stricter. Holding it to the same guard costs nothing and is the
+#: promise section 7 makes about the screen, so a tag refusal is read from the day it is written.
 REACHED: Final = (
     "bills",
     "forecast",
@@ -65,6 +70,7 @@ REACHED: Final = (
     "categories",
     "sync",
     "shared",
+    "tags",
 )
 
 #: The areas this pass does not reach, and section 8's own reason: its screens are the bills, the
@@ -72,7 +78,8 @@ REACHED: Final = (
 #: dashboard screen keep their words until the pass that reaches one.
 NOT_REACHED: Final = ("accounts", "dashboard")
 
-#: The eight mock folders section 8 redraws. Every page of them is read below.
+#: The mock folders whose every page is read below: section 8's eight, and phase 16's tags sheet,
+#: which is written in the same plain words and carries no rule number in its visible text.
 DRAWN_MOCKS: Final = (
     "phase-01-identity",
     "phase-03-simplefin",
@@ -82,6 +89,7 @@ DRAWN_MOCKS: Final = (
     "phase-07-insights",
     "phase-09-operations",
     "phase-10-narration",
+    "phase-16-tags",
 )
 
 #: The folders section 8 leaves alone. `phase-12` and `phase-14` carry rule numbers in their own

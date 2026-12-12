@@ -1,0 +1,98 @@
+"""The refusals of the tags area, each with a code a client can branch on.
+
+Every one is a `SpendleError` from `shared/domain`, so the API layer translates them in one
+place and a rule never becomes an accidental 500 (`SPD-R27`). Slice 16.2 adds the six the set's
+own rules raise: a colour outside the palette, a name that is not one to 30 characters, a name
+holding a character `TAG-R02` does not name, a name another tag of the household already holds,
+the two-hundred-and-first tag, and a delete whose tag the household does not hold. The slices
+that follow add theirs where they are written.
+
+`InvalidTagNameCharacters` is a kind of `InvalidTagName`, and that is deliberate: `TAG-R02`
+states the length and the four characters as one rule about one field, so a caller that does not
+care which of the two it met catches the wider class and a screen that says one sentence about a
+name still has the narrower one to point at. Both carry `name`.
+
+`TagLimitReached` carries no field, deliberately: what is refused is the household's state
+rather than the value a member typed, so a form marks the act rather than an input, and the
+sentence names the limit (`TAG-R05`). `UnknownTag` carries none either, because it is about the
+row asked for rather than about a field a member filled in.
+"""
+
+from __future__ import annotations
+
+from spendle.shared.domain.errors import Conflict, NotFound, ValidationFailed
+
+
+class UnknownTagColor(ValidationFailed):
+    """A colour outside the project's chart palette (`TAG-R03`)."""
+
+    code = "unknown_tag_color"
+    field = "color"
+
+    def __init__(self) -> None:
+        super().__init__("The colour must be one of the eight in the palette.")
+
+
+class InvalidTagName(ValidationFailed):
+    """A name that is not one to 30 characters (`TAG-R02`).
+
+    The sentence is the default so that `InvalidTagNameCharacters` can replace it with its own
+    and still be a kind of this one: a name is refused for its length or for a character it
+    holds, and both are about the same field.
+    """
+
+    code = "invalid_tag_name"
+    field = "name"
+
+    def __init__(self, message: str = "A tag name needs 1 to 30 characters.") -> None:
+        super().__init__(message)
+
+
+class InvalidTagNameCharacters(InvalidTagName):
+    """A name holding a character `TAG-R02` does not name, such as a space, a `!` or an accent."""
+
+    code = "invalid_tag_name_characters"
+
+    def __init__(self) -> None:
+        super().__init__("A tag name has letters, digits, the underscore and the dash.")
+
+
+class DuplicateTagName(Conflict):
+    """A name the household's tags already hold (`TAG-R02`, `TAG-S02`).
+
+    The comparison spans a global tag and a tag of a category (`TAG-R02`): the name is what a
+    member reads in a picker (`TAG-R13`), and the household's set is one set.
+    """
+
+    code = "duplicate_tag_name"
+    field = "name"
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"A tag named {name} is already here.")
+
+
+class TagLimitReached(Conflict):
+    """`TAG-R05`: a household holds at most 200 tags, and this one is full.
+
+    The sentence names the limit, because a member who has to delete a tag before this one can
+    exist needs to know which number they have reached.
+    """
+
+    code = "tag_limit_reached"
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        super().__init__(f"A household holds at most {limit} tags.")
+
+
+class UnknownTag(NotFound):
+    """`TAG-R08`: no tag of this household holds the id a delete named.
+
+    Nothing has changed when a member meets it, which is what `TAG-S09` asks of a delete whose
+    tag names nobody.
+    """
+
+    code = "unknown_tag"
+
+    def __init__(self) -> None:
+        super().__init__("That tag is not here.")

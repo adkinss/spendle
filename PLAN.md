@@ -2824,9 +2824,17 @@ its tests first, runs them failing, records the failure here, then changes the c
   `docs/mocks/phase-16-tags/`: seven pages and twenty-seven captures (`mocks16-render4 exit=0`), with
   a README naming the spec ids each screen shows. **No frontend test for a screen is written before
   this is approved** (`.clinerules` section 7). See the 16.1 note.
-- [ ] **16.2 The tag rules (`TAG-R01` to `R08`).** The name, its shape and its uniqueness, the colour
-  from the palette, the scope settled at creation, the 200 limit, the Viewer's refusal, and the two
-  reads a set is answered by. RED first, then the code.
+- [x] **16.2 The tag rules (`TAG-R01` to `R08`). Done on 2026-12-10.** A new bounded context,
+  `spendle.tags`, with its domain layer only so far. `tags/domain/tags.py` holds the `Tag` record of
+  `TAG-R01` — its six facts and no member among them — the eight-slot `TagColor` of `TAG-R03`, the
+  `Actor`, the `TagUsage` count a delete is confirmed from (`TAG-R08`), and the rules as functions:
+  `require_a_writer`, `require_a_creator`, `parse_tag_color`, `parse_scope`, `check_tag_name`,
+  `check_room_for_another`, `new_tag`, `renamed`, `recolored`. `tags/domain/errors.py` holds the six
+  refusals they raise, and the two package docstrings say what the area owns and the layer it owns it
+  in. Seventeen tests in `tests/unit/tags/test_tags.py`, nine of them named after `TAG-S01` to `S09`.
+  **The slice gate is green:** `slice16-2c exit=0` — `ruff check` "All checks passed!", `686 files
+  already formatted`, `mypy --strict` "Success: no issues found in 686 source files", `41 passed`. See
+  the 16.2 note.
 - [ ] **16.3 The schema (`TAG-R01`, `R02`, `R04`, `R08`, `R09`).** One revision adding `tags` and
   `transaction_tags`, the keys they carry, the generated name key, and the two constraints the schema
   can hold: a name unique in the household, and a transaction carrying a tag at most once. The schema
@@ -17496,6 +17504,114 @@ visible text of the phase 16 mocks`.** The three real violations it found on its
 
 **Re-rendered.** `mocks16-ste4 exit=0`, twenty-seven captures, all read back and checked: the editor,
 its states, the two confirmations, the queue, the split screen and the two Settings pages.
+
+### Phase 16, slice 16.2 — the tag rules, and the first nine scenarios (2026-12-10)
+
+**What was built.** A new bounded context, `spendle.tags`, with its domain layer only:
+`backend/src/spendle/tags/__init__.py` and `.../domain/__init__.py` (what the area owns, and the layer
+it owns it in), `.../domain/tags.py` and `.../domain/errors.py`. `tests/unit/tags/` is new, with
+`test_tags.py`'s seventeen tests.
+
+The record is `Tag` — the six facts `TAG-R01` lists and, deliberately, no member among them, which is
+`TAG-R06` written down. `TagColor` is `TAG-R03`'s palette, `Actor` is the acting member as this area
+needs them, and `TagUsage` is the one count the read before a delete answers with (`TAG-R08`). The
+rules are functions: `require_a_writer` and `require_a_creator` (`TAG-R07`), `parse_tag_color`
+(`TAG-R03`), `parse_scope` (`TAG-R04`), `check_tag_name` (`TAG-R02`), `check_room_for_another`
+(`TAG-R05`), `new_tag` (`TAG-R01` to `R05` in one order), and `renamed` and `recolored`, which change a
+name and a colour and leave the scope alone (`TAG-R04`).
+
+**The failing runs, before the module existed.** Started through the watcher, as the rules require:
+
+```
+slice16-2-red-pytest: finished name=slice16-2-red-pytest exit=2 seconds=10
+                      tests/unit/tags/test_tags.py:27: in <module>
+                          from spendle.tags.domain import tags as rules
+                      E   ModuleNotFoundError: No module named 'spendle.tags'
+```
+
+The right reason: the module was not there. The gate's own run failed a step earlier and for the same
+reason, which is worth keeping in the record because the type checker sees a missing module before
+pytest does:
+
+```
+slice16-2-red:        finished name=slice16-2-red exit=1 seconds=10
+                      tests/unit/tags/test_tags.py:27: error: Skipping analyzing
+                      "spendle.tags.domain": module is installed, but missing library stubs or
+                      py.typed marker  [import-untyped]
+                      Found 3 errors in 1 file (checked 682 source files)
+```
+
+**The gate, run and passed.** `scripts/check-slice.sh backend/tests/unit/tags/test_tags.py
+backend/tests/unit/test_plain_messages.py backend/tests/unit/test_layering.py`, run `slice16-2c`:
+
+```
+slice16-2c:           finished name=slice16-2c exit=0 seconds=20
+==> ruff check (src tests)            All checks passed!
+==> ruff format --check (src tests)   686 files already formatted
+==> mypy --strict (src and tests)     Success: no issues found in 686 source files
+==> pytest (named backend tests)      41 passed in 0.94s
+```
+
+`test_layering.py` ran beside the new tests because a new area is exactly what its real-tree case
+exists to judge: everything in `spendle/tags/domain` imports the standard library, `shared/domain` and
+its own package, and nothing else. The frontend's `tsc --noEmit` was run too, because one file under
+`frontend/src` moved (below): no `error TS` line, and the command after it in the chain ran.
+
+**Three tests corrected, and why.** Three of the seventeen failed on their first green run, and every
+one was **my own test data rather than the code**: I wrote tag names with a space in them — `"Takeout
+night"` in `TAG-S04` and `TAG-S07`, and `"The two hundredth"` in `TAG-S06` — and `TAG-R02` refuses a
+space. The rule was right and the test was wrong, so the names became `Takeout_night` and
+`The_two_hundredth`; no assertion was weakened and nothing was skipped. This is the correction
+`.clinerules` section 4 asks to be said out loud.
+
+**Two guards had to move with the new area, and both moved towards more coverage.** Two completeness
+assertions enumerate what exists, so a new area or a new mock folder breaks them until it is named:
+
+- `backend/tests/unit/test_plain_messages.py` gains `"tags"` to `REACHED` and `"phase-16-tags"` to
+  `DRAWN_MOCKS`. `REACHED` holds the areas whose sentences are held to section 6's plain-words rule, so
+  putting `tags` there reads the new refusals rather than exempting them; `NOT_REACHED` would have been
+  the quiet way out and was not taken.
+- `frontend/src/test/visibleText.ts` gains `"TAG"` to `SPEC_FAMILIES`, which is what stops a screen
+  showing a rule number now that spec `013` defines the family.
+
+Neither edit weakens a check: the first two make the guard read more, and the third is the list the
+guard's own test holds it to (`test_the_screens_guard_watches_the_families_the_specs_define`).
+
+**The coverage, where it now stands.** `TAG-S01` to `S09` have tests named after them; `TAG-S10` to
+`S24` do not yet, and `scripts/check-scenarios.sh TAG` fails naming exactly those fifteen — the slices
+16.3 to 16.9. `TAG-S10` is left to 16.4 on purpose: that a household with no tags is answered with no
+rows rather than with an error is the read's own decision, and the read is that slice's. The test
+file's docstring says so.
+
+**Decisions this slice took where the spec was silent.** Each is written into the module it belongs to,
+and each is reversible:
+
+- **The palette is declared in both areas.** `TAG-R03` draws a tag's colour from the project's chart
+  palette, which is `CAT-R05`'s, and `spendle.tags.domain` cannot import it: no area reaches into
+  another's layers (`PLAN.md` section 3). So `TagColor` is declared here with the same eight `chart-N`
+  values, and both areas draw the same colours. Lifting it into `shared/domain` would be one
+  declaration instead of two, and that is an architectural change the user would have to approve, so it
+  was not made.
+- **`InvalidTagNameCharacters` is a kind of `InvalidTagName`.** `TAG-R02` states the length and the four
+  characters as one rule about one field, so a caller that does not care which of the two it met
+  catches the wider class, and a screen that says one sentence about a name still has the narrower one
+  to point at. Both carry `name`; the codes differ, so a client branches on which it was.
+- **The limit is refused before the name is read** (`TAG-R05` before `TAG-R02`), and the role before
+  both (`TAG-R07`, `IDN-R50`). The limit is the household's state rather than the member's mistake, so
+  at two hundred tags a complaint about a name is not what the member has to act on first.
+- **`parse_scope` reads a blank string as no category.** The form draws *Everywhere* as an empty choice
+  (`TAG-R13`), and a category id is a non-blank id, so an empty scope has no third reading to invent.
+  Which household the id belongs to is not read here: the store that holds the tag is what knows the
+  household's categories, and this module holds no database.
+- **`TagUsage` carries one count rather than `CategoryUsage`'s four.** A tag is named by one kind of
+  row, so the read a member confirms from is one number and is never short of what the act removes
+  (`SPD-R25`).
+
+**Two faults found while writing it, both by the gate.** `tags/__init__.py` was missing the closing
+`"""` of its docstring — `invalid-syntax: missing closing quote in string literal` — and thirty-five
+prose lines of the two new modules ran one to four characters past the 100-column limit. The second was
+fixed with a one-off rewrap of the prose, and the first is the reason `scripts/check-slice.sh` is run
+before a slice is called done rather than after.
 
 
 
