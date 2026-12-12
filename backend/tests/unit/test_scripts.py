@@ -452,6 +452,10 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 466 after the user's approval of 2026-12-12,
+    # `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md` (D62): `TAG-S25`, the
+    # transaction list narrowed by a tag. `ACC-R36`, `ACC-R60` and `ACC-S33` are re-worded and
+    # `ACC` gains no scenario, so the tree gains exactly one.
     # 465 after the user's approval of 2026-12-10,
     # `docs/amendments/013-tags-a-transaction-may-carry-tags.md` (D58) and the four
     # amendments that landed with it: `specs/013-tags.md` (code `TAG`, 24 scenarios,
@@ -473,7 +477,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 465, f"the specs define 465 scenarios; the checker counted {total}"
+    assert total == 466, f"the specs define 466 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 58 after the user's amendment of 2026-12-08,
@@ -559,12 +563,14 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # with `NAV` and built after it, so its own gate names `GST` when that
         # change lands.
         "GST": 13,
-        # 24 with the user's approval of 2026-12-10:
+        # 25 with the user's approval of 2026-12-12,
+        # `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md` (D62): `TAG-S25`,
+        # the transaction list narrowed by a tag. 24 with the user's approval of 2026-12-10:
         # `specs/013-tags.md` (code `TAG`, D58), the tag set, its names, colours and scopes,
         # the acts on a tag, and the rules that hold a transaction's tags to its category.
         # The request was the user's of that day; the spec, the four amendments and this
         # phase's plan were approved together, and Phase 16 builds it.
-        "TAG": 24,
+        "TAG": 25,
     }
     assert {spec.code: len(spec.scenarios) for spec in specs if spec.code in expected} == expected
 

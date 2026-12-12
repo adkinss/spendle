@@ -28,6 +28,7 @@ from spendle.accounts.domain.exporting import EXPORT_COLUMNS
 from spendle.accounts.domain.transactions import Origin
 from tests.support import accounts as accounts_api
 from tests.support import api, categories, identity
+from tests.support import tags as tags_api
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -191,6 +192,15 @@ async def test_ACC_S51_the_export_carries_the_same_filters_the_list_does(
     """
     async with api.signed_in(app) as (sam, sam_token):
         checking, _card = await a_household_to_export(sam, token=sam_token, database=database)
+        # `TAG-R22`: a tag is one of the list's filters, so the file takes it as it takes the rest.
+        takeout = await tags_api.add_tag(
+            database, household_id=await tags_api.household_of(database), name="Takeout"
+        )
+        tagged = [
+            str(row["id"])
+            for row in await accounts_api.transaction_rows(database, account_id=checking)
+        ][:2]
+        await tags_api.carried_by(database, tag_id=takeout, transaction_ids=tagged)
 
         for asked in (
             {},
@@ -200,7 +210,9 @@ async def test_ACC_S51_the_export_carries_the_same_filters_the_list_does(
             {"origin": "IMPORT"},
             {"category_id": FOOD},
             {"amount_from": "-20.00", "amount_to": "-5.00"},
+            {"tag_id": takeout},
             {**NOVEMBER, "account_id": checking, "text": "coffee"},
+            {**NOVEMBER, "tag_id": takeout},
         ):
             listed = body_of(await accounts_api.read_transaction_list(sam, **asked))
             rows = the_file_rows(await accounts_api.export_csv(sam, **asked))

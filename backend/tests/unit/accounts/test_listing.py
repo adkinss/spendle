@@ -203,3 +203,17 @@ def test_ACC_R38_a_range_is_not_a_month_and_totals_none() -> None:
     asked = parse_filters(from_date="2026-11-01", to_date="2026-12-15")
 
     assert the_month_it_totals(asked, current=NOVEMBER) is None
+
+
+def test_TAG_R22_a_requests_tag_is_a_filter_and_a_blank_one_is_none() -> None:
+    """`TAG-R22` with `ACC-R36`: the tag narrowing is a request's word, and a blank one is no
+    filter.
+
+    The same rule the text narrowing follows: a filter of nothing is not a filter. What the word is
+    narrowed *by* is not decided here — a tag is the tags area's row, so the application resolves it
+    to the rows that carry it and this shape only carries what was asked for.
+    """
+    assert parse_filters(tag_id=FOOD).tag_id == FOOD
+    assert parse_filters(tag_id="   ").tag_id is None
+    assert parse_filters(tag_id="").tag_id is None
+    assert parse_filters().tag_id is None

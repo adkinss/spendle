@@ -19023,3 +19023,61 @@ of `specs/` and a scenario lands with the test that names it.
 **What is left.** The build, slice by slice — the domain and the query first, then the routes, then the
 two bars and the two tables, then the sub-tab order.
 
+
+### D62.1 — the backend: the list's tag filter, its clause and its routes (2026-12-12)
+
+**The RED, before a line of the implementation.** `d62-1-red` — `finished name=d62-1-red exit=1`, ruff
+`Found 3 errors` (three lines of the new tests were 101 characters), corrected, and then `d62-1-red2` —
+`finished name=d62-1-red2 exit=1`, `mypy --strict`: `Unexpected keyword argument "tag_id" for
+"parse_filters"` and `"TransactionFilters" has no attribute "tag_id"`. That is the failure the tests
+were written to produce: the words are in `specs/` and the code cannot yet read them.
+
+**The words.** `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md` is applied in this
+change, as its own status line says: `specs/002`'s `ACC-R36` gains a tag and `ACC-R60` gains one in the
+account panel's own list, `ACC-S33` names the tag among the filters it exercises, `specs/013`'s
+out-of-scope line loses *a filter … by tag*, and `TAG-R22` and `TAG-S25` are added. The amendment's
+status line is updated to say so. Its `ACC-R60` addition is this slice's: the amendment named the two
+bars but not that rule's own enumeration of the panel's narrowings.
+
+**What was built, and the one boundary that shaped it.** A tag is the tags area's row, so a query of
+the accounts area's may not name `transaction_tags` (`PLAN.md` section 3, `tests/unit/test_layering.py`).
+The filter therefore crosses the port this area already has: `TransactionTags.carrying(tag_id)` answers
+the ids of the rows that carry a tag (`spendle.tags.adapters.tags.SqlTags.transactions_carrying`), the
+application resolves the request's word to those rows (`the_rows_a_tag_names`), and `Transactions`'s
+`count`, `a_page` and `all_matching` take a `carrying` narrowing that the clause applies as
+`id in (…)`. `TransactionFilters.tag_id` is the request's own word and nothing more, and its docstring
+says so.
+
+**The green, and the whole battery.** `d62-1-green4` — `finished name=d62-1-green4 exit=0 seconds=20`,
+`33 passed in 9.79s` over the three files, the two new tests among them. The full gate then caught two
+pinned counts the change had moved, `d62-1-gate` — `finished name=d62-1-gate exit=1`, `2 failed, 1802
+passed` — both corrected, and `d62-1-gate2` — `finished name=d62-1-gate2 exit=0 seconds=150`,
+**`GATE PASSED`**: `ruff` *All checks passed!*, `740 files already formatted`, `mypy --strict` *Success:
+no issues found in 740 source files*, `pytest` `1804 passed in 64.27s`, the dashboard budget `1 passed`,
+the operations tests `3 passed`, `vitest` 62 files and `497 passed (497)`, `docker compose config`
+clean, and `scenario coverage: 466 scenario tests, every spec covered`.
+
+**Three tests moved, and why.** `.clinerules` section 4 names an approved change to a spec or to a
+screen's words as the one other reason a test's expectation may move, and this slice moved three:
+
+- `test_ACC_S33_each_filter_narrows_and_the_count_covers_every_page` and its helper `a_list_to_filter`
+  changed, because the amended scenario names a tag among its filters: the helper now writes five of its
+  twenty-five rows carrying "Takeout" and returns the tag's id beside the two accounts' ids, and the test
+  asserts the tag narrows and combines like the rest. Nothing was weakened and no count was relaxed.
+- `test_check_scenarios_reads_every_spec_and_counts_its_scenarios` pinned the whole tree at 465
+  scenarios and `TAG` at 24; they are now **466** and **25**, because `TAG-S25` is added and no `ACC`
+  scenario is.
+- `test_the_mock_folders_this_pass_does_not_move_are_the_seven_section_8_names` requires every mock
+  folder to be classified, and `phase-17-filters-and-tables` now joins `DRAWN_MOCKS`, whose pages the
+  rule-number guard reads. **That test was already failing on `main` before this slice:** the folder
+  was committed with D62 and no full gate was run over it, which this slice corrects.
+
+**A limit this slice did not change.** A `tag_id` that is not a UUID is refused by the database rather
+than by the domain — a `DataError` and a `500` — and the same is true of `account_id` and `category_id`
+today. The tag filter follows the filters beside it rather than inventing a different answer, and the
+test that asks for a tag nothing carries uses a well-formed id no tag holds.
+
+**What is left.** D62.2: the two filter bars — the Tag dropdown that follows the chosen category, and
+the three-row grid — with `TAG-S25`'s second half proved where the choices are drawn. D62.3: the two
+tables' columns and the sub-tab order.
+

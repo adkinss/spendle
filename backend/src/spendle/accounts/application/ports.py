@@ -181,12 +181,19 @@ class Transactions(Protocol):
         ...
 
     async def count(
-        self, *, household_id: str, account_ids: Sequence[str], filters: TransactionFilters
+        self,
+        *,
+        household_id: str,
+        account_ids: Sequence[str],
+        filters: TransactionFilters,
+        carrying: Sequence[str] | None = None,
     ) -> int:
         """`ACC-R36`, `ACC-R37`: how many rows the filters match, over every page and no others.
 
         The count and the page are one clause read twice rather than two queries that might
         drift: a client is told how many pages there are, and `ACC-S33` asserts the two agree.
+        `carrying` is the rows a tag names (`TAG-R22`), resolved by the caller because a tag is
+        another area's row; nothing is narrowed when it is nothing.
         """
         ...
 
@@ -196,14 +203,24 @@ class Transactions(Protocol):
         household_id: str,
         account_ids: Sequence[str],
         filters: TransactionFilters,
+        carrying: Sequence[str] | None = None,
         limit: int,
         offset: int,
     ) -> list[Transaction]:
-        """`ACC-R35`: one page of the matches, newest posted first, each with its transfer link."""
+        """`ACC-R35`: one page of the matches, newest posted first, each with its transfer link.
+
+        `carrying` narrows the page to the rows a tag names (`TAG-R22`), the same way it narrows
+        the count beside it, so a page and the count of pages are about one set of rows.
+        """
         ...
 
     async def all_matching(
-        self, *, household_id: str, account_ids: Sequence[str], filters: TransactionFilters
+        self,
+        *,
+        household_id: str,
+        account_ids: Sequence[str],
+        filters: TransactionFilters,
+        carrying: Sequence[str] | None = None,
     ) -> list[Transaction]:
         """`ACC-R54` with `ACC-R36`: every row the filters match, in the list's own order.
 
@@ -377,6 +394,16 @@ class TransactionTags(Protocol):
 
     async def carried_by(self, transaction_id: str) -> list[CarriedTag]:
         """`TAG-R09`, `TAG-R17`: the tags this row carries, in the order they were added."""
+        ...
+
+    async def carrying(self, tag_id: str) -> list[str]:
+        """`TAG-R22`: the ids of the transactions that carry this tag, and none when nothing does.
+
+        The read behind the list's tag filter, and it is here rather than in this area's own query
+        because a tag is the tags area's row: the accounts area may not name `transaction_tags`
+        (`PLAN.md` section 3), so the list resolves the filter's word to these rows and is narrowed
+        by them.
+        """
         ...
 
     async def offered_to(

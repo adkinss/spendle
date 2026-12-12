@@ -85,6 +85,22 @@ async def the_accounts_it_covers(
     return [account.id]
 
 
+async def the_rows_a_tag_names(
+    repositories: Repositories, *, filters: TransactionFilters
+) -> list[str] | None:
+    """`TAG-R22` with `ACC-R36`: the rows the list's tag filter names, or nothing when it names
+    none.
+
+    A tag is the tags area's row, so a query of this area's may not name it (`PLAN.md` section 3):
+    the word is resolved to the rows that carry it, through this area's own port, and the list's
+    clause is narrowed by those. Nothing to narrow is not the same as narrowing to nothing, so a
+    request that names no tag answers `None` rather than an empty list.
+    """
+    if filters.tag_id is None:
+        return None
+    return await repositories.transaction_tags.carrying(filters.tag_id)
+
+
 async def the_month_figures(
     repositories: Repositories, *, viewer: Viewer, account_ids: list[str], month: YearMonth
 ) -> MonthFigures:
@@ -153,13 +169,18 @@ class ReadTransactions:
         """
         if not account_ids:
             return 0, []
+        carrying = await the_rows_a_tag_names(repositories, filters=filters)
         total = await repositories.transactions.count(
-            household_id=viewer.household_id, account_ids=account_ids, filters=filters
+            household_id=viewer.household_id,
+            account_ids=account_ids,
+            filters=filters,
+            carrying=carrying,
         )
         rows = await repositories.transactions.a_page(
             household_id=viewer.household_id,
             account_ids=account_ids,
             filters=filters,
+            carrying=carrying,
             limit=filters.per_page,
             offset=offset_for(filters.page, filters.per_page),
         )

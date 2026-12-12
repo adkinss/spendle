@@ -49,6 +49,11 @@ class TransactionFilters:
     account_id: str | None = None
     category_id: str | None = None
     without_a_category: bool = False
+    #: `TAG-R22`: the tag a request asked for. A tag is the tags area's row, so a query of this
+    #: area's may not name it (`PLAN.md` section 3): the application resolves this word to the rows
+    #: that carry it (`TransactionTags.carrying`) and the read is narrowed by those, which is what
+    #: reaches the repository. This field is the request's own word and nothing more.
+    tag_id: str | None = None
     text: str | None = None
     amount_from: Money | None = None
     amount_to: Money | None = None
@@ -102,6 +107,7 @@ def parse_filters(
     to_date: str | None = None,
     account_id: str | None = None,
     category_id: str | None = None,
+    tag_id: str | None = None,
     text: str | None = None,
     amount_from: str | None = None,
     amount_to: str | None = None,
@@ -115,7 +121,8 @@ def parse_filters(
     strings, and what cannot mean anything is refused before a read: a page below the first, a size
     the list does not read at, a month beside a range, a range that ends before it starts, an amount
     range whose ends are the wrong way round. A text of nothing but whitespace is no filter at all,
-    because a search for nothing is not a search.
+    because a search for nothing is not a search, and a tag of nothing is no filter for the same
+    reason.
     """
     if page < 1:
         raise InvalidPageNumber(page)
@@ -144,6 +151,7 @@ def parse_filters(
         account_id=account_id,
         category_id=None if category_id in (None, NO_CATEGORY) else category_id,
         without_a_category=category_id == NO_CATEGORY,
+        tag_id=None if tag_id is None or not tag_id.strip() else tag_id,
         text=None if text is None or not text.strip() else text,
         amount_from=lowest,
         amount_to=highest,

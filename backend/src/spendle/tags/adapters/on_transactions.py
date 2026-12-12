@@ -49,6 +49,15 @@ class SqlTransactionTags:
         """`TAG-R09`, `TAG-R17`: the tags this row carries, in the order they were added."""
         return [as_carried(one) for one in await self._tags.carried_tags(transaction_id)]
 
+    async def carrying(self, tag_id: str) -> list[str]:
+        """`TAG-R22`: the ids of the transactions that carry this tag, and none when nothing does.
+
+        The read behind the list's tag filter: a tag is this area's row, so the accounts area's
+        list cannot be narrowed by it in one query and is narrowed by these ids instead
+        (`PLAN.md` section 3).
+        """
+        return await self._tags.transactions_carrying(tag_id)
+
     async def offered_to(
         self, *, household_id: str, category_id: str | None, carried: Sequence[str]
     ) -> list[CarriedTag]:

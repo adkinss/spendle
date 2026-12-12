@@ -109,7 +109,12 @@ class SqlTransactions:
         return [_transaction(row) for row in found.mappings()]
 
     async def count(
-        self, *, household_id: str, account_ids: Sequence[str], filters: TransactionFilters
+        self,
+        *,
+        household_id: str,
+        account_ids: Sequence[str],
+        filters: TransactionFilters,
+        carrying: Sequence[str] | None = None,
     ) -> int:
         """`ACC-R36`, `ACC-R37`: how many rows match, which is the count over every page.
 
@@ -119,7 +124,14 @@ class SqlTransactions:
         found = await self._connection.execute(
             sa.select(sa.func.count())
             .select_from(tables.transactions)
-            .where(*_matching(household_id=household_id, account_ids=account_ids, filters=filters))
+            .where(
+                *_matching(
+                    household_id=household_id,
+                    account_ids=account_ids,
+                    filters=filters,
+                    carrying=carrying,
+                )
+            )
         )
         return int(found.scalar_one())
 
@@ -129,6 +141,7 @@ class SqlTransactions:
         household_id: str,
         account_ids: Sequence[str],
         filters: TransactionFilters,
+        carrying: Sequence[str] | None = None,
         limit: int,
         offset: int,
     ) -> list[Transaction]:
@@ -143,7 +156,10 @@ class SqlTransactions:
         found = await self._connection.execute(
             _the_rows_with_their_link(
                 matching=_matching(
-                    household_id=household_id, account_ids=account_ids, filters=filters
+                    household_id=household_id,
+                    account_ids=account_ids,
+                    filters=filters,
+                    carrying=carrying,
                 )
             )
             .order_by(
@@ -157,7 +173,12 @@ class SqlTransactions:
         return [_transaction(row) for row in found.mappings()]
 
     async def all_matching(
-        self, *, household_id: str, account_ids: Sequence[str], filters: TransactionFilters
+        self,
+        *,
+        household_id: str,
+        account_ids: Sequence[str],
+        filters: TransactionFilters,
+        carrying: Sequence[str] | None = None,
     ) -> list[Transaction]:
         """`ACC-R54`: every row the filters match, in the list's own order, each with its link.
 
@@ -169,7 +190,10 @@ class SqlTransactions:
         found = await self._connection.execute(
             _the_rows_with_their_link(
                 matching=_matching(
-                    household_id=household_id, account_ids=account_ids, filters=filters
+                    household_id=household_id,
+                    account_ids=account_ids,
+                    filters=filters,
+                    carrying=carrying,
                 )
             ).order_by(
                 tables.transactions.c.posted_date.desc(),
@@ -450,14 +474,23 @@ def _one_account(account_id: str) -> list[sa.ColumnElement[bool]]:
 
 
 def _matching(
-    *, household_id: str, account_ids: Sequence[str], filters: TransactionFilters
+    *,
+    household_id: str,
+    account_ids: Sequence[str],
+    filters: TransactionFilters,
+    carrying: Sequence[str] | None = None,
 ) -> list[sa.ColumnElement[bool]]:
     """`ACC-R35` to `ACC-R38`: the rows a list may hold — this household's, this viewer's, filtered.
 
     One clause, used by the count and by the page, so `ACC-R36`'s count of matches and `ACC-R35`'s
-    page can never be about two different sets. The scope is three facts and the filters are six,
+    page can never be about two different sets. The scope is three facts and the filters are seven,
     and each is a condition rather than a check afterwards: a row that was read and then refused
     would be a row a later rule could reach (`ACC-R12`).
+
+    `carrying` is the tag filter (`TAG-R22`) already resolved to the rows that carry the tag,
+    because a tag is the tags area's row and this area may not name `transaction_tags`
+    (`PLAN.md` section 3). Nothing is narrowed when it is nothing, which is a request that named no
+    tag rather than a tag no row carries.
     """
     first, last = the_days_it_covers(filters)
     conditions = [
@@ -474,6 +507,8 @@ def _matching(
         conditions.append(tables.transactions.c.category_id == filters.category_id)
     if filters.without_a_category:
         conditions.append(tables.transactions.c.category_id.is_(None))
+    if carrying is not None:
+        conditions.append(tables.transactions.c.id.in_(list(carrying)))
     if filters.text is not None:
         conditions.append(mentions(filters.text))
     if filters.amount_from is not None:

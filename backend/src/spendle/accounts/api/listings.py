@@ -8,9 +8,10 @@ file (`ACC-R54`, `ACC-R55`). One use case stands behind the first two, so they c
 rows the list would not.
 
 The list's filters are query words and nothing else: the month, a range (`from`/`to`, which Python
-will not let a parameter be called, so it is aliased here), an account, a category, a text over the
-description, payee and note, an amount range, an origin, a page and how big it is. Every one of them
-is parsed by the domain (`spendle.accounts.domain.listing`), so a month that is not one, an amount
+will not let a parameter be called, so it is aliased here), an account, a category, a tag, a text
+over the description, payee and note, an amount range, an origin, a page and how big it is. Every
+one of them is parsed by the domain (`spendle.accounts.domain.listing`), so a month that is not
+one, an amount
 that is not one, an origin that is not one of the three, a page size the list does not read at, and
 filters that contradict each other are the same kind of refusal as everything else here — a `code` a
 client branches on and a sentence a member reads (`SPD-R27`) — rather than the framework's own idea
@@ -62,6 +63,7 @@ def listings_router(
         date_to: str | None = Query(None, alias="to"),
         account_id: str | None = None,
         category_id: str | None = None,
+        tag_id: str | None = None,
         text: str | None = None,
         amount_from: str | None = None,
         amount_to: str | None = None,
@@ -79,6 +81,7 @@ def listings_router(
                 to_date=date_to,
                 account_id=account_id,
                 category_id=category_id,
+                tag_id=tag_id,
                 text=text,
                 amount_from=amount_from,
                 amount_to=amount_to,
@@ -97,6 +100,7 @@ def listings_router(
         date_to: str | None = Query(None, alias="to"),
         account_id: str | None = None,
         category_id: str | None = None,
+        tag_id: str | None = None,
         text: str | None = None,
         amount_from: str | None = None,
         amount_to: str | None = None,
@@ -118,6 +122,7 @@ def listings_router(
                 to_date=date_to,
                 account_id=account_id,
                 category_id=category_id,
+                tag_id=tag_id,
                 text=text,
                 amount_from=amount_from,
                 amount_to=amount_to,

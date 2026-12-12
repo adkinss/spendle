@@ -35,6 +35,7 @@ from spendle.shared.domain.timezone import to_local
 from spendle.shared.domain.viewer import Role
 from tests.support import accounts as accounts_api
 from tests.support import api, categories, identity
+from tests.support import tags as tags_api
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -51,6 +52,9 @@ HOME = "9d3e5b7c-2f4a-4b6c-8d0e-1f2a3b4c5d6e"
 #: The two accounts `ACC-S33` filters between.
 CHECKING = "Everyday Checking"
 CARD = "Rewards Card"
+#: A tag id no tag holds, shaped like one the application mints (`SPD-R05`), so a filter naming it
+#: matches nothing rather than giving the database an id it refuses.
+NO_SUCH_TAG = "00000000-0000-4000-8000-000000000000"
 
 
 @pytest.fixture(autouse=True)
@@ -139,26 +143,35 @@ async def test_ACC_S32_fifty_rows_on_one_day_page_twenty_twenty_ten(
 
 async def a_list_to_filter(
     client: httpx.AsyncClient, *, token: str | None, database: TestDatabase
-) -> tuple[str, str]:
-    """`ACC-S33`'s rows, written straight to the schema, and the two accounts' ids.
+) -> tuple[str, str, str]:
+    """`ACC-S33`'s rows, written straight to the schema, the two accounts' ids, and a tag's.
 
     Thirty-two rows, chosen so that every filter has something of its own to find: twenty-five a
     text search for "coffee" finds by their description and their payee, one it finds only by its
-    note, three by another category, two in the other account, and one by its source.
+    note, three by another category, two in the other account, and one by its source. Five of the
+    twenty-five carry the tag "Takeout", which is the seventh filter this scenario names
+    (`TAG-R22`).
     """
     checking = await an_account(client, token=token, name=CHECKING)
     card = await an_account(client, token=token, name=CARD)
     await categories.label_categories(database, (FOOD, "Food"), (TRAVEL, "Travel"), (HOME, "Home"))
+    takeout = await tags_api.add_tag(
+        database, household_id=await tags_api.household_of(database), name="Takeout"
+    )
+    coffee = []
     for number in range(25):
-        await accounts_api.add_transaction(
-            database,
-            account_id=checking,
-            amount_minor=-1000 - number,
-            description=f"Coffee shop {number}",
-            payee="Coffee Co",
-            category_id=FOOD,
-            posted_date=WORKING_DAY,
+        coffee.append(
+            await accounts_api.add_transaction(
+                database,
+                account_id=checking,
+                amount_minor=-1000 - number,
+                description=f"Coffee shop {number}",
+                payee="Coffee Co",
+                category_id=FOOD,
+                posted_date=WORKING_DAY,
+            )
         )
+    await tags_api.carried_by(database, tag_id=takeout, transaction_ids=coffee[:5])
     for number in range(3):
         await accounts_api.add_transaction(
             database,
@@ -193,7 +206,7 @@ async def a_list_to_filter(
             category_id=HOME,
             posted_date=WORKING_DAY,
         )
-    return checking, card
+    return checking, card, takeout
 
 
 @pytest.mark.anyio
@@ -204,7 +217,7 @@ async def test_ACC_S33_each_filter_narrows_and_the_count_covers_every_page(
     the count of matches over every page rather than of the rows on the one in hand.
     """
     async with api.signed_in(app) as (sam, sam_token):
-        checking, card = await a_list_to_filter(sam, token=sam_token, database=database)
+        checking, card, takeout = await a_list_to_filter(sam, token=sam_token, database=database)
         november = {"month": "2026-11"}
 
         # Every filter on its own, over the same thirty-two rows.
@@ -216,6 +229,10 @@ async def test_ACC_S33_each_filter_narrows_and_the_count_covers_every_page(
         assert await a_total(sam, **november, text="coffee") == 28
         assert await a_total(sam, **november, amount_from="-10.24", amount_to="-10.00") == 25
         assert await a_total(sam, **november, origin="IMPORT") == 1
+        # `TAG-R22`: the tag narrows the list as every other filter does, and a tag no row carries
+        # answers with nothing rather than with everything.
+        assert await a_total(sam, **november, tag_id=takeout) == 5
+        assert await a_total(sam, **november, tag_id=NO_SUCH_TAG) == 0
 
         # They combine, and each step below is one filter added to the one before it: 32 → 30 → 26
         # → 25 is one list being narrowed, not four separate answers that happened to agree.
@@ -223,6 +240,7 @@ async def test_ACC_S33_each_filter_narrows_and_the_count_covers_every_page(
         assert await a_total(sam, **november, account_id=checking, text="coffee") == 26
         combined = {"account_id": checking, "category_id": FOOD, "text": "coffee"}
         assert await a_total(sam, **november, **combined) == 25
+        assert await a_total(sam, **november, **combined, tag_id=takeout) == 5
 
         # Twenty-five matches are two pages, and the count is twenty-five on both of them: what the
         # response reports is the whole match, which is the half of `ACC-R36` a page cannot show.
@@ -241,6 +259,60 @@ async def test_ACC_S33_each_filter_narrows_and_the_count_covers_every_page(
         assert {row["description"] for page in pages for row in page["transactions"]} == {
             f"Coffee shop {number}" for number in range(25)
         }
+
+
+@pytest.mark.anyio
+async def test_TAG_S25_the_list_is_narrowed_by_one_tag(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`TAG-S25` with `TAG-R22` and `ACC-R36`: one tag narrows the list to the rows carrying it.
+
+    The scenario's second half — the tags a filter offers follow the chosen category — is the
+    screen's, because the choices are drawn from the set the household reads whole (`GET /api/tags`)
+    and narrowed where a category is chosen; it is proved in
+    `frontend/src/features/accounts/TransactionsScreen.test.tsx`.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        checking = await an_account(sam, token=sam_token)
+        await categories.label_categories(database, (FOOD, "Food"))
+        household = await tags_api.household_of(database)
+        horse = await tags_api.add_tag(database, household_id=household, name="Horse")
+        takeout = await tags_api.add_tag(
+            database, household_id=household, name="Takeout", category_id=FOOD
+        )
+        carrying_takeout = [
+            await accounts_api.add_transaction(
+                database,
+                account_id=checking,
+                amount_minor=-100 - number,
+                description=f"Takeout {number}",
+                category_id=FOOD,
+                posted_date=WORKING_DAY,
+            )
+            for number in range(3)
+        ]
+        carrying_horse = [
+            await accounts_api.add_transaction(
+                database,
+                account_id=checking,
+                amount_minor=-200 - number,
+                description=f"Groceries {number}",
+                posted_date=WORKING_DAY,
+            )
+            for number in range(2)
+        ]
+        await tags_api.carried_by(database, tag_id=takeout, transaction_ids=carrying_takeout)
+        await tags_api.carried_by(database, tag_id=horse, transaction_ids=carrying_horse)
+
+        november = {"month": "2026-11"}
+        assert await a_total(sam, **november) == 5
+        assert await a_total(sam, **november, tag_id=takeout) == 3
+        assert await a_total(sam, **november, tag_id=horse) == 2
+
+        # The rows the tag names are the rows answered, and the two carrying "Horse" are not in it.
+        page = body_of(await accounts_api.read_transaction_list(sam, **november, tag_id=takeout))
+        assert {row["id"] for row in page["transactions"]} == set(carrying_takeout)
+        assert page["total_count"] == 3
 
 
 @pytest.mark.anyio

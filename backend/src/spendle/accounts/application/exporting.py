@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from spendle.accounts.application.listing import the_accounts_it_covers
+from spendle.accounts.application.listing import the_accounts_it_covers, the_rows_a_tag_names
 from spendle.accounts.application.ports import CsvWriter, Database
 from spendle.accounts.domain.exporting import the_csv_rows, the_file_name
 from spendle.accounts.domain.listing import TransactionFilters
@@ -54,11 +54,15 @@ class ExportTransactionsCsv:
         """
         async with self._database.repositories() as repositories:
             account_ids = await the_accounts_it_covers(repositories, viewer=viewer, filters=filters)
+            carrying = await the_rows_a_tag_names(repositories, filters=filters)
             rows = (
                 []
                 if not account_ids
                 else await repositories.transactions.all_matching(
-                    household_id=viewer.household_id, account_ids=account_ids, filters=filters
+                    household_id=viewer.household_id,
+                    account_ids=account_ids,
+                    filters=filters,
+                    carrying=carrying,
                 )
             )
         return ExportedCsv(

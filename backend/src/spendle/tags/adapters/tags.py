@@ -213,6 +213,20 @@ class SqlTags:
         )
         return int(found.scalar_one())
 
+    async def transactions_carrying(self, tag_id: str) -> list[str]:
+        """`TAG-R22`: the ids of the transactions that carry this tag, and none when nothing does.
+
+        One read of the join by the tag, which is what `ix_transaction_tags_tag_id` serves. Nothing
+        of another area is named: the rows a tag is carried by are this area's own, and the accounts
+        area's list narrows itself by these ids rather than by the tag (`PLAN.md` section 3).
+        """
+        found = await self._connection.execute(
+            sa.select(tables.transaction_tags.c.transaction_id).where(
+                tables.transaction_tags.c.tag_id == tag_id
+            )
+        )
+        return [str(transaction_id) for (transaction_id,) in found.all()]
+
     async def save_name(self, tag_id: str, name: str) -> None:
         """`TAG-R02`: the name, and nothing else about the tag."""
         await self._update(tag_id, name=name)

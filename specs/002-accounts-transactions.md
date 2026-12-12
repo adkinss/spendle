@@ -3,6 +3,8 @@
 > Child of `specs/000-vision.md`. Where this file and the parent differ, the parent wins.
 
 - **Code:** `ACC`
+- **Amended:** 2026-12-12, `ACC-R36` and `ACC-R60` (the list may be narrowed by a tag) and `ACC-S33`:
+  `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md`.
 - **Status:** draft for the user's approval, 2026-11-28.
 - **Owns:** accounts, their visibility, balance snapshots, transactions, transfers between accounts,
   splits, manual entry, CSV and OFX/QFX import, and CSV export of transactions.
@@ -72,8 +74,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   confirmation is a step on the screen, and the act remains one request (`ACC-R06`, `ACC-R07`).
 - **ACC-R60** *(added 2026-12-07)* One account's transactions SHALL be readable at the list's own page
   size and by the list's own narrowings (`ACC-R35`, `ACC-R36`) — by text over the description, payee and
-  note, by category, by source, by an explicit date range and by an amount range — scoped to that one
-  account (`ACC-R12`), and SHALL open at twenty rows a page when no size is named. The account's own
+  note, by category, by a tag, by source, by an explicit date range and by an amount range — scoped to
+  that one account (`ACC-R12`), and SHALL open at twenty rows a page when no size is named. The
+  account's own
   panel of them SHALL be read-only: it SHALL offer no tick, no act on a row, no bulk press and no
   select-all, because the acts on a row belong to the list (`ACC-R20`, `ACC-R28`).
 - **ACC-R62** *(added 2026-12-07)* A column that holds money SHALL be right-justified in its heading row
@@ -224,8 +227,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   with `page.per_page` naming the size it used, so a screen can offer the choice without the size
   becoming a filter.
 - **ACC-R36** The list SHALL be filterable by month or an explicit date range, by account, by
-  category, by text over the description, payee and note, and by an amount range, and by origin.
-  Filters SHALL combine with AND, and the response SHALL report the total count of matches.
+  category, by a tag, by text over the description, payee and note, and by an amount range, and by
+  origin. Filters SHALL combine with AND, and the response SHALL report the total count of matches.
+  *(A tag added on 2026-12-12: `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md`.)*
 - **ACC-R37** Every figure the list returns — page, count, and any total — SHALL cover exactly the
   accounts and rows the viewer may see (`ACC-R12`).
 - **ACC-R38** A monthly total over the list SHALL sum income and spending from the transactions
@@ -416,9 +420,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 
 - **ACC-S32** *(R35)* GIVEN 50 transactions on one day, WHEN the list is paged 20 at a time, THEN the
   three pages hold 20, 20 and 10 rows, no row appears twice, and no row is missing.
-- **ACC-S33** *(R36)* GIVEN transactions across two accounts and three categories, WHEN the list is
-  filtered by account, by category, by text and by an amount range, THEN each filter narrows the
-  answer, the filters combine, and the total count matches the rows returned across all pages.
+- **ACC-S33** *(R36)* GIVEN transactions across two accounts, three categories and two tags, WHEN the
+  list is filtered by account, by category, by a tag, by text and by an amount range, THEN each filter
+  narrows the answer, the filters combine, and the total count matches the rows returned across all
+  pages.
 - **ACC-S34** *(R37)* GIVEN a member who may see one of two accounts, WHEN they read the list with no
   filter, THEN every row and the total cover only that one account.
 - **ACC-S35** *(R38, R36)* GIVEN a month with income and spending, WHEN the list's month total is read,

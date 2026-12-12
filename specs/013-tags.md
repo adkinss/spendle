@@ -4,7 +4,9 @@
 
 - **Code:** `TAG`
 - **Amended:** 2026-12-12, `TAG-R02` and `TAG-S02` (a name may hold spaces):
-  `docs/amendments/013-tags-a-name-may-hold-spaces.md`.
+  `docs/amendments/013-tags-a-name-may-hold-spaces.md`; and 2026-12-12, `TAG-R22` and `TAG-S25` (the
+  transaction list may be narrowed by a tag):
+  `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md`.
 - **Status:** draft for the user's approval, 2026-12-10. The user asked for it on 2026-12-10 in the
   words of `docs/amendments/013-tags-a-transaction-may-carry-tags.md`, and the same change lands the
   four amendments that name it: `000` (the word *Tag*, and this file as a child), `002` (a
@@ -29,9 +31,10 @@ and imports (002), the review of transactions (011), or what an export contains 
 same change as this file).
 
 **Out of scope:** tags on a bill, a split part or an account; a rule whose action adds a tag; a
-filter, a search or a report by tag; a tag hierarchy; a tag per member (the set is the household's,
+search or a report by tag, and a tag hierarchy; a tag per member (the set is the household's,
 `TAG-R06`); a transaction carrying a tag more than once; and any figure, total or forecast built from
-a tag.
+a tag. *(Narrowed on 2026-12-12: a filter by tag left this list, and `TAG-R22` holds it —
+`docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md`.)*
 
 ---
 
@@ -106,6 +109,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Four more are 
   transaction's own category (`ACC-R33`); the removal SHALL be recorded (`IDN-R51`).
 - **TAG-R17** A transaction's tags SHALL be readable wherever the transaction itself is readable, and
   a tag the viewer's household does not hold SHALL NOT be readable (`SPD-R11`).
+- **TAG-R22** *(added 2026-12-12)* The transaction list SHALL be narrowable by one tag (`ACC-R36`), and
+  the filter SHALL offer the tags in scope for the chosen category — the global tags and the tags tied
+  to it — or every tag of the household when no category is chosen (`TAG-R06`, `TAG-R11`). A tag SHALL
+  narrow the list as the other filters do and SHALL NOT be a figure of its own (`ACC-R36`, `ACC-R38`).
+  *(Added on 2026-12-12: `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md`.)*
 
 ### 3.3 What the other acts do with a tag
 
@@ -204,5 +212,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Four more are 
 - **TAG-S24** *(R21)* GIVEN a household with two tags, one of them carried by three transactions,
   WHEN a member exports everything they may read, THEN the export holds a file of the tags and a file
   of which transaction carries which tag, with the columns the export's own description names.
+- **TAG-S25** *(R22)* GIVEN the global tag "Horse" and the "Dining" tag "Takeout", and transactions
+  carrying each, WHEN the list is narrowed by "Takeout", THEN only the rows carrying it are answered;
+  and WHEN the filter's tags are read with "Dining" chosen, THEN they are "Horse" and "Takeout" and no
+  tag of another category.
 
 
