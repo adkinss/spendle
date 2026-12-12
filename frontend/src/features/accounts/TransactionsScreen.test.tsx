@@ -101,20 +101,61 @@ const MONTH = {
  * that matter about it are two: a row's category is the *name* and not the id it holds, and the
  * filter's options are these categories rather than a set of the screen's own (`ACC-R36`).
  */
+const DINING = "01a24cdf-73d2-7681-8774-2de9d7da3c1b";
+const UTILITIES = "01a24cdf-73d2-7eb8-84d1-6a7c230d86fb";
+
 const CATEGORIES = [
   {
-    id: "01a24cdf-73d2-7eb8-84d1-6a7c230d86fb",
+    id: UTILITIES,
     name: "Utilities",
     kind: "EXPENSE",
     color: "chart-6",
     created_at: "2026-11-29T12:00:00+00:00",
   },
   {
-    id: "01a24cdf-73d2-7681-8774-2de9d7da3c1b",
+    id: DINING,
     name: "Dining",
     kind: "EXPENSE",
     color: "chart-4",
     created_at: "2026-11-29T12:00:00+00:00",
+  },
+];
+
+/**
+ * The household's own tags as `GET /tags` answers them (`TAG-R06`): by name, each with its scope.
+ *
+ * *Horse* is global, so every category's rows may carry it; *Power* is tied to Utilities and
+ * *Takeout* to Dining, so a row of the other category may carry neither (`TAG-R11`). That is what
+ * makes the filter's Tag dropdown a question a test can ask: with Dining chosen, one of the three is
+ * out of scope.
+ */
+const TAGS = [
+  {
+    id: "tg-horse",
+    name: "Horse",
+    color: "chart-3",
+    category_id: null,
+    category_name: null,
+    created_at: "2026-11-29T12:00:00+00:00",
+    transactions: 3,
+  },
+  {
+    id: "tg-power",
+    name: "Power",
+    color: "chart-7",
+    category_id: UTILITIES,
+    category_name: "Utilities",
+    created_at: "2026-11-29T12:00:00+00:00",
+    transactions: 1,
+  },
+  {
+    id: "tg-takeout",
+    name: "Takeout",
+    color: "chart-6",
+    category_id: DINING,
+    category_name: "Dining",
+    created_at: "2026-11-29T12:00:00+00:00",
+    transactions: 5,
   },
 ];
 
@@ -133,6 +174,8 @@ function theList(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof 
     },
     // The one category list the screen names rows from and offers in the filter.
     "GET /categories": { body: { categories: CATEGORIES } },
+    // `TAG-R06`: the tag set every member reads the same, which the filter's Tag dropdown offers.
+    "GET /tags": { body: { tags: TAGS } },
     ...routes,
   });
 }
@@ -256,6 +299,100 @@ describe("the transaction list", () => {
     expect(await screen.findByRole("option", { name: "Utilities" })).toBeDefined();
     expect(screen.getByRole("option", { name: "Dining" })).toBeDefined();
     expect(screen.queryByRole("option", { name: "Eating out" })).toBeNull();
+  });
+
+  it("TAG-S25 offers the tags in scope for the chosen category, and no tag of another", async () => {
+    theList();
+    mountScreen(<TransactionsScreen />);
+    await screen.findByText("Whole Foods Market");
+
+    // While no category is chosen every tag of the household is offered (`TAG-R22`), each drawn as
+    // its name and its colour together because a `<select>` cannot draw a dot (`TAG-R04`).
+    expect(await screen.findByRole("option", { name: "Horse (Pink)" })).toBeDefined();
+    expect(screen.getByRole("option", { name: "Power (Teal)" })).toBeDefined();
+    expect(screen.getByRole("option", { name: "Takeout (Amber)" })).toBeDefined();
+
+    // And with Dining chosen the filter's tags are the global one and Dining's own, and no tag of
+    // another category: "Power" is tied to Utilities, whose rows alone may carry it (`TAG-R11`).
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: DINING } });
+    await waitFor(() => {
+      expect(screen.queryByRole("option", { name: "Power (Teal)" })).toBeNull();
+    });
+    expect(screen.getByRole("option", { name: "Horse (Pink)" })).toBeDefined();
+    expect(screen.getByRole("option", { name: "Takeout (Amber)" })).toBeDefined();
+  });
+
+  it("TAG-R22 follows the chosen category, so a tag it cannot carry is dropped and a global one stays", async () => {
+    const api = theList();
+    mountScreen(<TransactionsScreen />);
+    await screen.findByText("Whole Foods Market");
+
+    // A tag of the category chosen first.
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: DINING } });
+    fireEvent.change(screen.getByLabelText("Tag"), { target: { value: "tg-takeout" } });
+    // Moving to a category that does not tie it leaves the tag out of scope, so the bar stops
+    // holding it rather than sending a tag no row of that category can carry.
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: UTILITIES } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    await waitFor(() => {
+      const asked = callsTo(api.calls, "/transactions").at(-1);
+      expect(asked?.query.get("category_id")).toBe(UTILITIES);
+      expect(asked?.query.get("tag_id")).toBeNull();
+    });
+
+    // A global tag is in scope for every category (`TAG-R11`), so it is still there to send.
+    fireEvent.change(screen.getByLabelText("Tag"), { target: { value: "tg-horse" } });
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: DINING } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/transactions").at(-1)?.query.get("tag_id")).toBe("tg-horse");
+    });
+  });
+
+  it("ACC-R36 sends the tag a member chose, and clears it with the rest", async () => {
+    const api = theList();
+    mountScreen(<TransactionsScreen />);
+    await screen.findByText("Whole Foods Market");
+
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: DINING } });
+    fireEvent.change(screen.getByLabelText("Tag"), { target: { value: "tg-takeout" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+
+    await waitFor(() => {
+      const asked = callsTo(api.calls, "/transactions").at(-1);
+      // One tag narrows the list as the other filters do, and the address carries it as a filter
+      // rather than as a figure of its own (`TAG-R22`).
+      expect(asked?.query.get("tag_id")).toBe("tg-takeout");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    await waitFor(() => {
+      const asked = callsTo(api.calls, "/transactions").at(-1);
+      expect(asked?.query.get("tag_id")).toBeNull();
+      expect([...(asked?.query.keys() ?? [])]).toEqual([]);
+    });
+  });
+
+  it("ACC-R36 draws the filter in the three rows the request names", async () => {
+    theList();
+    mountScreen(<TransactionsScreen />);
+    await screen.findByText("Whole Foods Market");
+
+    // The bar is a three-column grid, so the order of its fields is the order of its rows: Month,
+    // Account and the description search; Source, Category and Tag; the amount range and the two
+    // presses (`docs/mocks/phase-17-filters-and-tables/transactions-filters.html`).
+    const bar = screen.getByLabelText("Month").closest("form") as HTMLElement;
+    expect(bar.className).toContain("md:grid-cols-3");
+    expect([...bar.querySelectorAll("label")].map((one) => one.textContent)).toEqual([
+      "Month",
+      "Account",
+      "Find in the description, payee or note",
+      "Source",
+      "Category",
+      "Tag",
+      "Amount from",
+      "Amount to",
+    ]);
   });
 
   it("ACC-R38 shows the month's income, spending and net", async () => {

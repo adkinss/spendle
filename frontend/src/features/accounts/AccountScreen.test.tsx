@@ -88,6 +88,57 @@ const ROW = {
   imported_by_member_id: null,
 };
 
+const DINING = "01a24cdf-73d2-7681-8774-2de9d7da3c1b";
+const UTILITIES = "01a24cdf-73d2-7eb8-84d1-6a7c230d86fb";
+
+/** The household's own categories and tags, as the panel's filter reads them (`CAT-R01`, `TAG-R06`). */
+const CATEGORIES = [
+  {
+    id: UTILITIES,
+    name: "Utilities",
+    kind: "EXPENSE",
+    color: "chart-6",
+    created_at: "2026-11-29T12:00:00+00:00",
+  },
+  {
+    id: DINING,
+    name: "Dining",
+    kind: "EXPENSE",
+    color: "chart-4",
+    created_at: "2026-11-29T12:00:00+00:00",
+  },
+];
+
+const TAGS = [
+  {
+    id: "tg-horse",
+    name: "Horse",
+    color: "chart-3",
+    category_id: null,
+    category_name: null,
+    created_at: "2026-11-29T12:00:00+00:00",
+    transactions: 3,
+  },
+  {
+    id: "tg-power",
+    name: "Power",
+    color: "chart-7",
+    category_id: UTILITIES,
+    category_name: "Utilities",
+    created_at: "2026-11-29T12:00:00+00:00",
+    transactions: 1,
+  },
+  {
+    id: "tg-takeout",
+    name: "Takeout",
+    color: "chart-6",
+    category_id: DINING,
+    category_name: "Dining",
+    created_at: "2026-11-29T12:00:00+00:00",
+    transactions: 5,
+  },
+];
+
 function theScreen(
   routes: Parameters<typeof stubApi>[0] = {},
   member: typeof SAM = SAM,
@@ -95,6 +146,10 @@ function theScreen(
   return stubApi({
     "GET /me": { body: viewer(member) },
     "GET /accounts/a-1": { body: { account: REWARDS } },
+    // The panel's own filter offers the household's categories and its tag set, and both are one
+    // read each: the set is the one every member reads the same (`TAG-R06`).
+    "GET /categories": { body: { categories: CATEGORIES } },
+    "GET /tags": { body: { tags: TAGS } },
     // `ACC-R60`: the panel is the list's own read, scoped to this one account rather than the whole
     // household's rows. A read with no page and no size named gets twenty a page, which is why the
     // screen asks for neither on a fresh panel.
@@ -370,6 +425,58 @@ describe("one account", () => {
       expect(last?.query.get("account_id")).toBe("a-1");
     });
     expect(await within(panel).findByText("Page 1 of 1 · 1 rows of 1")).toBeDefined();
+  });
+
+  it("ACC-R60 offers the panel's own Tag dropdown, and sends the tag with its other narrowings", async () => {
+    const api = theScreen();
+    atTheAccount();
+
+    const panel = (await screen.findByText("Recent transactions")).closest("section") as HTMLElement;
+    await within(panel).findByText("Northfield Coffee Roasters");
+
+    // The options follow the chosen category (`TAG-R22`): with Dining chosen, "Power" — tied to
+    // Utilities, whose rows alone may carry it (`TAG-R11`) — is not offered.
+    fireEvent.change(within(panel).getByLabelText("Category"), { target: { value: DINING } });
+    await waitFor(() => {
+      expect(within(panel).queryByRole("option", { name: "Power (Teal)" })).toBeNull();
+    });
+    fireEvent.change(within(panel).getByLabelText("Tag"), { target: { value: "tg-takeout" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Apply filters" }));
+
+    await waitFor(() => {
+      const asked = callsTo(api.calls, "/transactions").at(-1);
+      // The tag is the panel's own narrowing like the rest, and the account it is scoped to is
+      // unchanged (`ACC-R60`).
+      expect(asked?.query.get("account_id")).toBe("a-1");
+      expect(asked?.query.get("category_id")).toBe(DINING);
+      expect(asked?.query.get("tag_id")).toBe("tg-takeout");
+    });
+  });
+
+  it("ACC-R60 draws the panel's filter in the three rows the request names", async () => {
+    theScreen();
+    atTheAccount();
+
+    const panel = (await screen.findByText("Recent transactions")).closest("section") as HTMLElement;
+    await within(panel).findByText("Northfield Coffee Roasters");
+
+    // The panel's bar is the list's own three-column grid with the same controls and no month
+    // (`ACC-R60`): the description search, Category and Tag; Source, From and To; the amount range
+    // and the two presses (`docs/mocks/phase-17-filters-and-tables/account-filters.html`).
+    const bar = within(panel)
+      .getByLabelText("Find in the description, payee or note")
+      .closest("form") as HTMLElement;
+    expect(bar.className).toContain("md:grid-cols-3");
+    expect([...bar.querySelectorAll("label")].map((one) => one.textContent)).toEqual([
+      "Find in the description, payee or note",
+      "Category",
+      "Tag",
+      "Source",
+      "From",
+      "To",
+      "Amount from",
+      "Amount to",
+    ]);
   });
 
   it("NAV-S12 lands on the accounts list when an account is archived", async () => {

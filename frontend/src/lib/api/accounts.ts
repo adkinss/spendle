@@ -237,6 +237,8 @@ export type TransactionFilters = {
   date_to?: string | undefined;
   account_id?: string | undefined;
   category_id?: string | undefined;
+  /** `TAG-R22`: one tag's id, which narrows the list as the filters beside it do. */
+  tag_id?: string | undefined;
   text?: string | undefined;
   amount_from?: string | undefined;
   amount_to?: string | undefined;

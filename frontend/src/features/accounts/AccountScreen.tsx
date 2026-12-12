@@ -65,6 +65,7 @@ import {
 } from "../../lib/api/accounts";
 import { ApiError } from "../../lib/api/client";
 import { readMembers } from "../../lib/api/identity";
+import { readTags } from "../../lib/api/tags";
 import {
   Banner,
   Button,
@@ -76,8 +77,10 @@ import {
   inputClass,
 } from "../../components/ui/primitives";
 import { useViewer, zoneOf } from "../identity/useViewer";
+import { tagAfterCategoryChange } from "../tags/inScope";
 import { useCategoryList } from "./categories";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { TagFilter } from "./TagFilter";
 import {
   money,
   moment,
@@ -95,13 +98,23 @@ const LINK_BUTTON =
  * The panel's own narrowings, as the address carries them: `ACC-R36`'s five, and no month — the month
  * is the list's own figure and its own default (`ACC-R38`), and this panel is one account.
  */
-const FILTER_WORDS = ["text", "category_id", "origin", "from", "to", "amount_from", "amount_to"] as const;
+const FILTER_WORDS = [
+  "text",
+  "category_id",
+  "tag_id",
+  "origin",
+  "from",
+  "to",
+  "amount_from",
+  "amount_to",
+] as const;
 type FilterWord = (typeof FILTER_WORDS)[number];
 type Draft = Record<FilterWord, string>;
 
 const NO_FILTERS: Draft = {
   text: "",
   category_id: "",
+  tag_id: "",
   origin: "",
   from: "",
   to: "",
@@ -120,6 +133,7 @@ function filtersOf(params: URLSearchParams, accountId: string): TransactionFilte
     per_page: perPage === null ? undefined : Number(perPage),
     text: params.get("text") ?? undefined,
     category_id: params.get("category_id") ?? undefined,
+    tag_id: params.get("tag_id") ?? undefined,
     origin: (params.get("origin") as Origin | null) ?? undefined,
     date_from: params.get("from") ?? undefined,
     date_to: params.get("to") ?? undefined,
@@ -185,6 +199,10 @@ export function AccountScreen(): JSX.Element {
     placeholderData: keepPreviousData,
   });
   const categories = useCategoryList();
+  // `TAG-R06`: the tag set every member reads the same, and the one read behind the panel's Tag
+  // dropdown. It is read here rather than inside the dropdown so that the bar itself can drop a tag
+  // the category just chosen has put out of scope (`TAG-R22`).
+  const tags = useQuery({ queryKey: ["tags"], queryFn: readTags });
   const grants = useQuery({
     queryKey: ["account-grants", accountId],
     queryFn: () => readGrants(accountId),
@@ -260,6 +278,19 @@ export function AccountScreen(): JSX.Element {
       }
     }
     setParams(keepTheSize(next));
+  }
+
+  /**
+   * `TAG-R22`: the panel's Tag dropdown follows the chosen category, so a tag the new category does
+   * not tie is dropped rather than left in a control that cannot draw it — the bar would otherwise
+   * read *Any tag* while sending a tag, and the two narrowings would disagree.
+   */
+  function changeCategory(chosen: string): void {
+    setDraft((held) => ({
+      ...held,
+      category_id: chosen,
+      tag_id: tagAfterCategoryChange(tags.data?.tags ?? [], chosen, held.tag_id),
+    }));
   }
 
   function clearFilters(): void {
@@ -440,8 +471,9 @@ export function AccountScreen(): JSX.Element {
 
       <Section>
         <h2 className="mt-0 mb-4 text-lg font-semibold">Recent transactions</h2>
-        {/* `ACC-R60`: the list's own five narrowings, and no month — the month is the list's own
-            figure, and this panel is one account. Read-only, so this is the whole of its toolbar. */}
+        {/* `ACC-R60`: the list's own narrowings — the description search, Category, Tag, Source, the
+            two dates and the amount range — and no month, because the month is the list's own figure
+            and this panel is one account. Read-only, so this is the whole of its toolbar. */}
         <form className="grid grid-cols-1 gap-4 md:grid-cols-3" onSubmit={applyFilters}>
           <Field label="Find in the description, payee or note" htmlFor="a-text">
             <input
@@ -456,7 +488,7 @@ export function AccountScreen(): JSX.Element {
               className={inputClass()}
               id="a-category"
               value={draft.category_id}
-              onChange={(event) => setDraft({ ...draft, category_id: event.target.value })}
+              onChange={(event) => changeCategory(event.target.value)}
             >
               <option value="">All categories</option>
               {categories.choices.map((one) => (
@@ -468,6 +500,16 @@ export function AccountScreen(): JSX.Element {
               <option value="none">No category</option>
             </select>
           </Field>
+          {/* `TAG-R22`: one tag, and the options follow the category chosen beside them. The panel's
+              three rows are the request's own of 2026-12-12: the description search, Category and Tag;
+              Source, From and To; the amount range and the two presses. */}
+          <TagFilter
+            id="a-tag"
+            chosenCategory={draft.category_id}
+            tags={tags.data?.tags ?? []}
+            value={draft.tag_id}
+            onChange={(tagId) => setDraft({ ...draft, tag_id: tagId })}
+          />
           <Field label="Source" htmlFor="a-origin">
             <select
               className={inputClass()}

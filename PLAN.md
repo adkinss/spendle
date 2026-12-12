@@ -19081,3 +19081,64 @@ test that asks for a tag nothing carries uses a well-formed id no tag holds.
 the three-row grid — with `TAG-S25`'s second half proved where the choices are drawn. D62.3: the two
 tables' columns and the sub-tab order.
 
+
+### D62.2 — the two filter bars: the Tag dropdown, and the rows the request names (2026-12-12)
+
+**The RED, before a line of the implementation.** `d62-2-red` — `finished name=d62-2-red exit=1`,
+`Test Files 3 failed (3)`, and the failures were the ones the tests were written to produce:
+`Error: Failed to resolve import "./inScope" from "src/features/tags/inScope.test.ts"`,
+`TestingLibraryElementError: Unable to find a label with the text of: Tag` (twice, once per bar),
+`TestingLibraryElementError: Unable to find role="option" and name "Horse (Pink)"`, and
+`AssertionError: expected [ …(7) ] to deeply equal [ …(8) ]` — seven labelled fields where the request
+names eight. A missing module and missing behaviour, which is what section 4 asks a RED to be.
+
+**The rule is the tags area's, and it is written once.** `frontend/src/features/tags/inScope.ts` holds
+`TAG-R22`'s reading of `TAG-R11` and `TAG-R13`: `tagChoiceGroups` answers the tags in scope for the
+chosen category, grouped by scope, with the global tags first because the approved mock draws
+*Everywhere* first; `tagChoiceWords` draws an option as the tag's name and its colour together
+(`TAG-R04`, `SPD-R34`), which is what a `<select>` can do where a pill draws a dot; and
+`tagAfterCategoryChange` answers what a bar still holds after its category moves.
+`frontend/src/features/accounts/TagFilter.tsx` is the control both bars draw, so the list's bar and the
+panel's bar are one bar with one rule in it, which is what the mock sheet's own decision asks for.
+
+**Two readings the request did not settle, both taken from `TAG-R11`.** A bar narrowed to *No
+category* holds rows that carry no category, so it offers the **global tags alone** — no category tag
+is in scope for a row that has no category, and offering one would name a tag the two narrowings could
+never agree on. And **a chosen tag is dropped when the category changes to one that does not tie it**,
+because a `<select>` whose value is not among its options draws a different option than the one it
+holds: the bar would read *Any tag* while sending a tag, and the list would come back empty. A global
+tag is in scope for every category, so it stays. Both are proved by `TAG-R22 follows the chosen
+category…` in `TransactionsScreen.test.tsx`.
+
+**The three rows, and where the range pair went.** The list's bar is Month, Account and the description
+search; Source, Category and Tag; the amount range and the two presses. The panel's is the same grid
+with the description search first and no month (`ACC-R60`). The list's two dates — drawn only while *An
+explicit date range…* is held — stand beside the Month control that summoned them rather than at the
+far end of the bar. **The request names no row for them**, and the mock draws the bar in its ordinary
+state, so that is the state the two row tests run in; if the range should sit elsewhere, this is the
+one place to move it.
+
+**No hint comes back.** The sentence the request of 2026-12-12 took away from under the Tag dropdown
+stays away, and `TagFilter`'s docstring says why: a hint under one field makes that field taller than
+its neighbours, and a bar whose fields are aligned to their feet then lifts the control above them.
+
+**The green, and the whole suite.** `d62-2-green2` — `finished name=d62-2-green2 exit=0`: the slice
+gate's `Tests 44 passed (44)` over the three files (`inScope.test.ts` 4, `AccountScreen.test.tsx` 16,
+`TransactionsScreen.test.tsx` 24), then `tsc --noEmit` clean — the slice gate runs no type check for
+the frontend, so it was run beside it — and `scenario coverage: 466 scenario tests, every spec
+covered`, the count unmoved because `TAG-S25` already existed and now names a second test where its
+choices are drawn. And `d62-2-vitest-all` — `finished name=d62-2-vitest-all exit=0`,
+`Test Files 63 passed (63)`, `Tests 507 passed (507)`, run because the two screen tests' own helpers
+changed.
+
+**Ten tests were added, and no test moved.** `inScope.test.ts` is new with four.
+`TransactionsScreen.test.tsx` gains four: `TAG-S25`, `TAG-R22`, and two named `ACC-R36`.
+`AccountScreen.test.tsx` gains two, both named `ACC-R60`. The two screen files' helpers `theList` and
+`theScreen` gained the `GET /tags` stub — and `theScreen` the `GET /categories` one it had been missing
+— because each screen now reads the set the request needs. No existing assertion was changed, and no
+count was relaxed.
+
+**What is left.** D62.3: the two tables' columns — the *Category* column of the categories table and
+the *Matches* column of the rules table each taking the table's spare width, so the *Actions* column
+sits at the table's right edge — and the sub-tab order *Categories*, *Tags*, *Rules*.
+

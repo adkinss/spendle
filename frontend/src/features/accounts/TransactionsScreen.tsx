@@ -45,6 +45,7 @@ import {
   restoreTransaction,
 } from "../../lib/api/accounts";
 import { ApiError } from "../../lib/api/client";
+import { readTags } from "../../lib/api/tags";
 import {
   Banner,
   Button,
@@ -68,8 +69,10 @@ import {
   UnlinkGlyph,
 } from "../../app/icons";
 import { useViewer } from "../identity/useViewer";
+import { tagAfterCategoryChange } from "../tags/inScope";
 import { useCategoryList } from "./categories";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { TagFilter } from "./TagFilter";
 import { money, monthWords, originWords, postedWords } from "./wording";
 
 /** The class a control that navigates wears, so a link and a button look like the same thing. */
@@ -83,6 +86,7 @@ const FILTER_WORDS = [
   "to",
   "account_id",
   "category_id",
+  "tag_id",
   "text",
   "amount_from",
   "amount_to",
@@ -97,6 +101,7 @@ const NO_FILTERS: Draft = {
   to: "",
   account_id: "",
   category_id: "",
+  tag_id: "",
   text: "",
   amount_from: "",
   amount_to: "",
@@ -117,6 +122,7 @@ function filtersOf(params: URLSearchParams): TransactionFilters {
     date_to: params.get("to") ?? undefined,
     account_id: params.get("account_id") ?? undefined,
     category_id: params.get("category_id") ?? undefined,
+    tag_id: params.get("tag_id") ?? undefined,
     text: params.get("text") ?? undefined,
     amount_from: params.get("amount_from") ?? undefined,
     amount_to: params.get("amount_to") ?? undefined,
@@ -190,6 +196,10 @@ export function TransactionsScreen(): JSX.Element {
   // own picker offers, because a category a member can set in one place must be a category they can
   // search for in the other.
   const categories = useCategoryList();
+  // `TAG-R06`: the tag set every member reads the same, and the one read behind the filter's Tag
+  // dropdown. It is read here rather than inside the dropdown so that the bar itself can drop a tag
+  // the category just chosen has put out of scope (`TAG-R22`).
+  const tags = useQuery({ queryKey: ["tags"], queryFn: readTags });
 
   const afterWriting = (): void => {
     void client.invalidateQueries();
@@ -233,6 +243,19 @@ export function TransactionsScreen(): JSX.Element {
       }
     }
     setParams(keepTheSize(next));
+  }
+
+  /**
+   * `TAG-R22`: the Tag dropdown follows the chosen category, so a tag the new category does not tie is
+   * dropped rather than left in a control that cannot draw it — the bar would otherwise read *Any tag*
+   * while sending a tag, and the two narrowings would disagree.
+   */
+  function changeCategory(chosen: string): void {
+    setDraft((held) => ({
+      ...held,
+      category_id: chosen,
+      tag_id: tagAfterCategoryChange(tags.data?.tags ?? [], chosen, held.tag_id),
+    }));
   }
 
   function clear(): void {
@@ -342,51 +365,12 @@ export function TransactionsScreen(): JSX.Element {
               <option value="range">An explicit date range…</option>
             </select>
           </Field>
-          <Field label="Account" htmlFor="f-account">
-            <select
-              className={inputClass()}
-              id="f-account"
-              value={draft.account_id}
-              onChange={(event) => setDraft({ ...draft, account_id: event.target.value })}
-            >
-              <option value="">All accounts you may see</option>
-              {(accounts.data?.accounts ?? []).map((one) => (
-                <option key={one.id} value={one.id}>
-                  {one.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Category" htmlFor="f-category">
-            <select
-              className={inputClass()}
-              id="f-category"
-              value={draft.category_id}
-              onChange={(event) => setDraft({ ...draft, category_id: event.target.value })}
-            >
-              <option value="">All categories</option>
-              {categories.choices.map((one) => (
-                <option key={one.id} value={one.id}>
-                  {one.name}
-                </option>
-              ))}
-              {/* `ACC-R33`: a split row carries no category of its own, so it is asked for by name. */}
-              <option value="none">No category</option>
-            </select>
-          </Field>
-          <Field label="Source" htmlFor="f-origin">
-            <select
-              className={inputClass()}
-              id="f-origin"
-              value={draft.origin}
-              onChange={(event) => setDraft({ ...draft, origin: event.target.value })}
-            >
-              <option value="">Any source</option>
-              <option value="MANUAL">Entered by hand</option>
-              <option value="IMPORT">Imported from a file</option>
-              <option value="SYNC">Synced from a bank</option>
-            </select>
-          </Field>
+          {/* The request of 2026-12-12 names the bar's three rows: Month, Account and the description
+              search; Source, Category and Tag; the amount range and the two presses. The two dates of
+              an explicit range are the Month control's own replacement — the member chose *An
+              explicit date range…* in it — so they stand beside it rather than at the far end of the
+              bar, and they are drawn only while that choice is held, so the rows are exactly the rows
+              the request names whenever the bar is in its ordinary state. */}
           {draft.range ? (
             <>
               <Field label="From" htmlFor="f-from">
@@ -409,6 +393,21 @@ export function TransactionsScreen(): JSX.Element {
               </Field>
             </>
           ) : null}
+          <Field label="Account" htmlFor="f-account">
+            <select
+              className={inputClass()}
+              id="f-account"
+              value={draft.account_id}
+              onChange={(event) => setDraft({ ...draft, account_id: event.target.value })}
+            >
+              <option value="">All accounts you may see</option>
+              {(accounts.data?.accounts ?? []).map((one) => (
+                <option key={one.id} value={one.id}>
+                  {one.name}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field label="Find in the description, payee or note" htmlFor="f-text">
             <input
               className={inputClass()}
@@ -417,6 +416,44 @@ export function TransactionsScreen(): JSX.Element {
               onChange={(event) => setDraft({ ...draft, text: event.target.value })}
             />
           </Field>
+          <Field label="Source" htmlFor="f-origin">
+            <select
+              className={inputClass()}
+              id="f-origin"
+              value={draft.origin}
+              onChange={(event) => setDraft({ ...draft, origin: event.target.value })}
+            >
+              <option value="">Any source</option>
+              <option value="MANUAL">Entered by hand</option>
+              <option value="IMPORT">Imported from a file</option>
+              <option value="SYNC">Synced from a bank</option>
+            </select>
+          </Field>
+          <Field label="Category" htmlFor="f-category">
+            <select
+              className={inputClass()}
+              id="f-category"
+              value={draft.category_id}
+              onChange={(event) => changeCategory(event.target.value)}
+            >
+              <option value="">All categories</option>
+              {categories.choices.map((one) => (
+                <option key={one.id} value={one.id}>
+                  {one.name}
+                </option>
+              ))}
+              {/* `ACC-R33`: a split row carries no category of its own, so it is asked for by name. */}
+              <option value="none">No category</option>
+            </select>
+          </Field>
+          {/* `TAG-R22`: one tag, and the options follow the category chosen beside them. */}
+          <TagFilter
+            id="f-tag"
+            chosenCategory={draft.category_id}
+            tags={tags.data?.tags ?? []}
+            value={draft.tag_id}
+            onChange={(tagId) => setDraft({ ...draft, tag_id: tagId })}
+          />
           <Field label="Amount from" htmlFor="f-amount-from">
             <input
               className={inputClass()}
