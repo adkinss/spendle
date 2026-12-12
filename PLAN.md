@@ -19205,3 +19205,60 @@ than the code that the race exposes. Nothing of this slice is in it, and it is l
 decision rather than fixed here: the two candidates are clearing the cache after the navigation has
 committed, and a stub that models the ended session.
 
+
+### Phase 18 — the queue's rows and the list's column: the request, the mocks and the amendment (2026-12-12)
+
+**The request.** The user's second instruction of 2026-12-12, in two parts and in their own words:
+
+> "On the Transactions page and Transactions tab, expand the Description column so that the last column
+> (Actions) is right justified to the table (no extra gap between the last button and edge of table)."
+
+> "On the Transactions page and 'To review' tab, remove the 'Choose a category' dropdown from each
+> transaction row, leaving the edit button to handle category and tag selection."
+
+**Part 1 is a drawing change; part 2 changes a requirement.** The list's *Description* column taking
+the table's spare width moves no specification word, and `docs/mocks/phase-18-review-rows-and-list-columns/`
+is its record — as parts 3, 4 and 5 of the phase 17 sheet were D62's. The queue's row losing its picker
+and the Save that recorded its choice is a change to `CAT-R25`, `CAT-R41` and `CAT-R42` and to
+`CAT-S35`, so it carries `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md`.
+
+**The reading this change takes, and the five points the review settles.** A row keeps *Edit* and
+*Make a rule*; the bar above the table keeps its picker and both presses, which is what leaves
+`CAT-R27`'s explicit leaving reachable per row (tick one, press *Leave 1 uncategorized*); the last
+column narrows from `w-80` to `w-48`; the *Recently deleted* panel is drawn the same way as the list
+although the request does not name it; and every column but the one that grows holds its words on one
+line. That last one is not the drawing's alone: the first render read `29 / Nov / 2026` down three
+lines, because a column asking for all the spare width takes it from its neighbours — so the list's
+tables gain `whitespace-nowrap` and their *Description* cells `whitespace-normal`. This is exactly what
+the mock review is for, and it was found by looking at the PNG.
+
+**The mocks, drawn and rendered.** `mock18-render` → `finished name=mock18-render exit=0`, and after
+four corrections (`mock18-render2`, `-3`, `-4`, `-5`, each `exit=0`): three pages and nine captures —
+`transactions.html`, `transactions-deleted.html` and `review.html`, each with its plain, framed and
+phone PNG. The corrections were the stacking date, the queue table's missing `money-table` class, the
+bar's *Set* press drawn live while its picker held nothing, and the *Recently deleted* panel being
+below a 1440x900 capture — which is why it is a page of its own.
+
+**The words, read rather than believed.** `scripts/check-ste-text.sh
+/workspace/docs/mocks/phase-18-review-rows-and-list-columns` — `mock18-ste2` → `finished
+name=mock18-ste2 exit=1`, `2 problems`, both mine to fix; after the fixes `mock18-ste3` → `finished
+name=mock18-ste3 exit=1`, **`1 problem`**, and it is not this sheet's words: *"transactions-deleted.html:142:
+-ing word 'undoing': the row leaves the list and the balance, and undoing it brings every value back as
+it was."* That sentence is the application's own copy of the panel, carried into the drawing word for
+word because a mock shows the real thing, and it is reported rather than quietly changed. **The folder
+is not one of those the check is pointed at in the gate** — that list is `docs/mocks/phase-16-tags/` —
+so this reading is the hand-run one, recorded here as such.
+
+**The registry the folder had to join.** `backend/tests/unit/test_plain_messages.py`'s `DRAWN_MOCKS`
+gains `phase-18-review-rows-and-list-columns`, because
+`test_the_mock_folders_this_pass_does_not_move_are_the_seven_section_8_names` asserts every folder under
+`docs/mocks/` is classified as drawn or unmoved, and a page in `DRAWN_MOCKS` is read for a rule number
+in its visible text — which is why every rule number in these pages stands in a comment, where the
+reader strips it. `scripts/check-slice.sh backend/tests/unit/test_plain_messages.py` — `mock18-plain` →
+`finished name=mock18-plain exit=0`, `All checks passed!` and `16 passed in 0.69s`.
+
+**What is waiting, and what has not moved.** The user's approval of the sheet and of the amendment.
+Nothing under `frontend/src/` or `backend/src/` has moved, and no specification file has: the amendment
+is drafted and not applied, and the spec's words land with the code that satisfies them. **The decision
+number is not assigned yet** — it lands with the approval, as D62's did.
+

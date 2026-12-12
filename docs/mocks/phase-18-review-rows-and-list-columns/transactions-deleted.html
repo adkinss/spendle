@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — recently deleted</title>
+    <!--
+      The foot of Transactions → **Transactions**: the pager of the list above, and the *Recently
+      deleted* panel under it.
+
+      It is a page of its own because a 1440x900 capture cannot hold both tables of the tab, and the
+      panel is the one part of the request's own rule that the review has to settle: the request names
+      *the Description column* and *the last column (Actions)*, and this panel has both. It is drawn
+      with the list's own treatment — the description takes the spare width, and the one press of the
+      last column sits at the table's right edge with no space after it.
+
+      Two rows, one with a long description and one with a short, so the growing column is visible.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row-head">
+          <div>
+            <h1 class="page__title">Transactions</h1>
+            <p class="page__subtitle">All your transactions, newest first.</p>
+          </div>
+          <div class="row-head__actions">
+            <button class="button" type="button">Export as CSV</button>
+            <button class="button" type="button">Import a file</button>
+            <button class="button button--primary" type="button">Add a transaction</button>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">
+            To review
+            <span class="subnav__count">6,012</span>
+          </span>
+        </nav>
+
+        <section class="panel">
+          <div class="pager">
+            <span class="pager__info">
+              Rows per page
+              <select class="select" aria-label="Rows per page">
+                <option>10</option>
+                <option selected>20</option>
+                <option>50</option>
+                <option>100</option>
+                <option>500</option>
+              </select>
+              &middot; 5 transactions
+            </span>
+            <span class="pager__buttons">
+              <button class="button button--small" type="button">First</button>
+              <button class="button button--small" type="button">Previous</button>
+              <button class="button button--small" type="button">Next</button>
+              <button class="button button--small" type="button">Last</button>
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">Recently deleted</h2>
+          <div class="table-scroll">
+            <table class="plain">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col" class="col--grow">Description</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>21 Nov 2026</td>
+                  <td class="cell--grow">
+                    <span class="cell__name">Northfield Coffee Roasters</span>
+                    <span class="cell__sub">entered twice by mistake</span>
+                  </td>
+                  <td class="amount money">&minus;$11.80</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Undo the delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>19 Nov 2026</td>
+                  <td class="cell--grow">
+                    <span class="cell__name">SQ *HARBOUR CYCLE</span>
+                  </td>
+                  <td class="amount money">&minus;$89.00</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Undo the delete</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">
+            A delete is reversible: the row leaves the list and the balance, and undoing it brings every
+            value back as it was. This panel holds the rows deleted since you opened the page; reload it
+            and the list starts again.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

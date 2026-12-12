@@ -91,6 +91,7 @@ DRAWN_MOCKS: Final = (
     "phase-10-narration",
     "phase-16-tags",
     "phase-17-filters-and-tables",
+    "phase-18-review-rows-and-list-columns",
 )
 
 #: The folders section 8 leaves alone. `phase-12` and `phase-14` carry rule numbers in their own

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — transactions to review</title>
+    <!--
+      Transactions → **To review**, drawn for the request of 2026-12-12:
+
+      > "Remove the 'Choose a category' dropdown from each transaction row, leaving the edit button to
+      > handle category and tag selection."
+
+      **A row keeps two acts: Edit and Make a rule.** The picker and the Save that recorded its choice
+      are gone, because the picker is where a category was chosen and the editor is now where that
+      happens. Edit is the transactions list's own edit control; it opens the transaction, where the
+      category and the tags are set. Make a rule is untouched: it is a rule made from this row and not
+      a category chosen for it.
+
+      **Nothing above the table moves.** A member still ticks rows and answers them in one press, so
+      *Set for N rows* with its own picker and *Leave N uncategorized* stay, and the queue's count of
+      chosen rows stays with them. That is where a row is left uncategorized on purpose, and the
+      editor's own *No category* is the other place.
+
+      The last column is now as wide as two presses rather than as wide as a dropdown and three, so the
+      *What it is* column — the one that takes the spare width — is wider than it was.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Transactions to review</h1>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item">Transactions</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            To review
+            <span class="subnav__count">6,012</span>
+          </span>
+        </nav>
+
+        <section class="panel">
+          <div class="totals">
+            <span class="totals__item">
+              <span class="totals__label">Need a category</span>
+              <span class="totals__value money">6,012</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Match your filters</span>
+              <span class="totals__value money">1,240</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Oldest on this page</span>
+              <span class="totals__value money">24 Nov 2026</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Rules that could answer them</span>
+              <span class="totals__value money">7</span>
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="filters">
+            <span class="field">
+              <label class="field__label" for="q-text">Find in the description, payee or note</label>
+              <input class="field__input" id="q-text" value="" />
+            </span>
+            <span class="field">
+              <label class="field__label" for="q-account">Account</label>
+              <select class="select" id="q-account">
+                <option selected>All accounts you may see</option>
+                <option>Everyday Account</option>
+                <option>Rewards Card</option>
+              </select>
+            </span>
+            <span class="field">
+              <label class="field__label" for="q-origin">Source</label>
+              <select class="select" id="q-origin">
+                <option selected>Any source</option>
+                <option>Entered by hand</option>
+                <option>Imported from a file</option>
+                <option>Synced from a bank</option>
+              </select>
+            </span>
+            <span class="field">
+              <label class="field__label" for="q-from">Posted from</label>
+              <input class="field__input" id="q-from" type="date" value="2026-09-01" />
+            </span>
+            <span class="field">
+              <label class="field__label" for="q-to">Posted to</label>
+              <input class="field__input" id="q-to" type="date" value="2026-12-10" />
+            </span>
+            <span class="field">
+              <label class="field__label" for="q-amount-from">Amount from</label>
+              <input class="field__input" id="q-amount-from" value="" />
+            </span>
+            <span class="field">
+              <label class="field__label" for="q-amount-to">Amount to</label>
+              <input class="field__input" id="q-amount-to" value="" />
+            </span>
+            <span class="field__actions">
+              <button class="button" type="button">Clear the filters</button>
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="review-bar">
+            <span class="review-bar__count">2 selected</span>
+            <span class="review-bar__actions">
+              <select class="select" aria-label="The category the press sets">
+                <option selected>Choose a category…</option>
+                <option>Groceries</option>
+                <option>Dining</option>
+              </select>
+              <button class="button button--small button--primary" type="button" disabled>Set for 2 rows</button>
+              <button class="button button--small button--quiet" type="button">Leave 2 uncategorized</button>
+            </span>
+          </div>
+          <div class="table-scroll">
+            <table class="money-table ledger" style="table-layout: fixed">
+              <colgroup>
+                <col style="width: 2.5rem" />
+                <col style="width: 7rem" />
+                <col />
+                <col style="width: 13rem" />
+                <col style="width: 7rem" />
+                <col style="width: 12rem" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col" class="cell--pick">
+                    <input type="checkbox" aria-label="Tick every row on this page" />
+                  </th>
+                  <th scope="col">Date</th>
+                  <th scope="col">What it is</th>
+                  <th scope="col">Account</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">What you can do</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick MADRONES 4021" />
+                  </td>
+                  <td>30 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 4021</span>
+                    <span class="cell__sub">Synced from a bank · no rule matched</span>
+                  </td>
+                  <td>Rewards Card</td>
+                  <td class="amount money">&minus;$86.12</td>
+                  <td>
+                    <span class="queue__acts">
+                      <button class="icon-button" type="button" title="Edit" aria-label="Edit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" /></svg></button>
+                      <button class="icon-button" type="button" title="Make a rule" aria-label="Make a rule"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9" /><path d="M17 4l.9 2.1L20 7l-2.1.9L17 10l-.9-2.1L14 7l2.1-.9z" /></svg></button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="cell--pick">
+                    <input type="checkbox" checked aria-label="Tick MADRONES 4012" />
+                  </td>
+                  <td>28 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 4012</span>
+                    <span class="cell__sub">Synced from a bank · no rule matched</span>
+                  </td>
+                  <td>Everyday Account</td>
+                  <td class="amount money">&minus;$54.30</td>
+                  <td>
+                    <span class="queue__acts">
+                      <button class="icon-button" type="button" title="Edit" aria-label="Edit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" /></svg></button>
+                      <button class="icon-button" type="button" title="Make a rule" aria-label="Make a rule"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9" /><path d="M17 4l.9 2.1L20 7l-2.1.9L17 10l-.9-2.1L14 7l2.1-.9z" /></svg></button>
+                    </span>
+                  </td>
+                </tr>
+                <tr class="row--refused">
+                  <td class="cell--pick">
+                    <input type="checkbox" aria-label="Tick MADRONES 3998" />
+                  </td>
+                  <td>26 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">MADRONES 3998</span>
+                    <span class="cell__sub">Synced from a bank · no rule matched</span>
+                  </td>
+                  <td>Rewards Card</td>
+                  <td class="amount money">&minus;$31.75</td>
+                  <td>
+                    <!-- A row the press refused is marked in its own row and names its refusal there.
+                         It is drawn here because the last column has to hold that sentence as well as
+                         the two presses. -->
+                    <span class="field__hint" style="display: block; margin-bottom: var(--space-2); color: var(--alert)">
+                      Refused: it carries a category now.
+                    </span>
+                    <span class="queue__acts">
+                      <button class="icon-button" type="button" title="Edit" aria-label="Edit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" /></svg></button>
+                      <button class="icon-button" type="button" title="Make a rule" aria-label="Make a rule"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9" /><path d="M17 4l.9 2.1L20 7l-2.1.9L17 10l-.9-2.1L14 7l2.1-.9z" /></svg></button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span class="pager__info">
+              Rows per page
+              <select class="select" aria-label="Rows per page">
+                <option>10</option>
+                <option selected>20</option>
+                <option>50</option>
+                <option>100</option>
+                <option>500</option>
+              </select>
+              &middot; 1,240 transactions
+            </span>
+            <span class="pager__buttons">
+              <button class="button button--small" type="button">First</button>
+              <button class="button button--small" type="button">Previous</button>
+              <button class="button button--small" type="button">Next</button>
+              <button class="button button--small" type="button">Last</button>
+            </span>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-4)">
+            Edit opens the transaction. You set its category and its tags there. Save returns you to
+            this queue, on this page. To answer rows here, tick them and use the two presses above the
+            table.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

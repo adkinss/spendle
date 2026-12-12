@@ -1,0 +1,63 @@
+/*
+ * The sheet this change adds — docs/mocks/phase-18-review-rows-and-list-columns/change.css
+ *
+ * Every page here loads the approved phase 0 sheets (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), the header-only shell, the plain table and the review bar of the tags phase
+ * (`../phase-16-tags/nav.css`), and the categories phase's own sheet
+ * (`../phase-04-categories/categories.css`) for the second-level sub-navigation, the ledger table,
+ * its tick column, the queue's acts and the pager. Nothing of those is repeated here: a mock folder
+ * is read and rendered on its own, and those sheets are the approved drawings of the pieces this
+ * change keeps.
+ *
+ * What is here is only what this change is. The list's *Description* column takes the table's spare
+ * width, so the acts on a row are exactly as wide as their own controls and sit at the table's right
+ * edge with no space after the last one. And the queue's row keeps its own acts on one line, because
+ * the picker it used to hold is gone.
+ */
+
+/* ── The list's Description column, which takes the spare width ──────────────────────────────── */
+
+/* The one column that takes the table's spare width. The browser gives it every pixel the content
+   does not need, so every other column — the acts on a row among them — is exactly as wide as what
+   it holds. This is the whole of "expand the Description column". */
+table.plain .col--grow {
+  width: 100%;
+}
+
+/* Every other column holds its words on one line. A column that asks for all the spare width takes
+   it from its neighbours rather than from the table, and a neighbour left below its own words stacks
+   them: the date of a row would read down the page. So the words of every column but the one that
+   grows are held on one line, and the column that grows is the one that wraps instead. */
+table.plain th,
+table.plain td {
+  white-space: nowrap;
+}
+
+table.plain th.col--grow,
+table.plain td.cell--grow {
+  white-space: normal;
+}
+
+/* The last column carries the acts on a row, so its own cell holds no space after the last press:
+   the table's right edge is the last button's right edge. */
+table.plain th:last-child,
+table.plain td:last-child {
+  padding-right: 0;
+  white-space: nowrap;
+}
+
+/* The presses of the last column stay on one line, so the column is exactly as wide as the row of
+   them rather than as wide as its longest press. Without this the growing column would leave the
+   acts only their longest button, and they would stack. */
+table.plain td:last-child .cell__actions {
+  flex-wrap: nowrap;
+}
+
+/* ── The queue's row, which holds its own acts and no picker ─────────────────────────────────── */
+
+/* The row's acts stay on one line at the column's right edge (`CAT-R41`). The picker is gone, so
+   what is left is two icon presses, and the column is as wide as they need rather than as wide as a
+   dropdown did. */
+.queue__acts {
+  flex-wrap: nowrap;
+}
