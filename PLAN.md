@@ -2844,8 +2844,17 @@ its tests first, runs them failing, records the failure here, then changes the c
   `mypy --strict` "Success: no issues found in 691 source files", `99 passed` — and `slice16-3-head
   exit=0`, 11 passed, for the revision the database records against the head of the chain. See the
   16.3 note.
-- [ ] **16.4 The tag set's API (`TAG-R05` to `R08`).** The list, the create, the rename, the recolor,
-  the delete with its count, and the trail entries for each.
+- [x] **16.4 The tag set's API (`TAG-R05` to `R08`). Done on 2026-12-11.** Five routes: the set, the
+  create, the rename, the recolour and the delete. `spendle/tags/application/` (the ports, the five
+  use cases and the four trail kinds), `spendle/tags/adapters/{tags,database}.py` (the store and the
+  transaction), `spendle/tags/api/` (the router, its facts and the viewer protocol),
+  `spendle/categories/adapters/tags.py` (the crossing that answers a scope's name) and the wiring in
+  `entrypoints/api.py`. Eleven tests in `tests/integration/tags/test_tags_api.py` over real HTTP, and
+  `tests/support/tags.py`. **The slice gate is green:** `slice16-4b exit=0` — `ruff check` "All checks
+  passed!", `703 files already formatted`, `mypy --strict` "Success: no issues found in 703 source
+  files", `11 passed` — and `slice16-4c exit=0`, `67 passed`, for the area's whole battery with the
+  layering guard and the plain-words guard. `TAG-S10` is covered; `check-scenarios.sh TAG` now names
+  `TAG-S11` to `S24` and nothing else. See the 16.4 note.
 - [ ] **16.5 The tags on a transaction (`TAG-R09` to `R17`, `ACC-R67` to `R70`).** The two acts on a
   transaction's tags, the tags in scope it may be given, the single-transaction read's tags, the
   category change that removes what the new category does not tie, the split that does the same, and
@@ -17733,6 +17742,112 @@ caught it by reading the diff, restored the four files from copies I had taken, 
 re-ran it. What is in the tree now is the second run: I checked that the code sections of all four files
 are byte-identical to the copies, that every changed line is a docstring or a comment line, and that all
 four still compile. The script was scratch and is deleted; the files it touched are the ones above.
+
+### Phase 16, slice 16.4 — the tag set's API, and the read a delete is confirmed from (2026-12-11)
+
+**What was built.** Five routes and everything behind them: `spendle/tags/application/` (the ports,
+the five use cases `ReadTags`, `CreateTag`, `RenameTag`, `RecolorTag`, `DeleteTag`, and the four
+trail kinds), `spendle/tags/adapters/tags.py` (the store) and `.../adapters/database.py` (the
+transaction), `spendle/tags/api/` (the router, its facts, the viewer protocol),
+`spendle/categories/adapters/tags.py` (the crossing that answers what a scope is called), one new
+refusal in `spendle/tags/domain/errors.py`, and the wiring in `entrypoints/api.py` including the new
+database's disposal. The tests are `tests/integration/tags/test_tags_api.py` (eleven) and
+`tests/support/tags.py`.
+
+```
+GET    /api/tags              -> {"tags": [...]}        the set, each row with its count
+POST   /api/tags              -> 201 {"tag": {...}}     an active member makes one
+POST   /api/tags/{id}/rename  -> 200 {"tag": {...}}     the name, the scope untouched
+POST   /api/tags/{id}/recolor -> 200 {"tag": {...}}     the colour, the scope untouched
+DELETE /api/tags/{id}         -> 204                    the rows that carry it go, then the tag
+```
+
+**The failing run, before the routes existed.** Started through the watcher as the rules require,
+`slice16-4-red` — the slice gate over the new test file:
+
+```
+slice16-4-red:   finished name=slice16-4-red exit=1 seconds=20
+==> ruff check (src tests)            All checks passed!
+==> ruff format --check (src tests)   693 files already formatted
+==> mypy --strict (src and tests)     Success: no issues found in 693 source files
+==> pytest (named backend tests)
+    answer = {'detail': 'Not Found'}
+    E   KeyError: 'tags'
+    11 failed in 3.45s
+```
+
+The failure is the right one: the answer is FastAPI's own `Not Found`, so what was missing was the
+five routes and not a rule. The lint, format and type check passed on the first attempt this time,
+because the two test files were checked with `ruff` and `mypy` by hand before the run — which is the
+habit slice 16.3's forty-six over-long lines earned.
+
+**The gate, run and passed.** `slice16-4b`, the slice gate over the new test file:
+
+```
+slice16-4b:      finished name=slice16-4b exit=0 seconds=20
+==> ruff check (src tests)            All checks passed!
+==> ruff format --check (src tests)   703 files already formatted
+==> mypy --strict (src and tests)     Success: no issues found in 703 source files
+==> pytest (named backend tests)      11 passed in 4.14s
+```
+
+`slice16-4c` followed it over the area's whole battery — both new files and
+`tests/integration/tags/{test_schema,test_migration}.py`, `tests/unit/tags/test_tags.py`, and the two
+guards a new area has to satisfy, `tests/unit/test_layering.py` and
+`tests/unit/test_plain_messages.py` — with `exit=0` and `67 passed in 6.13s`, and the same lint,
+format and type check lines over the same 703 files.
+
+**The scenario count moved, as it should.** `scripts/check-scenarios.sh TAG` failed naming `TAG-S10`
+to `S24` before this slice and names `TAG-S11` to `S24` now: `TAG-S10`'s "a household with no tags is
+answered with no rows" is this slice's, and the fourteen that remain are slices 16.5 to 16.7. That
+command still exits 1, which is the expected mid-phase state the 16.0 note records.
+
+**One test of mine was wrong, and it was wrong about the clock.** `TAG-S07`'s member test asserted
+that the trail's four records come back in the order the four acts were made, and the first run
+failed with `['tag_recolored', ..., 'tag_created']`. The cause is real and worth writing down: the
+trail is ordered by the instant and then by the id (`IDN-R51`), and a `FixedClock` gives all four
+acts *one* instant, so the id's random tail decided the order. The acts of a real member happen at
+four instants, so the test now advances the clock between them and says why in a comment. Nothing
+was weakened: the four kinds, the member named in each, and the details of the rename and the
+recolour are all still asserted, and the order is now asserted of four acts that really are four
+instants.
+
+**Decisions this slice took where the spec was silent.** Each is written into the module it belongs
+to:
+
+- **The set is the read a delete is confirmed from, so no route answers one tag.** `TAG-R08` asks
+  the read a delete is confirmed from to report how many transactions carry the tag; every row of
+  `GET /api/tags` carries its count, which is the *Transactions* column the approved
+  `settings-tags.html` draws. A `GET /api/tags/{id}` would have been the categories area's shape, and
+  it is not needed here: no screen of this phase asks for one tag, and a route nothing calls is a
+  route nothing tests.
+- **The delete's count is re-read inside the act, from the statement's own row count.**
+  `remove_carriers` answers how many rows it removed, and that number is what the trail keeps, so the
+  number a member was shown and the number the act removed are both written down (`SPD-R25`). The
+  act reads the tag's own count first only for the record's sake; the rows themselves are the truth.
+- **A create refuses a scope that names no category of the household** (`UnknownTagCategory`, `422`,
+  field `category_id`). The key would refuse the row too, but a member would meet a failed statement
+  rather than a sentence (`SPD-R27`), and an id of another household's category must never be
+  written (`SPD-R11`). This refusal is the application layer's rather than the domain's, because the
+  domain holds no database and cannot know which ids are the household's.
+- **A scope crosses as both the id and the name.** The name is read through
+  `spendle.categories.adapters.tags` — one adapter module per area that crosses in, as
+  `narration.py` and `insights.py` are — and it is read by the acts as well as by the set, so a
+  create, a rename and a recolour each answer with one shape a client can draw rather than with a
+  shape that is sometimes short of the scope.
+- **Every act answers one tag shape, and the count is the set's own addition.** `TagFacts` is the
+  record plus its scope's name; `TagRowFacts` adds `transactions`. A create answers nought without a
+  second read, because nothing can carry a tag that did not exist a moment ago.
+- **The counts are one query for the whole set** (`counts_of_household`, grouped by tag) rather than
+  one per row, so a set of two hundred tags is two queries and not two hundred and one.
+- **What the trail keeps of a tag** is the whole record — id, name, category, colour and creation
+  time — and the delete adds the number of transactions it removed. That is `CAT-R10`'s shape, and it
+  is what `SPD-R28` reads to reconstruct a change.
+
+**Not done here, and expected.** No screen calls any of this yet: the API client and the Tags screen
+are slice 16.8, and the editor's Tags row is 16.9. `TAG-R05`'s two hundred and `TAG-R09`'s twenty are
+still refused by the acts rather than by the schema, as the 16.3 note records. Nothing is committed
+by this slice on its own account.
 
 
 

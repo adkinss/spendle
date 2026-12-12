@@ -139,6 +139,7 @@ from spendle.categories.adapters.forecast import (
 from spendle.categories.adapters.income import SqlIncomeCategories
 from spendle.categories.adapters.narration import CategoryNamesForTheNarration
 from spendle.categories.adapters.starting import SqlStartingCategories
+from spendle.categories.adapters.tags import CategoryNamesForTags
 from spendle.categories.api.categories import categories_router
 from spendle.categories.api.queue import review_queue_router
 from spendle.categories.api.rules import rules_router
@@ -322,6 +323,16 @@ from spendle.sync.application.mapping import (
 from spendle.sync.application.retrying import Sleeper, wait_for
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
+from spendle.tags.adapters.database import SqlDatabase as TagsDatabase
+from spendle.tags.adapters.database import create_database as create_tags_database
+from spendle.tags.api.tags import tags_router
+from spendle.tags.application.tags import (
+    CreateTag,
+    DeleteTag,
+    ReadTags,
+    RecolorTag,
+    RenameTag,
+)
 
 # The API listens here inside the instance. Only the web service publishes a port, and only on the
 # loopback address (`OPS-R04`), so this port is never exposed.
@@ -429,6 +440,18 @@ def build(
     # One object rather than three, so "one computation" is a fact about this root and not only
     # about the arithmetic: a month's figures cannot be answered two ways inside one answer.
     monthly_totals = ReadMonthlyTotals(database=categories_database)
+    # The tags area's own transaction (`013`). Two things are not this area's: the trail every act
+    # appends to (`TAG-R07`), and the names a tag's scope is drawn by (`TAG-R04`), which are the
+    # categories area's own column and so are read through that area's own adapter. The scope's
+    # name is read by that area's use case over its own transaction, exactly as the narration's
+    # crossing reads it (`spendle.categories.adapters.narration`).
+    tags_database = create_tags_database(
+        settings.database_url,
+        trail=SqlAuditTrail,
+        category_names=lambda _connection: CategoryNamesForTags(
+            categories=ReadCategories(database=categories_database)
+        ),
+    )
     # The bills area's own transaction (`005`). Five answers come in from other areas, and each is
     # that area's own adapter over this transaction's connection, so a bill and the rows it was
     # found among are one reading (`BIL-R01`), a payment and the transaction it was found for are
@@ -822,6 +845,17 @@ def build(
                     database=categories_database, action=LEAVE_UNCATEGORIZED
                 ),
             ),
+            # The tags area's routes (`013`), which are the screens' own: the set, and the four
+            # acts on one tag (`TAG-R01` to `TAG-R08`). The set is the read a delete is confirmed
+            # from, because every row of it carries the count `TAG-R08` asks a member to see.
+            tags_router(
+                viewer_for=viewer_for,
+                read_tags=ReadTags(database=tags_database),
+                create_tag=CreateTag(database=tags_database, clock=clock),
+                rename_tag=RenameTag(database=tags_database, clock=clock),
+                recolor_tag=RecolorTag(database=tags_database, clock=clock),
+                delete_tag=DeleteTag(database=tags_database, clock=clock),
+            ),
             # The bills area's routes (`005`), which are the screens' own: the bills and the acts on
             # one (`BIL-R10` to `BIL-R21`), the dates and the state each is in (`BIL-R16`, `R29` to
             # `R33`), the proposals a run left and the two answers to one (`BIL-R11`, `R12`), the
@@ -1007,6 +1041,7 @@ def build(
             accounts_database,
             sync_database,
             categories_database,
+            tags_database,
             bills_database,
             insights_database,
             narration_database,
@@ -1044,6 +1079,7 @@ def _dispose_when_stopped(
     accounts_database: AccountsDatabase,
     sync_database: SyncDatabase,
     categories_database: CategoriesDatabase,
+    tags_database: TagsDatabase,
     bills_database: BillsDatabase,
     insights_database: InsightsDatabase,
     narration_database: NarrationDatabase,
@@ -1066,6 +1102,7 @@ def _dispose_when_stopped(
         await accounts_database.dispose()
         await sync_database.dispose()
         await categories_database.dispose()
+        await tags_database.dispose()
         await bills_database.dispose()
         await insights_database.dispose()
         await narration_database.dispose()

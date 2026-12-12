@@ -4,8 +4,9 @@ Every one is a `SpendleError` from `shared/domain`, so the API layer translates 
 place and a rule never becomes an accidental 500 (`SPD-R27`). Slice 16.2 adds the six the set's
 own rules raise: a colour outside the palette, a name that is not one to 30 characters, a name
 holding a character `TAG-R02` does not name, a name another tag of the household already holds,
-the two-hundred-and-first tag, and a delete whose tag the household does not hold. The slices
-that follow add theirs where they are written.
+the two-hundred-and-first tag, and a delete whose tag the household does not hold. Slice 16.4 adds
+the seventh, for a create whose scope names no category of the household; the slices that follow add
+theirs where they are written.
 
 `InvalidTagNameCharacters` is a kind of `InvalidTagName`, and that is deliberate: `TAG-R02`
 states the length and the four characters as one rule about one field, so a caller that does not
@@ -96,3 +97,20 @@ class UnknownTag(NotFound):
 
     def __init__(self) -> None:
         super().__init__("That tag is not here.")
+
+
+class UnknownTagCategory(ValidationFailed):
+    """`TAG-R04`: the scope a create named is not a category of this household.
+
+    Slice 16.4 adds it, and it is a refusal rather than the table's: `tags.category_id` is a key to
+    `categories`, so a row naming a category that is not there would be refused as a failed
+    statement rather than as a sentence a member reads (`SPD-R27`). The act checks the id against
+    the household's own set before it writes anything, which is also what keeps another
+    household's category from being named (`SPD-R11`).
+    """
+
+    code = "unknown_tag_category"
+    field = "category_id"
+
+    def __init__(self) -> None:
+        super().__init__("That category is not here.")

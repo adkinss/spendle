@@ -1,0 +1,140 @@
+"""The tag rows, written and read as the domain's own records (`PLAN.md` section 3).
+
+Both of this area's tables are here, and the join among them is why the counts need no other area:
+`TAG-R08`'s "how many transactions carry this tag" is a count of `transaction_tags`, which slice
+16.3 gave this area. A tag's *scope name* is not here — that is a category's own column, and it
+crosses through `spendle.categories.adapters.tags`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+import sqlalchemy as sa
+from sqlalchemy.engine import RowMapping
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from spendle.tags.adapters import tables
+from spendle.tags.domain.tags import Tag, TagColor
+
+
+class SqlTags:
+    """Tags, as the schema holds them."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, tag: Tag) -> None:
+        """Write one tag.
+
+        `name_key` is not passed: the column is generated from the name, and that is what makes
+        `TAG-R02`'s case-insensitive uniqueness a property of the row rather than of a caller. The
+        scope is written once, at creation, and no method here changes it (`TAG-R04`).
+        """
+        await self._connection.execute(
+            sa.insert(tables.tags).values(
+                id=tag.id,
+                household_id=tag.household_id,
+                name=tag.name,
+                category_id=tag.category_id,
+                color=tag.color.value,
+                created_at=tag.created_at,
+            )
+        )
+
+    async def find_by_id(self, tag_id: str, *, household_id: str) -> Tag | None:
+        """One tag of this household, or nothing (`TAG-R06`).
+
+        The household is part of the lookup rather than a check afterwards, so another household's
+        tag is never loaded: a row that was read and then refused is a row a later rule could still
+        reach (`SPD-R11`).
+        """
+        found = await self._connection.execute(
+            sa.select(tables.tags).where(
+                tables.tags.c.id == tag_id,
+                tables.tags.c.household_id == household_id,
+            )
+        )
+        row = found.mappings().first()
+        return None if row is None else _tag(row)
+
+    async def all_of_household(self, household_id: str) -> list[Tag]:
+        """`TAG-R06`: every tag of the household, whoever is asking.
+
+        Ordered by the generated name key and then by creation, so a set read twice holds the same
+        order both times and two tags cannot swap places between two reads.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.tags)
+            .where(tables.tags.c.household_id == household_id)
+            .order_by(tables.tags.c.name_key, tables.tags.c.created_at)
+        )
+        return [_tag(row) for row in found.mappings()]
+
+    async def counts_of_household(self, household_id: str) -> Mapping[str, int]:
+        """`TAG-R08`: how many transactions carry each tag of the household, by the tag's id.
+
+        One query for the whole set: the join is grouped by the tag, and a tag no transaction
+        carries is simply absent from the answer, which a caller reads as nought.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.transaction_tags.c.tag_id, sa.func.count())
+            .select_from(
+                tables.transaction_tags.join(
+                    tables.tags, tables.tags.c.id == tables.transaction_tags.c.tag_id
+                )
+            )
+            .where(tables.tags.c.household_id == household_id)
+            .group_by(tables.transaction_tags.c.tag_id)
+        )
+        return {str(tag_id): int(counted) for tag_id, counted in found.all()}
+
+    async def carriers_of(self, tag_id: str) -> int:
+        """`TAG-R08`: how many transactions carry this tag."""
+        found = await self._connection.execute(
+            sa.select(sa.func.count())
+            .select_from(tables.transaction_tags)
+            .where(tables.transaction_tags.c.tag_id == tag_id)
+        )
+        return int(found.scalar_one())
+
+    async def save_name(self, tag_id: str, name: str) -> None:
+        """`TAG-R02`: the name, and nothing else about the tag."""
+        await self._update(tag_id, name=name)
+
+    async def save_color(self, tag_id: str, color: TagColor) -> None:
+        """`TAG-R03`: the colour, and nothing else about the tag."""
+        await self._update(tag_id, color=TagColor(color).value)
+
+    async def remove_carriers(self, tag_id: str) -> int:
+        """`TAG-R08`: every row that carries the tag, removed, and how many there were.
+
+        The count is the statement's own row count, so the number the trail keeps is the number of
+        rows this act really removed (`SPD-R25`) rather than a count taken a moment before it.
+        """
+        removed = await self._connection.execute(
+            sa.delete(tables.transaction_tags).where(tables.transaction_tags.c.tag_id == tag_id)
+        )
+        return int(removed.rowcount or 0)
+
+    async def remove(self, tag_id: str) -> None:
+        """`TAG-R08`: the row itself, once nothing carries it."""
+        await self._connection.execute(sa.delete(tables.tags).where(tables.tags.c.id == tag_id))
+
+    async def _update(self, tag_id: str, **changes: object) -> None:
+        """One tag's row, with the columns a use case decided have changed."""
+        await self._connection.execute(
+            sa.update(tables.tags).where(tables.tags.c.id == tag_id).values(**changes)
+        )
+
+
+def _tag(row: RowMapping) -> Tag:
+    """A tag as the domain holds one, from the row the database keeps."""
+    return Tag(
+        id=str(row["id"]),
+        household_id=str(row["household_id"]),
+        name=str(row["name"]),
+        category_id=None if row["category_id"] is None else str(row["category_id"]),
+        color=TagColor(str(row["color"])),
+        created_at=row["created_at"],
+    )
