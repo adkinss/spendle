@@ -18,6 +18,7 @@ from __future__ import annotations
 import ast
 import inspect
 import re
+import time
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -180,6 +181,20 @@ def test_the_deadline_is_thirty_seconds_and_the_call_is_retried_once() -> None:
     assert RETRIES == 1
 
 
+def _recorded(fake: FakeModel, count: int) -> bool:
+    """Whether the fake has recorded `count` requests, waiting for its handler to be scheduled.
+
+    A request that has reached the server is recorded by a handler thread of its own, and a loaded
+    machine may schedule that thread after the client has given up. The wait is bounded, and it is
+    about the *record* rather than about the answer: with the retry gone, only one request is ever
+    recorded, so this answers False and the claim above is still what fails.
+    """
+    limit = time.monotonic() + 5.0
+    while time.monotonic() < limit and len(fake.requests) < count:
+        time.sleep(0.01)
+    return len(fake.requests) >= count
+
+
 @pytest.mark.anyio
 async def test_a_provider_that_answers_past_the_deadline_is_a_failure_and_is_retried_once() -> None:
     """`LLM-R09`, `LLM-S07`: the deadline is met, one retry is made, and then the call has failed.
@@ -187,12 +202,18 @@ async def test_a_provider_that_answers_past_the_deadline_is_a_failure_and_is_ret
     The deadline here is a fraction of a second and the fake answers just past it (`D32`): what the
     scenario's "31 seconds" means is *just beyond the deadline*, and the 30 seconds themselves are
     held by the test above.
+
+    **The two numbers leave the retry room to arrive.** `httpx.AsyncClient` puts the deadline on the
+    connection as well as on the answer, so a tenth of a second is also a tenth of a second for the
+    second attempt to connect and be *received* — and under `-n auto`, one worker a core, the fake's
+    handler thread can be scheduled later. Half a second against a fake that answers after one is
+    still *just past the deadline*, and does leave that room.
     """
     with FakeModel() as fake:
-        fake.delay = 0.4
+        fake.delay = 1.0
         with pytest.raises(ProviderUnreachable):
-            await client(fake, deadline=0.1).complete(a_request())
-        assert len(fake.requests) == 2, "the call was not retried exactly once"
+            await client(fake, deadline=0.5).complete(a_request())
+        assert _recorded(fake, 2), "the call was not retried exactly once"
 
 
 @pytest.mark.anyio

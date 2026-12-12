@@ -105,14 +105,43 @@ acts held on one line.
 | Page | What it shows | Requirements and scenarios |
 |---|---|---|
 | `transactions.html` | Transactions → **Transactions**: the month's figures and the list with *Description* taking the spare width, so *Actions* is exactly as wide as its presses and sits at the table's right edge with no space after the last one. Five rows, one per shape of row — hand-entered, split, left out of reports, linked as a transfer, and synced — every act an icon carrying its words, and the pager under it. The filter bar is left out: this request does not touch it, it is drawn in `../phase-17-filters-and-tables/transactions-filters.html`, and leaving it out is what brings the pager into the capture. | `ACC-R20`, `ACC-R21`, `ACC-R22`, `ACC-R23`, `ACC-R35`, `ACC-R62`, `SPD-R37` |
-| `transactions-deleted.html` | The foot of the same tab: the list's pager, then the *Recently deleted* panel drawn the same way — the description taking the spare width and *Undo the delete* flush at the table's right edge. It is a page of its own because one 1440x900 capture cannot hold both tables of the tab. | `ACC-R20`, `ACC-R56` |
+| `transactions-deleted.html` | The foot of the same tab: the list's pager, then the *Recently deleted* panel drawn the same way — the description taking the spare width, each row's own facts under it, the *Amount* heading over its figures, and *Undo the delete* flush at the table's right edge. It is a page of its own because one 1440x900 capture cannot hold both tables of the tab. | `ACC-R20`, `ACC-R56`, `ACC-R62` |
 | `review.html` | Transactions → **To review**: the queue's four figures, its five controls, the bar that answers ticked rows, and the rows — each holding **Edit** and **Make a rule** and no picker. One row is refused and names its refusal, which is the longest thing the last column holds. | `CAT-R24`, `CAT-R26`, `CAT-R38`, `CAT-R39`, `CAT-R40`, `CAT-R41`, `CAT-R42` |
+| `review-one-row.html` | The same queue with **one** row ticked, so the bar's two presses read the singular: *1 selected*, *Set for 1 row*, *Leave 1 uncategorized*. The plural is `review.html`'s; no sheet had drawn the singular, and the screen drew *Set for 1 rows*. | `CAT-R25`, `CAT-R40` |
 
 **What is not drawn, and why.** The queue's other states are unchanged by this request: its read in
 flight, an empty queue, a narrowing that matches nothing, a failed read and a second page are the
 pages of `../phase-04-categories/review-states.html`. And **a `VIEWER`'s queue is unchanged too**: a
 Viewer was offered no picker and no Save, so the column this request empties was already absent for
 them (`CAT-R28`, `CAT-R25`'s last sentence).
+
+## The three follow-ups of 2026-12-12
+
+Three things the first build of this change left, and the user's word of the same day to proceed on all
+three. One is a test's and no page draws it; the other two are in this folder.
+
+**A count of one reads the singular, and `review-one-row.html` draws it.** The bar's press read *Set for
+1 rows* with one row ticked. Its words are `CAT-R40`'s (the press over the chosen rows) with `CAT-R25`,
+and no sheet had ever drawn the singular: every drawing of this bar shows a count of two or more, in
+`../phase-04-categories/review.html`, `../phase-16-tags/transactions-review.html` and this folder's
+`review.html`. The singular of a press over one chosen row is not new to the drawings —
+`../phase-13-accounts-destination/accounts-review-states.html` draws *1 selected* with *Link 1* and
+*Dismiss 1* — so the queue's own bar follows it.
+
+**`transactions-deleted.html` draws a row's own facts, and the application now draws them too.** The
+panel's sub-line read `entered twice by mistake`, which names no field of the row; it now reads `note:
+entered twice by mistake`, which is what the list's own *Description* cell draws for a note. The panel is
+drawn as the list is (`ACC-R20`), and one component now draws that cell in both tables — the description,
+then the row's payee, its note and its "left out of reports" flag (`ACC-R23`).
+
+**Its *Amount* heading sits over its figures, which the application did not do.** `ACC-R62` holds that a
+column that holds money is right-justified in its heading row as its figures are in its rows. This page
+drew that from the start and the screen kept the heading at the column's left edge while the figures
+stood at the right — the fault `ACC-S62` fixed for the list's own table and left in the panel's. The
+requirement's own words name the transactions list, and this table is one of the transaction tables on
+that page, so the screen obeys a rule the spec already states rather than gaining one. **If the review
+reads `ACC-R62` as naming only the three tables it lists, this is an amendment and not a drawing
+change** — say so and the requirement moves first.
 
 ## What the two screens will draw
 

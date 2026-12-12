@@ -149,6 +149,31 @@ function refusalOf(error: unknown): string | null {
   return error instanceof ApiError ? error.message : null;
 }
 
+/**
+ * One row's *Description* cell: the description, and under it the facts the row carries of its own.
+ *
+ * `ACC-R35` for the list and `ACC-R20` for the *Recently deleted* panel below it, which is drawn as the
+ * list is: one component, so the same row reads the same way in both, and what a deleted row shows is
+ * what the undo brings back. The sub-lines are the row's own — its payee, its note, and whether it is
+ * left out of reports (`ACC-R23`).
+ */
+function DescriptionCell({ row }: { row: TransactionFacts }): JSX.Element {
+  return (
+    <td className="border-b border-line p-2 whitespace-normal">
+      <span className="font-semibold">{row.description}</span>
+      {row.payee === null ? null : (
+        <span className="block text-xs text-text-muted">{`payee: ${row.payee}`}</span>
+      )}
+      {row.note === null ? null : (
+        <span className="block text-xs text-text-muted">{`note: ${row.note}`}</span>
+      )}
+      {row.excluded_from_reports ? (
+        <span className="block text-xs text-text-muted">left out of reports</span>
+      ) : null}
+    </td>
+  );
+}
+
 /** One row's category, or the count of its parts: a split row has no category of its own (`ACC-R33`). */
 function CategoryCell({ row }: { row: TransactionFacts }): JSX.Element {
   const categories = useCategoryList();
@@ -558,18 +583,7 @@ export function TransactionsScreen(): JSX.Element {
               {held.transactions.map((row) => (
                 <tr key={row.id}>
                   <td className="border-b border-line p-2">{postedWords(row.posted_date)}</td>
-                  <td className="border-b border-line p-2 whitespace-normal">
-                    <span className="font-semibold">{row.description}</span>
-                    {row.payee === null ? null : (
-                      <span className="block text-xs text-text-muted">{`payee: ${row.payee}`}</span>
-                    )}
-                    {row.note === null ? null : (
-                      <span className="block text-xs text-text-muted">{`note: ${row.note}`}</span>
-                    )}
-                    {row.excluded_from_reports ? (
-                      <span className="block text-xs text-text-muted">left out of reports</span>
-                    ) : null}
-                  </td>
+                  <DescriptionCell row={row} />
                   <td className="border-b border-line p-2">
                     {names.get(row.account_id)?.name ?? row.account_id}
                   </td>
@@ -649,7 +663,7 @@ export function TransactionsScreen(): JSX.Element {
                   // The same treatment the list's own table takes: the description takes the width
                   // the other columns leave, and the acts column holds no space after its last press.
                   { heading: "Description", extra: " w-full" },
-                  { heading: "Amount", extra: "" },
+                  { heading: "Amount", extra: " text-right" },
                   { heading: "Actions", extra: " pr-0" },
                 ].map((column) => (
                   <th
@@ -666,7 +680,7 @@ export function TransactionsScreen(): JSX.Element {
               {deleted.map((row) => (
                 <tr key={row.id}>
                   <td className="border-b border-line p-2">{postedWords(row.posted_date)}</td>
-                  <td className="border-b border-line p-2 whitespace-normal">{row.description}</td>
+                  <DescriptionCell row={row} />
                   <td className="border-b border-line p-2 text-right">
                     <span className="money">{money(row.amount_minor, currency)}</span>
                   </td>

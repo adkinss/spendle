@@ -184,6 +184,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * `ACC-R20`: delete a row from the list and answer the *Recently deleted* panel's own table.
+ *
+ * The panel holds what *this screen* has deleted since it was opened, so a test that reads it has to
+ * delete something first: the row's own press opens `ACC-R61`'s confirmation, and the act is the
+ * confirmation's own press.
+ */
+async function deleteTheRow(
+  api: ReturnType<typeof stubApi>,
+  description = "Whole Foods Market",
+  id = "t-1",
+): Promise<HTMLElement> {
+  const drawn = (await screen.findByText(description)).closest("tr") as HTMLElement;
+  fireEvent.click(within(drawn).getByRole("button", { name: "Delete" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
+  await waitFor(() => {
+    expect(callsTo(api.calls, `/transactions/${id}`).length).toBe(1);
+  });
+  return (await screen.findByRole("button", { name: "Undo the delete" })).closest(
+    "table",
+  ) as HTMLElement;
+}
+
 describe("the transaction list", () => {
   it("ACC-R35 draws the page it was given and walks to the next one", async () => {
     const api = theList({
@@ -542,6 +565,55 @@ describe("the transaction list", () => {
     await waitFor(() => {
       expect(callsTo(api.calls, "/transactions/t-1/restore").length).toBe(1);
     });
+  });
+
+  it("ACC-R62 puts the deleted panel's Amount heading over its figures", async () => {
+    const api = theList({ "DELETE /transactions/t-1": { status: 204 } });
+    mountScreen(<TransactionsScreen />);
+    const deletedTable = await deleteTheRow(api);
+
+    // `ACC-R62`: a column that holds money is right-justified in its heading row as its figures are in
+    // its rows. The panel's table is one of the transaction tables on this page, and its heading stood
+    // at the column's left edge while the figures beneath it stood at the right.
+    expect(
+      within(deletedTable).getByRole("columnheader", { name: "Amount" }).className,
+    ).toContain("text-right");
+    expect(
+      (within(deletedTable).getByText("-$132.48").closest("td") as HTMLElement).className,
+    ).toContain("text-right");
+  });
+
+  it("ACC-R20 draws a deleted row's own facts under its description, as the list draws them", async () => {
+    const NIGHT = {
+      ...ROW,
+      id: "t-9",
+      description: "Northfield Coffee Roasters",
+      payee: "Northfield Coffee",
+      note: "entered twice by mistake",
+      excluded_from_reports: true,
+    };
+    const api = theList({
+      "GET /transactions": {
+        body: {
+          transactions: [NIGHT],
+          page: { number: 1, per_page: 20, rows: 1, pages: 1 },
+          total_count: 1,
+          month: MONTH,
+        },
+      },
+      "DELETE /transactions/t-9": { status: 204 },
+    });
+    mountScreen(<TransactionsScreen />);
+    const deletedTable = await deleteTheRow(api, NIGHT.description, NIGHT.id);
+
+    // The panel is drawn as the list is, so a deleted row carries what the row carried: it is the same
+    // row, and what it was is what the undo brings back.
+    const cell = within(deletedTable)
+      .getByText(NIGHT.description)
+      .closest("td") as HTMLElement;
+    expect(within(cell).getByText("payee: Northfield Coffee")).toBeDefined();
+    expect(within(cell).getByText("note: entered twice by mistake")).toBeDefined();
+    expect(within(cell).getByText("left out of reports")).toBeDefined();
   });
 
   it("ACC-R29 unlinks a transfer from the row a member is reading", async () => {

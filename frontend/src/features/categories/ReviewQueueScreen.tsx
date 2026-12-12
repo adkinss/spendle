@@ -123,6 +123,15 @@ function answerWords(answer: BulkQueueAnswerFacts): string {
   return answer.refused.length === 0 ? head : `${head} · ${String(answer.refused.length)} refused`;
 }
 
+/**
+ * `CAT-R40` with `CAT-R25`: a press names the count it acts on, and a count of one reads the singular —
+ * *Set for 1 row*, which `docs/mocks/phase-18-review-rows-and-list-columns/review-one-row.html` draws.
+ * The same reading the answer's own sentence takes, one function above.
+ */
+function rowsWords(count: number): string {
+  return `${String(count)} ${count === 1 ? "row" : "rows"}`;
+}
+
 /** `CAT-R24`: where a row came from, which the queue shows so a synced row reads as one. */
 function sourceWords(row: WaitingTransactionFacts): string {
   return `${originWords(row.origin).toLowerCase()} · ${row.account_name}`;
@@ -569,7 +578,7 @@ export function ReviewQueueScreen(): JSX.Element {
                     })
                   }
                 >
-                  {`Set for ${String(ticked.length)} rows`}
+                  {`Set for ${rowsWords(ticked.length)}`}
                 </Button>
                 <Button
                   variant="quiet"

@@ -520,13 +520,15 @@ describe("the review queue", () => {
     ]);
     // A choice records nothing on its own, so the press waits until the picker changes.
     expect(
-      (screen.getByRole("button", { name: "Set for 1 rows" }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Set for 1 row" }) as HTMLButtonElement).disabled,
     ).toBe(true);
     fireEvent.change(picker, { target: { value: "c-housing" } });
     expect(
-      (screen.getByRole("button", { name: "Set for 1 rows" }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Set for 1 row" }) as HTMLButtonElement).disabled,
     ).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Set for 1 rows" }));
+    // `CAT-R40` with `CAT-R25`: the press reads the count it acts on, and a count of one reads the
+    // singular (`docs/mocks/phase-18-review-rows-and-list-columns/review-one-row.html`).
+    fireEvent.click(screen.getByRole("button", { name: "Set for 1 row" }));
 
     await waitFor(() => {
       const [pressed] = callsTo(api.calls, "/review-queue/bulk");
