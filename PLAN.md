@@ -81,6 +81,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D59 | **A tag's name may hold spaces, one between two words, and the editor's tags are its right column.** The user's request of 2026-12-12, and their choice the same day of the first of three readings: a name holds letters, digits, `_`, `-` and the space; two spaces in a row are refused with a sentence of their own (`invalid_tag_name_spacing`); a tab or a newline is still refused; the space around a name is still removed first; the comparison is still without regard to case (`TAG-R02`, `TAG-S02` amended). The database check `ck_tags_name_shape` is replaced by revision `0026_tag_names_with_spaces`, and every name the old check allowed the new one allows. **The editor of a transaction is two columns:** Payee, Category and *Leave out of reports* on the left; Note, Tags (optional) and Assigned Tags on the right; the picker fills the right column with *Add Tag* at its right end; Save below both; at a phone width the left column first. The add form carries no tags and is not changed. D58 keeps its words as the record of what phase 16 built. Record: `docs/amendments/013-tags-a-name-may-hold-spaces.md` | `TAG-R02`, `TAG-S02`, `TAG-R13` |
 | D60 | **The editor states which half of it is the bank's: the three facts a file gave stand above its two columns, and one sentence under them says what each half is.** The user's request of 2026-12-12, whose own words were *Posted date, amount and description come from the bank and cannot be changed. Information below is provided by you and will not be overwritten by a later import or sync. Multiple tags can be assigned.* The sentence stood under the Save button and now stands between the row of three facts and the member's own fields, so *below* in its own words is the half it means; and the three facts are drawn as facts and not as controls, which the phase 16 mock had left out (`ACC-R21`). **The words drawn are an active reading of that request, offered because the mock sheet's rule asks for the active voice, and chosen by the user on 2026-12-12 over their passive wording:** *Your bank gives the posted date, the amount and the description, and you cannot change them. You give the information below, and a later import or sync will not overwrite it. A transaction can carry several tags.* The sentence is drawn only where the facts came from the bank, because on a manual row those three fields are the member's own. **And the editor's own explanation of what a tag is is withdrawn** (D60.3, the user's word of the same day): the picker's hint and the pills say what this page needs, and the Tags screen keeps *A tag is a word that you put on a transaction … No figure is made from a tag.* No specification word changes — the sentence is the drawing's, as the editor's two columns were D59's. Record: `docs/mocks/phase-16-tags/transaction-edit.html` and its light twin, and D60's own note in section 7 | `ACC-R21`, `ACC-R22`, `ACC-R67` |
 | D61 | **The mock sheet's style check reads the whole page, is tested, is in the gate, and the folder it covers is clean of what it finds.** The user's request of 2026-12-12, after D60: *"Address the issue where the mock sheet's checker still cannot read a sentence written on lines of its own."* `scripts/check-ste-text.py` ran `>([^<>]+)<` over one line at a time, so every sentence that wrapped onto lines of its own went unread — the sentence D60 added among them — and a check that read 558 pieces of the folder's text missed 119 that a parser reads. Read properly, the committed sheet carried **seven** problems the old green had passed over: *10 are skipped* and *the row is left as it is* (both in `apply-with-tags.html`), *a minor unit out is refused* (`split.html`), and, twice on the editor and its light twin, the `-ing` word *Stabling* and *it is left out of every … figure*. **The reading moves to `tests/support/ste_text.py`**, built on the standard library's HTML parser: block elements end a piece of text and inline ones do not, comments, `<style>`, `<script>` and `<code>`/`<pre>` are not read, and an attribute is read even when its tag wraps. `scripts/check-ste-text.sh [folder]` is the hand-run way in, and `backend/tests/unit/test_ste_text.py` is both the reader's own cases and **a guard in the gate**: it runs the check over the folder and fails if any problem comes back, so a hidden sentence cannot sit unread again. The rules are unchanged, with one word added to those the sheet may use: *Spending*, a figure's own name, like *Dining*. **The five sentences the reader found are rewritten in the drawing, then in the app they are the app's** — the mock first for the user's approval, and the review report a test pins follows the approved words. Record: the D61.1 to D61.4 notes in section 7, and the correction beside the three places the old green was recorded | `CAT-R22` (the count each reason is reported by), `ACC-R32` (the parts and the remainder) |
+| D62 | **The transaction list and one account's recent rows may be narrowed by one tag, the settings tables' acts sit flush at their right edge, and the sub-tabs under Categories read Categories, Tags, Rules.** The user's request of 2026-12-12, in their own words: *"Add 'Tag' dropdown based on the selected category. I acknowledge only one tag can be selected at a time for the filter, and that is okay. Rearrange the items in the filter so first row contains 'Find a description', 'Category', 'Tag'. Second row contains 'Source', 'From', 'To'. Third row contains 'Amount from', 'Amount to' and the buttons."*; *"'Transactions' page in the filter box at top of page - Add 'Tag' dropdown like for 'Bills Checking'. Rearrange the fields as follows: First row contains Month, Account and 'Find in the description'. Second row contains Source, Category and Tag. Third row contains 'Amount from', 'Amount to' and buttons."*; *"Expand the 'Category' column so that the last column ('Actions') is flush to the right side of the buttons and there is no space between the last button of that column and the edge of the table."*; and *"Rearrange the sub-tabs so that it is 'Categories', then 'Tags', and then 'Rules'."* **The Tag filter is new behaviour, not a screen drawn differently**: `013` put *"a filter, a search or a report by tag"* out of scope and `ACC-R36` named no tag, so `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md` carries it — `ACC-R36` re-worded (a tag is one more AND), `013`'s out-of-scope line narrowed, `TAG-R22` added, `ACC-S33` extended and `TAG-S25` added. **The filter offers the tags in scope for the chosen category** — the global tags and the tags tied to it (`TAG-R11`, `TAG-R13`) — every tag when *All categories* is chosen, and one tag narrows the list as the other filters do, so the count and the month are the narrowed list's own (`ACC-R38`). **The three drawing parts move no specification word**: the *Category* column of the categories table and the *Matches* column of the rules table each take the table's spare width, so the *Actions* column is exactly as wide as its presses and sits at the table's right edge, and the sub-tabs read *Categories*, *Tags*, *Rules*. Approved on 2026-12-12 with `docs/mocks/phase-17-filters-and-tables/`; the amendment is applied to `specs/002` and `specs/013` in the change that builds the filter, because the scenario checker counts every scenario of `specs/` and a scenario lands with the test that names it | `ACC-R36`, `ACC-R60`, `TAG-R11`, `TAG-R13`, `TAG-R22`, `CAT-R15`, `TAG-R06` |
 
 
 
@@ -18973,4 +18974,52 @@ to and each citing D61 as its worked example:
 
 **What is left.** Nothing of D61 and nothing of the rules update. The user has not been asked to commit
 either.
+
+
+### The filter and the tables — the amendment and the mocks, awaiting approval (2026-12-12)
+
+**The request.** Five changes of the user's message of 2026-12-12: a **Tag** dropdown on the account's
+*Recent transactions* filter and on the transaction list's filter, each drawn in three rows; the
+*Category* column of the categories table and the *Matches* column of the rules table each taking the
+table's spare width, so the *Actions* column sits at the table's right edge; and the sub-tabs under
+Settings → Categories reading **Categories**, **Tags**, **Rules**.
+
+**What the request needed first.** The Tag filter is new behaviour: `specs/013-tags.md` puts "a filter, a
+search or a report by tag" out of scope in as many words, `ACC-R36` does not name a tag, and
+`GET /api/transactions` has no word for one. So the change begins with an amendment, not with a screen.
+The user chose the full path on 2026-12-12: the amendment and the mocks first, then a stop for approval
+before any code.
+
+**The amendment.** `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md` — proposed, not
+applied. On approval it re-words `ACC-R36` (a tag is one more AND), narrows `013`'s out-of-scope line,
+adds `TAG-R22` (the list is narrowable by one tag; the filter offers the tags in scope for the chosen
+category), extends `ACC-S33` and adds `TAG-S25`. It also names where the rule would be held: `tag_id` in
+`TransactionFilters` and `parse_filters`, the join in `adapters/transactions.py`, the query word on both
+list routes, and the two filter bars.
+
+**The mocks.** `docs/mocks/phase-17-filters-and-tables/` — four pages, a local `change.css`, and a
+`README.md`: `transactions-filters.html` and `account-filters.html` (the two three-row bars with the Tag
+dropdown), and `categories.html` and `rules.html` (the grown column, the flush-right *Actions* column,
+and the new sub-tab order). The three layout parts are drawing changes and no specification word moves
+for them. A follow-up of the same day took the hint out from under the Tag dropdown, which is what lines
+the three controls of its row up.
+
+**The evidence.** `render-phase17-mocks-4` — `finished name=render-phase17-mocks-4 exit=0 seconds=20`,
+twelve PNGs. (The earlier runs are how two faults were caught and corrected: `render-phase17-mocks` left
+the *Actions* column's presses wrapping onto two lines, and `render-phase17-mocks-3` left the Tag control
+above the two beside it, because its hint made its field taller than theirs.) And the
+sheet's own words: `scripts/check-ste-text.sh /workspace/docs/mocks/phase-17-filters-and-tables` reports
+**0 problems** over all four pages. One word of the example data was chosen to keep that reading clean:
+the account is *Everyday Account*, because the checker's allowed `-ing` names do not yet hold *Checking*,
+the word the application gives a `CHECKING` account — a false positive, and adding it belongs to the
+change that points the check at this folder. No code and no test is written, and no specification file is
+edited: the amendment is the proposed change, and `specs/` waits for approval.
+
+**Approved, and committed.** The user approved the folder and the amendment on 2026-12-12 and asked for
+the work to be committed. The decision is **D62** in section 1. The amendment is applied to `specs/002`
+and `specs/013` in the change that builds the filter, because the scenario checker counts every scenario
+of `specs/` and a scenario lands with the test that names it.
+
+**What is left.** The build, slice by slice — the domain and the query first, then the routes, then the
+two bars and the two tables, then the sub-tab order.
 

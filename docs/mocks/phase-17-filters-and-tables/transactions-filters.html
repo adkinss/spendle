@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Transactions · the filter</title>
+    <!--
+      The transaction list's filter bar (`ACC-R36` with `TAG-R22`). The request of 2026-12-12 puts the
+      nine controls in three rows: Month, Account and the description search; Source, Category and Tag;
+      the amount range and the two presses. The Tag dropdown follows the chosen category, so every tag
+      it offers can be carried by a row of that category (`TAG-R11`, `TAG-R13`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Transactions</h1>
+          <p class="page__subtitle">Every transaction you may see, newest posted first.</p>
+        </div>
+
+        <section class="panel">
+          <div class="filters filters--rows">
+            <div class="field">
+              <label class="field__label" for="f-month">Month</label>
+              <select class="select" id="f-month">
+                <option>Any month</option>
+                <option selected>November 2026</option>
+                <option>An explicit date range…</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-account">Account</label>
+              <select class="select" id="f-account">
+                <option>All accounts you may see</option>
+                <option>Everyday Account</option>
+                <option>Everyday Savings</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-text">Find in the description, payee or note</label>
+              <input class="field__input" id="f-text" value="coffee" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-origin">Source</label>
+              <select class="select" id="f-origin">
+                <option selected>Any source</option>
+                <option>Entered by hand</option>
+                <option>Imported from a file</option>
+                <option>Synced from a bank</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-category">Category</label>
+              <select class="select" id="f-category">
+                <option>All categories</option>
+                <option>Groceries</option>
+                <option selected>Dining</option>
+                <option>No category</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-tag">Tag</label>
+              <select class="select" id="f-tag">
+                <option selected>Any tag</option>
+                <optgroup label="Everywhere">
+                  <option>Horse (Pink)</option>
+                  <option>Streaming (Cyan)</option>
+                  <option>Reimbursable (Teal)</option>
+                </optgroup>
+                <optgroup label="Dining">
+                  <option>Takeout (Amber)</option>
+                  <option>Dining out (Blue)</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-amount-from">Amount from</label>
+              <input class="field__input" id="f-amount-from" value="-200.00" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-amount-to">Amount to</label>
+              <input class="field__input" id="f-amount-to" value="0.00" />
+            </div>
+            <div class="filters__actions">
+              <button class="button button--primary" type="button">Apply filters</button>
+              <button class="button" type="button">Clear</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="totals">
+            <span class="totals__item">
+              <span class="totals__label">November 2026 · this selection</span>
+              <span class="totals__value money">3 rows</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Income</span>
+              <span class="totals__value totals__value--up money">+$0.00</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Spending</span>
+              <span class="totals__value totals__value--down money">&minus;$84.60</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Net</span>
+              <span class="totals__value money">&minus;$84.60</span>
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">Transactions — 3 of 3</h2>
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">Account</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Source</th>
+                  <th scope="col" class="amount">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>24 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">Northfield Coffee Roasters</span>
+                    <span class="cell__sub">Takeout</span>
+                  </td>
+                  <td>Everyday Account</td>
+                  <td>Dining</td>
+                  <td><span class="pill">Synced from a bank</span></td>
+                  <td class="amount money">&minus;$18.40</td>
+                </tr>
+                <tr>
+                  <td>19 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">Madrones Coffee Bar</span>
+                    <span class="cell__sub">Takeout</span>
+                  </td>
+                  <td>Everyday Account</td>
+                  <td>Dining</td>
+                  <td><span class="pill">Synced from a bank</span></td>
+                  <td class="amount money">&minus;$42.20</td>
+                </tr>
+                <tr>
+                  <td>07 Nov 2026</td>
+                  <td>
+                    <span class="cell__name">Copper Kettle Coffee</span>
+                    <span class="cell__sub">Takeout</span>
+                  </td>
+                  <td>Everyday Account</td>
+                  <td>Dining</td>
+                  <td><span class="pill">Entered by hand</span></td>
+                  <td class="amount money">&minus;$24.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

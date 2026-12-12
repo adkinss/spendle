@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Categories</title>
+    <!--
+      Settings → Categories (`specs/004-categories.md`). Two things this change draws. **The sub-tabs
+      read Categories, Tags, Rules**: a tag is a word a member puts on a transaction (`TAG-R06`), so
+      the tags stand beside the categories and before the rules that give a transaction a category.
+      **The Category column takes the table's spare width** (`col--grow`), so the last column — the
+      acts on a row — is exactly as wide as its own three presses and sits at the table's right edge.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Categories</h1>
+          <p class="page__subtitle">
+            Group your spending and income. Everyone in the household shares the same list.</p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <nav class="subnav subnav--child" aria-label="Categories">
+          <span class="subnav__where">Categories</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Categories</span>
+          <span class="subnav__item">Tags <span class="navcount">6</span></span>
+          <span class="subnav__item">Rules <span class="navcount">7</span></span>
+        </nav>
+
+        <section class="panel">
+          <div class="totals">
+            <span class="totals__item">
+              <span class="totals__label">Categories</span>
+              <span class="totals__value">14 <span class="totals__value--muted">of 100</span></span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Income</span>
+              <span class="totals__value">2</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Expense</span>
+              <span class="totals__value">12</span>
+            </span>
+            <span class="totals__item">
+              <span class="totals__label">Transactions this month</span>
+              <span class="totals__value">214 transactions</span>
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="table-scroll">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col" class="col--grow">Category</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col" class="amount">Spent</th>
+                  <th scope="col" class="amount">Received</th>
+                  <th scope="col">Rules</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-1)"></span>Salary</span>
+                  </td>
+                  <td><span class="pill pill--positive">Income</span></td>
+                  <td class="amount money">&mdash;</td>
+                  <td class="amount money">+$4,820.00</td>
+                  <td>0</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolor</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-3)"></span>Groceries</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$1,284.31</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>2</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolor</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-4)"></span>Dining</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$412.88</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>1</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolor</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-5)"></span>Housing</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$1,950.00</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>1</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolor</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="chip"><span class="chip__dot" style="background: var(--chart-6)"></span>Utilities</span>
+                  </td>
+                  <td><span class="pill">Expense</span></td>
+                  <td class="amount money">&minus;$268.12</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>1</td>
+                  <td>
+                    <span class="cell__actions">
+                      <button class="button button--small" type="button">Rename</button>
+                      <button class="button button--small" type="button">Recolor</button>
+                      <button class="button button--small button--danger" type="button">Delete</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr class="row--state">
+                  <td>
+                    <span class="cell__name">Uncategorized</span>
+                    <span class="cell__sub">not a category</span>
+                  </td>
+                  <td>&mdash;</td>
+                  <td class="amount money">&minus;$318.44</td>
+                  <td class="amount money">&mdash;</td>
+                  <td>&mdash;</td>
+                  <td>
+                    <span class="cell__actions">
+                      <span>12 this month</span>
+                      <button class="button button--small" type="button">Transactions to review</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-4)">
+            Setup starts you with fourteen. You can rename, recolor or delete any of them, up to 100 in
+            all.</p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

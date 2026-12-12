@@ -1,0 +1,69 @@
+/*
+ * The sheet this change adds — docs/mocks/phase-17-filters-and-tables/change.css
+ *
+ * Every page here loads the approved phase 0 sheets (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), then the header-only shell and the filter bar of the tags phase
+ * (`../phase-16-tags/nav.css`), then the categories phase's own sheet
+ * (`../phase-04-categories/categories.css`) for the second-level sub-navigation, the category chips,
+ * a rule's priority and its condition list, and the table's right-justified last column. Nothing of
+ * those is repeated here: a mock folder is read and rendered on its own, and these two sheets are the
+ * approved drawings of the pieces this change keeps.
+ *
+ * What is here is only what this change is. A filter bar of three rows, because the request names
+ * three rows and a row is a grid line rather than a wrap. And a table column that takes the slack, so
+ * the last column — the acts on a row — is exactly as wide as its own controls and sits at the table's
+ * right edge with no space after the last one.
+ */
+
+/* ── The filter bar, in the three rows the request names ─────────────────────────────────────── */
+
+/* Three columns, so a page with nine controls reads as three rows of three. The account panel and the
+   transaction list draw the same grid, which is what makes the two bars the same bar. */
+.filters--rows {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* A field of the bar is as wide as its column rather than as wide as its own text: the labels differ
+   in length and the controls must still line up. */
+.filters--rows .field {
+  min-width: 0;
+}
+
+/* The two presses stand on the controls' line, as the phase 0 sheets draw a bar's own acts. */
+.filters__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ── The last column, flush at the table's right edge ────────────────────────────────────────── */
+
+/* The one column that takes the table's spare width. The browser gives it every pixel the content
+   does not need, so every other column — the acts on a row among them — is exactly as wide as what it
+   holds. This is the whole of "expand the Category column" and "expand the Matches column". */
+table.ledger .col--grow {
+  width: 100%;
+}
+
+/* The last column carries the acts on a row, so its own cell holds no space after the last press: the
+   table's right edge is the last button's right edge. The heading stands over the presses it names. */
+table.ledger th:last-child,
+table.ledger td:last-child {
+  padding-right: 0;
+  white-space: nowrap;
+}
+
+/* The presses of the last column stay on one line, so the column is exactly as wide as the row of
+   them rather than as wide as its longest press. Without this the growing column would leave the acts
+   only their longest button, and they would stack. */
+table.ledger td:last-child .cell__actions {
+  flex-wrap: nowrap;
+}
+
+/* ── A phone ──────────────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .filters--rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
