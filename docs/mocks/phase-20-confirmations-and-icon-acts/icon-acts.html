@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the icons the settings tables wear</title>
+    <!--
+      The glyphs this change adds to the settings tables (`SPD-R37`). An icon-only control carries the
+      words that name it, as its accessible name and as its tooltip, so the drawing is a shorthand for
+      a reader's eye and never the name of the act.
+
+      Five glyphs cover six acts: the pencil is *Rename* on a category and *Edit* on a rule, which are
+      two different acts and each carries its own word. The paint drop is *Recolor*, the pause is
+      *Pause*, the play is *Resume*, and the trashcan is *Delete*. Two bubbles are drawn, on *Rename*
+      and on *Resume*, because that is what a browser shows on hover and a still image cannot hover
+      twice.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" />
+      </symbol>
+      <symbol id="glyph-recolor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3.5c0 0 5.5 6.4 5.5 9.9a5.5 5.5 0 0 1-11 0C6.5 9.9 12 3.5 12 3.5z" />
+        <path d="M9.6 13.4a2.6 2.6 0 0 0 2.4 2.6" />
+      </symbol>
+      <symbol id="glyph-delete" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h16" /><path d="M9 7V4.5h6V7" /><path d="M6.5 7l1 13h9l1-13" /><path d="M10 11v5M14 11v5" />
+      </symbol>
+      <symbol id="glyph-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9.5 5.5v13M14.5 5.5v13" />
+      </symbol>
+      <symbol id="glyph-resume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8.5 5.5l9.5 6.5-9.5 6.5z" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">The icons the settings tables wear</h1>
+          <p class="page__subtitle">
+            Each icon is named by its own words, both as the name a screen reader reads and as the
+            tooltip a mouse shows.</p>
+        </div>
+
+        <section class="panel">
+          <p class="caption"><strong>Six acts, five glyphs.</strong> The pencil serves two of them.</p>
+          <div class="legend">
+            <div class="legend__item">
+              <span class="tooltip">
+                <button class="icon-button" type="button" title="Rename" aria-label="Rename"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-pencil" /></svg></button>
+                <span class="tooltip__bubble" role="tooltip">Rename</span>
+              </span>
+              <span class="legend__words">
+                <span class="legend__name">Rename</span>
+                <span class="legend__where">the pencil, on a category</span>
+              </span>
+            </div>
+            <div class="legend__item">
+              <span class="tooltip">
+                <button class="icon-button" type="button" title="Edit" aria-label="Edit"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-pencil" /></svg></button>
+              </span>
+              <span class="legend__words">
+                <span class="legend__name">Edit</span>
+                <span class="legend__where">the same pencil, on a rule</span>
+              </span>
+            </div>
+            <div class="legend__item">
+              <span class="tooltip">
+                <button class="icon-button" type="button" title="Recolor" aria-label="Recolor"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-recolor" /></svg></button>
+              </span>
+              <span class="legend__words">
+                <span class="legend__name">Recolor</span>
+                <span class="legend__where">the paint drop, on a category</span>
+              </span>
+            </div>
+            <div class="legend__item">
+              <span class="tooltip">
+                <button class="icon-button" type="button" title="Pause" aria-label="Pause"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-pause" /></svg></button>
+              </span>
+              <span class="legend__words">
+                <span class="legend__name">Pause</span>
+                <span class="legend__where">on an active rule</span>
+              </span>
+            </div>
+            <div class="legend__item">
+              <span class="tooltip">
+                <button class="icon-button" type="button" title="Resume" aria-label="Resume"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-resume" /></svg></button>
+                <span class="tooltip__bubble tooltip__bubble--below" role="tooltip">Resume</span>
+              </span>
+              <span class="legend__words">
+                <span class="legend__name">Resume</span>
+                <span class="legend__where">the play, on a paused rule</span>
+              </span>
+            </div>
+            <div class="legend__item">
+              <span class="tooltip">
+                <button class="icon-button" type="button" title="Delete" aria-label="Delete"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-delete" /></svg></button>
+              </span>
+              <span class="legend__words">
+                <span class="legend__name">Delete</span>
+                <span class="legend__where">on a category and on a rule</span>
+              </span>
+            </div>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-5)">
+            The pause and the play are one control: a rule shows the pause while it is active and the
+            play while it is paused. Delete asks first on both tables, and that asking is the subject
+            of the other pages here.</p>
+        </section>
+      </main>
+    </div>
+  </body>
+
+</html>

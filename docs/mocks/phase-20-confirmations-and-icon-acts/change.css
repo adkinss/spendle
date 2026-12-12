@@ -1,0 +1,139 @@
+/*
+ * The sheet this change adds — docs/mocks/phase-20-confirmations-and-icon-acts/change.css
+ *
+ * Every page here loads the approved phase 0 sheets (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), the header-only shell (`../phase-16-tags/nav.css`), that phase's `tags.css` for the
+ * confirmation dialog, the coloured pill and the tag list, the categories phase's own sheet
+ * (`../phase-04-categories/categories.css`) for the second-level sub-navigation, the ledger table,
+ * the category chip, a rule's priority and its condition list, the icon button and the tooltip it
+ * carries, and the filter phase's `change.css` for the one column that takes the table's spare width
+ * and the last column that stands flush at the table's right edge. Nothing of those is repeated
+ * here: a mock folder is read and rendered on its own, and those sheets are the approved drawings of
+ * the pieces this change keeps.
+ *
+ * What is here is only what this change is: the three acts of a settings row drawn as icons and
+ * held next to each other, the text press that follows them, the legend that names each glyph, and
+ * the pages of confirmations.
+ */
+
+/* ── The acts of a settings row ──────────────────────────────────────────────────────────────── */
+
+/* The three acts stand next to each other: one group, one gap, no space between them that would
+   read as a break. The group is the whole of what the *Actions* column holds on the left of the
+   text press, and the column is as wide as the group plus that press. */
+.acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The text press that follows the three acts, right-most. It is separated by a wider gap than the
+   acts are from each other, because it is a different kind of thing: a press that goes to another
+   page rather than an act on this row. */
+.acts__then {
+  margin-left: var(--space-3);
+}
+
+/* The icon button is 2.25rem square, which is the box the approved sheet gives it; a row of three
+   of them is therefore 7.5rem wide and the column holds no more than that. Nothing here overrides
+   it — this comment stands where a reader would look for the size. */
+
+/* ── The legend that names each glyph ────────────────────────────────────────────────────────── */
+
+/* `SPD-R37`: the words that name an icon-only control are its accessible name and its tooltip. The
+   legend draws them side by side so the review reads one glyph, its word, and the bubble a browser
+   shows on hover. The padding at the top is the room the two drawn bubbles stand in: without it the
+   first row's bubble covers the sentence above the legend, which is what the first render of this
+   sheet did. */
+.legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-6);
+  margin-top: var(--space-4);
+  padding-top: var(--space-8);
+  /* And the room the bubble under the second row stands in, for the same reason as the top. */
+  padding-bottom: var(--space-8);
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.legend__words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.legend__name {
+  font-weight: var(--weight-semibold);
+}
+
+.legend__where {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* The bubble stands over its own button in the legend rather than over a row of a table, where six
+   rows of bubbles would hide the table itself. */
+.legend .tooltip__bubble {
+  bottom: calc(100% + 0.75rem);
+}
+
+/* The same bubble under its button, for the second row of the legend: a bubble standing over that
+   row's button would cover the words of the row above it, which is what the second render of this
+   sheet showed. The arrow turns with it. */
+.legend .tooltip__bubble--below {
+  top: calc(100% + 0.5rem);
+  bottom: auto;
+}
+
+.legend .tooltip__bubble--below::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: var(--line-strong);
+}
+
+/* ── The pages of confirmations ──────────────────────────────────────────────────────────────── */
+
+/* Two dialogs to a row, so a page of six is read as three rows rather than as one long scroll. */
+.confirm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+/* A dialog inside a panel is the drawing of one rather than a modal over the screen: it keeps the
+   dialog's own box and loses the shadow of a page that is not there. */
+.confirm-grid .dialog {
+  margin-top: var(--space-3);
+}
+
+/* The sentence over each dialog says which act it is, so a page of six is not six boxes to guess
+   at. It is the sheet's own caption, kept at the top of the panel. */
+.confirm-grid .caption {
+  margin-bottom: 0;
+}
+
+/* ── A phone ────────────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .confirm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One glyph to a row at a phone width, so the word beside it keeps its own line. */
+  .legend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The three acts and the text press stay on one line at a phone width too: the table already
+     scrolls sideways (`table-scroll`), and a wrapped row of acts would move the text press off the
+     right edge the change is about. */
+  .acts {
+    flex-wrap: nowrap;
+  }
+}

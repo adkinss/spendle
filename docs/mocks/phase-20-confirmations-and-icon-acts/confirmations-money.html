@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the confirmations of the money and the findings</title>
+    <!--
+      The confirmations this change adds to the accounts, the bills, the insights and the connections.
+      One page, six dialogs.
+
+      **Every act here takes something away**: an account from the list, a transfer link, a payment's
+      link to a bill, a candidate, a finding, a connection that never attached. Each asks before it is
+      sent, and each dialog names what would go.
+
+      **The archive from the list is the account's own confirmation.** It is the same act the
+      account's page already asks for, so it is the same dialog, with the same sentence and the same
+      typed words — a member who has met it once has met it.
+
+      **The confirmation's control wears the skin of the control that opened it**, which is what the
+      application already does for a row's delete and for a tag's removal: the transfer link's own
+      press is an alert icon, so its confirmation is an alert one, and every other act here opens from
+      a plain press and confirms in the primary skin.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-02-accounts/accounts.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">The confirmations of the money and the findings</h1>
+          <p class="page__subtitle">
+            Six acts that take something away, and the one press each of them asks for before it is
+            sent.</p>
+        </div>
+        <div class="confirm-grid">
+          <section class="panel">
+            <p class="caption">
+              <strong>Archive an account from the accounts list.</strong> It is the account's own
+              confirmation, with the act's words typed.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+              <h2 class="dialog__title" id="archive-title">Archive this account?</h2>
+              <p class="dialog__body">
+                Everyday Account is kept, with its whole history. Every one of its transactions still
+                reads back and its balance still counts toward your net worth. What changes is that it
+                takes no new entry and leaves your account list.</p>
+              <div class="typebox">
+                <label class="typebox__label" for="archive-phrase">
+                  Type Archive this account to confirm
+                </label>
+                <input class="input" id="archive-phrase" aria-describedby="archive-phrase-hint" />
+                <span class="field__hint" id="archive-phrase-hint">
+                  The words are the button's own label. Anything else leaves the archive button
+                  unavailable, and cancelling leaves the account exactly as it is.
+                </span>
+              </div>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--primary" type="button" disabled>Archive this account</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption">
+              <strong>Unlink a transfer.</strong> The link's own press is an alert icon, so its
+              confirmation is an alert one.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="unlink-transfer-title">
+              <h2 class="dialog__title" id="unlink-transfer-title">Unlink the transfer?</h2>
+              <p class="dialog__body">
+                The two transactions stop being one transfer. Each keeps its own category and its own
+                amount, and you can link them again.</p>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--danger" type="button">Unlink the transfer</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption">
+              <strong>Unlink a payment from a bill.</strong> The bill and the transaction both stay.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="unlink-payment-title">
+              <h2 class="dialog__title" id="unlink-payment-title">Unlink this payment?</h2>
+              <p class="dialog__body">
+                The transaction stops paying this bill. The bill stays with its own due date, the
+                transaction stays in its account, and you can link the two again.</p>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--primary" type="button">Unlink the payment</button>
+              </div>
+            </div>
+          </section>
+          <section class="panel">
+            <p class="caption">
+              <strong>Dismiss a candidate.</strong> It goes to Dismissed, where it can be restored.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dismiss-candidate-title">
+              <h2 class="dialog__title" id="dismiss-candidate-title">Dismiss this candidate?</h2>
+              <p class="dialog__body">
+                Spendle stops proposing it as a bill. It stays in Dismissed with the evidence it was
+                found by, and you can restore it there at any time.</p>
+              <div class="confirm-summary">
+                <span class="confirm-summary__label">The candidate</span>
+                <span>NETFLIX &middot; monthly &middot; about &minus;$19.99 &middot; seen 6 times</span>
+              </div>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--primary" type="button">Dismiss it</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption">
+              <strong>Dismiss a finding.</strong> It stays dismissed while the figures behind it do not
+              change.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dismiss-finding-title">
+              <h2 class="dialog__title" id="dismiss-finding-title">Dismiss this finding?</h2>
+              <p class="dialog__body">
+                The finding leaves your list and stops being counted among the open ones. It stays
+                dismissed while the figures behind it do not change, and it comes back if they do.</p>
+              <div class="confirm-summary">
+                <span class="confirm-summary__label">The finding</span>
+                <span>Dining is 42% above its usual month &middot; read on 12 Dec 2026</span>
+              </div>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--primary" type="button">Dismiss it</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption">
+              <strong>Remove a connection that never attached.</strong> The setup token goes, and the
+              bank is not contacted again.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="remove-connection-title">
+              <h2 class="dialog__title" id="remove-connection-title">Remove this connection?</h2>
+              <p class="dialog__body">
+                Spendle forgets the setup token of bridge.simplefin.org, which was claimed 3 days ago
+                and never checked. No account was attached, so nothing else changes.</p>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--primary" type="button">Remove the connection</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -84,6 +84,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D62 | **The transaction list and one account's recent rows may be narrowed by one tag, the settings tables' acts sit flush at their right edge, and the sub-tabs under Categories read Categories, Tags, Rules.** The user's request of 2026-12-12, in their own words: *"Add 'Tag' dropdown based on the selected category. I acknowledge only one tag can be selected at a time for the filter, and that is okay. Rearrange the items in the filter so first row contains 'Find a description', 'Category', 'Tag'. Second row contains 'Source', 'From', 'To'. Third row contains 'Amount from', 'Amount to' and the buttons."*; *"'Transactions' page in the filter box at top of page - Add 'Tag' dropdown like for 'Bills Checking'. Rearrange the fields as follows: First row contains Month, Account and 'Find in the description'. Second row contains Source, Category and Tag. Third row contains 'Amount from', 'Amount to' and buttons."*; *"Expand the 'Category' column so that the last column ('Actions') is flush to the right side of the buttons and there is no space between the last button of that column and the edge of the table."*; and *"Rearrange the sub-tabs so that it is 'Categories', then 'Tags', and then 'Rules'."* **The Tag filter is new behaviour, not a screen drawn differently**: `013` put *"a filter, a search or a report by tag"* out of scope and `ACC-R36` named no tag, so `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md` carries it — `ACC-R36` re-worded (a tag is one more AND), `013`'s out-of-scope line narrowed, `TAG-R22` added, `ACC-S33` extended and `TAG-S25` added. **The filter offers the tags in scope for the chosen category** — the global tags and the tags tied to it (`TAG-R11`, `TAG-R13`) — every tag when *All categories* is chosen, and one tag narrows the list as the other filters do, so the count and the month are the narrowed list's own (`ACC-R38`). **The three drawing parts move no specification word**: the *Category* column of the categories table and the *Matches* column of the rules table each take the table's spare width, so the *Actions* column is exactly as wide as its presses and sits at the table's right edge, and the sub-tabs read *Categories*, *Tags*, *Rules*. Approved on 2026-12-12 with `docs/mocks/phase-17-filters-and-tables/`; the amendment is applied to `specs/002` and `specs/013` in the change that builds the filter, because the scenario checker counts every scenario of `specs/` and a scenario lands with the test that names it | `ACC-R36`, `ACC-R60`, `TAG-R11`, `TAG-R13`, `TAG-R22`, `CAT-R15`, `TAG-R06` |
 | D63 | **The transactions list's *Description* column takes the table's spare width, so the acts on a row sit at the table's right edge; and the *To review* queue's rows no longer carry a *Choose a category* picker, the row's own editor being its path to a category and to its tags.** The user's request of 2026-12-12, in their own words: *"On the Transactions page and Transactions tab, expand the Description column so that the last column (Actions) is right justified to the table (no extra gap between the last button and edge of table)."*; and *"On the Transactions page and 'To review' tab, remove the 'Choose a category' dropdown from each transaction row, leaving the edit button to handle category and tag selection."* **Part 2 changes a requirement rather than a screen**: `CAT-R41` said the last column holds *"a row's picker and its three presses"* and `CAT-R42` placed the row's Edit after its Save, so `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md` re-words `CAT-R25`, `CAT-R41` and `CAT-R42`, amends `CAT-S35`, and moves five cases of `ReviewQueueScreen.test.tsx` — `CAT-S23`'s and `CAT-S24`'s among them, whose claims now ride the bar over the ticked rows (`CAT-R40`), which is also what keeps `CAT-R27`'s explicit leaving reachable per row. **The bar above the table is unchanged**, and so are *Make a rule* and `CAT-R42`'s editor; the last column narrows from `w-80` to `w-48`. **Part 1 moves no specification word**, and the *Recently deleted* panel below the list is drawn the same way. Every column but the one that grows holds its words on one line, because a column asking for all the spare width takes it from its neighbours — the first render of the sheet read `29 / Nov / 2026` down three lines, which is the fault the review caught. Approved on 2026-12-12 with `docs/mocks/phase-18-review-rows-and-list-columns/`, and the amendment is applied to `specs/004` in the change that satisfies it. **Its three follow-ups, built the same day**: the narration test's timing margin, the *Recently deleted* panel drawn as the list is (`ACC-R20`, `ACC-R62`), and a count of one reading *Set for 1 row* (`CAT-R40`), drawn in `review-one-row.html` | `CAT-R25`, `CAT-R41`, `CAT-R42`, `CAT-S23`, `CAT-S24`, `CAT-S35`, `ACC-R35` |
 | D64 | **The *To review* bar's category picker holds *Uncategorized* as its first entry, so one press clears a category, and the bar carries tags: a tag picker, *Add Tag* and the pills of what the press will add.** The user's request of 2026-12-12, in their own words: *"Add 'Uncategorized' to the dropdown (directly above 'Choose a category' and above all the other categories. Selecting that option means that when the 'Set' button is clicked, all selected rows will lose any categories they are assigned to."*; and *"Add a tag dropdown and an 'Add Tag' button next to it so that tags can be selected (allowing more than one tag) for what gets applied when the 'Set' button is clicked. Display the tag pills to the left of the 'Choose a category' dropdown, right justified moving in the left direction."* **It moves two requirements**: `CAT-R40` gains the third act a press may make and the *Uncategorized* entry's place in the picker, and `013` gains `TAG-R23`, which is what the bar offers and what the press adds to each chosen row. So it carries `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md`, **approved by the user on 2026-12-12 and built the same day**, with `docs/mocks/phase-19-review-bar-tags-and-uncategorized/` as its drawing. Three readings are taken and each is in the amendment: the picker's first entry is *Uncategorized*, at the request's own place for it, written into the requirement because a later reader would take it for a mistake and move it; the press is offered only while a category or *Uncategorized* is held, a tag list riding with that choice rather than standing in for it; and a row whose tag add is refused is refused whole rather than answered by half. **The bar's *Leave N uncategorized* press goes** — the request's own row holds none, and the *Uncategorized* entry makes that act with the same one press — and that is the point the review settled: the user's approval of 2026-12-12 kept the drawing and dropped the press. The tag picker offers the tags in scope for the category beside it through the tags area's own `inScope.ts` (`TAG-R11`, `TAG-R13`), and a row the press answers leaves the queue, so the queue never draws the tags it added | `CAT-R40`, `CAT-S40`, `TAG-R11`, `TAG-R13`, `TAG-R23`, `TAG-S26`, `TAG-S27`, `TAG-S28` |
+| D65 | **An act that removes a record, a link or an access asks first, and the two settings tables' acts become icons.** The user's four instructions of 2026-12-12, in their own words: *"Settings -> Categories -> Rules: The delete button doesn't have a safeguard to confirm deletion. Add the safeguard."*; *"Review all remove or delete buttons across the entire app and ensure they have confirmation safeguards in place."*; *"Settings -> Categories -> Categories: Change the Rename, Recolor and Delete buttons to appropriate icon buttons."*; and *"Settings -> Categories -> Rules: Change the Edit, Pause, Resume, and Delete buttons to appropriate icon buttons. Move the 3 buttons to be next to each other. The button to \"apply rule to other transactions\" should remain text and be the right-most button."* **The review the second instruction asks for found ten acts with no safeguard, offered by eleven controls** — a rule's delete from the table and from its own page, an account's archive from the accounts list, a member's access to one account, a transfer link, a bill's payment link, a candidate's dismissal, a finding's dismissal, a connection that never attached, a member's deactivation and an invitation's revocation — and it read two more that the user's answer of 2026-12-12 left alone, because signing a session out is the member's own act rather than a removal. Five already ask: the two acts that end an account (`ACC-R59`), a transaction's delete (`ACC-R61`), a tag taken off a transaction (`TAG-R14`), a category change that takes tags off (`ACC-R69`), and the panels a category, a tag and a connection already open. **It moves seven requirements**: `SPD-R38` is a new rule of the vision — an act that removes asks first, its own control sends nothing, a typed word where nothing can put the thing back and one press where something can, and a cancelled confirmation changes nothing — and `CAT-R43`, `ACC-R71`, `BIL-R39`, `INS-R34`, `IDN-R60` and `SYN-R52` say which of each area's own acts that reaches, with `CAT-S41`, `ACC-S72` to `ACC-S74`, `BIL-S38`, `BIL-S39`, `INS-S39`, `IDN-S59` and `SYN-S50` as their scenarios. **`SPD-R37` itself does not move** — the carve-out its own amendment made for the settings tables does, which is what the third and fourth instructions ask for: the Categories table's three acts and the Rules table's four become three icons and one press in words, the icons stand next to each other and *Apply to past transactions* stays text and right-most. The rule's own page and the Tags table keep their words. So it carries `docs/amendments/000-vision-an-act-that-removes-asks-first.md`, **drafted with `docs/mocks/phase-20-confirmations-and-icon-acts/` and not yet approved**, and the two points the review settled on 2026-12-12 are that the accounts list's *Archive* asks for the act's own word — *"The typed word is fine."* — and that signing a session out is not a removal — *"Signing a session out does NOT count as removal."*, so *Sign out* and *Sign out everywhere else* keep their one press and `IDN-R60` reaches only deactivating a member and revoking an invitation | `SPD-R38`, `CAT-R43`, `ACC-R71`, `BIL-R39`, `INS-R34`, `IDN-R60`, `SYN-R52` |
 
 
 
@@ -19591,4 +19592,87 @@ household with no tags, while the press still answers the category. The editor's
 banner with a retry (`TagsReadFailed`); the bar does not, and adding one is a change of its own.
 
 
+
+
+---
+
+### Phase 20 — the acts that remove ask first, and the settings tables' acts become icons: the request, the audit and the mocks, awaiting approval (2026-12-12)
+
+**The request.** The user's four instructions of 2026-12-12, in their own words:
+
+> "Settings -> Categories -> Rules: The delete button doesn't have a safeguard to confirm deletion. Add the
+> safeguard."
+
+> "Review all remove or delete buttons across the entire app and ensure they have confirmation safeguards in
+> place."
+
+> "Settings -> Categories -> Categories: Change the Rename, Recolor and Delete buttons to appropriate icon
+> buttons."
+
+> "Settings -> Categories -> Rules: Change the Edit, Pause, Resume, and Delete buttons to appropriate icon
+> buttons. Move the 3 buttons to be next to each other. The button to 'apply rule to other transactions'
+> should remain text and be the right-most button."
+
+**The audit the second instruction asks for, and what it found.** Every control in the application that
+removes something was read, at the code that fires it rather than at the label: five acts already ask, and
+**ten did not** — a rule's delete from the table and from its own page, an account's archive from the
+accounts list, a member's access to one account, a transfer link, a bill's payment link, a candidate's
+dismissal, a finding's dismissal, a connection that never attached, a member's deactivation and an
+invitation's revocation. **Two more were read and left alone by the user's answer of the same day**: signing
+a session out is the member's own act rather than a removal, so *Sign out* and *Sign out everywhere else*
+keep their one press. Five acts that remove something are deliberately left alone, each with its reason, and
+four more are named as outside the change. The whole table, with the reason for each of the five and the
+four, is section 1 of `docs/mocks/phase-20-confirmations-and-icon-acts/README.md`; the decision is **D65** in
+section 1 here.
+
+**It moves seven requirements, so it stops at the spec.** `SPD-R38` is a new rule of the vision — an act
+that removes a record, a link or an access asks first, the control that offers it sends nothing itself, a
+typed word is required where nothing can put the thing back and one press where something can, and a
+cancelled confirmation changes nothing — and each area says which of its own acts that reaches: `CAT-R43`,
+`ACC-R71`, `BIL-R39`, `INS-R34`, `IDN-R60` and `SYN-R52`, with eight scenarios. **`SPD-R37` itself does not
+move**: the sentence its own amendment used to keep the settings tables in words is what the third and
+fourth instructions overrule, and that sentence said a later amendment would be the place to overrule it.
+The amendment is `docs/amendments/000-vision-an-act-that-removes-asks-first.md`, **drafted with the mock
+folder and not yet approved**, and no application code is written until the folder and the amendment are
+approved (`.clinerules` sections 6 and 7).
+
+**The mocks, drawn and rendered.** `docs/mocks/phase-20-confirmations-and-icon-acts/` holds five pages and
+fifteen captures: `categories.html` (the Categories table with three icons on a row), `rules.html` (the
+Rules table with the three icons next to each other and *Apply to past transactions* text and right-most),
+`icon-acts.html` (the five glyphs, each with the word that names it, and two drawn tooltips), and the two
+confirmation sheets — `confirmations-settings.html` and `confirmations-money.html`, eleven dialogs between
+them after the two session dialogs were dropped. `mock20-render` → `finished name=mock20-render exit=0`, and
+the captures were read rather than assumed: the pencil, the paint drop, the trashcan, the pause and the play
+all render, the three icons and the text press stand on one line at the table's right edge, and each dialog
+carries its own words. **Two drawing faults were found by reading the captures rather than by assuming
+them**: the legend page's first render drew the *Rename* bubble over the sentence above it and its second
+drew the *Resume* bubble over the row above, and `change.css` now gives the legend room at both ends and
+draws that bubble under its button. `mock20-render5` → `finished name=mock20-render5 exit=0`.
+
+**The words are read, not believed, and this reading is not clean.** `scripts/check-ste-text.sh
+/workspace/docs/mocks/phase-20-confirmations-and-icon-acts` → **`28 problems`** over **352 pieces** of the
+five pages' visible text (106 in `categories.html`, 112 in `rules.html`, 40 in `icon-acts.html`, 45 in
+`confirmations-settings.html`, 49 in `confirmations-money.html`, counted with
+`tests.support.ste_text.pieces_of_page`). **The folder is not one of those the check is pointed at in the
+gate** — that list is `docs/mocks/phase-16-tags/` alone — and it joins `phase-17`, `phase-18` and `phase-19`
+in the folders it is not pointed at, which this note is where `PLAN.md` names. What it finds is sentences
+this change inherits word for word from approved drawings (the rules table's two hints, the account dialog's
+own body, the sentence a paused rule carries) and the application's own vocabulary read as a gerund: *a
+finding* is what this application calls an insight. Rewriting those is a change of its own with its own
+review, so this change does not claim a clean reading it does not have.
+
+**The registry the folder had to join.** `backend/tests/unit/test_plain_messages.py`'s `DRAWN_MOCKS` gains
+`phase-20-confirmations-and-icon-acts`, because
+`test_the_mock_folders_this_pass_does_not_move_are_the_seven_section_8_names` asserts every folder under
+`docs/mocks/` is classified as drawn or unmoved, and a page in `DRAWN_MOCKS` is read for a rule number in
+its visible text — which is why every rule number in these pages stands in a comment, where the reader
+strips it.
+
+**What is left.** The user's approval of the folder and of the amendment. The two points the sheet went to
+review with were settled by the user's answers of 2026-12-12 — the accounts list's *Archive* asks for the
+act's own word (*"The typed word is fine."*), and signing a session out is not a removal (*"Signing a session
+out does NOT count as removal."*, so the two session dialogs were dropped from the sheet) — and the drawing
+follows both. The six slices the work would land in are section 6 of the amendment, and the two guards that
+move with it — `test_scripts.py`'s six scenario pins and `test_plain_messages.py`'s registry — are named
+there rather than left to be discovered.
 

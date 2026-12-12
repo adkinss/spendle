@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the confirmations of settings</title>
+    <!--
+      The confirmations this change adds to the settings screens. One page, five dialogs, so the
+      review reads them side by side.
+
+      **Every act here removes something**: a rule, a member's access, a member's ability to sign in,
+      an invitation. Each asks before it is sent, and each dialog names what would go.
+
+      **The two session acts are not here.** The review of 2026-12-12 settled that signing a session
+      out is the member's own act rather than a removal, so *Sign out* and *Sign out everywhere else*
+      keep their one press and `IDN-R60` reaches only the other two acts of that area.
+
+      **The skin says how far the act goes.** The confirmation's own control wears the alert skin only
+      where nothing can put the thing back — deleting a rule. Every other act here is one a member can
+      undo or repeat, so its confirm control is the primary one. The words of each dialog say which is
+      which rather than leaving it to the colour.
+
+      Nothing is sent by the first press: the act goes when the confirmation's own control is pressed,
+      and cancelling leaves everything exactly as it was.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-02-accounts/accounts.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">The confirmations of settings</h1>
+          <p class="page__subtitle">
+            Five acts that remove something, and the one press each of them asks for before it is
+            sent.</p>
+        </div>
+        <div class="confirm-grid">
+          <section class="panel">
+            <p class="caption"><strong>Delete a rule.</strong> The trashcan on the Rules table asks first.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="del-rule-title">
+              <h2 class="dialog__title" id="del-rule-title">Delete this rule?</h2>
+              <p class="dialog__body">
+                The rule stops matching new transactions. The categories it already gave stay as they
+                are, and the transactions that carry them keep them.
+              </p>
+              <div class="confirm-summary">
+                <span class="confirm-summary__label">The rule</span>
+                <ul class="conds">
+                  <li class="cond">Name starts with WHOLE FOODS</li>
+                  <li class="cond"><span class="cond__and">and</span> Account is Everyday Account</li>
+                </ul>
+                <span class="cell__sub">Gives Groceries &middot; order 10</span>
+              </div>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--danger" type="button">Delete the rule</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption">
+              <strong>The same act from the rule's own page.</strong> One act, one dialog, one set of
+              words.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="del-rule-page-title">
+              <h2 class="dialog__title" id="del-rule-page-title">Delete this rule?</h2>
+              <p class="dialog__body">
+                The rule stops matching new transactions. The categories it already gave stay as they
+                are, and the transactions that carry them keep them.</p>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--danger" type="button">Delete the rule</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption">
+              <strong>Remove a member's access.</strong> The press asks first, and the access can be
+              granted again.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="remove-access-title">
+              <h2 class="dialog__title" id="remove-access-title">Remove Sam's access?</h2>
+              <p class="dialog__body">
+                Sam can no longer read this account or its transactions. Nothing in the account
+                changes, and you can grant the access again.</p>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--primary" type="button">Remove the access</button>
+              </div>
+            </div>
+          </section>
+          <section class="panel">
+            <p class="caption">
+              <strong>Deactivate a member.</strong> A deactivated member keeps every record and can be
+              activated again.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="deactivate-title">
+              <h2 class="dialog__title" id="deactivate-title">Deactivate Jordan Blake?</h2>
+              <p class="dialog__body">
+                Jordan keeps every transaction and every record that names them. Jordan cannot sign in
+                until you activate the account again.</p>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--primary" type="button">Deactivate Jordan</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption">
+              <strong>Revoke an invitation.</strong> The link stops working at once, and the address
+              can be invited again.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="revoke-title">
+              <h2 class="dialog__title" id="revoke-title">Revoke this invitation?</h2>
+              <p class="dialog__body">
+                The link in the invitation stops working at once. Nobody who has not used it can use
+                it, and you can invite the address again.</p>
+              <div class="confirm-summary">
+                <span class="confirm-summary__label">The invitation</span>
+                <span>alex@example.com &middot; Member &middot; expires 19 Dec 2026</span>
+              </div>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--primary" type="button">Revoke the invitation</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
