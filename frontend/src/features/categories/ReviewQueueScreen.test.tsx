@@ -276,6 +276,23 @@ describe("the review queue", () => {
     expect(secondActs.className).toContain("justify-end");
   });
 
+  it("ACC-R62 puts the queue's Amount heading over its figures, a table the rule does not name", async () => {
+    theQueue();
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    // `ACC-R62`: a column that holds money is right-justified in its heading row as its figures are in
+    // its rows. The requirement's own words then name three tables, and this is not one of them — its
+    // first clause is about any column that holds money, which is the reading the transfer suggestions'
+    // two *Amount* headings and this one are drawn under. The case is here to keep that reading
+    // load-bearing rather than a matter of prose: a heading moved to the column's left edge, over the
+    // width to the left of its figures, fails it.
+    const heading = screen.getByRole("columnheader", { name: "Amount" });
+    expect(heading.className).toContain("text-right");
+    const figure = within(rowOf("HOMEDEPOT")).getByText("-$86.12").closest("td") as HTMLElement;
+    expect(figure.className).toContain("text-right");
+  });
+
   it("CAT-R39 narrows the queue and keeps the scope's count whole", async () => {
     let reads = 0;
     const api = theQueue({

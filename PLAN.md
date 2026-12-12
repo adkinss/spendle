@@ -19384,12 +19384,26 @@ failed** — `d63b-red2` → `finished name=d63b-red2 exit=1`, `Tests 2 failed |
 payee: Northfield Coffee*, the deleted cell holding its description alone. Then `d63b-green` → `exit=0`,
 `Tests 27 passed (27)`.
 
-**`ACC-R62` is read, not amended, and the reading is stated for the review.** Its words name the
-transactions list, the active accounts list and one account's recent transactions; the *Recently
-deleted* table is a third transaction table on the transactions list page, whose figures were already
-right-justified while its heading was not. So the screen obeys a rule the spec already states rather
-than gaining one. **If the review reads `ACC-R62` as naming only the three tables it lists, this is an
-amendment and not a drawing change**, and the requirement moves before the code does.
+**`ACC-R62` is read, not amended, and the reading is settled rather than left open** — on the words and on
+the project's own practice. The requirement's first clause is about **any** column that holds money; the
+tables its colon then names are the three the member's report of 2026-12-07 named, quoted in
+`docs/amendments/002-accounts-transactions-money-headings-over-figures.md`. The project has applied it
+beyond that list since the day it was added: the *To review* queue's *Amount* heading and the transfer
+suggestions' two are right-justified with **no requirement naming either table** — the queue's has
+carried `text-right` since before this change — and `FCT-R39` of `specs/006-forecast.md` states the
+forecast's five money headings are right-justified "as `ACC-R62` does for the accounts tables". The
+*Recently deleted* panel is a transaction table on the transactions list page, whose figures were
+already right-justified while its heading was not, so the screen obeys a rule the spec already states
+rather than gaining one, and no amendment is needed.
+
+**The reading is pinned by a run, not by this note.** `ReviewQueueScreen.test.tsx` gains one case,
+`ACC-R62 puts the queue's Amount heading over its figures, a table the rule does not name`, which reads
+the heading and the figure beneath it on a table the requirement does not list. It passed on its first
+run because that screen already obeys the rule — there is no red for it, and saying so is the honest
+record; the red for the reading as a whole is the panel's own, `d63b-red2`, where the heading stood at
+the column's left edge while the figures stood at the right. What the case buys is drift: a heading
+moved back to the left edge fails a run and names the rule, so the reading cannot quietly stop being
+true.
 
 **D63.6 — a count of one reads the singular.** The queue's bar drew *Set for 1 rows*; it now reads *Set
 for 1 row*, from `rowsWords`, beside `answerWords`, which already read *Answered 1 row* for the same
@@ -19416,6 +19430,14 @@ PASSED`** with every step green: `ruff check` *All checks passed!*, `ruff format
 `-n auto` — the dashboard budget **1 passed in 2.75s**, the ops tests **3 passed in 56.56s**, `tsc
 --noEmit`, `vitest` **63 files, 513 passed**, `docker compose config`, and scenario coverage.
 
-**What is left.** Nothing of D63 or of its three follow-ups. The `ACC-R62` reading above is the one thing
-that would move a requirement if the review reads it the other way.
+**What is left, and it is a finding rather than a question.** One table in the application does not follow
+the rule the reading settles: the *Reported accounts* table's *Balance* heading stands at the column's
+left edge over its right-aligned figures. `frontend/src/features/connections/ReportedAccountsScreen.tsx`
+draws its heading row from a plain list of words, and `docs/mocks/phase-03-simplefin/map-accounts.html`
+draws it the same way — `<th scope="col">Balance</th>` over `<td class="amount money">` — so the drawing
+and the screen agree with each other and neither with `ACC-R62`. Correcting it moves a screen and a sheet
+this change does not touch, so it needs its own mock and the review's word before it is built
+(`.clinerules` section 7), and it is reported here rather than built. **This is the one table I verified
+by reading it, not the result of a sweep**: I did not walk every money table in the application, so the
+count of tables in that state is not known. Nothing else of D63 or of its three follow-ups is left.
 

@@ -137,11 +137,20 @@ then the row's payee, its note and its "left out of reports" flag (`ACC-R23`).
 **Its *Amount* heading sits over its figures, which the application did not do.** `ACC-R62` holds that a
 column that holds money is right-justified in its heading row as its figures are in its rows. This page
 drew that from the start and the screen kept the heading at the column's left edge while the figures
-stood at the right — the fault `ACC-S62` fixed for the list's own table and left in the panel's. The
-requirement's own words name the transactions list, and this table is one of the transaction tables on
-that page, so the screen obeys a rule the spec already states rather than gaining one. **If the review
-reads `ACC-R62` as naming only the three tables it lists, this is an amendment and not a drawing
-change** — say so and the requirement moves first.
+stood at the right — the fault `ACC-S62` fixed for the list's own table and left in the panel's.
+
+**Which tables that rule reaches is settled: every column that holds money.** The requirement's first
+clause is about any such column, and the tables its colon then names are the three the member's report
+of 2026-12-07 named. The project has applied it that way since the day it was added — the *To review*
+queue's *Amount* heading and the transfer suggestions' two are right-justified with no requirement
+naming either table, and `FCT-R39` of `specs/006-forecast.md` says its five money headings are
+right-justified "as `ACC-R62` does for the accounts tables". The panel is a transaction table on the
+transactions list page, so the screen obeys a rule the spec already states and no amendment is needed.
+The reading is pinned by `ReviewQueueScreen.test.tsx`'s `ACC-R62` case, on a table the requirement does
+not name.
+
+**One table does not follow it, and it is a finding of its own.** `PLAN.md`'s note for this change names
+it, and it needs its own sheet and the review's word before it is built.
 
 ## What the two screens will draw
 
