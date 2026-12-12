@@ -1,8 +1,10 @@
-"""The tags a category's acts meet, crossed from the categories area: `TAG-R18` to `TAG-R20`.
+"""The tags a category's acts meet, and the tag the queue's press adds, crossed from the categories
+area: `TAG-R18` to `TAG-R20`, and `TAG-R23`.
 
-The categories area declares `spendle.categories.application.ports.TiedTags`, and the tags are this
-area's rows, so this is the one implementation the composition root hands it, over the caller's own
-connection, so a move and the delete that needed it commit together (`SPD-R26`) — exactly as
+The categories area declares `spendle.categories.application.ports.TiedTags` and
+`spendle.categories.application.ports.ChosenRowsTags`, and the tags are this area's rows, so this
+is the one implementation the composition root hands it, over the caller's own connection, so a move
+and the delete that needed it commit together (`SPD-R26`) — exactly as
 `spendle.tags.adapters.on_transactions` is handed to the accounts area for the tags on a
 transaction.
 
@@ -22,10 +24,12 @@ this module only says what the move is for.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from spendle.shared.domain.tagging import CarriedTag
+from spendle.shared.domain.errors import SpendleError
+from spendle.shared.domain.tagging import CarriedTag, RefusedTag
 from spendle.tags.adapters.on_transactions import SqlTransactionTags
 from spendle.tags.adapters.tags import SqlTags
 from spendle.tags.domain.tags import is_tied_elsewhere
@@ -68,3 +72,49 @@ class SqlTiedTags:
         return await self._on_transactions.remove_out_of_scope(
             transaction_id=transaction_id, category_id=category_id
         )
+
+
+class SqlChosenRowsTags:
+    """`TAG-R23`: one tag the queue's press puts on one chosen row, over the caller's connection.
+
+    A second class rather than a second method on `SqlTiedTags`, because the two ports answer
+    different questions: that one is the tags a *category's* acts meet (`TAG-R18` to `TAG-R20`) and
+    this one is a tag a member put on a row from the queue. Both are this area's rows over the
+    caller's own transaction, which is why both are here.
+
+    **The write is `spendle.tags.adapters.on_transactions`' own**, so the three rules a tag add is
+    held to (`TAG-R09`'s limit, `TAG-R11`'s scope and `TAG-R12`'s once) are applied once in this
+    application and not a second time for the queue. What this class adds is the **answer** rather
+    than an exception: the categories area owns no error of this area's, so a refusal crosses its
+    port as `spendle.shared.domain.tagging.RefusedTag` and the act that met it raises its own
+    (`CAT-R40`'s refused row).
+    """
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._on_transactions = SqlTransactionTags(connection)
+
+    async def add(
+        self,
+        *,
+        transaction_id: str,
+        tag_id: str,
+        household_id: str,
+        category_id: str | None,
+        at: datetime,
+    ) -> CarriedTag | RefusedTag:
+        """`TAG-R09` to `TAG-R12`: one tag on this chosen row, or the refusal that says why not.
+
+        `category_id` is the category the press leaves the row with rather than the one it stores:
+        the press sets the category in the same act, so the scope a tag is read against is the scope
+        the row will be counted in (`TAG-R11`, `TAG-R15`).
+        """
+        try:
+            return await self._on_transactions.add(
+                transaction_id=transaction_id,
+                tag_id=tag_id,
+                household_id=household_id,
+                category_id=category_id,
+                at=at,
+            )
+        except SpendleError as no:
+            return RefusedTag(code=no.code, message=no.message)

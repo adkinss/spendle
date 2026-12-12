@@ -1,0 +1,67 @@
+/*
+ * The sheet this change adds — docs/mocks/phase-19-review-bar-tags-and-uncategorized/change.css
+ *
+ * Every page here loads the approved phase 0 sheets (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), the header-only shell, the plain table and the review bar of the tags phase
+ * (`../phase-16-tags/nav.css`), that phase's `tags.css` for the coloured pill and the *Add Tag* row,
+ * and the categories phase's own sheet (`../phase-04-categories/categories.css`) for the second-level
+ * sub-navigation, the ledger table, its tick column, the queue's acts and the pager. Nothing of those
+ * is repeated here: a mock folder is read and rendered on its own, and those sheets are the approved
+ * drawings of the pieces this change keeps.
+ *
+ * What is here is only what this change is: the bar's own line, where the pills stand to the left of
+ * the category picker and the line is right-justified, so a pill added later moves the ones before it
+ * to the left.
+ */
+
+/* ── The bar's one line ──────────────────────────────────────────────────────────────────────── */
+
+/* The bar is one line: the count at the left edge, and the controls at the right. The controls are
+   right-justified, so the pills stand to the left of the category picker and the row of them grows
+   leftwards as tags are added. */
+.review-bar__actions {
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+/* The pills are the first thing on the controls' line, so they are what moves left when the bar
+   holds more of them. The tags sheet gives the pill list a minimum height for the editor's column;
+   the bar's line is one line and does not need it. */
+.review-bar .tag-list {
+  justify-content: flex-end;
+  min-height: 0;
+}
+
+/* The bar is not the editor: its two pickers are as wide as their own words rather than filling a
+   column, and the picker beside *Add Tag* does not take the line's spare width. The sheet's own
+   `.select` fills the column it stands in, which is right for a form and wrong for a bar — the first
+   render of this sheet drew the category picker across the whole line, pushed *Add Tag* behind *Set
+   for 2 rows* and stacked the bar three deep. This is the fix for that fault. */
+.review-bar .select {
+  width: auto;
+  max-width: 16rem;
+}
+
+.review-bar .tag-add {
+  flex: 0 0 auto;
+}
+
+.review-bar .tag-add .select {
+  flex: 0 0 auto;
+}
+
+/* ── The states page: the bar alone, three times ─────────────────────────────────────────────── */
+
+/* The states page draws the bar in the states a review has to see, each under its own heading, so
+   the three are compared side by side rather than read out of one capture. */
+.state {
+  margin-bottom: var(--space-6);
+}
+
+.state__label {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}

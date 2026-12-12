@@ -12,6 +12,7 @@
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
+import { NO_CATEGORY } from "../../lib/api/accounts";
 import { callsTo, stubApi } from "../../test/apiFake";
 import { READ_AT, THE_WINDOW_START } from "../../test/guide";
 import { mountScreen } from "../../test/mount";
@@ -60,6 +61,27 @@ function category(id: string, name: string): Record<string, unknown> {
 const HOUSING = category("c-housing", "Housing");
 const SHOPPING = category("c-shopping", "Shopping");
 const DINING = category("c-dining", "Dining");
+
+/** `TAG-R04`: one tag as the bar's picker is offered it — its name, its colour and its scope. */
+function tag(
+  id: string,
+  name: string,
+  color: string,
+  categoryId: string | null,
+  categoryName: string | null,
+): Record<string, unknown> {
+  return {
+    id,
+    name,
+    color,
+    category_id: categoryId,
+    category_name: categoryName,
+    created_at: "2026-11-29T12:00:00+00:00",
+  };
+}
+
+const HORSE = tag("g-horse", "Horse", "chart-8", null, null);
+const TAKEOUT = tag("g-takeout", "Takeout", "chart-5", "c-dining", "Dining");
 
 function rule(priority: number, state: string): Record<string, unknown> {
   return {
@@ -122,6 +144,9 @@ function theQueue(
     "GET /categories": { body: { categories: [HOUSING, SHOPPING, DINING] } },
     "GET /accounts": { body: { accounts: [] } },
     "GET /category-rules": { body: { rules: [rule(10, "ACTIVE"), rule(20, "PAUSED")] } },
+    // `TAG-R23`: the bar's tag picker reads the household's own tags, so every test answers that
+    // read; a test that needs tags to offer overrides it.
+    "GET /tags": { body: { tags: [] } },
     ...routes,
   });
 }
@@ -153,6 +178,12 @@ afterEach(() => {
 /** One waiting row: a table row now, named for what it holds (`CAT-R38`). */
 function rowOf(description: string): HTMLElement {
   return screen.getByRole("row", { name: new RegExp(description) });
+}
+
+/** The words the bar's tag picker offers, in the order it offers them (`TAG-R13`). */
+function tagWords(): string[] {
+  const picker = screen.getByLabelText("The tag the press adds") as HTMLSelectElement;
+  return [...picker.options].map((option) => option.textContent ?? "");
 }
 
 describe("the review queue", () => {
@@ -430,13 +461,19 @@ describe("the review queue", () => {
     await screen.findByText("HOMEDEPOT #4471");
 
     const bar = screen.getByText("0 selected").closest("div") as HTMLElement;
-    // Nothing is ticked, so neither press would do anything and neither is offered.
+    // `CAT-R40`: *Uncategorized* is the picker's first entry, above the placeholder and above every
+    // category, so the leaving is chosen there and the press beside it records it. Nothing is ticked,
+    // so the press would do nothing and is not offered.
+    const picker = within(bar).getByLabelText("The category the press sets") as HTMLSelectElement;
+    expect([...picker.options].map((option) => option.textContent)).toEqual([
+      "Uncategorized",
+      "Choose a category…",
+      "Housing",
+      "Shopping",
+      "Dining",
+    ]);
     expect(
       (within(bar).getByRole("button", { name: "Set for 0 rows" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-    expect(
-      (within(bar).getByRole("button", { name: "Leave 0 uncategorized" }) as HTMLButtonElement)
-        .disabled,
     ).toBe(true);
 
     fireEvent.click(screen.getByLabelText("Tick all 2 on this page"));
@@ -477,7 +514,12 @@ describe("the review queue", () => {
     await screen.findByText("HOMEDEPOT #4471");
 
     fireEvent.click(screen.getByLabelText("Tick all 2 on this page"));
-    fireEvent.click(screen.getByRole("button", { name: "Leave 2 uncategorized" }));
+    // `CAT-R40`: the leaving is chosen in the picker — its own first entry — and the press beside it
+    // records it. The bar has one press for every answer now.
+    fireEvent.change(screen.getByLabelText("The category the press sets"), {
+      target: { value: NO_CATEGORY },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Set for 2 rows" }));
 
     await waitFor(() => {
       const [pressed] = callsTo(api.calls, "/review-queue/bulk");
@@ -528,8 +570,10 @@ describe("the review queue", () => {
     fireEvent.click(screen.getByLabelText("Tick HOMEDEPOT #4471"));
 
     const picker = screen.getByLabelText("The category the press sets") as HTMLSelectElement;
-    // The bar's picker names categories only, and the deliberate leaving is the press beside it.
+    // The bar's picker names the leaving first and then the categories (`CAT-R40`), and the press
+    // beside it is what records whichever of them a member chose.
     expect([...picker.options].map((option) => option.textContent)).toEqual([
+      "Uncategorized",
       "Choose a category…",
       "Housing",
       "Shopping",
@@ -588,13 +632,16 @@ describe("the review queue", () => {
 
     // The instant button the mock's change removed is gone, with its own one-click risk — and the
     // row's picker went with it, so `CAT-R27`'s explicit leaving is reached from the bar over the
-    // ticked rows: tick the one row and press it.
+    // ticked rows: tick the one row, choose *Uncategorized*, press the bar's own press.
     expect(screen.queryByRole("button", { name: "Leave uncategorized" })).toBeNull();
     expect(
       within(rowOf("HOMEDEPOT")).queryByLabelText(/Category for HOMEDEPOT/),
     ).toBeNull();
     fireEvent.click(screen.getByLabelText("Tick HOMEDEPOT #4471"));
-    fireEvent.click(screen.getByRole("button", { name: "Leave 1 uncategorized" }));
+    fireEvent.change(screen.getByLabelText("The category the press sets"), {
+      target: { value: NO_CATEGORY },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Set for 1 row" }));
 
     await waitFor(() => {
       const [pressed] = callsTo(api.calls, "/review-queue/bulk");
@@ -739,6 +786,83 @@ describe("the review queue", () => {
 
     await screen.findByText("HOMEDEPOT #4471");
     expect(within(rowOf("HOMEDEPOT")).queryByLabelText("Edit")).toBeNull();
+  });
+
+  it("TAG-S27 offers the tags in scope for the category the picker holds", async () => {
+    theQueue({ "GET /tags": { body: { tags: [HORSE, TAKEOUT] } } });
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    // Nothing is chosen yet, so the tags in scope are the global ones alone (`TAG-R11`).
+    expect(tagWords()).toEqual(["Choose a tag…", "Horse (Slate)"]);
+    // `TAG-R13`: with Dining chosen, Dining's own tag is in scope too, offered beside the global one.
+    fireEvent.change(screen.getByLabelText("The category the press sets"), {
+      target: { value: "c-dining" },
+    });
+    expect(tagWords()).toEqual(["Choose a tag…", "Horse (Slate)", "Takeout (Lime)"]);
+
+    // A tag the bar holds is dropped when the category it is tied to leaves the picker, because it is
+    // no longer in scope for the rows the press is about to answer (`TAG-R11`, `TAG-R15`).
+    fireEvent.change(screen.getByLabelText("The tag the press adds"), {
+      target: { value: "g-takeout" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add Tag" }));
+    expect(screen.getByLabelText("Take the tag Takeout off the press")).toBeDefined();
+    fireEvent.change(screen.getByLabelText("The category the press sets"), {
+      target: { value: "c-shopping" },
+    });
+    expect(screen.queryByLabelText("Take the tag Takeout off the press")).toBeNull();
+    expect(tagWords()).toEqual(["Choose a tag…", "Horse (Slate)"]);
+  });
+
+  it("TAG-R23 sends the tags the bar holds with the press", async () => {
+    const api = theQueue({
+      "GET /tags": { body: { tags: [HORSE] } },
+      "POST /review-queue/bulk": {
+        body: { action: "SET_CATEGORY", answered: ["t-1", "t-2"], refused: [] },
+      },
+    });
+    mountScreen(<ReviewQueueScreen />);
+    await screen.findByText("HOMEDEPOT #4471");
+
+    fireEvent.click(screen.getByLabelText("Tick all 2 on this page"));
+    fireEvent.change(screen.getByLabelText("The category the press sets"), {
+      target: { value: "c-housing" },
+    });
+    // Nothing is recorded while the pills stand in the bar: *Add Tag* puts the tag on the bar, and the
+    // press is what records it (`CAT-R25`).
+    expect(callsTo(api.calls, "/review-queue/bulk")).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText("The tag the press adds"), {
+      target: { value: "g-horse" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add Tag" }));
+    expect(callsTo(api.calls, "/review-queue/bulk")).toHaveLength(0);
+
+    // The pills stand to the left of the category picker, and the bar's controls are right-justified,
+    // so a pill added later moves the ones before it to the left.
+    const pills = screen.getByRole("list", { name: "Tags the press adds" });
+    const categoryPicker = screen.getByLabelText("The category the press sets");
+    expect(
+      pills.compareDocumentPosition(categoryPicker) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const actions = pills.parentElement as HTMLElement;
+    expect(actions.className).toContain("justify-end");
+
+    fireEvent.click(screen.getByRole("button", { name: "Set for 2 rows" }));
+
+    await waitFor(() => {
+      const [pressed] = callsTo(api.calls, "/review-queue/bulk");
+      expect(pressed?.body).toEqual({
+        action: "SET_CATEGORY",
+        transaction_ids: ["t-1", "t-2"],
+        category_id: "c-housing",
+        tag_ids: ["g-horse"],
+      });
+    });
+    // The press records the tags, so the bar holds none of them afterwards.
+    await waitFor(() => {
+      expect(screen.queryByRole("list", { name: "Tags the press adds" })).toBeNull();
+    });
   });
 
 });

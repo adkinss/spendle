@@ -43,7 +43,7 @@ from spendle.shared.domain.categorisation import (
 )
 from spendle.shared.domain.exporting import AFile
 from spendle.shared.domain.pagination import Page
-from spendle.shared.domain.tagging import CarriedTag
+from spendle.shared.domain.tagging import CarriedTag, RefusedTag
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.viewer import Viewer
 
@@ -180,6 +180,40 @@ class TiedTags(Protocol):
         Called inside the undo's own transaction, after the category has been put back, so the
         removal is part of that one act (`CAT-R21`, `SPD-R26`) and the trail's account of it is what
         really went.
+        """
+        ...
+
+
+@runtime_checkable
+class ChosenRowsTags(Protocol):
+    """`TAG-R23`: the tags the queue's press puts on one chosen row, crossed from the tags area.
+
+    A port like `TiedTags` and for the same reason: a tag is the tags area's row (`013`), so this
+    area names neither its table nor its record, and the composition root hands in that area's own
+    adapter over this transaction's own connection — which is what makes the tag and the category
+    the press sets one act, so a row whose tag is refused keeps no category (`CAT-R40`).
+
+    **The refusal is a value rather than an exception.** The rules that refuse a tag are the tags
+    area's own, and this area owns none of its errors to catch (`PLAN.md` section 3), so a refusal
+    crosses as `spendle.shared.domain.tagging.RefusedTag` and the act raises its own error with the
+    code and the sentence inside it. `TAG-R18` to `TAG-R20` never needed this: none of those three
+    refuses anything — a move, a skip and a removal all have an answer.
+    """
+
+    async def add(
+        self,
+        *,
+        transaction_id: str,
+        tag_id: str,
+        household_id: str,
+        category_id: str | None,
+        at: datetime,
+    ) -> CarriedTag | RefusedTag:
+        """`TAG-R09` to `TAG-R12`: one tag on this chosen row, or the refusal that says why not.
+
+        `category_id` is the category the press leaves the row with, because the press sets it in
+        the same act and a tag's scope is read against the category the row will be counted in
+        (`TAG-R11`).
         """
         ...
 
@@ -422,6 +456,9 @@ class Repositories(Protocol):
     #: because a tag is the tags area's row (`013`) — the arrangement `billed` and `categorised`
     #: have.
     tied_tags: TiedTags
+    #: `TAG-R23`: the tags the queue's press adds to one chosen row. The same area's rows again,
+    #: over this transaction's own connection, so the tag and the category commit together.
+    chosen_rows_tags: ChosenRowsTags
     #: `CAT-R29`: the rows a month's figures are made of, and the accounts it cannot be made of. The
     #: same table again, read once, so a figure and the rows behind it are one reading.
     counted_transactions: CountedTransactions

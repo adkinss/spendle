@@ -83,6 +83,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D61 | **The mock sheet's style check reads the whole page, is tested, is in the gate, and the folder it covers is clean of what it finds.** The user's request of 2026-12-12, after D60: *"Address the issue where the mock sheet's checker still cannot read a sentence written on lines of its own."* `scripts/check-ste-text.py` ran `>([^<>]+)<` over one line at a time, so every sentence that wrapped onto lines of its own went unread — the sentence D60 added among them — and a check that read 558 pieces of the folder's text missed 119 that a parser reads. Read properly, the committed sheet carried **seven** problems the old green had passed over: *10 are skipped* and *the row is left as it is* (both in `apply-with-tags.html`), *a minor unit out is refused* (`split.html`), and, twice on the editor and its light twin, the `-ing` word *Stabling* and *it is left out of every … figure*. **The reading moves to `tests/support/ste_text.py`**, built on the standard library's HTML parser: block elements end a piece of text and inline ones do not, comments, `<style>`, `<script>` and `<code>`/`<pre>` are not read, and an attribute is read even when its tag wraps. `scripts/check-ste-text.sh [folder]` is the hand-run way in, and `backend/tests/unit/test_ste_text.py` is both the reader's own cases and **a guard in the gate**: it runs the check over the folder and fails if any problem comes back, so a hidden sentence cannot sit unread again. The rules are unchanged, with one word added to those the sheet may use: *Spending*, a figure's own name, like *Dining*. **The five sentences the reader found are rewritten in the drawing, then in the app they are the app's** — the mock first for the user's approval, and the review report a test pins follows the approved words. Record: the D61.1 to D61.4 notes in section 7, and the correction beside the three places the old green was recorded | `CAT-R22` (the count each reason is reported by), `ACC-R32` (the parts and the remainder) |
 | D62 | **The transaction list and one account's recent rows may be narrowed by one tag, the settings tables' acts sit flush at their right edge, and the sub-tabs under Categories read Categories, Tags, Rules.** The user's request of 2026-12-12, in their own words: *"Add 'Tag' dropdown based on the selected category. I acknowledge only one tag can be selected at a time for the filter, and that is okay. Rearrange the items in the filter so first row contains 'Find a description', 'Category', 'Tag'. Second row contains 'Source', 'From', 'To'. Third row contains 'Amount from', 'Amount to' and the buttons."*; *"'Transactions' page in the filter box at top of page - Add 'Tag' dropdown like for 'Bills Checking'. Rearrange the fields as follows: First row contains Month, Account and 'Find in the description'. Second row contains Source, Category and Tag. Third row contains 'Amount from', 'Amount to' and buttons."*; *"Expand the 'Category' column so that the last column ('Actions') is flush to the right side of the buttons and there is no space between the last button of that column and the edge of the table."*; and *"Rearrange the sub-tabs so that it is 'Categories', then 'Tags', and then 'Rules'."* **The Tag filter is new behaviour, not a screen drawn differently**: `013` put *"a filter, a search or a report by tag"* out of scope and `ACC-R36` named no tag, so `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md` carries it — `ACC-R36` re-worded (a tag is one more AND), `013`'s out-of-scope line narrowed, `TAG-R22` added, `ACC-S33` extended and `TAG-S25` added. **The filter offers the tags in scope for the chosen category** — the global tags and the tags tied to it (`TAG-R11`, `TAG-R13`) — every tag when *All categories* is chosen, and one tag narrows the list as the other filters do, so the count and the month are the narrowed list's own (`ACC-R38`). **The three drawing parts move no specification word**: the *Category* column of the categories table and the *Matches* column of the rules table each take the table's spare width, so the *Actions* column is exactly as wide as its presses and sits at the table's right edge, and the sub-tabs read *Categories*, *Tags*, *Rules*. Approved on 2026-12-12 with `docs/mocks/phase-17-filters-and-tables/`; the amendment is applied to `specs/002` and `specs/013` in the change that builds the filter, because the scenario checker counts every scenario of `specs/` and a scenario lands with the test that names it | `ACC-R36`, `ACC-R60`, `TAG-R11`, `TAG-R13`, `TAG-R22`, `CAT-R15`, `TAG-R06` |
 | D63 | **The transactions list's *Description* column takes the table's spare width, so the acts on a row sit at the table's right edge; and the *To review* queue's rows no longer carry a *Choose a category* picker, the row's own editor being its path to a category and to its tags.** The user's request of 2026-12-12, in their own words: *"On the Transactions page and Transactions tab, expand the Description column so that the last column (Actions) is right justified to the table (no extra gap between the last button and edge of table)."*; and *"On the Transactions page and 'To review' tab, remove the 'Choose a category' dropdown from each transaction row, leaving the edit button to handle category and tag selection."* **Part 2 changes a requirement rather than a screen**: `CAT-R41` said the last column holds *"a row's picker and its three presses"* and `CAT-R42` placed the row's Edit after its Save, so `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md` re-words `CAT-R25`, `CAT-R41` and `CAT-R42`, amends `CAT-S35`, and moves five cases of `ReviewQueueScreen.test.tsx` — `CAT-S23`'s and `CAT-S24`'s among them, whose claims now ride the bar over the ticked rows (`CAT-R40`), which is also what keeps `CAT-R27`'s explicit leaving reachable per row. **The bar above the table is unchanged**, and so are *Make a rule* and `CAT-R42`'s editor; the last column narrows from `w-80` to `w-48`. **Part 1 moves no specification word**, and the *Recently deleted* panel below the list is drawn the same way. Every column but the one that grows holds its words on one line, because a column asking for all the spare width takes it from its neighbours — the first render of the sheet read `29 / Nov / 2026` down three lines, which is the fault the review caught. Approved on 2026-12-12 with `docs/mocks/phase-18-review-rows-and-list-columns/`, and the amendment is applied to `specs/004` in the change that satisfies it. **Its three follow-ups, built the same day**: the narration test's timing margin, the *Recently deleted* panel drawn as the list is (`ACC-R20`, `ACC-R62`), and a count of one reading *Set for 1 row* (`CAT-R40`), drawn in `review-one-row.html` | `CAT-R25`, `CAT-R41`, `CAT-R42`, `CAT-S23`, `CAT-S24`, `CAT-S35`, `ACC-R35` |
+| D64 | **The *To review* bar's category picker holds *Uncategorized* as its first entry, so one press clears a category, and the bar carries tags: a tag picker, *Add Tag* and the pills of what the press will add.** The user's request of 2026-12-12, in their own words: *"Add 'Uncategorized' to the dropdown (directly above 'Choose a category' and above all the other categories. Selecting that option means that when the 'Set' button is clicked, all selected rows will lose any categories they are assigned to."*; and *"Add a tag dropdown and an 'Add Tag' button next to it so that tags can be selected (allowing more than one tag) for what gets applied when the 'Set' button is clicked. Display the tag pills to the left of the 'Choose a category' dropdown, right justified moving in the left direction."* **It moves two requirements**: `CAT-R40` gains the third act a press may make and the *Uncategorized* entry's place in the picker, and `013` gains `TAG-R23`, which is what the bar offers and what the press adds to each chosen row. So it carries `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md`, **approved by the user on 2026-12-12 and built the same day**, with `docs/mocks/phase-19-review-bar-tags-and-uncategorized/` as its drawing. Three readings are taken and each is in the amendment: the picker's first entry is *Uncategorized*, at the request's own place for it, written into the requirement because a later reader would take it for a mistake and move it; the press is offered only while a category or *Uncategorized* is held, a tag list riding with that choice rather than standing in for it; and a row whose tag add is refused is refused whole rather than answered by half. **The bar's *Leave N uncategorized* press goes** — the request's own row holds none, and the *Uncategorized* entry makes that act with the same one press — and that is the point the review settled: the user's approval of 2026-12-12 kept the drawing and dropped the press. The tag picker offers the tags in scope for the category beside it through the tags area's own `inScope.ts` (`TAG-R11`, `TAG-R13`), and a row the press answers leaves the queue, so the queue never draws the tags it added | `CAT-R40`, `CAT-S40`, `TAG-R11`, `TAG-R13`, `TAG-R23`, `TAG-S26`, `TAG-S27`, `TAG-S28` |
+
 
 
 
@@ -19440,4 +19442,153 @@ this change does not touch, so it needs its own mock and the review's word befor
 (`.clinerules` section 7), and it is reported here rather than built. **This is the one table I verified
 by reading it, not the result of a sweep**: I did not walk every money table in the application, so the
 count of tables in that state is not known. Nothing else of D63 or of its three follow-ups is left.
+
+
+### Phase 19 — the bar that clears a category and carries tags: the request, the mocks and the amendment (2026-12-12)
+
+**The request.** The user's third instruction of 2026-12-12, on the *To review* tab's bar, in their own
+words:
+
+> "On the Transaction page -> To review tab, I want to improve the multi-select row (see screenshot)."
+
+> "Add 'Uncategorized' to the dropdown (directly above 'Choose a category' and above all the other
+> categories. Selecting that option means that when the 'Set' button is clicked, all selected rows will
+> lose any categories they are assigned to."
+
+> "Add a tag dropdown and an 'Add Tag' button next to it so that tags can be selected (allowing more than
+> one tag) for what gets applied when the 'Set' button is clicked. Display the tag pills to the left of the
+> 'Choose a category' dropdown, right justified moving in the left direction."
+
+> "The row should look something like this: `| X selected <tag1> <tag2> <tag3> [Choose a category...]
+> [Choose a tag...] [Add tag] [Set for X rows] |`"
+
+**It moves two requirements, so it stops at the spec.** `CAT-R40` holds the two acts a press may make and
+says nothing about a tag; a transaction's tags are `013-tags.md`'s, whose own amendment of 2026-12-10
+records the user's words *"We will update the review page at another time and I don't want any further
+changes made to this page."* This is that other time, and it is a change rather than a drawing: `CAT-R40`
+is amended (the third act, and the *Uncategorized* entry's place in the picker), `013` gains `TAG-R23`
+(what the bar offers and what the press adds to each chosen row), `CAT-S34` is amended and `CAT-S40`,
+`TAG-S26`, `TAG-S27` and `TAG-S28` are new. The amendment is
+`docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md`, **drafted with the mock folder
+and not yet approved**, and the decision is **D64** in section 1. No application code is written until the
+folder and the amendment are approved (`.clinerules` sections 6 and 7).
+
+**The readings this change takes, and the points the review settles.** The picker's first entry is
+*Uncategorized*, above *Choose a category…* and above every category, which is the request's own place for
+it — written into the requirement because a later reader would take it for a mistake and move it. The
+press is offered only while a category or *Uncategorized* is held, because a tag list rides with that
+choice rather than standing in for it: a tag-only press would be a fourth act, and a row's editor is where
+a tag is added without a category. A row whose tag add is refused is refused whole rather than answered by
+half, so the answer never reports a row it only half-answered. **The bar's *Leave N uncategorized* press
+goes**: the request's own row holds none, and the *Uncategorized* entry makes that act with the same one
+press — `CAT-R40` still requires the leaving to be reachable over several chosen rows, and it is. **That is
+the point the review settles**, because the press and its singular *Leave 1 uncategorized* were added at
+the user's own request earlier the same day. All eight points are stated in
+`docs/mocks/phase-19-review-bar-tags-and-uncategorized/README.md`.
+
+**The mocks, drawn and rendered.** `docs/mocks/phase-19-review-bar-tags-and-uncategorized/` holds two
+pages and six captures: `review-bar.html` (the queue with two rows ticked and the bar in one line) and
+`review-bar-states.html` (the bar's three states — nothing ticked, *Uncategorized* chosen, and a row the
+press refused for the tag limit). `mock19-render` → `finished name=mock19-render exit=0`. **The first
+render had a fault**: the sheet's own `.select` fills the column it stands in, so the category picker took
+the whole line, *Add Tag* sat behind *Set for 2 rows*, and the bar stacked three deep — the drawing was
+read rather than assumed, and `change.css` now sizes a picker in the bar to its own words. After the fix
+`mock19-render2` → `finished name=mock19-render2 exit=0`, and the capture reads
+`2 selected … Horse × Streaming × [Choose a category…] [Choose a tag…] [Add Tag] [Set for 2 rows]`, which
+is the row the request drew.
+
+**The words, read rather than believed.** `scripts/check-ste-text.sh
+/workspace/docs/mocks/phase-19-review-bar-tags-and-uncategorized` → **`0 problems`**, and **it read 180
+pieces of the two pages' visible text** — 109 in `review-bar.html` and 71 in `review-bar-states.html`,
+counted with `tests.support.ste_text.pieces_of_page`, so the number is the reading's own rather than mine.
+The folder is **not one of those the check is pointed at in the gate** — that list is
+`docs/mocks/phase-16-tags/`, and this sheet joins `phase-17` and `phase-18` in the folders it is not
+pointed at — so this is the hand-run reading, recorded here as such. Its words are written to pass the
+gate's reading if the review asks for that to be pointed at this folder too.
+
+**The registry the folder had to join.** `backend/tests/unit/test_plain_messages.py`'s `DRAWN_MOCKS`
+gains `phase-19-review-bar-tags-and-uncategorized`, because
+`test_the_mock_folders_this_pass_does_not_move_are_the_seven_section_8_names` asserts every folder under
+`docs/mocks/` is classified as drawn or unmoved, and a page in `DRAWN_MOCKS` is read for a rule number in
+its visible text — which is why every rule number in these pages stands in a comment, where the reader
+strips it.
+
+**What the phone capture does not show, found by looking rather than by assuming.** The three queue pages'
+phone captures are **byte-identical** — `b7e842c4e1e9f8e5b397681143049d65` is `phase-18`'s
+`review.phone.png`, its `review-one-row.phone.png` and this folder's `review-bar.phone.png` — because at
+390 wide the queue's filters fill the capture and the bar stands below it, off the page. The bar's own
+narrow-width drawing is therefore `review-bar-states.phone.png`, whose page holds no filters and opens
+with three bars. The rule's phone capture exists for both pages; **it does not reach the bar on the queue's
+own page**, and that is a fact about the capture rather than about the bar.
+
+**Approved, and built the same day.** The user's word of 2026-12-12 — *"Approve as drawn — build it, with
+the Leave N uncategorized press gone (the Uncategorized entry does that act)"* — approved the sheet and the
+amendment and asked for the change. The decision is **D64** in section 1.
+
+**19.1 The amendment applied to `specs/004` and `specs/013`.** `CAT-R40` is re-worded (the third act, the
+*Uncategorized* entry's place, and a row whose tag add is refused being refused whole), `TAG-R23` is added,
+`CAT-S40` and `TAG-S26` to `TAG-S28` are added, and each carries its own *Added/Amended on 2026-12-12 by …*
+note. **`CAT-S34` was not amended after all**, and the amendment says so: its four claims are still true of
+a press that carries tags, and reading its own words against `TAG-S26` and `TAG-S28` showed the draft's
+`CAT-S34` clause was not needed. The narrowing is recorded in the amendment's section 4 rather than left to
+be noticed.
+
+**19.2 The backend, tests first and run failing.** `TAG-S26`, `TAG-S28` and `CAT-S40` are new cases in
+`backend/tests/integration/categories/test_review_queue.py`, and the press's own helper gained `tag_ids`.
+`tag23-red` and `tag23-red2` were two faults of my own tests — a docstring line one character over the
+limit, twice — and neither touched the application. `tag23-red3` → `finished name=tag23-red3 exit=1`,
+**`3 failed, 7 passed in 6.83s`**, every one of the three failing the same way and for the right reason:
+`AssertionError: {"detail":[{"type":"extra_forbidden","loc":["body","tag_ids"],"msg":"Extra inputs are not
+permitted"}]}` and `assert 422 == 200` — the route refuses a field the act cannot yet take.
+
+**The implementation.** `POST /api/review-queue/bulk` gains `tag_ids`; `AnswerReviewQueue` gains the clock
+it needs to record and an `_add_tags` step inside each row's own transaction; the port
+`spendle.categories.application.ports.ChosenRowsTags` is declared in the categories area and implemented by
+`spendle.tags.adapters.on_categories.SqlChosenRowsTags` over the caller's own connection, so the tag and the
+category commit together — which is what makes a row whose tag is refused keep no category. Three decisions
+the amendment did not name, each recorded in the code's own docstrings: **the refusal crosses as a value**
+(`spendle.shared.domain.tagging.RefusedTag`) rather than as an error, because the categories area owns none
+of the tags area's errors and could not catch one; **the trail's name for the act moved to the shared
+domain** (`TRANSACTION_TAG_ADDED_KIND`), because two areas now record that one act and the trail must hold
+one name for it; and **the queue's record carries the fields its own read holds** — the same kind and the
+same row as the editor's add, without the posted date and the origin the queue's read does not carry.
+
+`tag23-green` to `tag23-green3` were lint and type faults of mine: fifteen over-long lines, one import
+order, and six call sites of `create_categories_database` that mypy named one by one (`entrypoints/worker.py`
+and five test modules) because the factory gained an argument. `tag23-green4` then failed on **a mistake in
+my own test**: `tests.support.tags.tags_carried_by` answers the tags' *names*, and I compared ids. That is a
+test corrected rather than the code, said out loud here as the rules ask. `tag23-green5` → `finished
+name=tag23-green5 exit=0`, `All checks passed!`, `Success: no issues found in 713 source files`, **`10 passed
+in 7.03s`**.
+**19.3 The frontend, tests first and run failing.** The bar's own cases moved with the approved drawing —
+the four the amendment names, each by its title — and two are new: `TAG-S27` (the tags in scope for the
+category the picker holds, and the held tag a change drops) and `TAG-R23` (the pills' place on the line, the
+right-justification, the tag ids the press sends, and the pills cleared once it has). `tag23-fe-red` →
+`finished name=tag23-fe-red exit=1`, **`6 failed | 17 passed (23)`**, and the two reasons are the drawing's:
+`expected [ 'Choose a category…', …(3) ] to deeply equal [ 'Uncategorized', …(4) ]`, and the leaving case's
+press body `undefined` because no press was offered. The bar then gained the pills, the *Uncategorized*
+entry, the tag picker, *Add Tag* and the tag ids on `answerQueueRows`, and lost the *Leave N uncategorized*
+press and the state behind it. `tag23-fe-green` → `finished name=tag23-fe-green exit=0`, **`23 passed (23)`**.
+
+**One shared drawing gained a prop, and it is said out loud.** `TagPill` takes an optional `removeLabel`.
+The editor's (x) removes a tag from a transaction and says *Remove the tag X* (`TAG-R14`); the bar's (x)
+takes a tag off the *press*, so it says *Take the tag X off the press*. One drawing, two sentences, because
+the two acts are not the same act — which is what the mock's point 5 promised.
+**19.4 The full gate.** `tag23-gate` and `tag23-gate2` each ended `1 failed, 1806 passed` on the same case,
+and it is the one test whose expectation the approved specs move: `backend/tests/unit/test_scripts.py` pins
+the whole tree's scenario count and each spec's own, so `466 → 470`, `CAT 39 → 40` and `TAG 25 → 28` each
+carry a history line naming this amendment. That is the one other reason a test's expectation may move
+(`.clinerules` section 4), and it is named here rather than left to be noticed; the first attempt moved the
+comment's count and not the value, which is why it took two runs. `tag23-gate3` → `finished name=tag23-gate3
+exit=0 seconds=150`, **`GATE PASSED`**: ruff check `All checks passed!`, `ruff format --check`,
+`mypy --strict` (**740 source files**), **`1807 passed in 63.33s`**, the dashboard budget **1 passed in
+2.44s**, the ops tests **3 passed in 54.72s**, `tsc --noEmit`, `vitest` **63 files, 516 passed**,
+`docker compose config`, and **`470 scenario tests, every spec covered`**.
+
+**What is left, and one limit stated rather than discovered.** Nothing of D64. The bar's tags read has no
+error state of its own: a `GET /tags` that fails leaves the picker offering nothing, which reads as a
+household with no tags, while the press still answers the category. The editor's own Tags row draws a
+banner with a retry (`TagsReadFailed`); the bar does not, and adding one is a change of its own.
+
+
 

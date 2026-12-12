@@ -18,6 +18,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+#: `TAG-R10`, `TAG-R23`: the trail's own name for the act of putting one tag on one transaction
+#: (`IDN-R51`). It is declared here because **two areas record that act** — the editor's own add,
+#: which is the accounts area's act, and the review queue's press, which is the categories area's
+#: — and the trail must hold one name for one act rather than two a later reader cannot tell apart.
+TRANSACTION_TAG_ADDED_KIND = "transaction_tag_added"
+
 
 @dataclass(frozen=True)
 class CarriedTag:
@@ -29,3 +35,18 @@ class CarriedTag:
     #: `TAG-R03`: the palette slot the tag is drawn in. A colour alone never names a tag
     #: (`SPD-R34`), so this is never shown without the name beside it.
     color: str
+
+
+@dataclass(frozen=True)
+class RefusedTag:
+    """`TAG-R09`, `TAG-R11`: one tag a row may not take, and the code and sentence that say why.
+
+    **A refusal rather than an exception, because it crosses a port.** The rules that refuse a tag —
+    a tag of another household, one tied to another category, the twenty-first on a row — are the
+    tags area's own, and the act that meets the refusal is the categories area's, which owns no
+    error of that area's to catch (`PLAN.md` section 3). So the refusal travels as this record, and
+    the caller raises its own error with the code and the sentence inside it.
+    """
+
+    code: str
+    message: str

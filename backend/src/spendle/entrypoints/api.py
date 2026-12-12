@@ -332,7 +332,7 @@ from spendle.sync.application.syncing import SynchroniseConnection
 from spendle.tags.adapters.database import SqlDatabase as TagsDatabase
 from spendle.tags.adapters.database import create_database as create_tags_database
 from spendle.tags.adapters.exporting import SqlTheTagFiles, TheTagsAnExportHolds
-from spendle.tags.adapters.on_categories import SqlTiedTags
+from spendle.tags.adapters.on_categories import SqlChosenRowsTags, SqlTiedTags
 from spendle.tags.adapters.on_transactions import SqlTransactionTags
 from spendle.tags.api.tags import tags_router
 from spendle.tags.application.tags import (
@@ -454,6 +454,9 @@ def build(
         # area's row (`013`), so that area's own adapter is handed in — the arrangement
         # `transaction_tags` has for the accounts area.
         tied_tags=SqlTiedTags,
+        # `TAG-R23`: the tags the queue's press adds to each chosen row. The same area's rows again,
+        # over the act's own transaction, so a tag and the category the press sets commit together.
+        chosen_rows_tags=SqlChosenRowsTags,
     )
     # `CAT-R34`'s one computation, built once and handed to every reader of it (`SPD-R36`): the
     # categories endpoint, and the forecast's actual figures and projections (`FCT-R06`, `FCT-R15`).
@@ -873,10 +876,10 @@ def build(
                 read_review_queue=ReadReviewQueue(database=categories_database),
                 leave_uncategorized=LeaveUncategorized(database=categories_database),
                 set_category_several=AnswerReviewQueue(
-                    database=categories_database, action=SET_CATEGORY
+                    database=categories_database, clock=clock, action=SET_CATEGORY
                 ),
                 leave_uncategorized_several=AnswerReviewQueue(
-                    database=categories_database, action=LEAVE_UNCATEGORIZED
+                    database=categories_database, clock=clock, action=LEAVE_UNCATEGORIZED
                 ),
             ),
             # The tags area's routes (`013`), which are the screens' own: the set, and the four

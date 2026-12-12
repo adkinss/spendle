@@ -39,9 +39,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from spendle.categories.application.ports import Database
+from spendle.categories.application.ports import Database, Repositories
 from spendle.categories.domain.categories import Actor, require_a_writer
 from spendle.categories.domain.errors import (
+    AChosenRowsTagWasRefused,
     CategoryNotFound,
     NoCategoryToSet,
     RowCarriesACategory,
@@ -49,7 +50,10 @@ from spendle.categories.domain.errors import (
     UnknownRuleTransaction,
 )
 from spendle.categories.domain.queue import QueueFilters, ReviewQueue, leaving_it_uncategorized
-from spendle.shared.domain.categorisation import CategorySource
+from spendle.shared.domain.categorisation import CategorisableRow, CategorySource
+from spendle.shared.domain.clock import Clock
+from spendle.shared.domain.ids import new_id
+from spendle.shared.domain.tagging import TRANSACTION_TAG_ADDED_KIND, RefusedTag
 from spendle.shared.domain.viewer import Viewer
 
 #: `CAT-R40`: `CAT-R25`'s two acts, as a press names the one it is making.
@@ -64,7 +68,16 @@ LEAVE_UNCATEGORIZED = "LEAVE_UNCATEGORIZED"
 #: household's,
 #: `CAT-R40`) is about the press and is raised before any row is touched, which is what makes a
 #: Viewer's press a refusal rather than a report of nothing done.
-QUEUE_ROW_REFUSALS = (RowCarriesACategory, RowCarriesASplit, UnknownRuleTransaction)
+QUEUE_ROW_REFUSALS = (
+    RowCarriesACategory,
+    RowCarriesASplit,
+    UnknownRuleTransaction,
+    # `TAG-R23` with `TAG-R09`: a tag the press carries that this row may not take is the fourth. It
+    # is here rather than beside the press because the rule that refuses it is about the row — the
+    # row already carries twenty tags, or the tag is tied to a category the row is not counted in —
+    # and its code and sentence are the tags area's, carried across the port.
+    AChosenRowsTagWasRefused,
+)
 
 
 @dataclass(frozen=True)
@@ -168,21 +181,34 @@ class AnswerReviewQueue:
 
     One class answers both of `CAT-R25`'s actions (`SET_CATEGORY`, `LEAVE_UNCATEGORIZED`), and the
     composition root wires it twice, as it wires the suggestions' two acts.
+
+    **Since D64 the press may carry tags** (`TAG-R23`): each chosen row's own act adds them beside
+    the category it sets, through the port the tags area implements over this transaction's own
+    connection, so the tag and the category commit together — which is what makes a row whose tag is
+    refused a row that keeps no category either (`CAT-R40`).
     """
 
-    def __init__(self, *, database: Database, action: str) -> None:
+    def __init__(self, *, database: Database, clock: Clock, action: str) -> None:
         self._database = database
+        self._clock = clock
         self._action = action
 
     async def __call__(
-        self, *, viewer: Viewer, transaction_ids: Sequence[str], category_id: str | None = None
+        self,
+        *,
+        viewer: Viewer,
+        transaction_ids: Sequence[str],
+        category_id: str | None = None,
+        tag_ids: Sequence[str] = (),
     ) -> BulkQueueAnswers:
         """`CAT-R40` with `CAT-R28`: the rows answered and the rows refused, each named.
 
         The role is checked once, before any row is read, so a Viewer's press is refused as a whole
         (`CAT-S34`) and stores nothing; then the category a set is about is resolved, so a press
         that named no category or one of another household's writes nothing at all. Only the rows a
-        member chose are answered, so a press over four rows touches four rows and nothing else.
+        member chose are answered, so a press over four rows touches four rows and nothing else. The
+        tags are `TAG-R23`'s and are added by each row's own act, so a tag that a row may not take
+        refuses that row and no other.
         """
         require_a_writer(Actor.of(viewer))
         chosen = await self._the_category(viewer=viewer, category_id=category_id)
@@ -191,7 +217,10 @@ class AnswerReviewQueue:
         for transaction_id in transaction_ids:
             try:
                 await self._one_row(
-                    viewer=viewer, transaction_id=transaction_id, category_id=chosen
+                    viewer=viewer,
+                    transaction_id=transaction_id,
+                    category_id=chosen,
+                    tag_ids=tag_ids,
                 )
             except QUEUE_ROW_REFUSALS as no:
                 refused.append(
@@ -224,7 +253,12 @@ class AnswerReviewQueue:
         return found.id
 
     async def _one_row(
-        self, *, viewer: Viewer, transaction_id: str, category_id: str | None
+        self,
+        *,
+        viewer: Viewer,
+        transaction_id: str,
+        category_id: str | None,
+        tag_ids: Sequence[str],
     ) -> None:
         """One chosen row's own act: `ACC-R22`'s value for a set, `CAT-R27`'s for a leaving.
 
@@ -234,7 +268,8 @@ class AnswerReviewQueue:
         action, because the queue holds no such row and a set would overwrite a value this press
         never named (`CAT-R17`, `CAT-R40`). What is written is the two category columns and their
         source — `MEMBER` for a set (`CAT-R36`), which is the value `ACC-R22`'s edit writes, and
-        `REVIEWED` for a leaving, which is `CAT-R27`'s own.
+        `REVIEWED` for a leaving, which is `CAT-R27`'s own — and then the tags the press carries, in
+        this same transaction (`TAG-R23`).
         """
         async with self._database.repositories() as repositories:
             row = await repositories.rule_transactions.read_one(
@@ -252,4 +287,60 @@ class AnswerReviewQueue:
                 source = CategorySource.MEMBER
             await repositories.rule_transactions.set_category(
                 transaction_id, category_id=category_id, source=source
+            )
+            await self._add_tags(
+                repositories=repositories,
+                viewer=viewer,
+                row=row,
+                category_id=category_id,
+                tag_ids=tag_ids,
+            )
+
+    async def _add_tags(
+        self,
+        *,
+        repositories: Repositories,
+        viewer: Viewer,
+        row: CategorisableRow,
+        category_id: str | None,
+        tag_ids: Sequence[str],
+    ) -> None:
+        """`TAG-R23`: the tags the press carries, added to this row inside its own transaction.
+
+        Each add is the tags area's own act behind the port (`TAG-R09` to `TAG-R12`), and each is
+        recorded with the acting member (`TAG-R10`, `IDN-R51`). A refusal is **raised** rather than
+        answered, so the row's transaction ends with it and the category this press was setting is
+        not written either: the row is refused whole (`CAT-R40`), which keeps the answer from
+        reporting a row it answered by half.
+
+        The record is the fields this area's own read of the row holds. The editor's add records
+        the same act (`TRANSACTION_TAG_ADDED_KIND`) and knows the row's posted date and its origin,
+        which the queue's read does not carry — so the two records of one act are the same kind and
+        the same row, and the queue's is the shorter account.
+        """
+        now = self._clock.now()
+        for tag_id in tag_ids:
+            added = await repositories.chosen_rows_tags.add(
+                transaction_id=row.transaction_id,
+                tag_id=tag_id,
+                household_id=viewer.household_id,
+                category_id=category_id,
+                at=now,
+            )
+            if isinstance(added, RefusedTag):
+                raise AChosenRowsTagWasRefused(code=added.code, message=added.message)
+            await repositories.audit.record(
+                id=new_id(self._clock),
+                household_id=viewer.household_id,
+                acting_member_id=viewer.member_id,
+                kind=TRANSACTION_TAG_ADDED_KIND,
+                at=now,
+                details={
+                    "transaction_id": row.transaction_id,
+                    "account_id": row.account_id,
+                    "description": row.description,
+                    "amount_minor": row.amount_minor,
+                    "tag_id": added.id,
+                    "name": added.name,
+                },
             )

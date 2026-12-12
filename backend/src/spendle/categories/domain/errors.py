@@ -354,6 +354,21 @@ class RowCarriesACategory(Conflict):
         super().__init__("That transaction already carries a category: change or clear it there.")
 
 
+class AChosenRowsTagWasRefused(Conflict):
+    """`TAG-R23` with `TAG-R09`, `TAG-R11`: a tag the press carries that this row may not take.
+
+    The code and the sentence are the tags area's, because the rules that refuse a tag are that
+    area's; they cross this area's port as `spendle.shared.domain.tagging.RefusedTag` rather than
+    as an error of that area's, which this area owns none of (`PLAN.md` section 3). What this class
+    adds is the **raise**: the row's own transaction ends here, so the category the press was
+    setting is not written either, and a row is never answered by half (`CAT-R40`).
+    """
+
+    def __init__(self, *, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
 class RowCarriesASplit(Conflict):
     """`CAT-R40` with `ACC-R31`: a chosen row whose value is in its parts, so it is not a queue row.
 

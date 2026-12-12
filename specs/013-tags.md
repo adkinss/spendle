@@ -6,7 +6,9 @@
 - **Amended:** 2026-12-12, `TAG-R02` and `TAG-S02` (a name may hold spaces):
   `docs/amendments/013-tags-a-name-may-hold-spaces.md`; and 2026-12-12, `TAG-R22` and `TAG-S25` (the
   transaction list may be narrowed by a tag):
-  `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md`.
+  `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md`; and 2026-12-12, `TAG-R23` and
+  `TAG-S26` to `TAG-S28` (the review queue's press carries tags):
+  `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md`.
 - **Status:** draft for the user's approval, 2026-12-10. The user asked for it on 2026-12-10 in the
   words of `docs/amendments/013-tags-a-transaction-may-carry-tags.md`, and the same change lands the
   four amendments that name it: `000` (the word *Tag*, and this file as a child), `002` (a
@@ -114,6 +116,15 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Four more are 
   to it — or every tag of the household when no category is chosen (`TAG-R06`, `TAG-R11`). A tag SHALL
   narrow the list as the other filters do and SHALL NOT be a figure of its own (`ACC-R36`, `ACC-R38`).
   *(Added on 2026-12-12: `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md`.)*
+- **TAG-R23** *(added 2026-12-12)* The review queue's press over chosen rows SHALL add the tags it carries
+  to each chosen row, in the act that answers the row, and each add SHALL be that row's own act
+  (`TAG-R10`, `TAG-R12`). The bar's tag picker SHALL offer the tags in scope for the category its own
+  picker holds (`TAG-R11`, `TAG-R13`): the global tags and the tags tied to that category, or the global
+  tags alone while it holds *Uncategorized*. A tag the press adds SHALL be recorded with the acting member
+  (`TAG-R10`, `IDN-R51`); a row that may not take a tag SHALL be refused with its refusal (`TAG-R09`); and
+  the press SHALL NOT remove a tag from any row (`TAG-R14`). *(Added on 2026-12-12 by
+  `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md`, on the user's request of
+  that day.)*
 
 ### 3.3 What the other acts do with a tag
 
@@ -216,5 +227,18 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Four more are 
   carrying each, WHEN the list is narrowed by "Takeout", THEN only the rows carrying it are answered;
   and WHEN the filter's tags are read with "Dining" chosen, THEN they are "Horse" and "Takeout" and no
   tag of another category.
+- **TAG-S26** *(R23, R09)* GIVEN 3 waiting rows chosen in the queue and the global tag "Horse", WHEN the
+  bar holds the category "Groceries" and the tag "Horse" and the press is made, THEN each of the 3 carries
+  "Groceries" and "Horse", each add is recorded as that row's own act with the acting member, and the
+  queue's count falls by 3. *(Added on 2026-12-12 by
+  `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md`.)*
+- **TAG-S27** *(R23, R11, R13)* GIVEN the global tag "Horse" and the "Dining" tag "Takeout", WHEN the
+  bar's picker holds "Dining", THEN its tag picker offers "Horse" and "Takeout" and no tag of another
+  category, and WHEN the picker is changed to "Groceries", THEN a held "Takeout" is dropped from the bar
+  and the picker offers the global tags alone. *(Added on 2026-12-12 by the same amendment.)*
+- **TAG-S28** *(R23, R09)* GIVEN 2 chosen rows, one of which already carries 20 tags, WHEN the bar holds
+  the category "Groceries" and the tag "Horse" and the press is made, THEN the row carrying 20 tags is
+  refused with the limit named and carries no category, the other row carries "Groceries" and "Horse", and
+  the answer names the refused row with its refusal. *(Added on 2026-12-12 by the same amendment.)*
 
 

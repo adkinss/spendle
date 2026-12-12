@@ -14,6 +14,13 @@
  * rows is where a choice is made and recorded; the instant button that preceded the picker took a row
  * out of the queue on one stray click, with no undo of its own.
  *
+ * Since D64 the bar is also where a tag is chosen (`TAG-R23`): the pills of the tags the press will add
+ * stand to the left of the category picker, the picker's own first entry is *Uncategorized*, and a tag
+ * picker with *Add Tag* beside it is what puts a tag on the bar. Nothing is recorded while the pills
+ * stand there — the press records them, as it records the category (`CAT-R25`) — and what the picker
+ * offers is the tags in scope for the category beside it (`TAG-R11`, `TAG-R13`), read by the tags area's
+ * own `inScope` so the bar and the list's filter cannot drift apart.
+ *
  * Two figures sit above the table and they are not the same figure (`CAT-R26`, `CAT-R38`). The first is
  * the count over the whole scope, which is the sub-navigation's own number and does not move when a
  * member narrows the queue or turns a page; the second is what the narrowing holds, which is what the
@@ -29,7 +36,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useState, type JSX } from "react";
 import { useSearchParams } from "react-router";
 
-import { readAccounts } from "../../lib/api/accounts";
+import { NO_CATEGORY, readAccounts } from "../../lib/api/accounts";
 import {
   type BulkQueueAnswerFacts,
   type QueueAction,
@@ -44,6 +51,7 @@ import {
   readRules,
 } from "../../lib/api/categories";
 import { ApiError } from "../../lib/api/client";
+import { readTags } from "../../lib/api/tags";
 import {
   Banner,
   Button,
@@ -63,6 +71,8 @@ import { SHOW_THE_WINDOW, theQueueHint } from "../getting-started/hints";
 import { theWindowStart } from "../getting-started/theWindow";
 import { useTheWindowQueue } from "../getting-started/useGuide";
 import { useViewer } from "../identity/useViewer";
+import { tagChoiceGroups, tagChoiceWords } from "../tags/inScope";
+import { TagPill } from "../tags/TagPill";
 
 /**
  * The words the address carries, so a narrowed page of the queue can be linked to and a reload lands
@@ -241,6 +251,11 @@ export function ReviewQueueScreen(): JSX.Element {
   // The bar's own picker, over the rows a member has ticked. A choice is a choice; the press is what
   // records it.
   const [setting, setSetting] = useState("");
+  // `TAG-R23`: the tags the bar holds for the press. They are a choice the press has not made yet —
+  // nothing is recorded while the pills stand there (`CAT-R25`) — and the picker's own choice is what
+  // *Add Tag* moves onto the bar.
+  const [tagIds, setTagIds] = useState<string[]>([]);
+  const [chosenTag, setChosenTag] = useState("");
   const [makingRule, setMakingRule] = useState<string | null>(null);
   const [refused, setRefused] = useState<ApiError | null>(null);
   // `CAT-R42`: the queue's own address, on the page it is reading, which a row's Edit carries so the
@@ -254,6 +269,8 @@ export function ReviewQueueScreen(): JSX.Element {
     placeholderData: keepPreviousData,
   });
   const categories = useQuery({ queryKey: ["categories"], queryFn: readCategories });
+  // `TAG-R06`: the household's tags, which the bar's own picker is offered from.
+  const tags = useQuery({ queryKey: ["tags"], queryFn: readTags });
   const rules = useQuery({ queryKey: ["category-rules"], queryFn: readRules });
   // The account narrowing needs the accounts a member may see, which is the list's own read.
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
@@ -271,21 +288,58 @@ export function ReviewQueueScreen(): JSX.Element {
     void client.invalidateQueries();
   };
 
-  /** `CAT-R40`: one request for the rows a member ticked, answered and refused row by row. */
+  /** `CAT-R40`, `TAG-R23`: one request for the rows a member ticked, answered and refused row by row. */
   const pressRows = useMutation({
-    mutationFn: (pressed: { action: QueueAction; ids: string[]; categoryId?: string }) =>
-      answerQueueRows(pressed.action, pressed.ids, pressed.categoryId),
+    mutationFn: (pressed: {
+      action: QueueAction;
+      ids: string[];
+      categoryId?: string;
+      tagIds?: string[];
+    }) => answerQueueRows(pressed.action, pressed.ids, pressed.categoryId, pressed.tagIds),
     onSuccess: (done) => {
       // An answered row is gone from the next read, so its tick goes with it; a refused row keeps its
       // own, because its answer is still the member's to make.
       const gone = new Set(done.answered);
       setTicks({ on: onThisPage, rows: ticked.filter((id) => !gone.has(id)) });
+      // The press records the tags it carried, so the bar holds none of them afterwards.
+      setTagIds([]);
+      setChosenTag("");
       afterWriting();
     },
     onError: (error: unknown) => {
       setRefused(refusalOf(error));
     },
   });
+
+  // `TAG-R23` with `TAG-R11`: the tags in scope for the category the bar's picker holds — the global
+  // tags alone while it holds nothing or *Uncategorized*, and that category's own beside them when it
+  // holds one. The reading is the tags area's own (`features/tags/inScope`), so the bar and the
+  // transaction list's tag filter cannot drift apart.
+  const heldTags = tags.data?.tags ?? [];
+  const offeredTags = tagChoiceGroups(heldTags, setting === "" ? NO_CATEGORY : setting);
+  const tagById = new Map(heldTags.map((one) => [one.id, one]));
+
+  /** `TAG-R23`: the picker's choice moves onto the bar, and nothing is recorded until the press. */
+  function addTag(): void {
+    setTagIds((held) => (held.includes(chosenTag) ? held : [...held, chosenTag]));
+    setChosenTag("");
+  }
+
+  /**
+   * `TAG-R23` with `TAG-R15`: a held tag the new category does not tie is dropped, so the press can
+   * never carry a tag the rows it answers may not take — the same reading the list's own tag filter
+   * makes when its category changes (`TAG-R22`).
+   */
+  function changeTheCategory(value: string): void {
+    setSetting(value);
+    setChosenTag("");
+    const inScope = new Set(
+      tagChoiceGroups(heldTags, value === "" ? NO_CATEGORY : value).flatMap((group) =>
+        group.tags.map((one) => one.id),
+      ),
+    );
+    setTagIds((held) => held.filter((one) => inScope.has(one)));
+  }
 
   function walkTo(number: number): void {
     const next = new URLSearchParams(params);
@@ -552,13 +606,38 @@ export function ReviewQueueScreen(): JSX.Element {
           {mayWrite ? (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface-high px-4 py-3">
               <span className="text-sm text-text-muted">{`${String(ticked.length)} selected`}</span>
-              <span className="flex flex-wrap items-center gap-2">
+              {/* `CAT-R40` with `TAG-R23`: the bar's controls are right-justified and the pills stand
+                  first on the line, so they sit to the left of the category picker and a pill added
+                  later moves the ones before it to the left. */}
+              <span className="flex flex-1 flex-wrap items-center justify-end gap-2">
+                {tagIds.length === 0 ? null : (
+                  <span
+                    role="list"
+                    aria-label="Tags the press adds"
+                    className="flex flex-wrap items-center gap-2"
+                  >
+                    {tagIds.map((tagId) => (
+                      <TagPill
+                        key={tagId}
+                        color={tagById.get(tagId)?.color ?? "chart-8"}
+                        name={tagById.get(tagId)?.name ?? ""}
+                        removeLabel={`Take the tag ${tagById.get(tagId)?.name ?? ""} off the press`}
+                        onRemove={() => {
+                          setTagIds((held) => held.filter((one) => one !== tagId));
+                        }}
+                      />
+                    ))}
+                  </span>
+                )}
                 <select
                   className={inputClass()}
                   aria-label="The category the press sets"
                   value={setting}
-                  onChange={(event) => setSetting(event.target.value)}
+                  onChange={(event) => changeTheCategory(event.target.value)}
                 >
+                  {/* `CAT-R40`: *Uncategorized* is the picker's first entry, above the placeholder and
+                      above every category, and the press is what records the leaving it names. */}
+                  <option value={NO_CATEGORY}>Uncategorized</option>
                   <option value="">Choose a category…</option>
                   {offered.map((category) => (
                     <option key={category.id} value={category.id}>
@@ -566,28 +645,46 @@ export function ReviewQueueScreen(): JSX.Element {
                     </option>
                   ))}
                 </select>
-                {/* The bar's leaving is its own press, so this picker names categories only: a
-                    sentinel here would be a category id the API would have to refuse. */}
+                {/* `TAG-R23`: the tag the press adds, offered as the tags in scope for the category
+                    beside it (`TAG-R11`, `TAG-R13`), and *Add Tag* is what moves it onto the bar. */}
+                <span className="flex items-stretch gap-2">
+                  <select
+                    className={inputClass()}
+                    aria-label="The tag the press adds"
+                    value={chosenTag}
+                    onChange={(event) => setChosenTag(event.target.value)}
+                  >
+                    <option value="">Choose a tag…</option>
+                    {offeredTags.map((group) => (
+                      <optgroup key={group.scope} label={group.scope}>
+                        {group.tags.map((one) => (
+                          <option key={one.id} value={one.id}>
+                            {tagChoiceWords(one)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <Button onClick={addTag} disabled={chosenTag === ""}>
+                    Add Tag
+                  </Button>
+                </span>
+                {/* `CAT-R40`: one press for every answer — the category the picker holds, the leaving
+                    its own first entry names, and the tags the bar carries. It is offered only while
+                    a category or *Uncategorized* is held, because the tags ride with that choice
+                    rather than standing in for it. */}
                 <Button
                   disabled={ticked.length === 0 || setting === "" || pressRows.isPending}
                   onClick={() =>
                     pressRows.mutate({
-                      action: "SET_CATEGORY",
+                      action: setting === NO_CATEGORY ? "LEAVE_UNCATEGORIZED" : "SET_CATEGORY",
                       ids: chosenIds(),
-                      categoryId: setting,
+                      ...(setting === NO_CATEGORY ? {} : { categoryId: setting }),
+                      ...(tagIds.length === 0 ? {} : { tagIds }),
                     })
                   }
                 >
                   {`Set for ${rowsWords(ticked.length)}`}
-                </Button>
-                <Button
-                  variant="quiet"
-                  disabled={ticked.length === 0 || pressRows.isPending}
-                  onClick={() =>
-                    pressRows.mutate({ action: "LEAVE_UNCATEGORIZED", ids: chosenIds() })
-                  }
-                >
-                  {`Leave ${String(ticked.length)} uncategorized`}
                 </Button>
               </span>
             </div>

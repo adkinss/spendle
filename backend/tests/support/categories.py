@@ -54,7 +54,7 @@ from spendle.categories.domain.categories import CategoryColor, CategoryKind
 from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.shared.domain.viewer import Role, Viewer
-from spendle.tags.adapters.on_categories import SqlTiedTags
+from spendle.tags.adapters.on_categories import SqlChosenRowsTags, SqlTiedTags
 from tests.support import identity
 from tests.support.api import headers
 from tests.support.database import TestDatabase
@@ -361,6 +361,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
         counted_transactions=SqlCountedTransactions,
         exporting=SqlTheCategoryFiles,
         tied_tags=SqlTiedTags,
+        chosen_rows_tags=SqlChosenRowsTags,
     )
     clock = FixedClock(now)
     try:
@@ -557,15 +558,19 @@ async def answer_review_queue_bulk(
     action: str,
     transaction_ids: list[str],
     category_id: str | None = None,
+    tag_ids: list[str] | None = None,
     token: str | None,
 ) -> httpx.Response:
     """`POST /api/review-queue/bulk`: several chosen rows answered in one press (`CAT-R40`).
 
     The action is one of the two a press makes — `SET_CATEGORY` with the category to set, or
     `LEAVE_UNCATEGORIZED` — and the rows are the ones a member ticked, so a test says what a member
-    pressed rather than leaving the route to work it out.
+    pressed rather than leaving the route to work it out. The tags are `TAG-R23`'s: what the bar
+    held when the press was made, sent with it rather than in a request of their own.
     """
     body: dict[str, object] = {"action": action, "transaction_ids": list(transaction_ids)}
     if category_id is not None:
         body["category_id"] = category_id
+    if tag_ids is not None:
+        body["tag_ids"] = list(tag_ids)
     return await client.post(REVIEW_QUEUE_BULK_PATH, json=body, headers=headers(token))

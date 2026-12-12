@@ -17,11 +17,21 @@ export function TagPill({
   color,
   name,
   onRemove,
+  removeLabel,
 }: {
   color: string;
   name: string;
   /** `TAG-R10`, `TAG-R14`: the removal, offered only to a member who may make it. */
   onRemove?: () => void;
+  /**
+   * What the (x) is called, where taking the pill off does not take a tag off a transaction.
+   *
+   * The editor's own (x) removes a tag from the row and says so (`TAG-R14`); the review queue's bar
+   * holds pills of a choice the press has not made yet, so its (x) takes the tag off the *bar* and
+   * says that instead (`CAT-R25`, `TAG-R23`). One drawing, two sentences, because the two acts are
+   * not the same act.
+   */
+  removeLabel?: string;
 }): JSX.Element {
   return (
     <span
@@ -37,7 +47,7 @@ export function TagPill({
       {onRemove === undefined ? null : (
         <button
           type="button"
-          aria-label={`Remove the tag ${name}`}
+          aria-label={removeLabel ?? `Remove the tag ${name}`}
           onClick={onRemove}
           className="text-text-muted hover:text-alert"
         >

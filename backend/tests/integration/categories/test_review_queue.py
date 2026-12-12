@@ -43,7 +43,7 @@ from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.errors import Forbidden
 from spendle.shared.domain.viewer import Role, Viewer
 from tests.support import accounts as accounts_support
-from tests.support import api, categories, identity, sync
+from tests.support import api, categories, identity, sync, tags
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 from tests.support.simplefin_fake import FakeBank
@@ -591,3 +591,143 @@ async def test_CAT_S34_a_refused_row_is_named_and_stops_nobody(
     assert unchanged is not None
     assert unchanged["category_id"] is None
     assert unchanged["category_source"] is None
+
+
+@pytest.mark.anyio
+async def test_TAG_S26_a_press_carries_the_tags_it_adds(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`TAG-S26`, `TAG-R23` with `TAG-R09`, `TAG-R10`: three chosen rows given a category and a tag.
+
+    The bar held "Groceries" and the global tag "Horse" when the press was made, so each chosen row
+    carries both afterwards — the tag in the act that answered the row rather than in a request of
+    its own — and each add is recorded with the acting member. A row nobody ticked carries neither,
+    and the queue's count falls by the three that were chosen.
+    """
+    household = await identity.the_household(database)
+    horse = await tags.add_tag(database, household_id=str(household["id"]), name="Horse")
+    async with api.joined(app) as (sam, sam_token):
+        groceries = await the_category(database, GROCERIES)
+        sam_viewer = await the_viewer(database)
+        account_id = await an_account(database, sam_viewer)
+        chosen = (await four_waiting_rows(database, account_id))[:3]
+        not_chosen = await accounts_support.add_transaction(
+            database, account_id=account_id, amount_minor=-900, description="Not chosen"
+        )
+        before = await categories.read_review_queue(sam)
+        pressed = await categories.answer_review_queue_bulk(
+            sam,
+            action="SET_CATEGORY",
+            category_id=groceries,
+            transaction_ids=chosen,
+            tag_ids=[horse],
+            token=sam_token,
+        )
+        after = await categories.read_review_queue(sam)
+
+    assert pressed.status_code == 200, pressed.text
+    assert sorted(pressed.json()["answered"]) == sorted(chosen)
+    assert pressed.json()["refused"] == []
+    for one in chosen:
+        held = await accounts_support.transaction_row(database, one)
+        assert held is not None
+        assert str(held["category_id"]) == groceries
+        assert await tags.tags_carried_by(database, one) == ["Horse"]
+    # The row nobody ticked carries no category and no tag, and the count fell by three.
+    untouched = await accounts_support.transaction_row(database, not_chosen)
+    assert untouched is not None
+    assert untouched["category_id"] is None
+    assert await tags.tags_carried_by(database, not_chosen) == []
+    assert after.json()["count"] == before.json()["count"] - 3
+
+    # Each add is that row's own act, recorded with the acting member (`TAG-R10`, `IDN-R51`).
+    recorded = await identity.audit_rows(database, kind="transaction_tag_added")
+    assert sorted(one["details"]["transaction_id"] for one in recorded) == sorted(chosen)
+    assert {str(one["acting_member_id"]) for one in recorded} == {sam_viewer.member_id}
+
+
+@pytest.mark.anyio
+async def test_TAG_S28_a_row_that_may_not_take_the_tag_is_refused_whole(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`TAG-S28`, `TAG-R23` with `TAG-R09` and `CAT-R40`: the twenty-first tag refuses the row.
+
+    One of the two chosen rows already carries the twenty tags a transaction may hold, so its own
+    act is refused with the limit named. A row's act is one act, so that row keeps the category it
+    had (none) rather than being answered by half; the other row carries "Groceries" and "Horse",
+    and the press's answer names the refused row with its refusal.
+    """
+    household = await identity.the_household(database)
+    horse = await tags.add_tag(database, household_id=str(household["id"]), name="Horse")
+    async with api.joined(app) as (sam, sam_token):
+        groceries = await the_category(database, GROCERIES)
+        sam_viewer = await the_viewer(database)
+        account_id = await an_account(database, sam_viewer)
+        chosen = (await four_waiting_rows(database, account_id))[:2]
+        full, room_to_spare = chosen
+        # `TAG-R09`: a transaction carries at most twenty tags, and this row is full.
+        for one in await tags.add_tags(database, household_id=str(household["id"]), count=20):
+            await tags.carry(database, transaction_id=full, tag_id=one)
+        pressed = await categories.answer_review_queue_bulk(
+            sam,
+            action="SET_CATEGORY",
+            category_id=groceries,
+            transaction_ids=chosen,
+            tag_ids=[horse],
+            token=sam_token,
+        )
+
+    assert pressed.status_code == 200, pressed.text
+    answer = pressed.json()
+    assert answer["answered"] == [room_to_spare]
+    assert [one["transaction_id"] for one in answer["refused"]] == [full]
+    assert answer["refused"][0]["message"] == "A transaction carries at most 20 tags."
+
+    # Refused whole: the row carries no category and did not gain the tag, so nothing about it
+    # changed while the other row was answered.
+    held = await accounts_support.transaction_row(database, full)
+    assert held is not None
+    assert held["category_id"] is None
+    assert "Horse" not in await tags.tags_carried_by(database, full)
+    decided = await accounts_support.transaction_row(database, room_to_spare)
+    assert decided is not None
+    assert str(decided["category_id"]) == groceries
+    assert await tags.tags_carried_by(database, room_to_spare) == ["Horse"]
+
+
+@pytest.mark.anyio
+async def test_CAT_S40_the_leaving_is_chosen_in_the_picker_and_carries_tags(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`CAT-S40`, `CAT-R40` with `CAT-R27`, `TAG-R23`: the leaving chosen in the picker, with a tag.
+
+    Three chosen rows and the picker holding *Uncategorized*: each carries no category, each records
+    `REVIEWED` as its own act, and each leaves the queue. The bar may hold tags at the same time, so
+    the same press carries "Horse" — a leaving and a tag are not alternatives.
+    """
+    household = await identity.the_household(database)
+    horse = await tags.add_tag(database, household_id=str(household["id"]), name="Horse")
+    async with api.joined(app) as (sam, sam_token):
+        sam_viewer = await the_viewer(database)
+        account_id = await an_account(database, sam_viewer)
+        chosen = (await four_waiting_rows(database, account_id))[:3]
+        before = await categories.read_review_queue(sam)
+        pressed = await categories.answer_review_queue_bulk(
+            sam,
+            action="LEAVE_UNCATEGORIZED",
+            transaction_ids=chosen,
+            tag_ids=[horse],
+            token=sam_token,
+        )
+        after = await categories.read_review_queue(sam)
+
+    assert pressed.status_code == 200, pressed.text
+    assert sorted(pressed.json()["answered"]) == sorted(chosen)
+    assert pressed.json()["refused"] == []
+    for one in chosen:
+        left = await accounts_support.transaction_row(database, one)
+        assert left is not None
+        assert left["category_id"] is None
+        assert left["category_source"] == CategorySource.REVIEWED.value
+        assert await tags.tags_carried_by(database, one) == ["Horse"]
+    assert after.json()["count"] == before.json()["count"] - 3

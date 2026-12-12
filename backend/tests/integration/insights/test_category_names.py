@@ -43,7 +43,7 @@ from spendle.categories.domain.categories import CategoryColor, CategoryKind
 from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.exporting import SqlTheHouseholdFiles
-from spendle.tags.adapters.on_categories import SqlTiedTags
+from spendle.tags.adapters.on_categories import SqlChosenRowsTags, SqlTiedTags
 from tests.support import identity
 from tests.support.database import TestDatabase
 
@@ -75,6 +75,7 @@ async def the_read(database: TestDatabase) -> AsyncIterator[TheCategoriesForTheI
         counted_transactions=SqlCountedTransactions,
         exporting=SqlTheHouseholdFiles,
         tied_tags=SqlTiedTags,
+        chosen_rows_tags=SqlChosenRowsTags,
     )
     try:
         yield TheCategoriesForTheInsights(database=made)

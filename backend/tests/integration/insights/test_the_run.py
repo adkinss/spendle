@@ -49,7 +49,7 @@ from spendle.insights.domain.engine import RunOutcome
 from spendle.shared.domain.billing import BillsAsRead
 from spendle.shared.domain.categorisation import SiftedTransaction
 from spendle.shared.domain.timezone import Zone
-from spendle.tags.adapters.on_categories import SqlTiedTags
+from spendle.tags.adapters.on_categories import SqlChosenRowsTags, SqlTiedTags
 from tests.support import identity
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
@@ -147,6 +147,7 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
         counted_transactions=SqlCountedTransactions,
         exporting=SqlTheCategoryFiles,
         tied_tags=SqlTiedTags,
+        chosen_rows_tags=SqlChosenRowsTags,
     )
     async with the_last_sync(database) as last_sync:
         mine = insights_database(

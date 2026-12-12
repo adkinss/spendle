@@ -94,7 +94,7 @@ from spendle.sync.application.retrying import Sleeper, wait_for
 from spendle.sync.application.scheduling import RunDailySyncs
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
-from spendle.tags.adapters.on_categories import SqlTiedTags
+from spendle.tags.adapters.on_categories import SqlChosenRowsTags, SqlTiedTags
 from spendle.tags.adapters.on_transactions import SqlTransactionTags
 
 REFUSED_TO_START = 2
@@ -210,6 +210,7 @@ def build_the_days_work(
         # handed in here because a tag is that area's row (`013`) — the same arrangement the
         # accounts database has for the tags on a transaction.
         tied_tags=SqlTiedTags,
+        chosen_rows_tags=SqlChosenRowsTags,
     )
     bills_database = create_bills_database(
         settings.database_url,

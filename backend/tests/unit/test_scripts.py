@@ -452,6 +452,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 470 after the user's approval of 2026-12-12,
+    # `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md` (D64): `CAT-S40`
+    # (the leaving chosen in the bar's picker) and `TAG-S26` to `TAG-S28` (the tags the queue's
+    # press adds, the tags its picker offers, and the row a tag refuses whole). The specs gain
+    # exactly four.
     # 466 after the user's approval of 2026-12-12,
     # `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md` (D62): `TAG-S25`, the
     # transaction list narrowed by a tag. `ACC-R36`, `ACC-R60` and `ACC-S33` are re-worded and
@@ -477,7 +482,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 466, f"the specs define 466 scenarios; the checker counted {total}"
+    assert total == 470, f"the specs define 470 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 58 after the user's amendment of 2026-12-08,
@@ -525,8 +530,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # the queue's fixed columns. The one of 2026-12-06,
         # `docs/amendments/004-categories-the-review-queue-at-scale.md`, added `CAT-S32` to
         # `CAT-S34`, the queue's paging, its narrowing and its plural acts; the one before it added
-        # `CAT-S31` (`docs/amendments/004-the-name-setup-recorded.md`, 2026-12-03).
-        "CAT": 39,
+        # `CAT-S31` (`docs/amendments/004-the-name-setup-recorded.md`, 2026-12-03). 40 after the
+        # user's approval of 2026-12-12,
+        # `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md` (D64):
+        # `CAT-S40` is the leaving chosen in the bar's picker, which the press records.
+        "CAT": 40,
         "BIL": 37,
         # 34 and 28 after the user's amendment of 2026-12-04 grew section 3.7 of `006` by six
         # scenarios and the dashboard by four
@@ -563,14 +571,17 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # with `NAV` and built after it, so its own gate names `GST` when that
         # change lands.
         "GST": 13,
-        # 25 with the user's approval of 2026-12-12,
+        # 28 with the user's approval of 2026-12-12,
+        # `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md` (D64):
+        # `TAG-S26` to `TAG-S28`, the tags the queue's press adds, the tags its picker offers,
+        # and the row a tag refuses whole. 25 with the user's approval of 2026-12-12,
         # `docs/amendments/002-accounts-transactions-a-tag-in-the-filter.md` (D62): `TAG-S25`,
         # the transaction list narrowed by a tag. 24 with the user's approval of 2026-12-10:
         # `specs/013-tags.md` (code `TAG`, D58), the tag set, its names, colours and scopes,
         # the acts on a tag, and the rules that hold a transaction's tags to its category.
         # The request was the user's of that day; the spec, the four amendments and this
         # phase's plan were approved together, and Phase 16 builds it.
-        "TAG": 25,
+        "TAG": 28,
     }
     assert {spec.code: len(spec.scenarios) for spec in specs if spec.code in expected} == expected
 

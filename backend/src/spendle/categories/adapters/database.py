@@ -47,6 +47,7 @@ from spendle.categories.application.ports import (
     Categories,
     CategorisedBills,
     CategorisedRows,
+    ChosenRowsTags,
     CountedTransactions,
     Exporting,
     Repositories,
@@ -75,6 +76,10 @@ type WaitingReader = Callable[[AsyncConnection], WaitingTransactions]
 #: `TAG-R18` to `TAG-R20`: how a connection becomes the tags a category's acts meet. The tags area's
 #: own adapter, handed in here because a tag is that area's row (`013`).
 type TiedTagsWriter = Callable[[AsyncConnection], TiedTags]
+#: `TAG-R23`: how a connection becomes the tags the queue's press adds to one chosen row. The tags
+#: area's own adapter once more, over this transaction's connection, so the tag and the category the
+#: press sets commit together.
+type ChosenRowsTagsWriter = Callable[[AsyncConnection], ChosenRowsTags]
 #: `CAT-R29`: how a connection becomes the rows a month's figures are made of, and the accounts they
 #: cannot be made of. That area's adapter once more, for the same reason.
 type CountedReader = Callable[[AsyncConnection], CountedTransactions]
@@ -100,6 +105,7 @@ class SqlRepositories:
         counted_transactions: CountedTransactions,
         exporting: Exporting,
         tied_tags: TiedTags,
+        chosen_rows_tags: ChosenRowsTags,
     ) -> None:
         self.categories: Categories = SqlCategories(connection)
         self.rules: Rules = SqlRules(connection)
@@ -112,6 +118,8 @@ class SqlRepositories:
         # `TAG-R18` to `TAG-R20`: the tags a delete moves, a skip is read from, and an undo takes
         # off.
         self.tied_tags: TiedTags = tied_tags
+        # `TAG-R23`: the tag the queue's press puts on one chosen row.
+        self.chosen_rows_tags: ChosenRowsTags = chosen_rows_tags
         # `CAT-R20`, `CAT-R21`: this area's own table, so its store is built here and not handed in.
         self.applications: Applications = SqlApplications(connection)
         self.audit: AuditTrail = audit
@@ -135,6 +143,7 @@ class SqlDatabase:
         counted_transactions: CountedReader,
         exporting: ExportingWriter,
         tied_tags: TiedTagsWriter,
+        chosen_rows_tags: ChosenRowsTagsWriter,
     ) -> None:
         self._engine = engine
         self._trail = trail
@@ -146,6 +155,7 @@ class SqlDatabase:
         self._counted_transactions = counted_transactions
         self._exporting = exporting
         self._tied_tags = tied_tags
+        self._chosen_rows_tags = chosen_rows_tags
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
@@ -162,6 +172,7 @@ class SqlDatabase:
                 counted_transactions=self._counted_transactions(connection),
                 exporting=self._exporting(connection),
                 tied_tags=self._tied_tags(connection),
+                chosen_rows_tags=self._chosen_rows_tags(connection),
             )
 
     async def dispose(self) -> None:
@@ -181,6 +192,7 @@ def create_database(
     counted_transactions: CountedReader,
     exporting: ExportingWriter,
     tied_tags: TiedTagsWriter,
+    chosen_rows_tags: ChosenRowsTagsWriter,
 ) -> SqlDatabase:
     """A database on `url`: the trail, the rows a delete moves, and the rows this area's reads want.
 
@@ -193,6 +205,8 @@ def create_database(
     areas. `exporting` is this area's own adapter (`OPS-R27`), handed in like the rest so that the
     composition root builds every database the same way, and `tied_tags` is the tags area's
     (`TAG-R18` to `TAG-R20`), handed in for the reason the rows a delete moves are.
+    `chosen_rows_tags` is the same area's again (`TAG-R23`), because the tag the queue's press adds
+    is that area's row.
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
@@ -205,4 +219,5 @@ def create_database(
         counted_transactions=counted_transactions,
         exporting=exporting,
         tied_tags=tied_tags,
+        chosen_rows_tags=chosen_rows_tags,
     )

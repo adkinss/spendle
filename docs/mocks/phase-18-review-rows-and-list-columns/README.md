@@ -37,7 +37,11 @@ Each is stated here rather than left to be discovered in the code.
    uncategorized* are over the rows a member has ticked rather than in a row, and the request names
    the rows. They are also what keeps `CAT-R27`'s explicit leaving reachable without opening a
    transaction — tick one row and leave it. **If the review wants the bar's picker gone too, this is
-   the point to say so.**
+   the point to say so.** *(The bar was drawn again the same day, in
+   `../phase-19-review-bar-tags-and-uncategorized/`: the request of 2026-12-12 there puts *Uncategorized*
+   in the picker, adds the tag picker, *Add Tag* and the pills, and drops the *Leave N uncategorized*
+   press. **The bar of `review.html` and `review-one-row.html` is superseded by that folder**; the rows,
+   the columns and the singular count this folder drew stand.)*
 3. **The last column narrows.** With the picker gone the column holds two icon presses and the
    refusal sentence a refused row carries, so it is drawn 12rem wide rather than 16rem, and the
    *What it is* column — the one that takes the spare width — is wider than it was (`CAT-R41`).

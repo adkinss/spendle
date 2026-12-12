@@ -38,11 +38,12 @@ from spendle.accounts.domain.accounts import Actor, require_a_writer
 from spendle.accounts.domain.transactions import Transaction
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
-from spendle.shared.domain.tagging import CarriedTag
+from spendle.shared.domain.tagging import TRANSACTION_TAG_ADDED_KIND, CarriedTag
 from spendle.shared.domain.viewer import Viewer
 
-#: `IDN-R51` with `TAG-R10`: the two acts a member makes on one transaction's tags.
-TRANSACTION_TAG_ADDED_KIND = "transaction_tag_added"
+#: `IDN-R51` with `TAG-R10`: the two acts a member makes on one transaction's tags. The add's own
+#: name is declared in `spendle.shared.domain.tagging`, because the review queue's press makes the
+#: same act and the trail must hold one name for it (`TAG-R23`).
 TRANSACTION_TAG_REMOVED_KIND = "transaction_tag_removed"
 #: `IDN-R51` with `TAG-R15` and `TAG-R16`: the tags a category change took off, in the act that
 #: changed or cleared the category.

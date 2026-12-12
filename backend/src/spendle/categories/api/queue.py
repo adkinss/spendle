@@ -23,7 +23,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from spendle.categories.api.facts import bulk_queue_answers_facts, review_queue_facts
 from spendle.categories.api.viewer import RequestViewer
@@ -51,6 +51,11 @@ class BulkQueueSubmission(BaseModel):
     `LEAVE_UNCATEGORIZED` — and the rows are the ones a member chose, so the request says what to do
     and to which rows rather than leaving the route to work either out. An action that is neither is
     refused by the shape of the request (`SPD-R27`), as the suggestions' own press refuses one.
+
+    `tag_ids` is `TAG-R23`'s: the tags the bar held when the press was made, each added to every
+    chosen row in that row's own act. It defaults to nothing, so a press that carries no tag is the
+    request it always was, and the field is a list rather than a single id because the bar may hold
+    several (`TAG-R09`).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -58,6 +63,7 @@ class BulkQueueSubmission(BaseModel):
     action: Literal["SET_CATEGORY", "LEAVE_UNCATEGORIZED"]
     transaction_ids: list[str]
     category_id: str | None = None
+    tag_ids: list[str] = Field(default_factory=list)
 
 
 def review_queue_router(
@@ -127,6 +133,7 @@ def review_queue_router(
             viewer=viewer,
             transaction_ids=submission.transaction_ids,
             category_id=submission.category_id,
+            tag_ids=submission.tag_ids,
         )
         return JSONResponse(bulk_queue_answers_facts(answers).model_dump())
 

@@ -161,11 +161,18 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   count; a narrowing that holds no row SHALL be answered as a list of no rows rather than as an empty
   queue (`SPD-R25`).
 - **CAT-R40** A member SHALL be able to answer several chosen rows at once — to set one category for a
-  chosen set of them (`ACC-R22`, `CAT-R36`'s `MEMBER`) or to leave a chosen set uncategorized on purpose
-  (`CAT-R27`) — and each row's act SHALL be applied and recorded as that row's own act. A row that is
+  chosen set of them (`ACC-R22`, `CAT-R36`'s `MEMBER`), to leave a chosen set uncategorized on purpose
+  (`CAT-R27`), and to add one or more tags to a chosen set (`TAG-R23`) — and each row's act SHALL be
+  applied and recorded as that row's own act. The bar's own picker SHALL hold *Uncategorized* as its first
+  entry, above *Choose a category…* and above every category, so a member chooses the leaving there and
+  the bar's press records it, and the press SHALL be offered only while the picker holds a category or
+  *Uncategorized*: a tag list rides with that choice rather than standing in for it. A row that is
   refused SHALL NOT stop the others, and the answer SHALL name each refused row with its refusal, so a
-  member is never told an act they did not get took place. Only the rows a member chose SHALL be answered,
-  and a `VIEWER` SHALL answer none (`CAT-R28`).
+  member is never told an act they did not get took place; a row whose tag add is refused SHALL be
+  refused whole, so the answer never reports a row it answered by half. Only the rows a member chose SHALL
+  be answered, and a `VIEWER` SHALL answer none (`CAT-R28`). *(Amended on 2026-12-12 by
+  `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md`: the press may carry tags,
+  and the leaving is chosen in the picker rather than by a press of its own.)*
 - **CAT-R41** The queue's table SHALL draw the same columns on every page, whatever words a page's rows
   carry: its column widths SHALL be taken from the table's heading row (`table-layout: fixed`) rather
   than from the rows beneath it, and the description's column SHALL be the one that takes the width the
@@ -309,6 +316,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   wide as its **presses** need, with those presses right-justified. *(Amended on 2026-12-12 by
   `docs/amendments/004-categories-the-row-edits-and-the-bar-answers.md`: the last column holds the row's
   two actions rather than its picker and its three presses.)*
+- **CAT-S40** *(R40, R27)* GIVEN 3 waiting rows a member has chosen, WHEN the bar's picker holds
+  *Uncategorized* and the press is made, THEN all 3 carry no category, each recorded as left uncategorized
+  on purpose (`CAT-R27`), and all 3 leave the queue; and GIVEN the picker holds neither a category nor
+  *Uncategorized*, THEN the press is not offered. *(Added on 2026-12-12 by
+  `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md`.)*
 
 ### 4.4 Monthly totals
 

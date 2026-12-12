@@ -358,6 +358,7 @@ export const answerQueueRows = (
   action: QueueAction,
   transactionIds: string[],
   categoryId?: string,
+  tagIds?: string[],
 ): Promise<BulkQueueAnswerFacts> =>
   apiRequest(
     "review-queue/bulk",
@@ -365,6 +366,9 @@ export const answerQueueRows = (
       action,
       transaction_ids: transactionIds,
       ...(categoryId === undefined ? {} : { category_id: categoryId }),
+      // `TAG-R23`: the tags the bar held when the press was made. A press that carries none sends no
+      // field at all, so the request a screen makes for a category is the request it always was.
+      ...(tagIds === undefined || tagIds.length === 0 ? {} : { tag_ids: tagIds }),
     }),
   );
 
