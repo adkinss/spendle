@@ -427,4 +427,26 @@ describe("the categories screen", () => {
     expect(presses.className).toContain("flex-nowrap");
     expect(presses.className).not.toContain("flex-wrap");
   });
+
+  it("SPD-R37 draws the row's three acts as icons that carry their words", async () => {
+    theSet();
+    mountScreen(<CategoriesScreen />);
+    await screen.findByText("Groceries");
+
+    // The acts column of `docs/mocks/phase-20-confirmations-and-icon-acts/categories.html`: Rename is
+    // the pencil, Recolor the paint drop and Delete the trashcan, and each is drawn alone. The words
+    // that name it are its accessible name and its tooltip, never text inside the control (`SPD-R37`),
+    // so the same three words are read out by a screen reader and shown on hover.
+    const acts = ["Rename", "Recolor", "Delete"];
+    for (const act of acts) {
+      const control = within(rowOf("Groceries")).getByRole("button", { name: act });
+      expect(control.getAttribute("title")).toBe(act);
+      expect(control.querySelector("svg")).not.toBeNull();
+      expect(control.textContent).toBe("");
+    }
+    // The three stand next to each other on one line, in the order the drawing gives them.
+    const presses = within(rowOf("Groceries")).getByRole("button", { name: "Rename" })
+      .parentElement as HTMLElement;
+    expect([...presses.children].map((one) => one.getAttribute("aria-label"))).toEqual(acts);
+  });
 });

@@ -10,6 +10,12 @@
  * An account crosses as its id and a screen may not know the name of one (`CAT-R13`, and decision 9
  * of the phase 2 mock sheet), so this screen reads the accounts it may see and falls back to the id —
  * shown rather than hidden, the same way the transaction list draws a category it does not know.
+ *
+ * The row's acts are drawn by `docs/mocks/phase-20-confirmations-and-icon-acts/rules.html`: Edit is the
+ * pencil, Delete the trashcan, and Pause and Resume are one control wearing the pause or the play of the
+ * rule's own state (`CAT-R19`). Each icon carries its words as its accessible name and as its tooltip
+ * (`SPD-R37`). *Apply to past transactions* keeps its words, because its own sentence is longer than a
+ * glyph can carry, and it stands right-most of the row's acts.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type JSX } from "react";
@@ -21,6 +27,7 @@ import { ApiError } from "../../lib/api/client";
 import {
   Banner,
   Button,
+  IconButton,
   Note,
   Pill,
   Placeholder,
@@ -28,6 +35,7 @@ import {
   Totals,
   TotalsItem,
 } from "../../components/ui/primitives";
+import { PauseGlyph, PencilGlyph, PlayGlyph, TrashGlyph } from "../../app/icons";
 import { moment } from "../accounts/wording";
 import { useViewer } from "../identity/useViewer";
 import { colorToken, conditionWords, kindWords, stateWords } from "./wording";
@@ -235,32 +243,34 @@ export function RulesScreen(): JSX.Element {
                   </td>
                   <td className="border-b border-line whitespace-nowrap p-2 pr-0">
                     {mayWrite ? (
-                      <span className="flex flex-nowrap gap-2">
-                        <Button
-                          variant="quiet"
-                          onClick={() => void navigate(`${RULES_PATH}/${rule.id}`)}
-                        >
-                          Edit
-                        </Button>
-                        <Button
-                          variant="quiet"
-                          onClick={() =>
-                            move.mutate({
-                              id: rule.id,
-                              state: rule.state === "ACTIVE" ? "PAUSED" : "ACTIVE",
-                            })
-                          }
-                        >
-                          {rule.state === "ACTIVE" ? "Pause" : "Resume"}
-                        </Button>
+                      <span className="flex flex-nowrap items-center gap-2">
+                        <span className="flex flex-nowrap gap-2">
+                          <IconButton
+                            label="Edit"
+                            onClick={() => void navigate(`${RULES_PATH}/${rule.id}`)}
+                          >
+                            <PencilGlyph />
+                          </IconButton>
+                          <IconButton
+                            label={rule.state === "ACTIVE" ? "Pause" : "Resume"}
+                            onClick={() =>
+                              move.mutate({
+                                id: rule.id,
+                                state: rule.state === "ACTIVE" ? "PAUSED" : "ACTIVE",
+                              })
+                            }
+                          >
+                            {rule.state === "ACTIVE" ? <PauseGlyph /> : <PlayGlyph />}
+                          </IconButton>
+                          <IconButton label="Delete" onClick={() => remove.mutate(rule.id)}>
+                            <TrashGlyph />
+                          </IconButton>
+                        </span>
                         <Button
                           variant="quiet"
                           onClick={() => void navigate(`${RULES_PATH}/${rule.id}/apply`)}
                         >
                           Apply to past transactions
-                        </Button>
-                        <Button variant="quiet" onClick={() => remove.mutate(rule.id)}>
-                          Delete
                         </Button>
                       </span>
                     ) : null}

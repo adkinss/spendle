@@ -260,4 +260,37 @@ describe("the rules screen", () => {
       .parentElement as HTMLElement;
     expect(presses.className).toContain("flex-nowrap");
   });
+
+  it("SPD-R37 draws Edit, Pause and Delete as icons and keeps Apply in words, right-most", async () => {
+    theRules();
+    mountScreen(<RulesScreen />);
+    await screen.findByRole("table");
+
+    // `docs/mocks/phase-20-confirmations-and-icon-acts/rules.html`: the three acts of a rule stand next
+    // to each other as icons — the pencil, the pause or the play of its state, and the trashcan — and
+    // each carries the words that name it as its accessible name and as its tooltip (`SPD-R37`).
+    const row = rowOf("10");
+    const acts = ["Edit", "Pause", "Delete"];
+    for (const act of acts) {
+      const control = within(row).getByRole("button", { name: act });
+      expect(control.getAttribute("title")).toBe(act);
+      expect(control.querySelector("svg")).not.toBeNull();
+      expect(control.textContent).toBe("");
+    }
+    const together = within(row).getByRole("button", { name: "Edit" })
+      .parentElement as HTMLElement;
+    expect([...together.children].map((one) => one.getAttribute("aria-label"))).toEqual(acts);
+    // *Apply to past transactions* keeps its words, because its own sentence is longer than a glyph can
+    // carry, and it stands right-most of the row's acts.
+    const wrapper = together.parentElement as HTMLElement;
+    const apply = within(wrapper).getByRole("button", { name: "Apply to past transactions" });
+    expect(apply.textContent).toBe("Apply to past transactions");
+    expect(wrapper.lastElementChild).toBe(apply);
+    // A paused rule's one control wears the play glyph and the word Resume, so the act is named by its
+    // state rather than by a drawing a reader has to know.
+    const paused = within(rowOf("60")).getByRole("button", { name: "Resume" });
+    expect(paused.getAttribute("title")).toBe("Resume");
+    expect(paused.querySelector("svg")).not.toBeNull();
+    expect(paused.textContent).toBe("");
+  });
 });

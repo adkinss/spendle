@@ -12,6 +12,11 @@
  * The month's figures are `CAT-R34`'s one computation, and the panel says what they are made of —
  * the month, the household's own zone and how many transactions they cover — so an incomplete figure
  * is never read as a complete one (`CAT-R32`, `CAT-R35`).
+ *
+ * The row's three acts are drawn as icons by
+ * `docs/mocks/phase-20-confirmations-and-icon-acts/categories.html`: Rename is the pencil, Recolor the
+ * paint drop and Delete the trashcan, and each carries its words as its accessible name and as its
+ * tooltip, so no act here is named by its drawing alone (`SPD-R37`).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
@@ -35,6 +40,7 @@ import {
   Banner,
   Button,
   Field,
+  IconButton,
   Note,
   Pill,
   Placeholder,
@@ -44,6 +50,7 @@ import {
   controlBand,
   inputClass,
 } from "../../components/ui/primitives";
+import { PencilGlyph, RecolorGlyph, TrashGlyph } from "../../app/icons";
 import { money } from "../accounts/wording";
 import { useViewer } from "../identity/useViewer";
 import {
@@ -390,15 +397,21 @@ export function CategoriesScreen(): JSX.Element {
         <td className="border-b border-line whitespace-nowrap p-2 pr-0">
           {mayWrite ? (
             <span className="flex flex-nowrap gap-2">
-              <Button variant="quiet" onClick={() => setOpen({ kind: "rename", id: category.id })}>
-                Rename
-              </Button>
-              <Button variant="quiet" onClick={() => setOpen({ kind: "recolor", id: category.id })}>
-                Recolor
-              </Button>
-              <Button variant="quiet" onClick={() => setOpen({ kind: "delete", id: category.id })}>
-                Delete
-              </Button>
+              <IconButton
+                label="Rename"
+                onClick={() => setOpen({ kind: "rename", id: category.id })}
+              >
+                <PencilGlyph />
+              </IconButton>
+              <IconButton
+                label="Recolor"
+                onClick={() => setOpen({ kind: "recolor", id: category.id })}
+              >
+                <RecolorGlyph />
+              </IconButton>
+              <IconButton label="Delete" onClick={() => setOpen({ kind: "delete", id: category.id })}>
+                <TrashGlyph />
+              </IconButton>
             </span>
           ) : null}
         </td>

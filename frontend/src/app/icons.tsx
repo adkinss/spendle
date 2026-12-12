@@ -268,4 +268,42 @@ export function ClockGlyph({ size = 18 }: { size?: number }): JSX.Element {
   );
 }
 
+/*
+ * The three glyphs the settings tables' acts wear, drawn in the same 24-unit stroke as the fourteen
+ * above and with the same paths the approved drawing uses
+ * (`docs/mocks/phase-20-confirmations-and-icon-acts/categories.html`, `.../rules.html`, symbols
+ * `glyph-recolor`, `glyph-pause` and `glyph-resume`).
+ *
+ * *Recolor* is the paint drop a category's own colour is changed with; *Pause* and *Resume* are one
+ * control wearing two drawings, because a rule is paused and resumed by the same press (`CAT-R19`), and
+ * the play triangle is what the drawing gives the resuming state. The pencil and the trashcan the other
+ * acts wear are the two `SPD-R37` already drew for the transaction list and the queue, so nothing here
+ * is a second drawing of the same act.
+ */
+
+export function RecolorGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M12 3.5c0 0 5.5 6.4 5.5 9.9a5.5 5.5 0 0 1-11 0C6.5 9.9 12 3.5 12 3.5z" />
+      <path d="M9.6 13.4a2.6 2.6 0 0 0 2.4 2.6" />
+    </Glyph>
+  );
+}
+
+export function PauseGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M9.5 5.5v13M14.5 5.5v13" />
+    </Glyph>
+  );
+}
+
+export function PlayGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M8.5 5.5l9.5 6.5-9.5 6.5z" />
+    </Glyph>
+  );
+}
+
 

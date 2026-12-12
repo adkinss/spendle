@@ -19700,7 +19700,46 @@ passed!", "Success: no issues found in 713 source files", "44 passed in 11.08s".
 for this slice**: it is not the phase's last, and the scenario-coverage step of `scripts/check.sh` would fail
 until slices 20.2 to 20.6 add the nine tests, which is what the plan says happens.
 
-**What is left.** Slices 20.2 to 20.6: the two tables' icons and the three glyphs; the rule's delete
+**Slice 20.2, the two tables' acts become icons (2026-12-12).** Three glyphs are added to
+`frontend/src/app/icons.tsx` — the paint drop, the pause and the play — drawn with the approved drawing's
+own paths (`docs/mocks/phase-20-confirmations-and-icon-acts/categories.html` and `.../rules.html`, symbols
+`glyph-recolor`, `glyph-pause`, `glyph-resume`); the pencil and the trashcan `SPD-R37` already drew are
+reused rather than drawn again. The Categories table's Rename, Recolor and Delete become three icons, and
+the Rules table's Edit, Pause-or-Resume and Delete become three icons standing next to each other, with
+*Apply to past transactions* keeping its words and standing right-most of them, which is what the fourth
+instruction asks for and what the drawing shows.
+
+**No spec moved for this slice, and that is why no amendment was needed.** The sentence that kept these two
+tables in words is prose in the D42 amendment — *"It is the money area's rows and the queue that change, and
+not the settings tables"* — and not a requirement, so nothing in `specs/` had to be re-worded for the icons;
+the D65 amendment records that the carve-out is what moves. `SPD-R37` itself already says an icon-only
+control carries its words as its accessible name and as its tooltip, and `IconButton`/`IconLink` hand one
+`label` to both, so the two tables' new controls satisfy it with no new rule.
+
+**Two tests were written first, one per table, named `SPD-R37`**, because this change adds no scenario: each
+asserts that every act is a button with that accessible name and that `title`, that it holds an `svg` and no
+text, and that the icons stand next to each other in the drawing's order — and the Rules table's test also
+asserts that *Apply to past transactions* is the right-most control of the row and still in words, and that a
+paused rule's one control wears the play glyph and the word *Resume*.
+
+**One reading is taken and the review may move it.** The Rules table's *Edit* stays a **button**, because
+the drawing draws one (`rules.html`), and the act navigates from its `onClick` as it did before. The
+transactions list's *Edit* is an `IconLink` (`SPD-R37`'s own folder), so the same act is a link in one table
+and a button in another. Changing this table's Edit to an `IconLink` is a one-line change and would move the
+existing test that finds it by `button`, so it is named here rather than done quietly.
+
+**No existing test of either screen was changed, and none needed to be.** Every one of them finds an act by
+its role and its name — `getByRole("button", { name: "Rename" })` — which a word button and an icon button
+answer alike, so the acts' move from words to drawings left all twenty-five of them passing. **The runs, all
+through the watcher.** `d65-red2` → `finished name=d65-red2 exit=1`, `Tests 2 failed | 25 passed (27)`, both
+new tests failing on `AssertionError: expected null to be 'Rename'` and `'Edit'` — the controls had no
+`title` because they were word buttons, which is the right reason for RED. `d65-green3` →
+`finished name=d65-green3 exit=0`, `Test Files 2 passed (2)`, `Tests 27 passed (27)`. `d65-fe-type` →
+`exit=0` (`tsc --noEmit`, which the slice script does not run for a frontend path and the gate does).
+`d65-fe-all` → `exit=0`, `10 passed (10)`, `134 passed (134)` over the categories, tags and transactions
+features, so no other screen's test reads these acts.
+
+**What is left.** Slices 20.3 to 20.6: the rule's delete
 confirmed from the table and from the rule's own page; the accounts area's three confirmations; the bills',
 the insights' and the connections'; and the identity's two, with the phase's full gate at the end. Each is a
 RED run of the screens' own tests and then the least code that passes them, and each adds the test named
