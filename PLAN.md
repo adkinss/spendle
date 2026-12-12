@@ -2928,7 +2928,14 @@ The user's request of 2026-12-12. Spec: `TAG-R02` and `TAG-S02` amended
 pages of `docs/mocks/phase-16-tags/` that draw the editor or the name rule. **Approval of the mocks is
 the gate before the frontend's tests and code** (`.clinerules` section 7).
 
-- [x] **D59.1 The amendment and the mocks. Done on 2026-12-12. Awaiting the user's approval.** The
+**Approved on 2026-12-12, and landed the same day.** The user approved the mocks on 2026-12-12 and asked
+for the work to be committed. D59.2 and D59.3 followed, and the whole change — the amendment, the five
+pages, the backend's name rule with revision `0026`, and the frontend's two-column editor — is committed
+as `84ce4de` (*A tag name may hold one space between two words, and the editor's tags are its right
+column*, 15 files, 657 insertions, 242 deletions) and pushed to `origin/main` (`3099304..84ce4de`). The
+tree is clean at that commit.
+
+- [x] **D59.1 The amendment and the mocks. Done on 2026-12-12 and approved by the user the same day.** The
   amendment written and applied to `specs/013-tags.md`; `transaction-edit.html`,
   `transaction-edit-light.html`, `tags-row-detail.html`, `tags-states.html` and
   `settings-tags-states.html` redrawn, `tags.css` gains `.form-column`, and the README's table and
@@ -18508,6 +18515,13 @@ so the review sees one. The README's table row and its first decision say the ne
 name=mocks-d59-render exit=0 seconds=40`), and `scripts/check-ste-text.py` reports "0 problems in the
 visible text of the phase 16 mocks". The text inputs render thin in headless Firefox; the committed
 capture of 2026-12-10 shows the same, so that is the renderer's and not this change's.
+
+**Approved, and landed.** The user approved these mocks on 2026-12-12 and asked for the work to be
+committed. D59.2 and D59.3 followed the same day, and the whole change — the amendment, the five pages
+and their `tags.css`, the backend's name rule with the refusal, the check and revision `0026`, and the
+frontend's two-column editor with the picker filling its column — is committed as `84ce4de` (*A tag name
+may hold one space between two words, and the editor's tags are its right column*) and pushed to
+`origin/main`. Nothing of D59 was left out of that commit, and the tree is clean at it.
 
 ### D59.2 — the backend: the name rule, the refusal, the check and revision `0026` (2026-12-12)
 
