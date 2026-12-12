@@ -2910,10 +2910,15 @@ its tests first, runs them failing, records the failure here, then changes the c
   61 passed (61)`, `Tests 469 passed (469)`) and `slice16-8-guards exit=0` (`ruff` "All checks
   passed!", `63 passed`). The mock sheet's own checker: `slice16-8-ste2 exit=0`, "0 problems in the
   visible text of the phase 16 mocks". See the 16.8 note.
-- [ ] **16.9 The editor's Tags row, and the review row's Edit control (`TAG-R09` to `R17`, `CAT-R42`).**
-  The picker, the Add Tag button, the pills with their confirming (x), the two confirmations, the
-  return address, and the queue's third press. **The last slice, so the whole battery:** `scripts/check.sh`
-  and its `GATE PASSED`.
+- [x] **16.9 The editor's Tags row, and the review row's Edit control (`TAG-R09` to `R17`, `CAT-R42`).
+  Done on 2026-12-11.** The pills beside the category and the picker under them
+  (`features/tags/TagRow.tsx`, with the pill every screen now shares in `TagPill.tsx`), the removal
+  that asks first and names the tag, the confirmation a category change asks for, the split screen's
+  list of the tags that stay with its one new sentence, and the queue's third press. Three calls and
+  two shapes joined `lib/api/accounts.ts`, and a read's own word for *No category* — `ACC-R36`'s
+  `none` — is stated where the route is declared and pinned by a backend test. **The last slice, so
+  the whole battery:** `gate16-9b exit=0` — `GATE PASSED`, `1794 passed`, `Test Files 62 passed (62)`,
+  `Tests 489 passed (489)`, `465 scenario tests, every spec covered`. See the 16.9 note.
 
 ---
 
@@ -18310,6 +18315,139 @@ confirmations and the review row's Edit control are 16.9's, which is the phase's
 the whole battery.
 
 
+
+
+---
+
+### Phase 16, slice 16.9 — the tags on a transaction, and the queue's third press (2026-12-11)
+
+**What the slice is.** `TAG-R09` to `TAG-R17` and `CAT-R42`: the editor's Tags row — the pills beside
+the category, the picker under them, the two acts and the two confirmations — the split screen's list
+of the tags that stay with its one new sentence, and the queue's row gaining the Edit control that
+opens the editor. It is the phase's last slice, so it runs the whole battery rather than a slice gate.
+
+**Where the code is.** `features/tags/TagRow.tsx` is the row: `useTransactionTags` (the read, and the
+key it is cached under), `AssignedTags` (the pills and the removal), `TagPicker` (the picker and the
+add), `TagsReadFailed`, and `TagRow` itself, which places the two cells in the editor's own form.
+`features/tags/TagPill.tsx` is the pill, which the settings screen drew for itself in 16.8 and now
+shares, so a tag looks the same everywhere it is drawn (`TAG-R04`, `SPD-R34`). `lib/api/accounts.ts`
+gains `TagOnATransactionFacts`, `TransactionTagsFacts`, `NO_CATEGORY` and the three calls, and the
+editor, the split screen and the queue are the three screens that changed.
+
+**Two reads, and each is one question — the decision this slice turns on.** The pills and the picker
+are read against the row *as it stands* (the read of `TAG-S14`, which names no category), because the
+act that adds a tag is read against the stored row too: a picker that followed a category the form had
+not saved would offer a tag the API then refuses (`TagNotInScope`), and a screen that offers an act it
+refuses is the thing this codebase does not do. The confirmation is the one read that names the
+category the form holds but has not saved (`TAG-R15`, `TAG-S19`), and it is asked only when that
+category would really change the row's. **Two shapes were rejected.** Reading both lists against the
+form's category — slice 16.5's own docstring — is one request, and it is what makes the picker offer
+what the act refuses. Sending an empty `category_id` for *No category* is sound by the rule
+(`in_scope_for` is "global, or tied to exactly this category", and no tag is tied to an empty word) but
+it is a word nobody declared, so the read names `ACC-R36`'s own `none` instead — the word this area's
+list filter already sends for the rows carrying no category at all.
+
+**A Save that cannot skip the confirmation.** The read a category change is confirmed from is made in
+the background, so a member who changed the category and pressed Save at once would have been asked
+nothing — the answer had not arrived. `submit` therefore *waits* for it: it asks the same question of
+the same cache (`client.ensureQueryData` under `transactionTagsKey`, which is why that key and
+`theCategoryWord` are exported), and only then either opens the dialog or writes. A Save pressed at
+once is the same act as one pressed after the read, which is what `ACC-R69`'s "SHALL confirm first"
+means, and the request is one: react-query hands back the read the row already started.
+
+**The backend's half is a word, not a rule.** `none` is answered correctly by the rules that already
+exist, so no code changed: `accounts/api/tags.py`'s docstring now states what a request that names no
+category means, and `tests/integration/tags/test_transaction_tags_api.py` gains
+`test_TAG_R13_a_request_that_names_no_category_is_answered_about_no_category`, which reads the pills,
+the picker and the confirmation for it and reads the row again afterwards to show nothing changed.
+**That test passed the first time it ran**, and it is reported that way: it is a guard on a shape the
+route now states, not the driver of a change. It also caught a mistake of mine in itself — the
+"nothing has changed" read asserted the picker held a tag the row already carries, which `TAG-R13`
+never offers; the assertion was corrected to the row's own carried tags.
+
+
+**The words, and the five places this slice decided them.** The mocks' sentences are used where they
+draw them: *Assigned Tags*, *No tags assigned*, *Tags (optional)*, *No tag selected*, *Add Tag*, the
+two hints under the picker, the Viewer's sentence, the removal dialog's three sentences, the
+confirmation's *Tags that will come off*, and the split screen's four. Where a page is silent:
+
+- **The confirm button's count is a figure** — *Change the category and remove 2 tags* — where
+  `tags-confirmations.html` writes *two*. Every count this application draws is a figure (`2 rows`,
+  `Save 2`, `Answered 2 rows`, and 16.8's own *Tags 2 of 200*), so the screen follows the application
+  rather than that one page. If the mock's words are wanted, it is a one-line change and a re-render.
+- **The confirmation's sentence says *another category*.** The mock's example names Dining because its
+  example had one category, and the read hands the screen a tag's id, its name and its colour and never
+  its scope — so the screen cannot name the categories the coming-off tags belong to. *Another
+  category* is the phrase the phase's own `apply-with-tags.html` already uses for the same fact.
+- **Clearing the category asks too**, and the dialog then reads *Remove the category?* with its own
+  first sentence: `TAG-R15` asks for the confirmation wherever tags would come off, and the mock draws
+  only the change.
+- **The failed read is the one `tags-states.html` draws** — *The tags could not be read*, one sentence,
+  and *Try again* — and it is not the server's sentence, which is the pass's rule.
+- **The editor's category hint is the phase 16 page's own three sentences**, which add the tag clause
+  to the phase 2 page's one; the *add* screen keeps the phase 2 sentence, because that page still
+  draws it and a row that does not exist yet has no tags to lose. The locked-row note gained *the tags*
+  among the facts that are the member's (`ACC-R67`: no import and no sync adds or removes one).
+
+**The return address is the queue's.** `CAT-R42` says the Edit control opens the transaction's own
+editor, and `transactions-review.html` says *Save returns you to this queue, on this page* — so the
+control carries the queue's own address as `from`, and the editor's write goes back to it. The word is
+only honoured when it begins with `/`, so a hand-made address cannot send a member off the site, and an
+editor opened any other way still returns to the transactions list, which is where it has always gone.
+`ConfirmDialog` is now three acts' rather than two, and its own docstring says so: the tags area draws
+the removal with the dialog the accounts area already had, which is the arrangement the wording modules
+and the route tables have — one dialog in the application rather than a second that looks the same.
+
+
+**The failing runs came first.** `slice16-9-red5 exit=1` — `Test Files 4 failed (4)`, `Tests 7 failed |
+26 passed (33)`, with `Error: Failed to resolve import "./TagRow" from
+"src/features/tags/TagRow.test.tsx"` and the editor's, the split screen's and the queue's new tests
+failing on what was not there yet. **Three runs before it failed on my own work rather than on the
+code**, and each is recorded: `slice16-9-red` and `slice16-9-red3`/`red4` stopped at `ruff format
+--check` and then at `E501` over blank lines and comment widths in the backend test I had just written,
+and `slice16-9-red2` reached pytest, where my own assertion was wrong (above). Then `slice16-9-green
+exit=1` and `slice16-9-green2 exit=1` fixed three faults in the tests themselves — a class assertion
+read one element too shallow, the pills helper queried before the read had answered, and the add test's
+stub answered the *old* row after the POST — and `slice16-9-green3 exit=0` was the slice gate: `All
+checks passed!`, `21 passed`, `Test Files 4 passed (4)`, `Tests 45 passed (45)`.
+
+**Two stale tests that slice 16.7 left, found by the phase gate.** The gate's first run,
+`gate16-9 exit=1`, reported `2 failed, 1792 passed`: `tests/unit/test_exporting.py`'s
+`test_OPS_R27_the_ten_files_are_the_ones_the_requirement_names` and
+`test_OPS_R29_a_members_export_holds_no_owner_file` both asserted `OPS-R27`'s **ten** files while 16.7
+had amended that requirement to **twelve** (`tags.csv` and `transaction-tags.csv` after `rules.csv`,
+`docs/amendments/009-operations-the-tags-in-an-export.md`). 16.7 corrected `test_OPS_S21`'s name and
+`test_operations_ui.py`'s list and left these two behind, and its own gate was a slice gate, so the
+whole pytest was not run again until now. They are corrected: the list is the requirement's own order
+with the two tag files in it, the counts are twelve and fifteen, and every name and docstring that
+counted ten now counts twelve — including the helper, renamed `the_ten_files` → `the_members_files` so
+that no name counts at all. No assertion was weakened: each became true of the amended requirement.
+`slice16-9-exporting2 exit=0`, `12 passed`.
+
+**The gate, run and passed.** `gate16-9b exit=0`, the whole battery of `.clinerules` section 5:
+
+```
+==> ruff check                  All checks passed!
+==> ruff format --check         737 files already formatted
+==> mypy --strict               Success: no issues found in 737 source files
+==> pytest                      1794 passed in 64.45s (0:01:04)
+==> dashboard budget (serial)   1 passed in 2.47s
+==> ops tests (Docker)          3 passed in 55.16s
+==> tsc --noEmit                clean
+==> vitest                      Test Files 62 passed (62) · Tests 489 passed (489)
+==> docker compose config       clean
+==> scenario coverage           scenario coverage: 465 scenario tests, every spec covered
+
+GATE PASSED
+```
+
+`489` frontend tests over `62` files is twenty more tests and one more file than 16.8's `469`/`61`.
+The scenario check names nothing now: `CAT-S39` is covered by the queue's two new tests, and every
+other scenario of `013` and of the four amendments was covered by slices 16.4 to 16.8.
+
+**Phase 16 is complete.** All 24 scenarios of `specs/013-tags.md` and the four amendments that landed
+with it — `TAG-R01` to `TAG-R21`, `ACC-R67` to `R70`, `CAT-R38`/`S39`/`R42`, `OPS-S32` — are built and
+covered, and the whole battery passes. Nothing is committed by this slice on its own account.
 
 
 

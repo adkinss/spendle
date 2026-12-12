@@ -51,6 +51,7 @@ import {
   inputClass,
 } from "../../components/ui/primitives";
 import { useViewer } from "../identity/useViewer";
+import { TagPill } from "./TagPill";
 import { COLOR_TOKENS, TAG_LIMIT, colorToken, colorWords, scopeWords } from "./wording";
 
 /** The colour a new tag starts on, which is the first of the palette (`TAG-R03`). */
@@ -66,19 +67,6 @@ function countWords(count: number, one: string, many: string): string {
 }
 
 /** `TAG-R04`, `SPD-R34`: the colour and the name together, which is how a tag is drawn here. */
-function TagPill({ color, name }: { color: string; name: string }): JSX.Element {
-  return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-high px-2 py-0.5 text-xs">
-      <span
-        aria-hidden="true"
-        className="inline-block size-2.5 rounded-full"
-        style={{ background: colorToken(color) }}
-      />
-      <span>{name}</span>
-    </span>
-  );
-}
-
 /** The palette a colour is chosen from: eight swatches, each named as the colour it is (`TAG-R03`). */
 function ColorPicker({
   chosen,

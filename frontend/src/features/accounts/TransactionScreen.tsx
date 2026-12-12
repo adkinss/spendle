@@ -7,21 +7,36 @@
  * description are drawn as facts and not offered, and `ACC-R22` keeps the category, the payee, the
  * note and the flag the member's on a row of any origin — which is why the edit sends only those
  * four, and the API reads what was sent rather than what was left out.
+ *
+ * **The Tags row is the edit's own** (`TAG-R09` to `TAG-R17`, `ACC-R67` to `ACC-R70`): a row that does
+ * not exist yet carries no tag, so the row of `../tags/TagRow` is drawn only where a transaction is
+ * being changed, in the two places `transaction-edit.html` draws it — the pills beside the category
+ * and the picker under them.
+ *
+ * **`ACC-R69`'s confirmation is this screen's**, because the category is: the row's own read names the
+ * tags a change would take off (`TAG-R15`), and Save asks before the act when there are any. Save
+ * returns to the queue when the editor was opened from it (`transactions-review.html`: *Save returns
+ * you to this queue, on this page*), which is the address the queue's Edit control carries.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import {
+  type TagOnATransactionFacts,
   type TransactionFacts,
   createTransaction,
   editTransaction,
   readAccounts,
   readTransaction,
+  readTransactionTags,
 } from "../../lib/api/accounts";
 import { ApiError } from "../../lib/api/client";
 import { Banner, Button, Field, Note, Section, inputClass } from "../../components/ui/primitives";
 import { useViewer, zoneOf } from "../identity/useViewer";
+import { TagPill } from "../tags/TagPill";
+import { TagRow, theCategoryWord, transactionTagsKey } from "../tags/TagRow";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { useCategoryList } from "./categories";
 import { money, postedWords } from "./wording";
 
@@ -72,10 +87,16 @@ export function TransactionScreen(): JSX.Element {
   const [params] = useSearchParams();
   const [typed, setTyped] = useState<Draft | null>(null);
   const [refused, setRefused] = useState<ApiError | null>(null);
+  // `ACC-R69`: the tags an act on the category would take off, which the row's own read names and
+  // which the confirmation is drawn from. The dialog is open while this is not empty.
+  const [comingOff, setComingOff] = useState<TagOnATransactionFacts[]>([]);
+  const [confirming, setConfirming] = useState(false);
 
   const zone = zoneOf(viewer.data);
   const currency = viewer.data?.household.currency ?? "USD";
   const editing = transactionId !== undefined;
+  // `TAG-R10`, `IDN-R12`: a Viewer reads the tags of a row and changes none of them.
+  const mayWrite = viewer.data !== undefined && viewer.data.member.role !== "VIEWER";
 
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
   // The category picker offers the household's own list (`ACC-R36`): the filter of the list above and
@@ -87,9 +108,13 @@ export function TransactionScreen(): JSX.Element {
     enabled: editing,
   });
 
+  // Where a write lands: back where the member came from. The queue's Edit control carries its own
+  // address, so Save returns to that queue on the page it was reading; every other way in returns to
+  // the list, which is where the editor has always gone.
+  const back = params.get("from");
   const afterWriting = (): void => {
     void client.invalidateQueries();
-    void navigate("/transactions");
+    void navigate(back !== null && back.startsWith("/") ? back : "/transactions");
   };
   const add = useMutation({
     mutationFn: (submission: Draft) =>
@@ -129,14 +154,30 @@ export function TransactionScreen(): JSX.Element {
   const held = row.data?.transaction;
   const locked = held !== undefined && held.origin !== "MANUAL";
   const form = typed ?? draftOf(held, params.get("account_id"));
+  // `ACC-R69`: the word the category the form holds is said in, or nothing where it holds none.
+  const theNewCategory = form.category_id === "" ? null : categories.nameOf(form.category_id);
 
-  function submit(event: FormEvent<HTMLFormElement>): void {
+  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (editing) {
-      change.mutate(form);
-    } else {
+    if (!editing) {
       add.mutate(form);
+      return;
     }
+    // `ACC-R69`, `TAG-R15`: the read that names the tags this act would take off is answered *before*
+    // the member is asked. Waiting for it is what makes a Save pressed at once the same act as one
+    // pressed after the read: it is the row's own read of the same question, so a Save never skips the
+    // confirmation the row is about to draw, and the read is asked once for both.
+    const asked = theCategoryWord(form.category_id);
+    const answered = await client.ensureQueryData({
+      queryKey: transactionTagsKey(transactionId, asked),
+      queryFn: () => readTransactionTags(transactionId ?? "", asked),
+    });
+    if (answered.coming_off.length > 0) {
+      setComingOff(answered.coming_off);
+      setConfirming(true);
+      return;
+    }
+    change.mutate(form);
   }
 
   return (
@@ -262,7 +303,13 @@ export function TransactionScreen(): JSX.Element {
           <Field
             label="Category (optional)"
             htmlFor="t-category"
-            hint="Setting a category clears any split, and splitting clears this, so a transaction is counted once and in one way."
+            hint={
+              editing
+                ? // `transaction-edit.html`: the edit's own hint, which names what a category change does
+                  // to the tags as well as to a split.
+                  "A category counts a transaction one time and in one way. Thus a category clears a split, and a split clears the category. A tag that belongs to another category comes off the transaction when the category changes."
+                : "Setting a category clears any split, and splitting clears this, so a transaction is counted once and in one way."
+            }
             error={refused?.field === "category_id" ? refused.message : null}
           >
             <select
@@ -284,6 +331,22 @@ export function TransactionScreen(): JSX.Element {
               ) : null}
             </select>
           </Field>
+          {editing ? (
+            // `TAG-R09` to `TAG-R17`: the row's tags, in the two cells `transaction-edit.html` draws —
+            // the pills beside the category above and the picker across the form below.
+            <TagRow
+              row={{
+                id: transactionId,
+                description: held?.description ?? "",
+                category_id: held?.category_id ?? null,
+                category_name:
+                  held?.category_id == null ? null : categories.nameOf(held.category_id),
+              }}
+              categoryId={form.category_id}
+              mayWrite={mayWrite}
+              onComingOff={setComingOff}
+            />
+          ) : null}
           <label className="flex items-start gap-2 text-sm" htmlFor="t-exclude">
             <input
               id="t-exclude"
@@ -309,10 +372,55 @@ export function TransactionScreen(): JSX.Element {
         </form>
         <Note>
           {locked
-            ? "The date, the amount and the description come from your bank and cannot be changed here. The payee, the note, the category and the flag are yours, and a later import or sync will not overwrite them."
+            ? "The date, the amount and the description come from your bank and cannot be changed here. The payee, the note, the category, the tags and the flag are yours, and a later import or sync will not overwrite them."
             : `A date is the household's own calendar day, and an instant you read anywhere is shown in your zone, ${zone}.`}
         </Note>
+        {editing ? (
+          <Note>
+            A tag is a word that you put on a transaction. A transaction can have its category and
+            many tags. No figure is made from a tag.
+          </Note>
+        ) : null}
       </Section>
+
+      {/* `ACC-R69`, `TAG-R15`: the tags this act would take off, named before it is made. The row is
+          untouched — the read that named them wrote nothing (`TAG-S19`) — so the write waits for this
+          dialog's own press. */}
+      {confirming ? (
+        <ConfirmDialog
+          title={
+            theNewCategory === null
+              ? "Remove the category?"
+              : `Change the category to ${theNewCategory}?`
+          }
+          body={
+            theNewCategory === null
+              ? "The transaction has no category from now on. It no longer has these tags, because they belong to another category. Spendle keeps the tags."
+              : `Spendle counts the transaction in ${theNewCategory} from now on. The transaction no longer has these tags, because they belong to another category. Spendle keeps the tags.`
+          }
+          summary={
+            <div className="mt-4 flex flex-col gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                Tags that will come off
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {comingOff.map((one) => (
+                  <TagPill key={one.id} color={one.color} name={one.name} />
+                ))}
+              </div>
+            </div>
+          }
+          confirmLabel={`Change the category and remove ${String(comingOff.length)} ${
+            comingOff.length === 1 ? "tag" : "tags"
+          }`}
+          pending={change.isPending}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            change.mutate(form);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

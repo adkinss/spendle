@@ -417,6 +417,71 @@ export const setSplits = (
 export const removeSplits = (transactionId: string): Promise<void> =>
   apiRequest(`transactions/${transactionId}/splits`, write("DELETE"));
 
+/*
+ * The tags on one transaction (`TAG-R09` to `TAG-R17`, `ACC-R67` to `ACC-R70`). Three calls of this
+ * module rather than of the tags area's own, because the row they are about is this area's: the routes
+ * are `/api/transactions/{id}/tags` and the shape they answer is `accounts/api/facts.py`'s — the
+ * arrangement `setTransactionCategory` already has, which is the queue's own act of `CAT-R25` living
+ * in the module of the area that serves it.
+ */
+
+/** `TAG-R04`, `TAG-R09`: one tag on one transaction, which is a name and a colour and no scope. */
+export type TagOnATransactionFacts = {
+  id: string;
+  name: string;
+  color: string;
+};
+
+/**
+ * `TAG-R09`, `TAG-R13`, `TAG-R15`: the pills, the picker and the confirmation of one transaction.
+ *
+ * Three lists and each is one question: what the row carries, in the order the tags were added; what a
+ * member may add, by name; and what the category the request named would take off. The third is empty
+ * unless the request named another category — so "nothing has changed yet" is a fact about the answer
+ * (`TAG-S19`), and the screen asks before the act rather than predicting it.
+ */
+export type TransactionTagsFacts = {
+  transaction_id: string;
+  tags: TagOnATransactionFacts[];
+  addable: TagOnATransactionFacts[];
+  coming_off: TagOnATransactionFacts[];
+};
+
+/**
+ * `ACC-R36`, read here as the form's own *No category*.
+ *
+ * A read names the category it is answered about, and a row with no category at all is one of the
+ * things a read can be about: the list's filter already says it with this word, so the tags row says
+ * it the same way rather than inventing a second one. No tag is tied to a category that names nothing,
+ * so a read that names it is answered with the global tags — which is `TAG-R11`'s rule, not a special
+ * case.
+ */
+export const NO_CATEGORY = "none";
+
+/**
+ * `TAG-R09`, `TAG-R13`, `TAG-R15`, `TAG-R17`: one transaction's tags, and nothing written by asking.
+ *
+ * `categoryId` is the category the answer is read against: nothing at all for the row as it stands,
+ * which is what the picker is read by (`TAG-S14`), and a category — or `NO_CATEGORY` — for the read a
+ * category change is confirmed from (`TAG-S19`).
+ */
+export const readTransactionTags = (
+  transactionId: string,
+  categoryId?: string,
+): Promise<TransactionTagsFacts> =>
+  apiRequest(`transactions/${transactionId}/tags${query({ category_id: categoryId })}`);
+
+/** `TAG-R09` to `TAG-R12`: one tag on the row, and the Tags as they then stand. */
+export const addTagToTransaction = (
+  transactionId: string,
+  tagId: string,
+): Promise<TransactionTagsFacts> =>
+  apiRequest(`transactions/${transactionId}/tags`, write("POST", { tag_id: tagId }));
+
+/** `TAG-R10`, `TAG-R11`, `TAG-R14`: one tag off the row, which has nothing to say when it lands. */
+export const removeTagFromTransaction = (transactionId: string, tagId: string): Promise<void> =>
+  apiRequest(`transactions/${transactionId}/tags/${tagId}`, write("DELETE"));
+
 export const readTransferSuggestions = (
   page: number | undefined,
   perPage: number,

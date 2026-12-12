@@ -6,10 +6,10 @@
  * amount and its description as facts, and a row of any origin offers its category, its payee, its
  * note and its flag as the member's own (`ACC-R22`).
  */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { callsTo, stubApi } from "../../test/apiFake";
-import { mountScreen } from "../../test/mount";
+import { mount, mountScreen } from "../../test/mount";
 import { TransactionScreen } from "./TransactionScreen";
 
 const SAM = {
@@ -102,12 +102,34 @@ const SHOPPING = {
   created_at: "2026-11-29T12:00:00+00:00",
 };
 
+/**
+ * `TAG-R04`, `TAG-R09`: the pills and the picker of the row the editor opens, as the API answers them.
+ *
+ * The row is counted in `groceries`, a category the household's own list does not hold, and carries
+ * the global tag Horse and the Groceries tag Takeout — which is the state the confirmation of
+ * `ACC-R69` is about: changing the category to Shopping takes Takeout off.
+ */
+const HORSE = { id: "tg-horse", name: "Horse", color: "chart-3" };
+const STREAMING = { id: "tg-streaming", name: "Streaming", color: "chart-2" };
+const TAKEOUT = { id: "tg-takeout", name: "Takeout", color: "chart-6" };
+
 function theScreen(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof stubApi> {
   return stubApi({
     "GET /me": { body: VIEWER },
     "GET /accounts": { body: { accounts: [CHECKING] } },
     "GET /transactions/t-1": { body: { transaction: MANUAL_ROW } },
     "GET /transactions/t-4": { body: { transaction: IMPORTED_ROW } },
+    "GET /transactions/t-1/tags": {
+      body: {
+        transaction_id: "t-1",
+        tags: [HORSE, TAKEOUT],
+        addable: [STREAMING],
+        coming_off: [],
+      },
+    },
+    "GET /transactions/t-4/tags": {
+      body: { transaction_id: "t-4", tags: [], addable: [HORSE], coming_off: [] },
+    },
     "GET /categories": { body: { categories: [GROCERIES, SHOPPING] } },
     ...routes,
   });
@@ -240,5 +262,120 @@ describe("editing a transaction", () => {
         excluded_from_reports: false,
       });
     });
+  });
+
+  it("ACC-R67 TAG-R13 draws the pills beside the category and the picker below it", async () => {
+    theScreen();
+    mountScreen(<TransactionScreen />, {
+      route: "/transactions/:transactionId/edit",
+      at: "/transactions/t-1/edit",
+    });
+
+    // `TAG-R04`: the pills are the row's own tags, each its name and its colour together.
+    expect(await screen.findByText("Takeout")).toBeDefined();
+    const categoryCell = screen.getByLabelText("Category (optional)").parentElement;
+    const pillsCell = screen.getByText("Assigned Tags").parentElement;
+    // The two are cells of the form's own grid, so *Assigned Tags* stands beside the category.
+    expect(pillsCell?.parentElement).toBe(categoryCell?.parentElement);
+    // And the picker's own field is the cell that takes the whole width, below them (`TAG-R13`).
+    const pickerCell = screen.getByText("Tags (optional)").parentElement?.parentElement;
+    expect(pickerCell?.className).toContain("md:col-span-2");
+    expect(pickerCell?.parentElement).toBe(categoryCell?.parentElement);
+    expect(screen.getByRole("button", { name: "Add Tag" })).toBeDefined();
+  });
+
+  it("ACC-R69 TAG-R15 asks first when the new category takes a tag off, and names the tag", async () => {
+    const api = theScreen({
+      "GET /transactions/t-1/tags": (call) => ({
+        body: {
+          transaction_id: "t-1",
+          tags: [HORSE, TAKEOUT],
+          addable: [STREAMING],
+          coming_off: call.query.get("category_id") === SHOPPING.id ? [TAKEOUT] : [],
+        },
+      }),
+      "PATCH /transactions/t-1": {
+        body: { transaction: { ...MANUAL_ROW, category_id: SHOPPING.id } },
+      },
+    });
+    mountScreen(<TransactionScreen />, {
+      route: "/transactions/:transactionId/edit",
+      at: "/transactions/t-1/edit",
+    });
+
+    await screen.findByText("Takeout");
+    fireEvent.change(screen.getByLabelText("Category (optional)"), {
+      target: { value: SHOPPING.id },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Change the category to Shopping?")).toBeDefined();
+    expect(within(dialog).getByText("Tags that will come off")).toBeDefined();
+    expect(within(dialog).getByText("Takeout")).toBeDefined();
+    // `TAG-S19`: nothing has changed yet, so the act is not sent until the member confirms it.
+    expect(
+      callsTo(api.calls, "/transactions/t-1").filter((one) => one.method === "PATCH"),
+    ).toHaveLength(0);
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Change the category and remove 1 tag" }),
+    );
+    await waitFor(() => {
+      const [changed] = callsTo(api.calls, "/transactions/t-1").filter(
+        (one) => one.method === "PATCH",
+      );
+      expect(changed?.body).toEqual({
+        payee: "Coffee Co",
+        note: null,
+        category_id: SHOPPING.id,
+        excluded_from_reports: false,
+      });
+    });
+  });
+
+  it("ACC-R67 TAG-R10 shows a Viewer the pills and no control that changes them", async () => {
+    theScreen({ "GET /me": { body: { ...VIEWER, member: { ...SAM, role: "VIEWER" } } } });
+    mountScreen(<TransactionScreen />, {
+      route: "/transactions/:transactionId/edit",
+      at: "/transactions/t-1/edit",
+    });
+
+    expect(await screen.findByText("Takeout")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Add Tag" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove the tag Takeout" })).toBeNull();
+  });
+
+  it("returns to the queue the editor was opened from, on the page it was reading", async () => {
+    theScreen({ "PATCH /transactions/t-1": { body: { transaction: MANUAL_ROW } } });
+    // `transactions-review.html`: *Save returns you to this queue, on this page.*
+    mount(
+      [
+        { path: "/transactions/:transactionId/edit", element: <TransactionScreen /> },
+        { path: "/transactions/review", element: <span>The queue</span> },
+        { path: "/transactions", element: <span>The list</span> },
+      ],
+      { at: "/transactions/t-1/edit?from=%2Ftransactions%2Freview%3Fpage%3D2" },
+    );
+
+    await screen.findByText("Takeout");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("The queue")).toBeDefined();
+  });
+
+  it("returns to the transactions list when it was not opened from the queue", async () => {
+    theScreen({ "PATCH /transactions/t-1": { body: { transaction: MANUAL_ROW } } });
+    mount(
+      [
+        { path: "/transactions/:transactionId/edit", element: <TransactionScreen /> },
+        { path: "/transactions/review", element: <span>The queue</span> },
+        { path: "/transactions", element: <span>The list</span> },
+      ],
+      { at: "/transactions/t-1/edit" },
+    );
+
+    await screen.findByText("Takeout");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("The list")).toBeDefined();
   });
 });

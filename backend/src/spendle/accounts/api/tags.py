@@ -11,6 +11,13 @@ The third is why the route takes a `category_id`: the editor asks it with the ca
 holds but has not saved, which is how the confirmation of `TAG-S19` names the tags an act *would*
 remove — and asking writes nothing.
 
+**What a request that names no category means is `ACC-R36`'s own word.** The picker is read against
+the row as it stands — the read of `TAG-S14` names no category, because the act that adds a tag is
+read against the stored row too — and a form that holds *No category* says so with `none`, the word
+this area's list filter already uses for the rows carrying no category at all. No tag is tied to a
+category that names nothing, so such a read is answered with the global tags by `TAG-R11`'s own rule
+rather than by a case of its own.
+
 **The two acts are the row's own, and each is one request.** `POST` answers with the whole Tags row
 because that is what the screen redraws — the tag it added leaves the picker (`TAG-R13`) — and
 `DELETE` answers `204` like every other removal here. `TAG-R14`'s confirmation is the screen's: the

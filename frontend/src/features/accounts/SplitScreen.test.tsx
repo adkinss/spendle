@@ -78,12 +78,26 @@ const PARTS = [
   { id: "s-2", transaction_id: "t-3", category_id: DINING.id, amount_minor: -1720 },
 ];
 
+/** `TAG-R04`: the two tags `split.html` draws on this row, a global one and one of the category's. */
+const HORSE = { id: "tg-horse", name: "Horse", color: "chart-3" };
+const TAKEOUT = { id: "tg-takeout", name: "Takeout", color: "chart-6" };
+
 function theEditor(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof stubApi> {
   return stubApi({
     "GET /me": { body: VIEWER },
     "GET /accounts": { body: { accounts: [] } },
     "GET /transactions/t-3": { body: { transaction: ROW } },
     "GET /transactions/t-3/splits": { body: { transaction_id: "t-3", parts: PARTS } },
+    // `TAG-R16`: the split clears the category, so a tag tied to one comes off with it and the read
+    // is the state the act leaves behind — the row with no category at all.
+    "GET /transactions/t-3/tags": {
+      body: {
+        transaction_id: "t-3",
+        tags: [HORSE, TAKEOUT],
+        addable: [],
+        coming_off: [TAKEOUT],
+      },
+    },
     "GET /categories": { body: { categories: [GROCERIES, DINING] } },
     ...routes,
   });
@@ -198,5 +212,22 @@ describe("the split editor", () => {
         ],
       });
     });
+  });
+
+  it("TAG-R16 ACC-R70 names the tags that stay, and says what the split does with the others", async () => {
+    const api = theEditor();
+    atTheEditor();
+
+    // `TAG-R16`: a split clears the category, so a tag of that category comes off in the same act and
+    // the list is the tags that stay. `TAG-R04`: each is its name and its colour together.
+    expect(await screen.findByText("Horse")).toBeDefined();
+    expect(screen.queryByText("Takeout")).toBeNull();
+    expect(screen.getByText(/A split clears the category of the transaction\./)).toBeDefined();
+    expect(screen.getByText(/The other tags stay\. Spendle keeps the tag itself\./)).toBeDefined();
+    // A tag that stays is removable here too (`TAG-R10`), and the removal asks first (`TAG-R14`).
+    expect(screen.getByRole("button", { name: "Remove the tag Horse" })).toBeDefined();
+    // The read is the state the act leaves behind: the row with no category at all (`TAG-R13`).
+    const [read] = callsTo(api.calls, "/transactions/t-3/tags");
+    expect(read?.query.get("category_id")).toBe("none");
   });
 });

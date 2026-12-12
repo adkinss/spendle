@@ -6,7 +6,7 @@ here is any read — which rows a member may read is `OPS-S22`'s and is
 `tests/integration/operations/test_the_export.py`'s, over the real database and the real HTTP layer.
 This file holds the three rules that need no database at all:
 
-- **What an export holds** (`OPS-R27`): the ten file names of the requirement, an Owner's three
+- **What an export holds** (`OPS-R27`): the twelve file names of the requirement, an Owner's three
 more, and a refusal when one of them is missing or a file nothing asked for appears — because an
 export that is quietly missing a file is a file a member would have to notice by hand.
 - **What the archive is called, and that it is the same bytes twice** (`OPS-R31`): the day it was
@@ -50,8 +50,8 @@ A_FILE = AFile(
 )
 
 
-def the_ten_files() -> tuple[AFile, ...]:
-    """The ten files of `OPS-R27`, each with one row, so a complete export can be built here."""
+def the_members_files() -> tuple[AFile, ...]:
+    """The twelve files of `OPS-R27`, each with one row, so a complete export can be built here."""
     return tuple(
         AFile(file_name=name, columns=(("id", "the row's own id"),), rows=((f"{name}-1",),))
         for name in THE_FILES_EVERY_MEMBER_GETS
@@ -66,8 +66,13 @@ def the_owners_three() -> tuple[AFile, ...]:
     )
 
 
-def test_OPS_R27_the_ten_files_are_the_ones_the_requirement_names() -> None:
-    """The requirement names ten files, in an order, and this is that list."""
+def test_OPS_R27_the_twelve_files_are_the_ones_the_requirement_names() -> None:
+    """The requirement names twelve files, in an order, and this is that list.
+
+    `OPS-R27` was amended on 2026-12-10 to add the two tag files after `rules.csv`
+    (`docs/amendments/009-operations-the-tags-in-an-export.md`, `TAG-R21`), so this is the
+    requirement's own order rather than the order the files happen to be built in.
+    """
     assert THE_FILES_EVERY_MEMBER_GETS == (
         "accounts.csv",
         "balance-snapshots.csv",
@@ -76,6 +81,8 @@ def test_OPS_R27_the_ten_files_are_the_ones_the_requirement_names() -> None:
         "transfer-links.csv",
         "categories.csv",
         "rules.csv",
+        "tags.csv",
+        "transaction-tags.csv",
         "bills.csv",
         "bill-occurrences.csv",
         "price-history.csv",
@@ -84,31 +91,32 @@ def test_OPS_R27_the_ten_files_are_the_ones_the_requirement_names() -> None:
 
 
 def test_OPS_R27_a_file_that_is_missing_is_refused() -> None:
-    """Nine of ten files is not an export, and the refusal names the one that is not there."""
-    files = the_ten_files()[:-1]
+    """Eleven of twelve files is not an export, and the refusal names the one that is not there."""
+    files = the_members_files()[:-1]
     with pytest.raises(TheExportIsIncomplete) as refused:
         the_files_in_the_order_of_the_requirement(files, for_an_owner=False)
     assert "price-history.csv" in str(refused.value)
 
 
 def test_OPS_R27_a_file_nothing_asked_for_is_refused() -> None:
-    """A file that is not one of the requirement's ten is refused too: a gap is not the only way an
-    export can hold the wrong thing."""
-    files = (*the_ten_files(), AFile(file_name="secrets.csv", columns=(), rows=()))
+    """A file that is not one of the requirement's twelve is refused too: a gap is not the only way
+    an export can hold the wrong thing."""
+    files = (*the_members_files(), AFile(file_name="secrets.csv", columns=(), rows=()))
     with pytest.raises(TheExportIsIncomplete) as refused:
         the_files_in_the_order_of_the_requirement(files, for_an_owner=False)
     assert "secrets.csv" in str(refused.value)
 
 
 def test_OPS_R29_a_members_export_holds_no_owner_file() -> None:
-    """An Owner's three in a Member's export is refused, and its ten are in the requirement's order.
+    """An Owner's three in a Member's export is refused, and its twelve are in the requirement's
+    order.
 
 
     `OPS-R29` gives those three to an Owner: a Member's export that held them would be a leak, and
     one that quietly dropped them would be a file nobody could account for.
     """
-    files = the_ten_files()
-    assert len(the_files_in_the_order_of_the_requirement(files, for_an_owner=False)) == 10
+    files = the_members_files()
+    assert len(the_files_in_the_order_of_the_requirement(files, for_an_owner=False)) == 12
 
     with_more = (*files, AFile(file_name="members.csv", columns=(), rows=()))
     with pytest.raises(TheExportIsIncomplete) as refused:
@@ -117,8 +125,8 @@ def test_OPS_R29_a_members_export_holds_no_owner_file() -> None:
 
 
 def test_OPS_R29_an_owners_export_holds_every_file() -> None:
-    """Thirteen files for an Owner: the ten, and the three `OPS-R29` adds."""
-    files = (*the_ten_files(), *the_owners_three())
+    """Fifteen files for an Owner: the twelve, and the three `OPS-R29` adds."""
+    files = (*the_members_files(), *the_owners_three())
     held = the_files_in_the_order_of_the_requirement(files, for_an_owner=True)
     assert [one.file_name for one in held] == [
         *THE_FILES_EVERY_MEMBER_GETS,
@@ -154,7 +162,7 @@ def test_OPS_R30_a_column_a_person_could_sign_in_with_is_refused() -> None:
         trail = AFile(file_name="audit-trail.csv", columns=(), rows=())
         with pytest.raises(TheExportWouldHoldACredential) as refused:
             the_files_in_the_order_of_the_requirement(
-                (*the_ten_files(), members, settings, trail), for_an_owner=True
+                (*the_members_files(), members, settings, trail), for_an_owner=True
             )
         assert column in str(refused.value)
         assert "members.csv" in str(refused.value)
@@ -172,21 +180,21 @@ def test_OPS_R31_two_archives_of_one_data_are_the_same_bytes() -> None:
     Without an instant of its own, two exports a second apart are two different files, which is
     exactly what `OPS-R31` forbids: a copy taken today could not be compared with last month's.
     """
-    files = the_ten_files()
+    files = the_members_files()
     entries = the_entries(files, readme=the_readme(files), for_an_owner=False)
     assert TheArchives().write(entries=entries) == TheArchives().write(entries=entries)
 
 
 def test_OPS_R27_the_readme_comes_before_the_owners_files() -> None:
     """The order the approved `docs/mocks/phase-09-operations/export.html` lists them in."""
-    files = (*the_ten_files(), *the_owners_three())
+    files = (*the_members_files(), *the_owners_three())
     names = [entry.file_name for entry in the_entries(files, readme="…", for_an_owner=True)]
     assert names == [*THE_FILES_EVERY_MEMBER_GETS, README_NAME, *THE_FILES_AN_OWNER_ADDS]
 
 
 def test_the_readme_entry_carries_its_text_and_no_rows() -> None:
     """The README is a file of text rather than a file of columns, and the archive writes both."""
-    entries = the_entries(the_ten_files(), readme="Spendle export", for_an_owner=False)
+    entries = the_entries(the_members_files(), readme="Spendle export", for_an_owner=False)
     readme = entries[len(THE_FILES_EVERY_MEMBER_GETS)]
     assert isinstance(readme, TheReadme)
     assert readme.file_name == README_NAME

@@ -661,4 +661,39 @@ describe("the review queue", () => {
     // The bulk presses and the picker keep their words: a count and a sentence are not a name.
     expect(screen.getByRole("button", { name: /^Set for \d+ rows$/ })).toBeDefined();
   });
+  it("CAT-S39 CAT-R42 offers each row an Edit control that opens its own editor", async () => {
+    theQueue();
+    mountScreen(<ReviewQueueScreen />, {
+      at: "/transactions/review?page=2",
+      route: "/transactions/review",
+    });
+
+    // Waited for, because the row is a fact about the read rather than of the first paint.
+    await screen.findByText("HOMEDEPOT #4471");
+    const row = rowOf("HOMEDEPOT");
+    const edit = within(row).getByLabelText("Edit");
+    // `CAT-R42` with `SPD-R37`: its words are its accessible name and its tooltip.
+    expect(edit.getAttribute("title")).toBe("Edit");
+    // After the row's Save and before its *Make a rule*, which is where the amendment put it.
+    const presses = edit.parentElement as HTMLElement;
+    expect([...presses.children].map((one) => one.getAttribute("aria-label"))).toEqual([
+      "Category for HOMEDEPOT #4471",
+      "Save",
+      "Edit",
+      "Make a rule",
+    ]);
+    // The address carries this queue, on this page, so the editor's Save comes back to it.
+    expect(decodeURIComponent(edit.getAttribute("href") ?? "")).toBe(
+      "/transactions/t-1/edit?from=/transactions/review?page=2",
+    );
+  });
+
+  it("CAT-S39 offers a Viewer no Edit control", async () => {
+    theQueue({}, PRIYA);
+    mountScreen(<ReviewQueueScreen />);
+
+    await screen.findByText("HOMEDEPOT #4471");
+    expect(within(rowOf("HOMEDEPOT")).queryByLabelText("Edit")).toBeNull();
+  });
+
 });

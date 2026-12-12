@@ -47,6 +47,7 @@ import {
   Button,
   Field,
   IconButton,
+  IconLink,
   Pager,
   Placeholder,
   Section,
@@ -54,7 +55,7 @@ import {
   TotalsItem,
   inputClass,
 } from "../../components/ui/primitives";
-import { BulbGlyph, TickGlyph, WandGlyph } from "../../app/icons";
+import { BulbGlyph, PencilGlyph, TickGlyph, WandGlyph } from "../../app/icons";
 import { money, originWords, postedWords } from "../accounts/wording";
 import { SHOW_THE_WINDOW, theQueueHint } from "../getting-started/hints";
 import { theWindowStart } from "../getting-started/theWindow";
@@ -239,6 +240,9 @@ export function ReviewQueueScreen(): JSX.Element {
   const [setting, setSetting] = useState("");
   const [makingRule, setMakingRule] = useState<string | null>(null);
   const [refused, setRefused] = useState<ApiError | null>(null);
+  // `CAT-R42`: the queue's own address, on the page it is reading, which a row's Edit carries so the
+  // editor's Save comes back to exactly here (`transactions-review.html`).
+  const theQueueAddress = `/transactions/review${params.size === 0 ? "" : `?${params.toString()}`}`;
 
   const queue = useQuery({
     queryKey: ["review-queue", params.toString()],
@@ -725,6 +729,15 @@ export function ReviewQueueScreen(): JSX.Element {
                             >
                               <TickGlyph />
                             </IconButton>
+                            {/* `CAT-R42`: the row's third press opens the transaction's own editor,
+                                which is where a member adds and removes its tags for now. It carries
+                                this queue, on this page, so the editor's Save comes back here. */}
+                            <IconLink
+                              label="Edit"
+                              to={`/transactions/${row.id}/edit?from=${encodeURIComponent(theQueueAddress)}`}
+                            >
+                              <PencilGlyph />
+                            </IconLink>
                             <IconButton
                               label="Make a rule"
                               onClick={() =>

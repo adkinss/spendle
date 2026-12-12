@@ -1,18 +1,21 @@
 /**
  * The confirmation that stands between a press and an act that cannot be waved away.
  *
- * Two acts use it and a third may later. `ACC-R59` is the account's two: the dialog names the account,
- * says what the act does to it, and keeps the act's own control unavailable until the act's own label
- * has been typed into the box — the words are the button's own, so nothing about what to type has to be
- * remembered. `ACC-R61` is a row's delete: it names the row field by field and asks for a second press
- * and nothing else, because that one is reversible.
+ * Three acts use it. `ACC-R59` is the account's two: the dialog names the account, says what the act
+ * does to it, and keeps the act's own control unavailable until the act's own label has been typed
+ * into the box — the words are the button's own, so nothing about what to type has to be remembered.
+ * `ACC-R61` is a row's delete: it names the row field by field and asks for a second press and
+ * nothing else, because that one is reversible. `TAG-R14` and `ACC-R69` are the tags of a transaction
+ * — a removal, which the tags row opens, and a category change that would take tags off — and each of
+ * those names the tags it is about and asks for one press, because neither is offered as an undo.
  *
  * Three things are the caller's. The words — the heading, the sentence, the label of the confirm button
  * and the phrase to type where there is one — because they are the act's rather than the dialog's.
- * `refusal`, because a refusal is the API's own sentence and, per the amendment's decision 4, it is
- * drawn inside the dialog rather than under the buttons, so a member who has typed the words is told
- * which rule stopped the act without losing what they typed. And `pending`, so the confirm cannot be
- * pressed twice while the first press is on its way.
+ * `summary`, because an act about rows or tags is named by drawing them. `refusal`, because a refusal
+ * is the API's own sentence and, per the amendment's decision 4, it is drawn inside the dialog rather
+ * than under the buttons, so a member who has typed the words is told which rule stopped the act
+ * without losing what they typed. And `pending`, so the confirm cannot be pressed twice while the
+ * first press is on its way.
  *
  * What it deliberately is not: there is no Escape handler, no click-outside handler and no focus trap
  * in this change. The application's other two dialogs have none either, and adding them to one of the

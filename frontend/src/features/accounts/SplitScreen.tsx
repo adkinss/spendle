@@ -7,6 +7,11 @@
  * remainder is a figure on the screen and then the refusal: a member cannot check the sum in their
  * head, so the screen checks it and says what is missing.
  *
+ * **`ACC-R70`'s tags are on this page** (`TAG-R16`, `split.html`): a split clears the row's own
+ * category, so a tag tied to a category comes off in the same act, and the list above the parts is the
+ * tags that stay. The read is the state the act leaves behind — one that names no category at all —
+ * and what stays is what that read does not say is coming off: one rule, read from one place.
+ *
  * The categories offered are the default set phase 4 seeds (decision 11 of the mock sheet), because
  * `ACC-R31` gives every part one and the categories screen is not built yet; the ids are UUIDs because
  * the schema's `category_id` columns are (`frontend/src/features/accounts/categories.ts`).
@@ -16,6 +21,7 @@ import { useState, type JSX } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import {
+  NO_CATEGORY,
   readAccounts,
   readSplits,
   readTransaction,
@@ -24,6 +30,7 @@ import {
 import { ApiError } from "../../lib/api/client";
 import { Banner, Button, Note, Section, inputClass } from "../../components/ui/primitives";
 import { useViewer, zoneOf } from "../identity/useViewer";
+import { AssignedTags, TagsReadFailed, useTransactionTags } from "../tags/TagRow";
 import { useCategoryList } from "./categories";
 import { money, originWords, postedWords } from "./wording";
 
@@ -52,6 +59,8 @@ export function SplitScreen(): JSX.Element {
 
   const zone = zoneOf(viewer.data);
   const currency = viewer.data?.household.currency ?? "USD";
+  // `TAG-R10`, `IDN-R12`: a Viewer reads the tags of a row and changes none of them.
+  const mayWrite = viewer.data !== undefined && viewer.data.member.role !== "VIEWER";
 
   const row = useQuery({
     queryKey: ["transaction", transactionId],
@@ -65,6 +74,9 @@ export function SplitScreen(): JSX.Element {
   // Every part is set to one of the household's own categories (`ACC-R31`): the same list the list's
   // filter, the transaction editor and the queue's picker offer.
   const categories = useCategoryList();
+  // `TAG-R16`: the read the act leaves behind. The tags it says are coming off are the ones a split
+  // takes off, so the pills above the parts are the ones that stay.
+  const tags = useTransactionTags(transactionId, NO_CATEGORY);
 
   const save = useMutation({
     mutationFn: (parts: Part[]) =>
@@ -123,6 +135,11 @@ export function SplitScreen(): JSX.Element {
 
   const accountName =
     accounts.data?.accounts.find((one) => one.id === held.account_id)?.name ?? held.account_id;
+  // `TAG-R16`: what the row carries, less what the act takes off it — the tags that stay.
+  const comingOff = tags.data?.coming_off ?? [];
+  const staying = (tags.data?.tags ?? []).filter(
+    (one) => !comingOff.some((gone) => gone.id === one.id),
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -146,6 +163,19 @@ export function SplitScreen(): JSX.Element {
           <span className="money text-xl font-semibold">
             {money(held.amount_minor, currency)}
           </span>
+        </div>
+
+        <div className="mt-4">
+          {tags.error instanceof ApiError ? (
+            <TagsReadFailed onRetry={() => void tags.refetch()} />
+          ) : (
+            <AssignedTags
+              transactionId={transactionId}
+              description={held.description}
+              tags={tags.data === undefined ? null : staying}
+              mayWrite={mayWrite}
+            />
+          )}
         </div>
 
         <div className="mt-6 flex flex-col gap-3">
@@ -244,6 +274,10 @@ export function SplitScreen(): JSX.Element {
           transaction is counted once and in one way, and a row a file or a sync gave may
           be split like any other. The instant these parts were read was shown in your
           zone, {zone}, and a posted date never moves.
+        </Note>
+        <Note>
+          A split clears the category of the transaction. Thus a tag of a category comes off with the
+          category. The other tags stay. Spendle keeps the tag itself.
         </Note>
       </Section>
     </div>

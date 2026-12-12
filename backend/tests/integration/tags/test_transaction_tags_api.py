@@ -318,6 +318,47 @@ async def test_TAG_S15_a_row_with_no_category_may_be_given_only_the_global_tags(
 
 
 @pytest.mark.anyio
+async def test_TAG_R13_a_request_that_names_no_category_is_answered_about_no_category(
+    database: TestDatabase,
+) -> None:
+    """`TAG-R13`, `TAG-R15`, `TAG-S15`: the editor's *No category*, which is `ACC-R36`'s own word.
+
+    The form of the editor holds a category the row does not have yet, and *No category* is one of
+    the things it can hold. `none` is the word the list's own filter already uses for the rows that
+    carry no category at all (`ACC-R36`), so a read that names it is answered about the row the act
+    would leave: the picker is the global tags, and every tag tied to a category is coming off. The
+    row itself is untouched — asking writes nothing (`TAG-S19`).
+    """
+    app = app_on(database, clock=FixedClock(NOW))
+    async with signed_in(app) as (browser, _token):
+        household_id = await tag_support.household_of(database)
+        categories = await the_categories(browser)
+        row = await a_row(
+            database,
+            account_id=await an_account_of(database),
+            category_id=categories["Dining"],
+        )
+        horse = await a_tag(database, household_id=household_id, name="Horse")
+        await a_tag(database, household_id=household_id, name="Streaming")
+        takeout = await a_tag(
+            database, household_id=household_id, name="Takeout", category_id=categories["Dining"]
+        )
+        await carry_in_order(database, transaction_id=row, tag_ids=[horse, takeout])
+
+        held = await read_transaction_tags(browser, row, category_id="none")
+        after = await read_transaction_tags(browser, row)
+
+    assert held.status_code == 200
+    assert carried(held.json()) == ["Horse", "Takeout"]
+    assert addable(held.json()) == ["Streaming"]
+    assert coming_off(held.json()) == ["Takeout"]
+    # Nothing has changed: the row still carries the tag its own category ties, and a read of the
+    # row as it stands says nothing would come off it.
+    assert carried(after.json()) == ["Horse", "Takeout"]
+    assert coming_off(after.json()) == []
+
+
+@pytest.mark.anyio
 async def test_TAG_S16_a_viewer_reads_the_tags_and_is_refused_both_acts(
     database: TestDatabase,
 ) -> None:
