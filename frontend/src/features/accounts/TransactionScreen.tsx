@@ -10,8 +10,14 @@
  *
  * **The Tags row is the edit's own** (`TAG-R09` to `TAG-R17`, `ACC-R67` to `ACC-R70`): a row that does
  * not exist yet carries no tag, so the row of `../tags/TagRow` is drawn only where a transaction is
- * being changed, in the two places `transaction-edit.html` draws it — the pills beside the category
- * and the picker under them.
+ * being changed, in the right column of the editor `transaction-edit.html` draws — the picker under the
+ * note and the pills under the picker (`docs/amendments/013-tags-a-name-may-hold-spaces.md` §4).
+ *
+ * **The editor is two columns.** Its facts — read as facts for a row a file gave, or as the member's
+ * own fields otherwise — stand on one full-width row above them (`ACC-R21`, `ACC-R22`), so that the
+ * left column is the payee, the category and the flag and the right column is the note and the tags
+ * whatever the row's origin. The add form keeps the single flow its own mock draws, because a
+ * transaction that does not exist yet has no tags to place.
  *
  * **`ACC-R69`'s confirmation is this screen's**, because the category is: the row's own read names the
  * tags a change would take off (`TAG-R15`), and Save asks before the act when there are any. Save
@@ -157,6 +163,160 @@ export function TransactionScreen(): JSX.Element {
   // `ACC-R69`: the word the category the form holds is said in, or nothing where it holds none.
   const theNewCategory = form.category_id === "" ? null : categories.nameOf(form.category_id);
 
+  // The member's own fields, one value each so both arrangements of the form use the same ones: the
+  // editor draws them as two columns and the add form as rows of one grid
+  // (`docs/amendments/013-tags-a-name-may-hold-spaces.md` section 4).
+  const payeeField = (
+    <Field label="Payee (optional)" htmlFor="t-payee">
+      <input
+        className={inputClass()}
+        id="t-payee"
+        value={form.payee}
+        onChange={(event) => setTyped({ ...form, payee: event.target.value })}
+      />
+    </Field>
+  );
+  const noteField = (
+    <Field label="Note (optional)" htmlFor="t-note">
+      <input
+        className={inputClass()}
+        id="t-note"
+        value={form.note}
+        onChange={(event) => setTyped({ ...form, note: event.target.value })}
+      />
+    </Field>
+  );
+  const categoryField = (
+    <Field
+      label="Category (optional)"
+      htmlFor="t-category"
+      hint={
+        editing
+          ? // `transaction-edit.html`: the edit's own hint, which names what a category change does
+            // to the tags as well as to a split.
+            "A category counts a transaction one time and in one way. Thus a category clears a split, and a split clears the category. A tag that belongs to another category comes off the transaction when the category changes."
+          : "Setting a category clears any split, and splitting clears this, so a transaction is counted once and in one way."
+      }
+      error={refused?.field === "category_id" ? refused.message : null}
+    >
+      <select
+        className={inputClass(refused?.field === "category_id")}
+        id="t-category"
+        value={form.category_id}
+        onChange={(event) => setTyped({ ...form, category_id: event.target.value })}
+      >
+        <option value="">No category</option>
+        {categories.choices.map((one) => (
+          <option key={one.id} value={one.id}>
+            {one.name}
+          </option>
+        ))}
+        {/* A row that already holds a category this list does not know keeps it. */}
+        {held?.category_id != null &&
+        !categories.choices.some((each) => each.id === held.category_id) ? (
+          <option value={held.category_id}>{categories.nameOf(held.category_id)}</option>
+        ) : null}
+      </select>
+    </Field>
+  );
+  const excludeField = (
+    <label className="flex items-start gap-2 text-sm" htmlFor="t-exclude">
+      <input
+        id="t-exclude"
+        type="checkbox"
+        checked={form.excluded_from_reports}
+        onChange={(event) => setTyped({ ...form, excluded_from_reports: event.target.checked })}
+      />
+      <span>
+        Leave out of reports
+        <span className="block text-xs text-text-muted">
+          It stays in the account&apos;s list and balance, and it is left out of every income,
+          spending and forecast figure.
+        </span>
+      </span>
+    </label>
+  );
+
+  // `ACC-R21`: the three facts a row a file gave is read by, as facts and not as controls.
+  const theFactsAsRead =
+    held === undefined ? null : (
+      <dl className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3">
+        <div>
+          <dt className="text-sm font-semibold">Posted date</dt>
+          <dd className="m-0">{postedWords(held.posted_date)}</dd>
+        </div>
+        <div>
+          <dt className="text-sm font-semibold">Amount</dt>
+          <dd className="m-0 money">{money(held.amount_minor, currency)}</dd>
+        </div>
+        <div>
+          <dt className="text-sm font-semibold">Description</dt>
+          <dd className="m-0">
+            {held.description}
+            <span className="block text-xs text-text-muted">
+              {held.import_file_name === null
+                ? "the source's own"
+                : `from ${held.import_file_name}`}
+            </span>
+          </dd>
+        </div>
+      </dl>
+    );
+  // `ACC-R22`: the same three facts as the member's own fields, on a manual row or a new transaction.
+  const theThreeFacts = (
+    <>
+      <Field
+        label="Posted date"
+        htmlFor="t-date"
+        hint="A calendar date, stored as that date and never shifted by a zone."
+        error={refused?.field === "posted_date" ? refused.message : null}
+      >
+        <input
+          className={inputClass(refused?.field === "posted_date")}
+          id="t-date"
+          type="date"
+          value={form.posted_date}
+          onChange={(event) => setTyped({ ...form, posted_date: event.target.value })}
+        />
+      </Field>
+      <Field
+        label="Amount"
+        htmlFor="t-amount"
+        hint="Money leaving the account is negative. An amount of zero is refused."
+        error={refused?.field === "amount" ? refused.message : null}
+      >
+        <input
+          className={inputClass(refused?.field === "amount")}
+          id="t-amount"
+          value={form.amount}
+          onChange={(event) => setTyped({ ...form, amount: event.target.value })}
+        />
+      </Field>
+      <Field
+        label="Description"
+        htmlFor="t-description"
+        hint="1 to 200 characters."
+        error={refused?.field === "description" ? refused.message : null}
+      >
+        <input
+          className={inputClass(refused?.field === "description")}
+          id="t-description"
+          value={form.description}
+          onChange={(event) => setTyped({ ...form, description: event.target.value })}
+        />
+      </Field>
+    </>
+  );
+  // The facts as each form draws them: the editor puts them on one full-width row of three, so the
+  // two stacks below it are the two columns the amendment names, and the add form keeps the grid's
+  // own flow, which is the arrangement its own mock draws.
+  const theFacts = locked ? theFactsAsRead : theThreeFacts;
+  const theFactsOnOneRow = locked ? (
+    theFactsAsRead
+  ) : (
+    <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3">{theThreeFacts}</div>
+  );
+
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (!editing) {
@@ -217,153 +377,46 @@ export function TransactionScreen(): JSX.Element {
             </Field>
           )}
 
-          {held !== undefined && locked ? (
-            <dl className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3">
-              <div>
-                <dt className="text-sm font-semibold">Posted date</dt>
-                <dd className="m-0">{postedWords(held.posted_date)}</dd>
+          {editing ? (
+            <>
+              {/* `docs/amendments/013-tags-a-name-may-hold-spaces.md` section 4: the editor is two
+                  stacks. The facts stand on one row above them; the left stack is Payee, Category and
+                  the flag, so the flag is directly below the category whatever stands beside it; and
+                  the right stack is Note, the picker and Assigned Tags. At a phone width the left
+                  stack comes first. */}
+              {theFactsOnOneRow}
+              <div className="flex min-w-0 flex-col gap-4">
+                {payeeField}
+                {categoryField}
+                {excludeField}
               </div>
-              <div>
-                <dt className="text-sm font-semibold">Amount</dt>
-                <dd className="m-0 money">{money(held.amount_minor, currency)}</dd>
+              <div className="flex min-w-0 flex-col gap-4">
+                {noteField}
+                {/* `TAG-R09` to `TAG-R17`: the row's tags — the picker, then the pills. */}
+                <TagRow
+                  row={{
+                    id: transactionId,
+                    description: held?.description ?? "",
+                    category_id: held?.category_id ?? null,
+                    category_name:
+                      held?.category_id == null ? null : categories.nameOf(held.category_id),
+                  }}
+                  categoryId={form.category_id}
+                  mayWrite={mayWrite}
+                  onComingOff={setComingOff}
+                />
               </div>
-              <div>
-                <dt className="text-sm font-semibold">Description</dt>
-                <dd className="m-0">
-                  {held.description}
-                  <span className="block text-xs text-text-muted">
-                    {held.import_file_name === null
-                      ? "the source's own"
-                      : `from ${held.import_file_name}`}
-                  </span>
-                </dd>
-              </div>
-            </dl>
+            </>
           ) : (
             <>
-              <Field
-                label="Posted date"
-                htmlFor="t-date"
-                hint="A calendar date, stored as that date and never shifted by a zone."
-                error={refused?.field === "posted_date" ? refused.message : null}
-              >
-                <input
-                  className={inputClass(refused?.field === "posted_date")}
-                  id="t-date"
-                  type="date"
-                  value={form.posted_date}
-                  onChange={(event) => setTyped({ ...form, posted_date: event.target.value })}
-                />
-              </Field>
-              <Field
-                label="Amount"
-                htmlFor="t-amount"
-                hint="Money leaving the account is negative. An amount of zero is refused."
-                error={refused?.field === "amount" ? refused.message : null}
-              >
-                <input
-                  className={inputClass(refused?.field === "amount")}
-                  id="t-amount"
-                  value={form.amount}
-                  onChange={(event) => setTyped({ ...form, amount: event.target.value })}
-                />
-              </Field>
-              <Field
-                label="Description"
-                htmlFor="t-description"
-                hint="1 to 200 characters."
-                error={refused?.field === "description" ? refused.message : null}
-              >
-                <input
-                  className={inputClass(refused?.field === "description")}
-                  id="t-description"
-                  value={form.description}
-                  onChange={(event) => setTyped({ ...form, description: event.target.value })}
-                />
-              </Field>
+              {theFacts}
+              {payeeField}
+              {noteField}
+              {categoryField}
+              {excludeField}
             </>
           )}
 
-          <Field label="Payee (optional)" htmlFor="t-payee">
-            <input
-              className={inputClass()}
-              id="t-payee"
-              value={form.payee}
-              onChange={(event) => setTyped({ ...form, payee: event.target.value })}
-            />
-          </Field>
-          <Field label="Note (optional)" htmlFor="t-note">
-            <input
-              className={inputClass()}
-              id="t-note"
-              value={form.note}
-              onChange={(event) => setTyped({ ...form, note: event.target.value })}
-            />
-          </Field>
-          <Field
-            label="Category (optional)"
-            htmlFor="t-category"
-            hint={
-              editing
-                ? // `transaction-edit.html`: the edit's own hint, which names what a category change does
-                  // to the tags as well as to a split.
-                  "A category counts a transaction one time and in one way. Thus a category clears a split, and a split clears the category. A tag that belongs to another category comes off the transaction when the category changes."
-                : "Setting a category clears any split, and splitting clears this, so a transaction is counted once and in one way."
-            }
-            error={refused?.field === "category_id" ? refused.message : null}
-          >
-            <select
-              className={inputClass(refused?.field === "category_id")}
-              id="t-category"
-              value={form.category_id}
-              onChange={(event) => setTyped({ ...form, category_id: event.target.value })}
-            >
-              <option value="">No category</option>
-              {categories.choices.map((one) => (
-                <option key={one.id} value={one.id}>
-                  {one.name}
-                </option>
-              ))}
-              {/* A row that already holds a category this list does not know keeps it. */}
-              {held?.category_id != null &&
-              !categories.choices.some((each) => each.id === held.category_id) ? (
-                <option value={held.category_id}>{categories.nameOf(held.category_id)}</option>
-              ) : null}
-            </select>
-          </Field>
-          {editing ? (
-            // `TAG-R09` to `TAG-R17`: the row's tags, in the two cells `transaction-edit.html` draws —
-            // the pills beside the category above and the picker across the form below.
-            <TagRow
-              row={{
-                id: transactionId,
-                description: held?.description ?? "",
-                category_id: held?.category_id ?? null,
-                category_name:
-                  held?.category_id == null ? null : categories.nameOf(held.category_id),
-              }}
-              categoryId={form.category_id}
-              mayWrite={mayWrite}
-              onComingOff={setComingOff}
-            />
-          ) : null}
-          <label className="flex items-start gap-2 text-sm" htmlFor="t-exclude">
-            <input
-              id="t-exclude"
-              type="checkbox"
-              checked={form.excluded_from_reports}
-              onChange={(event) =>
-                setTyped({ ...form, excluded_from_reports: event.target.checked })
-              }
-            />
-            <span>
-              Leave out of reports
-              <span className="block text-xs text-text-muted">
-                It stays in the account&apos;s list and balance, and it is left out of every income,
-                spending and forecast figure.
-              </span>
-            </span>
-          </label>
           <div className="flex items-end gap-2 md:col-span-2">
             <Button type="submit" disabled={add.isPending || change.isPending}>
               {editing ? "Save" : "Add the transaction"}

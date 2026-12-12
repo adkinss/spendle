@@ -7,11 +7,13 @@ in Python, and they are held here:
 
 - **`TAG-R02`**, a name unique in the household without regard to case: `name_key` is a
   generated column, `lower(name)`, and the key over it is what makes two spellings one name.
-  There is nothing to trim before folding it, because the check below refuses a name that holds
-  a space at all.
-- **`TAG-R02`**, the name's shape: one to thirty characters, and only the letters `A` to `Z` and
-  `a` to `z`, the digits, the underscore and the dash. One pattern over the whole name, so a
-  space, a full stop or a newline is refused whatever writes it.
+  There is nothing for the key to trim before folding it: the acts store the name the rule returned,
+  which is trimmed, and the check below refuses a name that begins or ends with the one space it
+  allows.
+- **`TAG-R02`**, the name's shape: one to thirty characters, the five kinds of character the rule
+  names — the letters `A` to `Z` and `a` to `z`, the digits, the underscore, the dash and the
+  space — and one space between two words. One pattern over the whole name, so a tab, a full stop
+  or a newline is refused whatever writes it, and two spaces in a row are refused with it.
 - **`TAG-R03`**, a colour from the project's chart palette, which two tags may share.
 - **`TAG-R09`**, a transaction carrying a tag at most once: the pair is the join's primary key,
   so the same tag cannot be stored on one transaction twice whatever writes it (`SPD-R19`).
@@ -52,12 +54,20 @@ NAMING_CONVENTION = {
 metadata = sa.MetaData(naming_convention=NAMING_CONVENTION)
 
 COLOR_IN = ", ".join(f"'{color.value}'" for color in TagColor)
-#: `TAG-R02`: the four kinds of character a name may hold, which is `NAME_CHARACTERS` written as
-#: SQL — the letters, the digits, the underscore and the dash, and nothing else.
+#: `TAG-R02`: the five kinds of character a name may hold, which is `NAME_CHARACTERS` written as
+#: SQL — the letters, the digits, the underscore, the dash and the space.
 NAME_ALPHABET = "A-Za-z0-9_-"
-# The name is checked as one whole name, so a character the pattern does not allow cannot be
-# stored in any position, and the length is the pattern's own count rather than a second check.
-NAME_SHAPE = f"name ~ '^[{NAME_ALPHABET}]{{{NAME_MIN_LENGTH},{NAME_MAX_LENGTH}}}$'"
+#: `TAG-R02`: one word of those kinds, which is what a name holds one or more of.
+NAME_WORD = f"[{NAME_ALPHABET}]+"
+# The name is checked as one whole name, so a character the five kinds do not name cannot be
+# stored in any position, and one space between two words and no more is what joins them: a second
+# space in a row, or one at either end of the name, is refused by the same pattern. The length is
+# a second clause rather than part of the pattern, because `char_length` is what counts the
+# characters a name holds and the pattern's own repetition does not count the spaces.
+NAME_SHAPE = (
+    f"name ~ '^{NAME_WORD}( {NAME_WORD})*$'"
+    f" AND char_length(name) BETWEEN {NAME_MIN_LENGTH} AND {NAME_MAX_LENGTH}"
+)
 
 #: `(table, column, the column it points at, on delete)`: every key the two tables carry.
 #:

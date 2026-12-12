@@ -10,9 +10,10 @@ here where no later code can write around them:
 - `TAG-R02`: a name unique in the household without regard to case. The comparison is a
   generated column, `lower(name)`, and the key over it is what makes `Horse` and `horse` one
   name.
-- `TAG-R02`: the name's shape — one to thirty characters, and only the letters `A` to `Z` and
-  `a` to `z`, the digits, the underscore and the dash. One check over the whole name, so a
-  space, a full stop or a newline cannot be stored whatever writes it.
+- `TAG-R02`: the name's shape — one to thirty characters, the letters `A` to `Z` and `a` to `z`,
+  the digits, the underscore, the dash and the space, and one space between two words. One check
+  over the whole name, so a tab, a full stop or a name beginning or ending with a space cannot be
+  stored whatever writes it.
 - `TAG-R03`: a colour from the project's chart palette, and two tags may share one.
 - `TAG-R09`: a transaction carries a tag at most once, which is the join table's own key.
 - `TAG-R04`: a tag is tied to a category or to none at all, and the key to that category refuses
@@ -344,26 +345,44 @@ async def test_TAG_R02_a_name_is_unique_in_the_household_without_regard_to_case(
 
 
 @pytest.mark.anyio
-async def test_TAG_R02_a_name_holds_one_to_thirty_of_the_four_characters(
+async def test_TAG_R02_a_name_holds_one_to_thirty_of_the_five_kinds(
     database: TestDatabase,
 ) -> None:
-    """`TAG-R02`: letters, digits, the underscore and the dash, and one to thirty of them.
+    """`TAG-R02`: letters, digits, the underscore, the dash and the space, and one to thirty of
+    them, with one space between two words.
 
-    The check is one pattern over the whole name rather than a list of characters to refuse, so
-    a name holding anything else — a space, a full stop, a newline — cannot be stored whatever
-    writes it.
+    The check is one pattern over the whole name rather than a list of characters to refuse, so a
+    name holding anything else — a tab, a full stop, a newline — cannot be stored whatever writes
+    it; two spaces in a row are refused the same way, and so is a name that begins or ends with the
+    one space it is allowed.
     """
     async with committed(database) as connection:
         household_id = await add_household(connection)
         shortest = await add_tag(connection, household_id, name="h")
         longest = await add_tag(connection, household_id, name="n" * 30)
         four_kinds = await add_tag(connection, household_id, name="Takeout_2-night")
+        spaced = await add_tag(connection, household_id, name="Take out")
+        spaced_at_the_limit = await add_tag(
+            connection, household_id, name="n" * 14 + " " + "n" * 15
+        )
 
-    for shape in ("", " ", "\t", "hors e", "horse!", "horse.", "h" * 31, "Horse\n", "h_or-se!"):
+    for shape in (
+        "",
+        " ",
+        "\t",
+        "horse!",
+        "horse.",
+        "h" * 31,
+        "Horse\n",
+        "h_or-se!",
+        "horse  2",
+        "Horse ",
+        " Horse",
+    ):
         with pytest.raises(IntegrityError):
             async with committed(database) as connection:
                 await add_tag(connection, household_id, name=shape)
-    assert await count_of(database, "tags") == 3
+    assert await count_of(database, "tags") == 5
 
     read_back = await tag_row(database, shortest)
     assert read_back is not None
@@ -374,6 +393,15 @@ async def test_TAG_R02_a_name_holds_one_to_thirty_of_the_four_characters(
     all_four = await tag_row(database, four_kinds)
     assert all_four is not None
     assert all_four["name"] == "Takeout_2-night"
+    # A name holding one space is stored as it was written, and it is what the key folds: the row
+    # is `TAG-R02`'s second half, which the key over `name_key` holds.
+    held_spaced = await tag_row(database, spaced)
+    assert held_spaced is not None
+    assert (held_spaced["name"], held_spaced["name_key"]) == ("Take out", "take out")
+    held_long = await tag_row(database, spaced_at_the_limit)
+    assert held_long is not None
+    assert held_long["name"] == "n" * 14 + " " + "n" * 15
+    assert len(str(held_long["name"])) == 30
 
 
 @pytest.mark.anyio

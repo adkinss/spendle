@@ -410,7 +410,7 @@ export function TagsScreen(): JSX.Element {
               <Field
                 label="Name"
                 htmlFor="new-name"
-                hint="A name has letters, digits, the underscore and the dash. It has 1 to 30 characters. Two tags of one household do not share a name."
+                hint="A name has letters, digits, spaces, the underscore and the dash. Put one space between two words. It has 1 to 30 characters. Two tags of one household do not share a name."
                 error={refused?.field === "name" ? refused.message : null}
               >
                 <input

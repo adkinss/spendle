@@ -321,30 +321,43 @@ async def test_TAG_S09_a_delete_of_an_id_no_tag_holds_is_refused_and_nothing_cha
 async def test_TAG_R02_a_taken_name_and_a_name_outside_the_alphabet_are_refused(
     database: TestDatabase,
 ) -> None:
-    """`TAG-R02`: the two refusals are codes a form can mark, and neither stores a row."""
+    """`TAG-R02`: the three refusals are codes a form can mark, and none of them stores a row.
+
+    A space is a character of a name, so a name holding one is created rather than refused; two in
+    a row are a third refusal of their own, and a tab is a character outside the five kinds.
+    """
     app = app_on(database, clock=FixedClock(NOW))
     async with signed_in(app) as (browser, token):
         assert (await create_tag(browser, name="horse", token=token)).status_code == 201
         taken = await create_tag(browser, name="Horse", token=token)
-        spaced = await create_tag(browser, name="hors e", token=token)
+        padded = await create_tag(browser, name="  horse  ", token=token)
+        doubled = await create_tag(browser, name="horse  2", token=token)
         shouted = await create_tag(browser, name="horse!", token=token)
+        tabbed = await create_tag(browser, name="horse\t2", token=token)
         too_long = await create_tag(browser, name="h" * 31, token=token)
         nothing_at_all = await create_tag(browser, name="", token=token)
         hyphen = await create_tag(browser, name="horse-2", token=token)
         underscore = await create_tag(browser, name="horse_2", token=token)
+        spaced = await create_tag(browser, name="horse 2", token=token)
         held = a_set((await read_tags(browser)).json())
 
     assert taken.status_code == 409
     assert taken.json()["error"]["code"] == "duplicate_tag_name"
-    assert spaced.status_code == 422
-    assert spaced.json()["error"]["code"] == "invalid_tag_name_characters"
+    # The space around a name is removed before the comparison, so this is `horse` again.
+    assert padded.status_code == 409
+    assert padded.json()["error"]["code"] == "duplicate_tag_name"
+    assert doubled.status_code == 422
+    assert doubled.json()["error"]["code"] == "invalid_tag_name_spacing"
+    assert shouted.status_code == 422
     assert shouted.json()["error"]["code"] == "invalid_tag_name_characters"
+    assert tabbed.json()["error"]["code"] == "invalid_tag_name_characters"
     assert too_long.status_code == 422
     assert too_long.json()["error"]["code"] == "invalid_tag_name"
     assert nothing_at_all.json()["error"]["code"] == "invalid_tag_name"
     assert hyphen.status_code == 201
     assert underscore.status_code == 201
-    assert [one["name"] for one in held] == ["horse", "horse-2", "horse_2"]
+    assert spaced.status_code == 201
+    assert [one["name"] for one in held] == ["horse", "horse 2", "horse-2", "horse_2"]
 
 
 @pytest.mark.anyio

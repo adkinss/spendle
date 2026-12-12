@@ -32,6 +32,7 @@ from spendle.tags.domain.errors import (
     DuplicateTagName,
     InvalidTagName,
     InvalidTagNameCharacters,
+    InvalidTagNameSpacing,
     TagLimitReached,
     UnknownTag,
     UnknownTagColor,
@@ -126,12 +127,15 @@ def test_TAG_S01_a_tag_is_stored_with_its_name_colour_scope_and_creation_time() 
 
 
 def test_TAG_S02_a_name_taken_without_regard_to_case_is_refused_and_a_shaped_one_is_not() -> None:
-    """`TAG-S02`, `TAG-R02`: "horse" is taken by "Horse", and `horse-2` and `horse_2` are names.
+    """`TAG-S02`, `TAG-R02`: "horse" is taken by "Horse", and `horse 2`, `horse-2` and `horse_2`
+    are names.
 
     The comparison is over the household's names, so it spans a global tag and a tag of a category:
-    the name is what a member reads in a picker (`TAG-R13`), and the set is one set. What this level
-    shows of "the count is unchanged" is that the refusal comes before a tag is made — the row
-    that is not written is slice 16.3's.
+    the name is what a member reads in a picker (`TAG-R13`), and the set is one set. It is over the
+    whole name as well, so a name holding a space is another name — *take out* is not *Takeout* —
+    and two spaces in a row are refused with a sentence of their own, so a picker never shows two
+    names that read the same. What this level shows of "the count is unchanged" is that the refusal
+    comes before a tag is made — the row that is not written is slice 16.3's.
     """
     held = [held_tag("Horse"), held_tag("Takeout", category_id=DINING)]
 
@@ -142,11 +146,17 @@ def test_TAG_S02_a_name_taken_without_regard_to_case_is_refused_and_a_shaped_one
     with pytest.raises(DuplicateTagName):
         create_tag(name="takeout", held=held)
 
-    for allowed in ("horse-2", "horse_2"):
+    for allowed in ("horse-2", "horse_2", "horse 2"):
         assert create_tag(name=allowed, held=held).name == allowed
+    # A space is a character of the name, so this is a new name rather than a taken one.
+    assert create_tag(name="take out", held=held).name == "take out"
     assert [tag.name for tag in held] == ["Horse", "Takeout"]
 
-    for misshapen in ("hors e", "horse!", "horses/hooves", "héllo"):
+    for doubled in ("horse  2", "take  out", "hors  e"):
+        with pytest.raises(InvalidTagNameSpacing):
+            create_tag(name=doubled, held=held)
+
+    for misshapen in ("horse!", "horses/hooves", "héllo", "horse\t2", "horse\n2"):
         with pytest.raises(InvalidTagNameCharacters):
             create_tag(name=misshapen, held=held)
 
@@ -157,6 +167,9 @@ def test_TAG_S03_a_name_of_thirty_characters_is_the_most_and_an_empty_one_is_ref
 
     assert create_tag(name="a" * 30).name == "a" * 30
     assert create_tag(name="  Horse  ").name == "Horse"
+    # The space around a name is removed before the name is checked or stored, whether or not the
+    # name holds one (`TAG-R02`).
+    assert create_tag(name="  Take out  ").name == "Take out"
 
     for refused in ("", "   ", "a" * 31):
         with pytest.raises(InvalidTagName):
@@ -191,8 +204,10 @@ def test_TAG_S04_a_tags_scope_is_settled_when_it_is_made_and_a_rename_never_move
     assert renamed(tied, name="takeout", held=[tied]).name == "takeout"
     with pytest.raises(DuplicateTagName):
         renamed(tied, name="Horse", held=[tied, loose])
-    with pytest.raises(InvalidTagNameCharacters):
-        renamed(tied, name="Take out", held=[tied])
+    # A space is a character of a name, so this is an ordinary rename; two in a row are refused.
+    assert renamed(tied, name="Take out", held=[tied]).name == "Take out"
+    with pytest.raises(InvalidTagNameSpacing):
+        renamed(tied, name="Take  out", held=[tied])
     with pytest.raises(UnknownTagColor):
         recolored(tied, color="pink")
 
@@ -316,16 +331,55 @@ def test_TAG_R01_a_tag_holds_the_facts_the_spec_names() -> None:
     assert made.created_at == CREATED_AT
 
 
-def test_TAG_R02_a_tag_name_is_one_to_thirty_characters_of_letters_digits_and_two_marks() -> None:
-    """`TAG-R02`: the length, the characters, the trimming, and the case-folding comparison."""
-    for allowed in ("a", "A", "0", "_", "-", "horse_2", "horse-2", "Horse2", "a" * 30):
+def test_TAG_R02_a_tag_name_is_one_to_thirty_characters_of_five_kinds_and_one_space() -> None:
+    """`TAG-R02`: the length, the five kinds of character, the one space, the trimming, and the
+    case-folding comparison."""
+    for allowed in (
+        "a",
+        "A",
+        "0",
+        "_",
+        "-",
+        "horse_2",
+        "horse-2",
+        "Horse2",
+        "a" * 30,
+        "Take out",
+        "hors e",
+        "horse 2",
+        "Take out 2",
+    ):
         assert check_tag_name(allowed, held_names=[]) == allowed
 
-    for misshapen in ("", "   ", "a" * 31, "hors e", "horse!", "horses/hooves", "héllo", "hørse"):
+    for misshapen in (
+        "",
+        "   ",
+        "a" * 31,
+        "horse!",
+        "horses/hooves",
+        "héllo",
+        "hørse",
+        "horse\t2",
+        "horse\n2",
+    ):
         with pytest.raises(InvalidTagName):
             check_tag_name(misshapen, held_names=[])
     with pytest.raises(InvalidTagNameCharacters):
-        check_tag_name("hors e", held_names=[])
+        check_tag_name("horse!", held_names=[])
+    for doubled in ("horse  2", "take  out", " Take  out "):
+        with pytest.raises(InvalidTagNameSpacing):
+            check_tag_name(doubled, held_names=[])
+
+    # The refusal of two spaces is a kind of `invalid_tag_name`, so a form that marks the name
+    # field marks it for either refusal (`SPD-R27`).
+    spacing = InvalidTagNameSpacing()
+    assert isinstance(spacing, InvalidTagName)
+    assert (spacing.code, spacing.field) == ("invalid_tag_name_spacing", "name")
+    assert str(spacing) == "A tag name has one space between two words."
+    assert str(InvalidTagNameCharacters()) == (
+        "A tag name has letters, digits, spaces, the underscore and the dash."
+    )
+
     for taken in ("Horse", "  horse ", "HORSE"):
         with pytest.raises(DuplicateTagName):
             check_tag_name("horse", held_names=["Takeout", taken])

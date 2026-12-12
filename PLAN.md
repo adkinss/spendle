@@ -2934,12 +2934,17 @@ the gate before the frontend's tests and code** (`.clinerules` section 7).
   `settings-tags-states.html` redrawn, `tags.css` gains `.form-column`, and the README's table and
   first decision rewritten. `mocks-d59-render exit=0`; `check-ste-text.py` "0 problems in the visible
   text of the phase 16 mocks". See the D59.1 note.
-- [ ] **D59.2 The backend: the name rule, the refusal, the check and revision `0026`.** Tests first
-  (`tests/unit/tags/test_tags.py`, `tests/integration/tags/test_schema.py`,
-  `tests/integration/tags/test_tags_api.py`), run failing, then the code; the slice gate.
-- [ ] **D59.3 The frontend: the editor's two columns, the picker that fills its column, and the name
-  hint.** Tests first (`TransactionScreen.test.tsx`, `TagRow.test.tsx`, `TagsScreen.test.tsx`), run
-  failing, then the code; the slice gate, then the whole battery through `scripts/check.sh`.
+- [x] **D59.2 The backend: the name rule, the refusal, the check and revision `0026`. Done on
+  2026-12-12; the slice gate is green.** Tests first and run failing (`d59-backend-red exit=2`,
+  `ImportError: cannot import name 'InvalidTagNameSpacing'`; `d59-backend-red-integration exit=1`,
+  `CheckViolationError … violates check constraint "ck_tags_name_shape"` and `assert
+  'invalid_tag_name_characters' == 'invalid_tag_name_spacing'`), then the code, then
+  `d59-backend-slice exit=0` (ruff, format, mypy, 40 passed). See the D59.2 note.
+- [x] **D59.3 The frontend: the editor's two columns, the picker that fills its column, and the name
+  hint. Done on 2026-12-12; the slice gate and the whole battery are green.** Tests first and run
+  failing (`d59-frontend-red exit=1`: `expected 'SECTION' to be 'FORM'`, `expected +0 to be truthy`,
+  and the hint not found), then the code, then `d59-frontend-slice exit=0` (37 passed) and
+  `d59-gate-2 exit=0`, `GATE PASSED`. See the D59.3 note.
 
 ---
 
@@ -18504,4 +18509,91 @@ name=mocks-d59-render exit=0 seconds=40`), and `scripts/check-ste-text.py` repor
 visible text of the phase 16 mocks". The text inputs render thin in headless Firefox; the committed
 capture of 2026-12-10 shows the same, so that is the renderer's and not this change's.
 
-**No application code and no test yet.** D59.2 and D59.3 wait for the user's approval of these mocks.
+### D59.2 — the backend: the name rule, the refusal, the check and revision `0026` (2026-12-12)
+
+**The tests first, and their names say what changed.** `tests/unit/tags/test_tags.py` gains
+`InvalidTagNameSpacing` to its imports and two new expectations: a name with one space is created and
+`Take out` is another name than `Takeout`, while `horse  2` is refused by the new refusal;
+`test_TAG_R02_a_tag_name_is_one_to_thirty_characters_of_letters_digits_and_two_marks` is renamed
+`…_of_five_kinds_and_one_space` and holds the three refusals' own sentences, the code and the field.
+`test_schema.py`'s `test_TAG_R02_a_name_holds_one_to_thirty_of_the_four_characters` is renamed
+`…_of_the_five_kinds` and writes `Take out` and a thirty-character name with a space in it through the
+area's metadata, against the database the migration built. `test_tags_api.py` asks the API for a spaced
+name (201), the two-space one (`invalid_tag_name_spacing`), a tab and a `!` (`…_characters`) and a padded
+name (`duplicate_tag_name`). **Both renames are the amended spec's, not a green run's**: `TAG-R02`'s
+"four characters" is five kinds now, so the old names would have been wrong. Nothing else in the two
+names changed, and no test was weakened, skipped or deleted.
+
+**Run failing, and for the right reasons.** `d59-backend-red` — `finished name=d59-backend-red exit=2`,
+`ImportError: cannot import name 'InvalidTagNameSpacing'`. That collection error stopped the run, so the
+two integration files were run on their own: `d59-backend-red-integration`, `exit=1`,
+`asyncpg.exceptions.CheckViolationError: new row for relation "tags" violates check constraint
+"ck_tags_name_shape"` (the database still refused a space) and `AssertionError: assert
+'invalid_tag_name_characters' == 'invalid_tag_name_spacing'`.
+
+**The code.** `spendle/tags/domain/errors.py` gains the tenth refusal, `InvalidTagNameSpacing`, a kind of
+`InvalidTagName` like `InvalidTagNameCharacters`, code `invalid_tag_name_spacing`, field `name`, sentence
+*A tag name has one space between two words.*; `InvalidTagNameCharacters`' sentence now names spaces.
+`spendle/tags/domain/tags.py` holds `NAME_CHARACTERS` (the five kinds) and `NAME_SPACING` (two in a row),
+and `check_tag_name` reads the three refusals in one order: length, then a character outside the five
+kinds, then two spaces in a row — the characters first because a single space is one of the five, so it
+is a character *outside* them that a member has to be told about first. `spendle/tags/adapters/tables.py`
+replaces `NAME_SHAPE` with one word or more joined by one space, plus `char_length(name) BETWEEN 1 AND
+30`, because the pattern's own repetition does not count the spaces. The pattern was read against the
+real PostgreSQL before it was written: `E'foo\n' ~ '^foo$'` is false there, so a trailing newline is
+refused by the anchors, and so are `' foo'` and `'foo  bar'`.
+
+**Revision `0026_tag_names_with_spaces`.** It drops `ck_tags_name_shape` and creates a check of the same
+name holding the new rule, so the arrangement of `0025` is untouched and every name the old check
+allowed the new one allows — no row of a live database changes. A downgrade refuses (`OPS-R08`). The
+migration writes its pattern out rather than importing the application's, as a snapshot must.
+
+**Green.** `d59-backend-slice` — `finished name=d59-backend-slice exit=0`: `ruff check` *All checks
+passed!*, `ruff format --check` clean, `mypy --strict` *Success: no issues found in 711 source files*,
+`pytest` 40 passed.
+
+### D59.3 — the frontend: the editor's two columns, the picker's row, and the hint (2026-12-12)
+
+**The tests first, and run failing.** Three new or rewritten tests: `TagRow.test.tsx`'s *draws the
+picker above the pills, filling its column with Add Tag at its end*; `TransactionScreen.test.tsx`'s
+*ACC-R67 TAG-R13 draws the editor as two columns, with the note and the tags on the right*, which
+replaces *draws the pills beside the category and the picker below it* — that test asserted the very
+`md:col-span-2` arrangement this change removes, so it is the one test whose words the change makes
+false, and it was rewritten rather than deleted; and `TagsScreen.test.tsx`'s *says what a name may hold,
+the one space included, where a tag is made*. `d59-frontend-red` — `finished name=d59-frontend-red
+exit=1`: `AssertionError: expected 'SECTION' to be 'FORM'`, `AssertionError: expected +0 to be truthy`
+(the picker stood *after* the pills), and the new hint text not found. 3 failed, 34 passed.
+
+**The code.** `TagRow.tsx` hands back the picker first and the pills after it, and its picker's row is
+`flex items-stretch gap-2` with the box `min-w-0 flex-1` and *Add Tag* last — the app's spelling of
+`tags.css`'s `.tag-add`, so the box takes the room the button leaves from the left and the button stands
+at the right end. The `md:col-span-2` classes go: the pieces are no longer cells of the editor's grid.
+`TransactionScreen.tsx` gains four field constants (payee, note, category, flag) so the two arrangements
+share one of each, and the form's body is now one of two shapes: **the editor** draws the facts on one
+full-width row and then two stacks — Payee, Category, the flag on the left; Note, the tags on the right —
+and **the add form** keeps the single flow its own mock draws, which is what the request asked for and
+what the obsolete cells were for. `TagsScreen.tsx`'s hint becomes the mock's sentence, spaces included.
+
+**One consequence the mock does not draw, said out loud.** The editor's three facts — editable fields on
+a manual row, a `dl` on a row a file gave — are now one full-width row of three in the editor, so that
+the two stacks below are reliably the two columns the amendment names whatever the row's origin; before,
+they flowed as cells of the same grid, so a row's origin decided which side the stacks landed on. The
+approved mock draws the editor without those fields at all (`transaction-edit.html` is an imported row
+whose facts are omitted), so no mock and no spec is contradicted, but a manual row's editor looks a
+little different from before: the three facts share one row rather than standing one per side. The
+locked row's `dl` was already full width, so the arrangement the mock draws is unchanged.
+
+**Green.** `d59-frontend-slice` — `finished name=d59-frontend-slice exit=0`, 3 files and 37 tests passed.
+The whole battery then failed once and was fixed: `d59-gate` — `finished name=d59-gate exit=1`, everything
+green until the operations tests, where the web image's `pnpm build` reported
+`src/features/accounts/TransactionScreen.test.tsx(299,7): error TS2532: Object is possibly 'undefined'` —
+a nullable `compareDocumentPosition` in the new test, fixed with a `comesBefore` helper rather than a
+`!`. Re-run: `d59-gate-2` — `finished name=d59-gate-2 exit=0`, **`GATE PASSED`**: `ruff check` all
+passed, `ruff format --check` clean, `mypy --strict` clean, `pytest` 1794 passed, the dashboard budget
+1 passed, the operations tests 3 passed, `tsc --noEmit` clean, `vitest` 62 files and 491 tests passed,
+`docker compose config` clean, and the scenario coverage check green with the count still 465.
+
+**No live look at the running app.** The arrangement is held by the frontend tests' own DOM assertions
+and by the approved mocks; no browser was opened against the Compose stack in this slice, and the
+migration was not applied to the development database by hand — the API container runs the migration
+step when it is next started.

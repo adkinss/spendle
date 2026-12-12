@@ -7,13 +7,15 @@ holding a character `TAG-R02` does not name, a name another tag of the household
 the two-hundred-and-first tag, and a delete whose tag the household does not hold. Slice 16.4 adds
 the seventh, for a create whose scope names no category of the household; slice 16.5 adds the
 eighth and ninth, for the two rules about a tag *on a transaction* — one tied to another category,
-and the twenty-first tag a transaction may carry. The slices that follow add theirs where they are
-written.
+and the twenty-first tag a transaction may carry; and D59 of 2026-12-12 adds the tenth, for a name
+holding two spaces in a row, which `TAG-R02` refuses now that one space between two words is a
+character a name may hold. The slices that follow add theirs where they are written.
 
-`InvalidTagNameCharacters` is a kind of `InvalidTagName`, and that is deliberate: `TAG-R02`
-states the length and the four characters as one rule about one field, so a caller that does not
-care which of the two it met catches the wider class and a screen that says one sentence about a
-name still has the narrower one to point at. Both carry `name`.
+`InvalidTagNameCharacters` and `InvalidTagNameSpacing` are kinds of `InvalidTagName`, and that is
+deliberate: `TAG-R02` states the length, the five kinds of character and the one space as one rule
+about one field, so a caller that does not care which of the three it met catches the wider class
+and a screen that says one sentence about a name still has the narrower one to point at. All three
+carry `name`.
 
 `TagLimitReached` carries no field, deliberately: what is refused is the household's state
 rather than the value a member typed, so a form marks the act rather than an input, and the
@@ -52,12 +54,32 @@ class InvalidTagName(ValidationFailed):
 
 
 class InvalidTagNameCharacters(InvalidTagName):
-    """A name holding a character `TAG-R02` does not name, such as a space, a `!` or an accent."""
+    """A name holding a character `TAG-R02` does not name, such as a `!`, a tab or an accent.
+
+    A space is not one of them since 2026-12-12, so a name holding one is read by the rule below
+    instead; a tab and a newline still are, because they are whitespace that is not the one space
+    the rule allows.
+    """
 
     code = "invalid_tag_name_characters"
 
     def __init__(self) -> None:
-        super().__init__("A tag name has letters, digits, the underscore and the dash.")
+        super().__init__("A tag name has letters, digits, spaces, the underscore and the dash.")
+
+
+class InvalidTagNameSpacing(InvalidTagName):
+    """A name holding two spaces in a row, which `TAG-R02` refuses.
+
+    One space between two words is what a name may hold, so a run of them is a refusal of its own
+    rather than a name that reads as another: *take  out* and *take out* cannot both be stored,
+    because a picker would draw the two alike (`TAG-R13`). A tab or a newline is not this, and is
+    not a space the rule allows at all — `InvalidTagNameCharacters` is what names it.
+    """
+
+    code = "invalid_tag_name_spacing"
+
+    def __init__(self) -> None:
+        super().__init__("A tag name has one space between two words.")
 
 
 class DuplicateTagName(Conflict):

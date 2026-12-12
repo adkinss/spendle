@@ -119,6 +119,27 @@ describe("the tags of a transaction", () => {
     ).toBeDefined();
   });
 
+  it("TAG-R13 draws the picker above the pills, filling its column with Add Tag at its end", async () => {
+    theRow();
+    theEditor();
+
+    const picker = await screen.findByLabelText("Tags (optional)");
+    const pills = await screen.findByRole("list", { name: "Assigned Tags" });
+    // `transaction-edit.html`: the picker stands between the note and the pills, so it comes first —
+    // the arrangement the user asked for on 2026-12-12 (`013-tags-a-name-may-hold-spaces.md` §4).
+    expect(
+      picker.compareDocumentPosition(pills) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // The picker fills the column and *Add Tag* stands at its right end: the box takes the room the
+    // button leaves, which is the row `tags.css`'s `.tag-add` draws.
+    const room = picker.parentElement;
+    expect(picker.className).toContain("flex-1");
+    expect(picker.className).toContain("min-w-0");
+    expect(room?.className).toContain("items-stretch");
+    expect(room?.lastElementChild?.textContent).toBe("Add Tag");
+  });
+
   it("TAG-R13 reads the picker against the row as it stands, and asks nothing else", async () => {
     const api = theRow();
     theEditor();

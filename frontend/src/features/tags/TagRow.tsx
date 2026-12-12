@@ -2,9 +2,11 @@
  * The Tags row of one transaction: the pills, the picker and the two acts (`TAG-R09` to `TAG-R17`).
  *
  * `docs/mocks/phase-16-tags/transaction-edit.html`, `tags-states.html` and `tags-confirmations.html`
- * are the reference, and the row is drawn where they draw it: *Assigned Tags* beside the category and
- * the picker under it. That is why the row is two cells of the editor's own form rather than one
- * block, and why this module hands back a fragment the form places.
+ * are the reference, and the row is drawn where they draw it: the picker between the note and the
+ * pills, in the right column of the editor, the pills under it. That is why this module hands back a
+ * fragment the form places, and why the picker's own line fills the column with *Add Tag* at its right
+ * end. The arrangement is the user's own of 2026-12-12
+ * (`docs/amendments/013-tags-a-name-may-hold-spaces.md` section 4).
  *
  * **Two reads, and each is one question.** The pills and the picker are read against the row *as it
  * stands*, which is the rule the add itself is read by: the API decides a tag's scope from the stored
@@ -165,6 +167,9 @@ export function AssignedTags({
  * The picker's own lines read *Horse (Pink)*: the colour is a word beside the name, because a colour
  * alone names no tag (`TAG-R04`, `SPD-R34`). *Add Tag* waits for a choice, and the hint says which
  * tags this picker holds — the row's own category, which is the scope the act is read by.
+ *
+ * The line fills the column it stands in: the box takes the room the button leaves, from the left, and
+ * the button stands at the right end of the line, which is how `tags.css`'s `.tag-add` draws the pair.
  */
 export function TagPicker({
   transactionId,
@@ -206,9 +211,9 @@ export function TagPicker({
       <label className="text-sm font-semibold" htmlFor={id}>
         Tags (optional)
       </label>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-stretch gap-2">
         <select
-          className={inputClass()}
+          className={`${inputClass()} min-w-0 flex-1`}
           id={id}
           value={chosen}
           onChange={(event) => setChosen(event.target.value)}
@@ -250,11 +255,12 @@ const A_VIEWERS_WORDS =
   "Your role lets you read the tags of a transaction. Spendle refuses an add and a removal for you.";
 
 /**
- * `TAG-R09` to `TAG-R17`: the editor's Tags row, as the two cells of its own form.
+ * `TAG-R09` to `TAG-R17`: the editor's Tags row, as the two pieces of its right column.
  *
- * The first cell is *Assigned Tags* beside the category and the second is the picker, which is the
- * arrangement `transaction-edit.html` draws. The second is not drawn for a Viewer (`TAG-R10`), and the
- * first says what a Viewer may do instead.
+ * The picker comes first and the pills after it, which is the arrangement `transaction-edit.html`
+ * draws and the one the editor stacks them in: Note, Tags and *Add Tag*, then Assigned Tags. The
+ * picker is not drawn for a Viewer (`TAG-R10`), so a Viewer's column is the note and then the pills,
+ * and the pills say what a Viewer may do instead.
  */
 export function TagRow({
   row,
@@ -283,6 +289,23 @@ export function TagRow({
   const failed = held.error instanceof ApiError;
   return (
     <>
+      {!mayWrite ? null : failed ? (
+        <div className="flex flex-col gap-1">
+          <TagsReadFailed onRetry={() => void held.refetch()} />
+        </div>
+      ) : held.data === undefined ? (
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-semibold">Tags (optional)</span>
+          <span className="sr-only">Loading the tags</span>
+          <div className="skeleton h-10" aria-hidden="true" />
+        </div>
+      ) : (
+        <TagPicker
+          transactionId={row.id}
+          offered={held.data.addable}
+          categoryName={row.category_name}
+        />
+      )}
       <AssignedTags
         transactionId={row.id}
         description={row.description}
@@ -290,25 +313,6 @@ export function TagRow({
         mayWrite={mayWrite}
         note={mayWrite ? null : A_VIEWERS_WORDS}
       />
-      {!mayWrite ? null : failed ? (
-        <div className="flex flex-col gap-1 md:col-span-2">
-          <TagsReadFailed onRetry={() => void held.refetch()} />
-        </div>
-      ) : held.data === undefined ? (
-        <div className="flex flex-col gap-1 md:col-span-2">
-          <span className="text-sm font-semibold">Tags (optional)</span>
-          <span className="sr-only">Loading the tags</span>
-          <div className="skeleton h-10" aria-hidden="true" />
-        </div>
-      ) : (
-        <div className="md:col-span-2">
-          <TagPicker
-            transactionId={row.id}
-            offered={held.data.addable}
-            categoryName={row.category_name}
-          />
-        </div>
-      )}
     </>
   );
 }

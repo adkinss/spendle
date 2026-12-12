@@ -136,6 +136,21 @@ describe("the tags screen", () => {
     ).toBeDefined();
   });
 
+  it("TAG-R02 says what a name may hold, the one space included, where a tag is made", async () => {
+    theSet();
+    mountScreen(<TagsScreen />);
+    await screen.findByText("Horse");
+
+    // `TAG-R02`: the hint names the five kinds of character a name may hold and the one space between
+    // two words, so a member is told what the rule allows before an act reads it
+    // (`docs/amendments/013-tags-a-name-may-hold-spaces.md`).
+    expect(
+      screen.getByText(
+        "A name has letters, digits, spaces, the underscore and the dash. Put one space between two words. It has 1 to 30 characters. Two tags of one household do not share a name.",
+      ),
+    ).toBeDefined();
+  });
+
   it("TAG-R07 offers a Viewer the same set and none of the acts on it", async () => {
     theSet({}, VIV);
     mountScreen(<TagsScreen />);

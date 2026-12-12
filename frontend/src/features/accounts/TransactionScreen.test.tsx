@@ -135,6 +135,18 @@ function theScreen(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeo
   });
 }
 
+/**
+ * Whether one thing stands before another in the page, which is the order the editor draws them in.
+ *
+ * `compareDocumentPosition` is a bitmask and says `undefined` for nothing at all, so the question is
+ * asked once here rather than at every call site — and a thing that is not there is not before
+ * anything, which is what a layout test wants to hear.
+ */
+function comesBefore(earlier: HTMLElement | null, later: HTMLElement): boolean {
+  const position = earlier?.compareDocumentPosition(later) ?? 0;
+  return (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -264,7 +276,7 @@ describe("editing a transaction", () => {
     });
   });
 
-  it("ACC-R67 TAG-R13 draws the pills beside the category and the picker below it", async () => {
+  it("ACC-R67 TAG-R13 draws the editor as two columns, with the note and the tags on the right", async () => {
     theScreen();
     mountScreen(<TransactionScreen />, {
       route: "/transactions/:transactionId/edit",
@@ -273,14 +285,30 @@ describe("editing a transaction", () => {
 
     // `TAG-R04`: the pills are the row's own tags, each its name and its colour together.
     expect(await screen.findByText("Takeout")).toBeDefined();
-    const categoryCell = screen.getByLabelText("Category (optional)").parentElement;
-    const pillsCell = screen.getByText("Assigned Tags").parentElement;
-    // The two are cells of the form's own grid, so *Assigned Tags* stands beside the category.
-    expect(pillsCell?.parentElement).toBe(categoryCell?.parentElement);
-    // And the picker's own field is the cell that takes the whole width, below them (`TAG-R13`).
-    const pickerCell = screen.getByText("Tags (optional)").parentElement?.parentElement;
-    expect(pickerCell?.className).toContain("md:col-span-2");
-    expect(pickerCell?.parentElement).toBe(categoryCell?.parentElement);
+
+    // The editor is two stacks (`013-tags-a-name-may-hold-spaces.md` §4), and they are the form's own
+    // children: the left one first, the right one beside it.
+    const payeeField = screen.getByLabelText("Payee (optional)").parentElement;
+    const left = payeeField?.parentElement;
+    const noteField = screen.getByLabelText("Note (optional)").parentElement;
+    const right = noteField?.parentElement;
+    expect(left?.parentElement).toBe(right?.parentElement);
+    expect(left?.parentElement?.tagName).toBe("FORM");
+    expect(left?.nextElementSibling).toBe(right);
+
+    // The left column is the payee, the category and the flag — so *Leave out of reports* is directly
+    // below the category, whatever stands beside it.
+    expect(left?.contains(screen.getByLabelText("Category (optional)"))).toBe(true);
+    expect(left?.contains(screen.getByLabelText(/Leave out of reports/))).toBe(true);
+    expect(left?.contains(screen.getByLabelText("Note (optional)"))).toBe(false);
+    expect(left?.contains(screen.getByText("Assigned Tags"))).toBe(false);
+
+    // The right column is the note, then the picker, then the pills, in that order.
+    const picker = screen.getByLabelText("Tags (optional)");
+    expect(right?.contains(picker)).toBe(true);
+    expect(right?.contains(screen.getByText("Assigned Tags"))).toBe(true);
+    expect(comesBefore(noteField, picker)).toBe(true);
+    expect(comesBefore(picker, screen.getByRole("list", { name: "Assigned Tags" }))).toBe(true);
     expect(screen.getByRole("button", { name: "Add Tag" })).toBeDefined();
   });
 

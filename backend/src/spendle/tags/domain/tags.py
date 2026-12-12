@@ -56,6 +56,7 @@ from spendle.tags.domain.errors import (
     DuplicateTagName,
     InvalidTagName,
     InvalidTagNameCharacters,
+    InvalidTagNameSpacing,
     TagLimitReached,
     TooManyTagsOnATransaction,
     UnknownTagColor,
@@ -71,9 +72,14 @@ TAG_LIMIT = 200
 #: `TAG-R09`: a transaction carries at most this many tags.
 TAGS_ON_A_TRANSACTION_LIMIT = 20
 
-#: `TAG-R02`: the whole of what a name may hold — the letters, the digits, the underscore and
-#: the dash.
-NAME_CHARACTERS = re.compile(r"[A-Za-z0-9_-]+\Z")
+#: `TAG-R02`: the whole of what a name may hold — the letters, the digits, the underscore, the
+#: dash and the space.
+NAME_CHARACTERS = re.compile(r"[A-Za-z0-9_ -]+\Z")
+
+#: `TAG-R02`: two spaces in a row, which a name may not hold. One space between two words is what
+#: the rule allows, so a run of spaces is refused with a sentence of its own rather than read as
+#: another name that a picker would draw alike (`TAG-R13`).
+NAME_SPACING = re.compile(r" {2,}")
 
 
 class TagColor(StrEnum):
@@ -210,23 +216,29 @@ def parse_scope(category_id: str | None) -> str | None:
 
 
 def check_tag_name(name: str, *, held_names: Sequence[str]) -> str:
-    """`TAG-R02`: one to 30 characters, four characters of alphabet, and unique without regard
-    to case.
+    """`TAG-R02`: one to 30 characters, five kinds of character, one space between two words, and
+    unique without regard to case.
 
     The comparison ignores case and surrounding space, and it spans the whole set: the name is
     what a member reads in a picker (`TAG-R13`), so a global tag holds a name against a
     category's tag. Only names are passed in, so the rule is the same one whether a tag is being
     created or renamed.
 
-    The length is refused before the characters, because an empty name is a length and not a
-    letter: a member who sent nothing is told what a name needs rather than which character is
-    missing.
+    The three refusals are read in one order, and each has its own sentence: the length, then a
+    character outside the five kinds, then two spaces in a row. The length comes first because an
+    empty name is a length and not a letter — a member who sent nothing is told what a name needs
+    rather than which character is missing — and the characters come before the spacing because a
+    single space is one of the five kinds, so it is a character *outside* them that a member has to
+    be told about first. The space around a name is removed before any of that is read, so `Take
+    out` is stored as it was written and ` Take out ` is the same name.
     """
     trimmed = name.strip()
     if not NAME_MIN_LENGTH <= len(trimmed) <= NAME_MAX_LENGTH:
         raise InvalidTagName()
     if not NAME_CHARACTERS.match(trimmed):
         raise InvalidTagNameCharacters()
+    if NAME_SPACING.search(trimmed):
+        raise InvalidTagNameSpacing()
     if trimmed.casefold() in {held.strip().casefold() for held in held_names}:
         raise DuplicateTagName(trimmed)
     return trimmed
