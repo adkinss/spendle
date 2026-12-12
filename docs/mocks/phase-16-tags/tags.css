@@ -241,4 +241,88 @@
   background: var(--surface-high);
 }
 
+/* ── The report of an application, and the steps it is read in ────────────────────────────────── */
+
+/* Repeated from `../phase-04-categories/categories.css`, because `apply-with-tags.html` draws the
+   report of `CAT-R20` with one reason more (`CAT-R22`, `TAG-R19`): six labelled figures and the
+   summary under them, then the confirmation. `nav.css` repeats `.totals` the same way. */
+.report {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.report__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.report__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.report__figure {
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.report__figure--muted {
+  font-size: var(--text-xl);
+  color: var(--text-muted);
+}
+
+/* A step of a sequence whose steps stay visible: report, confirm, result. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.step__number {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.step__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.step__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.step--done .step__number {
+  border-color: var(--positive);
+  color: var(--positive);
+}
+
+.step--current .step__number {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+
+
 

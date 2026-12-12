@@ -31,8 +31,11 @@ export type CategoryColor =
   | "chart-8";
 export type RuleState = "ACTIVE" | "PAUSED";
 export type RuleTest = "CONTAINS" | "EQUALS" | "STARTS_WITH";
-/** `CAT-R22`: the two reasons an application may not change a row it matched. */
-export type SkipReason = "A_MEMBER_SET_IT" | "IT_CARRIES_A_SPLIT";
+/** `CAT-R22`, `TAG-R19`: the three reasons an application may not change a row it matched. */
+export type SkipReason =
+  | "A_MEMBER_SET_IT"
+  | "IT_CARRIES_A_SPLIT"
+  | "IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY";
 
 export type CategoryFacts = {
   id: string;
@@ -124,6 +127,8 @@ export type RuleApplicationFacts = {
   skipped: SkippedFacts[];
   skipped_a_member_set: number;
   skipped_a_split: number;
+  /** `TAG-R19`: how many were left alone because they carry a tag tied to another category. */
+  skipped_a_tag_of_another_category: number;
   already_carried: string[];
   application_id: string | null;
 };

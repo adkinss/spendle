@@ -1,12 +1,14 @@
 /**
  * Applying a rule to transactions that already exist: the report, the second confirmation, the
- * result and the undo. `docs/mocks/phase-04-categories/apply-to-existing.html` is the reference.
+ * result and the undo. `docs/mocks/phase-04-categories/apply-to-existing.html` is the reference, and
+ * `docs/mocks/phase-16-tags/apply-with-tags.html` is the same screen once a tag can stand in the way.
  *
  * `CAT-R20` makes this three steps on one screen and it makes the first two *requests*: the report is
  * the same call without `confirm`, so what a member weighs is what the API counted, and the act is
  * the call with it. `CAT-R21` makes the whole application one undo, addressed by the rule and the
  * application together, and `CAT-R22` makes the report say how many it skipped *for each reason* —
- * a row a member set and a row carrying a split are two figures, not one.
+ * a row a member set, a row carrying a split and, since slice 16.6, a row carrying a tag tied to
+ * another category (`TAG-R19`) are three figures, not one.
  *
  * The figures are the whole of what the screen says about the rows: a table of skipped transaction
  * ids was drawn until slice 15.4 and removed, because the counts above it already say why and an
@@ -143,7 +145,12 @@ export function ApplyScreen(): JSX.Element {
   const shown = applied ?? report.data;
   const categoryId = rule.data?.rule.category_id ?? "";
   const carriedBy = (categories.data?.categories ?? []).find((one) => one.id === categoryId);
-  const skippedCount = shown.skipped_a_member_set + shown.skipped_a_split;
+  // `CAT-R22`: every reason the report named, added up — the sentence under the figures and the
+  // count the undo's banner speaks of are one figure, so they cannot disagree.
+  const skippedCount =
+    shown.skipped_a_member_set +
+    shown.skipped_a_split +
+    shown.skipped_a_tag_of_another_category;
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -174,6 +181,10 @@ export function ApplyScreen(): JSX.Element {
             <Figure label="Skipped — set by hand" value={String(shown.skipped_a_member_set)} />
             <Figure label="Skipped — split" value={String(shown.skipped_a_split)} />
             <Figure
+              label="Skipped — another category's tag"
+              value={String(shown.skipped_a_tag_of_another_category)}
+            />
+            <Figure
               label={`Already ${carriedBy?.name ?? categoryId.slice(0, 8)}`}
               value={String(shown.already_carried.length)}
             />
@@ -181,7 +192,8 @@ export function ApplyScreen(): JSX.Element {
           </div>
           <p className="mt-4 mb-0 text-xs text-text-muted">
             {`${String(skippedCount)} are skipped: ${String(shown.skipped_a_member_set)} have a category you set yourself, `}
-            {`and ${String(shown.skipped_a_split)} are split transactions.`}
+            {`${String(shown.skipped_a_split)} are split transactions, and `}
+            {`${String(shown.skipped_a_tag_of_another_category)} carry a tag of another category.`}
           </p>
         </Section>
       )}
@@ -224,8 +236,10 @@ export function ApplyScreen(): JSX.Element {
             </Link>
           </div>
           <p className="mt-3 mb-0 text-xs text-text-muted">
-            {`The ${String(skippedCount)} the rule matched are unchanged, for the two reasons the report named: `}
-            {`${String(applied.skipped_a_member_set)} carry a category a member set, and ${String(applied.skipped_a_split)} carry a split.`}
+            {`The ${String(skippedCount)} the rule matched are unchanged, for the three reasons the report named: `}
+            {`${String(applied.skipped_a_member_set)} carry a category a member set, `}
+            {`${String(applied.skipped_a_split)} carry a split, and `}
+            {`${String(applied.skipped_a_tag_of_another_category)} carry a tag of another category.`}
           </p>
           {undone === null ? null : (
             <div className="mt-4">

@@ -331,6 +331,7 @@ from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
 from spendle.tags.adapters.database import SqlDatabase as TagsDatabase
 from spendle.tags.adapters.database import create_database as create_tags_database
+from spendle.tags.adapters.on_categories import SqlTiedTags
 from spendle.tags.adapters.on_transactions import SqlTransactionTags
 from spendle.tags.api.tags import tags_router
 from spendle.tags.application.tags import (
@@ -430,12 +431,13 @@ def build(
         matching=SqlBillMatching,
         readable=SqlReadableAccounts,
     )
-    # The categories area's own transaction, with the five readers and writers that are not this
+    # The categories area's own transaction, with the six readers and writers that are not this
     # area's tables: the trail every act appends to (`CAT-R10`), the rows a delete moves and the
     # rows a rule's acts read and write (`CAT-R08`, `CAT-R23`), the rows the review queue holds
-    # (`CAT-R24`), the account a rule's condition may name (`CAT-R13`) and the rows a month's
-    # figures are made of (`CAT-R29`). Each is the other area's own adapter, handed in over this
-    # transaction's connection so that an act and its record commit together (`SPD-R26`).
+    # (`CAT-R24`), the account a rule's condition may name (`CAT-R13`), the rows a month's figures
+    # are made of (`CAT-R29`) and the tags a category's acts meet (`TAG-R18` to `TAG-R20`). Each is
+    # the other area's own adapter, handed in over this transaction's connection so that an act and
+    # its record commit together (`SPD-R26`).
     categories_database = create_categories_database(
         settings.database_url,
         trail=SqlAuditTrail,
@@ -446,6 +448,11 @@ def build(
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
         exporting=SqlTheCategoryFiles,
+        # `TAG-R18` to `TAG-R20`: the tags tied to a category a delete moves, the tags a rule's
+        # application is skipped for, and the tags a restored category takes off. A tag is the tags
+        # area's row (`013`), so that area's own adapter is handed in — the arrangement
+        # `transaction_tags` has for the accounts area.
+        tied_tags=SqlTiedTags,
     )
     # `CAT-R34`'s one computation, built once and handed to every reader of it (`SPD-R36`): the
     # categories endpoint, and the forecast's actual figures and projections (`FCT-R06`, `FCT-R15`).

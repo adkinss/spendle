@@ -1,17 +1,26 @@
 """A tag, the rules that make one, and the reads a set and a transaction are answered by:
-`TAG-R01` to `TAG-R17`.
+`TAG-R01` to `TAG-R20`.
 
 A tag belongs to a household and to nobody inside it: `TAG-R06` says every member reads the same
 names, colours and scopes, so the record carries no owner and no visibility, unlike an account
 (`ACC-R09`). Every rule here takes the household's tags as they stand and the acting member, so
 a refusal is decided without a database.
 
-**Two rules of this module are about a tag *on a transaction*.** `in_scope_for` is `TAG-R11`'s and
+**Three rules of this module are about a tag *on a transaction*.** `in_scope_for` is `TAG-R11`'s and
 `TAG-R15`'s: a global tag goes on any transaction and a tied one only on a transaction of its own
-category. `check_room_for_another_tag` is `TAG-R09`'s twenty. The accounts area's acts are what call
-them, through the port that area declares (`spendle.accounts.application.ports.TransactionTags`),
-because the row is that area's — and the rules stay here, with the spec they come from, exactly as
+category. `check_room_for_another_tag` is `TAG-R09`'s twenty. `is_tied_elsewhere` is `TAG-R19`'s,
+the rule a rule's application is skipped by. The accounts area's acts are what call the first two,
+through the port that area declares (`spendle.accounts.application.ports.TransactionTags`), and the
+categories area's acts are what call the third, through its own
+(`spendle.categories.application.ports.TiedTags`), because the row is that area's — and the rules
+stay here, with the spec they come from, exactly as
 `spendle.categories.domain.rules.matching_rule` decides a category for the accounts area's row.
+
+**`TAG-R18` and `TAG-R20` decide nothing, and that is worth writing down.** A delete moves the tags
+tied to a category to the target, and an undo takes off the tags the restored category does not tie
+— the first is a move to a value the member chose, and the second is `what_the_category_leaves_out`,
+which `TAG-R15` and `TAG-R16` already read. Neither has a sentence this module could hold that a
+caller could get wrong, so both are the store's and the port's, and no rule is invented for them.
 
 **A tag is not a category.** A category is the one bucket a transaction is counted in, and every
 figure the household reads is built from it (`CAT-R29`). A tag is a word a member puts on a
@@ -294,6 +303,16 @@ def in_scope_for(scope: str | None, *, category_id: str | None) -> bool:
     `TAG-R15`'s act and the two that clear a category (`TAG-R16`).
     """
     return scope is None or scope == category_id
+
+
+def is_tied_elsewhere(scope: str | None, *, category_id: str) -> bool:
+    """`TAG-R19`: whether a tag of this scope is tied to a category other than this one.
+
+    The rule `CAT-R22`'s third reason turns on, and it is one sentence for the reason `in_scope_for`
+    is: a global tag is tied to no category at all, so it is nobody's and never stands in the way of
+    a rule — only a tag tied to a *different* category does.
+    """
+    return scope is not None and scope != category_id
 
 
 def what_the_category_leaves_out(carried: Sequence[Tag], *, category_id: str | None) -> list[Tag]:

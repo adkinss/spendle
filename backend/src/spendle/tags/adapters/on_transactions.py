@@ -121,7 +121,10 @@ class SqlTransactionTags:
         """`TAG-R15`, `TAG-R16`: the tags this category does not tie, taken off, and which went.
 
         One act's own removal, inside the act that changed the category: the list is read and the
-        rows are removed in this transaction, so what the trail records is what really went.
+        rows are removed in this transaction, so what the trail records is what really went. Slice
+        16.6's undo of an application of a rule asks the same question through
+        `spendle.tags.adapters.on_categories.SqlTiedTags`, because restoring a category and changing
+        one leave a row the same way (`TAG-R20`).
         """
         going = await self.coming_off(transaction_id=transaction_id, category_id=category_id)
         if going:

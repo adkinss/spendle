@@ -340,7 +340,7 @@ class SkippedFacts(BaseModel):
     One reason per row, and the reason is the enum's own word rather than a sentence: `CAT-R22` asks
     the report to name the reasons it skipped for, and the approved `apply-to-existing.html` draws a
     "Because" beside each row — the sentence a member reads belongs to the screen, which can write
-    it once for each of the two.
+    it once for each reason.
     """
 
     transaction_id: str
@@ -353,8 +353,8 @@ class RuleApplicationFacts(BaseModel):
 
     `application_id` is the one fact that says which of the two an answer is: the report names none,
     because nothing was written, and the act that ran names the one `CAT-R21`'s undo is asked about.
-    `changed` and the two skip counts are the lengths of the lists they describe rather than figures
-    of their own, so a number and the rows behind it cannot drift apart.
+    `changed` and the three skip counts are the lengths of the lists they describe rather than
+    figures of their own, so a number and the rows behind it cannot drift apart.
     """
 
     rule_id: str
@@ -364,6 +364,8 @@ class RuleApplicationFacts(BaseModel):
     skipped: list[SkippedFacts]
     skipped_a_member_set: int
     skipped_a_split: int
+    #: `TAG-R19`: the third reason `CAT-R22` names, which is a row carrying a tag tied elsewhere.
+    skipped_a_tag_of_another_category: int
     already_carried: list[str]
     application_id: str | None
 
@@ -401,6 +403,7 @@ def rule_application_facts(plan: ApplicationPlan) -> RuleApplicationFacts:
         skipped=[skipped_facts(one) for one in plan.skipped],
         skipped_a_member_set=plan.skipped_a_member_set,
         skipped_a_split=plan.skipped_a_split,
+        skipped_a_tag_of_another_category=plan.skipped_a_tag_of_another_category,
         already_carried=list(plan.already_carried),
         application_id=plan.application_id,
     )

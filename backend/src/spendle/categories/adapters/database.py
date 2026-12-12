@@ -7,7 +7,7 @@ the row and the record in the trail are one act (`CAT-R08`, `CAT-R10`) — and w
 a rule needs, where the categories it sets on other areas' rows, the record of them, and the trail
 are one act too (`CAT-R20`, `CAT-R21`).
 
-**Five readers and writers come in from outside.** Every area appends its acts to one trail
+**Six readers and writers come in from outside.** Every area appends its acts to one trail
 (`IDN-R51`), and the trail is neither this area's table nor its adapter, so this area declares an
 `AuditTrail` port and the composition root hands in a writer built on this transaction's own
 connection — so the record of a delete commits with the delete. The transactions and split parts a
@@ -21,7 +21,8 @@ reader a rule's account condition needs (`CAT-R13`). Slice 4.5 adds the queue's 
 is one more port this area declares and the composition root satisfies with that area's adapter.
 Slice 4.6 adds the last of them: the rows a month's figures are made of, and the accounts those
 figures cannot be made of (`CAT-R29`, `CAT-R32`), which are that area's rows and its own rule about
-which of them count (`ACC-R23`, `ACC-R28`).
+which of them count (`ACC-R23`, `ACC-R28`). Slice 16.6 adds `TiedTags` (`TAG-R18` to `TAG-R20`),
+whose rows are the *tags* area's (`013`) and which arrives the same way.
 
 The engine is poolless, for the reason `spendle.identity.adapters.database` records: an asyncpg
 connection belongs to the event loop that made it, and the tests build an application per test, each
@@ -51,6 +52,7 @@ from spendle.categories.application.ports import (
     Repositories,
     Rules,
     RuleTransactions,
+    TiedTags,
     WaitingTransactions,
 )
 
@@ -70,6 +72,9 @@ type AccountReader = Callable[[AsyncConnection], Accounts]
 type RuleRows = Callable[[AsyncConnection], RuleTransactions]
 #: `CAT-R24`: how a connection becomes the queue's own read, which is that area's adapter as well.
 type WaitingReader = Callable[[AsyncConnection], WaitingTransactions]
+#: `TAG-R18` to `TAG-R20`: how a connection becomes the tags a category's acts meet. The tags area's
+#: own adapter, handed in here because a tag is that area's row (`013`).
+type TiedTagsWriter = Callable[[AsyncConnection], TiedTags]
 #: `CAT-R29`: how a connection becomes the rows a month's figures are made of, and the accounts they
 #: cannot be made of. That area's adapter once more, for the same reason.
 type CountedReader = Callable[[AsyncConnection], CountedTransactions]
@@ -94,6 +99,7 @@ class SqlRepositories:
         waiting_transactions: WaitingTransactions,
         counted_transactions: CountedTransactions,
         exporting: Exporting,
+        tied_tags: TiedTags,
     ) -> None:
         self.categories: Categories = SqlCategories(connection)
         self.rules: Rules = SqlRules(connection)
@@ -103,6 +109,9 @@ class SqlRepositories:
         self.rule_transactions: RuleTransactions = rule_transactions
         self.waiting_transactions: WaitingTransactions = waiting_transactions
         self.counted_transactions: CountedTransactions = counted_transactions
+        # `TAG-R18` to `TAG-R20`: the tags a delete moves, a skip is read from, and an undo takes
+        # off.
+        self.tied_tags: TiedTags = tied_tags
         # `CAT-R20`, `CAT-R21`: this area's own table, so its store is built here and not handed in.
         self.applications: Applications = SqlApplications(connection)
         self.audit: AuditTrail = audit
@@ -125,6 +134,7 @@ class SqlDatabase:
         waiting_transactions: WaitingReader,
         counted_transactions: CountedReader,
         exporting: ExportingWriter,
+        tied_tags: TiedTagsWriter,
     ) -> None:
         self._engine = engine
         self._trail = trail
@@ -135,6 +145,7 @@ class SqlDatabase:
         self._waiting_transactions = waiting_transactions
         self._counted_transactions = counted_transactions
         self._exporting = exporting
+        self._tied_tags = tied_tags
 
     @asynccontextmanager
     async def repositories(self) -> AsyncIterator[Repositories]:
@@ -150,6 +161,7 @@ class SqlDatabase:
                 waiting_transactions=self._waiting_transactions(connection),
                 counted_transactions=self._counted_transactions(connection),
                 exporting=self._exporting(connection),
+                tied_tags=self._tied_tags(connection),
             )
 
     async def dispose(self) -> None:
@@ -168,6 +180,7 @@ def create_database(
     waiting_transactions: WaitingReader,
     counted_transactions: CountedReader,
     exporting: ExportingWriter,
+    tied_tags: TiedTagsWriter,
 ) -> SqlDatabase:
     """A database on `url`: the trail, the rows a delete moves, and the rows this area's reads want.
 
@@ -178,7 +191,8 @@ def create_database(
     queue holds (`CAT-R24`) and the rows a month's figures are made of (`CAT-R29`) are that area's
     reads and writes as well — and the composition root is the only layer allowed to know both
     areas. `exporting` is this area's own adapter (`OPS-R27`), handed in like the rest so that the
-    composition root builds every database the same way.
+    composition root builds every database the same way, and `tied_tags` is the tags area's
+    (`TAG-R18` to `TAG-R20`), handed in for the reason the rows a delete moves are.
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
@@ -190,4 +204,5 @@ def create_database(
         waiting_transactions=waiting_transactions,
         counted_transactions=counted_transactions,
         exporting=exporting,
+        tied_tags=tied_tags,
     )

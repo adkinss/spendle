@@ -109,11 +109,17 @@ async def move_everything(
     A transaction and a bill move to the target whether it is a category or nowhere at all, because
     each may carry no category (`ACC-R18`, `BIL-R10`). A split part and a rule only move to a
     category, because both have to name one — and `checked_target` has already refused the act
-    otherwise, so those two calls happen only when the target is a category.
+    otherwise, so those two calls happen only when the target is a category. A tag tied to the
+    category moves either way (`TAG-R18`), and it is moved before the row goes: made global, it is
+    still in scope for every transaction that carries it.
     """
     categorised: CategorisedRows = repositories.categorised
     transactions = await categorised.move_transactions(category_id, to=to)
     bills = await repositories.billed.move_bills(category_id, to=to)
+    # `TAG-R18`: the tags tied to the category follow the same target, and `CategoryUsage` does not
+    # count them — a tag is not a row that names a category for the report to total, it is a word
+    # that has to stay in scope.
+    await repositories.tied_tags.move_tags(category_id, to=to)
     if to is None:
         return CategoryUsage(transactions=transactions, split_parts=0, rules=0, bills=bills)
     return CategoryUsage(

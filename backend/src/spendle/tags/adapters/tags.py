@@ -4,14 +4,16 @@ Both of this area's tables are here, and the join among them is why the counts n
 `TAG-R08`'s "how many transactions carry this tag" is a count of `transaction_tags`, which slice
 16.3 gave this area. Slice 16.5 adds the join's own rows: which tags one transaction carries
 (`TAG-R09`), one tag put on it or taken off it (`TAG-R10`), and the set a category change takes off
-(`TAG-R15`, `TAG-R16`). A tag's *scope name* is not here — that is a category's own column, and it
-crosses through `spendle.categories.adapters.tags`.
+(`TAG-R15`, `TAG-R16`). Slice 16.6 adds the two reads and writes a *category's* acts need — the tags
+tied to a category, moved to a delete's target (`TAG-R18`), and the scope of each tag on a set of
+rows, which is what `TAG-R19`'s rule is read from. A tag's *scope name* is not here — that is a
+category's own column, and it crosses through `spendle.categories.adapters.tags`.
 
 **The rules about a tag on a transaction are not here either.** What is in scope for a row, how many
-tags one may carry, and which of them a category leaves out are
-`spendle.tags.domain.tags.in_scope_for` and its neighbours, and
-`spendle.tags.adapters.on_transactions` is what applies them over this store — so no statement below
-decides anything.
+tags one may carry, which of them a category leaves out, and which of them is tied to another
+category are `spendle.tags.domain.tags.in_scope_for` and its neighbours, and
+`spendle.tags.adapters.on_transactions` and `on_categories` are what apply them over this store — so
+no statement below decides anything.
 """
 
 from __future__ import annotations
@@ -138,6 +140,51 @@ class SqlTags:
             )
         )
         return int(removed.rowcount or 0)
+
+    async def move_tied_tags(self, category_id: str, *, to: str | None) -> int:
+        """`TAG-R18`: every tag tied to this category, tied to `to` instead, and how many moved.
+
+        `to` is the delete's target, or `None` when that target is uncategorized — which is the one
+        value that keeps every transaction's tags in scope, because a tag left tied to a category
+        that is gone is in scope for nothing (`TAG-R04`, `TAG-R11`). One statement for the whole
+        set, because the tags tied to a category are a set rather than an act per tag, and the count
+        is the statement's own row count so it is what really moved (`SPD-R25`).
+        """
+        moved = await self._connection.execute(
+            sa.update(tables.tags)
+            .where(tables.tags.c.category_id == category_id)
+            .values(category_id=to)
+        )
+        return int(moved.rowcount or 0)
+
+    async def scopes_of_the_tags_on(
+        self, transaction_ids: Sequence[str]
+    ) -> list[tuple[str, str | None]]:
+        """`TAG-R19`: the transaction and the scope of each tag it carries, one pair per tag.
+
+        The scope comes back as the tag's own column rather than as a yes or a no, so the rule about
+        which of them stands in a rule's way stays in `spendle.tags.domain.tags` and no statement
+        here decides it. The ids are the caller's own already-read rows (`CAT-R23`), so nothing here
+        reads an account or repeats what a member may see.
+        """
+        if not transaction_ids:
+            return []
+        found = await self._connection.execute(
+            sa.select(
+                tables.transaction_tags.c.transaction_id,
+                tables.tags.c.category_id,
+            )
+            .select_from(
+                tables.transaction_tags.join(
+                    tables.tags, tables.tags.c.id == tables.transaction_tags.c.tag_id
+                )
+            )
+            .where(tables.transaction_tags.c.transaction_id.in_(list(transaction_ids)))
+        )
+        return [
+            (str(transaction_id), None if scope is None else str(scope))
+            for transaction_id, scope in found.all()
+        ]
 
     async def counts_of_household(self, household_id: str) -> Mapping[str, int]:
         """`TAG-R08`: how many transactions carry each tag of the household, by the tag's id.

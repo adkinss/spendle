@@ -16,15 +16,24 @@ Three readings are this module's rather than the spec's, and each is in slice 4.
   nothing, so applying one plans no changes at all — it is passed over (`CAT-R15`), which is not a
   refusal.
 - **A row already carrying the rule's category is counted apart from the skips**, because
-  `CAT-R22`'s two reasons to skip are a member's own category and a split, and "it already says what
-  you asked for" is neither: nothing was left undone about it.
+  `CAT-R22`'s reasons to skip are a member's own category, a split and — since slice 16.6 — a tag
+  tied elsewhere, and "it already says what you asked for" is none of them: nothing was left undone
+  about it.
 - **The previous category is kept for every change** (`CAT-R21`), which for a row a rule had
   categorized earlier is a category rather than an absence.
+
+**The third reason is checked last, and it is the only one whose fact is not a row's own.**
+`TAG-R19` is a fact about the tags a row carries, which are the tags area's rows rather than columns
+of this one, so it arrives as the set of rows the caller read it for
+(`carrying_a_tag_of_another_category`) and the rule that made it is that area's own
+(`spendle.tags.domain.tags.is_tied_elsewhere`). A row that is two things at once is reported as the
+earlier reason, and the note of slice 16.6 says so; in practice the last two cannot overlap, because
+a split row carries no category and `TAG-R16` has already taken its category tags off.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -40,6 +49,8 @@ class SkipReason(StrEnum):
     A_MEMBER_SET_IT = "A_MEMBER_SET_IT"
     #: `ACC-R31`, `ACC-R33`: a split row carries no category and takes none.
     IT_CARRIES_A_SPLIT = "IT_CARRIES_A_SPLIT"
+    #: `TAG-R19`: the row carries a tag tied to a category other than the rule's own.
+    IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY = "IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY"
 
 
 @dataclass(frozen=True)
@@ -59,8 +70,9 @@ class Skipped:
 
     transaction_id: str
     reason: SkipReason
-    #: The category the row keeps, which is the member's own for the first reason and nothing for
-    #: the second, because a split row carries none.
+    #: The category the row keeps, which is the member's own for the first reason, nothing for the
+    #: second — a split row carries none — and whatever it had for the third, because a tag of
+    #: another category stands in the way of a row that may carry a category of its own.
     category_id: str | None
 
 
@@ -96,6 +108,11 @@ class ApplicationPlan:
         """`CAT-R22`: how many were left alone because they carry a split."""
         return _count_of(self.skipped, SkipReason.IT_CARRIES_A_SPLIT)
 
+    @property
+    def skipped_a_tag_of_another_category(self) -> int:
+        """`CAT-R22`, `TAG-R19`: how many were left alone because a tag is tied elsewhere."""
+        return _count_of(self.skipped, SkipReason.IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY)
+
 
 def plan_application(
     *,
@@ -103,6 +120,7 @@ def plan_application(
     held: Sequence[Rule],
     rows: Sequence[CategorisableRow],
     accounts_looked_at: int,
+    carrying_a_tag_of_another_category: Collection[str] = (),
 ) -> ApplicationPlan:
     """`CAT-R15`, `CAT-R20` to `CAT-R23`: the decision, for the rows the accounts area selected.
 
@@ -111,6 +129,12 @@ def plan_application(
     rule (`ACC-R09`, `ACC-R11`) — and `held` is the household's rules as they stand, the rule being
     applied among them. The plan is in the order the rows came in, so a test and a screen read it
     as the list they were given.
+
+    `carrying_a_tag_of_another_category` is `TAG-R19`'s fact, and it is passed in rather than read
+    from a row because it is not one: which tags a row carries and what each is tied to are the tags
+    area's, reached through the port the caller used, and the rule that turns a tag's scope into an
+    answer is that area's own. A row is in it as soon as one of its tags is tied to a category other
+    than this rule's.
     """
     changes: list[PlannedChange] = []
     skipped: list[Skipped] = []
@@ -138,6 +162,17 @@ def plan_application(
         if row.carries_a_split:
             skipped.append(
                 Skipped(row.transaction_id, SkipReason.IT_CARRIES_A_SPLIT, row.category_id)
+            )
+            continue
+        # `TAG-R19`: the third reason, and it comes after the two the spec already had — so a row
+        # that is two things at once is reported as the earlier one.
+        if row.transaction_id in carrying_a_tag_of_another_category:
+            skipped.append(
+                Skipped(
+                    row.transaction_id,
+                    SkipReason.IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY,
+                    row.category_id,
+                )
             )
             continue
         changes.append(PlannedChange(row.transaction_id, row.category_id))

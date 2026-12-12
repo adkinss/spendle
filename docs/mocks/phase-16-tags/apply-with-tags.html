@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — apply a rule to past transactions</title>
+    <!--
+      Applying a rule to transactions that already exist, once a tag can stand in the way
+      (`specs/004-categories.md` `CAT-R22`, `specs/013-tags.md` `TAG-R19`, `TAG-R20`).
+
+      The page is `../phase-04-categories/apply-to-existing.html` with one thing added: **the report
+      names a third reason**. A row that carries a tag tied to a category other than the rule's own is
+      skipped, and it is counted beside the other two. Nothing else on the page changes.
+
+      Two sentences change with the count:
+
+      - the summary under the figures names the three reasons, not two;
+      - the panel about the undo says what the undo does with a tag.
+
+      `CAT-R22` asks the report to name how many it skipped for each reason. The count arrives from
+      `POST /api/category-rules/{id}/applications` as `skipped_a_tag_of_another_category`, beside the
+      two counts the page already draws.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="nav.css" />
+    <link rel="stylesheet" href="tags.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="settings-tags.html">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Apply this rule to past transactions</h1>
+          <p class="page__subtitle">
+            Check what will change, then apply.</p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Connections</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <nav class="subnav subnav--child" aria-label="Categories">
+          <span class="subnav__where">Categories</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Tags</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            Rules <span class="subnav__count">7</span>
+          </span>
+        </nav>
+
+        <section class="panel">
+          <div class="steps">
+            <div class="step step--done">
+              <span class="step__number">1</span>
+              <div class="step__body">
+                <h3 class="step__title">What will change</h3>
+                <p class="state__text">
+                  Nothing has changed yet.</p>
+                <div class="report">
+                  <span class="report__item">
+                    <span class="report__label">Will change</span>
+                    <span class="report__figure">35</span>
+                  </span>
+                  <span class="report__item">
+                    <span class="report__label">Skipped &mdash; set by hand</span>
+                    <span class="report__figure report__figure--muted">3</span>
+                  </span>
+                  <span class="report__item">
+                    <span class="report__label">Skipped &mdash; split</span>
+                    <span class="report__figure report__figure--muted">2</span>
+                  </span>
+                  <span class="report__item">
+                    <span class="report__label">Skipped &mdash; another category's tag</span>
+                    <span class="report__figure report__figure--muted">5</span>
+                  </span>
+                  <span class="report__item">
+                    <span class="report__label">Already Groceries</span>
+                    <span class="report__figure report__figure--muted">11</span>
+                  </span>
+                  <span class="report__item">
+                    <span class="report__label">Accounts checked</span>
+                    <span class="report__figure report__figure--muted">2</span>
+                  </span>
+                </div>
+                <p class="field__hint">
+                  10 are skipped: 3 have a category you set yourself, 2 are split transactions, and 5
+                  carry a tag of another category.</p>
+              </div>
+            </div>
+
+            <div class="step step--current">
+              <span class="step__number">2</span>
+              <div class="step__body">
+                <h3 class="step__title">The confirmation</h3>
+                <div class="form__actions">
+                  <button class="button button--primary" type="button">
+                    Apply to 35 transactions
+                  </button>
+                  <button class="button" type="button">Cancel</button>
+                </div>
+                <p class="field__hint">
+                  You can undo this straight after.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+              The 5 with a tag of another category</h2>
+            <p class="field__hint" style="margin-top: 0">
+              A tag is your own word. Thus the rule does not change a row that carries a tag of
+              another category. The tag stays, and the row is left as it is.</p>
+            <div class="tag-list" role="list">
+              <span class="tag-pill" role="listitem">
+                <span class="tag-pill__dot" style="background: var(--chart-4)"></span>
+                <span>Takeout</span>
+              </span>
+              <span class="tag-pill" role="listitem">
+                <span class="tag-pill__dot" style="background: var(--chart-4)"></span>
+                <span>Takeout</span>
+              </span>
+              <span class="tag-pill" role="listitem">
+                <span class="tag-pill__dot" style="background: var(--chart-4)"></span>
+                <span>Takeout</span>
+              </span>
+              <span class="tag-pill" role="listitem">
+                <span class="tag-pill__dot" style="background: var(--chart-6)"></span>
+                <span>Delivery</span>
+              </span>
+              <span class="tag-pill" role="listitem">
+                <span class="tag-pill__dot" style="background: var(--chart-6)"></span>
+                <span>Delivery</span>
+              </span>
+            </div>
+            <p class="field__hint">
+              These rows keep the tags they had. None of them loses a tag.</p>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-2)">
+              Undo puts the categories back, and takes the tags off</h2>
+            <div class="banner">
+              <p class="banner__title">The 35 go back</p>
+              <p class="banner__body">
+                Each row gets the category it had. A tag that the restored category does not tie
+                comes off in the same act. The other tags stay.</p>
+            </div>
+            <div class="form__actions">
+              <button class="button" type="button">Undo</button>
+              <button class="button" type="button">See the transactions</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

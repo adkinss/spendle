@@ -16,6 +16,11 @@ Decisions this module takes, each in slice 4.4's note:
   asks for and the undo with the application it undid and how many rows came back (`SPD-R28`).
   Neither record *is* the undo's source: that is `rule_application_changes`, read by a member who is
   not an Owner as readily as by one.
+- **The tags a row is left with are part of both acts** (slice 16.6). An application is skipped for
+  a row carrying a tag tied to another category (`TAG-R19`), and the count of those is recorded with
+  the rest of the report; the undo takes off the tags the restored category does not tie (`TAG-R20`)
+  and records them inside the undo's own record, because the removal is part of that one act rather
+  than a second one. Both are the tags area's rows, reached through `TiedTags`.
 """
 
 from __future__ import annotations
@@ -58,7 +63,19 @@ async def _the_plan(
     accounts = await repositories.rule_transactions.accounts_the_member_may_read(
         household_id=viewer.household_id, member_id=viewer.member_id
     )
-    return plan_application(the_rule=rule, held=held, rows=rows, accounts_looked_at=accounts)
+    # `TAG-R19`: the third reason to skip, read for the rows this act has just selected — so the
+    # fact is one query over one area's rows rather than a column of the plan's own, and which
+    # accounts a member may read is not decided a second time.
+    carrying = await repositories.tied_tags.carrying_a_tag_of_another_category(
+        transaction_ids=[row.transaction_id for row in rows], category_id=rule.category_id
+    )
+    return plan_application(
+        the_rule=rule,
+        held=held,
+        rows=rows,
+        accounts_looked_at=accounts,
+        carrying_a_tag_of_another_category=carrying,
+    )
 
 
 class ApplyRule:
@@ -148,6 +165,8 @@ async def _write_the_changes(
             "already_carried": len(plan.already_carried),
             "skipped_a_member_set": plan.skipped_a_member_set,
             "skipped_a_split": plan.skipped_a_split,
+            # `TAG-R19`: the third reason, which `CAT-R22` asks the report to name.
+            "skipped_a_tag_of_another_category": plan.skipped_a_tag_of_another_category,
             "accounts_looked_at": plan.accounts_looked_at,
         },
     )
@@ -166,6 +185,11 @@ class UndoRuleApplication:
         The rows are read first, so an id that names nothing and an application that has already
         been undone are both refused before anything is written — the second of them because "one
         act" (`CAT-R21`) is not true of an application a member could undo twice.
+
+        Each row is put back to the category it had and then loses the tags that category does not
+        tie (`TAG-R20`), in the same transaction, so what a row is left with is what its restored
+        category allows. The removal is recorded with the undo rather than as a second act: the
+        removal *is* part of this act, and this act is one.
         """
         require_a_writer(Actor.of(viewer))
         now = self._clock.now()
@@ -178,12 +202,25 @@ class UndoRuleApplication:
                 raise ApplicationNotFound()
             if any(change.undone_at is not None for change in changes):
                 raise RuleApplicationAlreadyUndone()
+            removed: list[dict[str, object]] = []
             for change in changes:
                 # `CAT-R21` with `CAT-R36`: the category the row had, and whose it was then.
                 await repositories.rule_transactions.set_category(
                     change.transaction_id,
                     category_id=change.previous_category_id,
                     source=change.the_source_it_had,
+                )
+                # `TAG-R20`: the tags the category it is left with does not tie, taken off.
+                went = await repositories.tied_tags.remove_out_of_scope(
+                    transaction_id=change.transaction_id, category_id=change.previous_category_id
+                )
+                removed.extend(
+                    {
+                        "transaction_id": change.transaction_id,
+                        "tag_id": tag.id,
+                        "name": tag.name,
+                    }
+                    for tag in went
                 )
             await repositories.applications.mark_undone(application_id, at=now)
             await repositories.audit.record(
@@ -196,6 +233,7 @@ class UndoRuleApplication:
                     "application_id": application_id,
                     "rule_id": changes[0].rule_id,
                     "restored": len(changes),
+                    "tags_removed": removed,
                 },
             )
         return tuple(changes)

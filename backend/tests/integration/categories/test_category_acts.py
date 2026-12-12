@@ -43,6 +43,7 @@ from tests.support import accounts as accounts_api
 from tests.support import bills as bills_api
 from tests.support import categories as categories_api
 from tests.support import identity
+from tests.support import tags as tags_api
 from tests.support.database import TestDatabase
 
 
@@ -510,3 +511,87 @@ async def test_CAT_S37_a_deleted_category_moves_the_bills_that_name_it(
         row for row in await identity.audit_rows(database) if row["kind"] == "category_deleted"
     ]
     assert [row["details"]["bills"] for row in trail] == [1, 1]
+
+
+@pytest.mark.anyio
+async def test_CAT_S38_a_deleted_category_moves_the_tags_tied_to_it(database: TestDatabase) -> None:
+    """`CAT-S38`, `CAT-R08` with `TAG-R18`: a tag tied to the category is the fifth kind of row.
+
+    The scenario is `TAG-S21`'s, said of this area's own read: the delete's answer names the target
+    and the three transactions it moved, the set afterwards holds no "Dining", and each row keeps
+    the tag it carried. The second half deletes the same way with uncategorized as the target, which
+    a tag may take — `TAG-R18` makes it global rather than refusing the act, and `CAT-R09`'s refusal
+    is about the two kinds of row that have to name a category.
+    """
+    household = await categories_api.a_household_of_three(database)
+    account_id = await accounts_api.add_account(
+        database, household_id=household.id, owner_member_id=household.owner.member_id
+    )
+    async with categories_api.acts_on(database) as acts:
+        groceries = await made(acts, household, name="Groceries")
+        dining = await made(acts, household, name="Dining", color=CategoryColor.CHART_4)
+        takeout = await tags_api.add_tag(
+            database, household_id=household.id, name="Takeout", category_id=dining.id
+        )
+        delivery = await tags_api.add_tag(
+            database, household_id=household.id, name="Delivery", category_id=dining.id
+        )
+        rows = [
+            await accounts_api.add_transaction(
+                database, account_id=account_id, amount_minor=-1599 - index, category_id=dining.id
+            )
+            for index in range(3)
+        ]
+        await tags_api.carry(database, transaction_id=rows[0], tag_id=takeout)
+        await tags_api.carry(database, transaction_id=rows[1], tag_id=takeout)
+        await tags_api.carry(database, transaction_id=rows[2], tag_id=delivery)
+
+        moved = await acts.delete(
+            viewer=household.member, category_id=dining.id, target=groceries.id
+        )
+
+        assert moved.category.id == dining.id
+        assert moved.target is not None
+        assert moved.target.id == groceries.id
+        assert moved.moved.transactions == 3
+        assert [one.name for one in await acts.read(viewer=household.viewer)] == ["Groceries"]
+        for tag_id, name in ((takeout, "Takeout"), (delivery, "Delivery")):
+            held = await tags_api.tag_row(database, tag_id)
+            assert held is not None
+            assert held["name"] == name
+            assert str(held["category_id"]) == groceries.id
+        assert await tags_api.tags_carried_by(database, rows[0]) == ["Takeout"]
+        assert await tags_api.tags_carried_by(database, rows[1]) == ["Takeout"]
+        assert await tags_api.tags_carried_by(database, rows[2]) == ["Delivery"]
+
+        # `CAT-R08`, `TAG-R18`: uncategorized is a target a tag may take — it is made global.
+        dining_again = await made(acts, household, name="Dining", color=CategoryColor.CHART_4)
+        horse = await tags_api.add_tag(
+            database, household_id=household.id, name="Horse", category_id=dining_again.id
+        )
+        again = [
+            await accounts_api.add_transaction(
+                database,
+                account_id=account_id,
+                amount_minor=-2599 - index,
+                category_id=dining_again.id,
+            )
+            for index in range(3)
+        ]
+        for one in again:
+            await tags_api.carry(database, transaction_id=one, tag_id=horse)
+
+        emptied = await acts.delete(
+            viewer=household.member, category_id=dining_again.id, target="uncategorized"
+        )
+
+        assert emptied.target is None
+        assert emptied.moved.transactions == 3
+        held = await tags_api.tag_row(database, horse)
+        assert held is not None
+        assert held["category_id"] is None
+        for one in again:
+            assert await tags_api.tags_carried_by(database, one) == ["Horse"]
+
+    assert await categories_api.category_row(database, dining.id) is None
+    assert await categories_api.category_row(database, dining_again.id) is None

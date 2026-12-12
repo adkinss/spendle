@@ -1,4 +1,4 @@
-"""The tag record and the rules that make one: `TAG-R01` to `TAG-R08`.
+"""The tag record and the rules that make one: `TAG-R01` to `TAG-R08`, and `TAG-R19`'s one rule.
 
 These rules are pure: they read the household's tags as they stand and the acting member, so a
 refusal is tested without a database. `TAG-S01` to `S09` are named here as well as the requirements
@@ -8,6 +8,9 @@ part of a tag belongs to a member — is decided in this module. What they add o
 create stored no row, that a delete removed the tag from the transactions that carried it and that
 three members read three responses, belongs to the slices that have the tables and the routes (16.3
 and 16.4); each docstring below names the slice that proves its own half.
+
+`TAG-R19`'s rule is here because it is one sentence decided without a database, and slice 16.6's
+integration tests are what prove the read it is applied to (`tests/integration/tags`).
 
 `TAG-S10` is not here: that a household with no tags is answered with no rows rather than with an
 error is the read's own decision, and the read is slice 16.4's.
@@ -53,6 +56,7 @@ from spendle.tags.domain.tags import (
 
 HOUSEHOLD_ID = "household-1"
 DINING = "category-dining"
+GROCERIES = "category-groceries"
 CREATED_AT = datetime(2026, 12, 1, 9, 4, tzinfo=UTC)
 
 
@@ -406,3 +410,15 @@ def test_TAG_R08_the_two_reads_of_a_set_are_scoped_by_the_household_and_by_nothi
     assert "household_id" in inspect.signature(new_tag).parameters
     assert "held" in inspect.signature(new_tag).parameters
     assert "household_id" not in inspect.signature(TagUsage).parameters
+
+
+def test_TAG_R19_only_a_tag_tied_to_another_category_stands_in_a_rules_way() -> None:
+    """`TAG-R19`: a global tag is nobody's, and a tag of the rule's own category is not another's.
+
+    The rule `CAT-R22`'s third reason is read from, and it is one sentence: a tag tied to the
+    category a rule gives is in scope for the rows it would change, and a tag tied to no category at
+    all belongs to none of them — so neither of those is the "another category" the reason names.
+    """
+    assert rules.is_tied_elsewhere(None, category_id=GROCERIES) is False
+    assert rules.is_tied_elsewhere(GROCERIES, category_id=GROCERIES) is False
+    assert rules.is_tied_elsewhere(DINING, category_id=GROCERIES) is True

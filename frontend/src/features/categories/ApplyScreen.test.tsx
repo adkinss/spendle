@@ -1,11 +1,13 @@
 /**
  * Applying a rule to past transactions: the report, the second confirmation, the result and the
- * undo. `docs/mocks/phase-04-categories/apply-to-existing.html` is the reference.
+ * undo. `docs/mocks/phase-04-categories/apply-to-existing.html` is the reference, and
+ * `docs/mocks/phase-16-tags/apply-with-tags.html` is the same screen with the third reason to skip.
  *
  * Three decisions of the mock sheet are held here. The first request changes nothing and says what
  * would (`CAT-R20`), the second confirmation names the count in the button so the act and its size
  * are read together, and the report says what it skipped *reason by reason* (`CAT-R22`) — a row a
- * member set and a row carrying a split are two facts, not one figure.
+ * member set, a row carrying a split and a row carrying a tag tied to another category are three
+ * facts, not one figure (`TAG-R19`).
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
@@ -66,13 +68,18 @@ const THE_RULE = {
   account_id: null,
 };
 
-/** `CAT-R22`'s two reasons, with three rows of each kind. */
+/** `CAT-R22`'s three reasons, with three rows of each of the first two and five of the third. */
 const SKIPPED = [
   { transaction_id: "t-1", reason: "A_MEMBER_SET_IT", category_id: "c-dining" },
   { transaction_id: "t-2", reason: "IT_CARRIES_A_SPLIT", category_id: null },
   { transaction_id: "t-3", reason: "A_MEMBER_SET_IT", category_id: "c-dining" },
   { transaction_id: "t-4", reason: "IT_CARRIES_A_SPLIT", category_id: null },
   { transaction_id: "t-5", reason: "A_MEMBER_SET_IT", category_id: "c-dining" },
+  { transaction_id: "t-6", reason: "IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY", category_id: "c-dining" },
+  { transaction_id: "t-7", reason: "IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY", category_id: "c-dining" },
+  { transaction_id: "t-8", reason: "IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY", category_id: "c-dining" },
+  { transaction_id: "t-9", reason: "IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY", category_id: "c-dining" },
+  { transaction_id: "t-10", reason: "IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY", category_id: "c-dining" },
 ];
 
 const REPORT = {
@@ -83,7 +90,8 @@ const REPORT = {
   skipped: SKIPPED,
   skipped_a_member_set: 3,
   skipped_a_split: 2,
-  already_carried: ["t-9"],
+  skipped_a_tag_of_another_category: 5,
+  already_carried: ["t-11"],
   application_id: null,
 };
 
@@ -140,13 +148,24 @@ describe("applying a rule to past transactions", () => {
     const split = screen.getByText("Skipped — split").closest("div") as HTMLElement;
     expect(within(split).getByText("2")).toBeDefined();
 
-    // The two reasons are two facts and the report says how many rows carry each — named in one
+    // The reasons are separate facts and the report says how many rows carry each — named in one
     // sentence rather than in a table of transaction ids, which told a member nothing (section 5.13).
     expect(
       screen.getByText(
-        "5 are skipped: 3 have a category you set yourself, and 2 are split transactions.",
+        "10 are skipped: 3 have a category you set yourself, 2 are split transactions, and 5 carry a tag of another category.",
       ),
     ).toBeDefined();
+  });
+
+  it("TAG-R19 draws a row carrying another category's tag as a reason of its own", async () => {
+    theApplyScreen();
+    await screen.findByText("What will change");
+
+    // `TAG-R19`: a tag is the member's own word, so a row carrying a tag of another category is left
+    // alone and counted beside the other two reasons.
+    const tagged = screen.getByText("Skipped — another category's tag").closest("div") as HTMLElement;
+    expect(within(tagged).getByText("5")).toBeDefined();
+    expect(screen.getByText(/5 carry a tag of another category/)).toBeDefined();
   });
 
   it("CAT-R23 says how many accounts it looked at, and nothing about one it may not see", async () => {
@@ -177,7 +196,7 @@ describe("applying a rule to past transactions", () => {
     });
     expect(await screen.findByText("Done")).toBeDefined();
     expect(screen.getByText(/35 transactions now have Groceries/)).toBeDefined();
-    expect(screen.getByText(/5 were skipped/)).toBeDefined();
+    expect(screen.getByText(/10 were skipped/)).toBeDefined();
   });
 
   it("CAT-R21 CAT-S19 undoes the whole application as one act and says what came back", async () => {
@@ -199,7 +218,7 @@ describe("applying a rule to past transactions", () => {
     expect(await screen.findByText(/35 transactions restored/)).toBeDefined();
     const [undone] = callsTo(api.calls, "/category-rules/r-1/applications/app-9");
     expect(undone?.method).toBe("DELETE");
-    // The 5 the report skipped were never part of the application, and the banner says so.
+    // The 10 the report skipped were never part of the application, and the banner says so.
     expect(screen.getByText(/never part of the application/)).toBeDefined();
     expect(screen.getByText(/Undo puts every category back the way it was/)).toBeDefined();
   });

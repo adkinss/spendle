@@ -2871,9 +2871,19 @@ its tests first, runs them failing, records the failure here, then changes the c
   clean — the only failure is the scenario coverage of the slices still to come. `TAG-S11` to `S20`
   and `ACC-S67` to `S71` are covered; `check-scenarios.sh` names `CAT-S38`, `CAT-S39`, `OPS-S32` and
   `TAG-S21` to `S24` and nothing else. See the 16.5 note.
-- [ ] **16.6 The category acts a tag meets (`TAG-R18` to `R20`, `CAT-R42`).** A category's delete
-  moving its tags, a rule's application skipping a row tagged elsewhere and its report naming that
-  reason, and an undo removing what the restored category does not tie.
+- [x] **16.6 The category acts a tag meets (`TAG-R18` to `R20`, `CAT-S38`). Done on 2026-12-11.** A
+  category's delete moving its tags, a rule's application skipping a row tagged elsewhere and its
+  report naming that reason, and an undo removing what the restored category does not tie — and the
+  screen's third count, whose mock the user approved. The port `TiedTags` and its implementation
+  `spendle/tags/adapters/on_categories.py`; `is_tied_elsewhere` in the tags area's domain; the third
+  `SkipReason`, the plan's new fact and count, the trail's new field and the undo's removal; and
+  `ApplyScreen`'s fourth figure and its two rewritten sentences. **The slice gate is green:**
+  `slice16-6-final2 exit=0` — `ruff` "All checks passed!", `710 files already formatted`,
+  `mypy --strict` "Success: no issues found in 710 source files", `45 passed` — and the wide run
+  `slice16-6-wide exit=0`, `278 passed`, with the plain-words and layering guards. The frontend's own
+  battery: `slice16-6-fe-green exit=0`, `8 passed`, and `slice16-6-frontend exit=0` — `tsc --noEmit`
+  clean, `Tests 449 passed (449)`. `check-scenarios.sh TAG CAT` names `CAT-S39` and `TAG-S24` and
+  nothing else. See the 16.6 note.
 - [ ] **16.7 The export (`TAG-R21`, `OPS-S32`).** The two files, their columns, and the README's
   description of both.
 - [ ] **16.8 The frontend's tag set (`TAG-R07`).** The API client, and the Tags screen under Settings →
@@ -18014,6 +18024,107 @@ to:
 are slice 16.8, and the editor's Tags row is 16.9. `TAG-R05`'s two hundred and `TAG-R09`'s twenty are
 still refused by the acts rather than by the schema, as the 16.3 note records. Nothing is committed
 by this slice on its own account.
+
+
+### Phase 16, slice 16.6 — the category acts a tag meets (2026-12-11)
+
+`TAG-R18`, `TAG-R19` and `TAG-R20`, and `004`'s own statement of the first of them, `CAT-S38`. Three
+acts, none of them the tags area's own, and each meets a tag: a category's delete moves the tags tied
+to it, a rule's application is skipped for a row carrying a tag tied elsewhere, and the undo of an
+application takes off the tags the restored category does not tie. The checklist's line named
+`CAT-R42`; the queue's Edit control is 16.9's and the phase's own heading says so, so this slice is
+the three requirements and `CAT-S38`.
+
+**The port, and why one.** The tags are the tags area's rows (`013`), so the categories area declares
+`TiedTags` in `application/ports.py` and `spendle.tags.adapters.on_categories.SqlTiedTags` is what the
+composition root hands it, over the caller's own connection — the arrangement `CategorisedRows`,
+`RuleTransactions` and the accounts area's `TransactionTags` already have, and what makes a move
+commit with the delete that needed it (`SPD-R26`). **One port for the three requirements**, as
+`RuleTransactions` is one port for slices 4.4 and 4.5: they are one area's rows, read and written
+inside one act's own transaction, and a second port of the same shape under another name would be the
+same code. The two composition roots and the tests' own (`tests/support/categories.py`,
+`tests/support/insights.py`, and the three insights test files that build a categories database) all
+pass it; mypy found every one of them the moment the parameter was added, which is the point of
+`--strict`.
+
+**The rules stay in the tags area.** `is_tied_elsewhere(scope, category_id=...)` is `TAG-R19`'s one
+sentence, in `spendle.tags.domain.tags` beside `in_scope_for`; the store answers the *scopes* of the
+tags on a set of rows (`scopes_of_the_tags_on`) and the adapter applies the rule, so no statement
+decides anything. `TAG-R20` is `what_the_category_leaves_out` read the other way round, which is the
+same question the accounts area's edit asks when a category changes — so `SqlTiedTags` holds a
+`SqlTransactionTags` and delegates that one method rather than a second copy of the rule and its three
+statements. **`TAG-R18` has no rule to hold**: the tags move to a value the member chose, so the move
+is the store's and the port's, and the module says so in as many words rather than inventing a
+function for it.
+
+**Three readings, each recorded where it is used.**
+
+- **A tied tag does not stop a delete to uncategorized.** `CAT-R08` refuses that target while a split
+  part or a rule names the category, because each has to name one; a tag does not, because `TAG-R18`
+  makes it global instead — the only choice that keeps every transaction's tags in scope. `TAG-S21`'s
+  second half is that act landing, and `CAT-S38`'s is the same act read through `004`'s own answers.
+- **The third reason to skip is checked last.** A row that is two things at once is reported as the
+  earlier reason; in practice the last two cannot overlap, because a split row carries no category and
+  `TAG-R16` has already taken its category tags off.
+- **The undo's removal is recorded inside the undo's own record** (`details["tags_removed"]`) rather
+  than as a second act: `TAG-R20` makes the removal part of the undo and `CAT-R21` makes the undo one
+  act. `TAG-R15`'s removal gets a kind of its own because the edit it happens in records nothing.
+
+**A count not added, and why.** `CAT-R08` calls a tied tag the fifth kind of row a delete *moves*; it
+does not ask the confirmation to *count* it, and the approved `categories.html` panel was not redrawn
+in this phase. So `CategoryUsage` still holds four counts and the tags are moved without being
+totalled. **If the panel should say "and 2 tags", say so** — it is a fifth field on `CategoryUsage`,
+one line in `delete_category`'s facts and one more figure on that panel, and it is a widening rather
+than a correction.
+
+**The failing run came first.** `slice16-6-red6 exit=1` — `ruff` "All checks passed!", format clean,
+and mypy failing for the right reason and nothing else:
+`"ApplicationPlan" has no attribute "skipped_a_tag_of_another_category"` and
+`"type[SkipReason]" has no attribute "IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY"`.
+
+**The gate, run and green.** `slice16-6-g exit=0` — `3 passed in 2.21s`, the three `TAG-S*` tests.
+`slice16-6-h exit=0` — the same checks over the whole tree, `710 files already formatted`, "Success:
+no issues found in 710 source files", `45 passed` across the four files this slice touches. The
+scenario check (`slice16-6-scenarios`) names `CAT-S39` and `TAG-S24` and nothing else — 16.9's and
+16.7's. `mocks16-apply exit=0` rendered the new page three ways.
+
+**Five runs failed on my own mistakes, and each is worth naming.** Three were `E501` in docstrings I
+had written a character or two too long (18 of them in one run, then 2, then 1) — the line limit is
+100 and the em dash counts. One was mypy's four `call-arg` errors, which is the port's parameter
+arriving in every composition root at once: the fix is the wiring, not a suppression. And **two were
+insertion accidents**: I inserted a helper block at a line that was inside the `empty_tables` fixture
+and a test at a line that was inside `TAG-S22`, so one run reported `1 failed` with
+`KeyError: 'skipped_a_tag_of_another_category'` at the end of `TAG-S23`. The run caught both; the
+fixture and the two assertions were put back where they belong, and no assertion was weakened.
+
+**What is left of this slice.** The frontend's third count: `skipped_a_tag_of_another_category` now
+travels in the answer of `POST /api/category-rules/{id}/applications` and in the trail, and
+`ApplyScreen` draws two of the three reasons today. `docs/mocks/phase-16-tags/apply-with-tags.html` is
+the page that shows the third — the figure, the sentence that names three reasons, the panel naming
+the five rows and the tags they keep, and the undo panel saying what the undo does with a tag — and
+its three captures are rendered. **The user's approval of that page is the gate before the screen is
+written** (`.clinerules` section 7), so the slice was left unmarked until the user's word came.
+
+**The user approved the page the same day, and the screen is written.** `ApplyScreen` gains the fourth
+figure, *Skipped — another category's tag*, and its two sentences name three reasons: the summary under
+the figures (*"10 are skipped: 3 have a category you set yourself, 2 are split transactions, and 5
+carry a tag of another category."*) and the Done panel's (*"for the three reasons the report named"*).
+`skippedCount` is the sum of all three counts rather than two, so the sentence, the figure the undo's
+banner speaks of and the report cannot disagree. `RuleApplicationFacts` gains the count and `SkipReason`
+its third member, both in `frontend/src/lib/api/categories.ts`.
+
+**The frontend's own red-then-green.** `slice16-6-fe-red exit=1` — `Tests 3 failed | 5 passed (8)`,
+failing for the right reason: the sentence the screen did not yet say and the figure it did not yet
+draw. `slice16-6-fe-green exit=0` — `Tests 8 passed (8)`, the new one named `TAG-R19`. Then the whole
+frontend: `slice16-6-frontend exit=0` — `tsc --noEmit` clean and `Tests 449 passed (449)` across 59
+files. And the backend's guards over the new mock page: `slice16-6-wide exit=0` — `278 passed`, which
+is the plain-words guard (which reads `docs/mocks` page by page, this one included), the layering
+guard, `test_scripts.py` and both areas' whole batteries.
+
+**Nothing was widened by the screen's change.** The counts the report already answered are the only
+thing the screen reads; the third one is drawn beside them, and no other screen of the apply flow
+changed.
+
 
 
 

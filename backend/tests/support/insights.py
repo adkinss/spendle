@@ -93,6 +93,7 @@ from spendle.sync.adapters.insights import LastSyncForTheInsights
 from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.domain.states import ConnectionState
+from spendle.tags.adapters.on_categories import SqlTiedTags
 from spendle.tags.adapters.on_transactions import SqlTransactionTags
 from tests.support import api
 from tests.support.database import TestDatabase
@@ -398,6 +399,7 @@ async def the_run(database: TestDatabase) -> AsyncIterator[RunTheInsights]:
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
         exporting=SqlTheCategoryFiles,
+        tied_tags=SqlTiedTags,
     )
     rows = create_accounts_database(
         database.url,

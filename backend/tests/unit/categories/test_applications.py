@@ -22,6 +22,7 @@ Three readings are this module's and are in slice 4.4's note:
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import UTC, datetime
 from typing import Any
 
@@ -91,15 +92,23 @@ def a_row(
 
 
 def a_plan(
-    *rows: CategorisableRow, applied: Rule | None = None, held: list[Rule] | None = None
+    *rows: CategorisableRow,
+    applied: Rule | None = None,
+    held: list[Rule] | None = None,
+    tagged_elsewhere: Collection[str] = (),
 ) -> ApplicationPlan:
-    """The plan for one rule over these rows, with the rule's household as it stands."""
+    """The plan for one rule over these rows, with the rule's household as it stands.
+
+    `tagged_elsewhere` is `TAG-R19`'s fact as the caller hands it over: the rows that carry a tag
+    tied to a category other than the rule's own, which is what the tags area answered for.
+    """
     rule = applied or a_rule(description_test=RuleTest.CONTAINS, description_value="WHOLE FOODS")
     return plan_application(
         the_rule=rule,
         held=held if held is not None else [rule],
         rows=list(rows),
         accounts_looked_at=2,
+        carrying_a_tag_of_another_category=tagged_elsewhere,
     )
 
 
@@ -166,6 +175,54 @@ def test_CAT_R22_a_transaction_carrying_a_split_is_skipped_for_its_own_reason() 
     assert plan.skipped_a_split == 1
     assert [skipped.reason for skipped in plan.skipped] == [SkipReason.IT_CARRIES_A_SPLIT]
     assert plan.skipped[0].transaction_id == "transaction-2"
+
+
+def test_CAT_R22_a_row_carrying_a_tag_of_another_category_is_skipped_for_its_own_reason() -> None:
+    """`TAG-R19`, `CAT-R22`: the third reason, and the row keeps the category it had.
+
+    The fact is the tags area's and arrives as the set of rows it answered for, so what this decides
+    is only that a row of that set is left alone and counted apart. A row whose tag is tied to the
+    rule's *own* category is not in the set, which is the whole of the rule: a global tag is
+    nobody's and never stands in a rule's way.
+    """
+    plan = a_plan(
+        a_row(transaction_id="transaction-1"),
+        a_row(
+            transaction_id="transaction-2",
+            category_id=DINING,
+            category_source=CategorySource.RULE,
+        ),
+        tagged_elsewhere=["transaction-2"],
+    )
+
+    assert [change.transaction_id for change in plan.changes] == ["transaction-1"]
+    assert plan.skipped_a_tag_of_another_category == 1
+    assert plan.skipped_a_member_set == 0
+    assert plan.skipped_a_split == 0
+    assert [skipped.reason for skipped in plan.skipped] == [
+        SkipReason.IT_CARRIES_A_TAG_OF_ANOTHER_CATEGORY
+    ]
+    assert plan.skipped[0].transaction_id == "transaction-2"
+    # `CAT-R22`: the row keeps the category it had, because nothing was done about it.
+    assert plan.skipped[0].category_id == DINING
+
+
+def test_CAT_R22_a_row_a_member_set_is_the_reason_reported_when_two_of_them_apply() -> None:
+    """`CAT-R22`: the third reason is checked last, so a row that is two is the earlier one."""
+    plan = a_plan(
+        a_row(transaction_id="transaction-1"),
+        a_row(
+            transaction_id="transaction-2",
+            category_id=DINING,
+            category_source=CategorySource.MEMBER,
+        ),
+        tagged_elsewhere=["transaction-2"],
+    )
+
+    assert [change.transaction_id for change in plan.changes] == ["transaction-1"]
+    assert [skipped.reason for skipped in plan.skipped] == [SkipReason.A_MEMBER_SET_IT]
+    assert plan.skipped_a_member_set == 1
+    assert plan.skipped_a_tag_of_another_category == 0
 
 
 def test_CAT_R22_a_row_already_carrying_the_category_is_counted_apart_from_a_skip() -> None:

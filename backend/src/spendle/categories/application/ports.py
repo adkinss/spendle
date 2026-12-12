@@ -17,6 +17,11 @@ area's:
 - the **transactions a month's figures are made of** (`CAT-R29`), which are those rows once more:
   the month's totals are this area's, and what crosses the port is the record
   `spendle.categories.domain.totals` is written over.
+- the **tags a category's acts meet** (`TAG-R18` to `TAG-R20`), which are the tags area's rows
+  (`013`): a delete moves the tags tied to the category, an application is skipped for a row
+  carrying a tag tied elsewhere, and an undo takes off the tags the restored category does not tie.
+  What crosses that port is plain values and one record neither area owns, and the three rules stay
+  in the area that owns them — as `TAG-R15`'s and `TAG-R16`'s do behind the accounts area's port.
 """
 
 from __future__ import annotations
@@ -38,6 +43,7 @@ from spendle.shared.domain.categorisation import (
 )
 from spendle.shared.domain.exporting import AFile
 from spendle.shared.domain.pagination import Page
+from spendle.shared.domain.tagging import CarriedTag
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.viewer import Viewer
 
@@ -123,6 +129,58 @@ class CategorisedBills(Protocol):
 
     async def move_bills(self, category_id: str, *, to: str | None) -> int:
         """Every bill that names the category, moved to `to`, and how many moved."""
+        ...
+
+
+@runtime_checkable
+class TiedTags(Protocol):
+    """`TAG-R18` to `TAG-R20`: the tags a category's acts meet, crossed from the tags area.
+
+    A port like `CategorisedRows`, and for the same reason: a tag is the tags area's row (`013`), so
+    this area names neither its table nor its record, and the composition root hands in that area's
+    own adapter (`spendle.tags.adapters.on_categories.SqlTiedTags`) over this transaction's own
+    connection, so a move and the delete that needed it commit together (`SPD-R26`).
+
+    What crosses it is plain values — a category id, the id it becomes or `None` for uncategorized,
+    the ids of rows the caller has already read — and one record neither area owns,
+    `spendle.shared.domain.tagging.CarriedTag`. The rules stay on the other side: which of a row's
+    tags is tied to another category (`TAG-R19`) and which of them a category does not tie
+    (`TAG-R20`) are the tags area's own, and `TAG-R18` is a move to a value the member chose.
+
+    One port for the three of them, as `RuleTransactions` is one port for the reads and writes of
+    slices 4.4 and 4.5: they are one area's rows, they are read and written in one act's own
+    transaction, and a second port of the same shape under another name would be the same code.
+    """
+
+    async def move_tags(self, category_id: str, *, to: str | None) -> int:
+        """`TAG-R18`: every tag tied to this category, tied to `to` instead, and how many moved.
+
+        `to` is the delete's target, or `None` when that target is uncategorized — the one value
+        that keeps every transaction's tags in scope, because a tag left tied to a category that is
+        gone is in scope for nothing (`TAG-R04`, `TAG-R11`).
+        """
+        ...
+
+    async def carrying_a_tag_of_another_category(
+        self, *, transaction_ids: Sequence[str], category_id: str
+    ) -> set[str]:
+        """`TAG-R19`: which of these rows carry a tag tied to a category other than this one.
+
+        The ids are the rows the caller has already read in the member's own scope (`CAT-R23`), so
+        which accounts a member may read is not repeated here, exactly as it is not repeated by the
+        port that read them.
+        """
+        ...
+
+    async def remove_out_of_scope(
+        self, *, transaction_id: str, category_id: str | None
+    ) -> list[CarriedTag]:
+        """`TAG-R20`: the tags this category does not tie, taken off, and which went.
+
+        Called inside the undo's own transaction, after the category has been put back, so the
+        removal is part of that one act (`CAT-R21`, `SPD-R26`) and the trail's account of it is what
+        really went.
+        """
         ...
 
 
@@ -360,6 +418,10 @@ class Repositories(Protocol):
     #: `CAT-R24`: the queue's own read, handed in the same way and for the same reason — the
     #: transactions are the accounts area's table, and the queue is a reading of them.
     waiting_transactions: WaitingTransactions
+    #: `TAG-R18` to `TAG-R20`: the tags a category's acts meet, handed in by the composition root
+    #: because a tag is the tags area's row (`013`) — the arrangement `billed` and `categorised`
+    #: have.
+    tied_tags: TiedTags
     #: `CAT-R29`: the rows a month's figures are made of, and the accounts it cannot be made of. The
     #: same table again, read once, so a figure and the rows behind it are one reading.
     counted_transactions: CountedTransactions

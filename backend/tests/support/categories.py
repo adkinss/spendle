@@ -54,6 +54,7 @@ from spendle.categories.domain.categories import CategoryColor, CategoryKind
 from spendle.identity.adapters import tables as identity_tables
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.shared.domain.viewer import Role, Viewer
+from spendle.tags.adapters.on_categories import SqlTiedTags
 from tests.support import identity
 from tests.support.api import headers
 from tests.support.database import TestDatabase
@@ -359,6 +360,7 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
         waiting_transactions=SqlWaitingTransactions,
         counted_transactions=SqlCountedTransactions,
         exporting=SqlTheCategoryFiles,
+        tied_tags=SqlTiedTags,
     )
     clock = FixedClock(now)
     try:
