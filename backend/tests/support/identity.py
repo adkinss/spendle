@@ -31,6 +31,7 @@ from spendle.operations.adapters import tables as operations_tables
 from spendle.operations.adapters.environment import read_settings
 from spendle.shared.domain.viewer import Role
 from spendle.sync.adapters import tables as sync_tables
+from spendle.tags.adapters import tables as tags_tables
 from tests.support import api
 from tests.support.database import TestDatabase
 from tests.support.environment import environment_with
@@ -109,6 +110,11 @@ TABLES: dict[str, sa.Table] = {
     # `members` too — so it is named for the same reason, and because one test's stored answer must
     # not be read by the next test's request.
     "narration_answers": narration_tables.narration_answers,
+    # Slice 16.3's revision: the tags area's two tables point at `households`, `categories` and
+    # `transactions`, and `transactions` is one of the tables cleared here, so a `TRUNCATE` without
+    # them is refused by PostgreSQL for the reason the earlier revisions' notes record.
+    "tags": tags_tables.tags,
+    "transaction_tags": tags_tables.transaction_tags,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 

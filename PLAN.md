@@ -2835,10 +2835,15 @@ its tests first, runs them failing, records the failure here, then changes the c
   **The slice gate is green:** `slice16-2c exit=0` — `ruff check` "All checks passed!", `686 files
   already formatted`, `mypy --strict` "Success: no issues found in 686 source files", `41 passed`. See
   the 16.2 note.
-- [ ] **16.3 The schema (`TAG-R01`, `R02`, `R04`, `R08`, `R09`).** One revision adding `tags` and
-  `transaction_tags`, the keys they carry, the generated name key, and the two constraints the schema
-  can hold: a name unique in the household, and a transaction carrying a tag at most once. The schema
-  and migration tests are written against the migration's own database, as every other area's are.
+- [x] **16.3 The schema (`TAG-R01`, `R02`, `R04`, `R08`, `R09`). Done on 2026-12-11.** Revision
+  `0025_tags` adds `tags` and `transaction_tags` with their four keys, the generated `name_key`, the
+  name's shape check, the palette check, the unique name in the household, and the pair's own primary
+  key; `spendle/tags/adapters/` is the application's view of them, and `tests/integration/tags/` holds
+  the two test files, written against a database the real migrations built. **The slice gate is
+  green:** `slice16-3c exit=0` — `ruff check` "All checks passed!", `691 files already formatted`,
+  `mypy --strict` "Success: no issues found in 691 source files", `99 passed` — and `slice16-3-head
+  exit=0`, 11 passed, for the revision the database records against the head of the chain. See the
+  16.3 note.
 - [ ] **16.4 The tag set's API (`TAG-R05` to `R08`).** The list, the create, the rename, the recolor,
   the delete with its count, and the trail entries for each.
 - [ ] **16.5 The tags on a transaction (`TAG-R09` to `R17`, `ACC-R67` to `R70`).** The two acts on a
@@ -17612,6 +17617,122 @@ and each is reversible:
 prose lines of the two new modules ran one to four characters past the 100-column limit. The second was
 fixed with a one-off rewrap of the prose, and the first is the reason `scripts/check-slice.sh` is run
 before a slice is called done rather than after.
+
+### Phase 16, slice 16.3 — the two tables, and the revision that makes them (2026-12-11)
+
+**What was built.** Revision `0025_tags`, the chain's new head, and the tags area's adapters layer:
+`backend/src/spendle/tags/adapters/__init__.py` and `.../adapters/tables.py`. The tests are
+`backend/tests/integration/tags/__init__.py`, `test_schema.py` and `test_migration.py`, and four
+`TRUNCATE` lists had to move with the new tables (below).
+
+`tags` is `TAG-R01`'s record — an id, the household, a name, the name as it is compared, a category or
+none, a colour and a creation time — and `transaction_tags` is the join of `TAG-R09`: the transaction,
+the tag, and the instant the tag was put there. Four of `013`'s rules are the schema's rather than a
+rule in Python, and the revision is the reason each one cannot be written around:
+
+- `uq_tags_the_name_of_a_household` over the generated `name_key`, which is `TAG-R02`'s uniqueness
+  without regard to case — and it spans every scope, so a global tag holds a name against a category's
+  tag, because the set is one set (`TAG-R13`);
+- `ck_tags_name_shape`, one pattern over the whole name: one to thirty characters of letters, digits,
+  underscore and dash, so a space, a full stop or a newline cannot be stored whatever writes it;
+- `ck_tags_color_comes_from_the_palette`, `TAG-R03`'s eight slots;
+- `pk_transaction_tags` over the pair, which is `TAG-R09`'s "each at most once" as the row's own
+  identity rather than as a check somebody has to remember (`SPD-R19`).
+
+`TAG-R08`'s and `TAG-R18`'s halves are the two keys that refuse a delete: `fk_transaction_tags_tag_id`
+holds the tag until the rows that carry it are gone, and `fk_tags_category_id` holds the category until
+the tags that name it have been moved. Both acts remove or move first and then delete, in one commit
+(`SPD-R26`), so the keys are what make a forgotten step a failed statement instead of a quiet loss.
+
+**The failing runs, before the revision existed.** Two, because the two test files fail for two
+different reasons, and both were started through the watcher:
+
+```
+slice16-3-red:            finished name=slice16-3-red exit=2 seconds=10
+                          tests/integration/tags/test_schema.py:52: in <module>
+                              from spendle.tags.adapters import tables
+                          E   ModuleNotFoundError: No module named 'spendle.tags.adapters'
+
+slice16-3-red-migration:  finished name=slice16-3-red-migration exit=1 seconds=10
+                          E   AssertionError: the migration did not create: ['tags',
+                              'transaction_tags']
+                          2 failed, 2 passed in 0.29s
+```
+
+The second is the more useful one: the migration test does not import the application's metadata at
+all, so its failure names the two tables the chain had not built yet rather than a missing module. The
+other two tests in that file passed, and that is right — the head of the chain and the no-op second run
+are about the migration step rather than about this slice.
+
+**The gate, run and passed.** `scripts/check-slice.sh` over the two new test files, the three identity
+integration files whose `TRUNCATE` lists moved, and the layering guard, run `slice16-3c`:
+
+```
+slice16-3c:      finished name=slice16-3c exit=0 seconds=31
+==> ruff check (src tests)            All checks passed!
+==> ruff format --check (src tests)   691 files formatted
+==> mypy --strict (src and tests)     Success: no issues found in 691 source files
+==> pytest (named backend tests)      99 passed in 9.52s
+```
+
+`slice16-3-head` followed it with `tests/integration/identity/test_migration.py` and
+`tests/unit/test_schema_revision.py`, which is where the chain's head is read against the revision a
+real database records: `exit=0`, `11 passed in 0.28s`. Both runs printed the same lint, format and type
+check lines as the run above, and 691 is the new count of checked files.
+
+**Four `TRUNCATE` lists had to move, and they moved because PostgreSQL refused them.** A list that names
+`transactions` without `CASCADE` cannot truncate it while `transaction_tags` still points at it, so
+`tests/support/identity.py` and the identity area's `test_schema.py`, `test_setup.py` and
+`test_sign_in.py` each gained `tags` and `transaction_tags`. The other lists that name `transactions` —
+`tests/integration/accounts/test_schema.py`, `.../sync/test_schema.py` and
+`tests/integration/insights/test_store.py` — end in `CASCADE`, which reaches the join through the
+transaction, so none of them changed and none of them needed to. `PLAN.md` records this because the
+same list moved for slice 4.4, and the next area to point at `transactions` will meet it again.
+
+**Decisions this slice took where the spec was silent.** Each is written into the module it belongs to:
+
+- **No key in this schema cascades.** `TAG-R08` says deleting a tag removes it from every transaction
+  that carries it, and the schema could have said so with `ON DELETE CASCADE`. Every key in this
+  repository is `RESTRICT` — there is no `CASCADE` in any area's tables or in any revision — and the
+  reason is the same one `CAT-R08` gives: the act is written to remove or move the rows first, so the
+  key is a net under a step somebody forgot rather than the step itself. A cascade would have made a
+  forgotten removal invisible, and `TAG-R08`'s count is read before the act precisely so that the
+  member is told what it removes (`SPD-R25`).
+- **The pair is the join's primary key**, rather than a surrogate id with a unique constraint beside
+  it, which is `account_grants`' own shape: the record *is* the transaction and the tag.
+- **`added_at` is stored because `TAG-S11` needs it.** "It carries both, in the order they were added"
+  is a fact about the act, not about the tag's name — a picker is ordered by name (`TAG-R13`), and a
+  row's pills are ordered by when each was given. Without a column there the order would be whatever
+  the read happened to return. Two adds in one microsecond are a tie the read settles by tag id, so the
+  answer is one answer.
+- **`name_key` is `lower(name)` and not `lower(btrim(name))`.** The categories area trims because its
+  check refuses only whitespace at the edges; this one refuses a space anywhere, so there is nothing to
+  trim and the fold is exactly `TAG-R02`'s comparison.
+- **The alphabet is written twice, deliberately.** `NAME_CHARACTERS` is the rule in Python and the
+  check is the same rule in SQL. The check could not be generated from the pattern without reading a
+  regex apart, which would break silently the day the pattern changed shape; the behaviour is held by
+  tests on both sides instead — `TAG-S02`'s refusals in `tests/unit/tags/test_tags.py` and the same
+  refusals against the database in `tests/integration/tags/test_schema.py`.
+- **The two counts are acts, not triggers.** `TAG-R05`'s two hundred and `TAG-R09`'s twenty are refused
+  by `check_room_for_another` and by the read slice 16.5 writes, because the checklist for this slice
+  names two constraints and neither count is one of them. `CAT-R04`'s count *is* a deferred constraint
+  trigger, and either of these could be one: that is a revision of its own, and it is worth asking for
+  if the user wants the schema to hold them the way the categories area holds its hundred.
+
+**The coverage, where it now stands.** The schema's rules have tests named after `TAG-R01`, `R02`,
+`R03`, `R04`, `R08` and `R09` — eleven tests across the two files — and `TAG-S01` to `S09` still have
+the tests slice 16.2 wrote. `TAG-S10` to `S24` have none yet, and `scripts/check-scenarios.sh TAG`
+still fails naming exactly those fifteen; they are the slices 16.4 to 16.9. No schema test is named
+after a scenario id on purpose: the scenarios are the acts, and a test that arranged rows by hand would
+not be the act they describe.
+
+**One fault of my own, said out loud.** The prose of the three new files ran one to two characters past
+the 100-column limit in 46 places, and I rewrapped it with a one-off script rather than by hand. The
+first version of that script put a stray `"""` at the top of each file and merged the bullet lists; I
+caught it by reading the diff, restored the four files from copies I had taken, fixed the script, and
+re-ran it. What is in the tree now is the second run: I checked that the code sections of all four files
+are byte-identical to the copies, that every changed line is a docstring or a comment line, and that all
+four still compile. The script was scratch and is deleted; the files it touched are the ones above.
 
 
 

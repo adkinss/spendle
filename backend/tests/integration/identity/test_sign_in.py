@@ -48,6 +48,7 @@ from spendle.insights.adapters import tables as insights_tables
 from spendle.narration.adapters import tables as narration_tables
 from spendle.operations.adapters.environment import read_settings
 from spendle.sync.adapters import tables as sync_tables
+from spendle.tags.adapters import tables as tags_tables
 from tests.support import api
 from tests.support.database import TestDatabase
 from tests.support.environment import environment_with
@@ -131,6 +132,10 @@ TABLES: dict[str, sa.Table] = {
     "narration_settings": narration_tables.narration_settings,
     "narration_calls": narration_tables.narration_calls,
     "narration_answers": narration_tables.narration_answers,
+    # Slice 16.3's revision: the tags area's two tables point at `households`, `categories` and
+    # `transactions`, and `transactions` is cleared here, so a `TRUNCATE` without them is refused.
+    "tags": tags_tables.tags,
+    "transaction_tags": tags_tables.transaction_tags,
 }
 TRUNCATE_ALL = sa.text(f"TRUNCATE TABLE {', '.join(sorted(TABLES))}")
 
