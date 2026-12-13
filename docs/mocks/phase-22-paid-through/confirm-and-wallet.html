@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the unlink, the refusals, and the wallet type</title>
+    <!--
+      Three things of this change that are not a table (`ACC-R02`, `ACC-R71`, `ACC-R72`, `ACC-R75`,
+      `ACC-R08`).
+
+      **The unlink asks first** (`ACC-R71` as restated, `ACC-S79`). It is the transfer's approved dialog of
+      `../phase-20-confirmations-and-icon-acts/confirmations-money.html` said of this link: an alert
+      icon opens it, so its control is an alert one, and the sentence says what changes in the figures.
+
+      **Two refusals, in the API's words** (`ACC-S77`, `ACC-S80`). A pair that fails `ACC-R72` names the
+      condition it fails; an archive of a wallet that holds a link names the count, both kinds of link
+      counted together (`ACC-R08` as restated).
+
+      **The account form offers Wallet** (`ACC-R02` as restated, `ACC-S75`), sixth of seven, before
+      *Other*. The select is drawn closed, as the approved `../phase-02-accounts/accounts.html` draws it,
+      and the sentence over the form names the seven types in order so that the review reads the list
+      without an open box. The hint under the select says what a wallet is, because it is the one type
+      whose meaning changes what Spendle offers. The same list stands in *Choose accounts* on a
+      connection's Edit page, which uses this form.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-02-accounts/accounts.css" />
+    <link rel="stylesheet" href="../phase-18-review-rows-and-list-columns/change.css" />
+    <link rel="stylesheet" href="../phase-20-confirmations-and-icon-acts/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">The unlink, the refusals, and the wallet type</h1>
+          <p class="page__subtitle">Three parts of this change that are not a table.</p>
+        </div>
+        <div class="confirm-grid">
+          <section class="panel">
+            <p class="caption">
+              <strong>Unlink a purchase paid through a wallet.</strong> The link's own press is an alert
+              icon, so its confirmation is an alert one.</p>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="unlink-paid-title">
+              <h2 class="dialog__title" id="unlink-paid-title">Unlink the purchase?</h2>
+              <p class="dialog__body">
+                The two transactions are no longer one purchase. Spendle counts the row in your bank account
+                as spending again. Until you link the two again, Spendle counts the purchase two times.</p>
+              <div class="dialog__actions">
+                <button class="button" type="button">Cancel</button>
+                <button class="button button--danger" type="button">Unlink the purchase</button>
+              </div>
+            </div>
+          </section>
+          <section class="panel">
+            <p class="caption"><strong>Two refusals.</strong> Each names the condition that the act fails.</p>
+            <div class="banner banner--alert">
+              <span class="banner__title">You cannot link these two transactions as one purchase.</span>
+              <span class="banner__body">One of the two accounts must be a wallet.</span>
+            </div>
+            <div class="banner banner--alert" style="margin-top: var(--space-4)">
+              <span class="banner__title">You cannot archive PayPal.</span>
+              <span class="banner__body">It holds 1 link. Unlink it first.</span>
+            </div>
+          </section>
+          <section class="panel">
+            <h2 class="panel__title" style="margin-bottom: var(--space-4)">Add an account</h2>
+            <p class="caption" style="margin-bottom: var(--space-4)">
+              The list of types is Checking, Savings, Credit card, Cash, Loan, <strong>Wallet</strong> and
+              Other: Wallet is the sixth, before Other.</p>
+            <div class="form">
+              <div class="field">
+                <label class="field__label" for="new-name">Name</label>
+                <input class="input" id="new-name" value="PayPal" />
+              </div>
+              <div class="field">
+                <label class="field__label" for="new-type">Type</label>
+                <select class="select" id="new-type" aria-describedby="new-type-hint">
+                  <option selected>Wallet</option>
+                  <option>Checking</option>
+                  <option>Savings</option>
+                  <option>Credit card</option>
+                  <option>Cash</option>
+                  <option>Loan</option>
+                  <option>Other</option>
+                </select>
+                <span class="field__hint" id="new-type-hint">
+                  A wallet is an account at a payment service, such as PayPal or Venmo. Spendle offers to
+                  link its purchases to the rows that paid for them.
+                </span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="new-opening">Opening balance</label>
+                <input class="input input--amount" id="new-opening" value="0.00" />
+              </div>
+              <div class="form__actions">
+                <button class="button button--primary" type="button">Add account</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

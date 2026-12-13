@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — the second table's states</title>
+    <!--
+      The second table's states (`ACC-R77`, `NAV-R06`, `NAV-R09`, `NAV-R11`, `SPD-R25`). The transfers'
+      states are the approved ones of `../phase-13-accounts-destination/accounts-review-states.html`,
+      and each state here is the same state drawn for the second table.
+
+      A · a bulk link with one refused pair: the row is still ticked and says why (`ACC-S82`).
+      B · nothing left to answer in either table; the item reads 0 and the guide's step 5 is done.
+      C · the second read is in flight. The transfers have answered, so the item does not show a
+          figure yet: a count of one table is not the count of the page (`NAV-R11`).
+      D · the second read failed. The item says that it is not available rather than showing the
+          transfers' count alone, and the transfers' table still works.
+      E · a Viewer reads both tables and answers none: no tick column and no presses (`NAV-R09`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-02-accounts/accounts.css" />
+    <link rel="stylesheet" href="../phase-18-review-rows-and-list-columns/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item nav__item--active" aria-current="page">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Transfers to review — the states of the second table</h1>
+          <p class="page__subtitle">Five states of the purchases paid through a wallet.</p>
+        </div>
+
+        <section class="panel pairs">
+          <h2 class="panel__title">A · 1 linked, 1 could not be</h2>
+        <nav class="subnav" aria-label="Accounts">
+          <span class="subnav__item">Accounts</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            To review
+            <span class="subnav__count">215</span>
+          </span>
+        </nav>
+          <div class="banner">
+            <span class="banner__title">Spendle linked 1 pair. It did not link 1 pair.</span>
+            <span class="banner__body">It is still selected below. You can try again or dismiss it.</span>
+          </div>
+          <div class="review-bar">
+            <span class="review-bar__count">1 selected</span>
+            <span class="review-bar__actions">
+              <button class="button button--small button--primary" type="button">Link 1</button>
+              <button class="button button--small" type="button">Dismiss 1</button>
+            </span>
+          </div>
+          <div class="table-scroll">
+            <table class="plain">
+              <thead>
+                <tr>
+                  <th scope="col" class="pick">
+                    <input type="checkbox" aria-label="Tick every pair on this page" />
+                  </th>
+                  <th scope="col">Purchase</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Paid by</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row--refused">
+                  <td class="pick">
+                    <input type="checkbox" checked aria-label="Tick the pair across PayPal and Rewards Card" />
+                  </td>
+                  <td>
+                    <span class="cell__name"><span class="end"><span class="wallet-mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-wallet" /></svg></span> 4 Nov 2026 · PayPal</span></span>
+                    <span class="cell__sub">Streamly</span>
+                  </td>
+                  <td class="amount money">&minus;$42.99</td>
+                  <td>
+                    <span class="cell__name"><span class="end">2 Nov 2026 · Rewards Card</span></span>
+                    <span class="cell__sub">PAYPAL *STREAMLY</span>
+                  </td>
+                  <td class="amount money">&minus;$42.99</td>
+                  <td>
+                    <span class="cell__sub">The row that paid is already linked to another transaction</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel pairs">
+          <h2 class="panel__title">B · All done</h2>
+        <nav class="subnav" aria-label="Accounts">
+          <span class="subnav__item">Accounts</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            To review
+            <span class="subnav__count">0</span>
+          </span>
+        </nav>
+          <div class="placeholder">
+            <span class="placeholder__title">No purchases to review</span>
+            New ones show up when a wallet and another account hold the same purchase.
+          </div>
+        </section>
+
+        <section class="panel pairs">
+          <h2 class="panel__title">C · Loading</h2>
+        <nav class="subnav" aria-label="Accounts">
+          <span class="subnav__item">Accounts</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            To review
+            <span class="subnav__unread">Loading…</span>
+          </span>
+        </nav>
+          <div class="skeleton skeleton--line"></div>
+          <div class="skeleton skeleton--line"></div>
+          <div class="skeleton skeleton--line"></div>
+        </section>
+
+        <section class="panel pairs">
+          <h2 class="panel__title">D · Could not load</h2>
+        <nav class="subnav" aria-label="Accounts">
+          <span class="subnav__item">Accounts</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            To review
+            <span class="subnav__unread">Unavailable</span>
+          </span>
+        </nav>
+          <div class="banner banner--alert">
+            <span class="banner__title">Could not load the purchases paid through a wallet</span>
+            <span class="banner__body">Try again in a moment. The transfers above still work.</span>
+          </div>
+          <button class="button" type="button">Try again</button>
+        </section>
+
+        <section class="panel pairs">
+          <h2 class="panel__title">E · A Viewer</h2>
+        <nav class="subnav" aria-label="Accounts">
+          <span class="subnav__item">Accounts</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">
+            To review
+            <span class="subnav__count">217</span>
+          </span>
+        </nav>
+          <div class="banner">
+            <span class="banner__title">You can view these pairs, but you cannot change them.</span>
+          </div>
+          <div class="table-scroll">
+            <table class="plain">
+              <thead>
+                <tr>
+                  <th scope="col">Purchase</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Paid by</th>
+                  <th scope="col" class="amount">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="cell__name"><span class="end"><span class="wallet-mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-wallet" /></svg></span> 8 Dec 2026 · PayPal</span></span>
+                    <span class="cell__sub">Northfield Coffee Roasters</span>
+                  </td>
+                  <td class="amount money">&minus;$25.00</td>
+                  <td>
+                    <span class="cell__name"><span class="end">7 Dec 2026 · Everyday Checking</span></span>
+                    <span class="cell__sub">PAYPAL *INST XFER</span>
+                  </td>
+                  <td class="amount money">&minus;$25.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,54 @@
+/*
+ * The sheet this change adds — docs/mocks/phase-22-paid-through/change.css
+ *
+ * Every page here loads the approved phase 0 sheets (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), the header-only shell, the plain table, the review bar, the pager and the refused row
+ * of the tags phase (`../phase-16-tags/nav.css`), the column that takes a table's spare width
+ * (`../phase-18-review-rows-and-list-columns/change.css`), the dialog of the accounts phase
+ * (`../phase-02-accounts/accounts.css`), and the grid of confirmations
+ * (`../phase-20-confirmations-and-icon-acts/change.css`). Nothing of those is repeated here: a mock
+ * folder is read and rendered on its own, and those sheets are the approved drawings of the pieces this
+ * change keeps.
+ *
+ * What is here is only what this change is: the second table's head on the review page, the two ends
+ * of a paid-through pair marked in a row, and the glyph that marks a wallet.
+ */
+
+/* ── The review page's two tables ───────────────────────────────────────────────────────────── */
+
+/* Each table is its own panel, with its own count in its title and a sentence under it that says what
+   the pair is. The two panels stand one under the other, the transfers first. */
+.pairs + .pairs {
+  margin-top: var(--space-6);
+}
+
+.pairs__lead {
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The head of a column says which end of the pair it holds. The word sits over the account, so a
+   member reads "Purchase" above the wallet's row and "Paid by" above the bank's. */
+.end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ── The glyph of a wallet ──────────────────────────────────────────────────────────────────── */
+
+/* A wallet's row carries the drawn wallet in front of its account name, in the muted ink of a sub
+   line, so the eye finds the purchase side of a pair without a colour to decode. */
+.wallet-mark {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+
+/* ── A phone ────────────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .pairs__lead {
+    margin-top: 0;
+  }
+}
