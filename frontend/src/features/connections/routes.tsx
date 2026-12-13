@@ -1,12 +1,11 @@
 /**
- * The connection area's addresses: the list, one service's own page, and the two screens of one
- * connection.
+ * The connection area's addresses: the list, one service's own page, and the pages of one connection.
  *
  * Everything is under `/settings/connections`, which is where the approved mock sheet puts it
  * (decision 1): a connection is household configuration, and Settings is where configuration lives,
- * so the rail and the header are exactly as phase 0 approved them. The second level — Choose accounts
- * and Sync history — hangs off one connection, because choosing what to track and reading what
- * happened are two different jobs (decision 3).
+ * so the rail and the header are exactly as phase 0 approved them. **A connection's own address is its
+ * View page** (`SYN-R56`), and the second level — Choose accounts and Sync history — is gone (decision
+ * 6): the sync history is View's lower panel, and the choice of accounts is one panel of Edit.
  *
  * `new/simplefin` is `SYN-R55`'s page: the address the SimpleFIN tile opens, which is two segments so
  * the connection route below it cannot swallow it. Its path is written here as the tile writes it, and
@@ -21,10 +20,9 @@ import { Navigate } from "react-router";
 
 import { screenRoute } from "../../app/screenRoute";
 import { RouteError } from "../../app/states";
-import { ConnectionLayout } from "./ConnectionLayout";
+import { ConnectionViewScreen } from "./ConnectionViewScreen";
 import { ConnectionsScreen } from "./ConnectionsScreen";
 import { ReportedAccountsScreen } from "./ReportedAccountsScreen";
-import { RunHistoryScreen } from "./RunHistoryScreen";
 import { SimpleFINPage } from "./SimpleFINPage";
 
 /** Where a connection's own screens live, which is also what the Settings sub-navigation links to. */
@@ -34,12 +32,15 @@ export function connectionPath(connectionId: string): string {
   return `${CONNECTIONS_PATH}/${connectionId}`;
 }
 
+/**
+ * The address the choice of accounts is read at today, which is where `GST-R01`'s step 2 opens.
+ *
+ * From slice 21.6 it is one panel of Edit, and step 2 opens `/settings/connections/{id}/edit` (the
+ * amendment's section 5, and `GST-R01` as restated). Until that page exists the panel keeps this
+ * address, so every address the application holds still leads to a page rather than to nothing.
+ */
 export function connectionMapAccountsPath(connectionId: string): string {
   return `${connectionPath(connectionId)}/map-accounts`;
-}
-
-export function connectionRunsPath(connectionId: string): string {
-  return `${connectionPath(connectionId)}/runs`;
 }
 
 export const connectionsRoutes: RouteObject = {
@@ -52,14 +53,17 @@ export const connectionsRoutes: RouteObject = {
     screenRoute("new/simplefin", <SimpleFINPage />),
     {
       path: ":connectionId",
-      element: <ConnectionLayout />,
       errorElement: <RouteError />,
       children: [
-        // A connection's own address is the first of its two screens, rather than a third page that
-        // said nothing the two beside it do not.
-        { index: true, element: <Navigate to="map-accounts" replace /> },
+        // `SYN-R56`: a connection's own address is its View page, which holds what a card held and the
+        // sync history the second level used to hold.
+        screenRoute("", <ConnectionViewScreen />, true),
+        // `SYN-R57`: the choice of accounts is one panel of Edit from slice 21.6, and this address then
+        // leads there. It keeps its own page until that page exists.
         screenRoute("map-accounts", <ReportedAccountsScreen />),
-        screenRoute("runs", <RunHistoryScreen />),
+        // `SYN-R56`: the runs are View's own lower panel now, so the address that held them leads to the
+        // connection's page — up one route level, which is `:connectionId`.
+        { path: "runs", element: <Navigate to=".." replace /> },
       ],
     },
   ],

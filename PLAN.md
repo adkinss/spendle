@@ -3101,9 +3101,27 @@ amendment and mocks, and are not listed here until they are planned.
   passed`; `slice-21-4-tsc` → `exit=0` (`tsc --noEmit`); `slice-21-4-fe-all` → `exit=0`, `Test Files 64
   passed (64)`, `Tests 535 passed (535)`; `slice-21-4-guards` → `exit=0`, `68 passed`. **The phase gate
   now names only `SYN-S50`, `SYN-S55` and `SYN-S56`:** `slice-21-4-scen` → `exit=1`. See the 21.4 note.
-- [ ] **21.5 View (`SYN-R56`).**
+- [x] **21.5 View (`SYN-R56`, `SYN-S55`). Done on 2026-12-12.** `ConnectionViewScreen.tsx` is the
+  connection's own page, at `/settings/connections/{id}`: the breadcrumb, the head — its name, its state
+  in words, its service, **Edit** and **Sync now** — the state's sentence and the facts of `SYN-R07`,
+  what the bank reported and the accounts it feeds as links to `/accounts/{id}`, and the sync history
+  whole, its totals and its table of the last 30 runs (`SYN-R47`, `SYN-R48`). A `DISCONNECTED`
+  connection is offered *Read the accounts* to `/accounts` in place of Sync now (`NAV-R17`), and no act
+  that removes stands on the page. `RunHistoryScreen.tsx` and its tests are gone into this page, and so
+  is `ConnectionLayout.tsx` — the second level is gone (the amendment's decision 6) — and `routes.tsx`
+  makes the connection's own address View and sends the runs address there. **RED, before the page
+  existed:** `slice-21-5-red` → `exit=1`, `Failed to resolve import "./ConnectionViewScreen"`, `Test
+  Files 1 failed (1)`, `Tests no tests`. **Green:** `slice-21-5b` (the slice gate over this page's tests
+  and the two beside it) → `exit=0`, `32 passed`; `slice-21-5-tsc` → `exit=0` (`tsc --noEmit`); the whole
+  frontend suite, `slice-21-5-fe-all` → `exit=0`, `Test Files 64 passed (64)`, `Tests 545 passed (545)`;
+  `slice-21-5-guards` → `exit=0`, `68 passed`. **The phase gate names `SYN-S50` and `SYN-S56` only:**
+  `slice-21-5-scen` → `exit=1`. See the 21.5 note.
 - [ ] **21.6 Edit (`SYN-R57`).**
-- [ ] **21.7 The old addresses, the guide's step 2 (`GST-R01`), and the whole gate.**
+- [ ] **21.7 The old addresses, the guide's step 2 (`GST-R01`), the runbook, and the whole gate.**
+  `map-accounts` leads to `edit` and the guide's step 2 opens it (`GST-R01` as restated); the runbook's
+  SimpleFIN walkthrough (`docs/operations.md`, its *Choose accounts* and *Sync history* steps) is read
+  against the new pages, because it still names the second level 21.5 removed; then `scripts/check.sh`
+  over the whole battery.
 
 
 ---
@@ -20387,3 +20405,116 @@ with `SYN-S50`.
 **What is left in the phase.** 21.5 View (`SYN-S55`); 21.6 Edit (`SYN-S56`, the re-attach of `SYN-R33`,
 and `SYN-S50`); 21.7 the old addresses, the guide's step 2, and `scripts/check.sh` over the whole
 battery.
+
+### Phase 21, slice 21.5 — View, and the second level that went with it
+
+**What was built.** `frontend/src/features/connections/ConnectionViewScreen.tsx` is a connection's own
+page, at `/settings/connections/{id}` — the address the table's View icon has carried since 21.3. It is
+`docs/mocks/phase-21-connections/view.html`: the breadcrumb back to the table, the head with the
+connection's name, its state in words and its service beside two presses (**Edit**, and **Sync now**),
+the state's sentence and the facts of `SYN-R07` under it, the accounts the connection feeds as links, and
+the sync history whole — its totals, the server's limit and the table of the last 30 runs, newest first.
+
+**Three files left the tree, and each is named rather than noticed later.**
+
+1. **`RunHistoryScreen.tsx` is gone into View.** The amendment's section 6 says the sync history moves
+   here whole, so the panel is that screen's own: the same three-column table with the same headings, the
+   same totals, the same limit sentence and the same two notes. What is *not* repeated is its second
+   **Sync now** and its own state block, because View's head holds the act and the facts panel holds the
+   state — one page with two Sync nows would be one act in two places.
+2. **`RunHistoryScreen.test.tsx` became `ConnectionViewScreen.test.tsx`**, as the amendment plans: its
+   five cases are in the new file with their assertions, re-pointed at the connection's address. **Two
+   expectations moved, and both are named here** (`.clinerules` section 4: an approved change to the
+   words is the one other reason a test's expectation may move):
+   - `SYN-R47 SYN-R48 SYN-R49 counts each sync, newest first, with a failure's own sentence` read
+     `await screen.findByText("Syncs")`. It now reads `findByText("Sync history")`. What moved it is the
+     approved drawing: `view.html` titles the panel **Sync history** and the table carries no heading of
+     its own, where the second-level screen had a **Syncs** heading under its own title. Nothing else in
+     the case changed.
+   - `SYN-R48 SYN-R01 shows a Member the refused read rather than the syncs` asserted
+     `screen.queryByText("Syncs")` was null. It now asserts `screen.queryByRole("table")` is null,
+     because with no **Syncs** heading anywhere that assertion had become one that would pass with the
+     panel deleted — the very thing section 4 forbids. The new assertion is about the runs, which is what
+     the case is for. Its stub was narrowed to refuse the **runs** read alone, so what it proves is the
+     history panel's own failed read; a Member meets the page's own banner first, and the new case
+     `SYN-R56 SYN-R01 shows a refused read rather than the connection` proves that one.
+3. **`ConnectionLayout.tsx` is gone**, with the second level it drew. The amendment's decision 6 says the
+   two tabs are gone because each of their jobs now has one home: the sync history is View's lower panel
+   and the choice of accounts is one panel of Edit from 21.6. The layout's own two jobs moved into View —
+   the loading shapes, the refused read and the *No such connection* state, which the drawing's own words
+   now give (*This household has no connection at that address. Spendle deletes a connection when you
+   remove it.*, with the way back to the table beside them).
+
+**Readings the review may move, each with what it rests on.**
+
+1. **The facts are labelled the drawing's way and valued the app's way.** *Added* reads
+   `3 Nov 2026, 12:00 by Sam Rivera` — the drawing shows `3 Nov 2026 by Sam`, and 21.3's decision 1
+   already settled that a member is named by their display name (`IDN-R11`); the instant keeps the area's
+   own format (`wording.moment`), which is what the card page printed. *Last try* reads
+   `29 Nov 2026, 06:14 — worked` in the drawing's own shape, and reuses the card page's exact expression
+   (`momentOrNever` and `outcomeWords`), so a connection never tried reads `never — no attempt yet`
+   rather than a phrase invented here.
+2. **The accounts it feeds are named as the bank names them, and each is a link.** The reported-accounts
+   read (`SYN-R14`) carries both the bank's name and the Spendle account's id, so View needs no second
+   read of the accounts area, and `SYN-R45`'s mark rides on the same name (`Visa ••4412 (no longer at the
+   bank)`). A renamed Spendle account therefore shows the bank's name here and its own name on
+   `/accounts` — the reading to send back if the review wants the household's name on this page.
+3. **The reported read has its own failure line, where the accounts would be read.** A pending read says
+   `reading…` (the card page's own word); a failed one says `Couldn't load what the bank reported.` and
+   the *Reported by the bank* figure reads `—`. That is `SPD-R25`'s habit — the failure named where the
+   figure would be — and it is why a failure here does not blank a page whose facts and runs were read.
+   The old card page left `reading…` standing for ever when that read failed, which is a fault this slice
+   fixes rather than copies.
+4. **The history's totals drop *Last sync* and keep the drawing's three.** The drawing's panel holds
+   *Result*, *Syncs daily at* and *Sync by hand from*; *Last sync* is in the facts above, and printing it
+   twice on one page would be two figures that can disagree.
+5. **`map-accounts` still answers with its own page.** The amendment's section 5 points it at `edit`, and
+   Edit is 21.6 — so until then it keeps the page it has, and `routes.tsx` says so beside the route. Every
+   address the application holds therefore still leads to a page rather than to nothing, and 21.7 is where
+   the old addresses are pointed at the new pages.
+
+**The page's own states, all of them proved.** Loading shapes while the reads are in flight; the refused
+read (a Member's or a Viewer's, in section 2's one shape) with **Try again**; *No such connection* with
+the way back; the reported read's failure named in the facts; and the history's own refused read with
+**Try again**, which is the case that moved. Nothing on the page is an act that removes — the one case
+reads the whole page for a control named *Remove* or *Disconnect* and finds none.
+
+**One property worth a test of its own, and it has one.** Two cases mount the **real** route table at
+`/settings/connections/c-1` and at `/settings/connections/c-1/runs`, so the address a row's View icon
+opens is one this page answers, and the address that held the runs leads here. The second is this slice's
+own change to `routes.tsx` (`SYN-R56`: the runs are View's panel now), and the amendment's section 5 makes
+it permanent rather than a 21.7 correction.
+
+**The gate, run and green.**
+
+```
+slice-21-5-red      exit=1  Failed to resolve import "./ConnectionViewScreen"; Test Files 1 failed (1); Tests no tests
+slice-21-5b         exit=0  32 passed (32)            the slice gate: this page's 15, the table's 8, the SimpleFIN page's 9
+slice-21-5-tsc      exit=0  tsc --noEmit              clean
+slice-21-5-fe-all   exit=0  Test Files 64 passed (64), Tests 545 passed (545)
+slice-21-5-guards   exit=0  All checks passed!, mypy --strict 714 files, 68 passed
+slice-21-5-scen     exit=1  SYN-S50, SYN-S56 have no test yet
+```
+
+545 is 21.4's 535 less the five cases that left `RunHistoryScreen.test.tsx` and plus this file's fifteen —
+ten new and the five that moved. The whole frontend suite was run because this slice deletes two modules
+and changes the route table every settings screen is mounted through. The phase gate names two scenarios
+now rather than three: `SYN-S55` is covered, and `SYN-S50` and `SYN-S56` are both 21.6's.
+
+**What is left in the phase.** 21.6 Edit (`SYN-R57`, `SYN-S56`, and `SYN-S50` with it), which takes the
+rename, the choice of accounts, a new setup token — **Reconnect** for a disconnected connection — the
+check of a connection never checked, and, apart from the rest, **Disconnect** and **Remove** with the
+confirmations they open today; and 21.7 the old addresses, the guide's step 2, and `scripts/check.sh`
+over the whole battery.
+
+**One document this slice makes stale, named rather than found later.** `docs/operations.md`'s SimpleFIN
+walkthrough tells an operator to *Open Choose accounts* and to read a run's counts *on Sync history* — the
+second level this slice removed. Its steps are prose, no test pins them, and no slice of this phase named
+them, so the 21.7 line above now carries them: they are read against the new pages there, with the old
+addresses and the guide's step 2.
+
+**One stale comment left in an approved drawing.** `docs/mocks/phase-21-connections/states.html` says the
+*No such connection* state is drawn "as `ConnectionLayout` does today", and that module is gone. The
+comment is a note in the drawing rather than a word a member reads, and the folder is the user's approved
+artefact, so it is reported here rather than edited: the drawing's behaviour — the sentence and the way
+back — is what 21.5 built.
