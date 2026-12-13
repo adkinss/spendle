@@ -16,7 +16,14 @@
 import { apiRequest } from "./client";
 import { csrfHeaders } from "./csrf";
 
-export type AccountType = "CHECKING" | "SAVINGS" | "CREDIT_CARD" | "CASH" | "LOAN" | "OTHER";
+export type AccountType =
+  | "CHECKING"
+  | "SAVINGS"
+  | "CREDIT_CARD"
+  | "CASH"
+  | "LOAN"
+  | "WALLET"
+  | "OTHER";
 export type Visibility = "SHARED" | "PRIVATE";
 export type AccountStatus = "ACTIVE" | "ARCHIVED";
 export type Origin = "MANUAL" | "IMPORT" | "SYNC";
@@ -65,9 +72,20 @@ export type TransactionFacts = {
   created_at: string;
   deleted_at: string | null;
   transfer_link_id: string | null;
+  /**
+   * `ACC-R78`: the paid-through link this row is an end of, and which end it is.
+   *
+   * The two facts travel together because neither alone is enough: `ACC-R74` leaves only the funding
+   * out of every figure, so a screen that knew the link's id alone could not say which row it holds.
+   * The name is the row's, beside `transfer_link_id`, and it is nothing on a row in no pair.
+   */
+  paid_through: PaidThroughEndFacts | null;
   import_file_name: string | null;
   imported_by_member_id: string | null;
 };
+
+/** `ACC-R78`: the link a row is an end of, and which of its two ends the row is. */
+export type PaidThroughEndFacts = { link_id: string; is_funding: boolean };
 
 export type PageFacts = { number: number; per_page: number; rows: number; pages: number };
 
@@ -98,6 +116,27 @@ export type TransferFacts = {
 export type TransferSuggestionFacts = {
   transaction_a: TransactionFacts;
   transaction_b: TransactionFacts;
+};
+
+/**
+ * `ACC-R72`, `ACC-R79`: one paid-through link, and the read of it on its own.
+ *
+ * The link names its two ends for what they are rather than as a pair, because that is what the schema
+ * holds and what a screen says: *Paid with Everyday Checking* of one and *Paid through PayPal* of the
+ * other. `PaidThroughPairFacts` is the read of one link — the instant it was made and its two ends,
+ * each with the facts a row's own read gives a transaction (`ACC-R18`).
+ */
+export type PaidThroughFacts = {
+  id: string;
+  purchase_transaction_id: string;
+  funding_transaction_id: string;
+  created_at: string;
+};
+
+export type PaidThroughPairFacts = {
+  paid_through: PaidThroughFacts;
+  purchase: TransactionFacts;
+  funding: TransactionFacts;
 };
 
 /**
@@ -523,6 +562,20 @@ export const answerTransfers = (
 
 export const removeTransferLink = (linkId: string): Promise<void> =>
   apiRequest(`transfers/${linkId}`, write("DELETE"));
+
+/**
+ * `ACC-R79`: one paid-through link read on its own — the link, the instant it was made, both ends.
+ *
+ * `ACC-R78` has a row's own answer name the link and the end and nothing of the other row, so this is
+ * where the account at the other end comes from: the list reads it once for each row it has marked, and
+ * the pair's own page reads it for the two rows it draws.
+ */
+export const readPaidThroughLink = (linkId: string): Promise<PaidThroughPairFacts> =>
+  apiRequest(`paid-through/${linkId}`);
+
+/** `ACC-R75`: removing the link, which returns the funding to ordinary income or spending. */
+export const removePaidThroughLink = (linkId: string): Promise<void> =>
+  apiRequest(`paid-through/${linkId}`, write("DELETE"));
 
 /* A file of transactions (`ACC-R39` to `ACC-R53`). A CSV is mapped; a statement is not. */
 export const previewImport = (form: FormData): Promise<ImportPreviewFacts> =>

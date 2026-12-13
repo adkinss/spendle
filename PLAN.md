@@ -3256,9 +3256,19 @@ and 24 (Venmo statement import) follow, each with its own amendment and mocks.
   docstring already promised, and a new test (`ACC-R75`, the same refusal from the unlink) pins it. New
   tests live in `backend/tests/integration/accounts/test_paid_through_links.py`, and
   `backend/tests/support/accounts.py` gains `read_paid_through_link` for the route they read.
-- [ ] **22.5b The frontend: `WALLET`, the rows' marks, the pair page, the unlink.** The type's word and
+- [x] **22.5b The frontend: `WALLET`, the rows' marks, the pair page, the unlink.** The type's word and
   the account form's seventh type, the *Paid through* pill and sub lines, *Open pair* and *Unlink* on both
-  ends, the page `pair.html` draws, and the confirmation (`ACC-S79`).
+  ends, the page `pair.html` draws, and the confirmation (`ACC-S79`). RED first: `pair-22-5b-red` →
+  `exit=1`, `4 failed` files — two that could not import the page that did not exist yet (`Failed to
+  resolve import "./PaidThroughPairScreen"`) and two that failed on the missing words (`expected 'WALLET'
+  to be 'Wallet'`, and the form's six types against the drawn seven). Green: `pair-22-5b-green2` →
+  `exit=0`, `59 passed` over the four test files; `pair-22-5b-tsc` → `exit=0` (`tsc --noEmit`); and the
+  whole frontend suite `pair-22-5b-frontend` → `exit=0`, `65 files / 568 passed`, so nothing of another
+  area moved. The scenario gate still names `NAV-S14` and `GST-S14` and nothing else (`pair-22-5b-scenarios`
+  → `exit=1`). **Two faults were this slice's own new tests and are said out loud:** one scoped an end of
+  the pair one level too wide (`.parentElement.parentElement` reached the grid, so `Found multiple
+  elements with the text: -$25.00`) and one asked for a single *Paid through* pill where the page draws
+  one per end; both are corrected in the test that was wrong, and no existing test's assertion moved.
 - [ ] **22.6 The frontend: the second table, the item's count, the guide's step 5.** `NAV-S14`, `GST-S14`;
   the review's and the guide's tests answer the second read, and step 5's words move.
 - [ ] **22.7 The runbook where it needs it, and the whole gate.** `scripts/check.sh` over the whole battery.
@@ -21308,3 +21318,97 @@ a flag (`test_detection.py`, `test_schedule.py`) kept every existing assertion a
 **What 22.5 takes up next.** The frontend: `WALLET` as the seventh type's word, the *Paid through* pill
 and sub lines on the rows, *Open pair* and *Unlink* on both ends, and the confirmation `ACC-S79` asks
 for — drawn first, as `.clinerules` section 7 requires, in `docs/mocks/phase-22-paid-through/`.
+
+### Phase 22, slice 22.5b — the frontend: `WALLET`, the rows' marks, the pair page, the unlink
+
+**What was built.** Nine files of the application and four of tests, every one of them the drawings' own
+work. `frontend/src/lib/api/accounts.ts` gains `WALLET` in `AccountType`, the row's
+`paid_through` fact with `PaidThroughEndFacts`, the pair's facts (`PaidThroughFacts`,
+`PaidThroughPairFacts`) and the two calls `readPaidThroughLink` and `removePaidThroughLink`.
+`features/accounts/wording.ts` gains *Wallet* sixth of the seven types, and `app/icons.tsx` the wallet
+glyph phase 21 drew. Three new files: `AccountName.tsx` (a wallet's account carries the drawn wallet with
+the word *Wallet* beside it, because `SPD-R34` will not let a fact be carried by a drawing alone),
+`linkWording.ts` (the two kinds of unlink, each in its drawing's words, because the list's row and the
+pair's page ask the same question) and `PaidThroughPairScreen.tsx`. `TransactionsScreen.tsx` gains the
+*Paid through* pill, the sub line each end carries — from one read of the pair for each marked row, which
+the two ends of one pair share — the acts component `RowActs` with *Open pair* and the unlink of either
+kind, and no delete on an end of a paid-through link. `routes.tsx` answers
+`transactions/pair/:linkId`, and `AccountsScreen.tsx`'s account form says what a wallet is.
+
+**The failing run, before the code worked.** Started through the watcher as the rules require:
+
+```
+setsid nohup scripts/watched-run.sh pair-22-5b-red -- scripts/tool.sh frontend pnpm vitest run \
+    src/features/accounts/PaidThroughPairScreen.test.tsx \
+    src/features/accounts/TransactionsScreen.test.tsx \
+    src/features/accounts/AccountsScreen.test.tsx \
+    src/features/accounts/wording.test.ts > /dev/null 2>&1 &
+```
+
+`pair-22-5b-red` → `finished name=pair-22-5b-red exit=1 seconds=10`, `Test Files 4 failed (4)`,
+`Tests 2 failed | 22 passed (24)`. The four failed files fail for three reasons, and every one of them is
+the right one — a page that does not exist, a word that does not exist, and a form that offers six types
+where the drawing offers seven:
+
+```
+FAIL src/features/accounts/PaidThroughPairScreen.test.tsx
+Error: Failed to resolve import "./PaidThroughPairScreen" ... Does the file exist?
+
+FAIL src/features/accounts/TransactionsScreen.test.tsx
+ReferenceError: Cannot access 'DINING' before initialization     # the new fixtures' own mistake
+
+FAIL src/features/accounts/AccountsScreen.test.tsx
+AssertionError: expected [ 'Checking', 'Savings', …(4) ] to deeply equal [ 'Checking', 'Savings', …(5) ]
+-   "Wallet",
+
+FAIL src/features/accounts/wording.test.ts
+AssertionError: expected 'WALLET' to be 'Wallet'
+```
+
+The second of those is the one worth reading: the wallet and pair fixtures were first written above the
+category id they name, so the file failed at its own fixtures rather than at its assertions. It was moved
+below them, and the two tests it feeds then failed for the reasons they are about. The `TransactionsScreen`
+
+**Green, and the whole frontend.** `pair-22-5b-green1` → `exit=1`, `2 failed | 57 passed`: both failures
+in this slice's own new tests — one assertion reached one level too far up from a heading
+(`.parentElement.parentElement` lands on the grid, so `Found multiple elements with the text: -$25.00`)
+and one asked for a single *Paid through* pill where a page with two marked rows draws two. Both were
+corrected in the tests that were wrong, and no existing test's assertion moved. `pair-22-5b-green2`
+(`scripts/check-slice.sh` over the four files) → `finished name=pair-22-5b-green2 exit=0`,
+`Test Files 4 passed (4)`, `Tests 59 passed (59)`. The slice gate's frontend branch runs vitest and not
+`tsc`, so the type check was run as the phase gate runs it: `pair-22-5b-tsc`
+(`scripts/tool.sh frontend pnpm tsc --noEmit`) → `finished name=pair-22-5b-tsc exit=0`. And because the
+list, the account form and `TYPE_WORDS` are read by other areas' screens — the accounts list, the
+account's own page, the connections panel that offers the same seven types — the whole frontend suite was
+run: `pair-22-5b-frontend` (`pnpm vitest run`) → `finished name=pair-22-5b-frontend exit=0`,
+`Test Files 65 passed (65)`, `Tests 568 passed (568)`, so nothing of another area moved. The scenario gate
+is unchanged by a frontend slice and was run to say so: `pair-22-5b-scenarios` → `exit=1`, naming
+`NAV-S14` and `GST-S14` and nothing else — the two 22.6 owes.
+
+**What the slice decides, and each is the drawing's.** A wallet's account carries the drawn wallet and the
+word *Wallet* in the list's Account column and on the pair's page. The purchase's sub line is
+*Paid with Everyday Checking · -$25.00 on 7 Dec 2026* — the other row's account, amount and date, which
+the pair's read is the only place to get — and the funding's is *Paid through PayPal · not counted as
+spending*. The purchase's date is written by `postedWords` (`SPD-R04`), which names the year where the
+drawing's line does not: the content is the drawing's and the format is the app's one way of writing a
+posted date. The pair page's *What the figures do* panel says the purchase counts *as ordinary spending
+or income* where the drawing's example says *as spending*, because `ACC-R72` links a refund pair the same
+way and the drawn sentence would be wrong about it.
+
+**What the slice does not do, and says so rather than leaving it to be found.** A marked row whose pair
+read has not answered, or has failed — which is what a pair unlinked in another tab looks like — draws its
+pill and no sub line, because the account at the other end is the pair's to answer. A transfer's row keeps
+the *Open pair* the drawing gives it drawn and unbuilt, and keeps the *Delete* it has had since phase 2:
+`ACC-R78` is about a paid-through link, the press would need a read of a transfer link and a page of an
+opposite-amount pair, and no requirement names either — a third amendment if the review wants the two
+kinds to answer alike. And the pair page's failure state draws the answer's own refusal with the one
+sentence the drawing puts under it, which names the unlinked case only: `ACC-R79` refuses a link nobody
+holds and a link in an account the viewer may not read in the same words, so this page may not say which
+of the two it was.
+
+**What 22.6 takes up next.** The review's second table, the Accounts item's count of both kinds of pair,
+and the guide's step 5 — `NAV-S14` and `GST-S14`, the last two scenarios of the phase that no test names.
+
+file's failure is therefore a fault in the test file and not a missing behaviour, and it is said here
+rather than folded into the other three.
+

@@ -27,6 +27,7 @@ import { AccountsScreen } from "./AccountsScreen";
 import { ImportReportScreen } from "./ImportReportScreen";
 import { ImportScreen } from "./ImportScreen";
 import { MoneyLayout } from "./MoneyLayout";
+import { PaidThroughPairScreen } from "./PaidThroughPairScreen";
 import { SplitScreen } from "./SplitScreen";
 import { TransactionScreen } from "./TransactionScreen";
 import { TransactionsScreen } from "./TransactionsScreen";
@@ -60,6 +61,9 @@ export const moneyRoutes: RouteObject = {
   errorElement: <RouteError />,
   children: [
     { index: true, element: <TransactionsScreen /> },
+    // `ACC-R78`, `ACC-R79`: a row's *Open pair* opens the pair itself, under the list's own area,
+    // because a pair is read from a row of that list.
+    screenRoute("pair/:linkId", <PaidThroughPairScreen />),
     screenRoute("new", <TransactionScreen />),
     screenRoute(":transactionId/edit", <TransactionScreen />),
     screenRoute(":transactionId/split", <SplitScreen />),

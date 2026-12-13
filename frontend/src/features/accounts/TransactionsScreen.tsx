@@ -24,12 +24,23 @@
  * this screen keeps is the list itself, and its own pager, which offers First and Last as well as the
  * size the member wants a page to hold (`ACC-R35`).
  *
- * **The alert icon's *Unlink* asks first (`ACC-R71`, `ACC-R27`).** The press sends nothing: it opens the
- * confirmation the drawing
- * (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`) draws, which names the act
- * and says what happens to the two transactions, and the act is that dialog's own press. Its skin is the
- * alert one, because the control that opened it wears the alert one, and its refusal is drawn inside the
- * dialog where the act was asked.
+ * **Both ends of a paid-through pair are marked (`ACC-R78`, `ACC-R75`).** Each wears the *Paid through*
+ * pill, and each names the account at the other end in a sub line — the purchase *Paid with* the
+ * funding's account, the funding *Paid through* the wallet — which is the one thing a row's own answer
+ * does not carry: `ACC-R18` gives a row its own facts, so the other end's account, amount and date come
+ * from the pair's own read (`ACC-R79`), made once for each marked row and bounded by the page size, the
+ * same shape the list already uses for a split row's count. Each end offers *Open pair*, which opens
+ * `/transactions/pair/{link_id}`, and *Unlink*; **neither offers its delete while the link stands**,
+ * because `ACC-R75` refuses it and a control that cannot work is not drawn.
+ *
+ * **The alert icon's *Unlink* asks first (`ACC-R71`, `ACC-R27`, `ACC-R75`).** The press sends nothing: it
+ * opens the confirmation the drawings draw — the transfer's of
+ * `docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html` and the purchase's of
+ * `docs/mocks/phase-22-paid-through/confirm-and-wallet.html` — which names the act and says what happens
+ * to the two transactions, and the act is that dialog's own press. Its skin is the alert one, because the
+ * control that opened it wears the alert one, and its refusal is drawn inside the dialog where the act
+ * was asked. Which of the two acts it is is held with the link, because the two are two acts of two
+ * routes.
  *
  * Two limits are stated here rather than discovered later. A row's own facts do not say it is split
  * (`ACC-R18`), so the parts of the rows on this page *with no category of their own* are read to draw
@@ -37,12 +48,22 @@
  * is the amendment to `ACC-R18` that slice 2.7 named. And the panel of deleted rows holds what *this
  * screen* has deleted since it was opened, because no route lists deleted rows and `002` asks for none
  * (`ACC-R20` is the mark and the restoration): a reloaded page holds no such list.
+ *
+ * Three more, of this slice. A marked row whose pair read has not answered — or has failed, which is
+ * what happens when the pair was unlinked in another tab — draws its pill and no sub line, because the
+ * account at the other end is the pair's to answer and this screen will not invent one. A transfer's row
+ * keeps the *Open pair* the drawing gives it drawn and unbuilt, and keeps its *Delete*: `ACC-R78` is
+ * about a paid-through link, and the press would need a read of a transfer link and a page of an
+ * opposite-amount pair, which no requirement names (`ACC-R29` gives only the removal). And the wallet's
+ * account carries the drawn wallet in front of its name with the word *Wallet* beside it, because the
+ * drawing marks the type and `SPD-R34` will not let a fact be carried by a drawing alone.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import {
+  type AccountFacts,
   type Origin,
   type TransactionFacts,
   type TransactionFilters,
@@ -52,8 +73,10 @@ import {
   editTransaction,
   exportCsvHref,
   readAccounts,
+  readPaidThroughLink,
   readSplits,
   readTransactions,
+  removePaidThroughLink,
   removeTransferLink,
   restoreTransaction,
 } from "../../lib/api/accounts";
@@ -76,6 +99,7 @@ import {
 } from "../../components/ui/primitives";
 import {
   IncludeGlyph,
+  OpenPairGlyph,
   PencilGlyph,
   SplitGlyph,
   TrashGlyph,
@@ -83,8 +107,10 @@ import {
 } from "../../app/icons";
 import { useViewer } from "../identity/useViewer";
 import { tagAfterCategoryChange } from "../tags/inScope";
+import { AccountName } from "./AccountName";
 import { useCategoryList } from "./categories";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { UNLINK_WORDS, type UnlinkKind } from "./linkWording";
 import { TagFilter } from "./TagFilter";
 import { money, monthWords, originWords, postedWords } from "./wording";
 
@@ -164,10 +190,19 @@ function refusalOf(error: unknown): string | null {
  * what the undo brings back. The sub-lines are the row's own — its payee, its note, and whether it is
  * left out of reports (`ACC-R23`).
  */
-function DescriptionCell({ row }: { row: TransactionFacts }): JSX.Element {
+function DescriptionCell({
+  row,
+  names,
+  currency,
+}: {
+  row: TransactionFacts;
+  names: Map<string, AccountFacts>;
+  currency: string;
+}): JSX.Element {
   return (
     <td className="border-b border-line p-2 whitespace-normal">
       <span className="font-semibold">{row.description}</span>
+      <PaidThroughLine row={row} names={names} currency={currency} />
       {row.payee === null ? null : (
         <span className="block text-xs text-text-muted">{`payee: ${row.payee}`}</span>
       )}
@@ -178,6 +213,49 @@ function DescriptionCell({ row }: { row: TransactionFacts }): JSX.Element {
         <span className="block text-xs text-text-muted">left out of reports</span>
       ) : null}
     </td>
+  );
+}
+
+/**
+ * `ACC-R78`: the account at the other end of a paid-through link, in the words the drawing uses.
+ *
+ * The row's own answer names the link and the end and nothing of the other row (`ACC-R18` gives a row
+ * its own facts), so the other end's account — and, for the purchase, the other row's amount and date —
+ * come from the pair's own read (`ACC-R79`). It is one read for each marked row, and the two ends of one
+ * pair share it, because both name the same link. Until it answers, and if it fails, the row keeps its
+ * pill and draws no sub line: the other end is the pair's to answer and this screen does not invent one.
+ */
+function PaidThroughLine({
+  row,
+  names,
+  currency,
+}: {
+  row: TransactionFacts;
+  names: Map<string, AccountFacts>;
+  currency: string;
+}): JSX.Element | null {
+  const end = row.paid_through ?? null;
+  const pair = useQuery({
+    queryKey: ["paid-through", end?.link_id ?? ""],
+    queryFn: () => readPaidThroughLink(end?.link_id ?? ""),
+    enabled: end !== null,
+  });
+  const other =
+    end === null || pair.data === undefined
+      ? null
+      : end.is_funding
+        ? pair.data.purchase
+        : pair.data.funding;
+  if (end === null || other === null) {
+    return null;
+  }
+  const name = names.get(other.account_id)?.name ?? other.account_id;
+  return (
+    <span className="block text-xs text-text-muted">
+      {end.is_funding
+        ? `Paid through ${name} · not counted as spending`
+        : `Paid with ${name} · ${money(other.amount_minor, currency)} on ${postedWords(other.posted_date)}`}
+    </span>
   );
 }
 
@@ -198,12 +276,90 @@ function CategoryCell({ row }: { row: TransactionFacts }): JSX.Element {
 
 /** The row states one list holds, as the pills that say which is which (`ACC-R23`, `ACC-R28`). */
 function SourceCell({ row }: { row: TransactionFacts }): JSX.Element {
+  const end = row.paid_through ?? null;
   return (
     <span className="flex flex-wrap gap-1">
       <Pill>{originWords(row.origin)}</Pill>
       {row.excluded_from_reports ? <Pill>Out of reports</Pill> : null}
       {row.transfer_link_id !== null ? <Pill>Transfer</Pill> : null}
+      {/* `ACC-R78`: the mark of an end of a paid-through pair, which is a word rather than a colour
+          (`SPD-R34`) and says which kind of link the row is in. */}
+      {end === null ? null : <Pill>Paid through</Pill>}
       {row.deleted_at !== null ? <Pill>Deleted</Pill> : null}
+    </span>
+  );
+}
+
+/**
+ * The acts a row offers: edit, split, the pair it is an end of, the unlink of either kind, include and
+ * delete (`SPD-R37`, `ACC-R27`, `ACC-R75`, `ACC-R78`).
+ *
+ * It is its own component because `ACC-R78` adds two acts to the row and the rule about them is a rule
+ * about the row as a whole: an end of a paid-through pair offers *Open pair* and *Unlink* and **no**
+ * delete, because `ACC-R75` refuses the delete while the link stands and a control that cannot work is
+ * not drawn. A transfer's row keeps the *Open pair* the drawing gives it drawn and unbuilt — no
+ * requirement names a read of a transfer link — and keeps its delete, which the API refuses
+ * (`ACC-R28` is the figures and `ACC-R29` the removal).
+ */
+function RowActs({
+  row,
+  mayWrite,
+  onDelete,
+  onUnlink,
+  onInclude,
+}: {
+  row: TransactionFacts;
+  mayWrite: boolean;
+  onDelete: (row: TransactionFacts) => void;
+  onUnlink: (ask: { kind: UnlinkKind; linkId: string }) => void;
+  onInclude: (row: TransactionFacts) => void;
+}): JSX.Element | null {
+  if (!mayWrite) {
+    return null;
+  }
+  const paidThrough = row.paid_through ?? null;
+  return (
+    // `SPD-R37`: every act in a row is an icon, and each carries its words as its accessible name and
+    // its tooltip. *Edit* reads the same for a row entered by hand and a row a bank sent (`ACC-R21`,
+    // `ACC-R22`): the screen shows the three values a locked row does not offer rather than naming
+    // itself after a subset.
+    <span className="flex flex-nowrap gap-2">
+      <IconLink label="Edit" to={`/transactions/${row.id}/edit`}>
+        <PencilGlyph />
+      </IconLink>
+      <IconLink label="Split" to={`/transactions/${row.id}/split`}>
+        <SplitGlyph />
+      </IconLink>
+      {paidThrough === null ? null : (
+        <IconLink label="Open pair" to={`/transactions/pair/${paidThrough.link_id}`}>
+          <OpenPairGlyph />
+        </IconLink>
+      )}
+      {row.transfer_link_id === null && paidThrough === null ? null : (
+        <IconButton
+          label="Unlink"
+          skin="danger"
+          onClick={() =>
+            onUnlink(
+              paidThrough === null
+                ? { kind: "transfer", linkId: row.transfer_link_id as string }
+                : { kind: "paid_through", linkId: paidThrough.link_id },
+            )
+          }
+        >
+          <UnlinkGlyph />
+        </IconButton>
+      )}
+      {row.excluded_from_reports ? (
+        <IconButton label="Include" onClick={() => onInclude(row)}>
+          <IncludeGlyph />
+        </IconButton>
+      ) : null}
+      {paidThrough === null ? (
+        <IconButton label="Delete" skin="danger" onClick={() => onDelete(row)}>
+          <TrashGlyph />
+        </IconButton>
+      ) : null}
     </span>
   );
 }
@@ -216,9 +372,10 @@ export function TransactionsScreen(): JSX.Element {
   const [deleted, setDeleted] = useState<TransactionFacts[]>([]);
   // `ACC-R61`: the row a delete would remove, held while the confirmation is open.
   const [deleting, setDeleting] = useState<TransactionFacts | null>(null);
-  // `ACC-R71`: the transfer link an alert icon's *Unlink* would take away, held while the confirmation
-  // is open, and the refusal it met — the dialog's own, because that is where the act was asked.
-  const [unlinking, setUnlinking] = useState<string | null>(null);
+  // `ACC-R71`: the link an alert icon's *Unlink* would take away, and which kind of link it is — the
+  // two kinds are two acts of two routes, and each has its own words — held while the confirmation is
+  // open, with the refusal it met, which is the dialog's own because that is where the act was asked.
+  const [unlinking, setUnlinking] = useState<{ kind: UnlinkKind; linkId: string } | null>(null);
   const [unlinkRefusal, setUnlinkRefusal] = useState<string | null>(null);
 
   const filters = filtersOf(params);
@@ -262,7 +419,8 @@ export function TransactionsScreen(): JSX.Element {
     },
   });
   const unlink = useMutation({
-    mutationFn: (linkId: string) => removeTransferLink(linkId),
+    mutationFn: (ask: { kind: UnlinkKind; linkId: string }) =>
+      ask.kind === "transfer" ? removeTransferLink(ask.linkId) : removePaidThroughLink(ask.linkId),
     onSuccess: () => {
       // The link is gone, so the confirmation has nothing left to ask about.
       setUnlinking(null);
@@ -603,9 +761,9 @@ export function TransactionsScreen(): JSX.Element {
               {held.transactions.map((row) => (
                 <tr key={row.id}>
                   <td className="border-b border-line p-2">{postedWords(row.posted_date)}</td>
-                  <DescriptionCell row={row} />
+                  <DescriptionCell row={row} names={names} currency={currency} />
                   <td className="border-b border-line p-2">
-                    {names.get(row.account_id)?.name ?? row.account_id}
+                    <AccountName account={names.get(row.account_id)} id={row.account_id} />
                   </td>
                   <td className="border-b border-line p-2">
                     <CategoryCell row={row} />
@@ -617,44 +775,16 @@ export function TransactionsScreen(): JSX.Element {
                     <span className="money">{money(row.amount_minor, currency)}</span>
                   </td>
                   <td className="border-b border-line p-2 pr-0">
-                    {mayWrite ? (
-                      // `SPD-R37`: every act in a row is an icon, and each carries its words as its
-                      // accessible name and its tooltip. *Edit* reads the same for a row entered by
-                      // hand and a row a bank sent (`ACC-R21`, `ACC-R22`): the screen shows the three
-                      // values a locked row does not offer rather than naming itself after a subset.
-                      <span className="flex flex-nowrap gap-2">
-                        <IconLink label="Edit" to={`/transactions/${row.id}/edit`}>
-                          <PencilGlyph />
-                        </IconLink>
-                        <IconLink label="Split" to={`/transactions/${row.id}/split`}>
-                          <SplitGlyph />
-                        </IconLink>
-                        {row.transfer_link_id === null ? null : (
-                          <IconButton
-                            label="Unlink"
-                            skin="danger"
-                            onClick={() => {
-                              setUnlinkRefusal(null);
-                              setUnlinking(row.transfer_link_id as string);
-                            }}
-                          >
-                            <UnlinkGlyph />
-                          </IconButton>
-                        )}
-                        {row.excluded_from_reports ? (
-                          <IconButton label="Include" onClick={() => flag.mutate(row)}>
-                            <IncludeGlyph />
-                          </IconButton>
-                        ) : null}
-                        <IconButton
-                          label="Delete"
-                          skin="danger"
-                          onClick={() => setDeleting(row)}
-                        >
-                          <TrashGlyph />
-                        </IconButton>
-                      </span>
-                    ) : null}
+                    <RowActs
+                      row={row}
+                      mayWrite={mayWrite}
+                      onDelete={setDeleting}
+                      onUnlink={(ask) => {
+                        setUnlinkRefusal(null);
+                        setUnlinking(ask);
+                      }}
+                      onInclude={(one) => flag.mutate(one)}
+                    />
                   </td>
                 </tr>
               ))}
@@ -703,7 +833,7 @@ export function TransactionsScreen(): JSX.Element {
               {deleted.map((row) => (
                 <tr key={row.id}>
                   <td className="border-b border-line p-2">{postedWords(row.posted_date)}</td>
-                  <DescriptionCell row={row} />
+                  <DescriptionCell row={row} names={names} currency={currency} />
                   <td className="border-b border-line p-2 text-right">
                     <span className="money">{money(row.amount_minor, currency)}</span>
                   </td>
@@ -763,16 +893,17 @@ export function TransactionsScreen(): JSX.Element {
         />
       )}
 
-      {/* `ACC-R71` and `ACC-R27`: the row's own alert icon sends nothing, and this dialog's own press is
-          the act. The words are the drawing's own
-          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`), and the skin is the
-          alert one, because the control that opened it wears the alert one (decision 3 of the amendment's
-          section 5). */}
+      {/* `ACC-R71`, `ACC-R27` and `ACC-R75`: the row's own alert icon sends nothing, and this dialog's
+          own press is the act. The words are the drawings' own — the transfer's of
+          `docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html` and the purchase's
+          of `docs/mocks/phase-22-paid-through/confirm-and-wallet.html` — and the skin is the alert one,
+          because the control that opened it wears the alert one (decision 3 of the amendment's section
+          5). */}
       {unlinking === null ? null : (
         <ConfirmDialog
-          title="Unlink the transfer?"
-          body="The two transactions stop being one transfer. Each keeps its own category and its own amount, and you can link them again."
-          confirmLabel="Unlink the transfer"
+          title={UNLINK_WORDS[unlinking.kind].title}
+          body={UNLINK_WORDS[unlinking.kind].body}
+          confirmLabel={UNLINK_WORDS[unlinking.kind].confirm}
           confirmSkin="danger"
           refusal={unlinkRefusal}
           pending={unlink.isPending}

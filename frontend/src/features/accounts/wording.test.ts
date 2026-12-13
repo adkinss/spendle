@@ -9,6 +9,7 @@
  * list, so that rule is tested beside the list (`./categories.test.ts`).
  */
 import {
+  TYPE_WORDS,
   money,
   monthWords,
   originWords,
@@ -66,6 +67,21 @@ describe("the words a fact is said in", () => {
     expect(typeWords("CHECKING")).toBe("Checking");
     expect(visibilityWords("PRIVATE")).toBe("Private");
     expect(statusWords("ARCHIVED")).toBe("Archived");
+  });
+
+  it("ACC-R02 ACC-S75 names the seventh type, in the order the account form offers them", () => {
+    // `ACC-R02`: a wallet is the seventh type, and the list the form draws is the drawn order — Wallet
+    // sixth, before Other (decision 7 of `docs/mocks/phase-22-paid-through/README.md`).
+    expect(typeWords("WALLET")).toBe("Wallet");
+    expect(Object.keys(TYPE_WORDS)).toEqual([
+      "CHECKING",
+      "SAVINGS",
+      "CREDIT_CARD",
+      "CASH",
+      "LOAN",
+      "WALLET",
+      "OTHER",
+    ]);
   });
 
   it("names an origin in the words the list's pills use", () => {

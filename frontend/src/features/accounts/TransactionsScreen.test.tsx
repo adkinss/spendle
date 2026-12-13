@@ -104,6 +104,53 @@ const MONTH = {
 const DINING = "01a24cdf-73d2-7681-8774-2de9d7da3c1b";
 const UTILITIES = "01a24cdf-73d2-7eb8-84d1-6a7c230d86fb";
 
+/**
+ * The wallet a purchase is in, and the two ends of a paid-through pair (`ACC-R02`, `ACC-R72`).
+ *
+ * The two rows carry the pair's own two facts — the link's id and which end each is — because that is
+ * what a row's read answers with (`ACC-R78`); everything else of the other end comes from the pair's
+ * read, which `PAIR` is.
+ */
+const PAYPAL = { ...CHECKING, id: "a-2", name: "PayPal", type: "WALLET" };
+
+const PURCHASE = {
+  ...ROW,
+  id: "t-8",
+  account_id: "a-2",
+  posted_date: "2026-12-08",
+  description: "Northfield Coffee Roasters",
+  category_id: DINING,
+  origin: "IMPORT",
+  amount_minor: -2500,
+  paid_through: { link_id: "pt-1", is_funding: false },
+};
+
+const FUNDING = {
+  ...ROW,
+  id: "t-9",
+  account_id: "a-1",
+  posted_date: "2026-12-07",
+  description: "PAYPAL *INST XFER",
+  category_id: null,
+  origin: "SYNC",
+  amount_minor: -2500,
+  paid_through: { link_id: "pt-1", is_funding: true },
+};
+
+/** `GET /paid-through/pt-1`: the link, the instant it was made and its two ends (`ACC-R79`). */
+const PAIR = {
+  body: {
+    paid_through: {
+      id: "pt-1",
+      purchase_transaction_id: "t-8",
+      funding_transaction_id: "t-9",
+      created_at: "2026-12-08T09:04:00+00:00",
+    },
+    purchase: PURCHASE,
+    funding: FUNDING,
+  },
+};
+
 const CATEGORIES = [
   {
     id: UTILITIES,
@@ -695,6 +742,123 @@ describe("the transaction list", () => {
     expect(screen.getByText("Deposit")).toBeDefined();
   });
 
+  it("ACC-S83 ACC-R78 ACC-R75 marks both ends of a paid-through pair, each with its two acts", async () => {
+    const api = theList({
+      "GET /accounts": { body: { accounts: [CHECKING, PAYPAL] } },
+      "GET /transactions": {
+        body: {
+          transactions: [PURCHASE, FUNDING],
+          page: { number: 1, per_page: 20, rows: 2, pages: 1 },
+          total_count: 2,
+          month: MONTH,
+        },
+      },
+      // The pair's own read, which is where the account at the other end comes from (`ACC-R78`).
+      "GET /paid-through/pt-1": PAIR,
+    });
+    mountScreen(<TransactionsScreen />);
+
+    const purchase = (await screen.findByText("Northfield Coffee Roasters")).closest(
+      "tr",
+    ) as HTMLElement;
+    const funding = screen.getByText("PAYPAL *INST XFER").closest("tr") as HTMLElement;
+
+    // Each end wears the mark, and each names the account at the other end: the purchase *Paid with*
+    // the funding's account, the funding *Paid through* the wallet (`ACC-R78`).
+    expect(within(purchase).getByText("Paid through")).toBeDefined();
+    expect(
+      await within(purchase).findByText("Paid with Everyday Checking · -$25.00 on 7 Dec 2026"),
+    ).toBeDefined();
+    expect(within(funding).getByText("Paid through")).toBeDefined();
+    expect(
+      await within(funding).findByText("Paid through PayPal · not counted as spending"),
+    ).toBeDefined();
+
+    // The wallet's account carries the drawn wallet in front of its name, and the word beside it
+    // (`ACC-R02`, decision 2 of the mock sheet).
+    expect(within(purchase).getByText("Wallet")).toBeDefined();
+
+    for (const end of [purchase, funding]) {
+      // Each offers to open the pair and to unlink it, and neither offers its delete while the link
+      // stands (`ACC-R78`, `ACC-R75`).
+      expect(within(end).getByLabelText("Open pair").getAttribute("href")).toBe(
+        "/transactions/pair/pt-1",
+      );
+      expect(within(end).getByLabelText("Unlink")).toBeDefined();
+      expect(within(end).queryByLabelText("Delete")).toBeNull();
+    }
+
+    // One read of the pair answers both rows, so a page of marked rows costs one request per pair
+    // rather than one per end.
+    expect(callsTo(api.calls, "/paid-through/pt-1")).toHaveLength(1);
+  });
+
+  it("ACC-S79 ACC-R71 ACC-R75 asks before a purchase is unlinked, and names the act", async () => {
+    // Both rows answer without their link once it has gone, so "the pair is gone and both rows stay"
+    // is read off the table rather than off the call the screen made.
+    let unlinked = false;
+    const theEnds = (): Record<string, unknown>[] => [
+      { ...PURCHASE, paid_through: unlinked ? null : PURCHASE.paid_through },
+      { ...FUNDING, paid_through: unlinked ? null : FUNDING.paid_through },
+    ];
+    const api = theList({
+      "GET /accounts": { body: { accounts: [CHECKING, PAYPAL] } },
+      "GET /transactions": () => ({
+        body: {
+          transactions: theEnds(),
+          page: { number: 1, per_page: 20, rows: 2, pages: 1 },
+          total_count: 2,
+          month: MONTH,
+        },
+      }),
+      "GET /paid-through/pt-1": PAIR,
+      "DELETE /paid-through/pt-1": () => {
+        unlinked = true;
+        return { status: 204 };
+      },
+    });
+    mountScreen(<TransactionsScreen />);
+
+    const funding = (await screen.findByText("PAYPAL *INST XFER")).closest("tr") as HTMLElement;
+    fireEvent.click(within(funding).getByRole("button", { name: "Unlink" }));
+
+    // The press sent nothing: it opened the confirmation, which names the act (`ACC-R71`).
+    const deletes = (): number =>
+      callsTo(api.calls, "/paid-through/pt-1").filter((call) => call.method === "DELETE").length;
+    expect(deletes()).toBe(0);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Unlink the purchase?")).toBeDefined();
+    expect(
+      within(dialog).getByText(/Spendle counts the purchase two times/),
+    ).toBeDefined();
+
+    // Cancelling sends nothing and leaves the pair as it was (`ACC-S79`).
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(deletes()).toBe(0);
+    expect(within(funding).getByText("Paid through")).toBeDefined();
+
+    // And the confirmation's own press is the unlink the row asked for.
+    fireEvent.click(within(funding).getByRole("button", { name: "Unlink" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Unlink the purchase",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(deletes()).toBe(1);
+    });
+    // Both rows stay, and neither is drawn as an end of a pair any more (`ACC-R75`).
+    await waitFor(() => {
+      expect(screen.queryByText("Paid through")).toBeNull();
+    });
+    expect(screen.getByText("Northfield Coffee Roasters")).toBeDefined();
+    expect(screen.getByText("PAYPAL *INST XFER")).toBeDefined();
+  });
+
 
   it("ACC-R36 asks the API for a date range under the words the API reads", async () => {
     const api = theList();
@@ -931,9 +1095,17 @@ describe("the transaction list", () => {
               description: "Payment — Thank You",
               transfer_link_id: "l-1",
             },
+            // An end of a paid-through pair, whose acts are that pair's (`ACC-R78`): the same
+            // *Unlink* and, beside it, the press that opens the pair.
+            {
+              ...ROW,
+              id: "t-9",
+              description: "PAYPAL *INST XFER",
+              paid_through: { link_id: "pt-1", is_funding: true },
+            },
           ],
-          page: { number: 1, per_page: 20, rows: 3, pages: 1 },
-          total_count: 3,
+          page: { number: 1, per_page: 20, rows: 4, pages: 1 },
+          total_count: 4,
           month: MONTH,
         },
       },
@@ -944,6 +1116,7 @@ describe("the transaction list", () => {
       { row: "Whole Foods Market", acts: ["Edit", "Split", "Delete"] },
       { row: "CASH WITHDRAWAL 4471", acts: ["Edit", "Include"] },
       { row: "Payment — Thank You", acts: ["Unlink"] },
+      { row: "PAYPAL *INST XFER", acts: ["Open pair", "Unlink"] },
     ];
     for (const { row, acts } of everyAct) {
       const drawn = (await screen.findByText(row)).closest("tr") as HTMLElement;

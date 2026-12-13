@@ -211,6 +211,30 @@ describe("the accounts screen", () => {
     });
   });
 
+  it("ACC-S75 ACC-R02 offers the seven types with Wallet before Other, and says what a wallet is", async () => {
+    theScreens();
+    mountScreen(<AccountsScreen />);
+    await screen.findByText("Everyday Checking");
+
+    // `ACC-R02`: the seventh type is on the form, and the order is the drawn one — Wallet sixth
+    // (decision 7 of `docs/mocks/phase-22-paid-through/README.md`).
+    const type = screen.getByLabelText("Type") as HTMLSelectElement;
+    expect([...type.options].map((one) => one.text)).toEqual([
+      "Checking",
+      "Savings",
+      "Credit card",
+      "Cash",
+      "Loan",
+      "Wallet",
+      "Other",
+    ]);
+    // The hint is the drawing's own sentence: a wallet is the one type whose meaning changes what
+    // Spendle offers, so the form says what it is without the box being opened.
+    expect(
+      screen.getByText(/A wallet is an account at a payment service, such as PayPal or Venmo/),
+    ).toBeDefined();
+  });
+
   it("ACC-R03 shows the API's own refusal under the field the API named", async () => {
     theScreens({
       "POST /accounts": {

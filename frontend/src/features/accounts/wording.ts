@@ -21,6 +21,9 @@ export const TYPE_WORDS: Record<string, string> = {
   CREDIT_CARD: "Credit card",
   CASH: "Cash",
   LOAN: "Loan",
+  // `ACC-R02`: the seventh type, drawn sixth so that *Other* stays last — the order the account form
+  // offers them in (decision 7 of `docs/mocks/phase-22-paid-through/README.md`).
+  WALLET: "Wallet",
   OTHER: "Other",
 };
 

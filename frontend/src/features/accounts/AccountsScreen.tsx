@@ -331,7 +331,13 @@ export function AccountsScreen(): JSX.Element {
                 onChange={(event) => setHeld({ ...held, name: event.target.value })}
               />
             </Field>
-            <Field label="Type" htmlFor="new-type">
+            <Field
+              label="Type"
+              htmlFor="new-type"
+              // `ACC-R02`: the one type whose meaning changes what Spendle offers, so the form says what
+              // it is without the box being opened (the drawing's own sentence).
+              hint="A wallet is an account at a payment service, such as PayPal or Venmo. Spendle offers to link its purchases to the rows that paid for them."
+            >
               <select
                 className={inputClass()}
                 id="new-type"

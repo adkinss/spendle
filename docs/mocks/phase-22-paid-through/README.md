@@ -1,9 +1,9 @@
 # Phase 22 mocks — the `WALLET` type, and one purchase paid through a wallet
 
-These are the drawings of phase 22. **The four pages of 22.0 and `export.html` are approved** (the user,
-2026-12-12 and 2026-12-13). **`pair.html` is new and awaits the user's approval**: it was drawn on
-2026-12-13, when the user answered that a row's *Open pair* opens the pair itself. Approval is the gate
-before any UI code or UI test for that screen (`.clinerules` section 7). The words the four approved
+These are the drawings of phase 22. **All six pages are approved**: the four of 22.0 and `export.html` (the
+user, 2026-12-12 and 2026-12-13) and **`pair.html`, approved on 2026-12-13**. It was drawn that day, when
+the user answered that a row's *Open pair* opens the pair itself. Approval is the gate before any UI code
+or UI test for that screen (`.clinerules` section 7). The words the four approved
 pages need in `specs/` are the amendment
 `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, drafted with this folder; the
 words `pair.html` needs are a second, smaller amendment,
@@ -70,7 +70,9 @@ backend/tests/unit/test_operations_ui.py frontend/src/features/operations/Export
 `exit=0`, `3 passed` and vitest `Tests 5 passed`.
 
 `pair.html` was drawn in 22.5, on the user's answer of 2026-12-13 to the one question the four approved
-pages left open. **It awaits the user's approval.**
+pages left open. **The user approved it on 2026-12-13**, and the two halves of 22.5 followed: 22.5a applied
+the amendment it carries and built the read of a link, and 22.5b built the page it draws — the two ends by
+their role, the sub lines, the unlink and the four states — and the row's marks that lead to it.
 
 Each page is captured three ways by `scripts/render-mocks.sh`: the page at 1440x900, the same page inside a
 browser window, and the page at a phone width. `mock22-pair3` → `finished name=mock22-pair3 exit=0`, **18

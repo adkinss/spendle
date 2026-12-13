@@ -218,6 +218,19 @@ export function UnlinkGlyph({ size = 18 }: { size?: number }): JSX.Element {
   );
 }
 
+/**
+ * The wallet, as phase 21 drew it for PayPal and as `docs/mocks/phase-22-paid-through/` draws it in
+ * front of a wallet's account name (`ACC-R02`, decision 2 of that folder's README).
+ */
+export function WalletGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" />
+      <path d="M16 13.5h1.5" />
+    </Glyph>
+  );
+}
+
 export function DismissGlyph({ size = 18 }: { size?: number }): JSX.Element {
   return (
     <Glyph size={size}>
