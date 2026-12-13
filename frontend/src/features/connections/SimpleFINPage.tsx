@@ -19,7 +19,7 @@
  * and a page that imported it back would be a circle — `ConnectionsScreen`'s rule, applied here.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent, type JSX, type ReactNode } from "react";
+import { useState, type FormEvent, type JSX } from "react";
 import { Link, useNavigate } from "react-router";
 
 import {
@@ -31,6 +31,7 @@ import { ApiError } from "../../lib/api/client";
 import { Banner, Button, Field, Section, inputClass } from "../../components/ui/primitives";
 import { useViewer } from "../identity/useViewer";
 import { SIMPLEFIN, liveCountOf } from "./services";
+import { Step } from "./Steps";
 import { syncHourWords } from "./wording";
 
 /** The list this page was opened from, which is where its way out leads (`SYN-R55`). */
@@ -38,43 +39,6 @@ const CONNECTIONS_PATH = "/settings/connections";
 
 /** A link drawn as a press, which is what the drawing's *Cancel* is (the sheet's `a.button`). */
 const LINK_BUTTON = "rounded-md border border-line-strong px-4 py-2 text-sm font-semibold text-text";
-
-/**
- * One step of the page (`SYN-R55`): its number, its words, and what it asks of the member.
- *
- * Every step stays visible — the drawing's own decision, which the phase 3 sheet states beside its
- * `.steps` rule: the token, the call it makes and the accounts it reaches for are one decision, so a
- * member reads all four before they paste anything. A step already behind them is marked with the
- * positive colour as well as its position (`SPD-R34`: never colour alone).
- */
-function Step({
-  number,
-  title,
-  done = false,
-  children,
-}: {
-  number: string;
-  title: string;
-  done?: boolean;
-  children: ReactNode;
-}): JSX.Element {
-  return (
-    <li className="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-4">
-      <span
-        aria-hidden="true"
-        className={`grid h-8 w-8 place-items-center rounded-full border text-sm font-semibold tabular-nums ${
-          done ? "border-positive text-positive" : "border-line-strong text-text"
-        }`}
-      >
-        {number}
-      </span>
-      <div className="flex min-w-0 flex-col gap-2">
-        <h2 className="m-0 text-base font-semibold">{title}</h2>
-        {children}
-      </div>
-    </li>
-  );
-}
 
 export function SimpleFINPage(): JSX.Element {
   const navigate = useNavigate();

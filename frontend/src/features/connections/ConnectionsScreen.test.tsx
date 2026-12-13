@@ -22,10 +22,25 @@
  * `SYN-S35`'s sentence clause is the backend's: `test_failures.py` proves the five states' five
  * sentences, and the sentence is drawn on View from slice 21.5. What this file holds of the scenario is
  * the five states named in words in the table, each with its last successful sync.
+ *
+ * **`SYN-S58` (slice 23.7).** A PayPal connection by sync and one by file: the box holds the two tiles
+ * (`SYN-R55`), the way each connection reads is a word after its service (`SYN-R58`), the third act
+ * follows the way — Sync now for the one by sync, Import file for the one by file, which opens the file
+ * page of `PPL-R20` — and a connection by file's *Last synced* names the day of its last import and the
+ * word *file* (`SYN-R54`). The scenario's last clause, that a sync asked for a connection by file is
+ * refused in the server's own words, is the server's and is proved by
+ * `backend/tests/integration/sync/test_paypal_connections.py`; what a screen can be held to is that it
+ * never offers that act on such a row.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
-import type { AttemptOutcome, ConnectionFacts, ConnectionState } from "../../lib/api/connections";
+import type {
+  AttemptOutcome,
+  ConnectionFacts,
+  ConnectionState,
+  ConnectionWay,
+  ServiceCode,
+} from "../../lib/api/connections";
 import { callsTo, stubApi } from "../../test/apiFake";
 import { mountScreen } from "../../test/mount";
 import { ConnectionsScreen } from "./ConnectionsScreen";
@@ -52,7 +67,7 @@ const VIEWER = {
   time_zone: "UTC",
 };
 
-/** One connection, as the list answers with it (`SYN-R07`, `SYN-R30`, `SYN-R53`). */
+/** One connection, as the list answers with it (`SYN-R07`, `SYN-R30`, `SYN-R53`, `SYN-R58`). */
 function connection(facts: {
   id: string;
   name: string;
@@ -62,11 +77,14 @@ function connection(facts: {
   lastAttempt: string | null;
   outcome: AttemptOutcome | null;
   owner?: string;
+  service?: ServiceCode;
+  way?: ConnectionWay;
 }): ConnectionFacts {
   return {
     id: facts.id,
     name: facts.name,
-    service: "SIMPLEFIN",
+    service: facts.service ?? "SIMPLEFIN",
+    way: facts.way ?? "SYNC",
     state: facts.state,
     state_text: facts.stateText,
     created_by_member_id: facts.owner ?? SAM.id,
@@ -127,6 +145,51 @@ const OLD_TOWN = connection({
   outcome: "SUCCEEDED",
 });
 const ALL_FIVE = [NORTHFIELD, LAKESIDE, COASTAL, SUMMIT, OLD_TOWN];
+
+/**
+ * `SYN-S58`: a PayPal connection by sync, one by file, and a removed one by file — the three rows the
+ * two ways are read by (`PPL-R01`, `SYN-R58`).
+ *
+ * The two live ones count against PayPal's own number of five (`SYN-R06`), and the removed one does not,
+ * because a `DISCONNECTED` connection holds no credential and reaches nothing.
+ */
+const SHOP_PAYPAL = connection({
+  id: "c-6",
+  name: "Shop PayPal",
+  service: "PAYPAL",
+  way: "SYNC",
+  state: "ACTIVE",
+  stateText: "Everything is working. Spendle checks PayPal once a day.",
+  lastSuccessful: "2026-11-29T06:16:00+00:00",
+  lastAttempt: "2026-11-29T06:16:00+00:00",
+  outcome: "SUCCEEDED",
+});
+const ALEXS_PAYPAL = connection({
+  id: "c-7",
+  name: "Alex's PayPal",
+  service: "PAYPAL",
+  way: "FILE",
+  state: "ACTIVE",
+  // A connection by file makes no request, so nothing outside the household can fail it: it is only
+  // ever `ACTIVE` or `DISCONNECTED` (`SYN-R29` as restated), and its state's sentence is the one the
+  // service's `ACTIVE` state carries.
+  stateText: "Everything is working. Spendle checks PayPal once a day.",
+  lastSuccessful: "2026-11-27T09:00:00+00:00",
+  lastAttempt: "2026-11-27T09:00:00+00:00",
+  outcome: "SUCCEEDED",
+  owner: ALEX.id,
+});
+const OLD_PAYPAL_FILE = connection({
+  id: "c-8",
+  name: "Old PayPal file",
+  service: "PAYPAL",
+  way: "FILE",
+  state: "DISCONNECTED",
+  stateText: "The member removed this connection.",
+  lastSuccessful: "2026-10-03T09:00:00+00:00",
+  lastAttempt: "2026-10-03T09:00:00+00:00",
+  outcome: "SUCCEEDED",
+});
 
 /** The five states' own words, which is what the table's State column prints (`SYN-R29`, `SYN-R31`). */
 const FIVE_STATES: [string, string][] = [
@@ -362,9 +425,68 @@ describe("the connections screen", () => {
     theScreen({ "GET /connections": { body: { connections: [] } } });
     mountScreen(<ConnectionsScreen />);
 
-    // The box that adds a connection stands as it always does (`SYN-R55`), with its count at nothing.
-    expect(await screen.findByRole("link", { name: /SimpleFIN Bridge/ })).toBeDefined();
-    expect(screen.getByText("0 of 5 in use")).toBeDefined();
+    // The box that adds a connection stands as it always does (`SYN-R55`), with one tile for each
+    // service and its count at nothing. Both tiles read the same figure, so each one's own count is read
+    // inside it — the screen holds two of them since slice 23.7.
+    const simplefin = await screen.findByRole("link", { name: /SimpleFIN Bridge/ });
+    const paypal = screen.getByRole("link", { name: /PayPal/ });
+    for (const tile of [simplefin, paypal]) {
+      expect(within(tile).getByText("0 of 5 in use")).toBeDefined();
+    }
     expect(screen.getByText("No connections yet")).toBeDefined();
+  });
+
+  it("SYN-S58 SYN-R54 SYN-R55 SYN-R58 draws both tiles and gives each row the act its way asks for", async () => {
+    theScreen({
+      "GET /connections": {
+        body: { connections: [...ALL_FIVE, SHOP_PAYPAL, ALEXS_PAYPAL, OLD_PAYPAL_FILE] },
+      },
+    });
+    mountScreen(<ConnectionsScreen />);
+
+    await screen.findByText("Shop PayPal");
+
+    // `SYN-R55`, `SYN-R53`: the box holds one tile for each service, and PayPal's says what it reads and
+    // how many of PayPal's own five are in use — both ways counted together (`PPL-R01`).
+    const paypal = screen.getByRole("link", { name: /PayPal/ });
+    expect(
+      within(paypal).getByText(
+        "Syncs a business account, or reads the activity file of any account.",
+      ),
+    ).toBeDefined();
+    expect(within(paypal).getByText("2 of 5 in use")).toBeDefined();
+    expect(paypal.getAttribute("href")).toBe("/settings/connections/new/paypal");
+    // The SimpleFIN tile stands beside it, as the phase 21 drawing had it.
+    expect(screen.getByRole("link", { name: /SimpleFIN Bridge/ })).toBeDefined();
+
+    // `SYN-R58`, `SYN-R54`: the way a connection reads is a word after its service, so a reader knows
+    // why one row offers Sync now and another Import file.
+    expect(within(rowFor("Shop PayPal")).getByText("by sync")).toBeDefined();
+    expect(within(rowFor("Alex's PayPal")).getByText("by file")).toBeDefined();
+
+    // `SYN-R54`: the third act follows the way. A connection by sync offers the Sync now a SimpleFIN row
+    // offers (`SYN-R22`), and a connection by file offers Import file, which opens the file page of
+    // `PPL-R20`; neither offers the other's act.
+    const bySync = rowFor("Shop PayPal");
+    expect(within(bySync).getByLabelText("Sync now").getAttribute("title")).toBe("Sync now");
+    expect(within(bySync).queryByLabelText("Import file")).toBeNull();
+    const byFile = rowFor("Alex's PayPal");
+    const importFile = within(byFile).getByLabelText("Import file");
+    expect(importFile.getAttribute("title")).toBe("Import file");
+    expect(importFile.getAttribute("href")).toBe("/settings/connections/c-7/import");
+    expect(within(byFile).queryByLabelText("Sync now")).toBeNull();
+
+    // `SYN-R54`: the *Last synced* cell of a connection by file names the date of its last import and
+    // the word *file*.
+    expect(within(byFile).getByText("27 Nov 2026 (file)")).toBeDefined();
+    expect(within(bySync).getByText("29 Nov 2026, 06:16")).toBeDefined();
+
+    // `SYN-R13`: a removed connection's third act is drawn and not available, whichever act it is, and
+    // its words say that the connection is reconnected from Edit first.
+    const removed = rowFor("Old PayPal file");
+    const refused = within(removed).getByLabelText("Import file. Reconnect it from Edit first.");
+    expect(refused.getAttribute("title")).toBe("Import file. Reconnect it from Edit first.");
+    expect(refused.getAttribute("aria-disabled")).toBe("true");
+    expect(within(removed).getByText("3 Oct 2026 (file)")).toBeDefined();
   });
 });

@@ -5,7 +5,14 @@
  * this file holds: the box stands above the table with one tile for each service (`SYN-R55`), a tile
  * says how many of that service's own number of connections the household holds (`SYN-R06`), the
  * connections are one table rather than a card each (`SYN-R54`), and a row's three acts are icons that
- * carry their words (`SPD-R37`) — View, Edit and Sync now.
+ * carry their words (`SPD-R37`) — View, Edit, and the third act the connection's way asks for.
+ *
+ * `docs/mocks/phase-23-paypal/connections.html` is the second approved drawing of the same screen, and
+ * what it adds is what slice 23.7 wrote: the box holds PayPal's tile beside SimpleFIN's (`SYN-R55`), a
+ * row says how its connection reads as a small word after the service (`SYN-R58`), and the third act
+ * follows that word — **Sync now** for a connection by sync, **Import file** for one by file, which
+ * opens the file page of `PPL-R20` — with a connection by file's *Last synced* naming the day of its
+ * last import and the word *file* (`SYN-R54`).
  *
  * `SYN-S52` and `SYN-S53` are the scenarios this screen *is*: one row for each connection, naming it,
  * its service, the member who added it, its state in words and its last successful sync, with a
@@ -16,13 +23,14 @@
  * service's own page (`SYN-R55`, slice 21.4); what a card showed, the accounts it feeds and its runs are
  * on View (`SYN-R56`, slice 21.5); and the rename, Choose accounts, a new setup token and Disconnect are
  * on Edit (`SYN-R57`, slice 21.6). What stands here is the list, the box that starts a connection, and
- * the one act a row begins — a sync (`SYN-R22`).
+ * the one act a row begins — a sync, or an import for a connection that reads files (`SYN-R22`,
+ * `SYN-R54`).
  */
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type JSX } from "react";
 import { Link } from "react-router";
 
-import { BankGlyph, EyeGlyph, PencilGlyph, SyncGlyph } from "../../app/icons";
+import { EyeGlyph, ImportGlyph, PencilGlyph, SyncGlyph } from "../../app/icons";
 import {
   Banner,
   Button,
@@ -43,12 +51,25 @@ import {
 import { readMembers, type MemberFacts } from "../../lib/api/identity";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { StatePill } from "./ConnectionStateBlock";
-import { SERVICES, liveCountOf, serviceWords, type ServiceFacts } from "./services";
-import { momentOrNever, syncHourWords } from "./wording";
+import { SERVICES, liveCountOf, serviceMark, serviceWords, type ServiceFacts } from "./services";
+import { dayOrNever, momentOrNever, syncHourWords, wayWords } from "./wording";
 
-/** The name of the member a connection was made by, or their id shortened (`IDN-R11`). */
+/**
+ * The name of the member a connection was made by, or their id shortened (`IDN-R11`).
+ */
 function memberName(members: MemberFacts[], memberId: string): string {
   return members.find((one) => one.id === memberId)?.display_name ?? memberId.slice(0, 8);
+}
+
+/**
+ * The words a row's third act carries (`SPD-R37`), and why a removed connection's is not available.
+ *
+ * `SYN-R13`: a connection that has been removed is reconnected from Edit first, so the act is drawn —
+ * the column lines up with the rows above — and it is not available, and its words say what to do
+ * instead. Both third acts say it in the same words, because the reason is the same one.
+ */
+function thirdActWords(act: string, disconnected: boolean): string {
+  return disconnected ? `${act}. Reconnect it from Edit first.` : act;
 }
 
 /**
@@ -69,13 +90,14 @@ function ServiceTile({
   service: ServiceFacts;
   held: ConnectionFacts[];
 }): JSX.Element {
+  const Mark = service.mark;
   return (
     <Link
       className="grid w-full grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-3 rounded-lg border border-line-strong bg-surface-high p-4 text-text no-underline hover:border-primary-strong sm:w-[21rem]"
       to={service.page}
     >
       <span className="grid h-11 w-11 place-items-center rounded-md border border-line-strong bg-surface text-accent-text">
-        <BankGlyph size={22} />
+        <Mark size={22} />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="font-semibold">{service.name}</span>
@@ -117,15 +139,21 @@ function ConnectionRow({
   onSync: () => void;
 }): JSX.Element {
   const disconnected = connection.state === "DISCONNECTED";
+  const Mark = serviceMark(connection.service);
   return (
     <tr>
       <td className="border-b border-line p-2">{connection.name}</td>
       <td className="border-b border-line p-2">
         <span className="inline-flex items-center gap-2 whitespace-nowrap">
           <span className="grid h-6 w-6 place-items-center rounded-sm border border-line-strong text-accent-text">
-            <BankGlyph size={14} />
+            <Mark size={14} />
           </span>
           {serviceWords(connection.service)}
+          {/* `SYN-R54`, `SYN-R58`: how the connection reads, so a reader is told why this row's third
+              act is the one it is. It is text beside the service rather than a colour (`SPD-R34`). */}
+          <span className="rounded-sm border border-line-strong px-1.5 text-xs text-text-muted">
+            {wayWords(connection.way)}
+          </span>
         </span>
       </td>
       <td className="border-b border-line p-2">
@@ -135,7 +163,12 @@ function ConnectionRow({
         <StatePill state={connection.state} />
       </td>
       <td className="border-b border-line p-2">
-        {momentOrNever(connection.last_successful_sync_at, timeZone)}
+        {/* `SYN-R54`: a connection by file's last successful sync is the last import it took, so the
+            cell names the day of that file and says so — the day it names is a day rather than an
+            instant, and a reader is told which of the two they are reading. */}
+        {connection.way === "FILE"
+          ? `${dayOrNever(connection.last_successful_sync_at, timeZone)} (file)`
+          : momentOrNever(connection.last_successful_sync_at, timeZone)}
       </td>
       <td className="border-b border-line p-2 pr-0">
         <span className="flex flex-nowrap justify-end gap-2">
@@ -145,14 +178,29 @@ function ConnectionRow({
           <IconLink label="Edit" to={`/settings/connections/${connection.id}/edit`}>
             <PencilGlyph />
           </IconLink>
-          <IconButton
-            label={disconnected ? "Sync now. Reconnect it from Edit first." : "Sync now"}
-            unavailable={disconnected}
-            disabled={busy}
-            onClick={onSync}
-          >
-            <SyncGlyph />
-          </IconButton>
+          {/* `SYN-R54`: the third act follows the way the connection reads. A connection by file is
+              never synced — not by the schedule and not by hand (`SYN-R21` as restated) — so its act is
+              Import file, which opens the file page of `PPL-R20`. */}
+          {connection.way === "FILE" ? (
+            disconnected ? (
+              <IconButton label={thirdActWords("Import file", true)} unavailable>
+                <ImportGlyph />
+              </IconButton>
+            ) : (
+              <IconLink label="Import file" to={`/settings/connections/${connection.id}/import`}>
+                <ImportGlyph />
+              </IconLink>
+            )
+          ) : (
+            <IconButton
+              label={thirdActWords("Sync now", disconnected)}
+              unavailable={disconnected}
+              disabled={busy}
+              onClick={onSync}
+            >
+              <SyncGlyph />
+            </IconButton>
+          )}
         </span>
       </td>
     </tr>

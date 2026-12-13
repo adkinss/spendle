@@ -58,7 +58,7 @@ const VIEWER = {
   time_zone: "UTC",
 };
 
-/** One connection, as the list answers with it (`SYN-R07`, `SYN-R30`, `SYN-R53`). */
+/** One connection, as the list answers with it (`SYN-R07`, `SYN-R30`, `SYN-R53`, `SYN-R58`). */
 function connection(
   id: string,
   name: string,
@@ -72,6 +72,8 @@ function connection(
     id,
     name,
     service: "SIMPLEFIN",
+    // `SYN-R58`: every SimpleFIN connection reads by sync, which is the way this page's acts follow.
+    way: "SYNC",
     state,
     state_text: stateText,
     created_by_member_id: "m-1",

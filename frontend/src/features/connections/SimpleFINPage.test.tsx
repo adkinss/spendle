@@ -49,7 +49,7 @@ const VIEWER = {
 /** `SYN-R55`: the service's own page, which is the address its tile opens (the amendment's section 5). */
 const THE_PAGE = "/settings/connections/new/simplefin";
 
-/** One connection, as the list answers with it (`SYN-R07`, `SYN-R53`). */
+/** One connection, as the list answers with it (`SYN-R07`, `SYN-R53`, `SYN-R58`). */
 function connection(facts: {
   id: string;
   name: string;
@@ -59,6 +59,8 @@ function connection(facts: {
     id: facts.id,
     name: facts.name,
     service: "SIMPLEFIN",
+    // `SYN-R58`: every SimpleFIN connection reads by sync.
+    way: "SYNC",
     state: facts.state,
     state_text: "Everything is working. Spendle checks the bank once a day.",
     created_by_member_id: SAM.id,

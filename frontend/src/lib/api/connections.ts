@@ -6,11 +6,11 @@
  * the connection area. Reads carry nothing; every write repeats the session's token in the header of
  * `IDN-R41`, which it takes from the readable cookie the API hands out (`lib/api/csrf.ts`).
  *
- * The one secret that crosses this module is the setup token a member pastes, and it crosses in one
- * direction only: there is no function here that reads a credential back, because no response
- * carries one (`SYN-R11`). What a response says about a connection is `SYN-R07`'s facts and the
- * state's own sentence (`SYN-R30`), which is why the screen prints `state_text` rather than writing
- * a sentence of its own.
+ * The secrets that cross this module cross in one direction only: the setup token a member pastes, and
+ * the client ID and secret of a PayPal connection by sync (`PPL-R02`, `PPL-R05`). There is no function
+ * here that reads a credential back, because no response carries one (`SYN-R11`). What a response says
+ * about a connection is `SYN-R07`'s facts and the state's own sentence (`SYN-R30`), which is why the
+ * screen prints `state_text` rather than writing a sentence of its own.
  */
 import { apiRequest } from "./client";
 import { csrfHeaders } from "./csrf";
@@ -41,13 +41,24 @@ export type AttemptOutcome =
 export type MappingState = "UNMAPPED" | "MAPPED" | "IGNORED";
 
 /** `SYN-R53`: the services a connection may be made with, as the server names them. */
-export type ServiceCode = "SIMPLEFIN";
+export type ServiceCode = "SIMPLEFIN" | "PAYPAL";
+
+/**
+ * `SYN-R58`: the way a connection reads, set when it is made and never changed afterwards.
+ *
+ * It is a fact of the row rather than of the service, because one service may offer both ways
+ * (`PPL-R01`): the way decides which act a row's third button is (`SYN-R54`) and whether the connection
+ * holds a credential at all.
+ */
+export type ConnectionWay = "SYNC" | "FILE";
 
 export type ConnectionFacts = {
   id: string;
   name: string;
   /** `SYN-R53`: the service the connection was made with, set once and never changed. */
   service: ServiceCode;
+  /** `SYN-R58`: how it reads, which is what tells one row's third act from another's. */
+  way: ConnectionWay;
   state: ConnectionState;
   /** `SYN-R30`: the state's plain-language meaning, written by the server. */
   state_text: string;
@@ -125,6 +136,18 @@ export type ClaimSubmission = {
   name?: string;
 };
 
+/** `PPL-R02`: the two values of a PayPal connection by sync, and what to name it. */
+export type PayPalCredentialSubmission = {
+  client_id: string;
+  secret: string;
+  name?: string;
+};
+
+/** `PPL-R04`: the name alone a PayPal connection by file is made from, which may be left out. */
+export type PayPalNameSubmission = {
+  name?: string;
+};
+
 export type MappingSubmission = {
   name: string;
   type: string;
@@ -156,6 +179,21 @@ export const claimConnection = (
   submission: ClaimSubmission,
   token?: string | null,
 ): Promise<MadeClaimFacts> => apiRequest("connections/claim", write("POST", submission, token));
+
+/* `PPL-R01`: PayPal's two ways, each its own act at its own address. Each is a creation, so each answers
+   with the connection it made: the page a member lands on is that connection's Edit page, where its
+   account is chosen (`SYN-R15`). */
+export const addPayPalConnection = (
+  submission: PayPalCredentialSubmission,
+  token?: string | null,
+): Promise<MadeConnectionFacts> =>
+  apiRequest("connections/paypal/sync", write("POST", submission, token));
+
+export const addPayPalFileConnection = (
+  submission: PayPalNameSubmission,
+  token?: string | null,
+): Promise<MadeConnectionFacts> =>
+  apiRequest("connections/paypal/file", write("POST", submission, token));
 
 export const validateConnection = (
   connectionId: string,

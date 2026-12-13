@@ -360,4 +360,20 @@ export function BankGlyph({ size = 18 }: { size?: number }): JSX.Element {
   );
 }
 
+/**
+ * *Import file*: the page a file is read into, with an arrow going down into it.
+ *
+ * It is the third act of a connection that reads by file (`SYN-R54`), and it is drawn only where those
+ * words stand beside it, as every icon of the area is (`SPD-R37`).
+ */
+export function ImportGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M12 10v6.5" />
+      <path d="M9.25 13.75L12 16.5l2.75-2.75" />
+    </Glyph>
+  );
+}
+
 

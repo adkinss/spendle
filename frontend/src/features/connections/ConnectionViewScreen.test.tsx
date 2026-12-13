@@ -47,11 +47,13 @@ const VIEWER = {
   time_zone: "UTC",
 };
 
-/** One connection, as the list answers with it (`SYN-R07`, `SYN-R30`, `SYN-R53`). */
+/** One connection, as the list answers with it (`SYN-R07`, `SYN-R30`, `SYN-R53`, `SYN-R58`). */
 const NORTHFIELD = {
   id: "c-1",
   name: "Northfield Bank",
   service: "SIMPLEFIN",
+  // `SYN-R58`: every SimpleFIN connection reads by sync.
+  way: "SYNC",
   state: "NEEDS_ATTENTION",
   state_text:
     "The bank didn't answer. Nothing was lost, and Spendle tries again at the next daily sync.",

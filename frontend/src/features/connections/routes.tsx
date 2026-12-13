@@ -13,6 +13,7 @@
  * `new/simplefin` is `SYN-R55`'s page: the address the SimpleFIN tile opens, which is two segments so
  * the connection route below it cannot swallow it. Its path is written here as the tile writes it, and
  * `SimpleFINPage.test.tsx` mounts this table at the tile's own address, so the two cannot drift apart.
+ * `new/paypal` is the same thing for PayPal's tile (`PPL-R01`, slice 23.7).
  *
  * The subtree is mounted by `features/identity/routes.tsx`, under the `settings` route, because
  * `SettingsLayout` is what draws the sub-navigation these screens sit under. That import is the one
@@ -26,6 +27,7 @@ import { RouteError } from "../../app/states";
 import { ConnectionEditScreen } from "./ConnectionEditScreen";
 import { ConnectionViewScreen } from "./ConnectionViewScreen";
 import { ConnectionsScreen } from "./ConnectionsScreen";
+import { PayPalPage } from "./PayPalPage";
 import { SimpleFINPage } from "./SimpleFINPage";
 
 /** Where a connection's own screens live, which is also what the Settings sub-navigation links to. */
@@ -55,6 +57,9 @@ export const connectionsRoutes: RouteObject = {
     // and the connection route's is one, so the connection route can never swallow it and the order of
     // the two does not matter.
     screenRoute("new/simplefin", <SimpleFINPage />),
+    // `SYN-R55`, `PPL-R01`: PayPal's own page, where either way of making a PayPal connection is
+    // chosen. Two segments for the same reason `new/simplefin` is.
+    screenRoute("new/paypal", <PayPalPage />),
     {
       path: ":connectionId",
       errorElement: <RouteError />,

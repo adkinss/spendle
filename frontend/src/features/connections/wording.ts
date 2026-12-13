@@ -3,14 +3,15 @@
  *
  * `SYN-R30`'s sentence is deliberately **not** here. It arrives in the response as `state_text`,
  * written by `sync/domain/states.py`'s `MEANING`, so no screen invents a second one; what this
- * module holds are the five states' own short names (`SYN-R29`) and the phrases that go beside them.
+ * module holds are the five states' own short names (`SYN-R29`), how a connection reads (`SYN-R58`)
+ * and the phrases that go beside them.
  * Every one of them is text rather than a colour, which is `SYN-R31` and `SPD-R34` both.
  *
  * `moment` is this area's own rather than either neighbour's, which is phase 2's decision 10 applied
  * again: the approved phase 3 mocks draw an instant day-first with a 24-hour time ("29 Nov 2026,
  * 06:14"), and an area that borrowed another's format would move when that one did.
  */
-import type { AttemptOutcome, ConnectionState } from "../../lib/api/connections";
+import type { AttemptOutcome, ConnectionState, ConnectionWay } from "../../lib/api/connections";
 
 /** `SYN-R29`: the five states, named as `failure-states.html` names them. */
 export const STATE_WORDS: Record<ConnectionState, string> = {
@@ -19,6 +20,20 @@ export const STATE_WORDS: Record<ConnectionState, string> = {
   PAYMENT_DUE: "Payment due",
   NEEDS_REATTACH: "Needs re-attach",
   DISCONNECTED: "Disconnected",
+};
+
+/**
+ * `SYN-R54`, `SYN-R58`: how a connection reads, as the small word a row and a page head say after the
+ * service.
+ *
+ * The two words are here rather than on the service's entry in `services.ts`, because the way is a fact
+ * of the connection and not of the service (`SYN-R58`): a later service may offer both, and the words
+ * are the same two whichever one does. They are drawn as text, so a reader is told why one row offers
+ * Sync now and another Import file (`SPD-R34`).
+ */
+export const WAY_WORDS: Record<ConnectionWay, string> = {
+  SYNC: "by sync",
+  FILE: "by file",
 };
 
 /** What the last attempt came to (`SYN-R07`), which is the outcome and not the state it left. */
@@ -47,6 +62,7 @@ function word(words: Record<string, string>, value: string): string {
 }
 
 export const stateWords = (state: ConnectionState): string => word(STATE_WORDS, state);
+export const wayWords = (way: ConnectionWay): string => word(WAY_WORDS, way);
 export const outcomeWords = (outcome: string | null): string =>
   outcome === null ? "no attempt yet" : word(OUTCOME_WORDS, outcome);
 export const runWords = (outcome: string): string => word(RUN_WORDS, outcome);
@@ -71,6 +87,31 @@ export function moment(instant: string, timeZone: string): string {
 /** An instant that may not be there yet: "never" rather than a blank or a wrong time. */
 export function momentOrNever(instant: string | null, timeZone: string): string {
   return instant === null ? "never" : moment(instant, timeZone);
+}
+
+/**
+ * `SYN-R54`: a day in the household's zone, without a time — the day of a connection's last import.
+ *
+ * A connection that reads files has no sync, so what its *Last synced* cell names is the day of the
+ * file it last took, as the approved drawing writes it (`27 Nov 2026 (file)`). It is the same zone and
+ * the same day-first shape as `moment`, so the two can never disagree about which day a moment is on.
+ */
+export function day(instant: string, timeZone: string): string {
+  const when = new Date(instant);
+  if (Number.isNaN(when.getTime())) {
+    return instant;
+  }
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone,
+  }).format(when);
+}
+
+/** A day that may not be there yet: "never" rather than a blank or a wrong date. */
+export function dayOrNever(instant: string | null, timeZone: string): string {
+  return instant === null ? "never" : day(instant, timeZone);
 }
 
 /**

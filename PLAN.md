@@ -3337,7 +3337,8 @@ including `PPL`, to be covered.
 - [x] **23.5 The failures and the state sentences (`PPL-R18`, `R19`). Done on 2026-12-13.**
 - [x] **23.6 The activity file reader and Import file, with its preview, report and run (`PPL-R20` to
   `R23`). Done on 2026-12-13.**
-- [ ] **23.7 The box, the PayPal page and the table's third act (`SYN-R54`, `SYN-R55`).**
+- [x] **23.7 The box, the PayPal page and the table's third act (`SYN-R54`, `SYN-R55`). Done on
+  2026-12-13.**
 - [ ] **23.8 View and Edit for PayPal, the file page, and the guide's step 3 (`SYN-R56`, `SYN-R57`,
   `GST-R01`).**
 - [ ] **23.9 `PAYPAL_API_BASE` and `PAYPAL_ALLOW_LOCAL_ADDRESSES` in `.env.example` and Compose, the
@@ -22273,4 +22274,119 @@ so they are not discovered later.
 
 **Next:** slice 23.7 — the box, the PayPal page and the table's third act (`SYN-R54`, `SYN-R55`),
 with the frontend's `ServiceCode` union and `serviceWords` naming PayPal at last.
+
+
+### Phase 23, slice 23.7 — the box, the PayPal page and the table's third act, 2026-12-13
+
+**What was built.** The frontend half of the phase: the box's second tile, PayPal's own page with its
+two ways, and a row's third act following the way its connection reads.
+
+- `lib/api/connections.ts`: `ServiceCode` gained `"PAYPAL"` (`SYN-R53`), `ConnectionWay` and
+  `ConnectionFacts.way` were added (`SYN-R58`), and the two creation acts — `addPayPalConnection`
+  (`POST /connections/paypal/sync`) and `addPayPalFileConnection` (`POST /connections/paypal/file`) —
+  with their two submission shapes (`PPL-R02`, `PPL-R04`). The module's own paragraph about the
+  secrets that cross it now names both of them, because the client ID and the secret cross as the
+  setup token does.
+- `features/connections/services.ts`: the PayPal entry — its name, its word, what it reads, its number
+  of five, its page, and its mark — so `SERVICES` holds both tiles and `serviceWords("PAYPAL")` says
+  *PayPal* rather than the raw code, which is the gap 23.5 recorded. `ServiceFacts` gained `mark`, and
+  `serviceMark` gives a row's Service column the service's own drawn mark (the wallet for PayPal, the
+  bank for SimpleFIN) with the bank as the fallback, as `serviceWords` falls back to the code.
+- `features/connections/wording.ts`: `WAY_WORDS` and `wayWords` — *by sync* and *by file* (`SYN-R54`,
+  `SYN-R58`) — and `day`/`dayOrNever`, a day without a time in the household's zone.
+- `features/connections/ConnectionsScreen.tsx`: the tile wears the service's own mark; a row's Service
+  cell says the way in a small bordered word; the third act follows the way — Sync now for a connection
+  by sync, Import file for one by file, which opens the file page of `PPL-R20` at
+  `/settings/connections/{id}/import`; a removed connection's third act is drawn and not available
+  whichever act it is, in one sentence (`SYN-R13`); and a connection by file's *Last synced* names the
+  day of its last import and the word *file*.
+- `features/connections/PayPalPage.tsx` (new): the two ways side by side, each a labelled region with
+  its own mark, its own sentence, its own three steps and its own form (`PPL-R01`, `PPL-R02`,
+  `PPL-R04`), either landing on the new connection's Edit page; the client ID and secret refusal drawn
+  under the secret box with both boxes marked (`PPL-R02`, `IDN-S05`); the *This service* panel with
+  PayPal's own count against its five and the household's sync hour (`SYN-R06`, `SYN-R21`); and, when
+  PayPal holds its five, one banner in the drawing's words and no form at all (`SYN-R55`).
+- `features/connections/Steps.tsx` (new): the numbered step the two service pages draw, extracted from
+  `SimpleFINPage.tsx` so the rule has one drawing rather than two.
+- `app/icons.tsx`: `ImportGlyph`, the page-and-arrow mark *Import file* wears (`SYN-R54`).
+- `features/connections/routes.tsx`: `new/paypal` (`SYN-R55`), two segments so the connection route
+  cannot swallow it.
+- Fixtures: `test/guide.ts`'s one connection and the `ConnectionViewScreen`/`ConnectionEditScreen`
+  test fixtures gained `way: "SYNC"`, which is what `SYN-R58` says every SimpleFIN connection reads by.
+
+**The RED, and it is the right reason:**
+
+```
+pp23-7-red   exit=1  PayPalPage.test.tsx: Error: Failed to resolve import "./PayPalPage" from
+                     "src/features/connections/PayPalPage.test.tsx". Does the file exist?; and
+                     ConnectionsScreen.test.tsx's new SYN-S58 case: Unable to find an accessible
+                     element with the role "link" and name `/PayPal/` -- Test Files 2 failed (2),
+                     Tests 1 failed | 8 passed (9)
+```
+
+**The faults the runs then found, every one the right kind.** `tsc` named two: `BankGlyph` was left
+imported and unused in `ConnectionsScreen.tsx` once the tile wore the service's mark, and
+`SimpleFINPage.test.tsx`'s connection fixture had no `way`. Then the slice run failed 8 of 27:
+
+1. **Six were my tests' own fault, and one shape.** `theWay` was a synchronous `getByRole`, so every
+   test read the page while its connections read was still in flight; it is `findByRole` now, and the
+   one test that had not stubbed the API at all (`PPL-R01`'s) stubs it. No assertion moved.
+2. **One was the page's own bug, found by a test.** The refusal's sentence was drawn under *both*
+   credential boxes, so `getByText` found it twice — the drawing draws it once, under the secret, with
+   both boxes marked. The page now does that.
+3. **One was the drawing's rule, and it moved the code rather than the test.** `SYN-R54` asks a
+   connection by file's cell to name *the date of its last import*, and the drawing writes
+   `27 Nov 2026 (file)` — a day, not a moment. The cell had printed the moment plus the word; it now
+   prints a day plus the word, and `day` is `wording.ts`'s own so the two shapes cannot disagree about
+   which day a moment is on.
+
+**One existing test's assertion moved, and it is the approved change's.**
+`ConnectionsScreen.test.tsx`'s "holds no connection yet" case read `screen.getByText("0 of 5 in use")`,
+which now matches two tiles because the box holds one tile for each service (`SYN-R55`, the drawing's
+second tile). It said before: one count, read from the screen. It says now: each tile's count, read
+inside the tile it belongs to, for both tiles. No other test's assertion moved.
+
+**Six decisions this slice made, each named so the review may move it.**
+
+1. **A connection by file's *Last synced* cell is a day, and says so.** The drawing writes
+   `27 Nov 2026 (file)` where a synced row writes `29 Nov 2026, 06:14`, and the rule's own words are
+   *the date of its last import and the word file* (`SYN-R54`). The cell therefore draws a day for a
+   connection by file and a moment for one that syncs, and the two share `wording.ts`'s zone and
+   day-first shape.
+2. **The full state is one banner above the ways, and no form.** The drawing shows it in a panel of its
+   own; the SimpleFIN page keeps its steps and replaces only its form. This page keeps the two ways and
+   their steps — they are what a PayPal connection is — and draws one banner, in the drawing's words,
+   with neither way's form (`SYN-R55`).
+3. **The refusal's sentence stands under the secret box alone**, with both credential boxes marked
+   invalid, exactly as the drawing has it, so a page cannot say one sentence twice.
+4. **`ServiceFacts` gained the mark**, so the box and the table wear a service's own drawn mark from one
+   list, and `serviceMark` falls back to the bank as `serviceWords` falls back to the code.
+5. **The way words live in `wording.ts`, not on the service entry**, because the way is a fact of the
+   connection rather than of the service (`SYN-R58`): a later service may offer both ways, and the two
+   words are the same two whoever does.
+6. **`Step` is now one drawing for both service pages** (`Steps.tsx`). The SimpleFIN page's markup is
+   what it was — its own nine tests are the proof — and PayPal's two ways draw the same step.
+
+**One address is drawn and its page is not.** *Import file* opens
+`/settings/connections/{id}/import`, which 23.8's file page fills (`PPL-R20`); the table links to it now
+because the act is `SYN-R54`'s, and a row's third act cannot be a dead end. It is recorded here so the
+gap is not discovered later, as 21.4 recorded Edit before 21.6 wrote it.
+
+**A gap this slice leaves, recorded.** The way word stands in the table only: `view-paypal.html` and
+`edit-paypal.html` draw it in their page heads too (`PayPal · by sync`), which is 23.8's, with the rest
+of those two pages. And the state sentence of a connection by file is still `SYN-R30`'s ACTIVE sentence
+about the bank, which 23.6 recorded and 23.8's View page owns.
+
+**Gates:** `pp23-7-red` exit=1 (the missing module and the missing tile, quoted above); `pp23-7-tsc`
+exit=1 (the two `tsc` faults); `pp23-7-green3` exit=0 (`tsc --noEmit` clean, `27 passed` over the three
+test files); `pp23-7-frontend` exit=0 (`Test Files 66 passed (66)`, `Tests 589 passed (589)`, from 65
+files and 579 tests); and `gate-23-7` (`check.sh --no-specs`) exit=0, **`GATE PASSED`** —
+`All checks passed!`, `no issues found in 773 source files`, `1949 passed in 67.06s`, `1 passed in
+2.53s` (the dashboard budget), `3 passed in 56.07s` (the operations tests), `Test Files 66 passed
+(66)`, `Tests 589 passed (589)`, `scenario coverage: no spec required; 527 scenario tests, no skipped
+test`.
+
+**Next:** slice 23.8 — View and Edit for PayPal (the way word in each page head, **Import file** on
+View, **New client ID and secret** in place of the setup token on Edit), the file page of `PPL-R20` at
+the address this slice links to, and the guide's step 3 (`SYN-R56`, `SYN-R57`, `GST-R01`).
 
