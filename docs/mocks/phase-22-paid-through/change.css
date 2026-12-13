@@ -45,10 +45,69 @@
   color: var(--text-muted);
 }
 
+/* ── One pair, opened from a row (`pair.html`) ─────────────────────────────────────────────── */
+
+/* The two ends stand side by side, because the page is about their being one purchase: the eye
+   should take both in at once rather than scroll from one to the other. At a phone width they
+   stack, one above the other. */
+.pair__lead {
+  margin: 0 0 var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.pair-ends {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr 1fr;
+}
+
+.pair-end {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: var(--space-4);
+}
+
+.pair-end__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+/* The sub line names the other account, and it is the same sentence the list's row carries. */
+.pair-end__sub {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* The row's own facts, label beside value: the shape the delete's confirmation draws, so the two
+   places a row is named field by field read the same way. */
+.pair-end__facts {
+  display: grid;
+  gap: var(--space-1) var(--space-3);
+  grid-template-columns: 7rem 1fr;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.pair-end__facts dt {
+  color: var(--text-muted);
+}
+
+.pair-end__facts dd {
+  margin: 0;
+}
+
 /* ── A phone ────────────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 48rem) {
   .pairs__lead {
     margin-top: 0;
   }
+
+  .pair-ends {
+    grid-template-columns: 1fr;
+  }
 }
+

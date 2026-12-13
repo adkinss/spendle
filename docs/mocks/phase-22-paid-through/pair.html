@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — one purchase paid through a wallet</title>
+    <!--
+      One pair, opened from a row's *Open pair* (`ACC-R78`, `ACC-R79`). The page this folder drew in
+      22.0, `transactions.html`, draws *Open pair* on both ends of a pair; this is where that press
+      lands for a paid-through pair.
+
+      **The two ends are named by their role, not by a direction.** A paid-through pair is not money
+      moving from one side to the other, so the two blocks read *The purchase* and *The funding* — the
+      words `ACC-R72` gives them — and each carries the sub line the amendment's decision 4 names:
+      *Paid with Everyday Checking* on the purchase, *Paid through PayPal* on the funding.
+
+      **The funding's sub line says what it does to the figures.** `ACC-R74` leaves it out of every
+      income and spending figure, and a member who opens a pair is asking exactly that question, so the
+      page answers it in words beside the amount rather than in a footnote.
+
+      **The unlink is this page's own press** (`ACC-R71`, `ACC-R75`), and it is the alert press the
+      row's own icon is: it opens the confirmation of `confirm-and-wallet.html` and sends nothing on
+      its own. After the unlink the page has nothing left to show, so it returns to the list — state D.
+
+      **Four states stand beside the pair**, because a page opened from a row has no row to fall back
+      on: the read in flight, the read failed, a Viewer, and the pair gone.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-02-accounts/accounts.css" />
+    <link rel="stylesheet" href="../phase-18-review-rows-and-list-columns/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item nav__item--active" aria-current="page">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="usermenu__panel" role="menu">
+              <a class="usermenu__item" role="menuitem" href="../phase-14-getting-started/getting-started.html">Getting started</a>
+              <a class="usermenu__item" role="menuitem" href="#">Settings</a>
+              <span class="usermenu__sep"></span>
+              <span class="usermenu__item" role="menuitem">Sign out</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row" style="justify-content: space-between">
+          <div>
+            <h1 class="page__title">One purchase paid through a wallet</h1>
+            <p class="page__subtitle">Two rows in two accounts, counted once.</p>
+          </div>
+          <div class="form__actions">
+            <a class="button" href="transactions.html">Back to the transactions</a>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Money">
+          <span class="subnav__item subnav__item--active" aria-current="page">Transactions</span>
+          <span class="subnav__item">Accounts</span>
+        </nav>
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">The pair</h2>
+              <p class="pair__lead">Spendle linked these two rows on 8 Dec 2026.</p>
+              <div class="pair-ends">
+                <div class="pair-end">
+                  <h3 class="pair-end__title">The purchase</h3>
+                  <p class="pair-end__sub">Paid with Everyday Checking</p>
+                  <dl class="pair-end__facts">
+                    <dt>Date</dt>
+                    <dd>8 Dec 2026</dd>
+                    <dt>Description</dt>
+                    <dd>Northfield Coffee Roasters</dd>
+                    <dt>Account</dt>
+                    <dd><span class="end"><span class="wallet-mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-wallet" /></svg></span> PayPal</span></dd>
+                    <dt>Category</dt>
+                    <dd>Dining</dd>
+                    <dt>Source</dt>
+                    <dd>Imported from a file</dd>
+                    <dt>Amount</dt>
+                    <dd class="money">&minus;$25.00</dd>
+                  </dl>
+                </div>
+                <div class="pair-end">
+                  <h3 class="pair-end__title">The funding</h3>
+                  <p class="pair-end__sub">Paid through PayPal &middot; not counted as spending</p>
+                  <dl class="pair-end__facts">
+                    <dt>Date</dt>
+                    <dd>7 Dec 2026</dd>
+                    <dt>Description</dt>
+                    <dd>PAYPAL *INST XFER</dd>
+                    <dt>Account</dt>
+                    <dd>Everyday Checking</dd>
+                    <dt>Category</dt>
+                    <dd>&mdash;</dd>
+                    <dt>Source</dt>
+                    <dd>Synced from a bank</dd>
+                    <dt>Amount</dt>
+                    <dd class="money">&minus;$25.00</dd>
+                  </dl>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">Unlink</h2>
+              <div class="form__actions">
+                <button class="button button--danger" type="button">Unlink the purchase</button>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                The press opens a confirmation that names the act. It sends nothing until you confirm
+                it. Spendle then counts the funding as spending again, and both rows are ordinary rows.
+              </p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-4)">What the figures do</h2>
+              <p class="field__hint" style="margin-top: 0">
+                Spendle counts the purchase as spending, in the category Dining. It leaves the funding
+                out of the month's figures, the category totals, the bills it detects, the forecast and
+                the insights. Both rows stay in their account's lists and balances, because the money
+                did leave the bank and did reach the merchant.
+              </p>
+            </section>
+          </div>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <p class="caption">
+                <strong>While Spendle reads the pair.</strong> The page draws the shape of the answer,
+                as every screen of the money area does.</p>
+              <div class="skeleton skeleton--title" aria-hidden="true"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>The pair could not be read.</strong> The answer's own refusal, and a press to
+                read the pair again.</p>
+              <div class="banner banner--alert">
+                <span class="banner__title">There is no such paid-through link.</span>
+                <span class="banner__body">
+                  You may have unlinked it already. Open the transactions and look for the two rows.</span>
+              </div>
+              <div class="form__actions" style="margin-top: var(--space-4)">
+                <button class="button" type="button">Try again</button>
+                <a class="button" href="transactions.html">Back to the transactions</a>
+              </div>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>What a Viewer reads.</strong> The pair and the two rows, with nothing to
+                change.</p>
+              <div class="form__actions">
+                <button class="button button--danger" type="button" disabled>Unlink the purchase</button>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-3)">
+                A Viewer reads the pair and the two rows. Every control that would change either of
+                them is absent.
+              </p>
+            </section>
+
+            <section class="panel">
+              <p class="caption">
+                <strong>After the unlink.</strong> This page has no pair to show.</p>
+              <p class="field__hint" style="margin-top: 0">
+                The page returns to the transactions, where the two rows are ordinary rows again and
+                the funding counts as spending.
+              </p>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
