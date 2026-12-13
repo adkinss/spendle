@@ -11,7 +11,7 @@ answer, and its docstring names the slice that proves its storage half.
 A row is the record `spendle.shared.domain.recurrence` names, which is what the accounts area's
 read will hand over: one transaction's merchant as `ACC-R24` normalizes it, its account, its date,
 its amount, and the three facts that take a row out of detection — a positive amount (`BIL-R01`
-looks at expenses only) and the two `BIL-R08` names. Grouping is per merchant **and** account, and
+looks at expenses only) and the three `BIL-R08` names. Grouping is per merchant **and** account, and
 a cadence is matched by the spacing of the group's own dates (`BIL-R02`, `BIL-R03`).
 """
 
@@ -35,6 +35,7 @@ def a_row(
     posted_date: date = date(2026, 10, 5),
     amount_minor: int = -1599,
     part_of_a_transfer: bool = False,
+    funding_of_a_paid_through_pair: bool = False,
     left_out_of_reports: bool = False,
     categorised_as_income: bool = False,
 ) -> RecurringRow:
@@ -46,6 +47,7 @@ def a_row(
         posted_date=posted_date,
         amount_minor=amount_minor,
         part_of_a_transfer=part_of_a_transfer,
+        funding_of_a_paid_through_pair=funding_of_a_paid_through_pair,
         left_out_of_reports=left_out_of_reports,
         categorised_as_income=categorised_as_income,
     )
@@ -58,6 +60,7 @@ def a_group(
     account_id: str = CHECKING,
     amounts: list[int] | None = None,
     part_of_a_transfer: bool = False,
+    funding_of_a_paid_through_pair: bool = False,
     left_out_of_reports: bool = False,
     categorised_as_income: bool = False,
 ) -> list[RecurringRow]:
@@ -72,6 +75,7 @@ def a_group(
             posted_date=posted,
             amount_minor=amount,
             part_of_a_transfer=part_of_a_transfer,
+            funding_of_a_paid_through_pair=funding_of_a_paid_through_pair,
             left_out_of_reports=left_out_of_reports,
             categorised_as_income=categorised_as_income,
         )
@@ -202,6 +206,28 @@ def test_BIL_S07_a_transfer_pair_and_a_pair_left_out_of_reports_are_no_candidate
     assert cadences_of(a_group(annual, merchant="ANNUAL FEE")) == [Cadence.ANNUAL]
     left_out = a_group(annual, merchant="ANNUAL FEE", left_out_of_reports=True)
     assert detect_candidates(left_out) == []
+
+
+def test_BIL_R08_the_funding_of_a_paid_through_pair_takes_no_part_either() -> None:
+    """`BIL-R08`, `ACC-R74`: the third name, held against the same group without the flag.
+
+    A funding is the row of the account that paid for a purchase in a wallet (`ACC-R72`), and the
+    money left the household once, so the row repeats nothing. The group is the transfer's own shape
+    above — two rows three months apart, which is a quarterly candidate until the flag is read — and
+    the purchase beside it is the control: the purchase is the other end of the *same* pair and it
+    is proposed, which is what `ACC-R74` means by the purchase counting once.
+    """
+    quarterly = [date(2026, 10, 5), date(2027, 1, 5)]
+    assert cadences_of(a_group(quarterly, merchant="PAYPAL INST XFER")) == [Cadence.QUARTERLY]
+    fundings = a_group(
+        quarterly,
+        merchant="PAYPAL INST XFER",
+        funding_of_a_paid_through_pair=True,
+    )
+    assert detect_candidates(fundings) == []
+
+    purchases = a_group(quarterly, merchant="STREAMLY", account_id="account-paypal")
+    assert cadences_of(purchases) == [Cadence.QUARTERLY]
 
 
 def test_BIL_S08_the_same_merchant_on_two_accounts_is_one_candidate_per_account() -> None:

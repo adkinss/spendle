@@ -25,18 +25,22 @@ from spendle.shared.domain.timezone import YearMonth
 
 
 def counted_in_figures(row: Transaction) -> bool:
-    """`ACC-R23`, `ACC-R28`: whether this row counts toward income and spending.
+    """`ACC-R23`, `ACC-R28`, `ACC-R74`: whether this row counts toward income and spending.
 
     Three ways a row does not, and they are different in kind. A flagged row is *in* the list and
     the balance and out of the figures; a deleted row is out of all three (`ACC-R20`); and a row
-    linked as one half of a transfer is out of the figures as well, while staying in both the list
-    and the balance — the money did move between the household's own accounts, so it is neither
-    income nor spending (`ACC-R28`). All three are read here rather than by a caller, so no caller
-    can leave out one and keep another.
+    that is an end of a link is out of the figures as well, while staying in both the list and the
+    balance — the money moved between the household's own accounts, so it is neither income nor
+    spending (`ACC-R28`). Both kinds of link leave their ends out: a transfer's two halves
+    (`ACC-R28`), and the funding of a paid-through pair (`ACC-R74`). The purchase is the other end
+    of *that* link and it counts, which is why the question asked here is not "is this row in a
+    link?" but the two facts that answer it: the two ends of a paid-through pair are not equal
+    halves (`ACC-R72`), so one is left out of a figure and the other is not. All of this is read
+    here rather than by a caller, so no caller can leave out one and keep another.
     """
     if row.is_deleted:
         return False
-    if row.is_in_transfer:
+    if row.is_in_transfer or row.is_the_funding:
         return False
     return not row.excluded_from_reports
 

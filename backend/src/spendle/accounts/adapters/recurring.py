@@ -58,7 +58,10 @@ def _recurring(row: Transaction) -> RecurringRow:
 
     The category crosses as the id it is (`BIL-R06`): which of the household's categories are the
     income kind's is the categories area's own answer, so the mark a group is refused by is made
-    in the bills area's domain from the ids rather than decided here.
+    in the bills area's domain from the ids rather than decided here. The two link flags are the
+    row's own (`ACC-R28`, `ACC-R74`), and the read above hands both over: a row is an end of one
+    link at most of either kind (`ACC-R73`), and only the funding of a paid-through pair repeats
+    nothing — the purchase is the other end and it does.
     """
     return RecurringRow(
         transaction_id=row.id,
@@ -68,5 +71,6 @@ def _recurring(row: Transaction) -> RecurringRow:
         amount_minor=row.amount.minor_units,
         category_id=row.category_id,
         part_of_a_transfer=row.is_in_transfer,
+        funding_of_a_paid_through_pair=row.is_the_funding,
         left_out_of_reports=row.excluded_from_reports,
     )

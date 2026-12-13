@@ -11,6 +11,8 @@ and what they come to, and how a row arrives is the sync's and the import's own.
   for figure, because there is one computation behind both (`CAT-R34`, `SPD-R36`).
 - `FCT-S06` — a transfer pair and a transaction marked "leave out of reports" are in neither
   (`ACC-R28`, `ACC-R23`, `CAT-R30`).
+- `FCT-S39` — the two rows of a paid-through pair: the purchase is in the actual and the funding is
+  not, because the category totals the actual is made of leave it out (`ACC-R74`).
 
 The month is not an argument of the read: `FCT-R06` is about *the current month's* figures, and
 `FCT-R02` is what says which month that is, so the clock decides it. One test moves the clock to
@@ -26,7 +28,7 @@ from datetime import UTC, date, datetime
 import pytest
 from starlette.types import ASGIApp
 
-from spendle.accounts.domain.accounts import Visibility
+from spendle.accounts.domain.accounts import AccountType, Visibility
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth
 from spendle.shared.domain.viewer import Role, Viewer
@@ -104,13 +106,19 @@ async def an_account(
     *,
     name: str,
     visibility: Visibility | str = Visibility.SHARED,
+    type: AccountType | str = AccountType.CHECKING,
 ) -> str:
-    """An account of the household, written straight to the schema (`ACC-R05`, `ACC-R11`)."""
+    """An account of the household, written straight to the schema (`ACC-R05`, `ACC-R11`).
+
+    The type is a caller's to name, because which account of a paid-through pair is the wallet is a
+    fact about the two types (`ACC-R72`).
+    """
     return await accounts_support.add_account(
         database,
         household_id=household.household_id,
         owner_member_id=household.member_id,
         name=name,
+        type=type,
         visibility=visibility,
     )
 
@@ -209,6 +217,41 @@ async def test_FCT_S06_a_transfer_and_a_row_out_of_reports_are_in_no_actual(
 
     assert actual.month == NOVEMBER
     assert actual.spending == Money.from_minor(-1000)
+    assert actual.income.is_zero
+
+
+@pytest.mark.anyio
+async def test_FCT_S39_the_funding_of_a_pair_is_in_no_actual(database: TestDatabase) -> None:
+    """`FCT-S39`, `FCT-R07` with `ACC-R74`: the purchase once, and not the row that paid for it.
+
+    Both rows are inside the current month and carry the same category, so a figure that counted the
+    funding would say the month spent 5000 for money spent once. `FCT-R07` makes an actual the
+    category totals of `CAT-R30`, which is where the funding is left out, so the assertion here is
+    about the figure this area reads rather than about a rule of its own.
+    """
+    sam = await the_viewer(database)
+    groceries = await the_category(database, GROCERIES)
+    checking = await an_account(database, sam, name=CHECKING)
+    paypal = await an_account(database, sam, name="PayPal", type=AccountType.WALLET)
+    purchase = await a_row(
+        database, paypal, amount_minor=-2500, category_id=groceries, description="Coffee Co"
+    )
+    funding = await a_row(
+        database,
+        checking,
+        amount_minor=-2500,
+        category_id=groceries,
+        description="PAYPAL *INST XFER",
+    )
+    await accounts_support.link_paid_through(
+        database, purchase_transaction_id=purchase, funding_transaction_id=funding
+    )
+
+    async with forecast.acts_on(database) as acts:
+        actual = await acts.read_actual(viewer=sam)
+
+    assert actual.month == NOVEMBER
+    assert actual.spending == Money.from_minor(-2500)
     assert actual.income.is_zero
 
 

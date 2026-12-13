@@ -44,6 +44,7 @@ from starlette.types import ASGIApp
 from tests.support import accounts as accounts_api
 from tests.support import api, identity, insights
 from tests.support import bills as bills_api
+from tests.support import categories as categories_api
 from tests.support.database import TestDatabase
 from tests.support.fixed_clock import FixedClock
 
@@ -79,6 +80,30 @@ THE_EXCLUDED_PAYS = "GARDENPRO"
 #: `INS-R18`, `INS-R19`, `INS-R27`: the two findings the siblings earn, in the order the list gives
 #: them, which is an `ALERT` before a `WARNING` (`spendle.insights.domain.the_list`).
 THE_TWO_RULES = ["BILL_EARLIER_OR_EXTRA", "NEW_REPEATING_CHARGE"]
+#: `INS-R17`, `INS-S40`: the three complete months before the current one, read to the same day —
+#: the baseline both categories of the pair carry, so the shape is one the rule raises a finding
+#: about. `INS-R17` needs a month at least 25 per cent *and* 5000 minor units above it.
+THE_BASELINE_DATES = (date(2026, 9, 5), date(2026, 10, 5), date(2026, 11, 5))
+#: What one baseline month spent, and what one row of the current month spends: -200.00 against a
+#: 10.00-a-month average clears both of the rule's bars by a long way.
+A_BASELINE_ROW = "-10.00"
+A_ROW_THIS_MONTH = "-200.00"
+#: `CAT-R03`: the two categories the two ends of the pair carry — the purchases in one and the
+#: fundings in the other, which is how a member categorises them.
+THE_PURCHASES_ARE_IN = "Dining"
+THE_FUNDINGS_ARE_IN = "Shopping"
+#: `INS-R19`, `INS-S40`: the three purchases of the current month, each with its own merchant and
+#: its own day, and the three fundings of the account that paid for them.
+THE_PURCHASES = (
+    ("Coffee Co", date(2026, 12, 3)),
+    ("Bookshop", date(2026, 12, 7)),
+    ("Cinema", date(2026, 12, 11)),
+)
+THE_FUNDING_MERCHANT = "PAYPAL *INST XFER"
+THE_FUNDING_DATES = (date(2026, 12, 1), date(2026, 12, 5), date(2026, 12, 9))
+#: The two baseline rows' merchants, which are the household's own ordinary spending.
+A_BISTRO = "THE BISTRO"
+THE_MALL = "THE MALL"
 
 
 @pytest.fixture(autouse=True)
@@ -104,9 +129,15 @@ async def the_household_id(database: TestDatabase) -> str:
     return str((await identity.the_household(database))["id"])
 
 
-async def an_account(client: httpx.AsyncClient, *, token: str) -> str:
+async def an_account(
+    client: httpx.AsyncClient,
+    *,
+    token: str,
+    name: str = "Everyday Checking",
+    type: str = "CHECKING",
+) -> str:
     """`ACC-R05`: a manual account, where the rows a group is made of are written."""
-    made = await accounts_api.create_account(client, token=token, name="Everyday Checking")
+    made = await accounts_api.create_account(client, token=token, name=name, type=type)
     assert made.status_code == 201, made.text
     return str(made.json()["account"]["id"])
 
@@ -141,6 +172,38 @@ async def a_payment(
         posted_date=when.isoformat(),
         amount=A_PAYMENT_IS,
         description=merchant,
+    )
+    assert made.status_code == 201, made.text
+    return str(made.json()["transaction"]["id"])
+
+
+async def the_category(database: TestDatabase, name: str) -> str:
+    """`CAT-R03`: the id of one of the fourteen categories setup made."""
+    for row in await categories_api.category_rows(database):
+        if row["name"] == name:
+            return str(row["id"])
+    raise AssertionError(f"the household holds no category named {name}")
+
+
+async def a_row_in(
+    client: httpx.AsyncClient,
+    *,
+    token: str,
+    account_id: str,
+    category_id: str,
+    merchant: str,
+    amount: str,
+    when: date,
+) -> str:
+    """`ACC-R18`, `CAT-R16`: one manual row, in the category a scenario names."""
+    made = await accounts_api.create_transaction(
+        client,
+        token=token,
+        account_id=account_id,
+        posted_date=when.isoformat(),
+        amount=amount,
+        description=merchant,
+        category_id=category_id,
     )
     assert made.status_code == 201, made.text
     return str(made.json()["transaction"]["id"])
@@ -287,3 +350,81 @@ async def test_INS_S24_flagged_rows_and_a_skipped_date_produce_no_insight(
     assert named.isdisjoint({*excluded_rows, *excluded_payments}), (
         "no finding may name a marked row or a row of the bill whose date was skipped"
     )
+
+
+@pytest.mark.anyio
+async def test_INS_S40_no_rule_raises_a_finding_about_the_fundings_of_a_pair(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`INS-S40`, `INS-R21` with `ACC-R74`: the fundings are in no finding, the purchases are.
+
+    The household's Shopping spending this month is made of the fundings of paid-through pairs and
+    its Dining spending of the purchases those fundings paid for — and each category carries three
+    complete months behind it, so both are shapes `INS-R17` raises a finding about. The answer holds
+    exactly one, and it rests on the purchases: a run that read the fundings would raise a second
+    about Shopping and name the rows this test says it must not, which is what gives the silence its
+    teeth. The two ends of a pair are two rows of two accounts (`ACC-R72`), so each pair is linked
+    through the route rather than written as a link nobody made.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        checking = await an_account(sam, token=sam_token)
+        wallet = await an_account(sam, token=sam_token, name="PayPal", type="WALLET")
+        dining = await the_category(database, THE_PURCHASES_ARE_IN)
+        shopping = await the_category(database, THE_FUNDINGS_ARE_IN)
+        for when in THE_BASELINE_DATES:
+            await a_row_in(
+                sam,
+                token=sam_token,
+                account_id=checking,
+                category_id=dining,
+                merchant=A_BISTRO,
+                amount=A_BASELINE_ROW,
+                when=when,
+            )
+            await a_row_in(
+                sam,
+                token=sam_token,
+                account_id=checking,
+                category_id=shopping,
+                merchant=THE_MALL,
+                amount=A_BASELINE_ROW,
+                when=when,
+            )
+        purchases = [
+            await a_row_in(
+                sam,
+                token=sam_token,
+                account_id=wallet,
+                category_id=dining,
+                merchant=merchant,
+                amount=A_ROW_THIS_MONTH,
+                when=when,
+            )
+            for merchant, when in THE_PURCHASES
+        ]
+        fundings = [
+            await a_row_in(
+                sam,
+                token=sam_token,
+                account_id=checking,
+                category_id=shopping,
+                merchant=THE_FUNDING_MERCHANT,
+                amount=A_ROW_THIS_MONTH,
+                when=when,
+            )
+            for when in THE_FUNDING_DATES
+        ]
+        for purchase, funding in zip(purchases, fundings, strict=True):
+            linked = await accounts_api.link_as_paid_through(
+                sam, token=sam_token, transaction_a_id=purchase, transaction_b_id=funding
+            )
+            assert linked.status_code == 201, linked.text
+
+        asked = await insights.run_the_insights(sam, token=sam_token)
+        assert asked.status_code == 204, asked.text
+        held = (await insights.read_the_list(sam, limit=A_PAGE)).json()["insights"]
+
+    assert [one["insight"]["rule"] for one in held] == ["CATEGORY_ABOVE_USUAL"], held
+    named = {row["reference"] for one in held for row in one["insight"]["evidence"]}
+    assert set(purchases) <= named, "the one finding rests on the purchases"
+    assert named.isdisjoint(set(fundings)), "no rule may raise a finding about a funding"

@@ -10,10 +10,11 @@ totals are made of (`CAT-R29`) with the three facts a finding needs.
 **What this file proves is the crossing, not the arithmetic.** The rows are written through
 the real metadata against a database built by the real migrations, the read is this area's
 real use case over its own repository, and every assertion is about which rows arrive and what
-they carry. `INS-R21`'s three exclusions are the subject of three of these tests, because they
+they carry. `INS-R21`'s four exclusions are the subject of four of these tests, because they
 are the one place where a rule's answer depends on the read rather than on the rule: a row
-marked "leave out of reports", either half of a transfer and a row whose delete is in force
-are `ACC-R23`, `ACC-R28` and `ACC-R20`, and each is made before a row crosses.
+marked "leave out of reports", either half of a transfer, the funding of a paid-through pair and a
+row whose delete is in force are `ACC-R23`, `ACC-R28`, `ACC-R74` and `ACC-R20`, and each is made
+before a row crosses.
 
 **The span's two ends are the caller's, and the file proves both are in.** `INS-R17` reads
 this month up to a day and three months read the 1st to that same day, so a read that dropped
@@ -211,6 +212,18 @@ async def a_household_with_an_account(database: TestDatabase) -> tuple[str, str]
     return household_id, account_id
 
 
+async def a_household_with_a_wallet(database: TestDatabase) -> tuple[str, str, str]:
+    """A household, the account that pays, and the wallet its purchases sit in (`ACC-R72`)."""
+    async with committed(database) as connection:
+        household_id = await add_household(connection)
+        member_id = await add_member(connection, household_id)
+        checking = await add_account(connection, household_id, member_id)
+        wallet = await add_account(
+            connection, household_id, member_id, name="PayPal", type="WALLET"
+        )
+    return household_id, checking, wallet
+
+
 @pytest.mark.anyio
 async def test_INS_R17_and_R02_a_row_carries_what_a_finding_needs(database: TestDatabase) -> None:
     """`INS-R17`, `INS-R02`: the id, the day, the name, the amount and the category it sits on."""
@@ -283,6 +296,30 @@ async def test_INS_R21_either_half_of_a_transfer_never_reaches_a_rule(
     rows = await the_rows(database, household_id=household_id)
 
     assert [row.transaction_id for row in rows] == [counted]
+
+
+@pytest.mark.anyio
+async def test_INS_R21_the_funding_of_a_paid_through_pair_never_reaches_a_rule(
+    database: TestDatabase,
+) -> None:
+    """`INS-R21`, `ACC-R74`: the row that paid for a purchase is out of the figures, the purchase
+    is in them."""
+    household_id, checking, wallet = await a_household_with_a_wallet(database)
+    async with committed(database) as connection:
+        purchase = await add_transaction(connection, household_id, wallet, amount_minor=-2500)
+        funding = await add_transaction(connection, household_id, checking, amount_minor=-2500)
+        await connection.execute(
+            sa.insert(accounts_tables.paid_through_links).values(
+                id=new_id(),
+                purchase_transaction_id=purchase,
+                funding_transaction_id=funding,
+                created_at=NOW,
+            )
+        )
+
+    rows = await the_rows(database, household_id=household_id)
+
+    assert [row.transaction_id for row in rows] == [purchase]
 
 
 @pytest.mark.anyio

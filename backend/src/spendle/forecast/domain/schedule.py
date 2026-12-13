@@ -150,15 +150,19 @@ def takes_part_in_a_pay_schedule(row: RecurringRow, *, income_category_ids: froz
 
     Detection looks for money leaving (`BIL-R01`); this reads the other side of the ledger, so the
     sign is the other way round — and the row has to carry one of the household's `INCOME`
-    categories (`CAT-R01`), which is the mark `FCT-R19` makes a projection of income from. The two
-    flags are `BIL-R08`'s own: an end of a transfer (`ACC-R28`) repeats nothing, and a row a member
-    marked "leave out of reports" (`ACC-R23`) is in no figure at all.
+    categories (`CAT-R01`), which is the mark `FCT-R19` makes a projection of income from. The flags
+    are `BIL-R08`'s own, read as `ACC-R28`, `ACC-R74` and `ACC-R23` widen them: an end of a transfer
+    repeats nothing, the funding of a paid-through pair repeats nothing either, and a row a member
+    marked "leave out of reports" is in no figure at all. The purchase is the other end of the
+    pair's link and it does repeat, so the two ends are two flags.
     """
     if row.category_id not in income_category_ids:
         return False
     if not row.amount_minor > 0:
         return False
-    return not row.part_of_a_transfer and not row.left_out_of_reports
+    if row.part_of_a_transfer or row.funding_of_a_paid_through_pair:
+        return False
+    return not row.left_out_of_reports
 
 
 def the_pay_schedule(

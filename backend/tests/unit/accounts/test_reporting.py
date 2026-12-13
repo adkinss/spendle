@@ -12,6 +12,13 @@ transfer is excluded from income and spending too, and for the same reason a fla
 money moved between the household's own accounts, so it is neither income nor spending.
 `counted_in_figures` is the one place that reads both, and the last two tests here are the linked
 pair: out of the month's figures, and still in each account's balance, because `ACC-R28` says both.
+
+`ACC-R74` joins that decision in phase 22, where the other kind of link exists: the funding of a
+paid-through pair is out of the figures for the same reason and with the same consequence, while the
+purchase — the other end of the *same* pair — counts as ordinary spending with its own category. The
+two ends of that link are not equal halves (`ACC-R72`), which is why the tests at the end of this
+file are its pair: the funding is out, the purchase is in, and both stay in their own account's
+balance.
 """
 
 from __future__ import annotations
@@ -20,6 +27,7 @@ from dataclasses import replace
 from datetime import date
 
 from spendle.accounts.domain.balances import current_balance
+from spendle.accounts.domain.paid_through import PaidThroughEnd
 from spendle.accounts.domain.reporting import counted_in_figures, month_figures
 from spendle.accounts.domain.transactions import Transaction, deleted
 from spendle.shared.domain.money import Money, sum_money
@@ -176,3 +184,73 @@ def test_ACC_R28_a_pair_without_a_link_is_ordinary_spending_and_income_again() -
     assert figures.counted == 2
     assert figures.spending == OUT_OF_CHECKING
     assert figures.income == INTO_THE_CARD
+
+
+#: `ACC-S76`'s pair: the purchase in the wallet and the row of the account that paid for it, both
+#: of them -2500, which is the amount `ACC-R72` requires the two to share.
+THE_PURCHASE = Money.from_minor(-2500)
+THE_FUNDING = Money.from_minor(-2500)
+A_PAID_THROUGH_LINK = "link-2"
+
+
+def a_paid_through_pair() -> list[Transaction]:
+    """`ACC-R74`'s two rows, each carrying the link it is an end of and which end of it it is."""
+    return [
+        transaction(
+            id="transaction-purchase",
+            account_id="account-paypal",
+            posted_date=date(2026, 11, 4),
+            amount=THE_PURCHASE,
+            category_id="category-dining",
+            paid_through=PaidThroughEnd(link_id=A_PAID_THROUGH_LINK, is_funding=False),
+        ),
+        transaction(
+            id="transaction-funding",
+            account_id="account-checking",
+            posted_date=date(2026, 11, 2),
+            amount=THE_FUNDING,
+            category_id="category-shopping",
+            paid_through=PaidThroughEnd(link_id=A_PAID_THROUGH_LINK, is_funding=True),
+        ),
+    ]
+
+
+def test_ACC_R74_the_funding_is_out_of_the_figures_and_the_purchase_counts() -> None:
+    """`ACC-S76`, `ACC-R74`: the month's spending holds the -2500 once, and once is the purchase.
+
+    The two rows are the two ends of one pair and the money moved once, so a figure that counted
+    both would say the household spent 5000. `counted` says which reading this is: one row counted,
+    and the purchase is that row — the funding is out of the figures while staying in the balance of
+    the account that paid, which is the half `ACC-R74` keeps.
+    """
+    purchase, funding = a_paid_through_pair()
+
+    figures = month_figures([purchase, funding], month=NOVEMBER)
+
+    assert counted_in_figures(funding) is False
+    assert counted_in_figures(purchase) is True
+    assert figures.counted == 1
+    assert figures.spending == THE_PURCHASE
+    # The money did move (`ACC-R74`'s other half): each row is still in its own account's balance.
+    assert current_balance(OPENING, [purchase.amount]) == Money.from_minor(7500)
+    assert current_balance(OPENING, [funding.amount]) == Money.from_minor(7500)
+
+
+def test_ACC_R74_the_two_ends_are_asked_about_separately() -> None:
+    """`ACC-R72`, `ACC-R74`: which end a row is decides the figure, and nothing else does.
+
+    The same row read as the purchase counts and read as the funding does not, so a reader that
+    asked only "is this row in a pair?" would count the funding — which is the mistake this pair of
+    assertions is written to catch. A row in no pair counts either way (`ACC-R75`).
+    """
+    purchase, funding = a_paid_through_pair()
+    the_same_row_as_a_purchase = replace(
+        funding, paid_through=PaidThroughEnd(link_id=A_PAID_THROUGH_LINK, is_funding=False)
+    )
+    free = replace(funding, paid_through=None)
+
+    assert counted_in_figures(purchase) is True
+    assert counted_in_figures(the_same_row_as_a_purchase) is True
+    assert counted_in_figures(free) is True
+    assert month_figures([free], month=NOVEMBER).counted == 1
+    assert month_figures([purchase, free], month=NOVEMBER).spending == Money.from_minor(-5000)

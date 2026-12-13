@@ -163,14 +163,18 @@ def with_the_income_mark(
 def takes_part_in_detection(row: RecurringRow) -> bool:
     """`BIL-R01`, `BIL-R08`: whether this row is looked at at all.
 
-    Three ways it is not, and they are the same three however the rows arrive: a row that is not
-    an expense, a row that is an end of a transfer, and a row a member marked "leave out of
-    reports". The income flag is deliberately not read here: `BIL-R06` excludes a group of income
-    rather than a row, so it is decided where the group is.
+    Four ways it is not, and they are the same four however the rows arrive: a row that is not an
+    expense, a row that is an end of a transfer, the funding of a paid-through pair (`ACC-R74`) and
+    a row a member marked "leave out of reports". The purchase is the other end of the pair's link
+    and it does take part, which is why the two ends are two flags. The income flag is deliberately
+    not read here: `BIL-R06` excludes a group of income rather than a row, so it is decided where
+    the group is.
     """
     if not row.amount_minor < 0:
         return False
-    return not row.part_of_a_transfer and not row.left_out_of_reports
+    if row.part_of_a_transfer or row.funding_of_a_paid_through_pair:
+        return False
+    return not row.left_out_of_reports
 
 
 def detect_candidates(rows: Iterable[RecurringRow]) -> list[Candidate]:

@@ -101,7 +101,8 @@ def test_only_the_households_own_income_rows_are_read() -> None:
     """`FCT-R32` with `FCT-R19` and `BIL-R08`: money arriving, on an income category, no flag set.
 
     A row that is not on an income category is not a pay (`FCT-R19`), an end of a transfer repeats
-    nothing (`ACC-R28`), and a row a member left out of reports is in no figure at all (`ACC-R23`).
+    nothing (`ACC-R28`), the funding of a paid-through pair repeats nothing either (`ACC-R74`) and a
+    row a member left out of reports is in no figure at all (`ACC-R23`).
     """
     ordinary = a_pay_on(date(2026, 11, 13))
     a_transfer = RecurringRow(
@@ -112,6 +113,15 @@ def test_only_the_households_own_income_rows_are_read() -> None:
         amount_minor=50000,
         category_id="salary",
         part_of_a_transfer=True,
+    )
+    a_funding = RecurringRow(
+        transaction_id="row-funding",
+        account_id=ACCOUNT,
+        merchant="PAYPAL INST XFER",
+        posted_date=date(2026, 11, 13),
+        amount_minor=50000,
+        category_id="salary",
+        funding_of_a_paid_through_pair=True,
     )
     left_out = RecurringRow(
         transaction_id="row-left-out",
@@ -126,6 +136,7 @@ def test_only_the_households_own_income_rows_are_read() -> None:
     assert takes_part_in_a_pay_schedule(ordinary, income_category_ids=INCOME_IDS)
     assert not takes_part_in_a_pay_schedule(ordinary, income_category_ids=NOTHING_IS_INCOME)
     assert not takes_part_in_a_pay_schedule(a_transfer, income_category_ids=INCOME_IDS)
+    assert not takes_part_in_a_pay_schedule(a_funding, income_category_ids=INCOME_IDS)
     assert not takes_part_in_a_pay_schedule(left_out, income_category_ids=INCOME_IDS)
 
 

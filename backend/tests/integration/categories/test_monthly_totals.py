@@ -17,6 +17,8 @@ The five scenarios are held here as the read behaves:
   uncategorized spending on its own.
 - `CAT-S30` — two members who may read the same accounts read identical figures, and a member's
   private account is in their own figures and in nobody else's.
+- `CAT-S42` — the two rows of a paid-through pair: the purchase is in its own category and the
+  funding is in none, so the month holds the money once (`ACC-R74`).
 
 `CAT-S30`'s first clause names three readers and one of them exists in this phase: the categories
 endpoint arrives with the screen (4.7), and the dashboard's panel and the forecast are phases 8 and
@@ -37,7 +39,7 @@ from datetime import UTC, date, datetime
 import pytest
 from starlette.types import ASGIApp
 
-from spendle.accounts.domain.accounts import Visibility
+from spendle.accounts.domain.accounts import AccountType, Visibility
 from spendle.categories.domain.totals import MonthlyTotals
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import YearMonth
@@ -58,6 +60,7 @@ CHECKING = "Everyday Checking"
 SAVINGS = "Rainy Day Savings"
 BROKERAGE = "Brokerage Account"
 HAND_MADE = "A Hand-Made Account"
+PAYPAL = "PayPal"
 ALEXS_OWN = "Alex's Own Card"
 JORDANS_OWN = "Jordan's Own Savings"
 WHOLE_FOODS = "WHOLE FOODS MKT 104"
@@ -141,19 +144,22 @@ async def an_account(
     owner_member_id: str | None = None,
     visibility: Visibility | str = Visibility.SHARED,
     connection_id: str | None = None,
+    type: AccountType | str = AccountType.CHECKING,
 ) -> str:
     """An account of the household, written straight to the schema (`ACC-R05`, `ACC-R11`).
 
     A `connection_id` is what makes an account a *linked* one — the state `ACC-R01` holds for an
     account a bank reports, and the state that says a row of it can arrive by a sync. The two linked
     columns move together, as `accounts.a_linked_account_carries_both` requires, so the source's own
-    account id is written beside the connection's.
+    account id is written beside the connection's. The type is a caller's to name, because which
+    account of a paid-through pair is the wallet is a fact about the two types (`ACC-R72`).
     """
     return await accounts_support.add_account(
         database,
         household_id=household.household_id,
         owner_member_id=owner_member_id or household.member_id,
         name=name,
+        type=type,
         visibility=visibility,
         connection_id=connection_id,
         source_account_id=None if connection_id is None else accounts_support.new_id(),
@@ -273,6 +279,44 @@ async def test_CAT_S27_a_transfer_and_a_row_out_of_reports_are_in_no_figure(
     assert the_figure(totals, GROCERIES) == Money.from_minor(-1000)
     assert totals.spending == Money.from_minor(-1000)
     assert totals.income.is_zero
+    assert totals.counted == 1
+
+
+@pytest.mark.anyio
+async def test_CAT_S42_a_funding_of_a_pair_is_in_no_category_figure(
+    database: TestDatabase,
+) -> None:
+    """`CAT-S42`, `CAT-R30` with `ACC-R74`: Dining holds the purchase, Shopping the funding's none.
+
+    The two rows of one pair carry two categories, because a member categorises the purchase and the
+    funding keeps whatever the account that paid gave it — so a figure that counted the funding
+    would show Shopping -2500 and the month's spending -5000 for money spent once. The scenario's
+    three answers are the three assertions: Dining is the purchase, Shopping holds nothing of the
+    funding, and the month holds the -2500 once.
+    """
+    sam = await the_viewer(database)
+    dining = await the_category(database, DINING)
+    shopping = await the_category(database, SHOPPING)
+    wallet = await an_account(database, sam, name=PAYPAL, type=AccountType.WALLET)
+    checking = await an_account(database, sam, name=CHECKING)
+    purchase = await a_row(database, wallet, amount_minor=-2500, category_id=dining)
+    funding = await a_row(
+        database,
+        checking,
+        amount_minor=-2500,
+        category_id=shopping,
+        description="PAYPAL *INST XFER",
+    )
+    await accounts_support.link_paid_through(
+        database, purchase_transaction_id=purchase, funding_transaction_id=funding
+    )
+
+    async with categories.acts_on(database) as acts:
+        totals = await acts.read_totals(viewer=sam, month=NOVEMBER)
+
+    assert the_figure(totals, DINING) == Money.from_minor(-2500)
+    assert the_figure(totals, SHOPPING).is_zero
+    assert totals.spending == Money.from_minor(-2500)
     assert totals.counted == 1
 
 

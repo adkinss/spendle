@@ -52,6 +52,17 @@ async def an_account(database: TestDatabase, household: categories_api.Household
     )
 
 
+async def a_wallet(database: TestDatabase, household: categories_api.Household) -> str:
+    """The account a purchase in a wallet sits in, which is the pair's other end (`ACC-R72`)."""
+    return await accounts_api.add_account(
+        database,
+        household_id=household.id,
+        owner_member_id=household.owner.member_id,
+        name="PayPal",
+        type="WALLET",
+    )
+
+
 @pytest.mark.anyio
 async def test_BIL_R07_a_second_run_leaves_one_candidate_for_the_same_merchant_and_account(
     database: TestDatabase,
@@ -140,6 +151,50 @@ async def test_BIL_R08_a_transfer_end_and_a_row_out_of_reports_take_no_part(
 
     assert [one.merchant for one in found] == ["SPOTIFY"]
     assert [str(row["merchant"]) for row in await bills_api.candidate_rows(database)] == ["SPOTIFY"]
+
+
+@pytest.mark.anyio
+async def test_BIL_S40_the_fundings_of_a_pair_are_no_candidate_and_the_purchases_are(
+    database: TestDatabase,
+) -> None:
+    """`BIL-S40`, `BIL-R08` with `ACC-R74`: the same shape twice, and only the purchases proposed.
+
+    Three purchases in the wallet and three fundings in the account that paid are one group each:
+    the same three dates, the same -1599 and one merchant on one account apiece, so the only thing
+    telling the two groups apart is the link — the funding is the row that paid for a purchase
+    (`ACC-R72`) and repeats nothing (`BIL-R08`), while the purchase counts as ordinary spending and
+    is proposed. A run that proposed both would name a merchant twice for money spent once.
+    """
+    household = await categories_api.a_household_of_three(database)
+    checking = await an_account(database, household)
+    wallet = await a_wallet(database, household)
+    purchases = await bills_api.a_group_of(
+        database,
+        account_id=wallet,
+        description="Streamly",
+        amount_minor=-1599,
+        dates=bills_api.the_fifth_of(10, 11, 12),
+    )
+    fundings = await bills_api.a_group_of(
+        database,
+        account_id=checking,
+        description="PAYPAL *INST XFER",
+        amount_minor=-1599,
+        dates=bills_api.the_fifth_of(10, 11, 12),
+    )
+    for purchase, funding in zip(purchases, fundings, strict=True):
+        await accounts_api.link_paid_through(
+            database, purchase_transaction_id=purchase, funding_transaction_id=funding
+        )
+
+    async with bills_api.acts_on(database) as acts:
+        found = await acts.run_detection(household_id=household.id)
+
+    assert [(one.merchant, one.account_id) for one in found] == [("STREAMLY", wallet)]
+    held = await bills_api.candidate_rows(database)
+    assert [(str(row["merchant"]), str(row["account_id"])) for row in held] == [
+        ("STREAMLY", wallet)
+    ]
 
 
 async def _flag_out_of_reports(database: TestDatabase, transaction_id: str) -> None:

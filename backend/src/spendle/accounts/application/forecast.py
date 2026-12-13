@@ -102,6 +102,8 @@ def _as_a_repeating_row(row: Transaction) -> RecurringRow:
     The category crosses as the id it is, and not as a mark: which ids are the income kind's is the
     categories area's answer (`CAT-R01`), so the forecast reads the mark for itself against the ids
     it is given (`spendle.forecast.domain.schedule`) rather than being handed a decision made here.
+    The two link flags come with the row the read handed over (`ACC-R28`, `ACC-R74`), and the
+    funding of a paid-through pair is the one of the two ends that repeats nothing.
     """
     return RecurringRow(
         transaction_id=row.id,
@@ -111,5 +113,6 @@ def _as_a_repeating_row(row: Transaction) -> RecurringRow:
         amount_minor=row.amount.minor_units,
         category_id=row.category_id,
         part_of_a_transfer=row.is_in_transfer,
+        funding_of_a_paid_through_pair=row.is_the_funding,
         left_out_of_reports=row.excluded_from_reports,
     )

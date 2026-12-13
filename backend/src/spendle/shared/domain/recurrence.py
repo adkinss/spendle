@@ -15,11 +15,14 @@ the other half of that key, and the **date** and the **amount** are what a caden
 are read from. The amount is minor units rather than a `Money`, as it is for every row that
 crosses an area's boundary: what crosses is plain values, and a sign is one of them.
 
-The three flags are the three ways a row is not part of a candidate at all. `BIL-R01` looks for
-expenses, so a positive amount is not one; `BIL-R08` names the other two — an end of a transfer
-link (`ACC-R28`) and a row a member marked "leave out of reports" (`ACC-R23`) — and this module
-holds them rather than `spendle.bills.domain.detection`, because they are columns of the row and
-not decisions about it. The fourth is `BIL-R06`'s: whether the category the row carries is one of
+The flags are the ways a row is not part of a candidate at all. `BIL-R01` looks for expenses, so a
+positive amount is not one; `BIL-R08` names the other three — an end of a transfer link (`ACC-R28`),
+the funding of a paid-through link (`ACC-R74`) and a row a member marked "leave out of reports"
+(`ACC-R23`) — and this module holds them rather than `spendle.bills.domain.detection`, because they
+are columns of the row and not decisions about it. The funding and the purchase are two flags and
+not one, for the reason `ACC-R74` gives: the purchase is the other end of the same link and it
+*does* repeat, so a reader that left out every end of a paid-through pair would drop a row that
+counts. The fourth is `BIL-R06`'s: whether the category the row carries is one of
 the `INCOME` ones, which is `CAT-R01`'s kind in another area's table. The category is read as the
 id it is, and the *mark* is made in the bills area's own domain
 (`spendle.bills.domain.detection.with_the_income_mark`) from the ids the categories area answers
@@ -49,6 +52,11 @@ class RecurringRow:
     category_id: str | None = None
     #: `BIL-R08`, `ACC-R28`: this row is an end of a transfer link, so it repeats nothing.
     part_of_a_transfer: bool = False
+    #: `BIL-R08`, `ACC-R74`: this row is the funding of a paid-through pair — the row of the account
+    #: that paid for a purchase in a wallet — so it repeats nothing either. The purchase is the
+    #: other end of the *same* link and it does repeat, so the two ends are two facts and not one,
+    #: exactly as `Transaction.is_in_transfer` and `Transaction.is_the_funding` are two facts.
+    funding_of_a_paid_through_pair: bool = False
     #: `BIL-R08`, `ACC-R23`: a member marked it "leave out of reports", which takes it out of the
     #: figures for income and spending and out of detection alike.
     left_out_of_reports: bool = False

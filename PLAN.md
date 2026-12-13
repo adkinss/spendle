@@ -3213,8 +3213,24 @@ and 24 (Venmo statement import) follow, each with its own amendment and mocks.
   approved the drawing (`docs/mocks/phase-22-paid-through/export.html`, `mock22-export` → `exit=0`) on
   2026-12-13. Five mistakes in this slice's own tests were found by the runs and fixed; see the 22.3
   note.
-- [ ] **22.4 The readings that leave the funding out.** `counted_in_figures` and `part_of_a_transfer`,
-  proved through each reading's own scenario: `CAT-S42`, `BIL-S40`, `FCT-S39`, `INS-S40`.
+- [x] **22.4 The readings that leave the funding out. Done on 2026-12-13.** `counted_in_figures` gains
+  the funding beside the transfer's two halves, and `spendle.shared.domain.recurrence` gains the flag
+  `funding_of_a_paid_through_pair` beside `part_of_a_transfer` — two facts, because `ACC-R74` leaves
+  the funding out and counts the purchase — which `takes_part_in_detection` and
+  `takes_part_in_a_pay_schedule` both read, and which the two reads that build those rows hand over
+  (`_recurring`, `_as_a_repeating_row`). Proved through each reading's own scenario: `ACC-S76` and
+  `ACC-R74` in the new `backend/tests/integration/accounts/test_paid_through_readings.py`, `CAT-S42`
+  in `test_monthly_totals.py`, `BIL-S40` in `bills/test_detection.py`, `FCT-S39` in
+  `forecast/test_actual.py`, `INS-S40` in `insights/test_the_exclusions.py`, plus the funding's own
+  read in `insights/test_sifted_transactions.py` and the unit level in
+  `unit/accounts/test_reporting.py`, `unit/bills/test_detection.py` and `unit/forecast/test_schedule.py`.
+  **RED:** `slice-22-4-red` → `exit=1`, `Unexpected keyword argument
+  "funding_of_a_paid_through_pair" for "RecurringRow"` twice, and `slice-22-4-red-pytest` → `exit=1`,
+  `25 failed, 35 passed`, with the answers quoted in the 22.4 note. **Green:** `slice-22-4-green3` →
+  `exit=0`, `All checks passed!`, `Success: no issues found in 721 source files`, `60 passed`. The
+  scenario gate now names exactly the two scenarios 22.6 owes: `slice-22-4-scen` → `exit=1`,
+  `NAV-S14 has no test named after it`, `GST-S14 has no test named after it`, down from seven. One
+  mistake in this slice's own test was found by the runs and fixed; see the 22.4 note.
 - [ ] **22.5 The frontend: `WALLET`, the rows' marks, the unlink.** The type's word, the *Paid through*
   pill and sub lines, *Open pair* and *Unlink* on both ends, and the confirmation (`ACC-S79`).
 - [ ] **22.6 The frontend: the second table, the item's count, the guide's step 5.** `NAV-S14`, `GST-S14`;
@@ -21117,6 +21133,7 @@ archive, and `backend/tests/unit/test_operations_ui.py` holds the page's list
 moved too — and the page's list is a **UI change**, which `.clinerules` section 7 says is written only
 after the user has seen and approved a mock of it. The amendment's section 6 named the backend tests
 that move and did not name this page, so the drawing is new:
+
 `docs/mocks/phase-22-paid-through/export.html`, rendered by `scripts/render-mocks.sh` (`mock22-export`
 → `finished name=mock22-export exit=0`, three captures, read rather than assumed) and listed in that
 folder's README with the ids it shows. **The user approved it on 2026-12-13**, and the page's own list
@@ -21132,3 +21149,136 @@ totals, the bill detection, the forecast's actuals and the insight rules while t
 once — with `ACC-S76` and the four readings' own scenarios (`CAT-S42`, `BIL-S40`, `FCT-S39`,
 `INS-S40`).
 
+### Phase 22, slice 22.4 — the readings that leave the funding out
+
+**What was built.** `ACC-R74`'s one sentence, read in the two places the code already left a transfer
+out, and nowhere else:
+
+- **`spendle/accounts/domain/reporting.py`**, `counted_in_figures`: a row that is an end of a link is
+  out of the figures — a transfer's two halves (`ACC-R28`) or the funding of a paid-through pair
+  (`ACC-R74`) — while the purchase, the other end of that same link, counts. The question asked is
+  therefore not `is_linked` but `is_in_transfer or is_the_funding`, which is `ACC-R72`'s own point
+  that the two ends of this link are not equal halves. Nothing else changed: the month figures, the
+  category totals (`adapters/totals.py`), the insights' read of the rows
+  (`application/insights.py`) and the list's own totals all go through this one function, which is
+  why four readers follow from one edit.
+- **`spendle/shared/domain/recurrence.py`**: `RecurringRow` gains
+  `funding_of_a_paid_through_pair: bool = False` beside `part_of_a_transfer`, and the module's own
+  prose now names the three ways `BIL-R08` names. **Two flags and not one**, and that is the slice's
+  one design decision: a single "in a paid-through pair" flag would be false for the purchase, which
+  *does* repeat — so a reader that used it would drop the row `ACC-R74` says counts. The two ends are
+  two facts here for the same reason they are two facts on `Transaction`
+  (`is_in_transfer` / `is_the_funding`, added in 22.2).
+- **The two readers**: `takes_part_in_detection` (`bills/domain/detection.py`) and
+  `takes_part_in_a_pay_schedule` (`forecast/domain/schedule.py`) both ask the two flags in one
+  condition, so the sentence each already had is now `BIL-R08`'s three names plus the sign.
+- **The two call sites that build those rows**: `_recurring`
+  (`accounts/adapters/recurring.py`) and `_as_a_repeating_row` (`accounts/application/forecast.py`)
+  pass `funding_of_a_paid_through_pair=row.is_the_funding`. Both reads already came through
+  `_the_rows_with_their_link`, so the link was on the row since 22.2 — what was missing was the fact
+  crossing the boundary.
+
+**The tests, one per scenario, each in the file its reading lives in.** The phase's plan named the
+four readings' scenarios; what it did not name is where each goes, and the answer is the file that
+already holds that reading's transfer-shaped test:
+
+- `backend/tests/integration/accounts/test_paid_through_readings.py` (**new**) — `ACC-S76` through the
+  real HTTP layer (both lists, both balances, the month's figure and `counted == 1`), and `ACC-R74`'s
+  other half: the list holds **both** rows while its own totals row holds one, compared figure for
+  figure with the dashboard's month. This file is the one 22.2's own docstring promised
+  ("which reading leaves the funding out is `test_paid_through_readings.py`'s"), so it was written
+  rather than the scenario being folded into `test_paid_through_links.py`.
+- `backend/tests/integration/categories/test_monthly_totals.py` — `CAT-S42`: Dining is the purchase,
+  Shopping holds nothing of the funding, the month holds the -2500 once. Its `an_account` helper
+  gained a `type` argument, because a wallet is made by naming the type.
+- `backend/tests/integration/bills/test_detection.py` — `BIL-S40`: three monthly purchases are a
+  candidate and the three fundings beside them are not, both groups the same shape and amounts.
+- `backend/tests/integration/forecast/test_actual.py` — `FCT-S39`: the actual holds the purchase once.
+- `backend/tests/integration/insights/test_the_exclusions.py` — `INS-S40`: the answer holds exactly one
+  finding and it rests on the purchases.
+- `backend/tests/integration/insights/test_sifted_transactions.py` — the funding's own read
+  (`INS-R21`), beside the transfer's and the flagged row's.
+- The unit level: `unit/accounts/test_reporting.py` (`ACC-R74`, including the same row read as either
+  end), `unit/bills/test_detection.py` (`BIL-R08`'s third name against the same group without the
+  flag) and `unit/forecast/test_schedule.py` (the pay schedule's own three flags).
+
+**The RED, in two parts, because the missing thing was a field.** The slice gate first, so the failure
+names what does not exist:
+
+```
+slice-22-4-red    finished name=slice-22-4-red exit=1
+                  tests/unit/forecast/test_schedule.py:117: error: Unexpected keyword argument
+                    "funding_of_a_paid_through_pair" for "RecurringRow"  [call-arg]
+                  tests/unit/bills/test_detection.py:43: error: Unexpected keyword argument
+                    "funding_of_a_paid_through_pair" for "RecurringRow"  [call-arg]
+                  Found 2 errors in 2 files (checked 721 source files)
+```
+
+and then the tests alone, because the gate stops at `mypy` and the *answers* are the evidence a
+scenario needs (`set -e` in `check-slice.sh`, so a failed type check never reaches pytest):
+
+```
+slice-22-4-red-pytest   finished name=slice-22-4-red-pytest exit=1
+                        25 failed, 35 passed in 8.68s
+```
+
+The three answers that matter, each the right one:
+
+```
+tests/unit/accounts/test_reporting.py
+  assert counted_in_figures(funding) is False
+  AssertionError: assert True is False        # the funding counts today
+
+tests/integration/insights/test_the_exclusions.py
+  assert [one["insight"]["rule"] for one in held] == ["CATEGORY_ABOVE_USUAL"], held
+  AssertionError: [{'insight': {'rule': 'CATEGORY_ABOVE_USUAL', ...}}, {'insight': {'rule':
+    'CATEGORY_ABOVE_USUAL', ...}}]
+  E     Left contains one more item: 'CATEGORY_ABOVE_USUAL'
+
+tests/integration/accounts/test_paid_through_readings.py
+  assert month["spending_minor"] == A_PURCHASE
+  AssertionError: assert -5000 == -2500        # both rows counted
+```
+
+The second of those is the one that shows `INS-S40` has teeth: without the change the run raises **two**
+findings, and the second is Shopping's, resting on the fundings. A test that only asked for "no finding
+about a funding" would have passed with the bug still in place; asking for the finding that *should* be
+there, and for nothing else, is what makes the silence a fact rather than an absence of arithmetic.
+
+Seventeen of the 25 failures are `unit/bills/test_detection.py`'s whole file, and that is worth saying
+plainly: the file's own `a_row` helper names the new field, so with the field missing every test in it
+fails at the helper rather than at its own answer. That is collateral of the missing code and not a
+second finding — after the field exists, all seventeen pass without their assertions being touched.
+
+**Green, and the whole tree.** `slice-22-4-green3` (the slice gate over the nine test files) →
+`exit=0`, `All checks passed!`, `Success: no issues found in 721 source files`, `60 passed in 8.78s`.
+Because the two readers are other areas' — the dashboard, the narration and the forecast's projections
+all read `counted_in_figures`' figures indirectly, and the bills area and the forecast both build
+`RecurringRow`s — the whole backend was run rather than only the slice's files:
+`slice-22-4-wide` (`pytest tests/unit tests/integration`) → `exit=0`, `1852 passed in 417.60s`, so no
+other area's test moved. The scenario gate moved with it: `slice-22-4-scen` → `exit=1`, naming
+`NAV-S14` and `GST-S14` and nothing else — the seven the phase was waiting on are down to the two
+22.6 owes.
+
+**One mistake was found by these runs, in this slice's own new test, and it is said out loud here.**
+`test_ACC_R74_the_lists_own_totals_leave_the_funding_out_too` first asserted that the transaction list
+holds the purchase **only**, and the run answered:
+
+```
+FAILED tests/integration/accounts/test_paid_through_readings.py
+       ::test_ACC_R74_the_lists_own_totals_leave_the_funding_out_too
+  assert [one["id"] for one in listed["transactions"]] == [purchase]
+  E     Left contains one more item: '2bb6b7f1-...'
+```
+
+The test was wrong, not the code: `ACC-R74` keeps the funding **in its account's list and balance**
+and takes it out of the figures, so the list must hold both rows. The assertion now says what the
+requirement says — both rows in the list, one row in the list's own totals — which is the stronger
+reading of `ACC-R74` and not a weakened one, and the two halves of the rule are then proved in one
+answer. No other test's assertion was changed in this slice; the helpers that gained a `type` argument
+(`test_monthly_totals.py`, `test_actual.py`, `test_the_exclusions.py`) and the unit helpers that gained
+a flag (`test_detection.py`, `test_schedule.py`) kept every existing assertion as it was.
+
+**What 22.5 takes up next.** The frontend: `WALLET` as the seventh type's word, the *Paid through* pill
+and sub lines on the rows, *Open pair* and *Unlink* on both ends, and the confirmation `ACC-S79` asks
+for — drawn first, as `.clinerules` section 7 requires, in `docs/mocks/phase-22-paid-through/`.
