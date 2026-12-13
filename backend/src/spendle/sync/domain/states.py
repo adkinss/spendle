@@ -15,11 +15,21 @@ decision a run makes about whether to call the bank at all (`SYN-R26`) and the s
 becomes `PAYMENT_REQUIRED` and a `403` becomes `CREDENTIAL_REFUSED`, which is what keeps the rule
 "a `402` sets `PAYMENT_DUE`" a rule about a status and not a magic number scattered through the use
 cases.
+
+**Each service reads the same statuses its own way, and says a state in its own words.** The
+restated `SYN-R30` asks for a state's meaning "in the words of the connection's service", and
+`PPL-R18` is the second reading of a status: PayPal has no subscription at all, so a `402` is no
+billing state of its, a `401` is the credential refused, and a `403 NOT_AUTHORIZED` is the app being
+allowed to read nothing (`outcome_for_paypal_status`). `the_meaning_of` is the one lookup a screen
+goes through, so a PayPal connection is shown PayPal's sentence and a SimpleFIN one is shown the
+sentence it has always been shown.
 """
 
 from __future__ import annotations
 
 from enum import StrEnum
+
+from spendle.sync.domain.services import Service
 
 
 class ConnectionState(StrEnum):
@@ -64,9 +74,15 @@ class AttemptOutcome(StrEnum):
     UNREADABLE = "UNREADABLE"
     #: `SYN-R41`: the call worked and the answer named this connection as one it could not serve.
     REPORTED_AN_ERROR = "REPORTED_AN_ERROR"
+    #: `PPL-R18`: PayPal answered `403 NOT_AUTHORIZED`, which is the app behind the credential not
+    #: being allowed to search transactions. It is its own outcome rather than `REFUSED` because
+    #: `PPL-R19` gives this one refusal a sentence of its own, and because a `403` Spendle cannot
+    #: name is a different thing from a permission the Owner can turn on.
+    NOT_AUTHORIZED = "NOT_AUTHORIZED"
 
 
-#: `SYN-R32`, `SYN-R33`, `SYN-R30`, `SYN-R41`, `SYN-R42`, `SYN-R43`: the state each outcome leaves.
+#: `SYN-R32`, `SYN-R33`, `SYN-R30`, `SYN-R41`, `SYN-R42`, `SYN-R43`, `PPL-R18`: the state each
+#: outcome leaves.
 _STATE_BY_OUTCOME: dict[AttemptOutcome, ConnectionState] = {
     AttemptOutcome.SUCCEEDED: ConnectionState.ACTIVE,
     AttemptOutcome.PAYMENT_REQUIRED: ConnectionState.PAYMENT_DUE,
@@ -75,14 +91,23 @@ _STATE_BY_OUTCOME: dict[AttemptOutcome, ConnectionState] = {
     AttemptOutcome.UNAVAILABLE: ConnectionState.NEEDS_ATTENTION,
     AttemptOutcome.UNREADABLE: ConnectionState.NEEDS_ATTENTION,
     AttemptOutcome.REPORTED_AN_ERROR: ConnectionState.NEEDS_ATTENTION,
+    # `PPL-R18`: a refused permission is a failed attempt, and not a credential to replace.
+    AttemptOutcome.NOT_AUTHORIZED: ConnectionState.NEEDS_ATTENTION,
 }
 
-#: `SYN-R42`, `SYN-R32`, `SYN-R33`, `SYN-R41`: the one outcome a run tries again, and the rest.
+#: `SYN-R42`, `SYN-R32`, `SYN-R33`, `SYN-R41`, `PPL-R18`: the one outcome a run tries again, and
+#: the rest. `PPL-R18` puts PayPal's `429` in this set rather than in the refusals: a source asking
+#: Spendle to slow down has not answered anything Spendle can use, which is the same thing a `5xx`
+#: and a transport failure are.
 RETRIED = frozenset({AttemptOutcome.UNAVAILABLE})
 
 #: `SYN-R32`, `SYN-R33`: the two statuses the spec names, each with its own sentence.
 PAYMENT_REQUIRED_STATUS = 402
 CREDENTIAL_REFUSED_STATUS = 403
+#: `PPL-R18`: the two statuses PayPal's own reading turns on — the credential refused, which is the
+#: one outcome both services agree on, and the refused permission that is PayPal's alone.
+UNAUTHORIZED_STATUS = 401
+NOT_AUTHORIZED_STATUS = 403
 
 
 def state_after(outcome: AttemptOutcome) -> ConnectionState:
@@ -109,6 +134,25 @@ def outcome_for_status(status: int) -> AttemptOutcome:
     return AttemptOutcome.REFUSED
 
 
+def outcome_for_paypal_status(status: int) -> AttemptOutcome:
+    """`PPL-R18`: a status PayPal answered with, read as what it means to *PayPal*.
+
+    A second reading rather than a second vocabulary, and it exists because the two services mean
+    different things by the same numbers: SimpleFIN's `402` is its lapsed subscription and its `403`
+    is a refused credential, while PayPal has no subscription and refuses Transaction search with a
+    `403` whose body names `NOT_AUTHORIZED`. So a `401` is the credential refused — the one outcome
+    the two services agree on — and every other status is one refusal Spendle cannot use, `402`
+    among them: no PayPal answer may leave a connection `PAYMENT_DUE`.
+
+    The `403` that *does* name `NOT_AUTHORIZED` never reaches here: the client raises the refusal
+    that carries `PPL-R19`'s sentence for it, and the caller reads that as
+    `AttemptOutcome.NOT_AUTHORIZED`.
+    """
+    if status == UNAUTHORIZED_STATUS:
+        return AttemptOutcome.CREDENTIAL_REFUSED
+    return AttemptOutcome.REFUSED
+
+
 def may_be_retried(outcome: AttemptOutcome) -> bool:
     """`SYN-R32`, `SYN-R33`, `SYN-R42`: whether a run tries this outcome again.
 
@@ -126,3 +170,56 @@ def may_run(state: ConnectionState) -> bool:
     spec forbids rather than one that merely fails.
     """
     return state not in WAITING_FOR_THE_OWNER and state is not ConnectionState.DISCONNECTED
+
+
+#: `PPL-R19`: the two sentences PayPal's own rule writes out, and the reason `the_meaning_of` is a
+#: function rather than a mapping. Both are read twice — as a state's sentence and as the refusal's
+#: own words — so they are written once and named.
+PAYPAL_REFUSES_THE_CREDENTIAL = (
+    "PayPal refuses the client ID and secret that Spendle holds."
+    " Paste a new client ID and secret on Edit."
+)
+PAYPAL_REFUSES_TRANSACTION_SEARCH = (
+    "PayPal refuses Transaction search for this app."
+    " Turn on Transaction search for the app in the PayPal developer dashboard."
+)
+
+#: `SYN-R30` restated, `PPL-R19`: a PayPal connection's state sentences. The rule gives the two
+#: states a PayPal answer can leave words of its own — a refused credential, and a failure that was
+#: not a `403` — and the other two keep `SYN-R30`'s own with *PayPal* where they say *the bank*.
+#: `PAYMENT_DUE` is deliberately absent: no PayPal answer leaves it (`PPL-R18`), so there is no
+#: sentence of PayPal's to write for it, and inventing one would be words no rule asks for.
+PAYPAL_MEANING: dict[ConnectionState, str] = {
+    ConnectionState.ACTIVE: MEANING[ConnectionState.ACTIVE].replace("the bank", "PayPal"),
+    ConnectionState.NEEDS_ATTENTION: MEANING[ConnectionState.NEEDS_ATTENTION].replace(
+        "The bank", "PayPal"
+    ),
+    ConnectionState.NEEDS_REATTACH: PAYPAL_REFUSES_THE_CREDENTIAL,
+    ConnectionState.DISCONNECTED: MEANING[ConnectionState.DISCONNECTED],
+}
+
+
+def the_meaning_of(
+    *,
+    service: Service,
+    state: ConnectionState,
+    outcome: AttemptOutcome | None = None,
+) -> str:
+    """`SYN-R30` restated, `PPL-R19`: the sentence a connection in this state is shown with.
+
+    The one lookup a screen goes through, so the words live in one place and a state is never named
+    twice. The *service* decides the words (`PPL-R19` for PayPal) and the *outcome* decides which of
+    PayPal's two `NEEDS_ATTENTION` sentences is the one: a `403 NOT_AUTHORIZED` is a permission the
+    Owner can turn on, and every other failure is a source that did not answer. `outcome` is nothing
+    for a state no attempt has been made against, and for SimpleFIN it is never read at all —
+    `SYN-R30` has one sentence for "the last attempt failed", whichever way it failed.
+
+    A PayPal connection cannot be `PAYMENT_DUE` (`PPL-R18`), so the one state PayPal's own words do
+    not cover falls back to `SYN-R30`'s. That is the honest answer rather than a PayPal sentence
+    about a subscription PayPal does not sell, and a test proves no PayPal answer reaches it.
+    """
+    if service is not Service.PAYPAL:
+        return MEANING[state]
+    if state is ConnectionState.NEEDS_ATTENTION and outcome is AttemptOutcome.NOT_AUTHORIZED:
+        return PAYPAL_REFUSES_TRANSACTION_SEARCH
+    return PAYPAL_MEANING.get(state, MEANING[state])

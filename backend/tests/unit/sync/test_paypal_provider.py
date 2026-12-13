@@ -20,9 +20,11 @@ import pytest
 from spendle.sync.adapters.paypal import PayPalCredential, PayPalProvider
 from spendle.sync.domain.errors import (
     PayPalBaseNotAllowed,
+    PayPalRefusesTransactionSearch,
     PieceTooLarge,
     ProviderAnswerUnreadable,
     ProviderRefused,
+    ProviderUnreachable,
 )
 from spendle.sync.domain.paypal import LIVE_BASE, SANDBOX_BASE, base_address
 from spendle.sync.domain.pieces import MAX_PIECE_DAYS, pieces_of
@@ -212,12 +214,115 @@ async def test_PPL_S10_the_balances_become_one_reported_account_per_currency() -
 
 @pytest.mark.anyio
 async def test_a_read_refused_by_paypal_is_reported_as_a_refusal() -> None:
-    """`PPL-R18`: a `403 NOT_AUTHORIZED` is a refusal the caller reads, with its status."""
+    """`PPL-R18`, `PPL-R19`: a `403 NOT_AUTHORIZED` is a refusal with the words the Owner acts on.
+
+    It is a `ProviderRefused` — a status this client does not accept, and one whose status crosses
+    with it — and it is a class of its own, because `PPL-R19` gives this one refusal a sentence:
+    what to do about it is in the PayPal developer dashboard. `PPL-R02`'s check reads every
+    `ProviderRefused` as a refused credential, so a `403` on the token request still lands on that
+    form's own refusal rather than on a `502`.
+    """
     with FakePayPal() as bank:
         bank.not_authorized = True
+        with pytest.raises(PayPalRefusesTransactionSearch) as refused:
+            await client(base=bank.base).read(CREDENTIAL, since=NOV_1, until=NOV_21)
+    assert refused.value.status == 403
+    assert isinstance(refused.value, ProviderRefused), (
+        "the check of `PPL-R02` would no longer see it"
+    )
+    assert "Transaction search" in str(refused.value), "the sentence does not say what to turn on"
+    assert "PayPal" in str(refused.value), "the sentence does not name the service"
+
+
+@pytest.mark.anyio
+async def test_PPL_R18_a_403_that_is_not_not_authorized_is_one_refusal_among_the_others() -> None:
+    """`PPL-R18`: only the `403` that names `NOT_AUTHORIZED` is the app's own permission refused.
+
+    PayPal's error body carries its own name for the refusal, and the name is what the sentence
+    hangs on: a `403` Spendle cannot name is a status it cannot use, said in the same words as any
+    other, rather than a permission the Owner is sent to the dashboard about.
+    """
+    with FakePayPal() as bank:
+        bank.transactions_status = 403
         with pytest.raises(ProviderRefused) as refused:
             await client(base=bank.base).read(CREDENTIAL, since=NOV_1, until=NOV_21)
     assert refused.value.status == 403
+    assert not isinstance(refused.value, PayPalRefusesTransactionSearch)
+
+
+@pytest.mark.anyio
+async def test_PPL_R18_a_401_on_a_read_is_a_refusal_the_caller_reads() -> None:
+    """`PPL-R18`: the status crosses with the refusal, which is what a state is read from."""
+    with FakePayPal() as bank:
+        bank.transactions_status = 401
+        with pytest.raises(ProviderRefused) as refused:
+            await client(base=bank.base).read(CREDENTIAL, since=NOV_1, until=NOV_21)
+    assert refused.value.status == 401
+
+
+@pytest.mark.anyio
+async def test_PPL_R18_a_401_on_the_token_request_is_the_same_refusal() -> None:
+    """`PPL-R18`: a `401` on the token request is the same refusal, and not a read's own failure.
+
+    The rule names the two places a `401` can arrive in one breath, because both mean one thing:
+    PayPal will not have the client ID and secret Spendle holds. A read asks for its token inside
+    itself, so a refusal there reaches the caller as the same refusal a refused read does.
+    """
+    with FakePayPal() as bank:
+        bank.token_status = 401
+        with pytest.raises(ProviderRefused) as refused:
+            await client(base=bank.base).read(CREDENTIAL, since=NOV_1, until=NOV_21)
+    assert refused.value.status == 401
+
+
+@pytest.mark.anyio
+async def test_PPL_R18_a_429_is_a_failure_the_source_did_not_answer() -> None:
+    """`PPL-R18`, `SYN-R42`: a `429` joins a `5xx` and a transport failure as one thing retried.
+
+    PayPal asks Spendle to slow down rather than refusing it, so the answer is one `SYN-R42` waits
+    on and tries again — which is why it is the retried failure rather than a refusal. The sentence
+    names the kind (`SYN-R51`), so a member reading the run's record can tell a rate limit from a
+    credential that was refused.
+    """
+    with FakePayPal() as bank:
+        bank.transactions_statuses = [429]
+        with pytest.raises(ProviderUnreachable) as failed:
+            await client(base=bank.base).read(CREDENTIAL, since=NOV_1, until=NOV_21)
+    assert "429" in str(failed.value), "the sentence does not name the kind of failure"
+
+
+@pytest.mark.anyio
+async def test_PPL_R18_a_5xx_is_the_same_failure_and_a_402_is_not_a_billing_state() -> None:
+    """`PPL-R18`: a `5xx` is retried, and PayPal's `402` — were there one — is no billing state.
+
+    `PAYMENT_DUE` is SimpleFIN's alone, so PayPal's reading of a status has no `402` arm at all:
+    the number that means a lapsed subscription to the Bridge is one refusal among others here.
+    """
+    with FakePayPal() as bank:
+        bank.transactions_status = 500
+        with pytest.raises(ProviderUnreachable):
+            await client(base=bank.base).read(CREDENTIAL, since=NOV_1, until=NOV_21)
+    with FakePayPal() as bank:
+        bank.transactions_status = 402
+        with pytest.raises(ProviderRefused) as refused:
+            await client(base=bank.base).read(CREDENTIAL, since=NOV_1, until=NOV_21)
+    assert refused.value.status == 402
+
+
+@pytest.mark.anyio
+async def test_SYN_R51_a_transport_failure_names_the_kind_of_failure() -> None:
+    """`SYN-R51`, `PPL-R18`: a call that never arrived says what went wrong rather than nothing.
+
+    Port 9 is the project's own address for nothing listening (`SYN-S48` uses it as a redirect's
+    target), so this is a real refused connection rather than a doubled one. The sentence is the
+    shared one `SYN-R51` names — the source word in it is the bank's, because a sentence whose
+    subject varied by service would begin with an interpolation, and `PPL-R19` gives PayPal its own
+    words for a *state* rather than for a run's record.
+    """
+    with pytest.raises(ProviderUnreachable) as failed:
+        await client(base="https://127.0.0.1:9").read(CREDENTIAL, since=NOV_1, until=NOV_21)
+    assert "connection" in str(failed.value), "the sentence does not name the kind of failure"
+    assert str(failed.value).endswith("."), "the sentence is not a sentence"
 
 
 @pytest.mark.anyio

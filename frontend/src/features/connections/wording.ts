@@ -30,6 +30,9 @@ export const OUTCOME_WORDS: Record<AttemptOutcome, string> = {
   UNAVAILABLE: "the bank didn't answer",
   UNREADABLE: "the bank's reply wasn't readable",
   REPORTED_AN_ERROR: "the answer named this connection as one it could not serve",
+  // `PPL-R18`: only a PayPal connection ever holds this one, so its word names PayPal rather than
+  // the bank the other words do.
+  NOT_AUTHORIZED: "refused — PayPal does not allow Transaction search",
 };
 
 /** `SYN-R47`: the two words a finished run's outcome may be, and no third. */

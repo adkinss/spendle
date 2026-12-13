@@ -38,6 +38,10 @@ OUTCOMES = (
     AttemptOutcome.UNAVAILABLE,
     AttemptOutcome.UNREADABLE,
     AttemptOutcome.REPORTED_AN_ERROR,
+    # Slice 23.5's own, and added here rather than left out: this list is what
+    # `test_SYN_R42_only_a_bank_that_did_not_answer_is_tried_again` reads, so a word the database
+    # holds and this tuple does not would be an outcome no test says anything about.
+    AttemptOutcome.NOT_AUTHORIZED,
 )
 
 

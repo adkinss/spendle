@@ -30,6 +30,7 @@ than returning a partial answer, so the sync has nothing to store and stores not
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -40,6 +41,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.sync.domain.errors import (
     PayPalBaseNotAllowed,
+    PayPalRefusesTransactionSearch,
     PieceTooLarge,
     ProviderAnswerUnreadable,
     ProviderRefused,
@@ -52,6 +54,7 @@ from spendle.sync.domain.errors import (
 from spendle.sync.domain.paypal import (
     ALLOWED_BASES,
     LIVE_BASE,
+    NOT_AUTHORIZED,
     the_description_of,
     the_words_of_a_t_code,
 )
@@ -63,6 +66,7 @@ from spendle.sync.domain.reported import (
     ReportedSet,
     ReportedTransaction,
 )
+from spendle.sync.domain.states import NOT_AUTHORIZED_STATUS
 from spendle.sync.domain.window import Window
 
 #: `PPL-R03`, `PPL-R06`, `PPL-R08`: the three paths this client calls, and nothing else. The
@@ -80,6 +84,8 @@ TOO_LARGE = "RESULTSET_TOO_LARGE"
 #: The deadline of one call, and PayPal's own server-error boundary (`SYN-R42`).
 DEFAULT_TIMEOUT_SECONDS = 10.0
 SERVER_ERROR = 500
+#: `PPL-R18`: the status PayPal asks Spendle to slow down with, which `SYN-R42` retries.
+TOO_MANY_REQUESTS = 429
 #: `SYN-R51`: what a call that failed at the transport says when the failure carried no words.
 DEADLINE_FAILURE = "the call did not finish inside the deadline"
 CONNECTION_FAILURE = "a connection to PayPal could not be made"
@@ -287,15 +293,37 @@ def _bearer(token: str) -> dict[str, str]:
 def _refuse_a_status(answer: httpx.Response) -> None:
     """`SYN-R42`, `PPL-R18`: a status this client does not accept, read as the port's own refusal.
 
-    A `5xx` is `ProviderUnreachable`, which `SYN-R42` retries; any other non-2xx is
-    `ProviderRefused`, which it does not. A `401` and a `403 NOT_AUTHORIZED` are the two the states
-    are read from (`PPL-R18`), and they are told apart where the state is chosen rather than here,
-    so both are the one refusal this client raises for a status it will not read.
+    A `429`, a `5xx` and a transport failure are one thing to `PPL-R18`: the source did not answer
+    anything Spendle can use, so `SYN-R42`'s retry is what follows and all three are
+    `ProviderUnreachable` here. A `401` is the credential refused, and every other status — a `402`
+    among them, because `PAYMENT_DUE` is SimpleFIN's billing state and not PayPal's — is one refusal
+    Spendle cannot use.
+
+    A `403` is read by its *body* (`PPL-R18`): PayPal names the refusal, and the one name that means
+    "this app may not search transactions" is raised as `PayPalRefusesTransactionSearch`, whose
+    sentence is `PPL-R19`'s own. A `403` that names anything else is a refusal like any other.
     """
-    if answer.status_code >= SERVER_ERROR:
+    if answer.status_code == TOO_MANY_REQUESTS or answer.status_code >= SERVER_ERROR:
         raise ProviderUnreachable(f"it answered {answer.status_code}")
     if not answer.is_success:
+        if answer.status_code == NOT_AUTHORIZED_STATUS and _the_name_of(answer) == NOT_AUTHORIZED:
+            raise PayPalRefusesTransactionSearch()
         raise ProviderRefused(answer.status_code)
+
+
+def _the_name_of(answer: httpx.Response) -> str:
+    """`PPL-R18`: PayPal's own name for a refusal, when the body carries one it can be read from.
+
+    A body that is not JSON, or one that is JSON without a `name`, answers nothing: the refusal is
+    then read by its status alone, which is what every `403` was read by before this rule.
+    """
+    try:
+        held = json.loads(answer.content)
+    except ValueError:
+        return ""
+    if not isinstance(held, dict):
+        return ""
+    return str(held.get("name", ""))
 
 
 def _refuse_a_piece_that_is_too_large(answer: httpx.Response) -> None:

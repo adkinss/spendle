@@ -14,6 +14,7 @@ import httpx
 from starlette.types import ASGIApp
 
 from spendle.shared.domain.clock import Clock
+from spendle.sync.application.retrying import Sleeper
 from tests.support import api
 from tests.support.database import TestDatabase
 from tests.support.paypal_fake import FakePayPal
@@ -29,17 +30,26 @@ def paypal_credential_path(connection_id: str) -> str:
 
 
 def paypal_app(
-    database: TestDatabase, *, paypal: FakePayPal, clock: Clock | None = None
+    database: TestDatabase,
+    *,
+    paypal: FakePayPal,
+    clock: Clock | None = None,
+    sleeper: Sleeper | None = None,
 ) -> ASGIApp:
     """The application pointed at the fake, with the two test-only settings `PPL-R03` names.
 
     The base address is the *setting* rather than a parameter of `build`: `PPL-R03` says the address
     comes from `PAYPAL_API_BASE` and nothing a member enters, so a test that reached the fake any
     other way would prove nothing about the code a deployment runs.
+
+    `sleeper` is the second seam beside the clock (`SYN-R42`): the waits between a run's retries are
+    handed in as a callable, so a test that reads `PPL-R18`'s retries records them instead of
+    spending them, and the process hands in nothing and waits for real.
     """
     return api.app_on(
         database,
         clock=clock,
+        sleeper=sleeper,
         SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1",
         PAYPAL_ALLOW_LOCAL_ADDRESSES="1",
         PAYPAL_API_BASE=paypal.base,

@@ -29,7 +29,13 @@ from datetime import date, datetime
 from spendle.shared.domain.errors import Conflict, ExternalFailure, NotFound, ValidationFailed
 from spendle.shared.domain.timezone import as_moment
 from spendle.sync.domain.services import Service, words_for
-from spendle.sync.domain.states import MEANING, ConnectionState
+from spendle.sync.domain.states import (
+    NOT_AUTHORIZED_STATUS,
+    PAYPAL_REFUSES_TRANSACTION_SEARCH,
+    AttemptOutcome,
+    ConnectionState,
+    the_meaning_of,
+)
 
 
 class AddressNotPublic(ValidationFailed):
@@ -134,6 +140,13 @@ class ProviderUnreachable(ExternalFailure):
     because `SYN-R42` treats them as one thing: the retry of a run is the same three tries with the
     same increasing waits, and after the last of them the connection is `NEEDS_ATTENTION` with this
     sentence recorded.
+
+    **The sentence names the bank and no service**, and that is deliberate rather than an oversight:
+    a refusal's sentence begins with its subject, so a sentence whose subject varied by service
+    would begin with an interpolation — which is a sentence no guard can read and no member can be
+    promised the shape of. `PPL-R19` asks for a *state's* sentence in PayPal's words, and it is
+    `states.PAYPAL_MEANING` that gives them; a PayPal run's record keeps these words, as every run's
+    record keeps the source's own sentence (`SYN-R47`).
     """
 
     code = "provider_unreachable"
@@ -150,12 +163,23 @@ class ProviderRefused(ExternalFailure):
     can read instead of a body read as an Access URL. The states of `SYN-R32` and `SYN-R33` — `402`
     and the `403` of a sync — get theirs in slice 3.5, which is where the sentences a screen shows
     them with are written.
+
+    A refusal whose *meaning* Spendle knows may bring its own sentence (`sentence`), and that is the
+    one place a sentence of a service's own words is written here rather than in the class: the
+    `403 NOT_AUTHORIZED` of `PPL-R19` is a permission the Owner can turn on, and the sentence saying
+    so is `states.PAYPAL_REFUSES_TRANSACTION_SEARCH` — the same string the connection's state is
+    shown with, so the two cannot drift apart. The status still crosses with it, because a caller
+    branches on that.
     """
 
     code = "provider_refused"
 
-    def __init__(self, status: int) -> None:
-        super().__init__(f"The bank answered {status}, which is not an answer Spendle accepts.")
+    def __init__(self, status: int, *, sentence: str | None = None) -> None:
+        super().__init__(
+            sentence
+            if sentence is not None
+            else f"The bank answered {status}, which is not an answer Spendle accepts."
+        )
         self.status = status
 
 
@@ -170,6 +194,28 @@ class ProviderAnswerUnreadable(ExternalFailure):
     def __init__(self, problem: str) -> None:
         super().__init__(f"The bank's answer could not be read: {problem}.")
         self.problem = problem
+
+
+class PayPalRefusesTransactionSearch(ProviderRefused):
+    """`PPL-R18`, `PPL-R19`: the `403 NOT_AUTHORIZED` an app without Transaction search is answered.
+
+    It is a `ProviderRefused` — a status this client does not accept, with the status kept for a
+    caller that branches on it — and it is a class of its own because `PPL-R19` gives this one
+    refusal words of its own, and because those words are *actionable* in a way a status is not:
+    what the Owner has to do is turn Transaction search on for the app in the PayPal developer
+    dashboard, and nothing about the credential or the connection is wrong. The sentence is
+    `states.PAYPAL_REFUSES_TRANSACTION_SEARCH`, the same string the connection's state is shown
+    with, so the run's record and the state's sentence cannot drift apart.
+
+    That it is a `ProviderRefused` is load-bearing: `PPL-R02`'s check reads every refused status as
+    a refused credential, so a `403` on a token request still lands on the form's own refusal rather
+    than on a `502`.
+    """
+
+    code = "paypal_refuses_transaction_search"
+
+    def __init__(self) -> None:
+        super().__init__(NOT_AUTHORIZED_STATUS, sentence=PAYPAL_REFUSES_TRANSACTION_SEARCH)
 
 
 class TooManyConnections(Conflict):
@@ -319,12 +365,23 @@ class ConnectionWaitsForTheOwner(Conflict):
     can branch on a word rather than on a sentence. A `PAYMENT_DUE` connection is a billing problem
     and a `NEEDS_REATTACH` one needs a fresh setup token: calling the bank would be a request the
     spec forbids rather than one that merely fails.
+
+    The *service* and the last attempt's *outcome* come with it, because the sentence is the
+    service's own (`PPL-R19`) and PayPal's `NEEDS_REATTACH` says what to do with a client ID and
+    secret where SimpleFIN's says a setup token — a refusal that named the wrong act would send the
+    Owner to a form their connection does not have.
     """
 
     code = "connection_waits_for_the_owner"
 
-    def __init__(self, state: ConnectionState) -> None:
-        super().__init__(MEANING[state])
+    def __init__(
+        self,
+        state: ConnectionState,
+        *,
+        service: Service = Service.SIMPLEFIN,
+        outcome: AttemptOutcome | None = None,
+    ) -> None:
+        super().__init__(the_meaning_of(service=service, state=state, outcome=outcome))
         self.state = state
 
 

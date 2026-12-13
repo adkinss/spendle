@@ -22,15 +22,16 @@ from spendle.sync.application.mapping import ReportedAccountsView, ReportedAccou
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.runs import SyncRun
 from spendle.sync.domain.schedule import next_sync_allowed_at
-from spendle.sync.domain.states import MEANING
+from spendle.sync.domain.states import the_meaning_of
 
 
 class ConnectionFacts(BaseModel):
     """`SYN-R07`, `SYN-R30`: one connection's facts, with the state said in words. `state_text` is
-    `SYN-R30`'s meaning rather than a second copy of it: the screen prints this string, and
-    `SYN-R31`'s "text and not colour alone" is satisfied by its being here at all. Every instant is
-    text, as `accounts/api/facts.py` renders one (`SPD-R05`), so a response is JSON without a
-    serialiser being told about `datetime`.
+    the state's meaning — `SYN-R30`'s words for SimpleFIN and `PPL-R19`'s for PayPal, chosen by
+    `sync.domain.states.the_meaning_of` — rather than a second copy of it: the screen prints this
+    string, and `SYN-R31`'s "text and not colour alone" is satisfied by its being here at all. Every
+    instant is text, as `accounts/api/facts.py` renders one (`SPD-R05`), so a response is JSON
+    without a serialiser being told about `datetime`.
 
     `created_by_member_id` is `SYN-R07`'s "the member who created it", which the approved
     Connections screen prints as the card's own line ("Created 3 Nov 2026 by Sam"). Slice 3.9 adds
@@ -90,7 +91,11 @@ def connection_facts(connection: Connection) -> ConnectionFacts:
         service=connection.service.value,
         way=connection.way.value,
         state=connection.state.value,
-        state_text=MEANING[connection.state],
+        state_text=the_meaning_of(
+            service=connection.service,
+            state=connection.state,
+            outcome=connection.last_attempt_outcome,
+        ),
         created_by_member_id=connection.created_by_member_id,
         created_at=connection.created_at.isoformat(),
         last_successful_sync_at=_instant(connection.last_successful_sync_at),

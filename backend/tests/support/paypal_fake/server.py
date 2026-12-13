@@ -12,6 +12,7 @@ The three calls the specification has are here, and a knob for every failure it 
 |---|---|
 | `token_status`, `token_body` | the status and the body the next token request answers with |
 | `transactions_status`, `transactions_body` | the same for the next transactions page |
+| `transactions_statuses` | the statuses the next transactions requests are answered with |
 | `balances_status`, `balances_body` | the same for the next balances read |
 | `refuse_over_days` | answer `400 RESULTSET_TOO_LARGE` for a range wider than this many days |
 | `not_authorized` | answer `403 NOT_AUTHORIZED` to a read |
@@ -175,6 +176,10 @@ class FakePayPal:
         self.token_body: str | None = None
         self.transactions_status = 200
         self.transactions_body: str | None = None
+        #: `PPL-R18`, `PPL-S20`: the statuses to answer the *next* transactions requests with, in
+        #: order, before the fixture is answered. `[429, 429]` is a source that asks Spendle to slow
+        #: down twice and then answers, which is how a retry is proved to have happened.
+        self.transactions_statuses: list[int] = []
         self.balances_status = 200
         self.balances_body: str | None = None
         #: `PPL-R11`: a range wider than this many days is refused as `RESULTSET_TOO_LARGE`.
@@ -272,6 +277,8 @@ class FakePayPal:
 
     def transactions_answer(self, query: Mapping[str, list[str]]) -> tuple[int, str]:
         """One page of the transactions search, read from the fixture (`PPL-R08`, `PPL-S09`)."""
+        if self.transactions_statuses:
+            return (self.transactions_statuses.pop(0), json.dumps(_error("SOMETHING_ELSE")))
         if self.transactions_body is not None:
             return (self.transactions_status, self.transactions_body)
         if self.not_authorized:

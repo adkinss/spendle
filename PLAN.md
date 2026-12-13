@@ -3334,7 +3334,7 @@ including `PPL`, to be covered.
   `R07`). Done on 2026-12-13.**
 - [x] **23.4 What a sync stores: status, date, amount, payee, the fee row, the funding flag, the currency and
   one row for one source id (`PPL-R12` to `R17`). Done on 2026-12-13.**
-- [ ] **23.5 The failures and the state sentences (`PPL-R18`, `R19`).**
+- [x] **23.5 The failures and the state sentences (`PPL-R18`, `R19`). Done on 2026-12-13.**
 - [ ] **23.6 The activity file reader and Import file, with its preview, report and run (`PPL-R20` to
   `R23`).**
 - [ ] **23.7 The box, the PayPal page and the table's third act (`SYN-R54`, `SYN-R55`).**
@@ -22024,3 +22024,106 @@ rule's first of three. The T-code's words are proved where the name and the subj
 retried as `SYN-R42` retries one, an unreadable answer changing nothing, and the two sentences
 `PPL-R19` names.
 
+
+### Phase 23, slice 23.5 — the failures and the state sentences, 2026-12-13
+
+**What was built.** Two rules, and the first of them is a second reading of a status rather than
+`SYN-R32` and `SYN-R33` applied twice.
+
+- `sync/domain/states.py` gained `AttemptOutcome.NOT_AUTHORIZED` — the `403` that names
+  `NOT_AUTHORIZED`, which is PayPal's app not being allowed to search transactions — plus
+  `outcome_for_paypal_status` (`401` is the credential refused, every other status one refusal
+  Spendle cannot use, a `402` among them) and the per-service sentences: `PAYPAL_MEANING`,
+  `PAYPAL_REFUSES_THE_CREDENTIAL`, `PAYPAL_REFUSES_TRANSACTION_SEARCH` and `the_meaning_of`, the one
+  lookup a screen goes through. `SYN-R30` restated asks for a state's meaning "in the words of the
+  connection's service", so the words live in the states module beside the sentence they translate.
+- `sync/domain/errors.py`: `PayPalRefusesTransactionSearch`, a `ProviderRefused` subclass whose
+  message *is* `PAYPAL_REFUSES_TRANSACTION_SEARCH` — one string for the run's record and the state's
+  sentence, so the two cannot drift. `ProviderRefused` gained an optional `sentence`, and
+  `ConnectionWaitsForTheOwner` gained the connection's service and last outcome, because a refusal
+  that told a PayPal Owner to get a new setup token would send them to a form they do not have.
+- `sync/adapters/paypal.py`: `_refuse_a_status` reads a `429` as retried (with a `5xx` and a
+  transport failure, which is how `PPL-R18` groups them) and a `403` by the *body's* `name`, so the
+  one name that means a missing permission is the one refusal with a sentence of its own. A `402` is
+  no billing state of PayPal's.
+- `sync/application/connections.py`: `attempt_at_paypal` reads PayPal's statuses and gives the `403`
+  its own arm. `sync/api/facts.py` answers `state_text` from `the_meaning_of`.
+- `0030_an_eighth_attempt_outcome` drops the check `0009` wrote and writes one allowing eight,
+  exactly as `0009` itself did; `sync/adapters/tables.py`'s constraint name moves with it.
+- The fake gained `transactions_statuses` — the statuses the *next* requests are answered with —
+  which is what "answers `429` twice and then the page" needs; `tests/support/paypal.py`'s
+  `paypal_app` gained the `sleeper` seam, so the waits are recorded rather than spent.
+- The frontend's `AttemptOutcome` union and `OUTCOME_WORDS` gained the one outcome PayPal's reading
+  adds, so the View page can never print a raw `NOT_AUTHORIZED`.
+
+**The RED, and it is the right reason.** The tests were written first, linted, and run against code
+that did not have the vocabulary:
+
+```
+pp23-5-red  exit=1  mypy: Module "spendle.sync.domain.errors" has no attribute
+                    "PayPalRefusesTransactionSearch"; ... has no attribute "NOT_AUTHORIZED_STATUS",
+                    "outcome_for_paypal_status", "the_meaning_of";
+                    "type[AttemptOutcome]" has no attribute "NOT_AUTHORIZED" — Found 9 errors in
+                    2 files, and ruff reported All checks passed! on the same run
+```
+
+**The faults the runs then found, and every one was the right kind.**
+
+```
+pp23-5-green   exit=1  6 ruff errors: five docstring lines of mine at 101 characters, and `json`
+                       used in the new `_the_name_of` without being imported
+pp23-5-green2  exit=1  F401: `UNAUTHORIZED_STATUS` imported into the adapter and not used
+pp23-5-green3  exit=1  ruff format: two files, one a blank line at the end of `states.py`
+pp23-5-green4  exit=1  the new migration could not drop its constraint: `op.f` says a name is
+                       already formatted, and mine was written without the `ck_connections_` prefix
+pp23-5-green5  exit=0  slice gate: All checks passed!, 51 passed
+pp23-5-guards   exit=1  test_the_sentences_of_an_area_are_plain[sync]: two refusals whose sentences
+                       began with an interpolation — see the scope call below
+pp23-5-green6  exit=0  All checks passed!, 67 passed (the plain-words guard among them)
+pp23-5-guards2 exit=0  All checks passed!, 176 passed
+pp23-5-tsc     exit=0  tsc --noEmit
+pp23-5-frontend exit=0 4 files, 53 passed
+gate-23-5      exit=0  the phase gate, check.sh --no-specs: GATE PASSED
+```
+
+**The decision the user made, and the one word it settles.** `PPL-R19` says the states it does not
+restate "keep the words of `SYN-R30`, with *PayPal* where they say *the bank*", and the approved
+sheet draws *PayPal did not answer* where that substitution gives *PayPal didn't answer*. Asked on
+2026-12-13, the user chose **the spec's letter**: the application says
+*"PayPal didn't answer. Nothing was lost, and Spendle tries again at the next daily sync."*, and the
+sheet's *did not* stands as the sheet's own no-contraction style — the same thing its README already
+records about the `ACTIVE` sentence, which is why that folder is not pointed at the style check.
+23.8's frontend test follows the application's words, not the sheet's contraction.
+
+**The scope call the plain-words guard forced, said out loud.** My first draft gave the three shared
+provider failures a `source` word, so that a PayPal run's record would read *PayPal answered 402*
+rather than *The bank answered 402*. The guard refused it, correctly: a refusal's sentence has to
+begin with a capital in its literal text, and a sentence whose subject varies by service begins with
+an interpolation. So the three keep `SYN-R42`'s own words and a PayPal run's record says *the bank*,
+which no rule forbids and which changing would move SimpleFIN's sentences — and the amendment says
+nothing about SimpleFIN changes. `PPL-R19` asks for a *state's* sentence in PayPal's words, and that
+is what `the_meaning_of` gives. The one refusal that does carry PayPal's own sentence is the `403`,
+because `PPL-R19` writes it out; it is the same string the state is shown with.
+
+**Two tests moved, both named with what they said before and what they say now.**
+
+1. `tests/unit/sync/test_paypal_provider.py::test_a_read_refused_by_paypal_is_reported_as_a_refusal`
+   expected `ProviderRefused` for a `403 NOT_AUTHORIZED`; it now expects
+   `PayPalRefusesTransactionSearch`, whose sentence is the words `PPL-R19` names. The change is the
+   approved rule's rather than a green run's: 23.2 wrote the expectation before the `403` had a
+   sentence of its own, and the status it asserted is still asserted. The class is a
+   `ProviderRefused` subclass, so `PPL-R02`'s check still reads a `403` on a token request as a
+   refused credential.
+2. `tests/unit/sync/test_states.py`'s local `OUTCOMES` tuple gained `AttemptOutcome.NOT_AUTHORIZED`.
+   No assertion moved: the tuple is what
+   `test_SYN_R42_only_a_bank_that_did_not_answer_is_tried_again` reads, and a word the database holds
+   and the tuple did not would be an outcome no test said anything about.
+
+**A gap this slice noticed and did not take.** The frontend's `ServiceCode` union and
+`serviceWords` still name `SIMPLEFIN` alone, so a PayPal connection's row would print the raw
+`PAYPAL` rather than the word *PayPal*. That is 23.7's page (the box, the PayPal page and the
+table's third act), and it is recorded here so it is not discovered later.
+
+**Next:** slice 23.6 — the activity file reader and Import file (`PPL-R20` to `R23`): the header,
+the US dates and amounts, the preview and the report, the same storing rules a sync uses, and the
+import recorded as a run.

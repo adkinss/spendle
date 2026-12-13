@@ -122,15 +122,20 @@ def require_a_sync_may_run(connection: Connection) -> None:
 
     A removed connection holds no credential at all, so it is refused as gone rather than as
     waiting; a connection that reads files is never read by a run, whatever its state, and is
-    refused in the words `SYN-R54` asks for; and the two states that wait for the Owner get
-    `SYN-R30`'s own sentence back, because what the Owner has to read is what the state means.
+    refused in the words `SYN-R54` asks for; and the two states that wait for the Owner get the
+    state's own sentence back (`SYN-R30`, in the words of the connection's service — `PPL-R19`),
+    because what the Owner has to read is what the state means and what to do about it.
     """
     if not connection.is_live:
         raise ConnectionIsGone()
     if not connection.reads_by_sync:
         raise FileConnectionCannotSync()
     if not may_run(connection.state):
-        raise ConnectionWaitsForTheOwner(connection.state)
+        raise ConnectionWaitsForTheOwner(
+            connection.state,
+            service=connection.service,
+            outcome=connection.last_attempt_outcome,
+        )
 
 
 def what_the_sync_stores(

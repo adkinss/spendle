@@ -34,6 +34,7 @@ from spendle.sync.domain.errors import (
     ConnectionIsGone,
     ConnectionNotFound,
     PayPalBaseNotAllowed,
+    PayPalRefusesTransactionSearch,
     PieceTooLarge,
     ProviderAnswerUnreadable,
     ProviderRefused,
@@ -45,6 +46,7 @@ from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import (
     AttemptOutcome,
     ConnectionState,
+    outcome_for_paypal_status,
     outcome_for_status,
     state_after,
 )
@@ -164,16 +166,23 @@ async def attempt_at_paypal(
 
     The same shape as `attempt_at_the_bank`, and deliberately a second function rather than one that
     takes both providers: what can go wrong here is PayPal's own set — the two addresses the rule
-    allows (`PPL-R03`), a piece even one day wide that it will not list (`PPL-R11`) — and a `402` is
-    not among them, because `PAYMENT_DUE` is SimpleFIN's billing state alone (`PPL-R18`).
+    allows (`PPL-R03`), a piece even one day wide that it will not list (`PPL-R11`) — and the
+    statuses are read by `outcome_for_paypal_status` rather than by SimpleFIN's, because a `402` is
+    not among them: `PAYMENT_DUE` is SimpleFIN's billing state alone (`PPL-R18`).
+
+    The `403 NOT_AUTHORIZED` gets an arm of its own rather than a status's, because the client
+    raises it as its own refusal: it is the one status `PPL-R19` gives a sentence to, and the
+    outcome it leaves is what says which of PayPal's two `NEEDS_ATTENTION` sentences a screen shows.
     """
     try:
         return Attempt(
             outcome=AttemptOutcome.SUCCEEDED,
             reported=await paypal.read(credential, since=since, until=until),
         )
+    except PayPalRefusesTransactionSearch as refused:
+        return Attempt(AttemptOutcome.NOT_AUTHORIZED, problem=str(refused))
     except ProviderRefused as refused:
-        return Attempt(outcome_for_status(refused.status), problem=str(refused))
+        return Attempt(outcome_for_paypal_status(refused.status), problem=str(refused))
     except ProviderUnreachable as unreachable:
         return Attempt(AttemptOutcome.UNAVAILABLE, problem=str(unreachable))
     except ProviderAnswerUnreadable as unreadable:

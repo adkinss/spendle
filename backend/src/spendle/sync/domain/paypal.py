@@ -36,6 +36,12 @@ SANDBOX_BASE = "https://api-m.sandbox.paypal.com"
 ALLOWED_BASES: tuple[str, ...] = (LIVE_BASE, SANDBOX_BASE)
 #: `PPL-R03`: the setting a refusal names.
 SETTING = "PAYPAL_API_BASE"
+#: `PPL-R18`, `PPL-R19`: PayPal's own name for the refusal it answers a `403` with when the app
+#: behind the credential may not search transactions (`docs/research/paypal.md` section 2:
+#: "`403 NOT_AUTHORIZED` — Authorization failed due to insufficient permissions"). The *name* is
+#: what tells this refusal from any other `403`, and it is PayPal's vocabulary, so it is here beside
+#: the address rather than in the client that reads a body.
+NOT_AUTHORIZED = "NOT_AUTHORIZED"
 #: `PPL-R04`: the word a connection is named when the form left its name empty, and the name the one
 #: account it reports at once carries. `SYN-R55` draws both on the approved page.
 DEFAULT_PAYPAL_NAME = "PayPal"

@@ -31,7 +31,11 @@ export type AttemptOutcome =
   | "REFUSED"
   | "UNAVAILABLE"
   | "UNREADABLE"
-  | "REPORTED_AN_ERROR";
+  | "REPORTED_AN_ERROR"
+  // `PPL-R18`: the one outcome PayPal's own reading of a status adds — a `403 NOT_AUTHORIZED` is
+  // the app not being allowed to search transactions, which is neither a refused credential nor a
+  // status Spendle cannot name.
+  | "NOT_AUTHORIZED";
 
 /** `SYN-R15`, `SYN-R16`: what an Owner has decided about a reported account. */
 export type MappingState = "UNMAPPED" | "MAPPED" | "IGNORED";
