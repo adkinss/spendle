@@ -30,7 +30,6 @@ import { useSearchParams } from "react-router";
 import {
   type AccountFacts,
   type BulkAction,
-  type BulkAnswerFacts,
   type TransactionFacts,
   type TransferPairFacts,
   type TransferSuggestionFacts,
@@ -50,6 +49,7 @@ import {
   Section,
 } from "../../components/ui/primitives";
 import { BulbGlyph, DismissGlyph, LinkGlyph } from "../../app/icons";
+import { answerWords, thePageAsked, TICK_THE_PAGE, tickWords } from "./suggestionTable";
 import { money, postedWords } from "./wording";
 
 /** The two words the address carries, so the page and the size survive a reload and a shared link. */
@@ -69,34 +69,16 @@ export function suggestionsPageOf(params: URLSearchParams): {
   perPage: number;
   onThisPage: string;
 } {
-  const asked = params.get(PAGE_WORD);
-  const page = asked === null ? undefined : Number(asked);
-  const perPage = Number(params.get(SIZE_WORD) ?? TRANSFER_SUGGESTIONS_PER_PAGE);
-  return { page, perPage, onThisPage: `${page ?? 1}/${perPage}` };
+  return thePageAsked(params, {
+    page: PAGE_WORD,
+    size: SIZE_WORD,
+    defaultSize: TRANSFER_SUGGESTIONS_PER_PAGE,
+  });
 }
 
 /** One pair's key: its two rows, in the order the pair was read. */
 function pairKeyOf(pair: { transaction_a_id: string; transaction_b_id: string }): string {
   return `${pair.transaction_a_id}~${pair.transaction_b_id}`;
-}
-
-/**
- * What a press came to, in words (`ACC-R58`): what was answered, and what was refused.
- *
- * The member's words of 2026-12-08 (`docs/mocks/phase-13-accounts-destination/README.md`): **Linked 11.
- * 1 could not be linked.** rather than "Linked 11 as transfers · 1 refused", which says the same thing
- * in a machine's voice.
- */
-function answerWords(answer: BulkAnswerFacts): string {
-  const act = answer.action === "LINK" ? "linked" : "dismissed";
-  const done = answer.action === "LINK" ? "Linked" : "Dismissed";
-  const head =
-    answer.answered.length === 0
-      ? `Nothing was ${act}.`
-      : `${done} ${answer.answered.length}.`;
-  return answer.refused.length === 0
-    ? head
-    : `${head} ${answer.refused.length} could not be ${act}.`;
 }
 
 /** The heading: every pair there is, which is the count over every page (`ACC-R57`). */
@@ -288,7 +270,7 @@ export function TransferSuggestions({
                           here as well as in the line above the table. */}
                       <input
                         type="checkbox"
-                        aria-label="Tick every pair on this page"
+                        aria-label={TICK_THE_PAGE}
                         checked={rows.length > 0 && ticked.length === rows.length}
                         onChange={() => tickOn(ticked.length === rows.length ? [] : rows.map(keyOfRow))}
                       />
@@ -327,7 +309,7 @@ export function TransferSuggestions({
                         <td className="border-b border-line p-2 text-center">
                           <input
                             type="checkbox"
-                            aria-label={`Tick the pair across ${nameOf(row.transaction_a)} and ${nameOf(row.transaction_b)}`}
+                            aria-label={tickWords(nameOf(row.transaction_a), nameOf(row.transaction_b))}
                             checked={ticked.includes(key)}
                             onChange={() =>
                               tickOn(

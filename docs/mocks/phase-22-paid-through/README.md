@@ -74,6 +74,13 @@ pages left open. **The user approved it on 2026-12-13**, and the two halves of 2
 the amendment it carries and built the read of a link, and 22.5b built the page it draws — the two ends by
 their role, the sub lines, the unlink and the four states — and the row's marks that lead to it.
 
+**22.6 built the second table from `review.html` and its five states from `review-states.html`** — the
+purchases paid through a wallet under the transfers' table, each titled with its own count and paged and
+answered on its own (`ACC-R76`, `ACC-R77`), the item's figure of both kinds added (`NAV-R06`, `NAV-S14`),
+and the guide's step 5 counting both (`GST-R01` as restated, `GST-S14`) — and brought
+`docs/mocks/phase-14-getting-started/` level with the specification, whose step 5 has read **Link the
+pairs between your accounts** since the amendment was applied in 22.1.
+
 Each page is captured three ways by `scripts/render-mocks.sh`: the page at 1440x900, the same page inside a
 browser window, and the page at a phone width. `mock22-pair3` → `finished name=mock22-pair3 exit=0`, **18
 captures** — six pages, three apiece. The captures were read rather than assumed.

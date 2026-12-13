@@ -3269,8 +3269,19 @@ and 24 (Venmo statement import) follow, each with its own amendment and mocks.
   the pair one level too wide (`.parentElement.parentElement` reached the grid, so `Found multiple
   elements with the text: -$25.00`) and one asked for a single *Paid through* pill where the page draws
   one per end; both are corrected in the test that was wrong, and no existing test's assertion moved.
-- [ ] **22.6 The frontend: the second table, the item's count, the guide's step 5.** `NAV-S14`, `GST-S14`;
-  the review's and the guide's tests answer the second read, and step 5's words move.
+- [x] **22.6 The frontend: the second table, the item's count, the guide's step 5. Done on 2026-12-13.**
+  `PaidThroughSuggestions.tsx` draws the purchases paid through a wallet under the transfers' table
+  (`ACC-R76`, `ACC-R77`); `suggestionTable.ts` holds the words and the address-words the two tables say
+  identically; the item's figure is both totals added (`NAV-R06`); and the guide's step 5 is restated —
+  its title, its done fact and its figure (`GST-R01`). RED: `pair-22-6-red` → `exit=1`, `2 failed` files,
+  `Tests 18 failed | 24 passed (42)` — the page's second table missing and step 5 unmoved. Green:
+  `pair-22-6-green2` → `exit=0`, `53 passed` over the three test files; `pair-22-6-tsc` → `exit=0`; the
+  whole frontend `pair-22-6-frontend` → `exit=0`, `65 files / 578 passed`. **And the phase's scenario gate
+  is green at last:** `pair-22-6-scenarios` → `exit=0`, `scenario coverage: 501 scenario tests, every spec
+  covered`. `docs/mocks/phase-14-getting-started/` was corrected with it — `GST-R01` step 5's new title in
+  its four pages — and re-rendered (`gst-14-rerender` → `exit=0`, 10 pages, 30 captures). Two faults in
+  this slice's own new tests were found by the runs and fixed; see the 22.6 note, which also names the two
+  drawn sentences not taken and the read `GST-R17`'s list does not spell out.
 - [ ] **22.7 The runbook where it needs it, and the whole gate.** `scripts/check.sh` over the whole battery.
 
 
@@ -21368,6 +21379,8 @@ AssertionError: expected 'WALLET' to be 'Wallet'
 The second of those is the one worth reading: the wallet and pair fixtures were first written above the
 category id they name, so the file failed at its own fixtures rather than at its assertions. It was moved
 below them, and the two tests it feeds then failed for the reasons they are about. The `TransactionsScreen`
+file's failure is therefore a fault in the test file and not a missing behaviour, and it is said here
+rather than folded into the other three.
 
 **Green, and the whole frontend.** `pair-22-5b-green1` → `exit=1`, `2 failed | 57 passed`: both failures
 in this slice's own new tests — one assertion reached one level too far up from a heading
@@ -21409,6 +21422,118 @@ of the two it was.
 **What 22.6 takes up next.** The review's second table, the Accounts item's count of both kinds of pair,
 and the guide's step 5 — `NAV-S14` and `GST-S14`, the last two scenarios of the phase that no test names.
 
-file's failure is therefore a fault in the test file and not a missing behaviour, and it is said here
-rather than folded into the other three.
+
+### Phase 22, slice 22.6 — the second table, the item's count of both kinds, and the guide's step 5
+
+**What was built.** The review page holds the two tables `NAV-R08` was restated to ask for, and the two
+scenarios the phase has owed since 22.1 are covered. `frontend/src/lib/api/accounts.ts` gains
+`PaidThroughSuggestionFacts`, `PaidThroughSuggestionsPageFacts`, the five sizes and the default twenty
+(`ACC-R77` reads these pairs as `ACC-R57` reads the transfers'), `readPaidThroughSuggestions` and
+`answerPaidThrough`. `features/accounts/suggestionTable.ts` is new and holds the four things the two
+tables must say identically — `TICK_THE_PAGE`, `tickWords`, `answerWords` (moved out of
+`TransferSuggestions.tsx`, which now imports it) and `thePageAsked`, the one derivation of a table's page
+and size from its own two address words. `features/accounts/PaidThroughSuggestions.tsx` is new: the
+second table, its own two address words (`purchases_page`, `purchases_per_page`), the columns *Purchase*
+and *Paid by*, each end drawn with the day and `AccountName`, its own heading, caption, empty state,
+failure state, pager and review bar, and the same tick / select-all / two presses as the transfers'.
+`AccountsReviewScreen.tsx` gains the subtitle the drawing gives the page, the second table, and a hint
+condition over both reads. `AccountsLayout.tsx`'s item is both totals added, drawn only when both reads
+have answered. `GuideSteps.ts` restates step 5 and `useGuide.ts` reads the second kind of pair.
+
+**The failing run, before the code worked.** Started through the watcher as the rules require:
+
+```
+setsid nohup scripts/watched-run.sh pair-22-6-red -- scripts/check-slice.sh \
+    frontend/src/features/accounts/AccountsReviewScreen.test.tsx \
+    frontend/src/features/getting-started/Guide.test.tsx > /dev/null 2>&1 &
+```
+
+`pair-22-6-red` → `finished name=pair-22-6-red exit=1`, `Test Files 2 failed (2)`,
+`Tests 18 failed | 24 passed (42)`. Every failure is the right one — a table that does not exist, a
+figure of both kinds that is not added, and a step whose words have not moved:
+
+```
+FAIL AccountsReviewScreen.test.tsx > ... > ACC-R76 offers a suggested purchase on one row ...
+Unable to find an element with the text: 1 possible purchase paid through a wallet
+FAIL AccountsReviewScreen.test.tsx > ... > NAV-S14 carries the count of both kinds on the item ...
+Unable to find an element with the text: 217
+FAIL Guide.test.tsx > ... > GST-S14 reads step 5 as To do, with the purchases named ...
+Unable to find an element with the text: 3 of 8 done
+FAIL Guide.test.tsx > ... > GST-S12 asks only the questions the application already asks ...
+expected [ '/accounts', …(9) ] to deeply equal [ '/accounts', …(10) ]
+```
+
+
+**Green, and the whole frontend, and the gate that has been red since 22.1.** `pair-22-6-green1` →
+`exit=1`, `2 failed | 51 passed`: both failures in this slice's own new tests, and both faults in the
+tests rather than the code — one test read `api.calls` without keeping the stub's handle
+(`ReferenceError: api is not defined`), and the `NAV-S08` test, whose stub is built by hand, did not
+answer the second read, so the item honestly said **Unavailable** where that test expects the transfers'
+figure. Both were corrected in the test that was wrong: a stub gained and a handle named, no assertion
+moved. `pair-22-6-green2` (`scripts/check-slice.sh` over the three files) →
+`finished name=pair-22-6-green2 exit=0`, `Test Files 3 passed (3)`, `Tests 53 passed (53)`. The slice
+gate's frontend branch runs vitest and not `tsc`, so the type check was run as the phase gate runs it:
+`pair-22-6-tsc` → `finished name=pair-22-6-tsc exit=0`. The whole frontend suite, because the layout, the
+guide and `lib/api/accounts.ts` are read by other areas' screens: `pair-22-6-frontend` →
+`finished name=pair-22-6-frontend exit=0`, `Test Files 65 passed (65)`, `Tests 578 passed (578)` — ten
+more than 22.5b's 568, which is this slice's eight new review-page tests and two guide tests, with nothing
+of another area moved. **And the scenario gate is green:** `pair-22-6-scenarios` →
+`finished name=pair-22-6-scenarios exit=0`, `scenario coverage: 501 scenario tests, every spec covered`.
+`NAV-S14` and `GST-S14` are the last two of the phase, and they have been named as owed in every note
+from 22.1 to 22.5b.
+
+**Two sentences of the drawing are not taken, and each is the spec winning.** The second table's drawn
+state A reads *Spendle linked 1 pair. It did not link 1 pair.* where the transfers' approved sentence —
+and the one the app already says — is *Linked 11. 1 could not be linked.* (`ACC-R58`'s words of
+2026-12-08). `ACC-R77` says these pairs are answered as `ACC-R58` says of the transfers, and one page
+answering one press in two voices would be worse than one, so both tables say the transfers' sentence;
+`answerWords` lives in `suggestionTable.ts` for exactly that reason. And the second table's failure state
+is titled **The purchases paid through a wallet could not be read** with the answer's own sentence under
+it, where the drawing has *Could not load the purchases paid through a wallet* with *Try again in a
+moment. The transfers above still work.* — the API's own words are what the sibling table shows and what
+`SPD-R25` asks for, and the drawing's second sentence is a fact the member can see for themselves, the
+transfers' table being drawn above it. Two smaller differences are named for the same reason: the last
+column reads **Purchases**, as the transfers' table's own last column reads **Transfers** where the
+drawings say *Actions* for both, and the wallet's glyph stands in front of the account's *name*
+(`AccountName`, decision 2's own words) rather than at the start of the line before the day, as
+`review.html` draws it.
+
+
+**One reading the spec's list does not spell out, said here rather than left implicit.** `GST-R17` names
+the reads the guide is allowed: "the pairs waiting (`ACC-R57`)". `GST-S14` — added by the amendment and
+approved — cannot be satisfied without the second read: *GIVEN a household with no suggested transfer and
+3 suggested paid-through pairs, WHEN the guide is opened, THEN step 5 reads **To do** with 3 named*. So
+step 5 reads `ACC-R76`'s pairs too, and `GST-R17`'s "the pairs waiting (`ACC-R57`)" is read as the pairs'
+read of **both** kinds — which `ACC-R77` itself makes true, since it gives the paid-through read
+`ACC-R57`'s own shape. Nothing of the guide's own is added: it asks the review page's own two reads, under
+the same keys, so a household that has just read that page finds both answers in hand. If the review wants
+it said in `GST-R17`'s own words rather than inferred, that is one clause and a one-line amendment.
+
+**The guide's step 5, and the one word of it that did not move.** The step's title is
+**Link the pairs between your accounts** (`GST-R01` as restated, and `specs/012` has carried that title
+since 22.1 — the code and its test were the two things still behind), its done fact is no pair of either
+kind left, and its sentence names both totals added, so `GST-S14`'s household reads *3 pairs to review*
+and `GST-S01`'s *214* still holds (that household has no wallet). The control under it keeps the
+drawing's **Review transfers**: `NAV-R07` keeps the page's own title, and the button names the page it
+opens. `GST-S12`'s assertion moved with the read — one more path in the list of the questions the guide
+asks, which is the claim that test makes rather than an assertion weakened to pass.
+
+**The mock folder brought level with the specification, and rendered.** `GST-R01` step 5's new title was
+in the spec from 22.1 and in the drawing of `docs/mocks/phase-14-getting-started/` nowhere, so the four
+pages that draw the step were corrected — `getting-started.html`, `getting-started-light.html`,
+`state-member.html`, `state-unchecked.html` — with the folder's README table, and the folder was rendered
+again: `gst-14-rerender` → `finished name=gst-14-rerender exit=0`, 10 pages, 30 captures. The captures
+were read rather than assumed: `state-member.png` reads **5 · Link the pairs between your accounts** with
+**Review transfers** under it. No application code moved for that part of the slice, and the folder's
+`state-*.png` files that the title does not reach are byte-identical.
+
+**The 22.5b note was committed with a paragraph split in two, and this slice repairs it.** The note above
+this one was written in two `PLAN.md` edits, and the second was inserted at a line inside the first, so
+one sentence — *The `TransactionsScreen` file's failure is therefore a fault in the test file …* — was
+broken in the middle and its tail left at the end of the file. Both are put right here: the sentence is
+whole again where it belongs, and the tail is gone. The text itself is unchanged; only its place is.
+
+**What 22.7 takes up next.** The runbook where it needs it, and `scripts/check.sh` over the whole battery
+— the phase's last slice, which is the only run in phase 22 that exercises the backend, the operations
+tests, the Compose configuration and the scenario gate in one pass.
 

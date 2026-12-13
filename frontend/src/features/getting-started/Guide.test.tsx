@@ -6,7 +6,8 @@
  * these tests are derived from: the steps and their order (`GST-S01`), the figures their sentences
  * carry (`GST-S02`), a read that has not answered (`GST-S03`), a Member and a Viewer (`GST-S04`,
  * `GST-S05`), the progress (`GST-S06`, `GST-S07`), the hiding (`GST-S08`), the requests the guide
- * makes (`GST-S12`) and a household with no connection (`GST-S13`).
+ * makes (`GST-S12`), a household with no connection (`GST-S13`) and a household whose only pairs are
+ * paid through a wallet (`GST-S14`).
  *
  * **What this file proves that no capture can:** that a step is done because the household's own data
  * says so and never because a member pressed something (`GST-R02`) — there is no tick anywhere on the
@@ -22,9 +23,12 @@ import { callsTo, stubApi, type Reply } from "../../test/apiFake";
 import {
   A_MEMBER,
   A_VIEWER,
+  NO_PAIRS,
+  NO_PURCHASES,
   READ_AT,
   THE_OWNER,
   THE_WINDOW_START,
+  THREE_PURCHASES,
   theFinishedHousehold,
   theGuideApi,
 } from "../../test/guide";
@@ -52,7 +56,9 @@ const THE_NINE = [
   "Choose accounts to track",
   "Run your first sync",
   "Import older history",
-  "Link transfers between your accounts",
+  // `GST-R01` step 5 as restated on 2026-12-12 (`docs/amendments/002-...`): the step counts both kinds
+  // of pair, so its words name the pairs rather than the transfers alone.
+  "Link the pairs between your accounts",
   "Categorize the last 3 months",
   "Categorize the rest",
   "Confirm your bills",
@@ -244,6 +250,7 @@ describe("the getting started guide", () => {
       "/connections",
       "/connections/conn-1/reported-accounts",
       "/me",
+      "/paid-through/suggestions",
       "/review-queue",
       "/transactions",
       "/transfers/suggestions",
@@ -257,7 +264,7 @@ describe("the getting started guide", () => {
 
   it("GST-S13 reads steps 2 and 3 as Optional for a household with no connection, and counts six steps", async () => {
     openThePage(THE_OWNER, { "GET /connections": { body: { connections: [] } } });
-    await screen.findByRole("listitem", { name: "5. Link transfers between your accounts" });
+    await screen.findByRole("listitem", { name: "5. Link the pairs between your accounts" });
 
     // `GST-R20`: nothing to choose and nothing to sync, so neither step keeps the guide unfinished.
     expect(within(theStep(2, THE_NINE[1])).getByText("Optional")).toBeDefined();
@@ -274,7 +281,7 @@ describe("the getting started guide", () => {
         body: { error: { code: "read_failed", message: "the connections could not be read" } },
       },
     });
-    await screen.findByRole("listitem", { name: "5. Link transfers between your accounts" });
+    await screen.findByRole("listitem", { name: "5. Link the pairs between your accounts" });
 
     expect(within(theStep(2, THE_NINE[1])).getByText("Couldn't check")).toBeDefined();
     expect(within(theStep(3, THE_NINE[2])).getByText("Couldn't check")).toBeDefined();
@@ -288,5 +295,32 @@ describe("the getting started guide", () => {
       expect(screen.queryByText(/of \d+ done/)).not.toBeNull();
     });
     expect(screen.queryByText("0 of 0 done")).toBeNull();
+  });
+
+  it("GST-S14 reads step 5 as To do, with the purchases named, when only the wallet's pairs are waiting", async () => {
+    // A household with no suggested transfer and 3 suggested paid-through pairs: step 5 counts both
+    // kinds (`GST-R01` as restated), so it is not done, and it names the three that are waiting.
+    openThePage(THE_OWNER, {
+      "GET /transfers/suggestions": { body: NO_PAIRS },
+      "GET /paid-through/suggestions": { body: THREE_PURCHASES },
+    });
+    await screen.findByText("3 of 8 done");
+
+    const step = theStep(5, THE_NINE[4]);
+    expect(within(step).getByText("To do")).toBeDefined();
+    expect(within(step).getByText(/3 pairs to review/)).toBeDefined();
+  });
+
+  it("GST-S14 reads step 5 as Done once the pairs of both kinds have been answered", async () => {
+    openThePage(THE_OWNER, {
+      "GET /transfers/suggestions": { body: NO_PAIRS },
+      "GET /paid-through/suggestions": { body: NO_PURCHASES },
+    });
+    await screen.findByText("4 of 8 done");
+
+    const step = theStep(5, THE_NINE[4]);
+    expect(within(step).getByText("Done")).toBeDefined();
+    // Nothing is left of either kind, so the sentence names no figure (`GST-R03`).
+    expect(within(step).queryByText(/pairs to review/)).toBeNull();
   });
 });

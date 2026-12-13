@@ -152,13 +152,41 @@ export type TransferSuggestionsPageFacts = {
 };
 
 /**
+ * `ACC-R76`: one suggested pair of the second kind — the purchase in a wallet, and the row that paid.
+ *
+ * Both ends are sent whole, as a transfer suggestion's are, because the table that offers a suggestion
+ * shows each end's account, amount and date, and a second read for each would be three requests to say
+ * one thing. The two ends carry the same amount, sign included (`ACC-R72`), which is what tells this
+ * pair from a transfer's two opposite amounts.
+ */
+export type PaidThroughSuggestionFacts = {
+  purchase: TransactionFacts;
+  funding: TransactionFacts;
+};
+
+/**
+ * `ACC-R77`: one page of the purchases paid through a wallet, which is `TransferSuggestionsPageFacts`
+ * said of the other kind of pair — the same three facts, read the same way.
+ */
+export type PaidThroughSuggestionsPageFacts = {
+  suggestions: PaidThroughSuggestionFacts[];
+  page: PageFacts;
+  total_count: number;
+};
+
+/**
  * `ACC-R57` with `ACC-S58` (D38), and D40's default: the sizes the suggestions may be read at — the
  * transaction list's own five, twenty among them since the member asked for it here too — and the size
  * a read that names none gets, which is twenty since D40, when twenty became the default every paged
  * table opens at.
+ *
+ * `ACC-R77` gives the purchases paid through a wallet the same five, and the same default: one page of
+ * either kind of pair is read and answered as `ACC-R57` says of the transfers.
  */
 export const TRANSFER_SUGGESTION_SIZES = [10, 20, 50, 100, 500] as const;
 export const TRANSFER_SUGGESTIONS_PER_PAGE = 20;
+export const PAID_THROUGH_SUGGESTION_SIZES = TRANSFER_SUGGESTION_SIZES;
+export const PAID_THROUGH_SUGGESTIONS_PER_PAGE = TRANSFER_SUGGESTIONS_PER_PAGE;
 
 /** `ACC-R58`: the two words a press speaks, and the two names the schema gives a pair. */
 export type BulkAction = "LINK" | "DISMISS";
@@ -560,6 +588,19 @@ export const answerTransfers = (
   pairs: TransferPairFacts[],
 ): Promise<BulkAnswerFacts> => apiRequest("transfers/bulk", write("POST", { action, pairs }));
 
+/**
+ * `ACC-R77`: the same press over the other kind of pair — one page's ticked purchases, answered at once.
+ *
+ * The request's shape is the transfers' own, because `ACC-R77` says these pairs are read and answered
+ * as `ACC-R57` and `ACC-R58` say of the transfers: a pair is two transaction ids in an order, and
+ * which of the two is the purchase is a fact about the two accounts (`ACC-R72`) rather than something a
+ * request may decide. So one screen has one way of answering a suggestion, whichever kind it is.
+ */
+export const answerPaidThrough = (
+  action: BulkAction,
+  pairs: TransferPairFacts[],
+): Promise<BulkAnswerFacts> => apiRequest("paid-through/bulk", write("POST", { action, pairs }));
+
 export const removeTransferLink = (linkId: string): Promise<void> =>
   apiRequest(`transfers/${linkId}`, write("DELETE"));
 
@@ -576,6 +617,18 @@ export const readPaidThroughLink = (linkId: string): Promise<PaidThroughPairFact
 /** `ACC-R75`: removing the link, which returns the funding to ordinary income or spending. */
 export const removePaidThroughLink = (linkId: string): Promise<void> =>
   apiRequest(`paid-through/${linkId}`, write("DELETE"));
+
+/**
+ * `ACC-R77`: one page of the purchases paid through a wallet, read as `ACC-R57` reads the transfers'.
+ *
+ * Its own page and its own size, and the same default of twenty: the two tables of the review page are
+ * paged apart, so a member walking one of them does not move the other.
+ */
+export const readPaidThroughSuggestions = (
+  page: number | undefined,
+  perPage: number,
+): Promise<PaidThroughSuggestionsPageFacts> =>
+  apiRequest(`paid-through/suggestions${query({ page, per_page: perPage })}`);
 
 /* A file of transactions (`ACC-R39` to `ACC-R53`). A CSV is mapped; a statement is not. */
 export const previewImport = (form: FormData): Promise<ImportPreviewFacts> =>

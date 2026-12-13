@@ -159,7 +159,7 @@ are now these, and the spec carries them as `GST-R03`'s rule rather than as loos
 | 2 | Choose accounts to track | Pick the bank accounts you want Spendle to follow. | Choose accounts |
 | 3 | Run your first sync | Bring in your transactions. After that, Spendle syncs every morning. | Go to Connections |
 | 4 | Import older history *(optional)* | Your bank sent the last 90 days. Import a file if you want the Forecast to look further back. | Import a file |
-| 5 | Link transfers between your accounts | Paying a card or moving money to savings isn't spending. 214 pairs to review. | Review transfers |
+| 5 | Link the pairs between your accounts | Paying a card or moving money to savings isn't spending. 214 pairs to review. | Review transfers |
 | 6 | Categorize the last 3 months | Start here. The Forecast and Insights use these months. 1,240 to go. | Start categorizing |
 | 7 | Categorize the rest | 6,012 left. Select many at once, or filter to find similar ones. | Open the list |
 | 8 | Confirm your bills | Spendle found payments that repeat. Confirm the real ones so the Forecast can plan for them. | Review bills |
@@ -169,6 +169,13 @@ are now these, and the spec carries them as `GST-R03`'s rule rather than as loos
 this pass the steps described the work and offered no way to start it. *Corrected 2026-12-08:* the
 drawings still left the three done steps without theirs, and now draw every step's button, a done one
 included (`GST-R10`).
+
+**Step 5's title moved on 2026-12-13, because the specification did.** `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`
+restated `GST-R01` step 5: it is done when no suggested pair **of either kind** is left to answer, and
+its words become **Link the pairs between your accounts**. The four pages that draw the step —
+`getting-started.html`, `getting-started-light.html`, `state-member.html` and `state-unchecked.html` —
+were corrected and re-rendered, and this table with them. The button under it keeps **Review transfers**,
+which is the words of the page it opens (`NAV-R07` keeps that page's title).
 
 **The states read as a member's words, not a system's:** *Waiting* is **To do**, *Not read yet* is
 **Couldn't check**, and *Your Owner's step* is **Owner only** with *Ask your household's Owner to do

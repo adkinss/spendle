@@ -146,6 +146,20 @@ export const THE_PAIRS = {
   total_count: 214,
 };
 
+/** `ACC-R57`: no suggested transfer left, which is one half of `GST-S14`'s household. */
+export const NO_PAIRS = { suggestions: [], page: aPage(0, 0), total_count: 0 };
+
+/**
+ * `ACC-R76`, `ACC-R77`: 3 purchases paid through a wallet waiting, which is the other half.
+ *
+ * Only the total is read here: the guide asks how many pairs are left to answer (`GST-R01` step 5),
+ * and no table of them is drawn on its page. The rows are the review page's own read.
+ */
+export const THREE_PURCHASES = { suggestions: [], page: aPage(0, 0), total_count: 3 };
+
+/** `ACC-R77`: no purchase left to answer, which is `GST-S14` once the three have been answered. */
+export const NO_PURCHASES = { suggestions: [], page: aPage(0, 0), total_count: 0 };
+
 /** `CAT-R26`, `CAT-R39`: 1,240 waiting inside the window, 6,012 in all. */
 export const THE_QUEUE = {
   transactions: [],
@@ -227,6 +241,8 @@ export function theGuideApi(
     "GET /connections": { body: THE_CONNECTIONS },
     "GET /connections/conn-1/reported-accounts": { body: THE_REPORTED },
     "GET /transfers/suggestions": { body: THE_PAIRS },
+    // `ACC-R77`: the other kind of pair, which step 5 counts too (`GST-R01` as restated).
+    "GET /paid-through/suggestions": { body: NO_PURCHASES },
     "GET /review-queue": { body: THE_QUEUE },
     "GET /transactions": { body: NOTHING_OLDER },
     "GET /bills": { body: NO_BILLS },
@@ -240,6 +256,8 @@ export function theGuideApi(
 export function theFinishedHousehold(): Record<string, Reply> {
   return {
     "GET /transfers/suggestions": { body: { suggestions: [], page: aPage(0, 0), total_count: 0 } },
+    // Both kinds of pair are answered, which is what step 5 asks for (`GST-R01` as restated).
+    "GET /paid-through/suggestions": { body: NO_PURCHASES },
     "GET /review-queue": { body: { transactions: [], page: aPage(0, 0), total_count: 0, count: 0 } },
     // One row older than the window, which is what makes step 4 done rather than Optional.
     "GET /transactions": {

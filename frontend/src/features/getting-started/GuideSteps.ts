@@ -64,6 +64,14 @@ export type GuideReads = {
     failed: boolean;
   };
   pairs: Read<{ total_count: number }>;
+  /**
+   * `ACC-R76`, `ACC-R77`: the other kind of pair, counted with them.
+   *
+   * Step 5 is done when no suggested pair **of either kind** is left (`GST-R01` as restated), so the
+   * guide asks the review page's second read as well. It is no route of the guide's own: it is the read
+   * that page's second table makes, which `ACC-R77` gives `ACC-R57`'s own shape.
+   */
+  purchases: Read<{ total_count: number }>;
   queue: Read<Pick<ReviewQueueFacts, "count" | "total_count">>;
   older: Read<Pick<TransactionsPageFacts, "total_count">>;
   bills: Read<BillsFacts>;
@@ -232,13 +240,23 @@ const THE_NINE: readonly Shape[] = [
   },
   {
     number: 5,
-    title: "Link transfers between your accounts",
+    title: "Link the pairs between your accounts",
     go: "Review transfers",
     path: () => "/accounts/review",
-    // `GST-R01`: no suggested pair is left to answer (`ACC-R30`).
-    verdict: (reads) => fromRead(reads.pairs, (data) => data.total_count === 0),
+    // `GST-R01` as restated on 2026-12-12 (`docs/amendments/002-...`): no suggested pair of **either**
+    // kind is left to answer (`ACC-R30`, `ACC-R76`). Both reads are the review page's own, so a
+    // household that has just read that page finds these answers in hand rather than asking twice.
+    verdict: (reads) => {
+      if (reads.pairs.data === undefined || reads.purchases.data === undefined) {
+        return reads.pairs.failed || reads.purchases.failed ? "UNCHECKED" : "CHECKING";
+      }
+      const waiting = reads.pairs.data.total_count + reads.purchases.data.total_count;
+      return waiting === 0 ? "DONE" : "TODO";
+    },
+    // The figure the sentence names is both kinds added, because it is the work step 5 is about.
     sentence: (reads) => {
-      const waiting = reads.pairs.data?.total_count ?? 0;
+      const waiting =
+        (reads.pairs.data?.total_count ?? 0) + (reads.purchases.data?.total_count ?? 0);
       const why = "Paying a card or moving money to savings isn't spending.";
       return waiting === 0 ? why : `${why} ${waiting.toLocaleString("en-US")} pairs to review.`;
     },

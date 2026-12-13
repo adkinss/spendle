@@ -3,9 +3,10 @@
  *
  * It asks the application's own questions and adds none: the accounts and their last sync
  * (`ACC-R01`, `ACC-R16`), the connection's reported accounts and their decisions (`SYN-R14`,
- * `SYN-R15`), the pairs waiting (`ACC-R57`), the queue's two counts for the household window and for
- * the whole scope (`CAT-R26`, `CAT-R39`), the bills and their candidates (`BIL-R11`, `BIL-R12`) and
- * the rules (`CAT-R12`). No route of the guide's own is called, and nothing is written (`GST-S12`).
+ * `SYN-R15`), the pairs waiting — **both kinds** (`ACC-R57`, `ACC-R76`) — the queue's two counts for the
+ * household window and for the whole scope (`CAT-R26`, `CAT-R39`), the bills and their candidates
+ * (`BIL-R11`, `BIL-R12`) and the rules (`CAT-R12`). No route of the guide's own is called, and nothing
+ * is written (`GST-S12`).
  *
  * **The keys are the screens' own**, so a household that has just been reading the queue or the
  * Accounts area finds the same answers already in hand rather than a second copy of them.
@@ -21,10 +22,12 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import {
+  PAID_THROUGH_SUGGESTIONS_PER_PAGE,
+  TRANSFER_SUGGESTIONS_PER_PAGE,
   readAccounts,
+  readPaidThroughSuggestions,
   readTransactions,
   readTransferSuggestions,
-  TRANSFER_SUGGESTIONS_PER_PAGE,
 } from "../../lib/api/accounts";
 import { readBills, readCandidates } from "../../lib/api/bills";
 import {
@@ -129,6 +132,13 @@ export function useGuide(enabled = true): Guide {
     queryFn: () => readTransferSuggestions(1, TRANSFER_SUGGESTIONS_PER_PAGE),
     enabled: mayRead,
   });
+  // `ACC-R77`: the other kind of pair, under the review page's own key and words, because step 5 is
+  // done when no pair of either kind is left (`GST-R01` as restated).
+  const purchases = useQuery({
+    queryKey: ["paid-through-suggestions", `1/${String(PAID_THROUGH_SUGGESTIONS_PER_PAGE)}`],
+    queryFn: () => readPaidThroughSuggestions(1, PAID_THROUGH_SUGGESTIONS_PER_PAGE),
+    enabled: mayRead,
+  });
   // The queue is read once, narrowed to the household window (`GST-R14`, `GST-R17`): the same read
   // the queue's own hint uses, so steps 6 and 7 and that hint can never disagree.
   const queue = useTheWindowQueue(windowStart, ready);
@@ -156,6 +166,7 @@ export function useGuide(enabled = true): Guide {
       failed: reported.some((one) => one.isError),
     },
     pairs: asRead(pairs),
+    purchases: asRead(purchases),
     queue: asRead(queue),
     older: asRead(older),
     bills: asRead(bills),

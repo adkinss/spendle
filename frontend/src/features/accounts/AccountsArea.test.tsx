@@ -94,6 +94,11 @@ function aPageOf(total: number, rows: unknown[] = []): { body: Record<string, un
   };
 }
 
+/** One page of the purchases `ACC-R77` answers with, in the same shape (`NAV-R06` counts both). */
+function aPageOfPurchases(total: number): { body: Record<string, unknown> } {
+  return aPageOf(total);
+}
+
 /** The two areas' reads, with a test's own overrides on top. */
 function theArea(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof stubApi> {
   return stubApi({
@@ -105,8 +110,10 @@ function theArea(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof 
         ? { body: { accounts: [] } }
         : { body: { accounts: [CHECKING] } },
     "GET /net-worth": { body: NET_WORTH },
-    // The pairs, for the figure the To review item carries (`ACC-R57`).
+    // The pairs, for the figure the To review item carries (`ACC-R57`), and the purchases, which that
+    // figure counts with them (`ACC-R76`, `NAV-R06`).
     "GET /transfers/suggestions": aPageOf(0),
+    "GET /paid-through/suggestions": aPageOfPurchases(0),
     "GET /transactions": {
       body: {
         transactions: [ROW],
