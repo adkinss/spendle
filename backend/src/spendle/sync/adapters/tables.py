@@ -37,6 +37,7 @@ from __future__ import annotations
 import sqlalchemy as sa
 
 from spendle.sync.domain.connections import NAME_MAX_LENGTH
+from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
 
 NAMING_CONVENTION = {
@@ -51,6 +52,10 @@ metadata = sa.MetaData(naming_convention=NAMING_CONVENTION)
 
 STATE_IN = ", ".join(f"'{state.value}'" for state in ConnectionState)
 OUTCOME_IN = ", ".join(f"'{outcome.value}'" for outcome in AttemptOutcome)
+#: `SYN-R53`: the services a connection may have been made with, and no other in this version. The
+#: list is the domain's (`spendle.sync.domain.services`), so the check the column carries and the
+#: number `SYN-R06` counts by are one list rather than two.
+SERVICE_IN = ", ".join(f"'{service.value}'" for service in Service)
 #: `SYN-R15`, `SYN-R16`: what an Owner has decided about a reported account, and nothing else. A
 #: reported account the source has stopped reporting (`SYN-R45`) and one two connections share
 #: (`SYN-R19`) are facts about `reported_at` and about a *pair* of rows rather than a fourth state.
@@ -81,6 +86,14 @@ connections = sa.Table(
     # `SYN-R07`: the household, which the migration's key holds to a real one.
     sa.Column("household_id", sa.Uuid(as_uuid=False), nullable=False),
     sa.Column("name", sa.Text, nullable=False),
+    # `SYN-R53`: the service the connection was made with, which is `SIMPLEFIN` for every row this
+    # version writes and for every row the migration found. It is never changed afterwards.
+    sa.Column(
+        "service",
+        sa.Text,
+        nullable=False,
+        server_default=sa.text(f"'{Service.SIMPLEFIN.value}'"),
+    ),
     # `SYN-R09`, `SYN-R12`: the one place the credential is kept, encrypted; NULL once disconnected.
     sa.Column("encrypted_access_url", sa.Text, nullable=True),
     sa.Column(
@@ -100,6 +113,7 @@ connections = sa.Table(
         name="name_shape",
     ),
     sa.CheckConstraint(f"state IN ({STATE_IN})", name="state_is_one_of_five"),
+    sa.CheckConstraint(f"service IN ({SERVICE_IN})", name="service_is_one_spendle_knows"),
     sa.CheckConstraint(
         f"last_attempt_outcome IS NULL OR last_attempt_outcome IN ({OUTCOME_IN})",
         name="an_attempt_outcome_is_one_of_seven",

@@ -23,10 +23,9 @@ from datetime import datetime
 from spendle.shared.domain.errors import Forbidden, ValidationFailed
 from spendle.shared.domain.viewer import Role, Viewer
 from spendle.sync.domain.errors import TooManyConnections
+from spendle.sync.domain.services import Service, limit_for
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
 
-#: `SYN-R06`: how many connections a household may hold at once.
-CONNECTION_LIMIT = 5
 #: `SYN-R07`: how long a connection's name may be, which is the same shape an account's name has.
 NAME_MAX_LENGTH = 64
 
@@ -50,6 +49,9 @@ class Connection:
     id: str
     household_id: str
     name: str
+    #: `SYN-R53`: the service it was made with. It is set when the connection is made and is never
+    #: changed afterwards, so no act on a connection writes it and no edit offers it.
+    service: Service
     state: ConnectionState
     created_by_member_id: str
     created_at: datetime
@@ -65,14 +67,17 @@ class Connection:
         return self.state is not ConnectionState.DISCONNECTED
 
 
-def require_room_for_another(held: int, *, limit: int = CONNECTION_LIMIT) -> None:
-    """`SYN-R06`: a household holds at most five connections, and the sixth is refused unstored.
+def require_room_for_another(held: int, *, service: Service) -> None:
+    """`SYN-R06`: a household holds at most its service's number of that service's connections.
 
-    The refusal happens before anything is read from the bank or written down, which is what makes
-    "nothing is stored" a fact of the code's shape rather than a promise a test takes on trust.
+    The number is the service's own (`SYN-R53`), so the room one service's connections fill is not
+    the room of another's, and the refusal names the service and its number so a screen can say
+    which one is full and make room in it. The refusal happens before anything is read from the bank
+    or written down, which is what makes "nothing is stored" a fact of the code's shape rather than
+    a promise a test takes on trust.
     """
-    if held >= limit:
-        raise TooManyConnections(limit)
+    if held >= limit_for(service):
+        raise TooManyConnections(service, limit_for(service))
 
 
 def check_name(name: str, *, max_length: int = NAME_MAX_LENGTH) -> str:
@@ -90,23 +95,27 @@ def new_connection(
     id: str,
     household_id: str,
     name: str,
+    service: Service,
     created_by_member_id: str,
     now: datetime,
     state: ConnectionState = ConnectionState.ACTIVE,
     last_attempt_outcome: AttemptOutcome | None = None,
     last_attempt_at: datetime | None = None,
 ) -> Connection:
-    """`SYN-R07`, `SYN-R08`: a connection as the act that claims one makes it.
+    """`SYN-R07`, `SYN-R08`, `SYN-R53`: a connection as the act that claims one makes it.
 
     The state and the attempt facts arrive together, because a claim validates the new connection
     with one call (`SYN-R08`) and what that call came to is the state it is stored in
     (`SYN-R32`, `SYN-R33`): a valid token and a working bank leave it `ACTIVE`, and a bank that
-    answers `402` or `403` leaves it in the state the Owner has to act on.
+    answers `402` or `403` leaves it in the state the Owner has to act on. The service arrives with
+    it and has no default: it is a fact of the connection rather than a choice, and a builder that
+    filled it in for its caller could give a PayPal claim a SimpleFIN connection.
     """
     return Connection(
         id=id,
         household_id=household_id,
         name=check_name(name),
+        service=service,
         state=state,
         created_by_member_id=created_by_member_id,
         created_at=now,

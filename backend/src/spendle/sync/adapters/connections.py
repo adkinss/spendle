@@ -22,6 +22,7 @@ from spendle.shared.application.ports import CredentialCipher
 from spendle.sync.adapters import tables
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.errors import ConnectionIsGone
+from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
 
 
@@ -43,6 +44,7 @@ class SqlConnections:
                 id=connection.id,
                 household_id=connection.household_id,
                 name=connection.name,
+                service=connection.service.value,
                 encrypted_access_url=self._cipher.encrypt(access_url),
                 state=connection.state.value,
                 created_by_member_id=connection.created_by_member_id,
@@ -77,13 +79,19 @@ class SqlConnections:
         )
         return [_connection(row) for row in found.mappings()]
 
-    async def count_live(self, household_id: str) -> int:
-        """`SYN-R06`: the connections that still count, which a removed one does not."""
+    async def count_live(self, household_id: str, *, service: Service) -> int:
+        """`SYN-R06`: the connections of one service that still count, which a removed one does not.
+
+        The service is part of the count rather than a filter applied afterwards (`SYN-R53`): the
+        number belongs to the service, so a household that has filled one service's room still has
+        the room of every other.
+        """
         found = await self._connection.execute(
             sa.select(sa.func.count())
             .select_from(tables.connections)
             .where(
                 tables.connections.c.household_id == household_id,
+                tables.connections.c.service == service.value,
                 tables.connections.c.state != ConnectionState.DISCONNECTED.value,
             )
         )
@@ -205,6 +213,7 @@ def _connection(row: RowMapping) -> Connection:
         id=str(row["id"]),
         household_id=str(row["household_id"]),
         name=str(row["name"]),
+        service=Service(str(row["service"])),
         state=ConnectionState(str(row["state"])),
         created_by_member_id=str(row["created_by_member_id"]),
         created_at=row["created_at"],

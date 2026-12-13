@@ -3058,9 +3058,21 @@ amendment and mocks, and are not listed here until they are planned.
   slice gate is green: `mock21-slice` (`scripts/check-slice.sh backend/tests/unit/test_scripts.py`) →
   `finished name=mock21-slice exit=0`, ruff *All checks passed!*, *713 files already formatted*,
   `mypy --strict` *Success: no issues found in 713 source files*, `44 passed`.
-- [ ] **21.2 The backend (`SYN-R06`, `SYN-R53`, `SYN-S51`).** A migration adds the service to
-  `connections`, `SIMPLEFIN` for every row; the facts carry it; the limit is counted per service. The two
-  tests the amendment names move with it, and `SYN-S51`'s test lands here.
+- [x] **21.2 The backend (`SYN-R06`, `SYN-R53`, `SYN-S51`). Done on 2026-12-12.** `0027_a_connection_has_a_service`
+  adds the service column, `SIMPLEFIN` for every row and as its default, with the check that holds it
+  to the list; `spendle.sync.domain.services` *is* that list, with `SIMPLEFIN`'s number of 5 and the
+  word a refusal names it with; the connection's facts carry the service; the claim records it; and
+  `count_live` counts one service's own. The two tests the amendment named moved with it, and
+  `SYN-S51`'s landed here. **RED, before the code existed:** `slice-21-2-red` → `exit=2`,
+  `ModuleNotFoundError: No module named 'spendle.sync.domain.services'`; `slice-21-2-red2` →
+  `exit=1`, `7 failed, 9 passed` — the refusal reading *"A household holds at most 5 connections…"*
+  with no service in it, `KeyError: 'service'`, and `Unconsumed column names: service` five times.
+  **Green:** `slice-21-2d` (the slice gate) → `exit=0`, ruff *All checks passed!*, *714 files already
+  formatted*, `mypy --strict` *Success: no issues found in 714 source files*, `53 passed`; and the
+  wider net over every suite that reads the connection table or the revision chain,
+  `slice-21-2-wide` → `exit=0`, `426 passed in 136.51s`. The phase gate is still red, and still names
+  only later slices: `slice-21-2-scen` → `exit=1`, `SYN-S52` to `SYN-S56` have no test yet. See the
+  21.2 note.
 - [ ] **21.3 The table and the box (`SYN-R54`, `SYN-R55`).**
 - [ ] **21.4 The SimpleFIN page (`SYN-R55`).**
 - [ ] **21.5 View (`SYN-R56`).**
@@ -20053,3 +20065,104 @@ passed (63)` and `Tests 531 passed (531)` (vitest), the Compose configuration ch
 479 scenario tests, every spec covered`** — the step that had been reporting the phase's nine unwritten tests
 until this slice wrote the last of them. The run ends **`GATE PASSED`**.
 
+
+### Phase 21, slice 21.2 — the backend: a connection records its service
+
+**What was built.** `0027_a_connection_has_a_service` adds one column to `connections` — the service, NOT
+NULL, `SIMPLEFIN` for every row already stored and as the column's own default — and one check beside it,
+`ck_connections_service_is_one_spendle_knows`, which holds the column to the list this version knows.
+`spendle/sync/domain/services.py` is that list and the number that belongs to it: `Service`, `LIMITS`
+(`SIMPLEFIN`: 5), `WORDS` (`SIMPLEFIN`: *SimpleFIN*), `limit_for` and `words_for`. The rest is the fact
+travelling: `Connection.service`, set by `new_connection` and never written again; `TooManyConnections`
+carrying the service and its number and saying both; `count_live` counting one service's own;
+`SqlConnections` writing and reading the column; `ClaimConnection` naming the service it claims; and
+`ConnectionFacts.service`, because `SYN-R53` puts the fact in what every connection read answers with. **No
+route is added or removed**, which is what the amendment said of this slice.
+
+**Three choices, and the reason for each.** The list lives in the domain as the *keys* of `LIMITS` rather
+than as a second tuple beside it, so a service a later specification adds arrives with its own number and
+there is no second list to keep in step; and `LIMITS` is what the row's check and the count are both built
+from, so the three cannot disagree. `new_connection` takes the service with **no default**, and that is
+deliberate: a builder that filled it in for its caller could give a PayPal claim a SimpleFIN connection,
+which is the hazard the amendment names. The *word* a service is named with is in the domain (`WORDS`)
+because a refusal has to name it; the word a **screen** prints stays the frontend's own (`wording.ts`,
+where `typeWords` already words a code the server sends), and that is 21.3's to write.
+
+**The failing runs, before the code existed.** Started through the watcher, as the rules require:
+
+```
+slice-21-2-red    exit=2  ImportError while importing test module 'tests/unit/sync/test_claims.py'.
+                         E   ModuleNotFoundError: No module named 'spendle.sync.domain.services'
+                         ERROR tests/unit/sync/test_claims.py — Interrupted: 1 error during collection
+slice-21-2-red2   exit=1  7 failed, 9 passed
+                         E   AssertionError: the refusal does not name the service
+                         E   assert 'SimpleFIN' in 'A household holds at most 5 connections, so nothing
+                             was stored. Disconnect one that is no longer used to make room.'
+                         E   KeyError: 'service'                     (SYN-S51)
+                         E   sqlalchemy.exc.CompileError: Unconsumed column names: service   (×5)
+```
+
+Each failure is the right one: the module the rule lives in did not exist, the refusal was the household's
+old sentence, the read answered without the fact, and the metadata had no column to write it to. The two
+runs are separate because the first one's collection error stopped the second file from being reached.
+
+**The tests that moved, and what each said before and after** (`.clinerules` section 4: an approved change
+to the spec is the one other reason a test's expectation may move, and the amendment named the first two):
+
+- `test_SYN_R06_a_household_holds_five_connections_and_the_sixth_is_refused` is now
+  `test_SYN_R06_a_household_holds_five_simplefin_connections_and_the_sixth_is_refused`. **Before:** the
+  number was the household's (`CONNECTION_LIMIT`), and the assertions were `refused.value.limit ==
+  CONNECTION_LIMIT` and that the sentence carries *5*. **After:** `limit_for(Service.SIMPLEFIN) == 5`, the
+  boundary asked through `require_room_for_another(held, service=Service.SIMPLEFIN)`, and the refusal held
+  to `refused.value.service is Service.SIMPLEFIN` beside `refused.value.limit == 5` and the sentence
+  carrying *SimpleFIN* and *5* — which is what the restated rule asks for. `CONNECTION_LIMIT` is gone from
+  the domain: the number is the service's, and a second name for it would be a second place to change.
+- `test_SYN_R07_a_new_connection_is_active_and_its_name_is_trimmed` (not named by the amendment, and this
+  is why it moved): **before**, it built a connection and never mentioned a service; **after**, it passes
+  `service=Service.SIMPLEFIN` and asserts the made connection carries it. The builder requires the fact
+  now, so the test had to say which service it is about rather than default into one.
+- `test_SYN_S07_a_sixth_connection_is_refused_and_nothing_is_stored` **before:** five claims, a refused
+  sixth, `too_many_connections`, five rows and no new request to the bank. **After:** the same, plus the
+  refusal's own sentence naming *SimpleFIN* and *5*, and the second half of the corrected scenario — one of
+  the five is disconnected through the route and the claim that was refused goes through, leaving six rows
+  and five live. Nothing the test proved before is weakened; the two clauses the amendment added are
+  proved beside them.
+- `test_SYN_R07_a_connection_holds_every_fact_the_rule_names` and `add_connection` in
+  `tests/integration/sync/test_schema.py` (not named by the amendment): **before**, the column set was
+  `SYN-R07`'s facts and a state the rule does not name was unstoreable; **after**, `service` is in the set
+  — it is a fact `SYN-R53` names — and a service this version does not know (`PAYPAL`, `simplefin`, the
+  empty string) is unstoreable too, which is what makes the list *fixed* rather than merely short.
+
+**One find, and it was the database's, not the test's.** The first green attempt failed with
+`StringDataRightTruncationError: value too long for type character varying(32)` on
+`UPDATE alembic_version SET version_num='0027_a_connection_records_its_service'`. `alembic_version.version_num`
+is a `varchar` of 32 (`OPS-R07`, and the test that pins it says this repository has hit it twice), and the
+name I first wrote is 37 characters. The revision is `0027_a_connection_has_a_service` — 31 — and the
+migration's own docstring now says why the name is short, so the next one is not found the same way.
+
+**The gate, run and green.** `scripts/check-slice.sh` over the three test files this slice touches and the
+plain-messages guard that reads the area's sentences:
+
+```
+slice-21-2d      exit=0  ruff: All checks passed!   ruff format: 714 files already formatted
+                         mypy --strict: Success: no issues found in 714 source files   53 passed in 9.87s
+```
+
+and the wider net over every suite that reads the connection table or the revision chain — `tests/unit/sync`,
+`tests/integration/sync`, `tests/integration/operations`, `tests/integration/identity`,
+`tests/unit/test_scripts.py` and `tests/unit/test_plain_messages.py`:
+
+```
+slice-21-2-wide  exit=0  426 passed in 136.51s
+```
+
+The ops and identity suites are in that net on purpose: this slice changes a migration and the shape of a
+table four other areas truncate or write rows into, so the suites that own the schema were run rather than
+assumed.
+
+**What is left.** The phase gate is still red and still names only later slices — `slice-21-2-scen` →
+`exit=1`, `SYN-S52` to `SYN-S56` have no test named after them yet, which are the five scenarios slices 21.3
+to 21.6 build. `SYN-S51` was on that list at 21.1 and is not now. **One thing this slice deliberately did
+not do:** the frontend's `ConnectionFacts` type and its fixtures do not carry `service` yet. The API answers
+with it from now on, and 21.3 is where the table and the box read it — a type added in this slice would be
+a field no screen uses.

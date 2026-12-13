@@ -40,6 +40,10 @@ class ConnectionFacts(BaseModel):
 
     id: str
     name: str
+    #: `SYN-R53`: the service the connection was made with, which is part of the facts every read
+    #: answers with. It is the code a client branches on; the word a screen names it with is the
+    #: screen's own (`SYN-R54`, `SYN-R55`).
+    service: str
     state: str
     state_text: str
     created_by_member_id: str
@@ -79,6 +83,7 @@ def connection_facts(connection: Connection) -> ConnectionFacts:
     return ConnectionFacts(
         id=connection.id,
         name=connection.name,
+        service=connection.service.value,
         state=connection.state.value,
         state_text=MEANING[connection.state],
         created_by_member_id=connection.created_by_member_id,

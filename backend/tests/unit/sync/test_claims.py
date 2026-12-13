@@ -20,12 +20,12 @@ from spendle.shared.domain.errors import Forbidden, ValidationFailed
 from spendle.shared.domain.viewer import Role, Viewer
 from spendle.sync.domain.addresses import redacted
 from spendle.sync.domain.connections import (
-    CONNECTION_LIMIT,
     new_connection,
     require_an_owner,
     require_room_for_another,
 )
 from spendle.sync.domain.errors import InvalidClaimAddress, SetupTokenUnreadable, TooManyConnections
+from spendle.sync.domain.services import Service, limit_for
 from spendle.sync.domain.setup_tokens import claim_address_of
 from spendle.sync.domain.states import ConnectionState
 from tests.support.sync import setup_token_for
@@ -154,32 +154,46 @@ def test_SYN_R01_an_owner_may_manage_a_connection() -> None:
     require_an_owner(a_viewer(role=Role.OWNER))
 
 
-def test_SYN_R06_a_household_holds_five_connections_and_the_sixth_is_refused() -> None:
-    """`SYN-R06`: the limit is five, and the refusal names it so a screen can make room."""
-    require_room_for_another(0)
-    require_room_for_another(CONNECTION_LIMIT - 1)
-    for held in (CONNECTION_LIMIT, CONNECTION_LIMIT + 1):
+def test_SYN_R06_a_household_holds_five_simplefin_connections_and_the_sixth_is_refused() -> None:
+    """`SYN-R06`: the number is the service's, and the refusal names the service and the number.
+
+    The limit is a limit per service (`SYN-R53`'s list), so what is held here is `SIMPLEFIN`'s own
+    number and not a household's: the room one service's connections fill is not the room of
+    another's, which is what the restated rule changed. The list holds one service in this version,
+    so the number is asserted against the one the rule names — five — and the assertion that the
+    refusal carries the service's own word is what makes the sentence a screen can act on.
+    """
+    assert limit_for(Service.SIMPLEFIN) == 5, "`SYN-R06`: the SimpleFIN number is five"
+    require_room_for_another(0, service=Service.SIMPLEFIN)
+    require_room_for_another(limit_for(Service.SIMPLEFIN) - 1, service=Service.SIMPLEFIN)
+    for held in (limit_for(Service.SIMPLEFIN), limit_for(Service.SIMPLEFIN) + 1):
         with pytest.raises(TooManyConnections) as refused:
-            require_room_for_another(held)
-        assert refused.value.limit == CONNECTION_LIMIT
-        assert str(CONNECTION_LIMIT) in str(refused.value)
+            require_room_for_another(held, service=Service.SIMPLEFIN)
+        assert refused.value.service is Service.SIMPLEFIN
+        assert refused.value.limit == 5
+        assert "SimpleFIN" in str(refused.value), "the refusal does not name the service"
+        assert "5" in str(refused.value), "the refusal does not name the number"
 
 
 def test_SYN_R07_a_new_connection_is_active_and_its_name_is_trimmed() -> None:
-    """`SYN-R07`, `SYN-R08`: a name, a state, its creator and its creation time, and no credential.
+    """`SYN-R07`, `SYN-R08`, `SYN-R53`: a name, a service, a state, its creator, its creation time.
 
     A connection is made `ACTIVE`, which is what a successful claim leaves (`SYN-S06`); the state a
     failed validation leaves is `SYN-R32`'s and `SYN-R33`'s and is written by the act that made the
-    call, not by this builder.
+    call, not by this builder. The service arrives with it (`SYN-R53`): it is set when the
+    connection is made and is never changed afterwards, so the builder that makes one is where it is
+    given.
     """
     made = new_connection(
         id="connection-1",
         household_id="household-1",
         name="  Northfield Bank  ",
+        service=Service.SIMPLEFIN,
         created_by_member_id="member-1",
         now=CREATED_AT,
     )
     assert made.name == "Northfield Bank"
+    assert made.service is Service.SIMPLEFIN
     assert made.state is ConnectionState.ACTIVE
     assert made.created_by_member_id == "member-1"
     assert made.created_at == CREATED_AT
@@ -198,6 +212,7 @@ def test_SYN_R07_a_connection_needs_a_name(bad: str) -> None:
             id="connection-1",
             household_id="household-1",
             name=bad,
+            service=Service.SIMPLEFIN,
             created_by_member_id="member-1",
             now=CREATED_AT,
         )

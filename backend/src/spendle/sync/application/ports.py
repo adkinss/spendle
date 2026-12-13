@@ -31,6 +31,7 @@ from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.mapping import ReportedAccount
 from spendle.sync.domain.reported import ReportedSet
 from spendle.sync.domain.runs import RunInProgress, SyncRun
+from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
 
 
@@ -91,9 +92,10 @@ class Connections(Protocol):
         """
         ...
 
-    async def count_live(self, household_id: str) -> int:
-        """`SYN-R06`: how many connections the household holds, which a removed one does not count
-        as.
+    async def count_live(self, household_id: str, *, service: Service) -> int:
+        """`SYN-R06`: how many live connections of one service the household holds, which a removed
+        one does not count as. The number is the service's own (`SYN-R53`), so this is what a claim
+        reads before it claims: one service's connections cannot fill the room of another's.
         """
         ...
 

@@ -28,6 +28,7 @@ from datetime import datetime
 
 from spendle.shared.domain.errors import Conflict, ExternalFailure, NotFound, ValidationFailed
 from spendle.shared.domain.timezone import as_moment
+from spendle.sync.domain.services import Service, words_for
 from spendle.sync.domain.states import MEANING, ConnectionState
 
 
@@ -172,18 +173,21 @@ class ProviderAnswerUnreadable(ExternalFailure):
 
 
 class TooManyConnections(Conflict):
-    """`SYN-R06`: the household already holds five connections, so nothing is stored. A conflict
-    rather than a validation failure, because there is nothing wrong with the token: the household
-    is full, and the way to make room is to disconnect a connection no longer used.
+    """`SYN-R06`: the household already holds this service's number of connections, so nothing is
+    stored. A conflict rather than a validation failure, because there is nothing wrong with the
+    token: that service is full, and the way to make room is to disconnect a connection of it that
+    is no longer used. The sentence names the service and its number, which is what the restated
+    rule asks for now that the number belongs to a service rather than to the household.
     """
 
     code = "too_many_connections"
 
-    def __init__(self, limit: int) -> None:
+    def __init__(self, service: Service, limit: int) -> None:
         super().__init__(
-            f"A household holds at most {limit} connections, so nothing was stored. Disconnect one"
-            " that is no longer used to make room."
+            f"A household holds at most {limit} {words_for(service)} connections, so nothing was"
+            " stored. Disconnect one that is no longer used to make room."
         )
+        self.service = service
         self.limit = limit
 
 

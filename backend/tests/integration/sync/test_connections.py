@@ -25,11 +25,15 @@ Three things this file decides rather than quotes, and all three are in the slic
 from __future__ import annotations
 
 import asyncio
+import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
 import pytest
+import sqlalchemy as sa
 from starlette.types import ASGIApp
 
 from spendle.operations.adapters.environment import read_settings
@@ -37,7 +41,12 @@ from spendle.shared.adapters.encryption import AesGcmCipher
 from spendle.shared.domain.viewer import Role
 from tests.support import accounts as accounts_api
 from tests.support import api, identity, sync
-from tests.support.database import TestDatabase
+from tests.support.database import (
+    TestDatabase,
+    create_test_database,
+    drop_test_database,
+    upgrade_to_head,
+)
 from tests.support.environment import environment_with
 from tests.support.fixed_clock import FixedClock
 from tests.support.simplefin_fake import FakeBank
@@ -68,6 +77,58 @@ def the_cipher(database: TestDatabase) -> AesGcmCipher:
     """The instance's own cipher, built the way the composition root builds it (`SYN-R09`)."""
     settings = read_settings(environment_with(DATABASE_URL=database.url))
     return AesGcmCipher(settings.encryption_key)
+
+
+#: `SYN-S51`: the revision a connection's service arrives at, and the one before it. Both are
+#: written down rather than read from the chain the way `test_migration_and_health.py` reads its
+#: one: that test is about a database *one revision behind whatever the head is* (`OPS-S06`), and
+#: this one is about this column's own arrival, so a revision added later must not move it.
+BEFORE_THE_SERVICE = "0026_tag_names_with_spaces"
+THE_SERVICE_REVISION = "0027_a_connection_has_a_service"
+
+
+@pytest.fixture(scope="module")
+def database_before_the_service(request: pytest.FixtureRequest) -> Iterator[TestDatabase]:
+    """A database of its own, made by the real migrations stopped where no service was recorded."""
+    made = create_test_database(
+        Path(request.node.path), revision=BEFORE_THE_SERVICE, suffix="before-the-service"
+    )
+    try:
+        yield made
+    finally:
+        drop_test_database(made)
+
+
+async def store_a_connection_the_older_schema_held(
+    database: TestDatabase, *, household_id: str, member_id: str, name: str
+) -> str:
+    """One connection as the version before this change stored one (`SYN-S51`).
+
+    Written with SQL rather than through `spendle.sync.adapters.tables`, because that metadata now
+    carries a column the schema this row is written into does not have. This is exactly what a
+    connection stored before the service was recorded is — the row the older version wrote, and
+    nothing else — and it is what the migration has to give a service to.
+    """
+    connection_id = str(uuid.uuid4())
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.text(
+                "INSERT INTO connections"
+                " (id, household_id, name, encrypted_access_url, state, created_by_member_id,"
+                "  created_at, last_successful_sync_at, last_attempt_at, last_attempt_outcome)"
+                " VALUES (:id, :household_id, :name, :credential, 'ACTIVE', :member_id,"
+                "  :created_at, NULL, NULL, NULL)"
+            ),
+            {
+                "id": connection_id,
+                "household_id": household_id,
+                "name": name,
+                "credential": "v1.bm9uY2U=.c2VhbGVk",
+                "member_id": member_id,
+                "created_at": NOW,
+            },
+        )
+    return connection_id
 
 
 async def a_claimed_connection(
@@ -155,10 +216,14 @@ async def test_SYN_S10_the_database_holds_no_plaintext_credential(
 async def test_SYN_S07_a_sixth_connection_is_refused_and_nothing_is_stored(
     database: TestDatabase, app: ASGIApp
 ) -> None:
-    """`SYN-S07`, `SYN-R06`: five live connections are the limit, and a sixth is refused unstored.
+    """`SYN-S07`, `SYN-R06`: five live SimpleFIN connections are the limit, and a sixth is refused.
 
     The refusal happens before the bank is called, so it is "nothing was stored" and "nothing was
-    asked" rather than one of them: the count is read, and only then is a request made at all.
+    asked" rather than one of them: the count is read, and only then is a request made at all. The
+    refusal names the service and its number, which is what the restated rule asks for now that the
+    number belongs to a service; and a disconnected connection is not one of the five, so the claim
+    that was refused goes through once one of them is removed — which is the other half of the
+    scenario.
     """
     with FakeBank() as bank:
         token = sync.setup_token_for(bank.claim_address)
@@ -173,10 +238,25 @@ async def test_SYN_S07_a_sixth_connection_is_refused_and_nothing_is_stored(
                 sam, setup_token=token, token=sam_token, name="Sixth"
             )
             assert refused.status_code == 409, refused.text
-            assert refused.json()["error"]["code"] == "too_many_connections"
+            refusal = refused.json()["error"]
+            assert refusal["code"] == "too_many_connections"
+            assert "SimpleFIN" in refusal["message"], "the refusal does not name the service"
+            assert "5" in refusal["message"], "the refusal does not name the number"
 
-        assert len(await sync.connection_rows(database)) == 5
-        assert len(bank.requests) == reached, "the refused sixth claim reached the bank"
+            # `SYN-R06`: a disconnected connection does not count, so it makes room again.
+            listed = await sync.read_connections(sam)
+            assert listed.status_code == 200, listed.text
+            first = listed.json()["connections"][0]["id"]
+            gone = await sync.disconnect_connection(sam, first, token=sam_token)
+            assert gone.status_code == 200, gone.text
+            claimed_at_last = await sync.claim_connection(
+                sam, setup_token=token, token=sam_token, name="Sixth"
+            )
+            assert claimed_at_last.status_code == 200, claimed_at_last.text
+
+        # The removed connection is still a row of its own (`SYN-R13`), so six rows and five live.
+        assert len(await sync.connection_rows(database)) == 6
+        assert len(bank.requests) == reached + 1, "a refused claim reached the bank"
 
 
 @pytest.mark.anyio
@@ -411,3 +491,47 @@ async def test_SYN_R01_an_owner_renames_a_connection_and_only_its_name_changes(
         assert row["name"] == "Holiday Account"
         assert row["encrypted_access_url"] == before["encrypted_access_url"]
         assert row["last_attempt_at"] == before["last_attempt_at"]
+
+
+@pytest.mark.anyio
+async def test_SYN_S51_every_connection_names_simplefin_after_the_service_is_recorded(
+    database_before_the_service: TestDatabase,
+) -> None:
+    """`SYN-S51`, `SYN-R53`: one stored before the rule and one claimed after both name the service.
+
+    The older row is written by the schema the version before this change had, and the migration is
+    the only thing between it and the read: what gives it a service is `0027`, not the code that
+    wrote it. The claim comes after, through the route, so the second row is one this version made.
+    Both are then read from the one answer a screen gets, which is where `SYN-R53` puts the fact —
+    the service is part of what every connection read answers with — and neither the migration nor
+    the claim is given a service by the test.
+    """
+    older = database_before_the_service
+    app = api.app_on(older, clock=FixedClock(NOW), SIMPLEFIN_ALLOW_LOCAL_ADDRESSES="1")
+    with FakeBank() as bank:
+        async with api.client(app) as sam:
+            set_up = await api.set_up(sam)
+            assert set_up.status_code == 201, set_up.text
+            member = await identity.member_row(older, "sam")
+            stored = await store_a_connection_the_older_schema_held(
+                older,
+                household_id=str(member["household_id"]),
+                member_id=str(member["id"]),
+                name="Stored before",
+            )
+
+            # The migration, and nothing else.
+            await upgrade_to_head(older.url)
+
+            granted = await api.sign_in(sam)
+            assert granted.status_code == 200, granted.text
+            claimed = await sync.a_claimed_connection(
+                sam, token=api.csrf_token_of(granted), bank=bank, name="Claimed after"
+            )
+            listed = await sync.read_connections(sam)
+            assert listed.status_code == 200, listed.text
+            named = {one["id"]: one["service"] for one in listed.json()["connections"]}
+
+    assert set(named) == {stored, claimed}, "the read answered with a connection nobody stored"
+    assert named[stored] == "SIMPLEFIN", "the connection stored before the rule names no service"
+    assert named[claimed] == "SIMPLEFIN", "the connection claimed after the rule names no service"

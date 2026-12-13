@@ -39,11 +39,16 @@ from spendle.sync.domain.connections import (
     require_room_for_another,
 )
 from spendle.sync.domain.errors import ProviderRefused, SetupTokenRefused
+from spendle.sync.domain.services import Service
 from spendle.sync.domain.setup_tokens import claim_address_of
 from spendle.sync.domain.states import ConnectionState
 
 #: `SYN-R04`: the one status that is about the token rather than about the call that carried it.
 ALREADY_CLAIMED = 403
+#: `SYN-R53`: the service a claim makes a connection of. The SimpleFIN claim is the only one this
+#: version has, and a later specification adds its own — with its own page (`SYN-R55`) and its own
+#: way of being read — rather than changing this one.
+CLAIMED_SERVICE = Service.SIMPLEFIN
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +110,10 @@ class ClaimConnection:
             attached = None
             if connection_id is None:
                 require_room_for_another(
-                    await repositories.connections.count_live(viewer.household_id)
+                    await repositories.connections.count_live(
+                        viewer.household_id, service=CLAIMED_SERVICE
+                    ),
+                    service=CLAIMED_SERVICE,
                 )
             else:
                 attached = await readable_connection(
@@ -123,6 +131,7 @@ class ClaimConnection:
                     id=new_id(self._clock),
                     household_id=viewer.household_id,
                     name=name_for(address, given=name),
+                    service=CLAIMED_SERVICE,
                     created_by_member_id=viewer.member_id,
                     now=now,
                 )

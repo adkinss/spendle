@@ -120,6 +120,10 @@ async def add_connection(
         "id": new_id(),
         "household_id": household_id,
         "name": "Northfield Bank",
+        # `SYN-R53`: the service the connection was made with, which every connection this version
+        # stores is. The migration's default is the same word, and a test that wants another one
+        # passes it in.
+        "service": "SIMPLEFIN",
         "encrypted_access_url": "v1.bm9uY2U=.c2VhbGVk",
         "state": "ACTIVE",
         "created_by_member_id": member_id,
@@ -259,12 +263,13 @@ async def foreign_keys_of(database: TestDatabase) -> set[tuple[str, str, str, st
         return {(str(row[0]), str(row[1]), str(row[2]), str(row[3])) for row in found}
 
 
-# `SYN-R07`, `SYN-R14`, `SYN-R47`: every fact each rule names, so a column nothing asks for cannot
-# creep in unnoticed.
+# `SYN-R07`, `SYN-R14`, `SYN-R47`, `SYN-R53`: every fact each rule names, so a column nothing asks
+# for cannot creep in unnoticed.
 CONNECTION_FACTS = {
     "id",
     "household_id",
     "name",
+    "service",
     "encrypted_access_url",
     "state",
     "created_by_member_id",
@@ -326,6 +331,15 @@ async def test_SYN_R07_a_connection_holds_every_fact_the_rule_names(
             async with committed(database) as connection:
                 await add_connection(
                     connection, household_id, member_id, name="Another", state=state
+                )
+    # `SYN-R53`: the services are a fixed list, and this version's holds one of them. A service the
+    # version does not know is unstoreable, which is what makes a later specification's addition a
+    # migration rather than a value somebody writes.
+    for service in ("PAYPAL", "simplefin", ""):
+        with pytest.raises(IntegrityError):
+            async with committed(database) as connection:
+                await add_connection(
+                    connection, household_id, member_id, name="Another", service=service
                 )
     assert await count_of(database, "connections") == 5
 
