@@ -97,12 +97,13 @@ const THE_ACCOUNT_LIST = [
 
 export const THE_ACCOUNTS = { accounts: THE_ACCOUNT_LIST };
 
-/** `SYN-R07`, `SYN-R21`: one active connection, synced the morning the guide is read. */
+/** `SYN-R07`, `SYN-R21`, `SYN-R53`: one active connection, synced the morning the guide is read. */
 export const THE_CONNECTIONS = {
   connections: [
     {
       id: "conn-1",
       name: "SimpleFIN Bridge",
+      service: "SIMPLEFIN",
       state: "ACTIVE",
       state_text: "Syncing every morning.",
       created_by_member_id: "sam",

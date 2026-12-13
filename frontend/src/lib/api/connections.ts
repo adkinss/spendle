@@ -36,9 +36,14 @@ export type AttemptOutcome =
 /** `SYN-R15`, `SYN-R16`: what an Owner has decided about a reported account. */
 export type MappingState = "UNMAPPED" | "MAPPED" | "IGNORED";
 
+/** `SYN-R53`: the services a connection may be made with, as the server names them. */
+export type ServiceCode = "SIMPLEFIN";
+
 export type ConnectionFacts = {
   id: string;
   name: string;
+  /** `SYN-R53`: the service the connection was made with, set once and never changed. */
+  service: ServiceCode;
   state: ConnectionState;
   /** `SYN-R30`: the state's plain-language meaning, written by the server. */
   state_text: string;

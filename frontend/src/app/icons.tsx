@@ -306,4 +306,45 @@ export function PlayGlyph({ size = 18 }: { size?: number }): JSX.Element {
   );
 }
 
+/*
+ * The three glyphs this change adds, drawn in the same 24-unit stroke as the ones above and with the
+ * same paths the approved drawing uses (`docs/mocks/phase-21-connections/connections.html`, symbols
+ * `glyph-view`, `glyph-sync` and `glyph-bank`).
+ *
+ * *View* is the eye a connection is read through; *Sync* is the pair of arrows a sync is started with;
+ * and *Bank* is the mark a service wears, on its tile and in a row's Service column. The mark names
+ * nothing on its own, which is why the service's own words stand beside it everywhere it is drawn
+ * (`SYN-R54`, `SYN-R55`); the pencil *Edit* wears is the one `SPD-R37` already drew.
+ */
+
+export function EyeGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </Glyph>
+  );
+}
+
+export function SyncGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" />
+      <path d="M4.5 4v4h4" />
+      <path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" />
+      <path d="M19.5 20v-4h-4" />
+    </Glyph>
+  );
+}
+
+export function BankGlyph({ size = 18 }: { size?: number }): JSX.Element {
+  return (
+    <Glyph size={size}>
+      <path d="M3.5 9.5L12 4.5l8.5 5" />
+      <path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" />
+      <path d="M3.5 20h17" />
+    </Glyph>
+  );
+}
+
 

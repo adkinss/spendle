@@ -3073,7 +3073,21 @@ amendment and mocks, and are not listed here until they are planned.
   `slice-21-2-wide` → `exit=0`, `426 passed in 136.51s`. The phase gate is still red, and still names
   only later slices: `slice-21-2-scen` → `exit=1`, `SYN-S52` to `SYN-S56` have no test yet. See the
   21.2 note.
-- [ ] **21.3 The table and the box (`SYN-R54`, `SYN-R55`).**
+- [x] **21.3 The table and the box (`SYN-R54`, `SYN-R55`). Done on 2026-12-12.** The screen is now the
+  box that adds a connection — one tile for each service, saying how many of that service's own number are
+  in use (`SYN-R06`) — above one table, a row for each connection naming it, its service, its owner, its
+  state in words and its last successful sync, with View, Edit and Sync now as icons that carry their
+  words and a disconnected row's Sync now drawn and not available. The card page and its claim form are
+  gone; the claim, the facts and the acts left with the pages that hold them from 21.4 to 21.6. **RED,
+  before the screen existed:** `slice-21-3-red` → `exit=1`, `7 failed | 1 passed` — `Unable to find an
+  accessible element with the role "table"` four times, `role="heading" and name "Add connection"`, the
+  tile's own link and the totals; `slice-21-3-red2` → `exit=1`, the same seven after the fixture was
+  corrected to draw the five states. **Green:** `slice-21-3b` (the slice gate) → `exit=0`, `8 passed`;
+  `slice-21-3-tsc2` → `exit=0` (`tsc --noEmit`, which the frontend branch of the slice gate does not run);
+  and the whole frontend suite, `slice-21-3-fe-all` → `exit=0`, `Test Files 63 passed (63)`, `Tests 526
+  passed (526)` — five fewer than D65's 531, which is the five claims that left this file for their own
+  slices. **The phase gate is red and now names `SYN-S50` beside `SYN-S54` to `SYN-S56`:** `slice-21-3-scen`
+  → `exit=1`. `SYN-S52` and `SYN-S53` are covered by this slice's tests. See the 21.3 note.
 - [ ] **21.4 The SimpleFIN page (`SYN-R55`).**
 - [ ] **21.5 View (`SYN-R56`).**
 - [ ] **21.6 Edit (`SYN-R57`).**
@@ -20166,3 +20180,107 @@ to 21.6 build. `SYN-S51` was on that list at 21.1 and is not now. **One thing th
 not do:** the frontend's `ConnectionFacts` type and its fixtures do not carry `service` yet. The API answers
 with it from now on, and 21.3 is where the table and the box read it — a type added in this slice would be
 a field no screen uses.
+
+### Phase 21, slice 21.3 — the box, the table, and the acts that stayed
+
+**What was built.** `ConnectionsScreen.tsx` is now the box and the table: the box headed **Add connection**
+with one tile for each service, and one table whose row says the connection's name, its service, the member
+who added it, its state in words and its last successful sync, with three icons — View, Edit and Sync now.
+The four totals the card page drew stay above the table, the hourly sentence stands under it, and the page
+keeps the states it had: the loading shapes, the one short banner a refused read gets, and the box with
+**No connections yet** where the table would be. Four things were added to hold that up, and each is
+somewhere a later slice needs it: `features/connections/services.ts` (the services and their numbers, the
+screen's own, because the amendment adds no route), three glyphs in `app/icons.tsx` (`EyeGlyph`,
+`SyncGlyph`, `BankGlyph`, drawn with the approved drawing's own paths), `StatePill` exported from
+`ConnectionStateBlock.tsx` so the table's State column and the View page's block draw one state one way,
+and `IconButton`'s `unavailable` — an act drawn, named, and not pressable — which is what the drawing's
+`.icon-button[aria-disabled="true"]` asks for. `ConnectionFacts` gained `service` (`SYN-R53`), the fact
+21.2 put on the wire and deliberately left for this slice to read.
+
+**The reading this slice makes, and it is the one to send back if it is wrong.** The tile's number — *4 of
+5 in use* — is counted by the screen from the list it has just read, because no read answers a service's
+list and the amendment adds no route. That makes the number a **courtesy**: the server counts its own
+service's live connections and refuses a claim beyond that service's number in its own words, and the
+screen prints that sentence where it stands rather than one of its own. A tile that said *4 of 5* while
+the server had room would be a stale figure beside a refusal that is right; the two are one number here so
+they cannot drift.
+
+**Four smaller readings, each the drawing's and each worth a word.** (1) The Owner column prints the
+member's **display name** — the fact `IDN-R11` gives, and the same string the card and the members list
+print — where the drawing's example data shows a first name (*Sam*); a column is not a sentence, and the
+members list sets that precedent. (2) A tile whose service is full is **drawn as it always is and still
+opens the service's page**, because `SYN-R55` puts *all of them are in use* on the page; the drawing's
+dashed `.service--full` style stands in its sheet and is not used here, since the drawing itself shows a
+service with room. (3) The disconnected row's Sync now is `aria-disabled` rather than `disabled`, which is
+the drawing's own choice and the better one: a `disabled` control leaves the tab order, so a reader without
+a mouse could never reach the words that say why. (4) The empty state, the subtitle and the sentence under
+the table follow the drawing's words — *No connections yet*, *You can also add an account by hand or import
+a file.*, *Spendle reads your accounts from these services.*, *You can sync a connection once an hour.
+Spendle also syncs each connection once a day.* — where the card page said *No banks connected*, *The banks
+Spendle reads from* and *You can sync once an hour.*; the table is the household's connections rather than
+its banks, and the drawing was approved with those words.
+
+**A limitation, stated with the change rather than found later.** A row's View and Edit icons point at
+`/settings/connections/{id}` and `/settings/connections/{id}/edit`, which are the addresses the amendment's
+section 5 gives them. **Those two pages do not exist yet** — View is slice 21.5, Edit 21.6 — so until then
+a press on either reaches whatever that address holds today, and 21.7 is where the old addresses are
+pointed at the new pages. The addresses are written now because the alternative is editing the table twice.
+
+**The five claims that left this file, named.** `ConnectionsScreen.test.tsx` mounted the card page, and the
+amendment's section 6 says each of its claims follows its act to the page that now holds it. Five left
+here, and they are **unproven until the slice that writes their screen**:
+
+| What it said | Where it went | Written again in |
+|---|---|---|
+| the rename sends the name and nothing else | Edit | 21.6 |
+| a claimed connection is checked, and Remove asks first and names it (`SYN-S50`) | Edit | 21.6 |
+| a disconnection says what is left alone before it is sent | Edit | 21.6 |
+| what a bank reported and the accounts it feeds | View | 21.5 |
+| the link to `/accounts` (`NAV-S12`) | View | 21.5 |
+
+**`SYN-S50` is the one of those the scenario step now names**, and it is worth saying plainly: its only test
+in the tree was this file's, its act is *Remove* on a connection never checked, and that act stands on Edit
+from 21.6 — so the phase gate reports the scenario as uncovered from this slice until 21.6 writes it there.
+`SYN-S54` to `SYN-S56` were already red. The gate is the phase's to close at 21.6 and 21.7, as the plan says.
+
+**What stayed, and what this file proves now.** `SYN-S52`'s table — one row for each connection, in the
+order the read answers them, each naming its service, its owner, its state in words and its last sync, each
+carrying View, Edit and Sync now as icons whose accessible names and tooltips are their words, and the
+disconnected row's Sync now drawn, not available and saying why; `SYN-S53`'s sync — one press, one call, of
+that connection and no other, and the server's own sentence when it refuses; the box's tile and its count;
+the four totals; the hourly sentence; the refused read; and the empty state. **`SYN-S35`'s sentence clause is
+the backend's**, proved by `test_failures.py` and drawn on View from 21.5; what this file holds of the
+scenario is the five states named in words in the table, each with its last successful sync, which is what
+`SYN-S52`'s own test now reads.
+
+**One mistake of mine, corrected before the screen was written.** The fixture first drew two `ACTIVE`
+connections, which left the five states one short and the totals line wrong. `slice-21-3-red` was recorded
+with it, the fixture was corrected to the five states, and `slice-21-3-red2` recorded the same seven
+failures for the right reason. Nothing in the expectations was weakened; the last-sync total is now read
+through the total it stands in rather than by the screen's whole text, because a row prints the same instant
+for its own connection.
+
+**One fixture that had to carry the new fact.** `frontend/src/test/guide.ts`'s `THE_CONNECTIONS` gained
+`service: "SIMPLEFIN"`: the type requires it (`SYN-R53`) and `tsc --noEmit` named the line. That is the only
+other frontend file the fact reached, and the guide's own test is unchanged.
+
+**The gate, run and green.** The slice gate runs the named frontend test file; the frontend branch of
+`scripts/check-slice.sh` does not type-check, so `tsc --noEmit` was run beside it:
+
+```
+slice-21-3-red      exit=1  7 failed | 1 passed (8)   no table, no box, no tile, no totals
+slice-21-3-red2     exit=1  7 failed | 1 passed (8)   the same seven, the fixture corrected
+slice-21-3a         exit=1  1 failed | 7 passed (8)   the last-sync total, my own fixture's figure
+slice-21-3b         exit=0  8 passed (8)             the slice gate, green
+slice-21-3-tsc2     exit=0  tsc --noEmit             clean, after guide.ts's fixture
+slice-21-3-fe-all   exit=0  Test Files 63 passed (63), Tests 526 passed (526)
+slice-21-3-scen     exit=1  SYN-S50, SYN-S54, SYN-S55, SYN-S56 have no test yet
+```
+
+The whole frontend suite was run rather than assumed, because this slice changes a shared primitive
+(`IconButton`), the shared glyphs module and the shape of `ConnectionFacts`, and every screen that draws an
+icon act reads the first two. Its 526 is five fewer than D65's 531, which is exactly the five claims above.
+
+**What is left in the phase.** 21.4 the SimpleFIN page, where the claim form and its refusal under the field
+now live (`SYN-S54`); 21.5 View (`SYN-S55`); 21.6 Edit (`SYN-S56`, and `SYN-S50` with it); 21.7 the old
+addresses, the guide's step 2, and `scripts/check.sh` over the whole battery.

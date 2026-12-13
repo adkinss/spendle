@@ -400,6 +400,12 @@ export function Pager({
  * The box is kept — the same skin a word button wears, only square — because a bare glyph at a phone
  * width is a target smaller than a finger. `IconLink` is the same control when the act is a navigation
  * rather than a press, which is what the row's *Edit* and *Split* are.
+ *
+ * `unavailable` is the act a row cannot do **now**: it is drawn, so a table's columns line up, it keeps
+ * the words that say why as its name and its tooltip, and it is marked `aria-disabled` rather than
+ * `disabled`. A disabled control leaves the tab order, so a reader without a mouse could never reach
+ * the sentence that explains it; a press on this one does nothing, which is what the drawing asks for
+ * (`docs/mocks/phase-21-connections/change.css`, `.icon-button[aria-disabled="true"]`).
  */
 export type IconSkin = "quiet" | "primary" | "danger";
 
@@ -415,12 +421,15 @@ export function IconButton({
   skin = "quiet",
   onClick,
   disabled = false,
+  unavailable = false,
   children,
 }: {
   label: string;
   skin?: IconSkin;
   onClick?: () => void;
   disabled?: boolean;
+  /** The act cannot be done now, and the words above say why. */
+  unavailable?: boolean;
   children: ReactNode;
 }): JSX.Element {
   return (
@@ -428,9 +437,10 @@ export function IconButton({
       type="button"
       title={label}
       aria-label={label}
-      onClick={onClick}
+      aria-disabled={unavailable ? true : undefined}
+      onClick={unavailable ? undefined : onClick}
       disabled={disabled}
-      className={`${iconClass(skin)} disabled:opacity-60`}
+      className={`${iconClass(skin)}${unavailable ? " opacity-45" : ""} disabled:opacity-60`}
     >
       {children}
     </button>

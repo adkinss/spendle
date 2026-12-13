@@ -32,6 +32,20 @@ function tone(state: ConnectionState): string {
   return "border-alert text-alert";
 }
 
+/**
+ * The state's own word in its own tone (`SYN-R29`, `SYN-R31`).
+ *
+ * It is exported because the table draws the same pill in a row (`SYN-R54`): one state has one word and
+ * one tone, and a screen that drew its own pill would be the second place a state is named.
+ */
+export function StatePill({ state }: { state: ConnectionState }): JSX.Element {
+  return (
+    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${tone(state)}`}>
+      {stateWords(state)}
+    </span>
+  );
+}
+
 export function ConnectionStateBlock({
   connection,
   timeZone,
@@ -44,9 +58,7 @@ export function ConnectionStateBlock({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <p className="m-0 flex flex-wrap items-center gap-3">
-        <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${tone(connection.state)}`}>
-          {stateWords(connection.state)}
-        </span>
+        <StatePill state={connection.state} />
       </p>
       <p className="m-0 text-sm">{connection.state_text}</p>
       <p className="m-0 text-xs text-text-muted">

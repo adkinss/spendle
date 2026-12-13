@@ -1,54 +1,50 @@
 /**
- * The Connections screen: the state of every bank link, the facts an Owner acts on, and the acts.
+ * The Connections screen: the box that adds a connection, and the table of the household's own.
  *
- * `docs/mocks/phase-03-simplefin/connections.html` is the reference for what it looks like, and its
- * decisions are what this file holds: the state is a word with a sentence after it rather than a
- * colour (`SYN-R30`, `SYN-R31`), the facts an Owner acts on are always on the card (`SYN-R07`), the
- * credential is drawn in no form at all (`SYN-R11`), and a Member or a Viewer is refused the screen
- * entirely, in the API's own words (`SYN-R01`).
+ * `docs/mocks/phase-21-connections/connections.html` is the approved drawing and its decisions are what
+ * this file holds: the box stands above the table with one tile for each service (`SYN-R55`), a tile
+ * says how many of that service's own number of connections the household holds (`SYN-R06`), the
+ * connections are one table rather than a card each (`SYN-R54`), and a row's three acts are icons that
+ * carry their words (`SPD-R37`) — View, Edit and Sync now.
  *
- * `SYN-S35` is the scenario this screen *is*: a connection in each of the five states, each named in
- * words, with the last successful sync time shown and no state distinguishable only by its colour.
+ * `SYN-S52` and `SYN-S53` are the scenarios this screen *is*: one row for each connection, naming it,
+ * its service, the member who added it, its state in words and its last successful sync, with a
+ * `DISCONNECTED` row's Sync now drawn and not available; and Sync now asking for one sync of that
+ * connection, refused by the server in its own words rather than by a sentence this screen wrote.
  *
- * The acts are the API's — a sync answers with the run it made, a claim with the connection it made,
- * a rename with the connection as it now stands — and every refusal a form meets is printed in the
- * API's own sentence rather than replaced by one this screen wrote.
+ * **What left this screen with the acts that left it.** The claim of `SYN-R02` to `SYN-R08` is on the
+ * service's own page (`SYN-R55`, slice 21.4); what a card showed, the accounts it feeds and its runs are
+ * on View (`SYN-R56`, slice 21.5); and the rename, Choose accounts, a new setup token and Disconnect are
+ * on Edit (`SYN-R57`, slice 21.6). What stands here is the list, the box that starts a connection, and
+ * the one act a row begins — a sync (`SYN-R22`).
  */
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { Link } from "react-router";
 
-import {
-  type ConnectionFacts,
-  type ReportedAccountsFacts,
-  abandonConnection,
-  claimConnection,
-  disconnectConnection,
-  readConnections,
-  readReportedAccounts,
-  renameConnection,
-  syncConnection,
-  validateConnection,
-} from "../../lib/api/connections";
-import { readMembers, type MemberFacts } from "../../lib/api/identity";
-import { ApiError } from "../../lib/api/client";
+import { BankGlyph, EyeGlyph, PencilGlyph, SyncGlyph } from "../../app/icons";
 import {
   Banner,
   Button,
-  Field,
-  Note,
+  IconButton,
+  IconLink,
   Placeholder,
   Section,
   Totals,
   TotalsItem,
-  inputClass,
 } from "../../components/ui/primitives";
+import { ApiError } from "../../lib/api/client";
+import {
+  type ConnectionFacts,
+  readConnections,
+  readReportedAccounts,
+  syncConnection,
+} from "../../lib/api/connections";
+import { readMembers, type MemberFacts } from "../../lib/api/identity";
 import { useViewer, zoneOf } from "../identity/useViewer";
-import { ConfirmDialog } from "../accounts/ConfirmDialog";
-import { ConnectionStateBlock } from "./ConnectionStateBlock";
-import { moment, momentOrNever, outcomeWords, syncHourWords } from "./wording";
-
-const LINK_BUTTON = "rounded-md border border-line-strong px-4 py-2 text-sm font-semibold text-text";
+import { StatePill } from "./ConnectionStateBlock";
+import { SERVICES, serviceWords, type ServiceFacts } from "./services";
+import { momentOrNever, syncHourWords } from "./wording";
 
 /** The name of the member a connection was made by, or their id shortened (`IDN-R11`). */
 function memberName(members: MemberFacts[], memberId: string): string {
@@ -56,186 +52,115 @@ function memberName(members: MemberFacts[], memberId: string): string {
 }
 
 /**
- * One connection's card: its name, its state block, the facts `SYN-R07` asks for, and its acts.
- *
- * A removed connection offers none of the acts that reach a bank, because it holds no credential
- * (`SYN-R12`); what it offers is the way back to the accounts it fed, which keep everything
- * (`SYN-R13`). A `NEEDS_REATTACH` connection offers the one thing that ends its state, a new setup
- * token (`SYN-R33`). Every other state offers the sync, and a state a sync may not run for is
- * refused by the server in its own words (`SYN-R26`) rather than by a control this card hides.
+ * How many of a service's own connections the household holds, which is what its tile counts
+ * (`SYN-R06`). A `DISCONNECTED` connection does not count: it holds no credential and reaches no bank.
  */
-function ConnectionCard({
+function liveCount(held: ConnectionFacts[], service: string): number {
+  return held.filter((one) => one.service === service && one.state !== "DISCONNECTED").length;
+}
+
+/**
+ * One service's tile in the box (`SYN-R55`): its mark, its name in words beside it, what it reads, and
+ * how many of its own number of connections are in use.
+ *
+ * The tile opens the service's own page, where the claim is made. A service holding its number of
+ * connections is drawn as it always is and still opens that page, because the page is what says all of
+ * them are in use — a tile that vanished would leave a member with nothing to read.
+ */
+function ServiceTile({
+  service,
+  held,
+}: {
+  service: ServiceFacts;
+  held: ConnectionFacts[];
+}): JSX.Element {
+  return (
+    <Link
+      className="grid w-full grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-3 rounded-lg border border-line-strong bg-surface-high p-4 text-text no-underline hover:border-primary-strong sm:w-[21rem]"
+      to={service.page}
+    >
+      <span className="grid h-11 w-11 place-items-center rounded-md border border-line-strong bg-surface text-accent-text">
+        <BankGlyph size={22} />
+      </span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="font-semibold">{service.name}</span>
+        <span className="text-xs text-text-muted">{service.what}</span>
+        <span className="text-xs text-text-muted tabular-nums">
+          {`${String(liveCount(held, service.code))} of ${String(service.limit)} in use`}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * One connection's row (`SYN-R54`): its name, its service, the member who added it as its Owner, its
+ * state in words and its last successful sync, then its three acts.
+ *
+ * View and Edit are addresses — the connection's own page and the page that changes it — and they are
+ * built here rather than read from `routes.tsx` because that module mounts this screen, and a screen
+ * that imported it back would be a circle. Sync now is the press `SYN-R22` names: it asks the server,
+ * and a state that may not sync is refused by the server in its own words (`SYN-R26`) rather than by a
+ * control this row hides.
+ *
+ * A `DISCONNECTED` connection is the one state whose Sync now is not offered, because it holds no
+ * credential and reaches no bank (`SYN-R12`): the act is drawn, so the column lines up with the rows
+ * above, and it is not available, and its words say that the connection is reconnected from Edit first
+ * (`SYN-R13`).
+ */
+function ConnectionRow({
   connection,
-  reported,
   members,
   timeZone,
   busy,
-  refusal,
-  acts,
+  onSync,
 }: {
   connection: ConnectionFacts;
-  reported: ReportedAccountsFacts | undefined;
   members: MemberFacts[];
   timeZone: string;
   busy: boolean;
-  refusal: string | null;
-  acts: {
-    sync: () => void;
-    rename: (name: string) => void;
-    disconnect: () => void;
-    reattach: () => void;
-    /** `SYN-R52`: this asks the question rather than removing anything. */
-    remove: () => void;
-    validate: () => void;
-  };
+  onSync: () => void;
 }): JSX.Element {
-  const [renaming, setRenaming] = useState(false);
-  const [name, setName] = useState(connection.name);
-  const counted = reported?.counts;
-  const mapped = (reported?.accounts ?? []).filter((one) => one.state === "MAPPED");
-  const staged = connection.last_attempt_at === null;
-
+  const disconnected = connection.state === "DISCONNECTED";
   return (
-    <Section className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="m-0 text-lg font-semibold">{connection.name}</h2>
-        <span className="text-xs text-text-muted">
-          {`Added ${moment(connection.created_at, timeZone)} by ${memberName(
-            members,
-            connection.created_by_member_id,
-          )}`}
-          {counted === undefined
-            ? ""
-            : ` · ${String(counted.mapped)} ${counted.mapped === 1 ? "account" : "accounts"}`}
+    <tr>
+      <td className="border-b border-line p-2">{connection.name}</td>
+      <td className="border-b border-line p-2">
+        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+          <span className="grid h-6 w-6 place-items-center rounded-sm border border-line-strong text-accent-text">
+            <BankGlyph size={14} />
+          </span>
+          {serviceWords(connection.service)}
         </span>
-      </div>
-
-      <ConnectionStateBlock connection={connection} timeZone={timeZone} />
-
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="flex flex-col gap-1 text-sm">
-          <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            Last try
-          </span>
-          <span>
-            {`${momentOrNever(connection.last_attempt_at, timeZone)} — ${outcomeWords(
-              connection.last_attempt_outcome,
-            )}`}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 text-sm">
-          <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            Reported by the bank
-          </span>
-          <span>
-            {counted === undefined
-              ? "reading…"
-              : `${String(counted.reported)} found · ${String(counted.mapped)} synced · ${String(
-                  counted.ignored,
-                )} ignored · ${String(counted.not_tracked)} not set up`}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 text-sm md:col-span-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            Accounts
-          </span>
-          <span>
-            {mapped.length === 0
-              ? "none yet"
-              : mapped
-                  .map(
-                    (one) =>
-                      `${one.name}${one.no_longer_reported ? " (no longer at the bank)" : ""}`,
-                  )
-                  .join(", ")}
-          </span>
-        </div>
-      </div>
-
-      {refusal === null ? null : <Banner title={refusal} tone="alert" />}
-
-      {staged ? (
-        <div className="flex flex-col gap-3 rounded-md border border-line-strong bg-surface-high p-4">
-          <p className="m-0 text-sm">
-            Not checked yet. <strong>Check connection</strong> makes one call to prove it works;{" "}
-            <strong>Remove</strong> deletes it.
-          </p>
-          <span className="flex flex-wrap gap-2">
-            <Button onClick={acts.validate} disabled={busy}>
-              Check connection
-            </Button>
-            <Button variant="quiet" onClick={acts.remove} disabled={busy}>
-              Remove
-            </Button>
-          </span>
-        </div>
-      ) : null}
-
-      {renaming ? (
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            setRenaming(false);
-            acts.rename(name);
-          }}
-        >
-          <Field
-            label="Name"
-            htmlFor={`rename-${connection.id}`}
-            hint="1 to 64 characters. The credential, the state and every time stay as they are."
+      </td>
+      <td className="border-b border-line p-2">
+        {memberName(members, connection.created_by_member_id)}
+      </td>
+      <td className="border-b border-line p-2">
+        <StatePill state={connection.state} />
+      </td>
+      <td className="border-b border-line p-2">
+        {momentOrNever(connection.last_successful_sync_at, timeZone)}
+      </td>
+      <td className="border-b border-line p-2 pr-0">
+        <span className="flex flex-nowrap justify-end gap-2">
+          <IconLink label="View" to={`/settings/connections/${connection.id}`}>
+            <EyeGlyph />
+          </IconLink>
+          <IconLink label="Edit" to={`/settings/connections/${connection.id}/edit`}>
+            <PencilGlyph />
+          </IconLink>
+          <IconButton
+            label={disconnected ? "Sync now. Reconnect it from Edit first." : "Sync now"}
+            unavailable={disconnected}
+            disabled={busy}
+            onClick={onSync}
           >
-            <input
-              className={inputClass()}
-              id={`rename-${connection.id}`}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
-          <Button type="submit" disabled={busy}>
-            Save the name
-          </Button>
-        </form>
-      ) : null}
-
-      <div className="flex flex-wrap gap-2">
-        {connection.state === "DISCONNECTED" ? (
-          <>
-            <Button onClick={acts.reattach} disabled={busy}>
-              Reconnect
-            </Button>
-            <Link className={LINK_BUTTON} to="/accounts">
-              Read the accounts
-            </Link>
-          </>
-        ) : (
-          <>
-            <Button onClick={acts.sync} disabled={busy}>
-              {connection.state === "PAYMENT_DUE" ? "Check again now" : "Sync now"}
-            </Button>
-            <Link className={LINK_BUTTON} to={`/settings/connections/${connection.id}/map-accounts`}>
-              Choose accounts
-            </Link>
-            <Link className={LINK_BUTTON} to={`/settings/connections/${connection.id}/runs`}>
-              Sync history
-            </Link>
-            <Button variant="quiet" onClick={() => setRenaming(!renaming)} disabled={busy}>
-              Rename
-            </Button>
-            {connection.state === "NEEDS_REATTACH" ? (
-              <Button onClick={acts.reattach} disabled={busy}>
-                Reconnect
-              </Button>
-            ) : null}
-            <Button variant="quiet" onClick={acts.disconnect} disabled={busy}>
-              Disconnect
-            </Button>
-          </>
-        )}
-      </div>
-
-      <Note>You can sync once an hour.</Note>
-    </Section>
+            <SyncGlyph />
+          </IconButton>
+        </span>
+      </td>
+    </tr>
   );
 }
 
@@ -244,18 +169,13 @@ export function ConnectionsScreen(): JSX.Element {
   const viewer = useViewer();
   const connections = useQuery({ queryKey: ["connections"], queryFn: readConnections });
   const members = useQuery({ queryKey: ["members"], queryFn: readMembers });
-  const [pasted, setPasted] = useState("");
+  // The refusal a row's sync met, held so it can be printed in the API's own sentence rather than
+  // replaced by one this screen wrote.
   const [refusal, setRefusal] = useState<ApiError | null>(null);
-  const [disconnecting, setDisconnecting] = useState<string | null>(null);
-  const [reattaching, setReattaching] = useState<string | null>(null);
-  // `SYN-R52`: the staged connection a card's *Remove* would take away, held while the confirmation is
-  // open, and the refusal it met — the dialog's own, because that is where the act was asked.
-  const [removing, setRemoving] = useState<string | null>(null);
-  const [removalRefusal, setRemovalRefusal] = useState<string | null>(null);
 
   const held = connections.data?.connections ?? [];
-  // `SYN-R14`: one read per connection, because the counts and the mapped names are that
-  // connection's own — and the totals above the cards add the same figures up.
+  // `SYN-R14`: one read per connection, because the mapped accounts are that connection's own — and the
+  // total above the table adds the same figures up.
   const reported = useQueries({
     queries: held.map((one) => ({
       queryKey: ["reported-accounts", one.id],
@@ -263,86 +183,32 @@ export function ConnectionsScreen(): JSX.Element {
     })),
   });
 
-  const afterWriting = (): void => {
-    void client.invalidateQueries();
-  };
-  const refused = (error: unknown): void => {
-    setRefusal(error instanceof ApiError ? error : null);
-  };
-  const claim = useMutation({
-    mutationFn: (submission: { setup_token: string; connection_id?: string }) =>
-      claimConnection(submission),
-    onSuccess: () => {
-      setPasted("");
-      setReattaching(null);
-      setRefusal(null);
-      afterWriting();
-    },
-    onError: refused,
-  });
-  const validate = useMutation({
-    mutationFn: (connectionId: string) => validateConnection(connectionId),
-    onSuccess: afterWriting,
-    onError: refused,
-  });
-  const abandon = useMutation({
-    mutationFn: (connectionId: string) => abandonConnection(connectionId),
-    onSuccess: () => {
-      // The staged credential is gone, so the confirmation has nothing left to ask about.
-      setRemoving(null);
-      setRemovalRefusal(null);
-      afterWriting();
-    },
-    onError: (error: unknown) => {
-      // `SYN-R52`: the refusal is drawn inside the confirmation that asked for the act.
-      setRemovalRefusal(error instanceof ApiError ? error.message : null);
-    },
-  });
-  const rename = useMutation({
-    mutationFn: (each: { id: string; name: string }) => renameConnection(each.id, each.name),
-    onSuccess: afterWriting,
-    onError: refused,
-  });
   const sync = useMutation({
     mutationFn: (connectionId: string) => syncConnection(connectionId),
-    onSuccess: afterWriting,
-    onError: refused,
-  });
-  const disconnect = useMutation({
-    mutationFn: (connectionId: string) => disconnectConnection(connectionId),
     onSuccess: () => {
-      setDisconnecting(null);
-      afterWriting();
+      setRefusal(null);
+      void client.invalidateQueries();
     },
-    onError: refused,
+    onError: (error: unknown) => {
+      setRefusal(error instanceof ApiError ? error : null);
+    },
   });
-  const busy =
-    claim.isPending ||
-    validate.isPending ||
-    abandon.isPending ||
-    rename.isPending ||
-    sync.isPending ||
-    disconnect.isPending;
-
-  function submitClaim(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    claim.mutate({
-      setup_token: pasted,
-      ...(reattaching === null ? {} : { connection_id: reattaching }),
-    });
-  }
 
   if (connections.isPending) {
+    // The box and the table are drawn as shapes while the read is in flight, so nothing moves when the
+    // answer arrives (`docs/mocks/phase-21-connections/states.html`).
     return (
-      <Section>
+      <div className="flex min-w-0 flex-col gap-6">
         <span className="sr-only">Loading the connections</span>
+        <div className="skeleton h-10 w-56" aria-hidden="true" />
+        <div className="skeleton h-28 w-full max-w-[21rem]" aria-hidden="true" />
         <div className="skeleton h-40" aria-hidden="true" />
-      </Section>
+      </div>
     );
   }
 
-  // `SYN-R01`, `SYN-S01`: a Member and a Viewer are refused the resource by role, and the sentence
-  // is the API's — it names the role that may not act (`IDN-R50`).
+  // `SYN-R01`, `SYN-S01`: a Member and a Viewer are refused the resource by role, and the sentence is
+  // the API's — it names the role that may not act (`IDN-R50`).
   if (connections.error !== null && connections.error !== undefined) {
     return (
       <div className="flex min-w-0 flex-col gap-6">
@@ -372,138 +238,95 @@ export function ConnectionsScreen(): JSX.Element {
       <div>
         <h1 className="m-0 text-2xl font-semibold">Connections</h1>
         <p className="mt-1 text-sm text-text-muted">
-          The banks Spendle reads from. Spendle can read your accounts and never move money.
+          Spendle reads your accounts from these services. Spendle can read your accounts and never
+          moves money.
         </p>
       </div>
 
-      {/* A refusal that named a field is shown under that field, and nowhere else (`IDN-S05`). */}
-      {refusal === null || refusal.field !== null ? null : (
-        <Banner title={refusal.message} tone="alert" />
-      )}
-
+      {/* `SYN-R55`: the box is first, and it holds one tile for each service. */}
       <Section>
-        <Totals>
-          {/* The count that is not active says *inactive*: it covers every state that is not active —
-              needs attention, payment due, needs re-attach and disconnected — so no single state's
-              word can carry it (`docs/amendments/000-vision-plain-words-second-pass.md` section 5.7). */}
-          <TotalsItem label="Connections" value={`${active} active · ${held.length - active} inactive`} />
-          <TotalsItem label="Accounts synced" value={String(fed)} />
-          <TotalsItem
-            label="Syncs daily at"
-            value={syncHour === undefined ? "—" : syncHourWords(syncHour)}
-          />
-          <TotalsItem label="Last sync" value={momentOrNever(lastSync ?? null, zone)} />
-        </Totals>
+        <h2 className="mt-0 mb-1 text-lg font-semibold">Add connection</h2>
+        <p className="m-0 text-sm text-text-muted">Choose the service that holds your accounts.</p>
+        <div className="mt-4 flex flex-wrap gap-4">
+          {SERVICES.map((service) => (
+            <ServiceTile key={service.code} service={service} held={held} />
+          ))}
+        </div>
       </Section>
 
       {held.length === 0 ? (
         <Section>
-          <Placeholder title="No banks connected">
-            <p>You can still add an account by hand or import a file.</p>
+          <Placeholder title="No connections yet">
+            <p>You can also add an account by hand or import a file.</p>
           </Placeholder>
         </Section>
-      ) : null}
-
-      {held.map((one, index) => (
-        <ConnectionCard
-          key={one.id}
-          connection={one}
-          reported={reported[index]?.data}
-          members={members.data?.members ?? []}
-          timeZone={zone}
-          busy={busy}
-          refusal={null}
-          acts={{
-            sync: () => sync.mutate(one.id),
-            rename: (name) => rename.mutate({ id: one.id, name }),
-            disconnect: () => setDisconnecting(one.id),
-            reattach: () => setReattaching(one.id),
-            remove: () => {
-              setRemovalRefusal(null);
-              setRemoving(one.id);
-            },
-            validate: () => validate.mutate(one.id),
-          }}
-        />
-      ))}
-
-
-
-      {disconnecting === null ? null : (
+      ) : (
         <Section>
-          <h2 className="mt-0 mb-2 text-lg font-semibold">Disconnect</h2>
-          <Note>
-            Spendle forgets the bank&apos;s sign-in and stops syncing. The accounts and everything in
-            them stay exactly as they are.
-          </Note>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button onClick={() => disconnect.mutate(disconnecting)} disabled={busy}>
-              {`Disconnect ${held.find((one) => one.id === disconnecting)?.name ?? "this connection"}`}
-            </Button>
-            <Button variant="quiet" onClick={() => setDisconnecting(null)}>
-              Keep it
-            </Button>
+          <h2 className="mt-0 mb-4 text-lg font-semibold">Your connections</h2>
+
+          {/* The refusal stands above the table, where the act that met it was pressed. */}
+          {refusal === null ? null : <Banner title={refusal.message} tone="alert" />}
+
+          <Totals>
+            {/* The count that is not active says *inactive*: it covers every state that is not active —
+                needs attention, payment due, needs re-attach and disconnected — so no single state's
+                word can carry it (`docs/amendments/000-vision-plain-words-second-pass.md` section 5.7). */}
+            <TotalsItem
+              label="Connections"
+              value={`${String(active)} active · ${String(held.length - active)} inactive`}
+            />
+            <TotalsItem label="Accounts synced" value={String(fed)} />
+            <TotalsItem
+              label="Syncs daily at"
+              value={syncHour === undefined ? "—" : syncHourWords(syncHour)}
+            />
+            <TotalsItem label="Last sync" value={momentOrNever(lastSync ?? null, zone)} />
+          </Totals>
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[48rem] whitespace-nowrap border-collapse text-sm">
+              <thead>
+                <tr className="text-left text-text-muted">
+                  {[
+                    // `SYN-R54`: the name takes the width the other columns leave, so the acts column is
+                    // as wide as its own controls and no wider.
+                    { heading: "Name", extra: " w-full" },
+                    { heading: "Service", extra: "" },
+                    { heading: "Owner", extra: "" },
+                    { heading: "State", extra: "" },
+                    { heading: "Last synced", extra: "" },
+                    { heading: "Actions", extra: " pr-0" },
+                  ].map((column) => (
+                    <th
+                      scope="col"
+                      className={`border-b border-line p-2${column.extra}`}
+                      key={column.heading}
+                    >
+                      {column.heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {held.map((one) => (
+                  <ConnectionRow
+                    key={one.id}
+                    connection={one}
+                    members={members.data?.members ?? []}
+                    timeZone={zone}
+                    busy={sync.isPending}
+                    onSync={() => sync.mutate(one.id)}
+                  />
+                ))}
+              </tbody>
+            </table>
           </div>
+
+          <p className="mt-4 mb-0 text-sm text-text-muted">
+            You can sync a connection once an hour. Spendle also syncs each connection once a day.
+          </p>
         </Section>
       )}
-
-      {/* `SYN-R52`: the staged card's own *Remove* sends nothing, and this dialog's own press is the act.
-          The words are the drawing's own
-          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`), with this
-          connection's own name and the day it was claimed (`SYN-R08`). */}
-      {removing === null ? null : (
-        <ConfirmDialog
-          title="Remove this connection?"
-          body={`Spendle forgets the setup token of ${
-            held.find((one) => one.id === removing)?.name ?? "this connection"
-          }, claimed ${moment(
-            held.find((one) => one.id === removing)?.created_at ?? "",
-            zone,
-          )} and never checked. No account was attached, so nothing else changes.`}
-          confirmLabel="Remove the connection"
-          refusal={removalRefusal}
-          pending={abandon.isPending}
-          onCancel={() => {
-            setRemoving(null);
-            setRemovalRefusal(null);
-          }}
-          onConfirm={() => abandon.mutate(removing)}
-        />
-      )}
-
-      <Section>
-        <h2 className="mt-0 mb-2 text-lg font-semibold">Add a connection</h2>
-        <Note>
-          {`${String(held.length)} of 5 connections used. Get a setup token from SimpleFIN Bridge,
-          paste it below, and connect.`}
-        </Note>
-        <form className="mt-4 flex flex-col gap-3" onSubmit={submitClaim}>
-          <Field
-            label="Setup token"
-            htmlFor="setup-token"
-            error={refusal !== null && refusal.field === "setup_token" ? refusal.message : null}
-          >
-            <textarea
-              className={inputClass(refusal !== null && refusal.field === "setup_token")}
-              id="setup-token"
-              rows={3}
-              value={pasted}
-              onChange={(event) => setPasted(event.target.value)}
-            />
-          </Field>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={busy}>
-              {reattaching === null ? "Connect" : "Reconnect"}
-            </Button>
-            {reattaching === null ? null : (
-              <Button variant="quiet" onClick={() => setReattaching(null)}>
-                Cancel
-              </Button>
-            )}
-          </div>
-        </form>
-        <Note>Your bank sign-in is stored encrypted and never shown again.</Note>
-      </Section>
     </div>
   );
 }
