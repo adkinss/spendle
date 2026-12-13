@@ -29,6 +29,11 @@ _SERVICE = re.compile(r"^  ([a-z][a-z0-9-]*):\s*$", re.MULTILINE)
 _SETTING = re.compile(r"^      ([A-Z][A-Z0-9_]*):", re.MULTILINE)
 #: An image line, which is the only other way a service gets its contents (`OPS-R01`).
 _IMAGE = re.compile(r"^\s*image:\s*(\S+)\s*$", re.MULTILINE)
+#: `PPL-R03`: the two settings a household points Spendle at PayPal with, or the tests at the fake.
+PAYPAL_SETTINGS = ("PAYPAL_API_BASE", "PAYPAL_ALLOW_LOCAL_ADDRESSES")
+#: The switches of `SYN-R03` and `PPL-R03` that a container is given, the SimpleFIN one included
+#: because it is the same promise about the same kind of setting and it is passed on the same way.
+LOCAL_ADDRESSES_SETTINGS = ("SIMPLEFIN_ALLOW_LOCAL_ADDRESSES", *PAYPAL_SETTINGS)
 
 
 def service_blocks() -> dict[str, str]:
@@ -120,6 +125,36 @@ def test_every_application_service_is_given_every_setting_the_reader_requires() 
             continue
         missing = required - the_service_environment(block)
         assert not missing, f"{name} is not given {', '.join(sorted(missing))}"
+
+
+def test_the_application_services_are_given_the_settings_that_point_it_at_a_provider() -> None:
+    """`PPL-R03`, `OPS-R02`, `OPS-R03`: a setting that changes what the application calls arrives.
+
+    `PAYPAL_API_BASE` is the one way a household is pointed at PayPal's sandbox, and
+    `PAYPAL_ALLOW_LOCAL_ADDRESSES` is the switch the tests reach the fake with (`PPL-R03`). Neither
+    has a required value, so the test above cannot see them: a service that declared neither would
+    start happily on PayPal's live host while `.env` said sandbox, and nothing would say so. Each is
+    passed through from `.env` with the default `.env.example` documents (`OPS-R03`), which is the
+    form the SimpleFIN switch is already given in — one rule for the three, and the two PayPal ones
+    are the pair this slice adds.
+    """
+    for name, block in sorted(service_blocks().items()):
+        if not any(module in block for module in APPLICATION_MODULES):
+            continue
+        missing = set(LOCAL_ADDRESSES_SETTINGS) - the_service_environment(block)
+        assert not missing, f"{name} is not given {', '.join(sorted(missing))}"
+        for setting in PAYPAL_SETTINGS:
+            taken_from_env = re.search(rf"^      {setting}: \$\{{{setting}:-", block, re.MULTILINE)
+            assert taken_from_env is not None, f"{name} does not take {setting} from .env"
+
+    api = service_blocks()["api"]
+    # The empty value is PayPal's live host (`PPL-R03`), so the sandbox is only ever a setting.
+    assert "PAYPAL_API_BASE: ${PAYPAL_API_BASE:-}" in api, (
+        "the API's PAYPAL_API_BASE has a default other than the empty value"
+    )
+    assert "PAYPAL_ALLOW_LOCAL_ADDRESSES: ${PAYPAL_ALLOW_LOCAL_ADDRESSES:-0}" in api, (
+        "the API's test-only switch does not default to off"
+    )
 
 
 def test_the_worker_is_told_where_a_backup_goes_and_has_somewhere_to_write_it() -> None:

@@ -13,6 +13,7 @@ The three calls the specification has are here, and a knob for every failure it 
 | `token_status`, `token_body` | the status and the body the next token request answers with |
 | `transactions_status`, `transactions_body` | the same for the next transactions page |
 | `transactions_statuses` | the statuses the next transactions requests are answered with |
+| `fail_page` | answer `500` to a named page of a named piece, however often it is asked |
 | `balances_status`, `balances_body` | the same for the next balances read |
 | `refuse_over_days` | answer `400 RESULTSET_TOO_LARGE` for a range wider than this many days |
 | `not_authorized` | answer `403 NOT_AUTHORIZED` to a read |
@@ -180,6 +181,14 @@ class FakePayPal:
         #: order, before the fixture is answered. `[429, 429]` is a source that asks Spendle to slow
         #: down twice and then answers, which is how a retry is proved to have happened.
         self.transactions_statuses: list[int] = []
+        #: `PPL-S11`: the page of a piece to answer `500` to, as `(piece, page)` counted from one in
+        #: the order the client asks them — the second page of the second piece is `(2, 2)`. The
+        #: page fails however often it is asked, so the retry of `SYN-R42` meets it too and the run
+        #: fails rather than recovering.
+        self.fail_page: tuple[int, int] | None = None
+        #: The pieces a `start_date` has been seen for, in the order they were asked, so a piece can
+        #: be named by its number (`fail_page`). A piece re-asked after a retry keeps its number.
+        self._pieces_seen: list[datetime] = []
         self.balances_status = 200
         self.balances_body: str | None = None
         #: `PPL-R11`: a range wider than this many days is refused as `RESULTSET_TOO_LARGE`.
@@ -287,10 +296,12 @@ class FakePayPal:
             return (self.transactions_status, json.dumps(_error("SOMETHING_ELSE")))
         start = _instant(query["start_date"][0])
         end = _instant(query["end_date"][0])
+        page = int(query.get("page", ["1"])[0])
+        if self.fail_page is not None and (self._piece_number(start), page) == self.fail_page:
+            return (500, json.dumps(_error("SOMETHING_ELSE")))
         if self.refuse_over_days is not None and _days(start, end) > self.refuse_over_days:
             return (400, json.dumps(_error(TOO_LARGE)))
         page_size = int(query.get("page_size", [str(PAGE_SIZE)])[0])
-        page = int(query.get("page", ["1"])[0])
         rows = [one for one in self.transactions if start <= _initiated(one) < end]
         total = len(rows)
         total_pages = max(1, math.ceil(total / page_size))
@@ -302,6 +313,12 @@ class FakePayPal:
             "total_pages": total_pages,
         }
         return (200, json.dumps(answer))
+
+    def _piece_number(self, start: datetime) -> int:
+        """`PPL-S11`: which piece a request is for, counted as the client first asks for them."""
+        if start not in self._pieces_seen:
+            self._pieces_seen.append(start)
+        return self._pieces_seen.index(start) + 1
 
     def balances_answer(self) -> tuple[int, str]:
         """The balances read, once per run (`PPL-R09`)."""

@@ -10,6 +10,7 @@ from __future__ import annotations
 from tests.support.paypal_fake.server import (
     ACCESS_TOKEN,
     BALANCES_PATH,
+    PAGE_SIZE,
     TOKEN_PATH,
     TRANSACTIONS_PATH,
     FakePayPal,
@@ -23,6 +24,7 @@ from tests.support.paypal_fake.server import (
 __all__ = [
     "ACCESS_TOKEN",
     "BALANCES_PATH",
+    "PAGE_SIZE",
     "TOKEN_PATH",
     "TRANSACTIONS_PATH",
     "FakePayPal",

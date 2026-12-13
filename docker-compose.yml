@@ -103,6 +103,14 @@ services:
       DEFAULT_BACKUP_HOUR: ${DEFAULT_BACKUP_HOUR:-03}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SIMPLEFIN_ALLOW_LOCAL_ADDRESSES: ${SIMPLEFIN_ALLOW_LOCAL_ADDRESSES:-0}
+      # `PPL-R03`: the one address Spendle calls PayPal at — an empty value is PayPal's live host —
+      # and the test-only switch that lets a suite reach the local fake. The API reads both when it
+      # builds the PayPal client, and each is passed on in the form `.env.example` declares it in.
+      # Neither has a required value, so a service that forgot them would start on the live host with
+      # nothing saying the sandbox in `.env` had been ignored (`test_compose.py` holds the two files
+      # to that).
+      PAYPAL_API_BASE: ${PAYPAL_API_BASE:-}
+      PAYPAL_ALLOW_LOCAL_ADDRESSES: ${PAYPAL_ALLOW_LOCAL_ADDRESSES:-0}
       API_BIND: ${API_BIND:-0.0.0.0}
     depends_on:
       postgres:
@@ -146,6 +154,10 @@ services:
       BACKUP_DIR: /backups
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SIMPLEFIN_ALLOW_LOCAL_ADDRESSES: ${SIMPLEFIN_ALLOW_LOCAL_ADDRESSES:-0}
+      # `PPL-R03`: the worker syncs PayPal connections too, so it is given the same two settings the
+      # API is, in the same form — the one address, and the switch only the tests turn on.
+      PAYPAL_API_BASE: ${PAYPAL_API_BASE:-}
+      PAYPAL_ALLOW_LOCAL_ADDRESSES: ${PAYPAL_ALLOW_LOCAL_ADDRESSES:-0}
     volumes:
       # The backups outlive the container and can be copied off the machine; the image makes the
       # directory belong to the user the container runs as, so a fresh volume needs no host chown.

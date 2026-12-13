@@ -151,3 +151,9 @@ answers; it is item 3 of section 4.
 6. The thousands separator and decimal mark of a non-US account's file, which the reference calls
    "localized" without naming them.
 
+**The check itself is written down in `docs/operations.md` section 12**, as the step that settles the
+six facts above: it names the PayPal app to make, the one setting that points Spendle at PayPal's live
+host or its sandbox (`PPL-R03`), the sync to read, and the activity file to import. Each fact above is
+confirmed, corrected or struck out here as it is checked, and a correction that changes what `014`
+asks for is an amendment under `docs/amendments/` rather than a quiet change to the code.
+

@@ -7,10 +7,11 @@ human who has to know something before they need it.
 
 The sections below that are required by a requirement rather than written for convenience each say
 which one, and `backend/tests/unit/test_operations_docs.py` holds this file to them: `OPS-R01`'s one
-command, `OPS-R08`'s upgrade path, `OPS-R04`'s reverse-proxy setup, `OPS-R05`'s HTTPS and `OPS-R21`'s
-key kept outside a backup. The others — what runs by itself, how to take a backup, how to put one
-back, and the manual check against the real Bridge, and the manual check against a real model
-provider — are here because an operator needs to read them, and no requirement asks for them.
+command, `OPS-R08`'s upgrade path, `OPS-R04`'s reverse-proxy setup, `OPS-R05`'s HTTPS, `OPS-R20`'s two
+credentials in a backup and `OPS-R21`'s key kept outside one. The others — what runs by itself, how to
+take a backup, how to put one back, the manual check against the real Bridge, the manual check against
+a real model provider, and the manual check against a real PayPal account — are here because an
+operator needs to read them, and no requirement asks for them.
 
 ---
 
@@ -170,14 +171,16 @@ one a day whatever the household's backup hour is. A file that is not a backup �
 manifest, which is what a backup that failed part way leaves — is left where it is and named in the
 worker's log rather than deleted.
 
-**A backup holds no encryption key, and that is deliberate** (`OPS-R20`, `OPS-R21`). The SimpleFIN
-Access URL is in it only in the encrypted form the database stores it in, and `ENCRYPTION_KEY` is not
-in it at all. **The key is kept outside the backup: in your password manager, and in a copy of `.env`
-that is not on the machine running the instance.** Losing the key does not lose the household's data —
-the accounts, the transactions and every balance are all there — but it makes each connection's stored
-credential unreadable, so the connection is shown as **Needs re-attach** (`SYN-R33`) and its Access URL
-has to be attached again from the SimpleFIN Bridge. Nothing can recover it, which is why the key
-belongs somewhere other than the machine it encrypts.
+**A backup holds no encryption key, and that is deliberate** (`OPS-R20`, `OPS-R21`). Every
+connection's credential is in it only in the encrypted form the database stores it in — the SimpleFIN
+Access URL, and a PayPal connection's client ID and secret (`PPL-R05`) — and `ENCRYPTION_KEY` is not in
+it at all. **The key is kept outside the backup: in your password manager, and in a copy of `.env` that
+is not on the machine running the instance.** Losing the key does not lose the household's data — the
+accounts, the transactions and every balance are all there — but it makes each connection's stored
+credential unreadable, so the connection is shown as **Needs re-attach** (`SYN-R33`) and the credential
+has to be entered again: a SimpleFIN Access URL from the Bridge, or a client ID and secret from PayPal
+(section 12). Nothing can recover it, which is why the key belongs somewhere other than the machine it
+encrypts.
 
 **A backup that cannot be written is recorded as a failure and deletes nothing** (`OPS-R22`). The
 worker writes the failed run to `job_runs` (`OPS-R15`) with the tool's own words in it, so
@@ -352,8 +355,8 @@ and its own Account Set shape are all what `003` assumed: the fake answers the p
 repository read it, and only a real connection can contradict that reading. If a step above disagrees
 with `003`, the finding is an amendment under `docs/amendments/`, not a quiet change to the code.
 
-**What it does not prove.** Nothing about a second aggregator (the port exists for one, and no
-provider but SimpleFIN is implemented), nothing about pending transactions (version 1 does not fetch
+**What it does not prove.** Nothing about PayPal, which is a provider of its own behind the same port
+and has a check of its own (section 12), nothing about pending transactions (version 1 does not fetch
 them, `SYN-R25`), and nothing about a household with more than five connections (`SYN-R06`).
 
 ---
@@ -493,3 +496,85 @@ that the token counts a real service reports are the ones a row shows. If a step
 protocol), nothing about a household with more than one model configured (version 1 has one), and
 nothing about the daily limit under a real month of use — the limit is a count of rows, and the
 tests hold it.
+
+---
+
+## 12. The manual check against a real PayPal Business account
+
+Run this once, on the machine that will hold the instance, after phase 23 is deployed and before
+PayPal is called finished. It is the third check in this repository that touches a system nobody
+controls, and it is a manual step rather than a test (`specs/014-paypal.md` section 4): the tests
+reach `backend/tests/support/paypal_fake/`, a standard-library HTTPS server on a loopback address, and
+**this step is never part of the automated gate** — nothing in the suite calls PayPal, and nothing
+here is called by the suite.
+
+What a fake cannot prove is that PayPal itself answers Spendle: its own TLS chain, its own token
+answers, the scope the balances read needs, the sign of a fee, whether one event's `transaction_id` in
+the API is its `Transaction ID` in the file, and the header row of a real `Download.CSV` are all the
+outside world's facts. The fake answers the protocol as `docs/research/paypal.md` read it, and only a
+real account can contradict that reading. **The findings are recorded in `docs/research/paypal.md`
+section 4**, which is the section that holds the six facts this check settles.
+
+**What it needs.** A PayPal **Business** account — the Transaction Search API is not available to a
+personal one — with its developer dashboard, and, for the file half, a *Reports → Activity Download*
+CSV. Nothing here is automated, and no credential is ever written down: the client ID and secret are
+typed into the form and stored encrypted (`PPL-R05`), and no route returns them (`SYN-R11`).
+
+1. **Make a PayPal app and copy its client ID and secret.** Sign in at
+   `developer.paypal.com/dashboard/applications`, choose **Live** or **Sandbox**, and create an app
+   under **Apps & Features**; the app's own page holds the **Client ID** and the **Secret**. A sandbox
+   app is made the same way from the dashboard's sandbox view, and it is the one to try first.
+2. **Point Spendle at the account the app was made for.** It is one setting, and the sandbox is only
+   ever a setting — nothing on a form changes the address called (`PPL-R03`). In `.env`:
+   - **Live:** leave `PAYPAL_API_BASE` empty, which is `https://api-m.paypal.com`.
+   - **Sandbox:** `PAYPAL_API_BASE=https://api-m.sandbox.paypal.com`.
+   - Any other value stops the startup and names the setting. `PAYPAL_ALLOW_LOCAL_ADDRESSES` stays
+     `0`: it is the switch the tests reach their fake with, and a deployment that turns it on is a
+     misconfiguration.
+   Then `docker compose --profile app up -d`, so the API and the worker read it (`OPS-R02`).
+3. **Add the connection by sync.** *Settings → Connections*, the **PayPal** tile in the *Add
+   connection* box (`SYN-R55`), then **By sync**: paste the client ID and secret and press *Connect*.
+   - **Expect:** exactly one token request, and the claim landing on the new connection's **Edit**
+     page with the connection **unchecked** — *Check connection* offered, and nothing about the
+     credential drawn on any page, not even masked (`PPL-R02`, `SYN-R08`, `SYN-R11`).
+   - **If PayPal answers `401`:** the refusal is drawn under the fields, it says PayPal did not accept
+     the client ID and secret, nothing is stored, and the pair is not retried (`PPL-R02`).
+4. **Press *Check connection*.** One balances read follows (`PPL-R09`) and the connection becomes
+   **Active**.
+   - **Expect:** the balance PayPal reports, in the account's own currency. A connection left
+     **Payment due** is PayPal's own answer about the account's standing rather than a Spendle fault
+     (`PPL-R18`). An answer of `403 NOT_AUTHORIZED` means the app lacks the *Transaction search*
+     scope: the sentence says PayPal refused the read, and the scope is added to the app in the
+     dashboard (`PPL-R18`). This is fact 1 of `docs/research/paypal.md` section 4.
+5. **Map the account**, on the same Edit page (`SYN-R15`). PayPal reports the balance in the
+   household's currency; a balance in another currency is listed as one that cannot be mapped
+   (`PPL-R16`).
+6. **Press *Sync now*** — on the connection's row, or on its *View* page (`SYN-R54`, `SYN-R56`) — and
+   read the run's sentence and its counts.
+   - **Expect:** transactions dated in the household's own zone (`PPL-R13`); a payment received as its
+     gross amount with a **fee row** beside it (`PPL-R14`); a purchase funded by a card as the purchase
+     alone (`PPL-R15`); and rows in another currency counted rather than stored (`PPL-R16`).
+   - **Check facts 2, 3 and 4 here:** the sign of `fee_amount` and of the file's `Fee` on a debit, that
+     one event's `transaction_id` in the API is its `Transaction ID` in the file, and whether a hold
+     (`T15`, `T21`) arrives at all with `balance_affecting_records_only=Y`.
+7. **Download an activity file and import it.** In the PayPal account, *Reports → Activity Download*,
+   choose **CSV** and a period, and download it; then press **Import file** on the connection's
+   **View** page and take the file (`PPL-R20`). The file page shows the columns it found and the first
+   rows before anything is stored (`PPL-R21`).
+   - **Expect:** the import's report, and rows a sync of the same account already stored counted as
+     duplicates rather than stored twice (`PPL-R17`, `PPL-R23`).
+   - **Check facts 5 and 6 here:** the real header row, and the thousands separator and decimal mark a
+     non-US account's file uses. A column the reader does not know is refused row by row with the
+     reason, rather than guessed (`PPL-R21`, `PPL-R22`).
+8. **Read the history on the View page**, which holds the syncs and the imports together (`SYN-R47`).
+
+**What this proves that the tests cannot.** That PayPal's TLS chain, its token answers and the
+*Transaction search* scope behave as `014` assumed; that a real fee, a real hold and a real
+`transaction_id` are the shapes the reader was built from; and that a real `Download.CSV`'s columns are
+the documented ones. If a step above disagrees with `014`, the finding is an amendment under
+`docs/amendments/`, not a quiet change to the code.
+
+**What it does not prove.** Nothing about a personal PayPal account, because the API this uses is a
+business one; nothing about pending transactions, which are read again as completed when they settle
+(`PPL-R12`); and nothing about a household with more than five connections (`SYN-R06`).
+

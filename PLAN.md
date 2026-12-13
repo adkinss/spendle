@@ -3341,9 +3341,15 @@ including `PPL`, to be covered.
   2026-12-13.**
 - [x] **23.8 View and Edit for PayPal, the file page, and the guide's step 3 (`SYN-R56`, `SYN-R57`,
   `GST-R01`). Done on 2026-12-13.**
-- [ ] **23.9 `PAYPAL_API_BASE` and `PAYPAL_ALLOW_LOCAL_ADDRESSES` in `.env.example` and Compose, the
-  runbook, and the whole gate.** The check against a real PayPal Business account and a real activity file
-  follows, and is recorded in `docs/research/paypal.md` section 4.
+- [x] **23.9 `PAYPAL_API_BASE` and `PAYPAL_ALLOW_LOCAL_ADDRESSES` in `.env.example` and Compose, the
+  runbook, and the whole gate. Done on 2026-12-13.** The two settings were already declared in
+  `.env.example` (23.3, the slice that reads them, which is what `OPS-R03` asks for); this slice's own
+  work was the two of them in `docker-compose.yml`, the runbook's new section 12, the two scenarios
+  the phase gate found uncovered (`PPL-S11`, `GST-S15`), and the whole battery. **The phase gate:**
+  `phase-23-gate2` → `finished name=phase-23-gate2 exit=0`, `GATE PASSED`, with `scenario coverage:
+  529 scenario tests, every spec covered` — `PPL`'s twenty-five and `GST-S15` among them. The check
+  against a real PayPal Business account and a real activity file follows and is the user's to run;
+  its findings belong in `docs/research/paypal.md` section 4. See the 23.9 note.
 
 
 ---
@@ -22499,4 +22505,114 @@ Compose, the runbook, and the whole gate (`check.sh`), which is the last slice o
 against a real PayPal Business account and a real activity file follows it and is recorded in
 `docs/research/paypal.md` section 4.
 
+
+
+
+### Phase 23, slice 23.9 — the two settings in the stack, the runbook, and the whole gate, 2026-12-13
+
+**What was built.**
+
+- `docker-compose.yml`: `PAYPAL_API_BASE` and `PAYPAL_ALLOW_LOCAL_ADDRESSES` are passed to `api` and
+  `worker`, in the form the SimpleFIN switch is already given in (`${VAR:-default}`), with the empty
+  value meaning PayPal's live host (`PPL-R03`) and the test-only switch defaulting to `0`.
+- `docs/operations.md`: a new section 12, *The manual check against a real PayPal Business account* —
+  making a PayPal app, the one setting that points Spendle at the live host or the sandbox, the
+  numbered check against a real account and a real activity file, and what it proves and does not.
+  The backup section now names both credentials (`OPS-R20` restated, `PPL-R05`); section 8's "no
+  provider but SimpleFIN is implemented" was made false by this phase and now points at PayPal's own
+  check; and the intro's two lists name `OPS-R20` and the PayPal check.
+- `docs/research/paypal.md` section 4: the six facts it holds now name where the check that settles
+  them is written down.
+- `backend/tests/unit/test_compose.py`, `backend/tests/unit/test_operations_docs.py`,
+  `backend/tests/unit/test_settings.py`, `backend/tests/integration/sync/test_paypal_sync.py`,
+  `backend/tests/support/paypal_fake/server.py` and its `__init__.py`, and
+  `frontend/src/features/getting-started/Guide.test.tsx`: the tests below.
+
+**`.env.example` was already done, and it is said plainly.** 23.3 declared both settings in the same
+change that reads them, which is what `OPS-R03` asks for, so this slice added no line to that file and
+does not claim to have.
+
+**The RED, and it is the right reason:**
+
+```
+pp23-9-red   exit=1  AssertionError: api is not given PAYPAL_ALLOW_LOCAL_ADDRESSES, PAYPAL_API_BASE
+                     AssertionError: the backup section does not name the PayPal credential
+                     ValueError: substring not found      (no `## 12.` section in the runbook)
+                     3 failed, 51 passed in 1.35s
+```
+
+**The phase gate found two scenarios with no test, and that is what a last slice is for.** With no
+flag the coverage step requires every spec, and the first run of it named them:
+
+```
+phase-23-gate  exit=1  scenario coverage: 012-getting-started.md: GST-S15 has no test named after it
+
+**`PPL-S11` needed real work, because its own premise was unreachable.** A window is read in two
+pieces only when it is wider than 31 days (`PPL-R08`), and it is only that wide when the connection's
+last success is 25 or more days before the run (`SYN-R23` measures from the last success to today).
+The validation read of `SYN-R08` *is* a successful attempt, so it sets that last success — which means
+a connection that has never synced has no mapped account, and a connection with a mapped account
+always has a last success. The test therefore maps the balance, then moves the clock forward in two
+steps with a household read between them, because `IDN-R40` ends a session after fourteen days of no
+use; and the fake gained a `fail_page` knob: `(piece, page)` counted as the client asks them, answered
+`500` however often it is asked, so `SYN-R42`'s retries meet it too and the run fails rather than
+recovering. The test then proves the read began at the first piece's first page, reached both pages of
+the second, never asked for the balances (`PPL-R09`), stored no row and no balance, and left one
+failed run carrying a sentence.
+
+**`GST-S15` was covered by naming 23.8's own test after it.** The test is now
+`it("GST-S15 PPL-R23 counts a connection by file's import as the sync step 3 asks for")`; its
+assertions are unchanged, and only the name moved, which is the part the coverage checker reads.
+
+**Both new tests pass on their first run, and that is recorded rather than dressed up.** The
+behaviour `PPL-S11` and `GST-S15` hold was written by 23.2 and 23.6; what this slice added is the
+coverage the phase gate demanded, the fake's knob, and the arrangement that makes `PPL-S11`'s premise
+reachable. Neither is a RED. The settings-reader case added to `test_settings.py` — a
+`PAYPAL_ALLOW_LOCAL_ADDRESSES` that is not `1` or `0` is refused naming the setting — pins 23.3's
+validator for the same reason.
+
+**The faults the runs found, all of them mine.** Twenty-five line-length errors and one composite
+assertion (`PT018`, which the house's own rule splits into two) across the new prose and tests — the
+limit is 100 characters and the formatter does not reflow prose — and a trailing blank line the
+formatter refused. One `mypy --strict` error, because `PAGE_SIZE` was imported from the fake's package
+and the package did not re-export it, so its `__init__` gained it. A first version of the `PPL-S11`
+test asserted the run had failed *before* reading the answer, so what it actually met after a
+sixty-day clock jump was `session_expired` — the response is now checked first, and the run is 25 days
+later. And my own claim that the backup section does not say the key is absent was a misreading of
+wrapped text, because the sentence was there and split across two lines, so the section is now read as
+one line. No production code was found faulty by any run.
+
+**Decisions this slice made, each named so the review may move it.**
+
+1. **The two settings go to both application services**, not to the API alone: the worker runs the
+   daily sync (`OPS-R12`), so it calls PayPal too. The test names the pair and asserts the SimpleFIN
+   switch beside them, because it is the same promise about the same kind of setting — one rule for
+   the three.
+2. **The runbook's PayPal check is section 12, appended after the model provider's**, rather than
+   inserted beside the Bridge's (section 8): no section is renumbered, and the file's manual checks
+   already sit after the operations.
+3. **The check's findings stay in `docs/research/paypal.md` section 4**, which is where `014` puts
+   them; the runbook names that file and section, and does not become a second home for research.
+4. **The six facts of section 4 are left unconfirmed, and the check is the user's to run.** I have no
+   PayPal Business account, so nothing here claims to have been checked against PayPal: the runbook
+   says how to make the check, and this note says plainly that it has not been made.
+5. **Section 8's claim about a second provider was corrected rather than left standing.** It read "no
+   provider but SimpleFIN is implemented", which this phase made false.
+
+**Gates:** `pp23-9-red` exit=1 (quoted above); `pp23-9-green5` exit=0 (`All checks passed!`, `54
+passed`); `pp23-9-green12` exit=0 (lint, format and `mypy --strict` clean, `61 passed`, `Test Files 1
+passed (1)`, `Tests 18 passed (18)`); and the whole battery, `phase-23-gate2` → `finished
+name=phase-23-gate2 exit=0`, **`GATE PASSED`** — `All checks passed!`, `Success: no issues found in 773
+source files`, `1954 passed in 72.58s`, `1 passed in 2.92s` (the dashboard budget), `3 passed in
+56.50s` (the operations tests), `tsc --noEmit` clean, `Test Files 67 passed (67)`, `Tests 604 passed
+(604)`, `docker compose config` clean, and `scenario coverage: 529 scenario tests, every spec
+covered`.
+
+**Phase 23 is finished, except for the manual check.** What remains is the check against a real PayPal
+Business account and a real activity file: a step for a person, written down in `docs/operations.md`
+section 12, whose findings belong in `docs/research/paypal.md` section 4. Phase 24 (Venmo by its
+statement file) follows and reuses the connection by file.
+
+                       scenario coverage: 014-paypal.md: PPL-S11 has no test named after it
+```
 

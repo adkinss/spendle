@@ -46,6 +46,7 @@ WRONG_VALUES: list[tuple[str, str | None, str]] = [
     ("DEFAULT_SYNC_HOUR", "six", "whole number"),
     ("DEFAULT_BACKUP_HOUR", None, "required"),
     ("SIMPLEFIN_ALLOW_LOCAL_ADDRESSES", "maybe", "1 or 0"),
+    ("PAYPAL_ALLOW_LOCAL_ADDRESSES", "maybe", "1 or 0"),
     ("LLM_DAILY_LIMIT", "0", "at least 1"),
 ]
 

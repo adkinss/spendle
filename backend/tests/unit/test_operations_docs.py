@@ -156,3 +156,62 @@ def test_OPS_R38_the_runbook_says_how_an_owner_raises_the_log_detail() -> None:
     assert "still redacted" in lowered, (
         "the runbook does not say credentials stay redacted once the detail is raised"
     )
+
+
+def _the_section(heading: str) -> str:
+    """One section of the runbook, from its heading to the next, so a claim is read in place."""
+    written = OPERATIONS.read_text(encoding="utf-8")
+    start = written.index(f"## {heading}")
+    following = written.find("\n## ", start)
+    return written[start:] if following == -1 else written[start:following]
+
+
+def test_OPS_R20_the_runbook_says_a_backup_holds_every_credential_in_its_encrypted_form() -> None:
+    """`OPS-R20` *(restated)*, `PPL-R05`: both credentials are in a backup, neither in the clear.
+
+    `OPS-R20` was restated by `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`,
+    which added the PayPal client ID and secret to the SimpleFIN Access URL — so the backup section
+    names both, and says both are in the backup only as the database holds them. The section is read
+    on its own, because *PayPal* is a word the rest of the runbook now uses for other things.
+    """
+    section = _the_section("4. Backing it up")
+    # Read as one line: a sentence the runbook wraps is still one claim, and a phrase that straddles
+    # two lines is not a missing one. (The first run of this test looked for `not in it at all` in
+    # the wrapped text and reported a claim the section makes — a fault in the test, not the file.)
+    lowered = " ".join(section.lower().split())
+
+    assert "simplefin" in lowered, "the backup section does not name the SimpleFIN credential"
+    assert "paypal" in lowered, "the backup section does not name the PayPal credential"
+    assert "encrypted" in lowered, "the backup section does not say the credential is encrypted"
+    assert "not in it at all" in lowered or "not in the backup" in lowered, (
+        "the backup section does not say the key is not in the backup"
+    )
+
+
+def test_the_runbook_holds_the_manual_check_against_a_real_paypal_account() -> None:
+    """`PPL-R03`, `specs/014-paypal.md` section 4: the step a fake cannot prove is written down.
+
+    A real PayPal Business account and a real activity file are the outside world's facts, so the
+    phase ends with a check of them that is a manual step, not a test. The runbook is where an
+    operator reads it: the section says how a PayPal app is made and where a credential and an
+    activity file come from, names the two settings that point Spendle at PayPal (`PPL-R03`), says
+    the step is outside the automated gate, and says where its findings are recorded — which `014`
+    fixes as `docs/research/paypal.md` section 4.
+    """
+    section = _the_section("12. The manual check against a real PayPal Business account")
+    # Read as one line, for the reason the backup section's test gives: the runbook wraps its prose.
+    lowered = " ".join(section.lower().split())
+
+    assert "PAYPAL_API_BASE" in section, "the check does not name the setting that points at PayPal"
+    assert "PAYPAL_ALLOW_LOCAL_ADDRESSES" in section, (
+        "the check does not name the switch that is only for the tests"
+    )
+    assert "client id" in lowered, "the check does not say where the credential comes from"
+    assert "secret" in lowered, "the check does not say where the credential comes from"
+    assert "activity file" in lowered, "the check does not name the activity file it imports"
+    assert "never part of the automated gate" in lowered, (
+        "the check does not say the step is outside the gate"
+    )
+    assert "docs/research/paypal.md" in section, (
+        "the check does not say where its findings are recorded"
+    )

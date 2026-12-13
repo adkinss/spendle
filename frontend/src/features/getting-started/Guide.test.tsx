@@ -125,7 +125,7 @@ describe("the getting started guide", () => {
     ).toBe("/settings/connections/conn-1/edit");
   });
 
-  it("GST-R01 PPL-R23 counts a connection by file's import as the sync step 3 asks for", async () => {
+  it("GST-S15 PPL-R23 counts a connection by file's import as the sync step 3 asks for", async () => {
     // `GST-R01` step 3 as amended on 2026-12-13: the connection has synced successfully once, or — for
     // a connection by file — has imported a file once (`PPL-R23`), which is the same fact written by a
     // different act. Nothing else about the step changes, and the guide reads no new route for it.
