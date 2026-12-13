@@ -1,15 +1,15 @@
 /**
- * Choose accounts: what the connection's bank reported, and the three decisions about each account.
+ * The address the choice of accounts was read at on its own: `/settings/connections/{id}/map-accounts`.
  *
- * `docs/mocks/phase-03-simplefin/map-accounts.html` is the reference. What is proved here is what
- * only a screen can be held to: that every row states its outcome in a few words rather than by a
- * colour (`SYN-R15`, `SYN-R16`, `SYN-R45`), that a duplicate names the connection that already
- * holds the account (`SYN-R19`), that the form sends the four fields the act takes (`SYN-R15`), and
- * that a refusal arrives in the API's own sentence.
+ * The screen's own cases moved into `ConnectionEditScreen.test.tsx` in slice 21.6, which is what the
+ * amendment's section 6 asks: the choice of accounts is one panel of Edit now, and its assertions moved
+ * with it unchanged, because the behaviour did not. What is left here is the one claim this address
+ * still makes: it answers with the panel, so a bookmark — and `GST-R01` step 2 — reaches the choice of
+ * accounts until 21.7 points the address at Edit.
  */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 
-import { callsTo, stubApi } from "../../test/apiFake";
+import { stubApi } from "../../test/apiFake";
 import { mountScreen } from "../../test/mount";
 import { ReportedAccountsScreen } from "./ReportedAccountsScreen";
 
@@ -21,259 +21,63 @@ const SAM = {
   status: "ACTIVE",
   created_at: "2026-11-03T12:00:00+00:00",
 };
-const VIEWER = {
-  household: {
-    id: "h-1",
-    name: "The Smiths",
-    currency: "USD",
-    time_zone: "UTC",
-    sync_hour: 6,
-    created_at: "2026-11-03T12:00:00+00:00",
-  },
-  member: SAM,
-  time_zone: "UTC",
-};
-
-function reported(
-  id: string,
-  sourceAccountId: string,
-  name: string,
-  currency: string,
-  state: string,
-  extra: Record<string, unknown> = {},
-) {
-  return {
-    id,
-    source_account_id: sourceAccountId,
-    conn_id: "CON-NORTHFIELD",
-    name,
-    currency,
-    state,
-    spendle_account_id: state === "MAPPED" ? "a-1" : null,
-    reported_at: "2026-11-29T06:14:00+00:00",
-    no_longer_reported: false,
-    duplicate_of_connection_id: null,
-    ...extra,
-  };
-}
-
-const LINKED_ACCOUNT = {
-  id: "a-1",
-  name: "Everyday Checking",
-  reported_name: null,
-  type: "CHECKING",
-  institution_name: "Northfield Bank",
-  owner_member_id: "m-1",
-  visibility: "SHARED",
-  status: "ACTIVE",
-  linked: true,
-  opening_balance_minor: 0,
-  created_at: "2026-11-03T12:00:00+00:00",
-  balance: {
-    minor_units: 421560,
-    currency: "USD",
-    taken_at: "2026-11-29T09:04:00+00:00",
-    as_of: null,
-    last_synced_at: "2026-11-29T06:14:00+00:00",
-  },
-};
-
-const ROWS = [
-  reported("r-1", "1291-8823", "Everyday Checking", "USD", "MAPPED"),
-  reported("r-2", "5510-2210", "Euro Travel", "EUR", "UNMAPPED"),
-  reported("r-3", "1291-9902", "Holiday Savings", "USD", "IGNORED"),
-  reported("r-4", "1291-8877", "Visa ••4412", "USD", "MAPPED", {
-    no_longer_reported: true,
-    spendle_account_id: "a-2",
-  }),
-  reported("r-5", "1291-8840", "Rewards Card", "USD", "UNMAPPED", {
-    duplicate_of_connection_id: "c-2",
-  }),
-];
-
-function theScreen(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof stubApi> {
-  return stubApi({
-    "GET /me": { body: VIEWER },
-    "GET /members": { body: { members: [SAM] } },
-    "GET /accounts": { body: { accounts: [LINKED_ACCOUNT] } },
-    "GET /connections": {
-      body: {
-        connections: [
-          { id: "c-1", name: "Northfield Bank" },
-          { id: "c-2", name: "Coastal Credit Union" },
-        ],
-      },
-    },
-    "GET /connections/c-1/reported-accounts": {
-      body: {
-        connection_id: "c-1",
-        reported_by: "Northfield Bank",
-        last_reported_at: "2026-11-29T06:14:00+00:00",
-        counts: { reported: 5, mapped: 2, ignored: 1, not_tracked: 2, duplicates: 1 },
-        accounts: ROWS,
-      },
-    },
-    ...routes,
-  });
-}
-
-function atTheScreen(): ReturnType<typeof mountScreen> {
-  return mountScreen(<ReportedAccountsScreen />, {
-    route: "/settings/connections/:connectionId/map-accounts",
-    at: "/settings/connections/c-1/map-accounts",
-  });
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the map accounts screen", () => {
-  it("SYN-R14 SYN-R15 SYN-R16 states every row's outcome in words, and the counts above them", async () => {
-    theScreen();
-    atTheScreen();
-
-    expect(await screen.findByText("Reported accounts")).toBeDefined();
-    expect(screen.getByText("Last checked 29 Nov 2026, 06:14.")).toBeDefined();
-
-    const mapped = screen.getByText("Everyday Checking", { selector: "span" }).closest("tr");
-    expect(within(mapped as HTMLElement).getByText(/synced · shared · Sam Rivera/)).toBeDefined();
-
-    // `SYN-R16`: an ignored account created nothing, and can still be added.
-    const ignored = screen.getByText("Holiday Savings").closest("tr") as HTMLElement;
-    expect(within(ignored).getByText("Ignored — you can add it later")).toBeDefined();
-    expect(within(ignored).getByRole("button", { name: "Add" })).toBeDefined();
-
-    // The counts above the table are the rows' own (`SYN-R14`), and the totals are the API's.
-    expect(screen.getByText("Also at Coastal Credit Union")).toBeDefined();
-    expect(screen.getAllByText("5").length).toBeGreaterThan(0);
-  });
-
-  it("SYN-R19 SYN-R45 names a duplicate's holder, and marks an account the bank stopped reporting", async () => {
-    theScreen();
-    atTheScreen();
-
-    const duplicate = (await screen.findByText("Rewards Card")).closest("tr") as HTMLElement;
-    expect(within(duplicate).getByText("Already synced from Coastal Credit Union")).toBeDefined();
-
-    const gone = screen.getByText("Visa ••4412").closest("tr") as HTMLElement;
-    expect(within(gone).getByText(/no longer at the bank/)).toBeDefined();
-    // `SYN-R20`: the way out of a mapping is here, and it keeps the linked account's history.
-    expect(within(gone).getByRole("button", { name: "Stop syncing" })).toBeDefined();
-  });
-
-  it("SYN-R15 maps one account, sending the four fields the act takes", async () => {
-    const api = theScreen({
-      "POST /connections/c-1/reported-accounts/r-3/map": {
-        body: { reported_account: reported("r-3", "1291-9902", "Holiday Savings", "USD", "MAPPED") },
-      },
-    });
-    atTheScreen();
-
-    const ignored = (await screen.findByText("Holiday Savings")).closest("tr") as HTMLElement;
-    fireEvent.click(within(ignored).getByRole("button", { name: "Add" }));
-
-    // The form arrives filled in with the bank's own name for the account (`SYN-R15`).
-    const name = await screen.findByLabelText("Name");
-    expect((name as HTMLInputElement).value).toBe("Holiday Savings");
-    fireEvent.change(name, { target: { value: "Rainy Day Savings" } });
-    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "SAVINGS" } });
-    fireEvent.change(screen.getByLabelText("Visibility"), { target: { value: "PRIVATE" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add account" }));
-
-    await waitFor(() => {
-      expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-3/map").length).toBe(1);
-    });
-    expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-3/map")[0]?.body).toEqual({
-      name: "Rainy Day Savings",
-      type: "SAVINGS",
-      visibility: "PRIVATE",
-    });
-  });
-
-  it("SYN-R18 SYN-R16 shows the API's own refusal when a mapping is not allowed", async () => {
-    const api = theScreen({
-      "POST /connections/c-1/reported-accounts/r-3/map": {
-        status: 409,
+describe("the map accounts address", () => {
+  it("SYN-R15 SYN-R16 draws the choice of accounts, which is Edit's own panel", async () => {
+    stubApi({
+      "GET /me": {
         body: {
-          error: {
-            code: "reported_account_already_mapped",
-            message: "this reported account is already mapped, to the account named above",
+          household: {
+            id: "h-1",
+            name: "The Smiths",
+            currency: "USD",
+            time_zone: "UTC",
+            sync_hour: 6,
+            created_at: "2026-11-03T12:00:00+00:00",
           },
+          member: SAM,
+          time_zone: "UTC",
         },
       },
-    });
-    atTheScreen();
-
-    const ignored = (await screen.findByText("Holiday Savings")).closest("tr") as HTMLElement;
-    fireEvent.click(within(ignored).getByRole("button", { name: "Add" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Add account" }));
-
-    expect(
-      await screen.findByText("this reported account is already mapped, to the account named above"),
-    ).toBeDefined();
-    expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-3/map").length).toBe(1);
-  });
-
-  it("SYN-R17 SYN-R15 draws a refusal in the row of the account it refuses", async () => {
-    const api = theScreen({
-      "POST /connections/c-1/reported-accounts/r-2/map": {
-        status: 422,
-        body: {
-          error: {
-            code: "reported_account_currency_is_not_the_households",
-            message: "this household keeps its money in USD, and this account is in EUR",
-          },
-        },
-      },
-    });
-    atTheScreen();
-
-    const euro = (await screen.findByText("Euro Travel")).closest("tr") as HTMLElement;
-    fireEvent.click(within(euro).getByRole("button", { name: "Add" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Add account" }));
-
-    // The sentence is the API's, and it is drawn where the account is listed (`SYN-R17`).
-    const sentence = await screen.findByText(
-      "this household keeps its money in USD, and this account is in EUR",
-    );
-    expect(euro.contains(sentence)).toBe(true);
-    expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-2/map").length).toBe(1);
-  });
-
-  it("SYN-R20 unmaps an account, which stops the syncing and keeps its history", async () => {
-    const api = theScreen({
-      "POST /connections/c-1/reported-accounts/r-1/unmap": {
-        body: { reported_account: reported("r-1", "1291-8823", "Everyday Checking", "USD", "UNMAPPED") },
-      },
-    });
-    atTheScreen();
-
-    const mapped = (await screen.findByText("Everyday Checking")).closest("tr") as HTMLElement;
-    fireEvent.click(within(mapped).getByRole("button", { name: "Stop syncing" }));
-
-    await waitFor(() => {
-      expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-1/unmap").length).toBe(1);
-    });
-    expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-1/unmap")[0]?.body).toBe(
-      undefined,
-    );
-  });
-
-  it("says so when the bank has reported nothing yet", async () => {
-    theScreen({
+      "GET /members": { body: { members: [SAM] } },
+      "GET /accounts": { body: { accounts: [] } },
+      "GET /connections": { body: { connections: [{ id: "c-1", name: "Northfield Bank" }] } },
       "GET /connections/c-1/reported-accounts": {
         body: {
           connection_id: "c-1",
           reported_by: "Northfield Bank",
-          last_reported_at: null,
-          counts: { reported: 0, mapped: 0, ignored: 0, not_tracked: 0, duplicates: 0 },
-          accounts: [],
+          last_reported_at: "2026-11-29T06:14:00+00:00",
+          counts: { reported: 1, mapped: 0, ignored: 0, not_tracked: 1, duplicates: 0 },
+          accounts: [
+            {
+              id: "r-1",
+              source_account_id: "1291-8823",
+              conn_id: "CON-1",
+              name: "Everyday Checking",
+              currency: "USD",
+              state: "UNMAPPED",
+              spendle_account_id: null,
+              reported_at: "2026-11-29T06:14:00+00:00",
+              no_longer_reported: false,
+              duplicate_of_connection_id: null,
+            },
+          ],
         },
       },
     });
-    atTheScreen();
+    mountScreen(<ReportedAccountsScreen />, {
+      route: "/settings/connections/:connectionId/map-accounts",
+      at: "/settings/connections/c-1/map-accounts",
+    });
 
-    expect(await screen.findByText("Nothing yet")).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Choose accounts" })).toBeDefined();
+    // The panel's own read is what draws the rows, so the table is waited for rather than assumed.
+    expect(await screen.findByText("Reported accounts")).toBeDefined();
+    expect(screen.getByText("Everyday Checking")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Add" })).toBeDefined();
   });
 });

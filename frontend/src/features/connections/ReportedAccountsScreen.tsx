@@ -13,6 +13,12 @@
  * so the form is the accounts area's own fields and its refusals are the accounts area's words —
  * which is why the names, types and visibilities are read from that area's `wording` rather than
  * written again here.
+ *
+ * **Where this stands now.** The choice of accounts is one panel of a connection's Edit page
+ * (`SYN-R57`, slice 21.6), so this file draws the panel's body — its read, its counts, its table and its
+ * form — and the caller draws the panel's own title above it, because a page's headings are the page's.
+ * `ReportedAccountsScreen` below still answers the address that held the choice of accounts on its own
+ * (`map-accounts`), until 21.7 points that address at Edit (`GST-R01` step 2).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
@@ -35,7 +41,6 @@ import {
   Field,
   Note,
   Placeholder,
-  Section,
   Totals,
   TotalsItem,
   inputClass,
@@ -108,7 +113,7 @@ function inSpendleWords(
   return parts.filter((one): one is string => one !== null && one !== "").join(" · ");
 }
 
-export function ReportedAccountsScreen(): JSX.Element {
+export function ReportedAccountsPanel(): JSX.Element {
   const { connectionId = "" } = useParams();
   const client = useQueryClient();
   const viewer = useViewer();
@@ -173,17 +178,16 @@ export function ReportedAccountsScreen(): JSX.Element {
 
   if (reported.isPending) {
     return (
-      <Section>
+      <div>
         <span className="sr-only">Loading what the bank reported</span>
         <div className="skeleton h-40" aria-hidden="true" />
-      </Section>
+      </div>
     );
   }
 
   if (reported.error !== null && reported.error !== undefined) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="m-0 text-2xl font-semibold">Choose accounts</h1>
         {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
             section 2): the server's own sentence says nothing a member can act on. */}
         <Banner title="Couldn't load these accounts." tone="alert" />
@@ -227,45 +231,34 @@ export function ReportedAccountsScreen(): JSX.Element {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
-      <div>
-        <h1 className="m-0 text-2xl font-semibold">Choose accounts</h1>
-        <p className="mt-1 text-sm text-text-muted">
-          {`${view?.reported_by ?? "The bank"} reports ${String(counts?.reported ?? 0)} accounts.
-          Spendle syncs only the ones you add here.`}
-        </p>
-      </div>
+    <div className="flex min-w-0 flex-col gap-4">
+      <p className="m-0 text-sm text-text-muted">
+        {`${view?.reported_by ?? "The bank"} reports ${String(counts?.reported ?? 0)} accounts.
+          Spendle syncs only the accounts that you add here.`}
+      </p>
 
       {/* A refusal is drawn in the row it refuses (the mock sheet's decision 5), so nothing here
           repeats it: the row says which account it was about, and this says nothing at all. */}
 
-      <Section>
-        <Totals>
-          <TotalsItem label="Found" value={String(counts?.reported ?? 0)} />
-          <TotalsItem label="Added" value={String(counts?.mapped ?? 0)} />
-          <TotalsItem label="Ignored" value={String(counts?.ignored ?? 0)} />
-          <TotalsItem label="Not added" value={String(counts?.not_tracked ?? 0)} />
-          <TotalsItem
-            label={alsoAt.length === 0 ? "Also at another connection" : `Also at ${alsoAt.join(", ")}`}
-            value={String(counts?.duplicates ?? 0)}
-          />
-        </Totals>
-        <Note>
-          {`Last checked ${momentOrNever(view?.last_reported_at ?? null, zone)}.`}
-        </Note>
-      </Section>
+      <Totals>
+        <TotalsItem label="Found" value={String(counts?.reported ?? 0)} />
+        <TotalsItem label="Added" value={String(counts?.mapped ?? 0)} />
+        <TotalsItem label="Ignored" value={String(counts?.ignored ?? 0)} />
+        <TotalsItem label="Not added" value={String(counts?.not_tracked ?? 0)} />
+        <TotalsItem
+          label={alsoAt.length === 0 ? "Also at another connection" : `Also at ${alsoAt.join(", ")}`}
+          value={String(counts?.duplicates ?? 0)}
+        />
+      </Totals>
+      <Note>{`Last checked ${momentOrNever(view?.last_reported_at ?? null, zone)}.`}</Note>
 
       {rows.length === 0 ? (
-        <Section>
-          <Placeholder title="Nothing yet">
-            <p>The bank sends its account list on the first sync.</p>
-          </Placeholder>
-        </Section>
-      ) : null}
-
-      {rows.length === 0 ? null : (
-        <Section className="min-w-0">
-          <h2 className="mt-0 mb-4 text-lg font-semibold">Reported accounts</h2>
+        <Placeholder title="Nothing yet">
+          <p>The bank sends its account list on the first sync.</p>
+        </Placeholder>
+      ) : (
+        <div className="min-w-0">
+          <h3 className="mt-0 mb-4 text-base font-semibold">Reported accounts</h3>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[48rem] border-collapse text-sm">
               <thead>
@@ -347,13 +340,13 @@ export function ReportedAccountsScreen(): JSX.Element {
             added by the first one only. You can stop syncing an account at any time, and its whole
             history stays.
           </Note>
-        </Section>
+        </div>
       )}
       {mappingFor === null ? null : (
-        <Section>
-          <h2 className="mt-0 mb-2 text-lg font-semibold">
+        <div className="rounded-md border border-line-strong bg-surface-high p-4">
+          <h3 className="mt-0 mb-2 text-base font-semibold">
             {`Add ${rows.find((one) => one.id === mappingFor)?.name ?? "this account"}`}
-          </h2>
+          </h3>
           <Note>
             It becomes a Spendle account, and its balance and transactions arrive at the next sync.
           </Note>
@@ -446,9 +439,24 @@ export function ReportedAccountsScreen(): JSX.Element {
               </Button>
             </div>
           </form>
-        </Section>
+        </div>
       )}
+    </div>
+  );
+}
 
+/**
+ * The address the choice of accounts was read at on its own: `/settings/connections/{id}/map-accounts`.
+ *
+ * It is kept for one slice, so that an address a bookmark or `GST-R01` step 2 holds still leads to a
+ * page rather than to nothing: 21.7 points it at Edit, where the choice of accounts now stands
+ * (`SYN-R57`, the amendment's section 5). The panel's own body is the same one Edit draws.
+ */
+export function ReportedAccountsScreen(): JSX.Element {
+  return (
+    <div className="flex min-w-0 flex-col gap-6">
+      <h1 className="m-0 text-2xl font-semibold">Choose accounts</h1>
+      <ReportedAccountsPanel />
     </div>
   );
 }

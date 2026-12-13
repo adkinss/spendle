@@ -3116,7 +3116,23 @@ amendment and mocks, and are not listed here until they are planned.
   frontend suite, `slice-21-5-fe-all` → `exit=0`, `Test Files 64 passed (64)`, `Tests 545 passed (545)`;
   `slice-21-5-guards` → `exit=0`, `68 passed`. **The phase gate names `SYN-S50` and `SYN-S56` only:**
   `slice-21-5-scen` → `exit=1`. See the 21.5 note.
-- [ ] **21.6 Edit (`SYN-R57`).**
+- [x] **21.6 Edit (`SYN-R57`, `SYN-S56`, `SYN-S50`). Done on 2026-12-12.** `ConnectionEditScreen.tsx` is
+  a connection's own page of acts, at `/settings/connections/{id}/edit`: the rename (`SYN-R07`), the
+  choice of accounts (the phase 3 screen moved whole into a panel, `ReportedAccountsPanel`), a new setup
+  token (`SYN-R33`) read as **Reconnect** for a `DISCONNECTED` connection, the check (`SYN-R08`) and
+  Remove (`SYN-R52`) for a connection never checked, and, apart from the rest, Disconnect (`SYN-R12`) and
+  Remove, each opening the confirmation it opens today and sending nothing itself (`SPD-R38`). The four
+  acts that left the table in 21.3 and the seven cases of the choice of accounts are written again in
+  `ConnectionEditScreen.test.tsx`; `ReportedAccountsScreen.test.tsx` keeps one case for the address it
+  still answers until 21.7. **RED, before the page existed:** `slice-21-6-red` → `exit=1`, `Failed to
+  resolve import "./ConnectionEditScreen"`, `Test Files 1 failed (1)`, `Tests no tests`. **Green:**
+  `slice-21-6b` (the slice gate) → `exit=0`, `20 passed`; `slice-21-6-tsc2` → `exit=0` (`tsc --noEmit`);
+  `slice-21-6-scen` → `exit=0`, `scenario coverage: 485 scenario tests, every spec covered`; and the
+  whole battery, `slice-21-6-gate` → `exit=0`, `GATE PASSED` — *1808 passed*, `Test Files 65 passed (65)`,
+  `Tests 558 passed (558)`. **The phase gate is green for the first time since 21.1**, and 21.7 is what
+  it still waits for: the old addresses, the guide's step 2 and the runbook. See the 21.6 note, which
+  names two faults this slice found — a duplicate *Name* label, and six lint errors in the 21.2 migration
+  that only the whole battery sees.
 - [ ] **21.7 The old addresses, the guide's step 2 (`GST-R01`), the runbook, and the whole gate.**
   `map-accounts` leads to `edit` and the guide's step 2 opens it (`GST-R01` as restated); the runbook's
   SimpleFIN walkthrough (`docs/operations.md`, its *Choose accounts* and *Sync history* steps) is read
@@ -20518,3 +20534,98 @@ addresses and the guide's step 2.
 comment is a note in the drawing rather than a word a member reads, and the folder is the user's approved
 artefact, so it is reported here rather than edited: the drawing's behaviour — the sentence and the way
 back — is what 21.5 built.
+
+### Phase 21, slice 21.6 — Edit, and the acts that moved into it
+
+**What was built.** `ConnectionEditScreen.tsx` is a connection's own page of acts, at
+`/settings/connections/{id}/edit` (`SYN-R57`), drawn to `docs/mocks/phase-21-connections/edit.html`: the
+breadcrumb back to the table and to View, the head — `Edit <name>`, the state pill, the service beside
+its mark, and a **View** press — and then the acts in the drawing's own order. The rename is a panel of
+its own (`SYN-R07`): one field and **Save the name**. The choice of accounts is the phase 3 screen moved
+whole into a panel — `ReportedAccountsScreen.tsx` now exports `ReportedAccountsPanel`, the panel's body,
+and each caller draws the panel's title above it, because a page's headings are the page's. The setup
+token is the card's claim form (`SYN-R33`), read as **Reconnect** for a `DISCONNECTED` connection
+(`SYN-R13`). Last, apart from the rest, the acts that remove: **Disconnect** (`SYN-R12`) and, for a
+connection never checked, **Remove** (`SYN-R52`) — each in its own panel, each opening the confirmation
+it opens today (the panel with *Keep it*; the dialog that names the connection and the day it was
+claimed) and neither sending anything itself (`SPD-R38`). A connection that has never been checked is
+also offered **Check connection** (`SYN-R08`), the one call that proves the token works, in the box the
+card drew it in.
+
+**The cases that moved here, each named.** The four acts of `ConnectionsScreen.test.tsx` left the table
+in 21.3 (the 21.3 note's own table) and are written again here: the rename, the check of a claimed
+connection, `SYN-S50`'s removal that asks first, and the disconnection that says what is left alone.
+`ReportedAccountsScreen.test.tsx`'s seven cases moved in whole, which is the amendment's section 6: the
+choice of accounts is one panel of Edit now and its assertions are unchanged, because the behaviour is.
+**Three queries moved with them, and each is a query rather than a claim:** the staged connection is now
+read by its heading (`Edit Fresh Claim`) rather than by a bare name, which is part of a heading instead
+of a card's own `<h2>`; the disconnection's confirmation is read page-wide rather than inside one card,
+because Edit draws one connection and the page *is* the card; and the mapping form's *Name* field is read
+through its own `<form>`, because the rename panel has a field labelled *Name* too. That last one is the
+first fault below. `ReportedAccountsScreen.test.tsx` keeps one case, which proves what that address
+still claims: it draws the choice of accounts, so a bookmark and `GST-R01` step 2 reach a page rather
+than nothing until 21.7 points it at Edit.
+
+**Fault 1: one page, two fields labelled *Name*.** The approved drawing puts the rename's field under a
+panel titled **Name**, and the mapping form's own field is the accounts area's, also labelled **Name**.
+Both are as drawn and neither is wrong on its own; together they are two controls with one accessible
+name, which is a real thing for a reader who cannot see the page. It is **left as drawn** and named here
+rather than fixed on my own: changing either label changes an approved drawing, so the fix is the user's
+to ask for (the rename's field could read *Connection name*, or the form's could read *Name in Spendle*).
+The tests read each field through the panel it belongs to, so the collision is visible in them.
+
+**Fault 2: the slice gate does not lint `migrations/`, and the 21.2 migration was failing the whole
+battery.** `scripts/check-slice.sh` lints `src tests`; `scripts/check.sh` runs `ruff check .` over the
+whole backend, which includes `migrations/`. `0027_a_connection_has_a_service.py`, written and committed
+in 21.2, had **six** `E501` lines (101 characters against a limit of 100) in its comments. Every slice
+gate since 21.2 was green and said so; the first whole-battery run since 21.1 — this slice's — stopped at
+`ruff check` with `Found 6 errors.`, none of them from 21.6's own change. The six comment lines were
+rewrapped (words only, no code, no behaviour), and `slice-21-6-lint2` → `exit=0`, *All checks passed!*
+and *742 files already formatted*. **The lesson is the one D61 recorded for the mock sheet's checker:** a
+green is evidence for what that check really read, and the slice gate's ruff reads `src` and `tests` —
+not `migrations`.
+
+**Three readings the review may move.** (1) The setup token's hint is the drawing's own sentence for
+every state but `DISCONNECTED`, where it reads *Paste a new token to connect the bank again. The
+accounts and their history stay.* — the drawing says the same form reads **Reconnect** there and does not
+draw the sentence, so the first sentence is written to fit the state. (2) The danger zone is **one panel
+per act**: the drawing draws the *Disconnect* panel, and a connection never checked gains a *Remove*
+panel beside it with its own sentence (*Spendle forgets the setup token and deletes the connection. No
+account is attached to it yet.*). The drawing does not draw the never-checked state, so the second
+panel's words are new — the dialog behind it is the card's own, unchanged. (3) The disconnection's
+standing sentence is the drawing's (*Spendle forgets the bank sign-in and stops the sync. The accounts
+and all their transactions stay.*) while the confirmation panel it opens keeps today's sentence (*The
+accounts and everything in them stay exactly as they are.*), which `SYN-R12` and the moved case both pin.
+Two sentences about one act stand on the page when the confirmation is open; if the review wants one,
+the standing sentence is the one to drop.
+
+**Two smaller readings.** The rename's field is filled with the connection's name as the read answers it
+and sends that name when the member types nothing, so pressing *Save the name* without touching the field
+is a rename to the same name. And the check's box keeps the card's look — a bordered box above the
+panels — because the drawing does not draw a never-checked connection and the words it had are the ones
+`SYN-R08` names.
+
+**The evidence, from the watcher's own status files.**
+
+```
+slice-21-6-red      exit=1  Failed to resolve import "./ConnectionEditScreen"; Test Files 1 failed (1); Tests no tests
+slice-21-6a         exit=1  1 failed | 19 passed (20)   the map-accounts case awaited nothing before the panel's read answered
+slice-21-6b         exit=0  20 passed (20)             the slice gate: this page's 19 and the old address's one
+slice-21-6-tsc      exit=1  tsc --noEmit: ConnectionEditScreen.tsx(201,27): 'connection' is possibly 'undefined'
+slice-21-6-tsc2     exit=0  tsc --noEmit                 clean, after the name is read into its own binding
+slice-21-6-scen     exit=0  scenario coverage: 485 scenario tests, every spec covered
+slice-21-6-lint     exit=1  ruff check .: Found 1 error     the migration, one line still 101 characters
+slice-21-6-lint2    exit=0  ruff check . and ruff format --check .: 742 files already formatted
+slice-21-6-gate     exit=0  1808 passed in 70.22s; Test Files 65 passed (65); Tests 558 passed (558); GATE PASSED
+```
+
+**The frontend suite's 558 is 545 plus thirteen**, and the arithmetic is the moves: the seven cases of
+`ReportedAccountsScreen.test.tsx` are gone from that file and stand in Edit's, this slice writes
+**nineteen** cases of its own in Edit's file and **one** in the map-accounts file, and nothing else moved.
+The whole battery was run rather than assumed because this slice changes a shared component
+(`ReportedAccountsScreen`, drawn by two callers now) and the route table.
+
+**What is left in the phase.** 21.7 alone: `map-accounts` leads to `edit` and the guide's step 2 opens it
+(`GST-R01` as restated), the runbook's SimpleFIN walkthrough is read against the new pages, the page that
+answers `map-accounts` on its own is deleted with its one case, and `scripts/check.sh` runs the whole
+battery again on the finished phase. Phases 22 to 24 follow, each with its own amendment and mocks.

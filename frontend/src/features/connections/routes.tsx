@@ -20,6 +20,7 @@ import { Navigate } from "react-router";
 
 import { screenRoute } from "../../app/screenRoute";
 import { RouteError } from "../../app/states";
+import { ConnectionEditScreen } from "./ConnectionEditScreen";
 import { ConnectionViewScreen } from "./ConnectionViewScreen";
 import { ConnectionsScreen } from "./ConnectionsScreen";
 import { ReportedAccountsScreen } from "./ReportedAccountsScreen";
@@ -35,9 +36,10 @@ export function connectionPath(connectionId: string): string {
 /**
  * The address the choice of accounts is read at today, which is where `GST-R01`'s step 2 opens.
  *
- * From slice 21.6 it is one panel of Edit, and step 2 opens `/settings/connections/{id}/edit` (the
- * amendment's section 5, and `GST-R01` as restated). Until that page exists the panel keeps this
- * address, so every address the application holds still leads to a page rather than to nothing.
+ * `SYN-R57`: the choice of accounts is one panel of Edit, and step 2 opens
+ * `/settings/connections/{id}/edit` from 21.7 (the amendment's section 5, and `GST-R01` as restated).
+ * Until then this address answers with the panel on a page of its own, so a bookmark — and step 2 —
+ * still leads to a page rather than to nothing.
  */
 export function connectionMapAccountsPath(connectionId: string): string {
   return `${connectionPath(connectionId)}/map-accounts`;
@@ -58,8 +60,11 @@ export const connectionsRoutes: RouteObject = {
         // `SYN-R56`: a connection's own address is its View page, which holds what a card held and the
         // sync history the second level used to hold.
         screenRoute("", <ConnectionViewScreen />, true),
-        // `SYN-R57`: the choice of accounts is one panel of Edit from slice 21.6, and this address then
-        // leads there. It keeps its own page until that page exists.
+        // `SYN-R57`: the page that holds every act that changes the connection — its rename, the choice
+        // of its accounts, a new setup token, and the two acts that remove.
+        screenRoute("edit", <ConnectionEditScreen />),
+        // `SYN-R57`: the choice of accounts is one panel of Edit, and this address then leads there. It
+        // keeps its own page until 21.7 points it at `edit`, so no address leads to nothing.
         screenRoute("map-accounts", <ReportedAccountsScreen />),
         // `SYN-R56`: the runs are View's own lower panel now, so the address that held them leads to the
         // connection's page — up one route level, which is `:connectionId`.

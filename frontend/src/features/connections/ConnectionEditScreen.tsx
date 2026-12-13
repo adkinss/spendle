@@ -1,0 +1,411 @@
+/**
+ * Settings → Connections → one connection: **Edit**, the page that holds every act that changes a
+ * connection (`SYN-R57`).
+ *
+ * `docs/mocks/phase-21-connections/edit.html` is the approved drawing, and its decisions are what this
+ * file holds: the breadcrumb back to the table and to what the page shows, the head with the
+ * connection's name, its state in words and its service beside a **View** press, then the acts in the
+ * drawing's own order — the rename, the choice of accounts, a new setup token — and, apart from the
+ * rest, the acts that remove.
+ *
+ * `SYN-S56` is the scenario this page *is*: the rename (`SYN-R07`), the choice of accounts (`SYN-R15`
+ * to `SYN-R20`), a new setup token (`SYN-R33`) and Disconnect (`SYN-R12`) are here for every
+ * connection; a connection never checked is also offered the check (`SYN-R08`) and Remove (`SYN-R52`);
+ * and neither act that removes sends anything until its own confirmation's press (`SPD-R38`).
+ *
+ * **What stands here, and where it came from.** The rename is the card page's own act; the choice of
+ * accounts is the phase 3 screen, moved whole into a panel of this page (`ReportedAccountsPanel`,
+ * `ReportedAccountsScreen.tsx`); the setup token is the card's claim form, read as **Reconnect** for a
+ * `DISCONNECTED` connection, because that is where a connection that holds no credential is connected
+ * again (`SYN-R13`); and the two acts that remove are the card's own, each opening the confirmation it
+ * opens today — Disconnect's panel, and `SYN-R52`'s dialog, which names the connection and the day it
+ * was claimed — and neither sends anything itself.
+ *
+ * The addresses here are built rather than read from `routes.tsx`, because that module mounts this page
+ * and a page that imported it back would be a circle — `ConnectionsScreen`'s rule, applied here.
+ */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent, type JSX } from "react";
+import { Link, useParams } from "react-router";
+
+import { BankGlyph } from "../../app/icons";
+import {
+  Banner,
+  Button,
+  Field,
+  Note,
+  Placeholder,
+  Section,
+  inputClass,
+} from "../../components/ui/primitives";
+import { ApiError } from "../../lib/api/client";
+import {
+  abandonConnection,
+  claimConnection,
+  disconnectConnection,
+  readConnections,
+  renameConnection,
+  validateConnection,
+} from "../../lib/api/connections";
+import { ConfirmDialog } from "../accounts/ConfirmDialog";
+import { useViewer, zoneOf } from "../identity/useViewer";
+import { StatePill } from "./ConnectionStateBlock";
+import { ReportedAccountsPanel } from "./ReportedAccountsScreen";
+import { serviceWords } from "./services";
+import { moment } from "./wording";
+
+/** The list this page's breadcrumb leads back to (`SYN-R57`). */
+const CONNECTIONS_PATH = "/settings/connections";
+
+/** A link drawn as a press keeps the press's look (`docs/mocks/phase-21-connections/change.css`). */
+const LINK_BUTTON =
+  "rounded-md border border-line-strong px-4 py-2 text-sm font-semibold text-text no-underline";
+
+export function ConnectionEditScreen(): JSX.Element {
+  const { connectionId = "" } = useParams();
+  const client = useQueryClient();
+  const viewer = useViewer();
+  const connections = useQuery({ queryKey: ["connections"], queryFn: readConnections });
+  // `SYN-R07`: the name as the member types it, and the token of `SYN-R33` — which is never drawn back
+  // (`SYN-R11`), so this state holds only what was just pasted.
+  const [name, setName] = useState("");
+  const [token, setToken] = useState("");
+  // The refusal an act met, held so it is printed in the API's own sentence (`SPD-R27`): under the
+  // field it names (`IDN-S05`), and above the panels when it names none.
+  const [refusal, setRefusal] = useState<ApiError | null>(null);
+  // `SYN-R12`: the disconnection a press asked about, held while its confirmation is open; and
+  // `SYN-R52`: the same for the removal, whose refusal is the dialog's own, because that is where the
+  // act was asked.
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [removalRefusal, setRemovalRefusal] = useState<string | null>(null);
+
+  const afterWriting = (): void => {
+    void client.invalidateQueries();
+  };
+  const refused = (error: unknown): void => {
+    setRefusal(error instanceof ApiError ? error : null);
+  };
+  const rename = useMutation({
+    mutationFn: (renamed: string) => renameConnection(connectionId, renamed),
+    onSuccess: afterWriting,
+    onError: refused,
+  });
+  const claim = useMutation({
+    // `SYN-R33`: a new token for a connection that already exists is a re-attach, so the claim names the
+    // connection it is for. It is the same act for a `DISCONNECTED` connection (`SYN-R13`).
+    mutationFn: (pasted: string) =>
+      claimConnection({ setup_token: pasted, connection_id: connectionId }),
+    onSuccess: () => {
+      setToken("");
+      setRefusal(null);
+      afterWriting();
+    },
+    onError: refused,
+  });
+  const validate = useMutation({
+    mutationFn: () => validateConnection(connectionId),
+    onSuccess: afterWriting,
+    onError: refused,
+  });
+  const abandon = useMutation({
+    mutationFn: () => abandonConnection(connectionId),
+    onSuccess: () => {
+      // The staged credential is gone, so the confirmation has nothing left to ask about.
+      setRemoving(false);
+      setRemovalRefusal(null);
+      afterWriting();
+    },
+    onError: (error: unknown) => {
+      // `SYN-R52`: the refusal is drawn inside the confirmation that asked for the act.
+      setRemovalRefusal(error instanceof ApiError ? error.message : null);
+    },
+  });
+  const disconnect = useMutation({
+    mutationFn: () => disconnectConnection(connectionId),
+    onSuccess: () => {
+      setDisconnecting(false);
+      afterWriting();
+    },
+    onError: refused,
+  });
+  const busy =
+    rename.isPending ||
+    claim.isPending ||
+    validate.isPending ||
+    abandon.isPending ||
+    disconnect.isPending;
+
+  if (connections.isPending) {
+    // The head and the panels are drawn as shapes while the read is in flight, so nothing moves when it
+    // answers (`docs/mocks/phase-21-connections/states.html`).
+    return (
+      <div className="flex min-w-0 flex-col gap-6">
+        <span className="sr-only">Loading the connection</span>
+        <div className="skeleton h-6 w-64" aria-hidden="true" />
+        <div className="skeleton h-40" aria-hidden="true" />
+        <div className="skeleton h-40" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  // `SYN-R01`, `SYN-R57`: a Member and a Viewer are refused the connections by role, and the sentence is
+  // the API's. A page that could not read the connection has no act to offer.
+  if (connections.error !== null && connections.error !== undefined) {
+    return (
+      <div className="flex min-w-0 flex-col gap-6">
+        {/* A failed read is one short banner (`docs/amendments/000-vision-plain-words-second-pass.md`
+            section 2): the server's own sentence says nothing a member can act on. */}
+        <Banner title="Couldn't load connections." tone="alert" />
+        <div>
+          <Button onClick={() => void connections.refetch()}>Try again</Button>
+        </div>
+      </div>
+    );
+  }
+
+
+
+  const connection = (connections.data?.connections ?? []).find((one) => one.id === connectionId);
+  if (connection === undefined) {
+    // `docs/mocks/phase-21-connections/states.html`: a page of one connection that is not there says
+    // so, and offers the way back to the table rather than a heading with nothing under it.
+    return (
+      <Placeholder title="No such connection">
+        <p>
+          This household has no connection at that address. Spendle deletes a connection when you
+          remove it.
+        </p>
+        <p>
+          <Link className={LINK_BUTTON} to={CONNECTIONS_PATH}>
+            Connections
+          </Link>
+        </p>
+      </Placeholder>
+    );
+  }
+
+  const zone = zoneOf(viewer.data);
+  // `SYN-R07`: the name the read answered with, which is what the rename sends when the member typed
+  // nothing — read into its own binding, so the guard above is not what a closure depends on.
+  const named = connection.name;
+  // `SYN-R08`, `SYN-R52`: a connection that has never been checked has made no attempt at all, which is
+  // the one thing the check and Remove are for.
+  const staged = connection.last_attempt_at === null;
+  // `SYN-R13`: a connection that holds no credential is connected again from here, and the same form
+  // says so in its own word.
+  const disconnected = connection.state === "DISCONNECTED";
+  const refusedField = (field: string): string | null =>
+    refusal !== null && refusal.field === field ? refusal.message : null;
+
+  function submitRename(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    // `SYN-R07`: the name the member typed, or the connection's own when they typed nothing.
+    rename.mutate(name ?? named);
+  }
+
+  function submitToken(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    setRefusal(null);
+    claim.mutate(token);
+  }
+
+  return (
+    <div className="flex min-w-0 flex-col gap-6">
+      <div>
+        <p className="m-0 mb-2 text-xs text-text-muted">
+          <Link className="text-text-muted" to={CONNECTIONS_PATH}>
+            Connections
+          </Link>
+          {` › `}
+          <Link className="text-text-muted" to={`${CONNECTIONS_PATH}/${connection.id}`}>
+            {connection.name}
+          </Link>
+          {` › Edit`}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <span className="flex flex-wrap items-center gap-3">
+            <h1 className="m-0 text-2xl font-semibold">{`Edit ${connection.name}`}</h1>
+            {/* `SYN-R29`, `SYN-R31`: the state in its own words, never by colour alone. */}
+            <StatePill state={connection.state} />
+            {/* `SYN-R53`: the service it was made with, in words beside its mark. */}
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+              <span className="grid h-6 w-6 place-items-center rounded-sm border border-line-strong text-accent-text">
+                <BankGlyph size={14} />
+              </span>
+              {serviceWords(connection.service)}
+            </span>
+          </span>
+          <span className="flex flex-wrap items-center gap-2">
+            <Link className={LINK_BUTTON} to={`${CONNECTIONS_PATH}/${connection.id}`}>
+              View
+            </Link>
+          </span>
+        </div>
+      </div>
+
+      {/* A refusal that named a field is shown under that field, and nowhere else (`IDN-S05`). */}
+      {refusal === null || refusal.field !== null ? null : (
+        <Banner title={refusal.message} tone="alert" />
+      )}
+
+      {/* `SYN-R08`: the one call that proves the token works, offered while the connection has never been
+          checked — and Remove stands below, in the panel that holds the acts that remove. */}
+      {staged ? (
+        <div className="flex flex-col gap-3 rounded-md border border-line-strong bg-surface-high p-4">
+          <p className="m-0 text-sm">
+            Not checked yet. Check connection makes one call to the bridge to prove that the token
+            works.
+          </p>
+          <span className="flex flex-wrap gap-2">
+            <Button onClick={() => validate.mutate()} disabled={busy}>
+              Check connection
+            </Button>
+          </span>
+        </div>
+      ) : null}
+
+      {/* `SYN-R07`: the rename changes the name and nothing else. */}
+      <Section>
+        <h2 className="mt-0 mb-1 text-lg font-semibold">Name</h2>
+        <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={submitRename}>
+          <Field
+            label="Name"
+            htmlFor="connection-name"
+            hint="1 to 64 characters. The accounts keep their own names."
+            error={refusedField("name")}
+          >
+            <input
+              className={inputClass(refusedField("name") !== null)}
+              id="connection-name"
+              value={name ?? connection.name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </Field>
+          <Button type="submit" disabled={busy}>
+            Save the name
+          </Button>
+        </form>
+      </Section>
+
+      {/* `SYN-R57`, `SYN-R15` to `SYN-R20`: the choice of accounts is this page's panel, whole. Its own
+          title stands above the panel's body, because a page's headings are the page's. */}
+      <Section className="min-w-0">
+        <h2 className="mt-0 mb-4 text-lg font-semibold">Choose accounts</h2>
+        <ReportedAccountsPanel />
+      </Section>
+
+      {/* `SYN-R33`: the act that ends `NEEDS_REATTACH`, and the act that connects a `DISCONNECTED`
+          connection again (`SYN-R13`) — one form, read as its state needs it. */}
+      <Section>
+        <h2 className="mt-0 mb-1 text-lg font-semibold">Setup token</h2>
+        <p className="m-0 text-sm text-text-muted">
+          {disconnected
+            ? "Paste a new token to connect the bank again. The accounts and their history stay."
+            : "Paste a new token when the bank refuses the token that Spendle has. The accounts and their history stay."}
+        </p>
+        <form className="mt-4 flex flex-col gap-3" onSubmit={submitToken}>
+          <Field
+            label="New setup token"
+            htmlFor="new-setup-token"
+            error={refusedField("setup_token")}
+          >
+            <textarea
+              className={inputClass(refusedField("setup_token") !== null)}
+              id="new-setup-token"
+              rows={2}
+              value={token}
+              onChange={(event) => setToken(event.target.value)}
+            />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={busy}>
+              {disconnected ? "Reconnect" : "Replace setup token"}
+            </Button>
+          </div>
+        </form>
+      </Section>
+
+      {/* `SYN-R57`: the acts that remove stand apart from the rest, each in its own panel and each
+          opening the confirmation it opens today rather than sending anything itself (`SPD-R38`). */}
+      <Section className="border-alert">
+        <h2 className="mt-0 mb-1 text-lg font-semibold text-alert">Disconnect</h2>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+          <p className="m-0 max-w-[46rem] text-sm text-text-muted">
+            Spendle forgets the bank sign-in and stops the sync. The accounts and all their
+            transactions stay.
+          </p>
+          <Button variant="danger" onClick={() => setDisconnecting(true)} disabled={busy}>
+            Disconnect
+          </Button>
+        </div>
+      </Section>
+
+      {staged ? (
+        <Section className="border-alert">
+          <h2 className="mt-0 mb-1 text-lg font-semibold text-alert">Remove</h2>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+            <p className="m-0 max-w-[46rem] text-sm text-text-muted">
+              Spendle forgets the setup token and deletes the connection. No account is attached to it
+              yet.
+            </p>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setRemovalRefusal(null);
+                setRemoving(true);
+              }}
+              disabled={busy}
+            >
+              Remove
+            </Button>
+          </div>
+        </Section>
+      ) : null}
+
+
+      {/* `SYN-R12`, `SYN-R13`: the disconnection says what is left alone before anything is sent, and
+          the press that opened it sent nothing. */}
+      {disconnecting ? (
+        <Section>
+          <h2 className="mt-0 mb-2 text-lg font-semibold">Disconnect</h2>
+          <Note>
+            Spendle forgets the bank&apos;s sign-in and stops syncing. The accounts and everything in
+            them stay exactly as they are.
+          </Note>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button onClick={() => disconnect.mutate()} disabled={busy}>
+              {`Disconnect ${connection.name}`}
+            </Button>
+            <Button variant="quiet" onClick={() => setDisconnecting(false)}>
+              Keep it
+            </Button>
+          </div>
+        </Section>
+      ) : null}
+
+      {/* `SYN-R52`: the staged connection's own *Remove* sends nothing, and this dialog's own press is
+          the act. The words are the drawing's own
+          (`docs/mocks/phase-20-confirmations-and-icon-acts/confirmations-money.html`), with this
+          connection's own name and the day it was claimed (`SYN-R08`). */}
+      {removing ? (
+        <ConfirmDialog
+          title="Remove this connection?"
+          body={`Spendle forgets the setup token of ${connection.name}, claimed ${moment(
+            connection.created_at,
+            zone,
+          )} and never checked. No account was attached, so nothing else changes.`}
+          confirmLabel="Remove the connection"
+          refusal={removalRefusal}
+          pending={abandon.isPending}
+          onCancel={() => {
+            setRemoving(false);
+            setRemovalRefusal(null);
+          }}
+          onConfirm={() => abandon.mutate()}
+        />
+      ) : null}
+    </div>
+  );
+}
+
