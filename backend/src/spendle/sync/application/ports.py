@@ -339,18 +339,23 @@ class SyncedRows(Protocol):
         at: datetime,
         payee: str | None = None,
         category_id: str | None = None,
+        left_out_of_reports: bool = False,
     ) -> bool:
         """`SYN-R34`, `SYN-R38`: store one transaction, or say the account already holds its row.
 
         The answer is what a run counts: `True` is a row added and `False` is a duplicate — the
         identity of `ACC-R25`, by the account and the source id — and neither is a failure.
         Nothing here updates a stored row, which is how a sync never rewrites one (`SYN-R38`,
-        `SYN-R40`).
+        `SYN-R40`). That is also what `PPL-R15`'s "a sync SHALL NOT set it again on a row it has
+        already stored" (`SPD-R18`) comes to: a row the account holds keeps the flag a member left
+        on it, because the row is not written at all.
 
 
         `category_id` is what the household's rules gave this row (`CAT-R16`), decided by the sync
         itself and not by the writer: a source's answer states no category, so what a synced row
-        is categorized as is a rule's answer or nothing.
+        is categorized as is a rule's answer or nothing. `left_out_of_reports` is the same shape of
+        fact — `ACC-R23`'s flag, decided by the sync from the source's own vocabulary (`PPL-R15`),
+        and written only for a row that is new.
         """
         ...
 

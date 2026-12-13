@@ -112,12 +112,23 @@ def require_a_mapping_to_remove(account: ReportedAccount) -> None:
         raise ReportedAccountIsNotMapped()
 
 
+def is_the_households_currency(currency: str) -> bool:
+    """`SYN-R17`, `SPD-R07`: whether a source's own word names the one currency a household keeps.
+
+    The source's word is read as the code it is, so `usd` is `USD`, and nothing is converted. Both
+    rules about a currency read it: `SYN-R17` refuses an *account* the household cannot map, and
+    `PPL-R16` refuses a *row* whose currency is not the household's — one comparison, so the two
+    cannot disagree about what the household's money is in.
+    """
+    return currency.strip().upper() == THE_HOUSEHOLDS_CURRENCY.value
+
+
 def require_the_households_currency(account: ReportedAccount) -> None:
     """`SYN-R17` with `SPD-R07`: the account's own currency, refused unless it is the household's.
     The source's word is read as the code it is, so `usd` is `USD`, and nothing is converted: an
     account in another currency is refused with nothing mapped, which is the whole of the rule.
     """
-    if account.currency.strip().upper() != THE_HOUSEHOLDS_CURRENCY.value:
+    if not is_the_households_currency(account.currency):
         raise ReportedAccountCurrencyIsNotTheHouseholds(
             currency=account.currency, household_currency=THE_HOUSEHOLDS_CURRENCY.value
         )

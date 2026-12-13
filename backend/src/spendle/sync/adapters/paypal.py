@@ -19,9 +19,13 @@ host and its sandbox — and never at one a member typed, so this client has non
 **Nothing here stores and nothing here decides a date.** Every value crosses as the source reported
 it — an instant as an instant, an amount as the decimal string it arrived as — so which calendar
 date it becomes in the household's zone (`SYN-R35`) and what it comes to in minor units (`SYN-R36`)
-stay where those rules live, in the sync that stores the rows. The read is finished before anything
-is returned, which is the client's half of `PPL-R10`: a failure in any page or in the balances
-raises rather than returning a partial answer, so the sync has nothing to store and stores nothing.
+stay where those rules live, in the sync that stores the rows. What *is* decided here is a row's
+description, because the three names `PPL-R13` reads arrive in PayPal's own fields and the words of
+a T-code are PayPal's own vocabulary (`sync.domain.paypal`); what a row *means* for what is stored —
+its status (`PPL-R12`), its fee row (`PPL-R14`) and its funding flag (`PPL-R15`) — crosses as the
+source's own words and is judged by the sync. The read is finished before anything is returned,
+which is the client's half of `PPL-R10`: a failure in any page or in the balances raises rather
+than returning a partial answer, so the sync has nothing to store and stores nothing.
 """
 
 from __future__ import annotations
@@ -45,7 +49,12 @@ from spendle.sync.domain.errors import (
 # `PPL-R02`, `PPL-R05`: the credential's own home is `sync.domain.paypal`, and this is a deliberate
 # re-export of it — the adapter's own name for it since slice 23.2, and the alias is what makes the
 # re-export explicit rather than something a type checker has to infer.
-from spendle.sync.domain.paypal import ALLOWED_BASES, LIVE_BASE
+from spendle.sync.domain.paypal import (
+    ALLOWED_BASES,
+    LIVE_BASE,
+    the_description_of,
+    the_words_of_a_t_code,
+)
 from spendle.sync.domain.paypal import PayPalCredential as PayPalCredential
 from spendle.sync.domain.pieces import Piece, halved, pieces_of
 from spendle.sync.domain.reported import (
@@ -320,13 +329,13 @@ def _balances_answer(answer: httpx.Response) -> _BalancesAnswer:
 
 
 def _rows_of(answer: _TransactionsAnswer) -> list[_Row]:
-    """`PPL-R13`: one page's transactions, as the source reported them, with their currencies.
+    """`PPL-R13`, `PPL-R14`: one page's transactions, with their currencies and their fees.
 
-    The source's own values cross unchanged: the id, the instant, the amount's decimal string and
-    the status it gave the transaction. The description is the other party's name or the subject,
-    and the payee is the other party's name when there is one — the T-code's words, the third of
-    `PPL-R13`'s three, belong to the slice that stores the rows, because the words are a map this
-    client has no other use for.
+    The source's own values cross unchanged: the id, the instant, the amount's decimal string, the
+    status and the T-code it gave the transaction, and the fee it took. The description is the first
+    of the three names `PPL-R13` reads that is not blank — the other party's name, the subject, then
+    PayPal's own words for the T-code — which is decided here because the three arrive in PayPal's
+    fields and the words of a code are PayPal's vocabulary (`sync.domain.paypal`).
     """
     rows: list[_Row] = []
     for detail in answer.transaction_details:
@@ -339,11 +348,20 @@ def _rows_of(answer: _TransactionsAnswer) -> list[_Row]:
                     id=info.transaction_id,
                     posted=_instant(info.transaction_initiation_date),
                     amount=info.transaction_amount.value,
-                    description=name or info.transaction_subject,
+                    description=the_description_of(
+                        name,
+                        info.transaction_subject,
+                        the_words_of_a_t_code(info.transaction_event_code),
+                    ),
                     payee=name or None,
                     # `PPL-R12`: the status crosses as the source wrote it, and what it means for
                     # what is stored is the sync's own rule rather than this client's.
                     status=info.transaction_status,
+                    # `PPL-R13`, `PPL-R15`: the T-code, which names a row the holder gave no subject
+                    # and says whether a credit is the funding of a purchase.
+                    event_code=info.transaction_event_code,
+                    # `PPL-R14`: the fee, which is what makes a second row.
+                    fee=None if info.fee_amount is None else info.fee_amount.value,
                 ),
             )
         )

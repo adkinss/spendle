@@ -59,7 +59,7 @@ from spendle.sync.application.ports import (
     TheInsightsRun,
 )
 from spendle.sync.application.retrying import Sleeper, attempt_with_retries, wait_for
-from spendle.sync.domain import mapping
+from spendle.sync.domain import mapping, paypal
 from spendle.sync.domain.connections import Connection, require_an_owner
 from spendle.sync.domain.errors import (
     ConnectionIsGone,
@@ -70,6 +70,7 @@ from spendle.sync.domain.errors import (
 from spendle.sync.domain.reported import ReportedSet, ReportedTransaction
 from spendle.sync.domain.runs import RunCounts, RunInProgress, RunOutcome, SyncRun
 from spendle.sync.domain.schedule import require_an_hour_has_passed
+from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import AttemptOutcome, may_run, state_after
 from spendle.sync.domain.storing import (
     SyncedTransaction,
@@ -100,6 +101,22 @@ class SyncedAccount:
     transactions: tuple[SyncedTransaction, ...] = ()
 
 
+@dataclass(frozen=True)
+class WhatTheAnswerStores:
+    """`SYN-R15`, `SYN-R34` to `SYN-R39`, `PPL-R16`: one answer read as the rows it will write.
+
+    Three facts and they travel together, because they are one reading of one answer: the accounts
+    and their rows, how many rows the sync refused or passed over, and the sentence the run's record
+    carries about what it did not store. The sentence is nothing for a run with nothing to say,
+    which is the common case; `PPL-R16`'s rows in another currency are the one reason this version
+    has one.
+    """
+
+    accounts: tuple[SyncedAccount, ...] = ()
+    rejected: int = 0
+    sentence: str | None = None
+
+
 def require_a_sync_may_run(connection: Connection) -> None:
     """`SYN-R26`, `SYN-R12`, `SYN-R54`, `SYN-R58`: whether this connection is one a run reads.
 
@@ -124,8 +141,8 @@ def what_the_sync_stores(
     zone: str,
     at: datetime,
     clock: Clock,
-) -> tuple[list[SyncedAccount], int]:
-    """`SYN-R15`, `SYN-R34` to `SYN-R39`: the rows this answer will store, and how many it cannot.
+) -> WhatTheAnswerStores:
+    """`SYN-R15`, `SYN-R34` to `SYN-R39`, `PPL-R12`, `PPL-R16`: the rows an answer comes to.
 
     `synced` is the connection's own reported rows keyed by the source's account id, filtered to
     the ones an Owner has mapped — so an account the answer names that is not in it stores
@@ -133,10 +150,27 @@ def what_the_sync_stores(
     sync cannot store is counted and passed over rather than failing the run (`SYN-S38`), and the
     answer's balance is read as the same kind of value its transactions are: money, by `SPD-R02`'s
     rule.
+
+    **A PayPal row in another currency is counted before the mapping is read** (`PPL-R16`). Such an
+    account can never be mapped — `SYN-R17` refuses it and names the currency — so reading the
+    mapping first would pass its rows over in silence, and a member would never learn that their
+    EUR balance is not in Spendle at all. The count is of the rows the status filter kept
+    (`PPL-R12`: a pending row is not counted), the balance of such an account is not snapshotted,
+    and the run's sentence names the currencies it passed over.
     """
     accounts: list[SyncedAccount] = []
     rejected = 0
+    rejected_for_currency = 0
+    other_currencies: list[str] = []
     for answer in reported.accounts:
+        if connection.service is Service.PAYPAL and not mapping.is_the_households_currency(
+            answer.currency
+        ):
+            here = sum(1 for one in answer.transactions if may_be_stored(one.status))
+            rejected += here
+            rejected_for_currency += here
+            other_currencies.append(answer.currency)
+            continue
         row = synced.get(answer.id)
         if row is None or row.spendle_account_id is None:
             continue
@@ -158,7 +192,42 @@ def what_the_sync_stores(
                 transactions=rows,
             )
         )
-    return accounts, rejected
+    sentence = (
+        None
+        if rejected_for_currency == 0
+        else paypal.the_sentence_about_other_currencies(
+            rows=rejected_for_currency, currencies=other_currencies
+        )
+    )
+    return WhatTheAnswerStores(accounts=tuple(accounts), rejected=rejected, sentence=sentence)
+
+
+def the_rows_a_source_gives(
+    one: ReportedTransaction, *, connection: Connection
+) -> tuple[ReportedTransaction, ...]:
+    """`PPL-R14`: the rows one reported transaction is, which is one of them for most sources.
+
+    A PayPal row with a fee is two rows — the row and the fee PayPal took — and the fee row is made
+    from the row it belongs to, so both are dated, refused and stored by one rule rather than two.
+    Every other source reports one row at a time, which is why this answers a one-item tuple rather
+    than nothing at all: the caller's loop is the same for both.
+    """
+    if connection.service is not Service.PAYPAL:
+        return (one,)
+    fee_row = paypal.the_fee_row_of(one)
+    return (one,) if fee_row is None else (one, fee_row)
+
+
+def leaves_out_of_reports(one: ReportedTransaction, *, connection: Connection) -> bool:
+    """`PPL-R15`, `ACC-R23`: whether the source's own vocabulary keeps this row out of the figures.
+
+    Only PayPal's funding credits are marked (`sync.domain.paypal` holds that rule and its T-code
+    groups), and the fee row of such a row is not marked: a fee is money that left the wallet rather
+    than the funding of a purchase, so the sign of its own amount is what decides it.
+    """
+    if connection.service is not Service.PAYPAL:
+        return False
+    return paypal.leaves_out_of_reports(one)
 
 
 def _the_rows_of(
@@ -170,7 +239,7 @@ def _the_rows_of(
     at: datetime,
     clock: Clock,
 ) -> tuple[tuple[SyncedTransaction, ...], int]:
-    """`SYN-R36`, `SYN-R37`, `SYN-S38`, `PPL-R12`: one account's rows as records, and how many were
+    """`SYN-R36`, `SYN-R37`, `SYN-S38`, `PPL-R12`, `PPL-R14`: one account's rows, and how many were
     refused.
 
     A row is refused rather than raised: an amount of zero (`ACC-R26`), an amount that is not a
@@ -179,6 +248,10 @@ def _the_rows_of(
     not one that happened is passed over *without* being counted (`PPL-R12`): a pending or denied
     transaction is not a row Spendle refused, and counting it would make a run's rejections say
     something about the source's own bookkeeping.
+
+    **A row and its fee row are refused together** (`PPL-R14`). The rule is that the pair equals the
+    net amount PayPal moved, so storing the gross without the fee would overstate the wallet by the
+    fee itself: a fee whose text is not an amount is one refusal, counted once, for the whole pair.
     """
     rows: list[SyncedTransaction] = []
     refused = 0
@@ -186,18 +259,22 @@ def _the_rows_of(
         if not may_be_stored(one.status):
             continue
         try:
-            rows.append(
+            made = [
                 a_storable_transaction(
                     id=new_id(clock),
                     household_id=connection.household_id,
                     account_id=account_id,
-                    reported=one,
+                    reported=part,
                     zone=zone,
                     at=at,
+                    left_out_of_reports=leaves_out_of_reports(part, connection=connection),
                 )
-            )
+                for part in the_rows_a_source_gives(one, connection=connection)
+            ]
         except (UnstorableTransaction, InvalidMoney):
             refused += 1
+            continue
+        rows.extend(made)
     return tuple(rows), refused
 
 
@@ -207,9 +284,9 @@ def the_matchable_row(row: SyncedTransaction) -> MatchableRow:
     The five facts a match is read from, as this run has them: the row's own id, the account the
     Owner mapped, the day the source's instant became in the household's zone (`SYN-R35`), the
     amount as `Money.parse` read it (`SYN-R36`) and the description exactly as the source wrote it
-    — which is the text `BIL-R22` looks a bill's match text for in. `ACC-R23`'s flag is false for
-    every synced row by definition: what a source reports is not what a member decided, and a
-    member who marks the row afterwards is changing a row rather than this run's record of it.
+    — which is the text `BIL-R22` looks a bill's match text for in. `ACC-R23`'s flag is the row's
+    own: it is false for every row a source reports except PayPal's funding credits (`PPL-R15`),
+    and a member who marks a row afterwards is changing a row rather than this run's record of it.
     """
     return MatchableRow(
         transaction_id=row.id,
@@ -217,7 +294,7 @@ def the_matchable_row(row: SyncedTransaction) -> MatchableRow:
         posted_date=row.posted_date,
         amount_minor=row.amount.minor_units,
         description=row.description,
-        left_out_of_reports=False,
+        left_out_of_reports=row.left_out_of_reports,
     )
 
 
@@ -310,7 +387,7 @@ class SynchroniseConnection:
             sleeper=self._sleeper,
         )
         ended_at = self._clock.now()
-        attempt, accounts, rejected = self._what_to_store(
+        attempt, what = self._what_to_store(
             attempt,
             connection=connection,
             synced=synced,
@@ -325,8 +402,7 @@ class SynchroniseConnection:
                 run_id=begun.id,
                 attempt=attempt,
                 connection=connection,
-                accounts=accounts,
-                rejected=rejected,
+                what=what,
                 started_at=started_at,
                 ended_at=ended_at,
             )
@@ -357,7 +433,7 @@ class SynchroniseConnection:
         conn_ids: Collection[str],
         zone: str,
         at: datetime,
-    ) -> tuple[Attempt, list[SyncedAccount], int]:
+    ) -> tuple[Attempt, WhatTheAnswerStores]:
         """`SYN-R41`, `SYN-R43`: the whole answer read, or the failure it turned out to be.
 
         Two failures are read here, and both of them mean *nothing is written*. An entry in the
@@ -370,16 +446,15 @@ class SynchroniseConnection:
         pass over.
         """
         if attempt.reported is None:
-            return attempt, [], 0
+            return attempt, WhatTheAnswerStores()
         error = attempt.reported.error_about(conn_ids=conn_ids)
         if error is not None:
             return (
                 Attempt(outcome=AttemptOutcome.REPORTED_AN_ERROR, problem=error.sentence),
-                [],
-                0,
+                WhatTheAnswerStores(),
             )
         try:
-            accounts, rejected = what_the_sync_stores(
+            what = what_the_sync_stores(
                 attempt.reported,
                 connection=connection,
                 synced=synced,
@@ -390,10 +465,9 @@ class SynchroniseConnection:
         except InvalidMoney as unreadable:
             return (
                 Attempt(outcome=AttemptOutcome.UNREADABLE, problem=str(unreadable)),
-                [],
-                0,
+                WhatTheAnswerStores(),
             )
-        return attempt, accounts, rejected
+        return attempt, what
 
     async def _record_the_run(
         self,
@@ -402,8 +476,7 @@ class SynchroniseConnection:
         run_id: str,
         attempt: Attempt,
         connection: Connection,
-        accounts: Sequence[SyncedAccount],
-        rejected: int,
+        what: WhatTheAnswerStores,
         started_at: datetime,
         ended_at: datetime,
     ) -> SyncRun:
@@ -430,7 +503,7 @@ class SynchroniseConnection:
         added = 0
         duplicates = 0
         stored: list[MatchableRow] = []
-        for account in accounts:
+        for account in what.accounts:
             for row in account.transactions:
                 # `CAT-R16`: a source's answer carries no category, so every row arriving here is
                 # one a rule applies to — and the rule's answer is stored with the row it is
@@ -453,6 +526,9 @@ class SynchroniseConnection:
                     at=row.at,
                     payee=row.payee,
                     category_id=category_id,
+                    # `PPL-R15`: the funding credit of a purchase is stored out of the figures, and
+                    # the flag travels with the row rather than being decided again here.
+                    left_out_of_reports=row.left_out_of_reports,
                 ):
                     added += 1
                     stored.append(the_matchable_row(row))
@@ -488,9 +564,12 @@ class SynchroniseConnection:
                 added=added,
                 updated=0,
                 duplicate=duplicates,
-                rejected=rejected,
-                snapshots=len(accounts),
+                rejected=what.rejected,
+                snapshots=len(what.accounts),
             ),
+            # `PPL-R16`: a success with something to say about what it did not store says it here,
+            # which is the record's one place for words (`SYN-R49`). Nothing for most runs.
+            error_text=what.sentence,
         )
         await repositories.runs.finish(run)
         return run

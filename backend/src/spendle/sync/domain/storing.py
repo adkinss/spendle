@@ -67,6 +67,11 @@ class SyncedTransaction:
     at: datetime
     payee: str | None = None
     origin: str = SYNC_ORIGIN
+    #: `PPL-R15`, `ACC-R23`: whether the row is kept out of every income and spending figure. A
+    #: source states this for exactly one kind of row — a PayPal funding credit, which is a purchase
+    #: seen from the other side rather than money that arrived — and it is false for every other row
+    #: a source reports, because what a source says is not what a member decided.
+    left_out_of_reports: bool = False
 
 
 def money_of(value: str) -> Money:
@@ -92,6 +97,7 @@ def a_storable_transaction(
     reported: ReportedTransaction,
     zone: Zone,
     at: datetime,
+    left_out_of_reports: bool = False,
 ) -> SyncedTransaction:
     """`SYN-R34` to `SYN-R37`: one reported transaction as a row, or the refusal to make one.
 
@@ -99,6 +105,11 @@ def a_storable_transaction(
     shape: text that is not an amount raises `InvalidMoney`, an amount that comes to nothing is
     `ACC-R26`'s refusal, and a description of nothing is refused last — the order a rejection can be
     read from.
+
+    `left_out_of_reports` is the caller's, because what makes a row one to leave out of the figures
+    is the source's own vocabulary rather than anything about the row's shape: PayPal's `T03` and
+    `T07` funding credits (`PPL-R15`) are the only rows this version sets it for, and which they are
+    is decided where that vocabulary lives (`sync.domain.paypal`).
     """
     amount = money_of(reported.amount)
     if amount.is_zero:
@@ -117,4 +128,5 @@ def a_storable_transaction(
         source_id=reported.id,
         at=at,
         payee=reported.payee,
+        left_out_of_reports=left_out_of_reports,
     )

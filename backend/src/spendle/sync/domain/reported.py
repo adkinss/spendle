@@ -38,6 +38,13 @@ class ReportedTransaction:
     is deliberately *not* read here: what a status means for what is stored is the sync's own rule
     (`PPL-R12`), and the two sources differ — SimpleFIN reports completed transactions and names no
     status at all, which is why this is nothing for every row it sends.
+
+    `event_code` and `fee` are the same kind of thing: PayPal's own words about the row, carried
+    rather than judged. `event_code` is its five-character transaction event code (`PPL-R13`), which
+    is what names a row the holder gave no subject and what says whether a credit is the funding of
+    a purchase (`PPL-R15`); `fee` is the fee PayPal took, as the decimal string it sent, which is
+    what makes a second row (`PPL-R14`). SimpleFIN states neither, and both are nothing for every
+    row it sends.
     """
 
     id: str
@@ -46,6 +53,8 @@ class ReportedTransaction:
     description: str
     payee: str | None = None
     status: str | None = None
+    event_code: str | None = None
+    fee: str | None = None
 
 
 @dataclass(frozen=True)

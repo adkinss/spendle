@@ -168,9 +168,11 @@ class MadeReportedAccountFacts(BaseModel):
 class RunFacts(BaseModel):
     """`SYN-R47`, `SYN-R49`: what one run did — its two times, its outcome and its five counts.
 
-    Every count is named as `SYN-R47` names it, and the source's own sentence is here when the run
-    failed. Nothing else is: no credential (`SYN-R11`) and no transaction description, because a run
-    record explains what happened rather than holding a second copy of what was stored.
+    Every count is named as `SYN-R47` names it, and the run's own sentence is here — the source's
+    about a failure, and what a success did not store (`PPL-R16`) or imported (`PPL-R23`), which is
+    the column the approved run history heads *What happened*. Nothing else is: no credential
+    (`SYN-R11`) and no transaction description, because a run record explains what happened rather
+    than holding a second copy of what was stored.
     """
 
     id: str

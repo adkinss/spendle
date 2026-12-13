@@ -14,9 +14,11 @@ in the record because `SYN-R47` names it and because the approved run history dr
 (`docs/mocks/phase-03-simplefin/run-history.html`).
 
 A failure stores nothing (`SYN-R44`), so `failed` counts nothing: the five counts belong to a run
-that did something, and a failure's own fact is its sentence. `RECENT_RUNS` is `SYN-R48`'s bound —
-the history an Owner reads is the last thirty runs of one connection, which is a rule rather than a
-page size somebody chose (`000` section 7).
+that did something, and a failure's own fact is its sentence. That sentence is not a failure's alone
+— a success that passed a row over for its currency (`PPL-R16`) or imported a file (`PPL-R23`) says
+so in the same column, and `succeeded` is where that is decided. `RECENT_RUNS` is `SYN-R48`'s bound:
+the history an Owner reads is the last thirty runs of one connection, which is a rule rather than
+a page size somebody chose (`000` section 7).
 """
 
 from __future__ import annotations
@@ -81,6 +83,9 @@ class SyncRun:
     ended_at: datetime
     outcome: RunOutcome
     counts: RunCounts = RunCounts()
+    #: `SYN-R47`, `SYN-R49`, `PPL-R16`: the run's own sentence — the source's about a failure, and
+    #: what a success did not store. It is the record's one place for words, which is why a run that
+    #: succeeded may carry one (`succeeded` below).
     error_text: str | None = None
 
     def __post_init__(self) -> None:
@@ -97,12 +102,20 @@ class SyncRun:
         started_at: datetime,
         ended_at: datetime,
         counts: RunCounts,
+        error_text: str | None = None,
     ) -> SyncRun:
-        """`SYN-R47`: a run that finished, with what it did and no sentence about a failure.
+        """`SYN-R47`, `PPL-R16`, `PPL-R23`: a run that finished, with what it did.
 
-        A success carries no error text, which is what the row's own check means by
-        `(outcome IS NULL) = (ended_at IS NULL)` read the other way: the outcome says which of the
-        two it was, so nothing has to be inferred from an empty string.
+        A success usually carries no sentence, and the outcome says which of the two shapes a run
+        has so nothing has to be inferred from an empty string. It carries one when it has something
+        to say that its counts cannot: the rows it passed over and why (`PPL-R16`) and the file it
+        imported and who imported it (`PPL-R23`) are both facts about a run that *succeeded*.
+
+        The sentence lives in the column `SYN-R47` names as the error text, which is the record's
+        one place for words — `SYN-R49` reads it as what explains "what happened", and the approved
+        drawing's column is headed exactly that. A success sentence is a widening of `SYN-R47`'s
+        words ("the error text when it failed"), decided by the user on 2026-12-13 rather than
+        assumed here.
         """
         return cls(
             id=id,
@@ -111,6 +124,7 @@ class SyncRun:
             ended_at=ended_at,
             outcome=RunOutcome.SUCCEEDED,
             counts=counts,
+            error_text=error_text,
         )
 
     @classmethod

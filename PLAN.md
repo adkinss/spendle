@@ -3332,8 +3332,8 @@ including `PPL`, to be covered.
 - [x] **23.3 A connection's way and the `PAYPAL` service: the migration, the restated credential check, the
   limit over both ways, and the check of a client ID and secret (`SYN-R58`, `PPL-R01`, `R02`, `R04`, `R05`,
   `R07`). Done on 2026-12-13.**
-- [ ] **23.4 What a sync stores: status, date, amount, payee, the fee row, the funding flag, the currency and
-  one row for one source id (`PPL-R12` to `R17`).**
+- [x] **23.4 What a sync stores: status, date, amount, payee, the fee row, the funding flag, the currency and
+  one row for one source id (`PPL-R12` to `R17`). Done on 2026-12-13.**
 - [ ] **23.5 The failures and the state sentences (`PPL-R18`, `R19`).**
 - [ ] **23.6 The activity file reader and Import file, with its preview, report and run (`PPL-R20` to
   `R23`).**
@@ -21939,4 +21939,88 @@ accounts is taken after it exists.
 **Next:** slice 23.4 — what a PayPal sync stores: the fee row (`PPL-R14`), the funding flag (`R15`),
 the currency rejection (`R16`) and the dedupe across both paths (`R17`, which the generic writer
 already gives). The status filter (`R12`) is already in `sync/domain/storing.py`.
+
+
+### Phase 23, slice 23.4 — what a PayPal sync stores, 2026-12-13
+
+**What was built.** Seven rules, and each one lives where its own vocabulary lives.
+
+- `sync/domain/paypal.py` gained PayPal's row vocabulary: `the_words_of_a_t_code` (PayPal's words for
+  a code, else its group's, else nothing), `the_description_of` (`PPL-R13`'s first-of-three),
+  `the_fee_row_of` (`PPL-R14`), `leaves_out_of_reports` (`PPL-R15`) and
+  `the_sentence_about_other_currencies` (`PPL-R16`). The T-code table is `docs/research/paypal.md`
+  section 2's, group by group.
+- `ReportedTransaction` gained `event_code` and `fee`: the source's own words about a row, carried
+  and not judged — the same shape `status` already had, and the reason a fee row and a funding flag
+  can be decided by the *sync* rather than by the client that read the answer.
+- `SyncedTransaction` and `a_storable_transaction` gained `left_out_of_reports`, `SyncedRows.
+  add_transaction` and `accounts.adapters.synced` pass it to `ACC-R23`'s column, and
+  `the_matchable_row` reads the row's own flag instead of hard-coding false.
+- `syncing.py` gained `WhatTheAnswerStores` (the accounts, the rejected count and the run's
+  sentence), `the_rows_a_source_gives` (`PPL-R14`'s one-or-two rows) and `leaves_out_of_reports`;
+  `what_the_sync_stores` counts a PayPal row in another currency *before* it reads the mapping.
+- The PayPal client now decides a row's description and carries the T-code and the fee.
+
+**The one decision the user made.** `PPL-R16` asks the run's record to name a currency, and the
+record's only place for words was `sync_runs.error_text`, which `SYN-R47` and `RunFacts`' docstring
+both pin to *a failure*. The user chose, on 2026-12-13: **reuse the column as the run's own sentence
+— no migration, a success may carry one.** So `SyncRun.succeeded` takes an optional `error_text`, the
+docstring says plainly that this widens `SYN-R47`'s words and who decided it, and the approved
+drawing's column is already headed *What happened* (`docs/mocks/phase-23-paypal/view-paypal.html`).
+No spec file was touched.
+
+**Where the currency count is made, and why there.** `SYN-R17` refuses a foreign-currency *account*
+at mapping and names the currency, so such an account can never be mapped — and a sync that read the
+mapping first would pass its rows over in silence, and a member would never learn that the EUR
+balance is not in Spendle at all. So `PPL-R16`'s count is taken from the answer's own rows, before
+the mapping is read, and it is scoped to `Service.PAYPAL`: `003` asks for nothing of the kind from
+SimpleFIN, and changing SimpleFIN's counts would be a change no spec makes.
+
+**The RED, and how it was staged this time.** The tests were written first, linted, and run against
+code that did not have the functions:
+
+```
+pp23-4-red    exit=1  2 E501 in the new integration test — the tests' own lint, not the right reason
+pp23-4-red2   exit=1  ruff format: two calls fit on one line — the tests' own formatting again
+pp23-4-red3   exit=1  mypy: Module "spendle.sync.domain.paypal" has no attribute "FEE_SUFFIX",
+                      "THE_FEE_DESCRIPTION", "leaves_out_of_reports", "the_description_of",
+                      "the_fee_row_of", "the_words_of_a_t_code" — Found 6 errors
+```
+
+**The third run is the RED, and it is the right reason**: a missing function, named one by one. The
+first two are recorded rather than hidden — the same mistake 23.3 made, caught twice more because the
+new test files had not been linted before they were run. The rule this phase keeps re-learning: a RED
+is run *after* the new tests pass their own lint, and never before.
+
+**The faults the runs then found, and every one was the right kind.**
+
+```
+pp23-4-green   exit=1  21 errors: 20 docstring lines of mine at 101 characters, and one import block
+                       ruff combined
+pp23-4-green2  exit=1  1 more 101-character line
+pp23-4-green3  exit=1  ruff format: a stray blank line at the end of sync/domain/paypal.py
+pp23-4-green4  exit=1  1 failed, 48 passed — test_PPL_S16: the funding flag was False. The flag was
+                       decided and carried, and then not passed to add_transaction in
+                       `_record_the_run`: the one place between the rule and the column
+pp23-4-green5  exit=0  slice gate: All checks passed!, 49 passed
+pp23-4-guards   exit=4  the run named tests/integration/sync/test_runs.py, which does not exist —
+                       the run history is test_run_history.py
+pp23-4-guards2 exit=0  All checks passed!, 122 passed
+gate-23-4      exit=0  the phase gate, check.sh --no-specs: GATE PASSED
+```
+
+**No committed test was changed.** The two new files are this slice's own
+(`tests/unit/sync/test_paypal_rows.py`, 8 tests; `tests/integration/sync/test_paypal_sync.py`, 6
+scenarios — 14 new tests, and the scenario coverage step moved 514 → 520), and the red runs are the
+only record of names that never existed in them.
+
+**A scope call, recorded.** `PPL-S14`'s payee and description are asserted on the default fake
+fixture, whose `TX-1` carries both a name and a subject: the description is the name, which is the
+rule's first of three. The T-code's words are proved where the name and the subject are both blank
+(`TX-2` → *Express Checkout*), which is the only case in which they are the answer.
+
+**Next:** slice 23.5 — the failures and the state sentences (`PPL-R18`, `R19`): a `401` to
+`NEEDS_REATTACH` with no retry, a `403 NOT_AUTHORIZED` to `NEEDS_ATTENTION`, `429`/`5xx`/transport
+retried as `SYN-R42` retries one, an unreadable answer changing nothing, and the two sentences
+`PPL-R19` names.
 

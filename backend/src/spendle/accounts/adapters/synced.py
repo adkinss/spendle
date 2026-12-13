@@ -46,6 +46,7 @@ class SqlSyncedRows:
         at: datetime,
         payee: str | None = None,
         category_id: str | None = None,
+        left_out_of_reports: bool = False,
     ) -> bool:
         """`SYN-R34`, `SYN-R38`: the row, or the answer that this account already holds its row.
 
@@ -60,6 +61,11 @@ class SqlSyncedRows:
         so every row arriving here is one `CAT-R16` applies a rule to, and `None` is the answer no
         rule gave one. `CAT-R36` follows from that: the category here is a rule's and never a
         member's, because no other act reaches this writer, and it says so on the row.
+
+        `left_out_of_reports` is `ACC-R23`'s flag, and it is the source's own word rather than a
+        member's: a PayPal funding credit is a purchase seen from the other side, so the sync marks
+        it (`PPL-R15`) and a member may clear it afterwards. Because this writer never updates a row
+        the account already holds, a clear survives every later sync (`SPD-R18`).
         """
         row = new_transaction(
             id=id,
@@ -74,6 +80,7 @@ class SqlSyncedRows:
             source_id=source_id,
             category_id=category_id,
             category_source=None if category_id is None else CategorySource.RULE,
+            excluded_from_reports=left_out_of_reports,
         )
         return await self._transactions.store(row)
 
