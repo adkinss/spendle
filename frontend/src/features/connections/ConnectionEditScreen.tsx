@@ -15,7 +15,7 @@
  *
  * **What stands here, and where it came from.** The rename is the card page's own act; the choice of
  * accounts is the phase 3 screen, moved whole into a panel of this page (`ReportedAccountsPanel`,
- * `ReportedAccountsScreen.tsx`); the setup token is the card's claim form, read as **Reconnect** for a
+ * `ReportedAccountsPanel.tsx`); the setup token is the card's claim form, read as **Reconnect** for a
  * `DISCONNECTED` connection, because that is where a connection that holds no credential is connected
  * again (`SYN-R13`); and the two acts that remove are the card's own, each opening the confirmation it
  * opens today — Disconnect's panel, and `SYN-R52`'s dialog, which names the connection and the day it
@@ -50,7 +50,7 @@ import {
 import { ConfirmDialog } from "../accounts/ConfirmDialog";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { StatePill } from "./ConnectionStateBlock";
-import { ReportedAccountsPanel } from "./ReportedAccountsScreen";
+import { ReportedAccountsPanel } from "./ReportedAccountsPanel";
 import { serviceWords } from "./services";
 import { moment } from "./wording";
 

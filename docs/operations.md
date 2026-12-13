@@ -300,23 +300,32 @@ site open in a browser. Nothing here is automated, and no credential is ever wri
 2. **Sign in as the Owner and open Settings → Connections.** The item is the second one, and a
    Member's and a Viewer's Settings do not have it at all (`SYN-R01`, `SYN-R48`).
 3. **Get a setup token from the bridge**, from the bridge's own site, into the clipboard
-   (`SYN-R02`). Paste it into *Setup token* and press *Connect*.
-   - **Expect:** a connection appears, not checked yet, the claim address is shown redacted to its
-     host, and nothing else about the credential is on the page — no token, no Access URL, not
-     masked (`SYN-R08`, `SYN-R11`).
+   (`SYN-R02`). On Settings → Connections, press the **SimpleFIN Bridge** tile in the *Add connection*
+   box, which opens that service's own page (`SYN-R55`); paste the token into *Setup token* and press
+   *Connect*.
+   - **Expect:** the claim lands on the new connection's **Edit** page, where the connection is
+     staged — not checked yet — with *Check connection* offered, and nothing about the credential is
+     on any page: no token, no Access URL, not masked (`SYN-R08`, `SYN-R11`). The address the bridge
+     answered with is not drawn on any page (`SYN-R54` to `SYN-R57`), so a check that looks for it
+     there is looking for something the pages do not show.
    - **If the bridge answers `403`:** the token has been used already, or is not valid. It is not
-     retried; get a fresh one (`SYN-R04`).
-4. **Press *Check connection*.** One call is made, and the connection's state becomes *Active* — or
-   *Payment due* if the bridge's subscription has lapsed, or *Needs re-attach* if the credential was
-   refused (`SYN-R32`, `SYN-R33`). Read the sentence under the state: it is the one an Owner acts on.
-   Until it is pressed the connection is staged, and *Remove* is what deletes it (`SYN-R08`).
-5. **Open *Choose accounts*.** The accounts the bridge reports are listed with their currencies. Map one
-   to a new Spendle account — the form is the accounts area's own, so the name, the type, the
+     retried; get a fresh one (`SYN-R04`). The refusal is drawn under the field (`SYN-R55`).
+4. **Press *Check connection* on the connection's Edit page.** It is offered while the connection has
+   never been checked, and it makes one call. The connection's state becomes *Active* — or *Payment
+   due* if the bridge's subscription has lapsed, or *Needs re-attach* if the credential was refused
+   (`SYN-R32`, `SYN-R33`). Read the sentence under the state: it is the one an Owner acts on. Until it
+   is pressed the connection is staged, and *Remove* is what deletes it — beside *Disconnect*, in the
+   panels that stand apart from the rest (`SYN-R08`, `SYN-R57`).
+5. **Find *Choose accounts* on the same Edit page.** It is one of that page's panels, below the name
+   and the setup token (`SYN-R57`). The accounts the bridge reports are listed with their currencies.
+   Map one to a new Spendle account — the form is the accounts area's own, so the name, the type, the
    visibility and the owner are Spendle's fields (`SYN-R15`). An account in a currency the household
    does not keep cannot be mapped, and the refusal names the currency (`SYN-R17`).
-6. **Press *Sync now*.** The run is recorded and its counts are shown on *Sync history*: added,
-   updated, duplicates, rejected and snapshots written (`SYN-R47`). The linked account now has a
-   balance and its transactions (`SYN-R24`, `SYN-R34` to `SYN-R39`).
+6. **Press *Sync now*.** It stands on the connection's row in the table and on the connection's *View*
+   page (`SYN-R54`, `SYN-R56`). The run is recorded and its counts are shown in the *Sync history*
+   panel at the foot of the *View* page: added, updated, duplicates, rejected and snapshots written
+   (`SYN-R47`). The linked account now has a balance and its transactions (`SYN-R24`, `SYN-R34` to
+   `SYN-R39`).
    - **Expect:** transactions arrive dated in the household's own zone, and a second *Sync now* inside
      the hour is refused with the time the next one is allowed (`SYN-R22`, `SYN-R35`).
    - **If the bridge answers a `307`:** Spendle follows it once, to the address the answer names, and
@@ -324,14 +333,18 @@ site open in a browser. Nothing here is automated, and no credential is ever wri
      the connection was claimed with (`SYN-R03`), so a redirect that points inside the household's
      own network is refused before anything is sent to it rather than followed — and a *second*
      redirect is refused rather than walked.
-   - **If a run fails:** read its sentence on *Sync history* before doing anything else. It names the
-     kind of failure — a deadline that passed, a connection that could not be made, a name that could
-     not be resolved — or the bank's own words, and it is never blank (`SYN-R42`, `SYN-R51`).
+   - **If a run fails:** read its sentence in the *Sync history* panel on the *View* page before doing
+     anything else. It names the kind of failure — a deadline that passed, a connection that could not
+     be made, a name that could not be resolved — or the bank's own words, and it is never blank
+     (`SYN-R42`, `SYN-R51`).
 7. **Read the same run twice.** Press *Sync now* again an hour later, and check that the run reports
    the transactions it already has as duplicates rather than storing them twice (`SYN-R38`).
-8. **Disconnect the connection**, and read what is left: the credential is gone, the audit trail holds
-   one record, and the accounts it fed keep every transaction and their whole balance history
-   (`SYN-R12`, `SYN-R13`).
+8. **Disconnect the connection from its Edit page**, in the panel that stands apart from the rest, and
+   press the confirmation's own press: nothing is sent until it is (`SYN-R12`, `SPD-R38`). Then read
+   what is left: the credential is gone, the audit trail holds one record, and the accounts it fed keep
+   every transaction and their whole balance history (`SYN-R12`, `SYN-R13`). The *View* page offers
+   *Read the accounts* in place of *Sync now* (`NAV-R17`), and Edit reads its token form as
+   **Reconnect** (`SYN-R13`).
 
 **What this proves that the tests cannot.** That the real Bridge's TLS chain, its subscription state
 and its own Account Set shape are all what `003` assumed: the fake answers the protocol as this

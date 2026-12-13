@@ -30,7 +30,7 @@ import type { AccountFacts, TransactionsPageFacts } from "../../lib/api/accounts
 import type { BillsFacts, CandidatesFacts } from "../../lib/api/bills";
 import type { ReviewQueueFacts, RuleFacts } from "../../lib/api/categories";
 import type { ConnectionFacts, ReportedAccountsFacts } from "../../lib/api/connections";
-import { connectionMapAccountsPath, CONNECTIONS_PATH } from "../connections/routes";
+import { connectionEditPath, CONNECTIONS_PATH } from "../connections/routes";
 
 /** `GST-R10`: the four states a step is drawn in, and the fifth it wears while a read is on its way. */
 export type StepState = "CHECKING" | "DONE" | "TODO" | "OPTIONAL" | "UNCHECKED";
@@ -142,10 +142,12 @@ const THE_NINE: readonly Shape[] = [
     title: "Choose accounts to track",
     go: "Choose accounts",
     // The one connection whose accounts are chosen; with several, the first is as good a way in as
-    // any, and the connections screen lists them all.
+    // any, and the connections screen lists them all. `GST-R01` step 2 as restated on 2026-12-12 opens
+    // the connection's **Edit** page, where the choice of accounts is one panel (`SYN-R57`); the
+    // address that held the choice on its own (`map-accounts`) leads there too.
     path: (reads) => {
       const first = reads.connections.data?.connections[0];
-      return first === undefined ? CONNECTIONS_PATH : connectionMapAccountsPath(first.id);
+      return first === undefined ? CONNECTIONS_PATH : connectionEditPath(first.id);
     },
     // `GST-R01`: every reported account decided — mapped or ignored (`SYN-R15`, `SYN-R16`) — and at
     // least one mapped. With no connection at all there is nothing to choose (`GST-R20`).

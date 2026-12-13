@@ -1,5 +1,6 @@
 /**
- * Settings → Connections → Choose accounts: what the bank reported, and what became of each account.
+ * Settings → Connections → one connection → **Edit**: the panel that chooses which of the accounts the
+ * bank reported are tracked. `SYN-R57` puts it on Edit's page, under the title Edit draws.
  *
  * `docs/mocks/phase-03-simplefin/map-accounts.html` is the reference, and its decisions are what
  * this file holds: the table takes the full width and every row states its outcome in a few words
@@ -14,11 +15,11 @@
  * which is why the names, types and visibilities are read from that area's `wording` rather than
  * written again here.
  *
- * **Where this stands now.** The choice of accounts is one panel of a connection's Edit page
- * (`SYN-R57`, slice 21.6), so this file draws the panel's body — its read, its counts, its table and its
- * form — and the caller draws the panel's own title above it, because a page's headings are the page's.
- * `ReportedAccountsScreen` below still answers the address that held the choice of accounts on its own
- * (`map-accounts`), until 21.7 points that address at Edit (`GST-R01` step 2).
+ * **Where this stands now.** The panel is Edit's own (`SYN-R57`, slice 21.6), so this file draws the
+ * panel's body — its read, its counts, its table and its form — and the caller draws the panel's own
+ * title above it, because a page's headings are the page's. It held a screen of its own until 21.7,
+ * which is why the file was named `ReportedAccountsScreen.tsx`: that page is gone, and the address it
+ * answered (`map-accounts`) now leads to Edit (`GST-R01` step 2, the amendment's section 5).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
@@ -441,22 +442,6 @@ export function ReportedAccountsPanel(): JSX.Element {
           </form>
         </div>
       )}
-    </div>
-  );
-}
-
-/**
- * The address the choice of accounts was read at on its own: `/settings/connections/{id}/map-accounts`.
- *
- * It is kept for one slice, so that an address a bookmark or `GST-R01` step 2 holds still leads to a
- * page rather than to nothing: 21.7 points it at Edit, where the choice of accounts now stands
- * (`SYN-R57`, the amendment's section 5). The panel's own body is the same one Edit draws.
- */
-export function ReportedAccountsScreen(): JSX.Element {
-  return (
-    <div className="flex min-w-0 flex-col gap-6">
-      <h1 className="m-0 text-2xl font-semibold">Choose accounts</h1>
-      <ReportedAccountsPanel />
     </div>
   );
 }

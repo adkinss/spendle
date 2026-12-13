@@ -5,7 +5,10 @@
  * (decision 1): a connection is household configuration, and Settings is where configuration lives,
  * so the rail and the header are exactly as phase 0 approved them. **A connection's own address is its
  * View page** (`SYN-R56`), and the second level — Choose accounts and Sync history — is gone (decision
- * 6): the sync history is View's lower panel, and the choice of accounts is one panel of Edit.
+ * 6): the sync history is View's lower panel, and the choice of accounts is one panel of Edit. Both
+ * addresses the second level held still work and lead to the page that now holds what they pointed at
+ * — `runs` to View, `map-accounts` to Edit — so a bookmark, or a link written before the change,
+ * arrives at the screen it meant (the amendment's section 5).
  *
  * `new/simplefin` is `SYN-R55`'s page: the address the SimpleFIN tile opens, which is two segments so
  * the connection route below it cannot swallow it. Its path is written here as the tile writes it, and
@@ -23,7 +26,6 @@ import { RouteError } from "../../app/states";
 import { ConnectionEditScreen } from "./ConnectionEditScreen";
 import { ConnectionViewScreen } from "./ConnectionViewScreen";
 import { ConnectionsScreen } from "./ConnectionsScreen";
-import { ReportedAccountsScreen } from "./ReportedAccountsScreen";
 import { SimpleFINPage } from "./SimpleFINPage";
 
 /** Where a connection's own screens live, which is also what the Settings sub-navigation links to. */
@@ -34,15 +36,15 @@ export function connectionPath(connectionId: string): string {
 }
 
 /**
- * The address the choice of accounts is read at today, which is where `GST-R01`'s step 2 opens.
+ * The address that opens a connection's Edit page, which is where `GST-R01`'s step 2 opens.
  *
  * `SYN-R57`: the choice of accounts is one panel of Edit, and step 2 opens
- * `/settings/connections/{id}/edit` from 21.7 (the amendment's section 5, and `GST-R01` as restated).
- * Until then this address answers with the panel on a page of its own, so a bookmark — and step 2 —
- * still leads to a page rather than to nothing.
+ * `/settings/connections/{id}/edit` (the amendment's section 5, and `GST-R01` as restated on
+ * 2026-12-12). The guide builds its step's address from here, and `Guide.test.tsx` pins the address
+ * itself, so the step and the page cannot drift apart.
  */
-export function connectionMapAccountsPath(connectionId: string): string {
-  return `${connectionPath(connectionId)}/map-accounts`;
+export function connectionEditPath(connectionId: string): string {
+  return `${connectionPath(connectionId)}/edit`;
 }
 
 export const connectionsRoutes: RouteObject = {
@@ -63,9 +65,11 @@ export const connectionsRoutes: RouteObject = {
         // `SYN-R57`: the page that holds every act that changes the connection — its rename, the choice
         // of its accounts, a new setup token, and the two acts that remove.
         screenRoute("edit", <ConnectionEditScreen />),
-        // `SYN-R57`: the choice of accounts is one panel of Edit, and this address then leads there. It
-        // keeps its own page until 21.7 points it at `edit`, so no address leads to nothing.
-        screenRoute("map-accounts", <ReportedAccountsScreen />),
+        // `SYN-R57`: the choice of accounts is one panel of Edit, so the address that held it on its own
+        // leads there — up one route level and into its sibling, which is `edit`. A bookmark, and a link
+        // written before the change, therefore arrive at the choice of accounts (the amendment's
+        // section 5).
+        { path: "map-accounts", element: <Navigate to="../edit" replace /> },
         // `SYN-R56`: the runs are View's own lower panel now, so the address that held them leads to the
         // connection's page — up one route level, which is `:connectionId`.
         { path: "runs", element: <Navigate to=".." replace /> },

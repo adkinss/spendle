@@ -104,6 +104,20 @@ describe("the getting started guide", () => {
     expect(screen.getByText("3 of 8 done")).toBeDefined();
   });
 
+  it("GST-R01 opens the first connection's Edit page from the step that chooses accounts", async () => {
+    openThePage();
+    await screen.findByText("3 of 8 done");
+
+    // `GST-R01` step 2 as restated on 2026-12-12 (`docs/amendments/003-...`): the choice of accounts is
+    // one panel of the connection's Edit page, so the step opens Edit rather than the address that held
+    // the choice on its own (`map-accounts`, which leads to Edit).
+    expect(
+      within(theStep(2, THE_NINE[1]))
+        .getByRole("link", { name: "Choose accounts" })
+        .getAttribute("href"),
+    ).toBe("/settings/connections/conn-1/edit");
+  });
+
   it("GST-S02 names the figure that is waiting in the sentences of the steps that have one", async () => {
     openThePage();
     await screen.findByText("3 of 8 done");

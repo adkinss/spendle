@@ -3133,11 +3133,18 @@ amendment and mocks, and are not listed here until they are planned.
   it still waits for: the old addresses, the guide's step 2 and the runbook. See the 21.6 note, which
   names two faults this slice found — a duplicate *Name* label, and six lint errors in the 21.2 migration
   that only the whole battery sees.
-- [ ] **21.7 The old addresses, the guide's step 2 (`GST-R01`), the runbook, and the whole gate.**
-  `map-accounts` leads to `edit` and the guide's step 2 opens it (`GST-R01` as restated); the runbook's
-  SimpleFIN walkthrough (`docs/operations.md`, its *Choose accounts* and *Sync history* steps) is read
-  against the new pages, because it still names the second level 21.5 removed; then `scripts/check.sh`
-  over the whole battery.
+- [x] **21.7 The old addresses, the guide's step 2 (`GST-R01`), the runbook, and the whole gate. Done on
+  2026-12-12.** `map-accounts` leads to `edit` (`<Navigate to="../edit" replace />`, as `runs` leads to
+  View), the guide's step 2 opens `/settings/connections/{id}/edit` (`connectionEditPath` — the
+  amendment's section 5, and `GST-R01` as restated on 2026-12-12), the page that answered
+  `map-accounts` on its own is deleted with its one case, and the runbook's walkthrough is read against
+  the new pages. **RED, before the two changes:** `slice-21-7-red` → `exit=1`, `Test Files 2 failed (2)`
+  — step 2's link read `/settings/connections/conn-1/map-accounts`, and the old address drew *Choose
+  accounts* rather than the Edit head. **Green:** `slice-21-7a` (the slice gate) → `exit=0`, `Test Files
+  5 passed (5)`, `Tests 66 passed (66)`; and the whole battery, `slice-21-7-gate` → `exit=0`, `GATE
+  PASSED` — *1808 passed*, `Test Files 64 passed (64)`, `Tests 559 passed (559)`, `scenario coverage:
+  485 scenario tests, every spec covered`. **Phase 21 is finished.** See the 21.7 note, which names what
+  the runbook claimed that no page does, and the two records it leaves as written.
 
 
 ---
@@ -20629,3 +20636,80 @@ The whole battery was run rather than assumed because this slice changes a share
 (`GST-R01` as restated), the runbook's SimpleFIN walkthrough is read against the new pages, the page that
 answers `map-accounts` on its own is deleted with its one case, and `scripts/check.sh` runs the whole
 battery again on the finished phase. Phases 22 to 24 follow, each with its own amendment and mocks.
+
+### Phase 21, slice 21.7 — the old addresses, the guide's step 2, the runbook, and the whole gate
+
+**What was changed, and it is the last of the phase.** `map-accounts` now leads to `edit`:
+`{ path: "map-accounts", element: <Navigate to="../edit" replace /> }`, the same shape `runs` took in 21.5,
+so a bookmark — and any link written before the change — arrives at the screen that now holds what it
+pointed at (the amendment's section 5). The address the choice of accounts *is* now has one builder,
+`connectionEditPath` in `routes.tsx`, where `connectionMapAccountsPath` stood, and the guide's step 2
+builds its link from it: `GST-R01` as restated on 2026-12-12 opens `/settings/connections/{id}/edit`. The
+page that answered `map-accounts` on its own — `ReportedAccountsScreen`, the thin wrapper 21.6 left for
+one slice — is deleted, and with it the file that held it: `ReportedAccountsScreen.tsx` is now
+`ReportedAccountsPanel.tsx`, because what it holds is a panel and no screen, and the name now says so.
+`ReportedAccountsScreen.test.tsx` is deleted with its one case, which the redirect's own case replaces.
+
+**The two cases, written first and run RED.** `slice-21-7-red` → `exit=1`, `Test Files 2 failed (2)`,
+before either change was made:
+
+```
+FAIL src/features/getting-started/Guide.test.tsx > GST-R01 opens the first connection's Edit page from the step that chooses accounts
+AssertionError: expected '/settings/connections/conn-1/map-acco…' to be '/settings/connections/conn-1/edit'
+  Expected: "/settings/connections/conn-1/edit"
+  Received: "/settings/connections/conn-1/map-accounts"
+
+FAIL src/features/connections/ConnectionEditScreen.test.tsx > SYN-R57 the address that held the choice of accounts leads to this page
+TestingLibraryElementError: Unable to find role="heading" and name "Edit Northfield Bank"
+  <h1 class="m-0 text-2xl font-semibold">Choose accounts</h1>
+```
+
+Both failed for the right reason: the guide's link was the old address, and the old address drew the
+page that is now gone. `Guide.test.tsx` never asserted step 2's address before this slice — the
+amendment's section 6 names it among the tests that move, and this is the case that makes it move — and
+the redirect's case sits in `ConnectionEditScreen.test.tsx` beside the one that mounts the real route
+table at `edit`, exactly as the `runs` redirect's case sits in `ConnectionViewScreen.test.tsx`.
+
+**The runbook, read against the new pages, and one claim no page makes.** `docs/operations.md`'s
+SimpleFIN walkthrough named the second level 21.5 removed, and reading it whole turned up two more
+things. Steps 5 and 6 now say where *Choose accounts* is (one panel of Edit) and where *Sync history* is
+(the panel at the foot of View); step 4 says the check is offered on Edit while the connection has never
+been checked; step 8 says Disconnect is on Edit and that nothing is sent until the confirmation's own
+press (`SPD-R38`); step 3 says the tile opens the service's own page and the claim lands on Edit
+(`SYN-R55`). **The claim it could not keep:** step 3 said *the claim address is shown redacted to its
+host*. No page draws it — not the table, not the SimpleFIN page, not Edit — and the phase 21 drawings
+do not draw it either, so this is not a line to fix in the runbook alone: the old card of phase 3 drew
+it once in a one-time box (`docs/mocks/phase-03-simplefin/connections.html`, *bridge.simplefin.org ·
+claimed just now*), and `SYN-R11` only forbids a credential appearing, so no rule requires the display.
+The runbook now says plainly that no page shows it, and the reading is the user's: if the one-time
+display is wanted back, it is a change of its own with a mock.
+
+**Two records left as written, and named.** `specs/011-accounts-destination.md` and
+`docs/mocks/phase-13-accounts-destination/README.md` each still say the bank-account mapping screen
+*stays* at `/settings/connections/{connectionId}/map-accounts`, in their own lists of what that
+amendment did not move. Both are records of a past change rather than statements about today, and a spec
+is not edited to fit code (section 6), so they stand; bringing them up to date is an amendment, not a
+tidy-up.
+
+**The evidence, from the watcher's own status files.**
+
+```
+slice-21-7-red    exit=1  Test Files 2 failed (2)   both new cases, each for its own right reason
+slice-21-7a       exit=0  Test Files 5 passed (5); Tests 66 passed (66)
+slice-21-7-gate   exit=0  1808 passed in 69.95s; Test Files 64 passed (64); Tests 559 passed (559);
+                          scenario coverage: 485 scenario tests, every spec covered; GATE PASSED
+```
+
+**The frontend suite's 559 is 558 plus one**, and the arithmetic is the moves: this slice writes one case
+in `Guide.test.tsx` and one in `ConnectionEditScreen.test.tsx` (which now holds twenty-one), and the
+deleted `ReportedAccountsScreen.test.tsx` takes its single case away. The file count falls from 65 to 64
+for the same reason. The whole battery was run rather than assumed, because this slice changes the route
+table, deletes a file two areas reach into, and edits the guide's shared step list.
+
+**Phase 21 is finished.** Every slice 21.1 to 21.7 is done, the whole battery is green, and the scenario
+coverage is green over all 485 scenario tests. What the phase leaves behind: one connection per row in a
+table with three icon acts; a View page holding the facts and the last 30 runs; an Edit page holding every
+act that changes a connection, with the two acts that remove apart from the rest and each asking first;
+the SimpleFIN tile and its own page; both old addresses leading to the pages that now hold what they
+pointed at; and one duplicate *Name* label on Edit, drawn as the approved mock draws it and named in the
+21.6 note for the user to decide. Phases 22 to 24 follow, each with its own amendment and mocks.

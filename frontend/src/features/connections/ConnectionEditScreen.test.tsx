@@ -507,6 +507,19 @@ describe("the connection edit page", () => {
     expect(screen.getByRole("button", { name: "Save the name" })).toBeDefined();
   });
 
+  it("SYN-R57 the address that held the choice of accounts leads to this page", async () => {
+    theScreen();
+    // `SYN-R57`: the choice of accounts is one panel of this page now, so the address that held it on its
+    // own leads here rather than to a page of its own (the amendment's section 5) — which is what makes
+    // `GST-R01`'s step 2 and a bookmark written before the change arrive at the choice of accounts.
+    mount([{ path: "/settings", children: [connectionsRoutes] }], {
+      at: "/settings/connections/c-1/map-accounts",
+    });
+
+    expect(await screen.findByRole("heading", { name: "Edit Northfield Bank" })).toBeDefined();
+    expect(await screen.findByText("Reported accounts")).toBeDefined();
+  });
+
   /* The seven cases that moved here from `ReportedAccountsScreen.test.tsx`: the choice of accounts is
      one panel of Edit now (the amendment's section 6), and the assertions are unchanged because the
      behaviour is. Two of them read a field through its own form, because the rename panel's field is
