@@ -56,6 +56,23 @@ export const RUN_WORDS: Record<string, string> = {
   FAILED: "Failed",
 };
 
+/**
+ * `PPL-R15`, `ACC-R41`: the two words a preview's last column says for a row Spendle would store.
+ *
+ * The code is what a client branches on and the sentence is what a member reads, so the two codes
+ * that are one word each are here and the three that carry a sentence (`PPL-R22`, `PPL-R17`) are the
+ * server's own, printed from `will_say` rather than written here.
+ */
+export const WHAT_WORDS: Record<string, string> = {
+  ADD: "Add",
+  ADD_LEFT_OUT_OF_REPORTS: "Add, left out of reports",
+};
+
+/** What the preview's last column says about one line, in the answer's own words. */
+export function willWords(row: { what: string; will_say: string | null }): string {
+  return WHAT_WORDS[row.what] ?? row.will_say ?? row.what;
+}
+
 /** The word a fact is said in, or the fact itself when this screen has no word for it (`SPD-R34`). */
 function word(words: Record<string, string>, value: string): string {
   return words[value] ?? value;

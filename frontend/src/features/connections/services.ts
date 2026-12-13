@@ -34,6 +34,24 @@ export type ServiceFacts = {
   /** `SYN-R55`: the service's own page, which is where a connection of it is claimed. */
   page: string;
   /**
+   * The word a screen's own sentence says this service by.
+   *
+   * Two pages have sentences about the source itself — View's *Reported by the bank* (`SYN-R14`) and
+   * the words beside Disconnect — and for SimpleFIN the source is the household's bank, which is what
+   * the approved phase 21 drawings say. PayPal is not a bank, and its own drawings name it
+   * (`view-paypal.html`, `edit-paypal.html`), so the word is the service's own.
+   */
+  subject: string;
+  /**
+   * `PPL-R20`: whether a connection of this service can also take a file the member downloads.
+   *
+   * It is a fact of the service rather than of the way, because a PayPal connection by sync takes one
+   * too — that is how its account gets history older than the API reaches — so a screen asking
+   * whether to offer **Import file** asks about the service (`SYN-R56`), while the table's third act
+   * asks about the way (`SYN-R54`).
+   */
+  takesFiles: boolean;
+  /**
    * The mark the tile and the row's Service column wear.
    *
    * It is the drawn mark rather than the service's own logo (the amendment's choice 8), and it names
@@ -56,6 +74,10 @@ export const SIMPLEFIN: ServiceFacts = {
   what: "Reads your bank and card accounts.",
   limit: 5,
   page: "/settings/connections/new/simplefin",
+  subject: "the bank",
+  // `PPL-R20`: a bank's rows come from the bridge, and a statement is imported through the accounts
+  // area's own page (`ACC-R39`), so this service's connections take no activity file.
+  takesFiles: false,
   mark: BankGlyph,
 };
 
@@ -71,6 +93,11 @@ export const PAYPAL: ServiceFacts = {
   what: "Syncs a business account, or reads the activity file of any account.",
   limit: 5,
   page: "/settings/connections/new/paypal",
+  // `PPL-R19`: PayPal's own sentences name PayPal where the bank's name the bank, so a screen's
+  // sentences do too.
+  subject: "PayPal",
+  // `PPL-R20`: either way of a PayPal connection takes the activity file the member downloads.
+  takesFiles: true,
   mark: WalletGlyph,
 };
 
@@ -102,4 +129,20 @@ export function serviceWords(service: ServiceCode): string {
  */
 export function serviceMark(service: ServiceCode): (props: { size?: number }) => JSX.Element {
   return SERVICES.find((one) => one.code === service)?.mark ?? BankGlyph;
+}
+
+/**
+ * The word a screen's own sentence says this service by, or *the bank* when this list has no entry.
+ *
+ * The fallback is `serviceWords`' own shape and for the same reason: a service a later specification
+ * adds arrives with its own entry, and a connection of one this screen has no entry for is still
+ * talked about as a source rather than as nothing.
+ */
+export function serviceSubject(service: ServiceCode): string {
+  return SERVICES.find((one) => one.code === service)?.subject ?? "the bank";
+}
+
+/** `PPL-R20`, `SYN-R56`: whether this service's connections can take a file, or `false` if unknown. */
+export function serviceTakesFiles(service: ServiceCode): boolean {
+  return SERVICES.find((one) => one.code === service)?.takesFiles ?? false;
 }

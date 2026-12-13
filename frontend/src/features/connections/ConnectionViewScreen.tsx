@@ -22,6 +22,14 @@
  * `SYN-R13`). Sync now is the act `SYN-R22` names, and a state that may not sync is refused by the
  * server in its own words (`SYN-R26`) rather than by a press this page hides.
  *
+ * **The service and the way decide the acts, and the source's word decides the sentences** (slice
+ * 23.8). `SYN-R56` offers **Import file** for any PayPal connection, whichever way it reads, because
+ * a file is how its account gets history older than the API reaches (`PPL-R20`) — and Sync now only
+ * for a connection by sync, because a connection by file reaches no PayPal at all. The three words
+ * that talk about the source — *Reported by …*, *Couldn't load what … reported*, the note under the
+ * history — say PayPal for a PayPal connection and *the bank* for SimpleFIN (`PPL-R19`'s own
+ * distinction, one layer up).
+ *
  * The addresses here are built rather than read from `routes.tsx`, because that module mounts this page
  * and a page that imported it back would be a circle — `ConnectionsScreen`'s rule, applied here.
  */
@@ -29,7 +37,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { JSX, ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
-import { BankGlyph } from "../../app/icons";
 import {
   Banner,
   Button,
@@ -51,8 +58,8 @@ import {
 import { type MemberFacts, readMembers } from "../../lib/api/identity";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { StatePill } from "./ConnectionStateBlock";
-import { serviceWords } from "./services";
-import { moment, momentOrNever, outcomeWords, runWords, syncHourWords } from "./wording";
+import { serviceMark, serviceSubject, serviceTakesFiles, serviceWords } from "./services";
+import { moment, momentOrNever, outcomeWords, runWords, syncHourWords, wayWords } from "./wording";
 
 /** The list this page's breadcrumb leads back to (`SYN-R56`). */
 const CONNECTIONS_PATH = "/settings/connections";
@@ -104,12 +111,14 @@ function Fact({ label, children }: { label: string; children: ReactNode }): JSX.
 function AccountsItFeeds({
   reported,
   failed,
+  subject,
 }: {
   reported: ReportedAccountsFacts | undefined;
   failed: boolean;
+  subject: string;
 }): JSX.Element {
   if (failed) {
-    return <span>Couldn&apos;t load what the bank reported.</span>;
+    return <span>{`Couldn't load what ${subject} reported.`}</span>;
   }
   if (reported === undefined) {
     return <span>reading…</span>;
@@ -210,6 +219,12 @@ export function ConnectionViewScreen(): JSX.Element {
   const zone = zoneOf(viewer.data);
   const syncHour = viewer.data?.household.sync_hour;
   const disconnected = connection.state === "DISCONNECTED";
+  // `SYN-R53`, `SYN-R58`, `SYN-R56`, `PPL-R20`: the service says which acts this page offers — a
+  // PayPal connection takes a file whichever way it reads, and only a connection by sync reaches
+  // PayPal at all — and the source's own word is what its sentences say.
+  const subject = serviceSubject(connection.service);
+  const takesFiles = serviceTakesFiles(connection.service);
+  const syncs = connection.way === "SYNC";
   const held = runs.data?.runs ?? [];
   const newest = held.length === 0 ? null : (held[0] ?? null);
   const reportedFailed = reported.error !== null && reported.error !== undefined;
@@ -229,29 +244,40 @@ export function ConnectionViewScreen(): JSX.Element {
             <h1 className="m-0 text-2xl font-semibold">{connection.name}</h1>
             {/* `SYN-R29`, `SYN-R31`: the state in its own words, never by colour alone. */}
             <StatePill state={connection.state} />
-            {/* `SYN-R53`: the service it was made with, in words beside its mark. */}
+            {/* `SYN-R53`, `SYN-R58`: the service it was made with, in words beside its mark, and the
+                way it reads — which is why one row offers Sync now and another Import file. */}
             <span className="inline-flex items-center gap-2 whitespace-nowrap">
               <span className="grid h-6 w-6 place-items-center rounded-sm border border-line-strong text-accent-text">
-                <BankGlyph size={14} />
+                {serviceMark(connection.service)({ size: 14 })}
               </span>
               {serviceWords(connection.service)}
+              <span className="text-xs text-text-muted">{wayWords(connection.way)}</span>
             </span>
           </span>
           <span className="flex flex-wrap items-center gap-2">
             <Link className={LINK_BUTTON} to={`${CONNECTIONS_PATH}/${connection.id}/edit`}>
               Edit
             </Link>
+            {/* `SYN-R56`, `PPL-R20`: a PayPal connection takes an activity file whichever way it
+                reads, so this act is offered here as well as on the table — the file is how the
+                account gets history older than the API reaches. */}
+            {takesFiles ? (
+              <Link className={LINK_BUTTON} to={`${CONNECTIONS_PATH}/${connection.id}/import`}>
+                Import file
+              </Link>
+            ) : null}
             {/* `SYN-R56`: a disconnected connection holds no credential and reaches no bank, so it is
-                offered the accounts it fed instead of the act that would ask the bank for more. */}
+                offered the accounts it fed instead of the act that would ask the bank for more; and
+                Sync now is for a connection that reads by sync. */}
             {disconnected ? (
               <Link className={LINK_BUTTON} to={ACCOUNTS_PATH}>
                 Read the accounts
               </Link>
-            ) : (
+            ) : syncs ? (
               <Button onClick={() => sync.mutate()} disabled={sync.isPending}>
                 Sync now
               </Button>
-            )}
+            ) : null}
           </span>
         </div>
       </div>
@@ -279,7 +305,7 @@ export function ConnectionViewScreen(): JSX.Element {
               connection.last_attempt_outcome,
             )}`}
           </Fact>
-          <Fact label="Reported by the bank">
+          <Fact label={`Reported by ${subject}`}>
             {counted === undefined
               ? reportedFailed
                 ? "—"
@@ -291,7 +317,7 @@ export function ConnectionViewScreen(): JSX.Element {
         </div>
         <div className="mt-4">
           <Fact label="Accounts">
-            <AccountsItFeeds reported={reported.data} failed={reportedFailed} />
+            <AccountsItFeeds reported={reported.data} failed={reportedFailed} subject={subject} />
           </Fact>
         </div>
       </Section>
@@ -324,7 +350,11 @@ export function ConnectionViewScreen(): JSX.Element {
                 value={momentOrNever(runs.data?.next_manual_sync_allowed_at ?? null, zone)}
               />
             </Totals>
-            <Note>The last 30 syncs, newest first. Each sync names the counts that explain it.</Note>
+            <Note>
+              {takesFiles
+                ? "The last 30 syncs and imports, newest first. Each one names the counts that explain it."
+                : "The last 30 syncs, newest first. Each sync names the counts that explain it."}
+            </Note>
             {held.length === 0 ? (
               <div className="mt-4">
                 <Placeholder title="No syncs yet">
@@ -374,8 +404,8 @@ export function ConnectionViewScreen(): JSX.Element {
                 </div>
                 <Note>{`${String(held.length)} of the last 30 syncs`}</Note>
                 <Note>
-                  A sync records its times, its result, the counts above and the bank&apos;s own error
-                  text. It never records a transaction description or a bank sign-in.
+                  {`A sync records its times, its result, the counts above and ${subject}'s own error
+                  text. It never records a transaction description or ${subject}'s sign-in.`}
                 </Note>
               </div>
             )}

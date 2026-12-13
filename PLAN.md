@@ -3339,8 +3339,8 @@ including `PPL`, to be covered.
   `R23`). Done on 2026-12-13.**
 - [x] **23.7 The box, the PayPal page and the table's third act (`SYN-R54`, `SYN-R55`). Done on
   2026-12-13.**
-- [ ] **23.8 View and Edit for PayPal, the file page, and the guide's step 3 (`SYN-R56`, `SYN-R57`,
-  `GST-R01`).**
+- [x] **23.8 View and Edit for PayPal, the file page, and the guide's step 3 (`SYN-R56`, `SYN-R57`,
+  `GST-R01`). Done on 2026-12-13.**
 - [ ] **23.9 `PAYPAL_API_BASE` and `PAYPAL_ALLOW_LOCAL_ADDRESSES` in `.env.example` and Compose, the
   runbook, and the whole gate.** The check against a real PayPal Business account and a real activity file
   follows, and is recorded in `docs/research/paypal.md` section 4.
@@ -22389,4 +22389,114 @@ test`.
 **Next:** slice 23.8 — View and Edit for PayPal (the way word in each page head, **Import file** on
 View, **New client ID and secret** in place of the setup token on Edit), the file page of `PPL-R20` at
 the address this slice links to, and the guide's step 3 (`SYN-R56`, `SYN-R57`, `GST-R01`).
+
+
+
+### Phase 23, slice 23.8 — View, Edit, the file page and the guide's step 3, 2026-12-13
+
+**What was built.** The three pages a PayPal connection is read and changed on, and the file page the
+table's third act opens.
+
+- `ConnectionViewScreen.tsx` (`SYN-R56` restated): the head wears the service's own mark and the way
+  it reads (`SYN-R58`); **Import file** is offered for any PayPal connection, whichever way it reads
+  (`PPL-R20`), and links to that connection's file page; **Sync now** only for a connection by sync,
+  with *Read the accounts* still standing in for a `DISCONNECTED` one; and the three sentences about
+  the source — *Reported by …*, *Couldn't load what … reported*, the note under the history — say
+  *PayPal* for a PayPal connection and *the bank* for SimpleFIN. The history's note names *syncs and
+  imports* for a service that takes files.
+- `ConnectionEditScreen.tsx` (`SYN-R57` restated): the head wears the mark and the way word; the
+  credential panel follows the way — **New client ID and secret** for a PayPal connection by sync
+  (`PPL-R07`), the setup token for a SimpleFIN one, and for a connection by file neither, with one line
+  saying why (`states.html`); and Disconnect, its confirmation and Remove forget what *this*
+  connection's credential is (`forgottenBy`).
+- `ImportFileScreen.tsx` (new) at `/settings/connections/{id}/import`: the two steps of
+  `import-file.html` — the file, the account it feeds and the columns found, then the first rows with
+  the five counts and the press — the report of `states.html` in their place once the import lands, and
+  the refusals that store nothing.
+- `lib/api/connections.ts`: `replacePayPalCredential`, `previewPayPalFile`, `importPayPalFile` and the
+  facts of a preview and a report, with a multipart `upload` helper beside `write`.
+- `services.ts`: `ServiceFacts` gained `subject` (*the bank* / *PayPal*) and `takesFiles`, with
+  `serviceSubject` and `serviceTakesFiles`. `wording.ts` gained `WHAT_WORDS` and `willWords`, the
+  preview's last column. `routes.tsx` gained `import`.
+- The guide's step 3 (`GST-R01`'s amended row) is pinned by two tests and needed no code: see below.
+
+**The RED, and it is the right reason:**
+
+```
+pp23-8-red   exit=1  ImportFileScreen.test.tsx: Failed to resolve import "./ImportFileScreen" ...
+                     Does the file exist?; and 6 cases: Unable to find an element with the text:
+                     "by sync" / "by file", Unable to find a label with the text of: Client ID --
+                     Test Files 3 failed | 1 passed (4), Tests 6 failed | 53 passed (59)
+```
+
+**The faults the runs then found.** Two, both in my tests rather than in the page. The first run's two
+failures: the breadcrumb's link to the connection is *also* named *Alex's PayPal*, so the account's
+own link had to be read as the pair of addresses rather than by name; and the in-progress case asserted
+the press was unavailable while the page might still have been settling from the preview, so the helper
+that reads a file now waits until the press that started the read is available again before a test
+presses another act — the assertion itself is unchanged, and it passes against a settled page.
+`check-slice.sh` ran the frontend's lint, format and `tsc --noEmit` clean on the first try, so no
+source fault was found by the runs.
+
+**The guide's step 3 needed no code, and it is said plainly.** `GST-R01`'s amended row asks step 3 to
+be done when a connection by file has imported a file once (`PPL-R23`). 23.6 already made a successful
+import *be* that connection's last successful sync (`save_attempt` with `SUCCEEDED`, inside the
+import's own transaction), and the guide's step has read `last_successful_sync_at` since phase 14 — so
+the two tests added here (`Guide.test.tsx`: a household whose only connection is a PayPal connection by
+file, imported, and not imported) **passed on their first run rather than going red**. That is recorded
+because a test that passes on its first run is not a RED: it pins a rule 23.6 already satisfied rather
+than a change this slice made, and what it holds is the guide's own reading of that fact.
+
+**Seven decisions this slice made, each named so the review may move it.**
+
+1. **Import file is the service's fact, Sync now the way's.** `ServiceFacts.takesFiles` answers the
+   first (`SYN-R56`, `PPL-R20`) and `ConnectionFacts.way` the second, because a PayPal connection by
+   sync takes a file and a SimpleFIN connection takes none, while the table's third act stays the way's
+   alone (`SYN-R54`, 23.7).
+2. **The source's word is the service's own** (`ServiceFacts.subject`): *the bank* for SimpleFIN,
+   *PayPal* for PayPal, with the bank as the fallback as `serviceWords` falls back to the code. It
+   carries `PPL-R19`'s distinction — PayPal's own sentences name PayPal — one layer up, into the
+   pages' own labels.
+3. **The file page's press that reads the file is step 1's, called *Check the file*.** The drawing
+   shows step 1 done with the columns found and draws no press of its own; *Check the file* is the word
+   the accounts area's own import uses for the same act (`ACC-R41`), so the two imports say one thing.
+4. **The report is drawn in place of the steps**, with the counts of `states.html`, the rejected rows
+   and *Go to the connection*, because `ACC-R47` makes the report the *answer* to the import rather
+   than a page a client reads afterwards.
+5. **The counts line keeps one shape for every service** (*2 found · 1 synced · 0 ignored · 1 not set
+   up*). `view-paypal.html` draws *2 balances · 1 synced · 1 in another currency*, and a count of
+   balances in another currency is a fact no read carries (`ReportedAccountCounts` holds
+   reported/mapped/ignored/not_tracked/duplicates). The drawing's words are therefore not drawn, and
+   this is the note that says so.
+6. **A connection with no mapped account is told to choose one and offered no file at all**, in
+   `import-file.html`'s own words. The server refuses the same thing in its own sentence (`PPL-S22`),
+   and the page draws the fact it can see rather than letting a member press an act that cannot work.
+7. **The report counts the duplicates and lists only the rejected rows.** The drawing's own report
+   panel is the five counts and one table, so the duplicates' count stands among the counts and their
+   lines are not listed — `ACC-R47`'s "the rows skipped as duplicates" read as the count beside the
+   lines that were refused.
+
+**One existing test's assertions grew, and none moved.** `ConnectionViewScreen.test.tsx`'s head case
+gained two assertions — the way word *by sync*, and that a SimpleFIN connection is offered no Import
+file — which are additions to a case about the same head rather than corrections of it. No other test
+in the suite changed except the ones this slice added, which is why the whole frontend went from 66
+files and 589 tests to 67 and 604.
+
+**A gap this slice leaves, recorded, and it is the one 23.6 and 23.7 named.** A connection by file is
+shown `PPL-R19`'s sentence for its state, which now names PayPal but says *Spendle checks PayPal once a
+day* — and nothing checks a connection by file; the member imports files. No rule asks for a by-file
+sentence (`PPL-R19` names the two states a PayPal answer can leave), the drawings do not draw one, and
+this slice does not invent one. It stays open for the phase that has words for it.
+
+**Gates:** `pp23-8-red` exit=1 (the missing module and the six missing behaviours, quoted above);
+`pp23-8-green` exit=1 (`Tests 2 failed | 65 passed (67)` — the two test-side faults above);
+`pp23-8-green2` exit=0 (lint, format and `tsc --noEmit` clean, `Test Files 4 passed (4)`,
+`Tests 67 passed (67)`); and `pp23-8-frontend` exit=0 (`Test Files 67 passed (67)`,
+`Tests 604 passed (604)`).
+
+**Next:** slice 23.9 — `PAYPAL_API_BASE` and `PAYPAL_ALLOW_LOCAL_ADDRESSES` in `.env.example` and
+Compose, the runbook, and the whole gate (`check.sh`), which is the last slice of the phase; the check
+against a real PayPal Business account and a real activity file follows it and is recorded in
+`docs/research/paypal.md` section 4.
+
 

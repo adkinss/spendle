@@ -95,6 +95,10 @@ const NORTHFIELD = connection(
   "SUCCEEDED",
 );
 
+/** The two values a PayPal connection's Edit page pastes, which is `PPL-R07`'s act (`PPL-R02`). */
+const A_CLIENT_ID = "AYx7kN2qD8vLmP0rT5wZ3bE9hJ6cF1sG4uR8nV2yK0aQ";
+const A_SECRET = "EXAMPLE-SECRET-VALUE-0000";
+
 /** The second connection, which is what `SYN-R19`'s duplicate is already synced from. */
 const COASTAL = connection(
   "c-2",
@@ -721,6 +725,109 @@ describe("the connection edit page", () => {
     expect(await screen.findByText("Couldn't load these accounts.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Save the name" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Disconnect" })).toBeDefined();
+  });
+
+  it("SYN-R57 PPL-R07 takes a new client ID and secret in place of the setup token", async () => {
+    const api = theScreen({
+      "GET /connections": {
+        body: { connections: [{ ...NORTHFIELD, service: "PAYPAL" }] },
+      },
+      "POST /connections/c-1/paypal-credential": {
+        body: { connection: { ...NORTHFIELD, service: "PAYPAL" } },
+      },
+    });
+    atTheEditPage();
+
+    // `SYN-R53`, `SYN-R58`: the head names the service it was made with and the way it reads.
+    expect(await screen.findByRole("heading", { name: "Edit Northfield Bank" })).toBeDefined();
+    expect(screen.getByText("PayPal")).toBeDefined();
+    expect(screen.getByText("by sync")).toBeDefined();
+
+    // `SYN-R57`, `PPL-R07`: this connection's credential is a client ID and a secret, so the panel is
+    // that act — and the setup token of a SimpleFIN connection is not offered beside it.
+    expect(screen.getByRole("heading", { name: "New client ID and secret" })).toBeDefined();
+    expect(screen.queryByRole("heading", { name: "Setup token" })).toBeNull();
+    expect(screen.queryByLabelText("New setup token")).toBeNull();
+    expect(
+      screen.getByText(
+        "Paste a new client ID and secret when PayPal refuses the pair that Spendle has. The accounts and their history stay.",
+      ),
+    ).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText("Client ID"), { target: { value: A_CLIENT_ID } });
+    fireEvent.change(screen.getByLabelText("Secret"), { target: { value: A_SECRET } });
+    fireEvent.click(screen.getByRole("button", { name: "Replace the client ID and secret" }));
+
+    // `PPL-R07`: one call carrying the two values and nothing else, to this connection's own address.
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/connections/c-1/paypal-credential").length).toBe(1);
+    });
+    expect(callsTo(api.calls, "/connections/c-1/paypal-credential")[0]?.body).toEqual({
+      client_id: A_CLIENT_ID,
+      secret: A_SECRET,
+    });
+  });
+
+  it("PPL-R07 IDN-S05 draws PayPal's refusal under the box it names", async () => {
+    theScreen({
+      "GET /connections": { body: { connections: [{ ...NORTHFIELD, service: "PAYPAL" }] } },
+      "POST /connections/c-1/paypal-credential": {
+        status: 422,
+        body: {
+          error: {
+            code: "paypal_credential_refused",
+            message:
+              "PayPal did not accept this client ID and secret. Copy both again from the live app.",
+            field: "secret",
+          },
+        },
+      },
+    });
+    atTheEditPage();
+    await screen.findByRole("heading", { name: "Edit Northfield Bank" });
+
+    fireEvent.change(screen.getByLabelText("Client ID"), { target: { value: A_CLIENT_ID } });
+    fireEvent.change(screen.getByLabelText("Secret"), { target: { value: A_SECRET } });
+    fireEvent.click(screen.getByRole("button", { name: "Replace the client ID and secret" }));
+
+    // The API's own sentence, under the field it names (`IDN-S05`), with the form still standing so the
+    // paste can be corrected.
+    expect(
+      await screen.findByText(
+        "PayPal did not accept this client ID and secret. Copy both again from the live app.",
+      ),
+    ).toBeDefined();
+    expect(screen.getByLabelText("Client ID")).toBeDefined();
+  });
+
+  it("SYN-R57 PPL-R07 offers a connection by file neither credential, and says what Disconnect does", async () => {
+    theScreen({
+      "GET /connections": {
+        body: { connections: [{ ...NORTHFIELD, service: "PAYPAL", way: "FILE" }] },
+      },
+    });
+    atTheEditPage();
+
+    expect(await screen.findByRole("heading", { name: "Edit Northfield Bank" })).toBeDefined();
+    expect(screen.getByText("by file")).toBeDefined();
+
+    // `PPL-R07`: a connection by file holds no credential and makes no call to PayPal, so its Edit page
+    // offers neither the setup token nor the client ID and secret.
+    expect(screen.queryByRole("heading", { name: "Setup token" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "New client ID and secret" })).toBeNull();
+    expect(screen.queryByLabelText("New setup token")).toBeNull();
+    expect(screen.queryByLabelText("Client ID")).toBeNull();
+    expect(
+      screen.getByText(
+        "This connection reads files. Spendle holds no PayPal sign-in for it, and makes no call to PayPal.",
+      ),
+    ).toBeDefined();
+
+    // And what Disconnect forgets is this connection's own, in the drawing's words
+    // (`docs/mocks/phase-23-paypal/states.html`).
+    expect(
+      screen.getByText("Spendle stops the import of files. The account and all its transactions stay."),
+    ).toBeDefined();
   });
 });
 

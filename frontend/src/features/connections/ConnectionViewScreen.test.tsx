@@ -242,6 +242,10 @@ describe("the connection view page", () => {
     expect(await screen.findByRole("heading", { name: "Northfield Bank" })).toBeDefined();
     expect(screen.getByText("Needs attention")).toBeDefined();
     expect(screen.getByText("SimpleFIN")).toBeDefined();
+    // `SYN-R58`: the way it reads, which is *by sync* for every SimpleFIN connection.
+    expect(screen.getByText("by sync")).toBeDefined();
+    // `SYN-R56`: Import file is for a PayPal connection, so a SimpleFIN one is offered no such act.
+    expect(screen.queryByRole("link", { name: "Import file" })).toBeNull();
 
     // The way back to the table, and the page that changes the connection.
     expect(screen.getByRole("link", { name: "Connections" }).getAttribute("href")).toBe(
@@ -469,6 +473,81 @@ describe("the connection view page", () => {
 
     expect(await screen.findByRole("heading", { name: "Northfield Bank" })).toBeDefined();
     expect(await screen.findByText("Sync history")).toBeDefined();
+  });
+
+  it("SYN-R56 PPL-R20 offers a PayPal connection by sync Import file beside Sync now", async () => {
+    theScreen({
+      "GET /connections": {
+        body: {
+          connections: [
+            {
+              ...NORTHFIELD,
+              service: "PAYPAL",
+              state_text: "Everything is working. Spendle checks PayPal once a day.",
+            },
+          ],
+        },
+      },
+      // `SYN-R56`, `PPL-R23`: a run of an import is a run of this connection, and its own sentence names
+      // the file and the member who imported it.
+      "GET /connections/c-1/runs": {
+        body: {
+          connection_id: "c-1",
+          next_manual_sync_allowed_at: "2026-11-29T10:00:00+00:00",
+          runs: [{ ...RUNS[0], error_text: "Imported Download.CSV by Sam Rivera." }, ...RUNS.slice(1)],
+        },
+      },
+    });
+    atTheView();
+
+    // `SYN-R53`, `SYN-R58`: the head names the service it was made with and the way it reads.
+    expect(await screen.findByRole("heading", { name: "Northfield Bank" })).toBeDefined();
+    expect(screen.getByText("PayPal")).toBeDefined();
+    expect(screen.getByText("by sync")).toBeDefined();
+
+    // `SYN-R56`, `PPL-R20`: a connection by sync also takes a file — that is how its account gets
+    // history older than the API can reach — and the act opens this connection's own file page.
+    expect(screen.getByRole("link", { name: "Import file" }).getAttribute("href")).toBe(
+      "/settings/connections/c-1/import",
+    );
+    // And Sync now is offered too, because it reads by sync (`SYN-R22`).
+    expect(screen.getByRole("button", { name: "Sync now" })).toBeDefined();
+
+    // `SYN-R14`, `PPL-R19`: the facts name the source this connection reads, which is PayPal.
+    expect(screen.getByText("Reported by PayPal")).toBeDefined();
+
+    // `SYN-R56`: the history names each import with its file's name, and the panel's own words name the
+    // two acts a connection that can import has.
+    expect(await screen.findByText("Imported Download.CSV by Sam Rivera.")).toBeDefined();
+    expect(screen.getByText(/syncs and imports, newest first/)).toBeDefined();
+  });
+
+  it("SYN-R56 SYN-R58 offers a PayPal connection by file Import file and no Sync now", async () => {
+    theScreen({
+      "GET /connections": {
+        body: {
+          connections: [
+            {
+              ...NORTHFIELD,
+              service: "PAYPAL",
+              way: "FILE",
+              state_text: "Everything is working. Spendle checks PayPal once a day.",
+              last_successful_sync_at: null,
+            },
+          ],
+        },
+      },
+    });
+    atTheView();
+
+    expect(await screen.findByRole("heading", { name: "Northfield Bank" })).toBeDefined();
+    expect(screen.getByText("by file")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Import file" }).getAttribute("href")).toBe(
+      "/settings/connections/c-1/import",
+    );
+    // `SYN-R56`: Sync now is for a connection by sync. A connection by file reaches no PayPal, so the
+    // page offers no act that would ask it for anything.
+    expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
   });
 });
 

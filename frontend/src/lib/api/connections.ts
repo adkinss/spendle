@@ -136,6 +136,17 @@ export type ClaimSubmission = {
   name?: string;
 };
 
+/**
+ * `PPL-R07`: a new client ID and secret for a connection by sync, which is Edit's own act.
+ *
+ * The two values are what `PPL-R02` checks, and the connection they are for is the address rather
+ * than a field: this act changes one connection's credential and nothing else (`SYN-R33`).
+ */
+export type PayPalNewCredentialSubmission = {
+  client_id: string;
+  secret: string;
+};
+
 /** `PPL-R02`: the two values of a PayPal connection by sync, and what to name it. */
 export type PayPalCredentialSubmission = {
   client_id: string;
@@ -155,6 +166,91 @@ export type MappingSubmission = {
   owner_member_id?: string;
 };
 
+/**
+ * `ACC-R41` with the approved page: one line of a preview, and what Spendle will do with it.
+ *
+ * `what` is the code a screen branches on — *Add*, or *Add, left out of reports* for a funding row
+ * (`PPL-R15`) — and `will_say` is the sentence the server writes for the three codes that have one: a
+ * row PayPal has not completed (`PPL-R22`), a row Spendle already holds (`PPL-R17`), and a row that
+ * could not be read. A row that would be stored carries the facts of the row it becomes.
+ */
+export type ImportPreviewRowFacts = {
+  line: number;
+  what: string;
+  posted_date: string | null;
+  description: string;
+  payee: string | null;
+  amount_minor: number | null;
+  will_say: string | null;
+  is_a_fee_row: boolean;
+};
+
+/**
+ * `PPL-R20`, `ACC-R41`: what a PayPal activity file would do, before anything is stored.
+ *
+ * The five counts are the approved page's own, in its own order, and `will_be_stored` is the number
+ * the import will store — the figure `ACC-R45`'s all-or-nothing promise is made visible by before it
+ * is applied. `columns_found` is the file's own header read back, which is the page's *Spendle found
+ * all the columns that it needs* line (`PPL-R21`).
+ */
+export type ImportPreviewFacts = {
+  file_name: string;
+  connection_id: string;
+  account_id: string;
+  columns_found: string[];
+  rows_in_the_file: number;
+  shown: number;
+  rows: ImportPreviewRowFacts[];
+  to_add: number;
+  fee_rows: number;
+  duplicates: number;
+  not_completed: number;
+  rejected: number;
+  will_be_stored: number;
+};
+
+export type MadeImportPreviewFacts = { preview: ImportPreviewFacts };
+
+/** `PPL-R22`, `ACC-R47`: a row that was not stored, with its line, its reason and its own text. */
+export type RejectedActivityRowFacts = {
+  line: number;
+  as_the_file_reads: string;
+  reason: string;
+};
+
+/** `PPL-R17`, `ACC-R47`: a line the account already holds, and the row it already is. */
+export type DuplicateActivityRowFacts = {
+  line: number;
+  as_the_file_reads: string;
+  already_stored_id: string | null;
+};
+
+/**
+ * `PPL-R20`, `ACC-R47`: what an import did, line by line, and the run it recorded.
+ *
+ * The report is the answer to the import rather than a route a client reads afterwards, and `run` is
+ * the same record a sync answers with — so the row a run makes and the row the history shows are one
+ * record rather than two (`SYN-R47`).
+ */
+export type ImportReportFacts = {
+  file_name: string;
+  connection_id: string;
+  account_id: string;
+  imported_at: string;
+  imported_by_member_id: string;
+  rows_in_the_file: number;
+  imported: number;
+  fee_rows: number;
+  duplicates: number;
+  not_completed: number;
+  rejected: number;
+  rejected_rows: RejectedActivityRowFacts[];
+  duplicate_rows: DuplicateActivityRowFacts[];
+  run: RunFacts;
+};
+
+export type MadeImportFacts = { report: ImportReportFacts };
+
 function write(method: string, body?: unknown, token?: string | null): RequestInit {
   const headers = new Headers(csrfHeaders(token === undefined ? undefined : token));
   if (body !== undefined) {
@@ -169,6 +265,16 @@ function write(method: string, body?: unknown, token?: string | null): RequestIn
 
 function id(connectionId: string): string {
   return encodeURIComponent(connectionId);
+}
+
+/**
+ * A file, as a browser sends one: multipart, with the session's token in the header of `IDN-R41`.
+ *
+ * No `content-type` is set, because the browser writes it with the multipart boundary and a header of
+ * our own would be a boundary the API cannot read — `accounts.ts`'s own helper for a bank's file.
+ */
+function upload(form: FormData, token?: string | null): RequestInit {
+  return { method: "POST", headers: new Headers(csrfHeaders(token)), body: form };
 }
 
 /* The connections themselves (`SYN-R01`, `SYN-R06` to `SYN-R13`). Only an active Owner gets past
@@ -265,3 +371,32 @@ export const unmapReportedAccount = (
     `connections/${id(connectionId)}/reported-accounts/${id(reportedAccountId)}/unmap`,
     write("POST", undefined, token),
   );
+
+/* `PPL-R07`: the new client ID and secret of a connection by sync, which is Edit's own act. It is a
+   creation's own check (`PPL-R02`) over an existing connection, so it answers with the connection it
+   left: what an Owner wants to read after pasting is the state the pair left it in. */
+export const replacePayPalCredential = (
+  connectionId: string,
+  submission: PayPalNewCredentialSubmission,
+  token?: string | null,
+): Promise<MadeConnectionFacts> =>
+  apiRequest(`connections/${id(connectionId)}/paypal-credential`, write("POST", submission, token));
+
+/* `PPL-R20` to `PPL-R23`: a PayPal activity file, read once to be checked and once to be stored.
+   Both acts are addressed by the **connection** rather than by an account, because `PPL-R20` puts a
+   file's rows on the account that connection's own household-currency balance is mapped to, and
+   neither carries anything but the file: `PPL-R21` reads it by its own header, so there is no mapping
+   to send and no column to name. */
+export const previewPayPalFile = (
+  connectionId: string,
+  form: FormData,
+  token?: string | null,
+): Promise<MadeImportPreviewFacts> =>
+  apiRequest(`connections/${id(connectionId)}/import/preview`, upload(form, token));
+
+export const importPayPalFile = (
+  connectionId: string,
+  form: FormData,
+  token?: string | null,
+): Promise<MadeImportFacts> => apiRequest(`connections/${id(connectionId)}/import`, upload(form, token));
+

@@ -23,12 +23,17 @@
  *
  * The addresses here are built rather than read from `routes.tsx`, because that module mounts this page
  * and a page that imported it back would be a circle — `ConnectionsScreen`'s rule, applied here.
+ *
+ * **The credential panel is the way's** (slice 23.8). `SYN-R57` restated puts **New client ID and
+ * secret** in place of the setup token for a PayPal connection by sync (`PPL-R07`), and neither for a
+ * connection by file, which holds no credential and makes no call to PayPal at all. The words beside
+ * Disconnect and Remove follow the same fact: each connection forgets its own credential, and a
+ * connection by file forgets nothing (`forgottenBy`).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
 import { Link, useParams } from "react-router";
 
-import { BankGlyph } from "../../app/icons";
 import {
   Banner,
   Button,
@@ -41,19 +46,21 @@ import {
 } from "../../components/ui/primitives";
 import { ApiError } from "../../lib/api/client";
 import {
+  type ConnectionFacts,
   abandonConnection,
   claimConnection,
   disconnectConnection,
   readConnections,
   renameConnection,
+  replacePayPalCredential,
   validateConnection,
 } from "../../lib/api/connections";
 import { ConfirmDialog } from "../accounts/ConfirmDialog";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { StatePill } from "./ConnectionStateBlock";
 import { ReportedAccountsPanel } from "./ReportedAccountsPanel";
-import { serviceWords } from "./services";
-import { moment } from "./wording";
+import { serviceMark, serviceWords } from "./services";
+import { moment, wayWords } from "./wording";
 
 /** The list this page's breadcrumb leads back to (`SYN-R57`). */
 const CONNECTIONS_PATH = "/settings/connections";
@@ -61,6 +68,54 @@ const CONNECTIONS_PATH = "/settings/connections";
 /** A link drawn as a press keeps the press's look (`docs/mocks/phase-21-connections/change.css`). */
 const LINK_BUTTON =
   "rounded-md border border-line-strong px-4 py-2 text-sm font-semibold text-text no-underline";
+
+/**
+ * What this connection's own words say the credential is, and what Disconnect and Remove forget.
+ *
+ * Three drawings give the three answers and none of them can be read from another:
+ * `docs/mocks/phase-21-connections/edit.html` for a SimpleFIN connection, whose credential is the
+ * bank's sign-in; `docs/mocks/phase-23-paypal/edit-paypal.html` for a PayPal connection by sync,
+ * whose credential is the client ID and the secret; and
+ * `docs/mocks/phase-23-paypal/states.html` for a connection by file, which holds no credential and
+ * makes no call to PayPal at all (`PPL-R07`). The panel's own words are here rather than on the
+ * service's entry because the way is what decides them (`SYN-R58`).
+ */
+function forgottenBy(connection: ConnectionFacts): {
+  disconnects: string;
+  confirming: string;
+  removes: string;
+  /** The phrase Remove's confirmation names, or nothing when the connection holds no credential. */
+  forgets: string | null;
+} {
+  if (connection.way === "FILE") {
+    return {
+      disconnects: "Spendle stops the import of files. The account and all its transactions stay.",
+      confirming:
+        "Spendle stops the import of files. The account and everything in it stays exactly as it is.",
+      removes: "Spendle deletes the connection. No account is attached to it yet.",
+      forgets: null,
+    };
+  }
+  if (connection.service === "PAYPAL") {
+    return {
+      disconnects:
+        "Spendle forgets the client ID and the secret and stops the sync. The account and all its transactions stay.",
+      confirming:
+        "Spendle forgets the client ID and the secret and stops syncing. The account and everything in it stays exactly as it is.",
+      removes:
+        "Spendle forgets the client ID and the secret and deletes the connection. No account is attached to it yet.",
+      forgets: "the client ID and the secret",
+    };
+  }
+  return {
+    disconnects:
+      "Spendle forgets the bank sign-in and stops the sync. The accounts and all their transactions stay.",
+    confirming:
+      "Spendle forgets the bank's sign-in and stops syncing. The accounts and everything in them stay exactly as they are.",
+    removes: "Spendle forgets the setup token and deletes the connection. No account is attached to it yet.",
+    forgets: "the setup token",
+  };
+}
 
 export function ConnectionEditScreen(): JSX.Element {
   const { connectionId = "" } = useParams();
@@ -71,6 +126,10 @@ export function ConnectionEditScreen(): JSX.Element {
   // (`SYN-R11`), so this state holds only what was just pasted.
   const [name, setName] = useState("");
   const [token, setToken] = useState("");
+  // `PPL-R07`: the client ID and secret of a PayPal connection by sync, which are pasted and never
+  // drawn back either (`PPL-R05`).
+  const [clientId, setClientId] = useState("");
+  const [secret, setSecret] = useState("");
   // The refusal an act met, held so it is printed in the API's own sentence (`SPD-R27`): under the
   // field it names (`IDN-S05`), and above the panels when it names none.
   const [refusal, setRefusal] = useState<ApiError | null>(null);
@@ -109,6 +168,19 @@ export function ConnectionEditScreen(): JSX.Element {
     onSuccess: afterWriting,
     onError: refused,
   });
+  const credential = useMutation({
+    // `PPL-R07`: the same check a creation makes (`PPL-R02`) over a connection that already exists,
+    // which is the one act that ends `NEEDS_REATTACH`.
+    mutationFn: (pasted: { client_id: string; secret: string }) =>
+      replacePayPalCredential(connectionId, pasted),
+    onSuccess: () => {
+      setClientId("");
+      setSecret("");
+      setRefusal(null);
+      afterWriting();
+    },
+    onError: refused,
+  });
   const abandon = useMutation({
     mutationFn: () => abandonConnection(connectionId),
     onSuccess: () => {
@@ -134,6 +206,7 @@ export function ConnectionEditScreen(): JSX.Element {
     rename.isPending ||
     claim.isPending ||
     validate.isPending ||
+    credential.isPending ||
     abandon.isPending ||
     disconnect.isPending;
 
@@ -196,6 +269,16 @@ export function ConnectionEditScreen(): JSX.Element {
   // `SYN-R13`: a connection that holds no credential is connected again from here, and the same form
   // says so in its own word.
   const disconnected = connection.state === "DISCONNECTED";
+  // `PPL-R07`, `SYN-R12`: what this connection's own words say its credential is, and what the two
+  // acts that remove forget — which the way decides rather than the state.
+  const forgotten = forgottenBy(connection);
+  // `SYN-R52`: the confirmation names the connection, the day it was claimed and what its removal
+  // forgets — which is its credential, or nothing at all for a connection by file (`PPL-R07`).
+  const removal = `${
+    forgotten.forgets === null
+      ? `Spendle deletes ${connection.name}`
+      : `Spendle forgets ${forgotten.forgets} of ${connection.name}`
+  }, claimed ${moment(connection.created_at, zone)} and never checked. No account was attached, so nothing else changes.`;
   const refusedField = (field: string): string | null =>
     refusal !== null && refusal.field === field ? refusal.message : null;
 
@@ -209,6 +292,12 @@ export function ConnectionEditScreen(): JSX.Element {
     event.preventDefault();
     setRefusal(null);
     claim.mutate(token);
+  }
+
+  function submitCredential(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    setRefusal(null);
+    credential.mutate({ client_id: clientId, secret });
   }
 
   return (
@@ -229,12 +318,14 @@ export function ConnectionEditScreen(): JSX.Element {
             <h1 className="m-0 text-2xl font-semibold">{`Edit ${connection.name}`}</h1>
             {/* `SYN-R29`, `SYN-R31`: the state in its own words, never by colour alone. */}
             <StatePill state={connection.state} />
-            {/* `SYN-R53`: the service it was made with, in words beside its mark. */}
+            {/* `SYN-R53`, `SYN-R58`: the service it was made with, in words beside its mark, and the
+                way it reads — which is what decides the acts below. */}
             <span className="inline-flex items-center gap-2 whitespace-nowrap">
               <span className="grid h-6 w-6 place-items-center rounded-sm border border-line-strong text-accent-text">
-                <BankGlyph size={14} />
+                {serviceMark(connection.service)({ size: 14 })}
               </span>
               {serviceWords(connection.service)}
+              <span className="text-xs text-text-muted">{wayWords(connection.way)}</span>
             </span>
           </span>
           <span className="flex flex-wrap items-center gap-2">
@@ -302,46 +393,90 @@ export function ConnectionEditScreen(): JSX.Element {
         <ReportedAccountsPanel />
       </Section>
 
-      {/* `SYN-R33`: the act that ends `NEEDS_REATTACH`, and the act that connects a `DISCONNECTED`
-          connection again (`SYN-R13`) — one form, read as its state needs it. */}
-      <Section>
-        <h2 className="mt-0 mb-1 text-lg font-semibold">Setup token</h2>
-        <p className="m-0 text-sm text-text-muted">
-          {disconnected
-            ? "Paste a new token to connect the bank again. The accounts and their history stay."
-            : "Paste a new token when the bank refuses the token that Spendle has. The accounts and their history stay."}
-        </p>
-        <form className="mt-4 flex flex-col gap-3" onSubmit={submitToken}>
-          <Field
-            label="New setup token"
-            htmlFor="new-setup-token"
-            error={refusedField("setup_token")}
-          >
-            <textarea
-              className={inputClass(refusedField("setup_token") !== null)}
-              id="new-setup-token"
-              rows={2}
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
-            />
-          </Field>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={busy}>
-              {disconnected ? "Reconnect" : "Replace setup token"}
-            </Button>
-          </div>
-        </form>
-      </Section>
+      {/* `SYN-R33`, `PPL-R07`: the act that ends `NEEDS_REATTACH`, and the act that connects a
+          `DISCONNECTED` connection again (`SYN-R13`) — one form for a SimpleFIN connection, read as
+          its state needs it. A PayPal connection's credential is its own pair, and a connection by
+          file holds none at all, so each way draws its own panel (slice 23.8). */}
+      {connection.way === "FILE" ? (
+        // `PPL-R07` with `docs/mocks/phase-23-paypal/states.html`: a connection by file holds no
+        // credential, so there is no act here at all — one line says why.
+        <Note>
+          This connection reads files. Spendle holds no PayPal sign-in for it, and makes no call to
+          PayPal.
+        </Note>
+      ) : connection.service === "PAYPAL" ? (
+        <Section>
+          <h2 className="mt-0 mb-1 text-lg font-semibold">New client ID and secret</h2>
+          <p className="m-0 text-sm text-text-muted">
+            Paste a new client ID and secret when PayPal refuses the pair that Spendle has. The
+            accounts and their history stay.
+          </p>
+          <form className="mt-4 flex flex-wrap items-start gap-3" onSubmit={submitCredential}>
+            <Field
+              label="Client ID"
+              htmlFor="new-client-id"
+              error={refusedField("client_id")}
+            >
+              <input
+                className={inputClass(refusedField("client_id") !== null)}
+                id="new-client-id"
+                value={clientId}
+                onChange={(event) => setClientId(event.target.value)}
+              />
+            </Field>
+            <Field label="Secret" htmlFor="new-client-secret" error={refusedField("secret")}>
+              <input
+                className={inputClass(refusedField("secret") !== null)}
+                id="new-client-secret"
+                type="password"
+                value={secret}
+                onChange={(event) => setSecret(event.target.value)}
+              />
+            </Field>
+            <div className={`flex ${controlBand} items-center pt-6`}>
+              <Button type="submit" disabled={busy}>
+                Replace the client ID and secret
+              </Button>
+            </div>
+          </form>
+        </Section>
+      ) : (
+        <Section>
+          <h2 className="mt-0 mb-1 text-lg font-semibold">Setup token</h2>
+          <p className="m-0 text-sm text-text-muted">
+            {disconnected
+              ? "Paste a new token to connect the bank again. The accounts and their history stay."
+              : "Paste a new token when the bank refuses the token that Spendle has. The accounts and their history stay."}
+          </p>
+          <form className="mt-4 flex flex-col gap-3" onSubmit={submitToken}>
+            <Field
+              label="New setup token"
+              htmlFor="new-setup-token"
+              error={refusedField("setup_token")}
+            >
+              <textarea
+                className={inputClass(refusedField("setup_token") !== null)}
+                id="new-setup-token"
+                rows={2}
+                value={token}
+                onChange={(event) => setToken(event.target.value)}
+              />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={busy}>
+                {disconnected ? "Reconnect" : "Replace setup token"}
+              </Button>
+            </div>
+          </form>
+        </Section>
+      )}
 
       {/* `SYN-R57`: the acts that remove stand apart from the rest, each in its own panel and each
           opening the confirmation it opens today rather than sending anything itself (`SPD-R38`). */}
       <Section className="border-alert">
         <h2 className="mt-0 mb-1 text-lg font-semibold text-alert">Disconnect</h2>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
-          <p className="m-0 max-w-[46rem] text-sm text-text-muted">
-            Spendle forgets the bank sign-in and stops the sync. The accounts and all their
-            transactions stay.
-          </p>
+          <p className="m-0 max-w-[46rem] text-sm text-text-muted">{forgotten.disconnects}</p>
           <Button variant="danger" onClick={() => setDisconnecting(true)} disabled={busy}>
             Disconnect
           </Button>
@@ -352,10 +487,7 @@ export function ConnectionEditScreen(): JSX.Element {
         <Section className="border-alert">
           <h2 className="mt-0 mb-1 text-lg font-semibold text-alert">Remove</h2>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
-            <p className="m-0 max-w-[46rem] text-sm text-text-muted">
-              Spendle forgets the setup token and deletes the connection. No account is attached to it
-              yet.
-            </p>
+            <p className="m-0 max-w-[46rem] text-sm text-text-muted">{forgotten.removes}</p>
             <Button
               variant="danger"
               onClick={() => {
@@ -376,10 +508,7 @@ export function ConnectionEditScreen(): JSX.Element {
       {disconnecting ? (
         <Section>
           <h2 className="mt-0 mb-2 text-lg font-semibold">Disconnect</h2>
-          <Note>
-            Spendle forgets the bank&apos;s sign-in and stops syncing. The accounts and everything in
-            them stay exactly as they are.
-          </Note>
+          <Note>{forgotten.confirming}</Note>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => disconnect.mutate()} disabled={busy}>
               {`Disconnect ${connection.name}`}
@@ -398,10 +527,7 @@ export function ConnectionEditScreen(): JSX.Element {
       {removing ? (
         <ConfirmDialog
           title="Remove this connection?"
-          body={`Spendle forgets the setup token of ${connection.name}, claimed ${moment(
-            connection.created_at,
-            zone,
-          )} and never checked. No account was attached, so nothing else changes.`}
+          body={removal}
           confirmLabel="Remove the connection"
           refusal={removalRefusal}
           pending={abandon.isPending}

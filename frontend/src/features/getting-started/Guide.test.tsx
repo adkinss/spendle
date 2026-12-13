@@ -26,6 +26,7 @@ import {
   NO_PAIRS,
   NO_PURCHASES,
   READ_AT,
+  THE_FILE_CONNECTION,
   THE_OWNER,
   THE_WINDOW_START,
   THREE_PURCHASES,
@@ -122,6 +123,34 @@ describe("the getting started guide", () => {
         .getByRole("link", { name: "Choose accounts" })
         .getAttribute("href"),
     ).toBe("/settings/connections/conn-1/edit");
+  });
+
+  it("GST-R01 PPL-R23 counts a connection by file's import as the sync step 3 asks for", async () => {
+    // `GST-R01` step 3 as amended on 2026-12-13: the connection has synced successfully once, or — for
+    // a connection by file — has imported a file once (`PPL-R23`), which is the same fact written by a
+    // different act. Nothing else about the step changes, and the guide reads no new route for it.
+    openThePage(THE_OWNER, { "GET /connections": { body: THE_FILE_CONNECTION } });
+    await screen.findByText("3 of 8 done");
+
+    expect(within(theStep(3, THE_NINE[2])).getByText("Done")).toBeDefined();
+  });
+
+  it("GST-R01 leaves step 3 to do while a connection by file has imported nothing", async () => {
+    // The other half of the same rule: a connection by file that has taken no file has no last
+    // successful sync, so the step is to do rather than done.
+    openThePage(THE_OWNER, {
+      "GET /connections": {
+        body: {
+          connections: THE_FILE_CONNECTION.connections.map((one) => ({
+            ...one,
+            last_successful_sync_at: null,
+          })),
+        },
+      },
+    });
+    await screen.findByText("2 of 8 done");
+
+    expect(within(theStep(3, THE_NINE[2])).getByText("To do")).toBeDefined();
   });
 
   it("GST-S02 names the figure that is waiting in the sentences of the steps that have one", async () => {

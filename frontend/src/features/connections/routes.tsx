@@ -27,6 +27,7 @@ import { RouteError } from "../../app/states";
 import { ConnectionEditScreen } from "./ConnectionEditScreen";
 import { ConnectionViewScreen } from "./ConnectionViewScreen";
 import { ConnectionsScreen } from "./ConnectionsScreen";
+import { ImportFileScreen } from "./ImportFileScreen";
 import { PayPalPage } from "./PayPalPage";
 import { SimpleFINPage } from "./SimpleFINPage";
 
@@ -70,6 +71,9 @@ export const connectionsRoutes: RouteObject = {
         // `SYN-R57`: the page that holds every act that changes the connection — its rename, the choice
         // of its accounts, a new setup token, and the two acts that remove.
         screenRoute("edit", <ConnectionEditScreen />),
+        // `PPL-R20`, `SYN-R54`: the file page of one connection, which is what a connection by file's
+        // third act opens and what View offers a PayPal connection whichever way it reads.
+        screenRoute("import", <ImportFileScreen />),
         // `SYN-R57`: the choice of accounts is one panel of Edit, so the address that held it on its own
         // leads there — up one route level and into its sibling, which is `edit`. A bookmark, and a link
         // written before the change, therefore arrive at the choice of accounts (the amendment's

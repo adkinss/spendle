@@ -118,6 +118,34 @@ export const THE_CONNECTIONS = {
   ] satisfies ConnectionFacts[],
 };
 
+/**
+ * `PPL-R23`, `GST-R01`: a household whose only connection reads PayPal files, and has imported one.
+ *
+ * A connection by file has no sync, so a successful import *is* its last successful sync — which is
+ * what `GST-R01`'s step 3 is done by for it (the amendment of 2026-12-13,
+ * `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`). It keeps the id `conn-1`, so
+ * the reads this file already answers for that connection are the ones its own page reads.
+ */
+export const THE_FILE_CONNECTION = {
+  connections: [
+    {
+      id: "conn-1",
+      name: "Alex's PayPal",
+      service: "PAYPAL",
+      // `SYN-R58`: this one reads the activity file the member downloads.
+      way: "FILE",
+      state: "ACTIVE",
+      // What the server writes for a PayPal connection in this state (`PPL-R19`).
+      state_text: "Everything is working. Spendle checks PayPal once a day.",
+      created_by_member_id: "sam",
+      created_at: "2026-11-03T12:00:00+00:00",
+      last_successful_sync_at: "2026-11-27T21:40:00+00:00",
+      last_attempt_at: "2026-11-27T21:40:00+00:00",
+      last_attempt_outcome: "SUCCEEDED",
+    },
+  ],
+} satisfies { connections: ConnectionFacts[] };
+
 /** `SYN-R14`, `SYN-R15`: both reported accounts have been decided, and both are tracked. */
 export const THE_REPORTED: ReportedAccountsFacts = {
   connection_id: "conn-1",
