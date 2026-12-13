@@ -27,6 +27,7 @@ from typing import Protocol, runtime_checkable
 from spendle.shared.domain.matching import MatchableRow
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Viewer
+from spendle.sync.domain.activity import ActivityFile
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.mapping import ReportedAccount
 from spendle.sync.domain.paypal import PayPalCredential
@@ -190,6 +191,101 @@ class Connections(Protocol):
 
     async def remove(self, connection_id: str) -> None:
         """`SYN-R08`: abandon a staged connection, taking its row and its credential with it."""
+        ...
+
+
+@runtime_checkable
+class ActivityFiles(Protocol):
+    """`PPL-R20`, `PPL-R21`: the PayPal activity files a member imports, read whole.
+
+    A port for the reason the accounts area's own file readers are (`PLAN.md` §3 puts a file reader
+    in the adapters layer). What crosses it is the domain's own shape — a header and rows, each with
+    the line it was read from — so the reader decides nothing and the columns' rules stay in one
+    place.
+    """
+
+    def read(self, content: bytes) -> ActivityFile:
+        """`PPL-R21`, `ACC-R45`: the file's header and rows, or a refusal of a file that stops.
+
+        A file that cannot be read to its end is refused here rather than half-answered, which is
+        what makes `ACC-R45`'s \"nothing from it was stored\" true rather than lucky.
+        """
+        ...
+
+
+#: `ACC-R25`, `PPL-R17`: one row of a file as the identity read needs it — the id this import minted
+#: for it, the source id PayPal gave it, its date, its amount and its description. Five plain values
+#: rather than a record, because a record of one area's may not cross into another's (`PLAN.md` §3,
+#: `tests/unit/test_layering.py`), and the two identities `ACC-R25` names are read from them.
+type RowIdentity = tuple[str, str, date, Money, str]
+
+
+@runtime_checkable
+class ImportedRows(Protocol):
+    """`PPL-R23`, `ACC-R48`: what a file writes into the accounts area, and what it finds there.
+
+    Two crossings, and both are about the accounts area's own table, so both are ports like
+    `SyncedRows` and for the same reason (`PLAN.md` §3, `tests/unit/test_layering.py`): this area
+    names no table of the accounts area's, and `spendle.accounts.adapters.imported` — built on this
+    transaction's own connection — is what the composition root hands in, so the rows a file stored
+    and the run that says so commit together (`SPD-R26`).
+    """
+
+    async def held_of(self, *, account_id: str, rows: Sequence[RowIdentity]) -> Mapping[str, str]:
+        """`PPL-R17`, `ACC-R46`: the rows this account already holds, by the id of the row asked.
+
+        Both identities are asked in one read — the source id a file gave a row (`PPL-R13`) and the
+        fingerprint the accounts area makes of its date, amount and description (`ACC-R24`) —
+        because `ACC-R46` counts a row a duplicate by either of them, so a file's row and the same
+        row a sync stored are one row. The value is the id of the row the account already holds,
+        **whatever its delete**: the identity is asked for and not the row's state, so a report can
+        name the row a
+        duplicate already is.
+        """
+        ...
+
+    async def store(
+        self,
+        *,
+        id: str,
+        household_id: str,
+        account_id: str,
+        posted_date: date,
+        amount: Money,
+        description: str,
+        source_id: str,
+        at: datetime,
+        file_name: str,
+        member_id: str,
+        payee: str | None = None,
+        left_out_of_reports: bool = False,
+    ) -> bool:
+        """`PPL-R23`, `ACC-R48`: store the row a file gave, or say the account already holds it.
+
+        The answer is what a report counts: `True` is a row added and `False` is a duplicate — the
+        identity of `ACC-R25` — and neither is a failure. The origin is `IMPORT`, and the file's
+        name and the member are written on the row, which is what `ACC-R48` asks a stored row to say
+        about where it came from.
+        """
+        ...
+
+
+@runtime_checkable
+class TheMembers(Protocol):
+    """`PPL-R23`: the name a member is read by, which is what a run's own sentence says.
+
+    A port for the reason every port here is one: the member is the identity area's row, so this
+    area names no table of it, and the composition root hands in that area's own reader. The
+    approved run history draws an import as *Imported Download.CSV by Sam.*
+    (`docs/mocks/phase-23-paypal/view-paypal.html`), and the name in it is the one the household
+    sees a member by — the same name `IDN-R13` lets them change, read at the moment it is written.
+    """
+
+    async def display_name_of(self, member_id: str) -> str:
+        """`IDN-R13`: the name this member is read by. Raises the identity area's own refusal when
+        the id names nobody, which cannot happen for a member a request is signed in as (`IDN-R44`
+        deactivates rather than deletes).
+        """
         ...
 
 
@@ -557,6 +653,13 @@ class Repositories(Protocol):
     runs: SyncRuns
     households: Households
     rules: RuleCategories
+    #: `PPL-R23`, `ACC-R48`: the rows a member's activity file stores, and what an account already
+    #: holds of them. The accounts area's own table, handed in the same way and for the same reason
+    #: as `synced` above.
+    imported: ImportedRows
+    #: `PPL-R23`: the name the importing member is read by, which is what a run's sentence says. The
+    #: identity area's own row, handed in the same way and for the same reason as `households`.
+    members: TheMembers
     #: `BIL-R25`: the dates a row this run stored may have paid, handed in the same way and for
     #: the same reason — a bill is the bills area's row.
     bill_matching: BillMatching

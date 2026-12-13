@@ -1,0 +1,7 @@
+Date,Time,TimeZone,Name,Type,Status,Currency,Gross,Fee,Net,Transaction ID,Subject,Transaction Event Code
+11/05/2026,22:30:00,EST,Ada Lovelace,Payment received,Completed,USD,100.00,-3.20,96.80,TX-1,Invoice 42,T0006
+11/06/2026,04:00:00,EST,Corner Bookshop,Express Checkout payment,Completed,USD,-42.00,0.00,-42.00,TX-2,,
+11/06/2026,04:00:00,EST,Visa ••4412,General credit card deposit,Completed,USD,42.00,0.00,42.00,TX-3,,T0700
+11/07/2026,04:00:00,EST,Jordan Lee,General payment,Pending,USD,10.00,0.00,10.00,TX-4,,
+11/07/2026,04:00:00,EST,Ada Lovelace,General payment,Denied,USD,20.00,0.00,20.00,TX-5,,
+11/07/2026,04:00:00,EST,Northfield Bank,Bank deposit to PayPal account,Reversed,USD,30.00,0.00,30.00,TX-6,,T0300

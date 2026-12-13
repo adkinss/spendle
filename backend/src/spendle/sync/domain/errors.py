@@ -24,6 +24,7 @@ state waits for the Owner (`SYN-R26`), which no run calls the bank for at all.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, datetime
 
 from spendle.shared.domain.errors import Conflict, ExternalFailure, NotFound, ValidationFailed
@@ -520,3 +521,132 @@ class FileConnectionHoldsNoCredential(Conflict):
         super().__init__(
             "This connection reads files, so it holds no client ID and secret to replace."
         )
+
+
+class NoAccountChosenForTheImport(Conflict):
+    """`PPL-R20`: a connection with no mapped account has nowhere to put a file's rows.
+
+    The account is the Owner's decision on Edit (`SYN-R15`), and until it is made a file's rows have
+    no account to go to — so the file is refused before a row of it is read, in the words the
+    approved page draws over the whole panel (`docs/mocks/phase-23-paypal/import-file.html`). It is
+    a conflict rather than a validation failure, because nothing about the request is wrong: the
+    connection simply does not feed an account yet, and no change to the file would make it.
+    """
+
+    code = "no_account_chosen_for_the_import"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Choose the account of this connection first."
+            " Open Edit, and add the PayPal balance as an account."
+            " Then you can import a file."
+        )
+
+
+class ActivityFileIsTooLarge(ValidationFailed):
+    """`PPL-R20`, `ACC-R44`: a file over the size an import reads, refused whole with the limit.
+
+    The accounts area's own rule, in this area's words and under this area's code: a domain module
+    may not reach into another area (`PLAN.md` §3), and the two areas' refusals are their own. The
+    limits themselves are one number, and `tests/unit/sync/test_activity_file.py` is what holds the
+    two areas' readings of them together.
+    """
+
+    code = "activity_file_too_large"
+    field = "file"
+
+    def __init__(self, *, limit_in_bytes: int, size_in_bytes: int) -> None:
+        super().__init__(
+            f"A file is at most {limit_in_bytes} bytes, and this one is {size_in_bytes} bytes."
+        )
+        self.limit_in_bytes = limit_in_bytes
+        self.size_in_bytes = size_in_bytes
+
+
+class TooManyActivityRows(ValidationFailed):
+    """`PPL-R20`, `ACC-R44`: a file over the rows an import takes, refused whole with the limit."""
+
+    code = "too_many_activity_rows"
+    field = "file"
+
+    def __init__(self, *, limit: int, rows: int) -> None:
+        super().__init__(f"A file is at most {limit} rows, and this one holds {rows}.")
+        self.limit = limit
+        self.rows = rows
+
+
+class ActivityFileIsNotText(ValidationFailed):
+    """`PPL-R20`, `ACC-R45`: a file that is not text at all, so there is no row in it to read.
+
+    PayPal's download is a ZIP of several files once a year holds more rows than one file may
+    (`docs/research/paypal.md` section 3), so a member really can hand Spendle bytes that are not a
+    CSV — refused whole, in words that say what to download instead.
+    """
+
+    code = "activity_file_is_not_text"
+    field = "file"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This file is not text. Download the file again from PayPal in the CSV format."
+        )
+
+
+class ActivityFileCannotBeRead(ValidationFailed):
+    """`PPL-R20`, `ACC-R45`: a file that cannot be read to its end, refused whole at its own line.
+
+    An unclosed quoted field is the way this happens: the reader stops where the quoting does, and
+    nothing from the file is stored rather than everything up to the line that broke.
+    """
+
+    code = "activity_file_cannot_be_read"
+    field = "file"
+
+    def __init__(self, line: int, problem: str) -> None:
+        super().__init__(
+            f"This file cannot be read to its end at line {line}: {problem}."
+            " Spendle stored nothing."
+        )
+
+
+class ActivityFileHasNoColumns(ValidationFailed):
+    """`PPL-R21`, `PPL-S23`: a file without a column the reader needs, refused whole.
+
+    Every missing column is named, because a member fixes this by downloading the file again with
+    the fields it needs rather than by guessing which one is wrong. The names travel beside the
+    sentence as `missing_columns`, so a client can mark them without reading the prose.
+    """
+
+    code = "activity_file_has_no_columns"
+    field = "file"
+
+    def __init__(self, missing: Sequence[str]) -> None:
+        self.missing = tuple(missing)
+        super().__init__(
+            f"This file has no {_the_columns_named(self.missing)}."
+            " Download the file again from PayPal in the CSV format. Spendle stored nothing."
+        )
+
+    def details(self) -> dict[str, object]:
+        """`PPL-R21`: the columns that were not there, so a client needs no sentence parsed."""
+        return {"missing_columns": list(self.missing)}
+
+
+def _the_columns_named(missing: Sequence[str]) -> str:
+    """The missing columns as one English list: *Gross column and no Transaction ID column*."""
+    named = [f"{column} column" for column in missing]
+    if len(named) == 1:
+        return named[0]
+    return f"{', no '.join(named[:-1])} and no {named[-1]}"
+
+
+class AnActivityRowCannotBeStored(ValidationFailed):
+    """`PPL-R22`, `PPL-R23`: a row of an activity file that cannot be stored, and why.
+
+    Not a refusal of a request: nobody asked for this row. A file's report names the row's line and
+    this sentence, and the rest of the file imports (`ACC-R43`, `ACC-R47`), so it is caught where
+    the report is written and never reaches the API layer — a `ValidationFailed` all the same,
+    because that is what it is: a value that cannot mean anything.
+    """
+
+    code = "activity_row_cannot_be_stored"

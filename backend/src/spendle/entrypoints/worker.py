@@ -38,6 +38,7 @@ from spendle.accounts.adapters.candidates import SqlRuleCandidates
 from spendle.accounts.adapters.categorised import SqlCategorisedRows
 from spendle.accounts.adapters.database import create_database as create_accounts_database
 from spendle.accounts.adapters.exporting import SqlTheAccountFiles
+from spendle.accounts.adapters.imported import SqlImportedRows
 from spendle.accounts.adapters.insights import ReadableTransactionsForTheInsights
 from spendle.accounts.adapters.known import SqlKnownAccounts
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
@@ -71,6 +72,7 @@ from spendle.identity.adapters.database import create_database as create_identit
 from spendle.identity.adapters.exporting import SqlTheHouseholdFiles
 from spendle.identity.adapters.households import SqlHouseholds
 from spendle.identity.adapters.insights import TheHouseholdOfTheDayForTheInsights
+from spendle.identity.adapters.members import TheMemberNames
 from spendle.identity.adapters.schedule import TheHouseholdToScheduleFor
 from spendle.identity.application.household_settings import ReadTheLogDetail
 from spendle.insights.adapters.after_a_sync import TheInsightsRunAfterASync
@@ -176,6 +178,8 @@ def build_the_days_work(
         cipher=AesGcmCipher(settings.encryption_key),
         linked=SqlLinkedAccounts,
         synced=SqlSyncedRows,
+        imported=SqlImportedRows,
+        members=TheMemberNames,
         households=SqlHouseholds,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,

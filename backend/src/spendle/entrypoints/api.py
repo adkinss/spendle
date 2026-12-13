@@ -26,6 +26,7 @@ from spendle.accounts.adapters.forecast import (
     DepositRowsForTheForecast,
     StartingBalancesForTheForecast,
 )
+from spendle.accounts.adapters.imported import SqlImportedRows
 from spendle.accounts.adapters.insights import ReadableTransactionsForTheInsights
 from spendle.accounts.adapters.known import SqlKnownAccounts
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
@@ -213,6 +214,7 @@ from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.database import SqlDatabase, create_database
 from spendle.identity.adapters.exporting import SqlTheHouseholdFiles, TheHouseholdAnExportHolds
 from spendle.identity.adapters.households import SqlHouseholds
+from spendle.identity.adapters.members import TheMemberNames
 from spendle.identity.adapters.narration import TheMembersForTheNarration
 from spendle.identity.adapters.passwords import Argon2idHasher
 from spendle.identity.api.asking import asking_for
@@ -313,6 +315,7 @@ from spendle.shared.domain.clock import Clock, SystemClock
 from spendle.shared.domain.errors import InvalidSetting
 from spendle.shared.domain.log_detail import LogDetail
 from spendle.shared.domain.viewer import Viewer
+from spendle.sync.adapters.activity_file import ActivityFiles as TheActivityFiles
 from spendle.sync.adapters.dashboard import TheSyncedDataForTheDashboard
 from spendle.sync.adapters.database import SqlDatabase as SyncDatabase
 from spendle.sync.adapters.database import create_database as create_sync_database
@@ -322,6 +325,7 @@ from spendle.sync.adapters.paypal import PayPalProvider
 from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.api.connections import connections_router
+from spendle.sync.api.importing import imports_router as paypal_imports_router
 from spendle.sync.api.reported import reported_accounts_router
 from spendle.sync.application.claim import ClaimConnection
 from spendle.sync.application.connections import (
@@ -332,6 +336,7 @@ from spendle.sync.application.connections import (
     ValidateConnection,
 )
 from spendle.sync.application.history import ReadRuns
+from spendle.sync.application.importing import ImportPayPalActivity, PreviewPayPalActivity
 from spendle.sync.application.mapping import (
     IgnoreReportedAccount,
     MapReportedAccount,
@@ -445,6 +450,8 @@ def build(
         cipher=AesGcmCipher(settings.encryption_key),
         linked=SqlLinkedAccounts,
         synced=SqlSyncedRows,
+        imported=SqlImportedRows,
+        members=TheMemberNames,
         households=SqlHouseholds,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
@@ -911,6 +918,22 @@ def build(
                 map_reported_account=MapReportedAccount(database=sync_database, clock=clock),
                 ignore_reported_account=IgnoreReportedAccount(database=sync_database, clock=clock),
                 unmap_reported_account=UnmapReportedAccount(database=sync_database, clock=clock),
+            ),
+            # `PPL-R20` to `PPL-R23`: a PayPal activity file, read to be checked and then stored.
+            # The file reader is the sync area's own adapter, built once here as the accounts area's
+            # is, and the engine a stored row's figures are recomputed by is the one an import
+            # already asks for (`INS-R09`).
+            paypal_imports_router(
+                viewer_for=viewer_for,
+                preview_activity=PreviewPayPalActivity(
+                    database=sync_database, files=TheActivityFiles(), clock=clock
+                ),
+                import_activity=ImportPayPalActivity(
+                    database=sync_database,
+                    files=TheActivityFiles(),
+                    clock=clock,
+                    insights=after_an_import,
+                ),
             ),
             # The categories area's routes (`004`), which are the screens' own: the set and its
             # acts (`CAT-R01` to `CAT-R11`), the rules and what applying one does (`CAT-R12` to

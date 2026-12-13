@@ -18,6 +18,7 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from spendle.sync.application.claim import Claim
+from spendle.sync.application.importing import ImportedActivity, PreviewedActivity
 from spendle.sync.application.mapping import ReportedAccountsView, ReportedAccountView
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.runs import SyncRun
@@ -251,6 +252,172 @@ def run_facts(run: SyncRun) -> RunFacts:
         rejected=run.counts.rejected,
         snapshots=run.counts.snapshots,
         error_text=run.error_text,
+    )
+
+
+class ImportPreviewRowFacts(BaseModel):
+    """`ACC-R41` with the approved page: one line of a preview, and what Spendle will do with it.
+
+    `what` is the code a client branches on and `will_say` is the sentence a member reads where the
+    code has one — a row PayPal has not completed, a row Spendle already holds, a row that could not
+    be read. A row that would be stored carries the facts of the row it becomes: its date, its
+    description, its payee and its amount, and whether it is the fee row beside its own row
+    (`PPL-R14`), which is what the page's last column draws.
+    """
+
+    line: int
+    what: str
+    posted_date: str | None = None
+    description: str = ""
+    payee: str | None = None
+    amount_minor: int | None = None
+    will_say: str | None = None
+    is_a_fee_row: bool = False
+
+
+class ImportPreviewFacts(BaseModel):
+    """`PPL-R20`, `ACC-R41`: what a PayPal file would do, before anything is stored.
+
+    The five counts are the approved page's own, in its own order, and `will_be_stored` is the
+    number the import will store — the figure `ACC-R45`'s all-or-nothing promise is made visible by
+    before it is applied. `columns_found` is the file's own header read back, which is the page's
+    *Spendle found all the columns that it needs* line (`PPL-R21`).
+    """
+
+    file_name: str
+    connection_id: str
+    account_id: str
+    columns_found: list[str]
+    rows_in_the_file: int
+    shown: int
+    rows: list[ImportPreviewRowFacts]
+    to_add: int
+    fee_rows: int
+    duplicates: int
+    not_completed: int
+    rejected: int
+    will_be_stored: int
+
+
+class MadeImportPreviewFacts(BaseModel):
+    """`PPL-R20`: the answer to reading a file, which is what it would come to."""
+
+    preview: ImportPreviewFacts
+
+
+class RejectedActivityRowFacts(BaseModel):
+    """`PPL-R22`, `ACC-R47`: a row that was not stored, with its line, its reason and its text."""
+
+    line: int
+    as_the_file_reads: str
+    reason: str
+
+
+class DuplicateActivityRowFacts(BaseModel):
+    """`PPL-R17`, `ACC-R47`: a line this account already holds, and the row it already is.
+
+    `already_stored_id` is nothing in the one case only a race can make: the row that won was
+    written between this import's read of the identities and its own write.
+    """
+
+    line: int
+    as_the_file_reads: str
+    already_stored_id: str | None
+
+
+class ImportReportFacts(BaseModel):
+    """`PPL-R20`, `ACC-R47`: what an import did, line by line, and the run it recorded.
+
+    The report is the answer to the import rather than a route a client reads afterwards: `ACC-R47`
+    ends an import with it, and the body of the act is where it belongs. `run` is the record
+    `PPL-R23` asks for — the same `RunFacts` a sync answers with, so the row a run makes and the row
+    the history shows are one record rather than two.
+    """
+
+    file_name: str
+    connection_id: str
+    account_id: str
+    imported_at: str
+    imported_by_member_id: str
+    rows_in_the_file: int
+    imported: int
+    fee_rows: int
+    duplicates: int
+    not_completed: int
+    rejected: int
+    rejected_rows: list[RejectedActivityRowFacts]
+    duplicate_rows: list[DuplicateActivityRowFacts]
+    run: RunFacts
+
+
+class MadeImportFacts(BaseModel):
+    """`PPL-R20`, `ACC-R47`: the answer to an import, which is the report it ended with."""
+
+    report: ImportReportFacts
+
+
+def import_preview_facts(previewed: PreviewedActivity) -> ImportPreviewFacts:
+    """`ACC-R41`: a file's first rows, its counts, and the lines Spendle already holds."""
+    return ImportPreviewFacts(
+        file_name=previewed.file_name,
+        connection_id=previewed.connection_id,
+        account_id=previewed.account_id,
+        columns_found=list(previewed.columns_found),
+        rows_in_the_file=previewed.rows_in_the_file,
+        shown=len(previewed.rows),
+        rows=[
+            ImportPreviewRowFacts(
+                line=row.line,
+                what=row.what.value,
+                posted_date=None if row.posted_date is None else row.posted_date.isoformat(),
+                description=row.description,
+                payee=row.payee,
+                amount_minor=None if row.amount is None else row.amount.minor_units,
+                will_say=row.will_say,
+                is_a_fee_row=row.is_a_fee_row,
+            )
+            for row in previewed.rows
+        ],
+        to_add=previewed.to_add,
+        fee_rows=previewed.fee_rows,
+        duplicates=previewed.duplicates,
+        not_completed=previewed.not_completed,
+        rejected=len(previewed.rejected),
+        will_be_stored=previewed.will_be_stored,
+    )
+
+
+def import_report_facts(imported: ImportedActivity) -> ImportReportFacts:
+    """`ACC-R47`: what an import did, row by row, and the run that recorded it."""
+    return ImportReportFacts(
+        file_name=imported.file_name,
+        connection_id=imported.connection_id,
+        account_id=imported.account_id,
+        imported_at=imported.imported_at.isoformat(),
+        imported_by_member_id=imported.imported_by_member_id,
+        rows_in_the_file=imported.rows_in_the_file,
+        imported=imported.imported,
+        fee_rows=imported.fee_rows,
+        duplicates=len(imported.duplicates),
+        not_completed=imported.not_completed,
+        rejected=len(imported.rejected),
+        rejected_rows=[
+            RejectedActivityRowFacts(
+                line=refusal.line,
+                as_the_file_reads=refusal.as_the_file_reads,
+                reason=refusal.reason,
+            )
+            for refusal in imported.rejected
+        ],
+        duplicate_rows=[
+            DuplicateActivityRowFacts(
+                line=duplicate.line,
+                as_the_file_reads=duplicate.as_the_file_reads,
+                already_stored_id=duplicate.already_stored_id,
+            )
+            for duplicate in imported.duplicates
+        ],
+        run=run_facts(imported.run),
     )
 
 

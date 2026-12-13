@@ -1,0 +1,8 @@
+Date,Name,Type,Status,Currency,Gross,Fee,Transaction ID
+11/05/2026,Northfield Bank,Bank deposit to PayPal account,Completed,USD,"1,234.50",0.00,IM-1
+11/05/2026,Corner Bookshop,Express Checkout payment,Completed,USD,-3.20,0.00,IM-2
+2026-11-05,Northfield Bank,Bank deposit to PayPal account,Completed,USD,250.00,0.00,IM-3
+11/05/2026,Corner Bookshop,Express Checkout payment,Completed,USD,12.3.4,0.00,IM-4
+11/05/2026,Corner Bookshop,Express Checkout payment,Completed,EUR,-42.00,0.00,IM-5
+11/05/2026,Garden Supply Co,Express Checkout payment,Pending,USD,-18.75,0.00,IM-6
+11/04/2026,Jordan Lee,General payment,Reversed,USD,100.00,-3.20,IM-7

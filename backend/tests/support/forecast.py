@@ -24,6 +24,7 @@ from spendle.accounts.adapters.forecast import (
     DepositRowsForTheForecast,
     StartingBalancesForTheForecast,
 )
+from spendle.accounts.adapters.imported import SqlImportedRows
 from spendle.accounts.adapters.linked import SqlLinkedAccounts
 from spendle.accounts.adapters.matchable import SqlMatchableTransactions
 from spendle.accounts.adapters.recurring import SqlRecurringTransactions
@@ -52,6 +53,7 @@ from spendle.forecast.application.forecast import ReadForecast
 from spendle.forecast.application.projected import ReadProjectedAmounts
 from spendle.identity.adapters.audit import SqlAuditTrail
 from spendle.identity.adapters.households import SqlHouseholds
+from spendle.identity.adapters.members import TheMemberNames
 from spendle.shared.adapters.encryption import AesGcmCipher
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.forecast import LastSyncForTheForecast
@@ -110,6 +112,8 @@ async def acts_on(database: TestDatabase, *, now: datetime = NOW) -> AsyncIterat
             cipher=AesGcmCipher(api.settings_for(database).encryption_key),
             linked=SqlLinkedAccounts,
             synced=SqlSyncedRows,
+            imported=SqlImportedRows,
+            members=TheMemberNames,
             households=SqlHouseholds,
             rules=SqlRuleCategories,
             matching=SqlBillMatching,

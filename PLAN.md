@@ -3335,8 +3335,8 @@ including `PPL`, to be covered.
 - [x] **23.4 What a sync stores: status, date, amount, payee, the fee row, the funding flag, the currency and
   one row for one source id (`PPL-R12` to `R17`). Done on 2026-12-13.**
 - [x] **23.5 The failures and the state sentences (`PPL-R18`, `R19`). Done on 2026-12-13.**
-- [ ] **23.6 The activity file reader and Import file, with its preview, report and run (`PPL-R20` to
-  `R23`).**
+- [x] **23.6 The activity file reader and Import file, with its preview, report and run (`PPL-R20` to
+  `R23`). Done on 2026-12-13.**
 - [ ] **23.7 The box, the PayPal page and the table's third act (`SYN-R54`, `SYN-R55`).**
 - [ ] **23.8 View and Edit for PayPal, the file page, and the guide's step 3 (`SYN-R56`, `SYN-R57`,
   `GST-R01`).**
@@ -22127,3 +22127,150 @@ table's third act), and it is recorded here so it is not discovered later.
 **Next:** slice 23.6 — the activity file reader and Import file (`PPL-R20` to `R23`): the header,
 the US dates and amounts, the preview and the report, the same storing rules a sync uses, and the
 import recorded as a run.
+
+### Phase 23, slice 23.6 — the activity file reader and Import file, 2026-12-13
+
+**What was built.** A PayPal activity file is read, previewed, stored and recorded as a run.
+
+- `sync/domain/activity.py` (new): the file's eight required columns and two optional ones read by
+  their **names** (`PPL-R21`), the `MM/DD/YYYY` date, the comma-grouped amounts, the two statuses
+  that mean a row happened (`PPL-R22`), the source id, the payee and description from `Name`,
+  `Subject` and `Type`, the fee and the funding flag (`PPL-R23`), the limits of `ACC-R44` and the
+  sentences a report shows. `map_rows` is the one place a line is judged, so a preview and the import
+  cannot read one file two ways.
+- `sync/adapters/activity_file.py` (new): the stdlib `csv` reader, `strict=True`, `utf-8-sig`, with
+  `ACC-R45`'s two whole-file refusals (not text, cannot be read to its end).
+- `sync/application/importing.py` (new): `PreviewPayPalActivity` and `ImportPayPalActivity`, the five
+  counts of the approved page, the report, and the run — begun and finished in the import's own
+  transaction.
+- `sync/api/importing.py` (new) and `sync/api/facts.py`: `POST /api/connections/{id}/import/preview`
+  and `POST /api/connections/{id}/import`, multipart, with the preview's and the report's facts.
+- Ports: `ActivityFiles`, `ImportedRows` (two crossings, plain values) and `TheMembers`;
+  adapters: `accounts/adapters/imported.py` (`SqlImportedRows`), `identity/adapters/members.py`
+  (`TheMemberNames`); wiring in `sync/adapters/database.py`, `entrypoints/api.py` and
+  `entrypoints/worker.py`.
+- `storing.py`: `an_imported_transaction` (origin `IMPORT`, the file's own date) and
+  `the_fee_row_of_an_import` (`PPL-R14` over values); `paypal.py`: `is_a_funding_credit`, so the
+  funding rule is written once and read by a sync and by a file.
+- Refusals: `NoAccountChosenForTheImport`, `ActivityFileIsTooLarge`, `TooManyActivityRows`,
+  `ActivityFileIsNotText`, `ActivityFileCannotBeRead`, `ActivityFileHasNoColumns` (naming each
+  missing column as `missing_columns`) and `AnActivityRowCannotBeStored` (a row's own reason).
+- Tests: `tests/unit/sync/test_activity_file.py` (27), `tests/integration/sync/test_paypal_import.py`
+  (`PPL-S22` to `S25`), fixture files in `tests/support/paypal_activity/`, and the routes' helpers in
+  `tests/support/paypal.py`.
+
+**The RED, and it is the right reason — twice, one for each half of the slice.**
+
+```
+pp23-6-red   exit=1  mypy: Skipping analyzing "spendle.sync.domain.activity"; Module
+                     "spendle.sync.domain.errors" has no attribute "ActivityFileHasNoColumns",
+                     "ActivityFileIsTooLarge", "TooManyActivityRows", "ActivityFileIsNotText" —
+                     Found 6 errors in 1 file, and ruff reported All checks passed! on the same run
+pp23-6-red2  exit=1  the routes do not exist: 6 failed, and every failure is {"detail":"Not Found"}
+                     — 404 where 200, 201 or 409 was asserted, with ruff clean on the same run
+```
+
+**The faults the runs then found, and every one was the right kind.**
+
+```
+pp23-6-green   exit=1  6 ruff errors: three docstring lines over 100 characters and `Sequence`
+                       used in the new refusals without being imported
+pp23-6-green2  exit=1  ruff format: two files
+pp23-6-green3  exit=1  2 failed, and both were real: a gross of 0.00 was stored rather than refused
+                       (`ACC-R26`), and the bytes my not-text test used are valid UTF-8, so the test
+                       proved nothing
+pp23-6-green4  exit=0  slice gate: All checks passed!, 27 passed
+pp23-6-green5  exit=1  I001 (the new adapter import) and eight long lines of mine
+pp23-6-green6  exit=1  I001: the accounts-adapters import block, twice (isort's own order)
+pp23-6-green7  exit=1  I001, third time: `insights` sorts before `imported` here
+pp23-6-green8  exit=1  ruff format: three files
+pp23-6-green9  exit=1  mypy: three other `create_database` call sites — `entrypoints/worker.py`,
+                       `tests/support/insights.py`, `tests/support/forecast.py` — did not pass the
+                       two new writers. Found 6 errors in 3 files
+pp23-6-green10 exit=1  4 failed: the fee row's own id was the parent's UUID with `:fee` appended,
+                       which the `transactions.id` column refuses as a UUID (the suffix belongs on
+                       the *source id*, which is what makes the pair two rows); a test read the
+                       member after its client had closed; and two expectations of mine were wrong
+                       about my own fixture
+pp23-6-green11 exit=1  three long lines in `storing.py`'s new docstring
+pp23-6-green12 exit=1  2 failed, both test-side: the client closed, and the counts of
+                       `dates-and-amounts.CSV`
+pp23-6-green13 exit=1  one long line in the test's docstring
+pp23-6-green14 exit=1  1 failed: my expectation of the preview's line numbers
+pp23-6-green15 exit=1  1 failed: a `T0300` credit is left out of reports too
+pp23-6-green16 exit=1  1 failed: the run's sentence says the member's own display name, which is
+                       `Sam` in this household — the drawing's own word
+pp23-6-green17 exit=0  slice gate over both new test files: All checks passed!, 33 passed
+pp23-6-guards  exit=0  the plain-words guard, the layering guard and the skeleton guard: 28 passed;
+                       scenario coverage: no spec required; 527 scenario tests, no skipped test
+gate-23-6      exit=0  the phase gate, check.sh --no-specs: GATE PASSED
+```
+
+**Four tests of mine were wrong about their own subject, and each is named here.** (1) The not-text
+test handed the reader bytes that are valid UTF-8, so it proved nothing; it now ends with a byte no
+UTF-8 sequence holds. (2) The `dates-and-amounts` test expected two rows imported where its own
+fixture stores three — `IM-2` carries no fee and `IM-7` is a reversal, which is stored too — so the
+counts are now `(3, 1, 0, 1, 3)` and the stored source ids are four. (3) The preview's line numbers:
+a fee row is a line of its own that came from *its parent's* file line, so the first lines are
+`[2, 2, 3, ...]` rather than `[2, 3, 4, ...]`, and the file's `T0300` bank-deposit credit is left out
+of reports as well as the card one. (4) The run's sentence names the member as the household reads
+them, which is `Sam` and not `Sam Rivera`. No assertion was weakened, skipped or removed: each of the
+four was an expectation that did not match the fixture or the rule it was about.
+
+**Seven decisions this slice made, each named so the review can move it.**
+
+1. **The run's sentence names the importing member.** `PPL-R23` asks for a run of the connection and
+   says nothing about its words; the approved run history draws them — *Imported Download.CSV by
+   Sam.* (`docs/mocks/phase-23-paypal/view-paypal.html`, the column headed *What happened*) — so the
+   sentence carries the member's own display name, read through a new port (`TheMembers`, satisfied
+   by `identity/adapters/members.TheMemberNames`). The name is read at the moment the run is written,
+   so a member who renames themselves later reads by the new name and the row they left is untouched
+   — the arrangement `identity/adapters/narration.py` already records for a call record. **This is
+   the one thing here that a word from the user could remove**: the sentence would become *Imported
+   Download.CSV.* and the port, its adapter and its wiring would go with it.
+2. **A run is begun and finished in the import's own transaction.** A sync begins its run before it
+   calls the bank, because the call is long and a second sync must meet the unfinished row
+   (`SYN-R27`); an import reads a file that is already in memory, so there is no window for a second
+   act to meet, and a run that failed half-way could never be finished — the row a later sync would
+   be refused by (`SyncAlreadyRunning`) would be one nothing could clear. The schema's own rule still
+   holds: one run per connection at a time, so an import asked for while a sync of the same
+   connection runs is refused in the same words a second sync is.
+3. **A line the account already holds is a duplicate, even when the delete on it is in force.**
+   `PPL-R23` says a file's rows are stored "by the rules a sync stores PayPal's rows by", and a sync
+   never rewrites a row (`SYN-R38`) — `ACC-R56`'s own last sentence says so in as many words — so a
+   deleted PayPal row stays deleted through an import too. `PPL-R17`'s citation of `ACC-R46` is read
+   as that rule's *duplicate* half, which is what the rule is cited for; the approved page's five
+   counts have no *restored* count, which is the same reading.
+4. **A row's own text is read before its status, and its status before its currency.** A value that
+   cannot be read is what a report's line and reason are about, so it is refused for the row;
+   `PPL-R22` then settles the status by itself — *any other status* is skipped and counted as not
+   completed — and the currency is a rule about a row that happened (`PPL-R16`). A pending row in
+   another currency is therefore a row that has not happened, exactly as it is for a sync, whose own
+   count of such rows is taken over the ones the status filter kept.
+5. **The two limits are declared in the sync's domain.** `ACC-R44`'s 5 MB and 20,000 rows are the
+   accounts area's rule, and a domain module may not reach into another area (`PLAN.md` §3), so
+   `sync/domain/activity.py` declares them again and `test_PPL_R20_the_limits_are_the_ones_the_
+   accounts_import_holds` asserts they equal the accounts area's. The refusals are this area's own
+   sentences under this area's own codes for the same reason.
+6. **The identity read crosses as five plain values.** `ImportedRows.held_of` takes a sequence of
+   `RowIdentity` — the id this import minted, the source id, the date, the amount, the description —
+   because a record of one area's may not cross into another's (`tests/unit/test_layering.py`), and
+   `accounts/adapters/imported.py` is *structurally* the port as `SqlSyncedRows` is. The fingerprint
+   is computed inside that adapter, because how a row is identified is the accounts area's rule
+   (`ACC-R24`) and the sync area has no business knowing it.
+7. **A preview's lines are the rows the file comes to.** A fee row is a line of its own, drawn beside
+   its parent and carrying its parent's file line (`PPL-R14`), and the counts are read from the same
+   rows the import will write — so the button that says how many rows will be stored cannot promise a
+   number the import then changes.
+
+**A gap this slice noticed and did not take.** A connection by file has no state sentence of its
+own: `PPL-R19` writes words for the states a PayPal *answer* can leave, and a connection that makes
+no request never has one — so its `state_text` is `SYN-R30`'s ACTIVE sentence, *Everything is
+working. Spendle checks the bank once a day.*, which is not true of a connection that reads files.
+The approved drawings show a pill and no sentence for such a row (`connections.html`), so the words
+belong to the screens that show them — 23.7's table and 23.8's View page — and they are recorded here
+so they are not discovered later.
+
+**Next:** slice 23.7 — the box, the PayPal page and the table's third act (`SYN-R54`, `SYN-R55`),
+with the frontend's `ServiceCode` union and `serviceWords` naming PayPal at last.
+

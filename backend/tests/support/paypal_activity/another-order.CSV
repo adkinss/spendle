@@ -1,0 +1,4 @@
+Transaction ID,Balance,Subject,Transaction Event Code,Gross,Fee,Currency,Status,Type,Name,Date
+TX-1,96.80,Invoice 42,T0006,100.00,-3.20,USD,Completed,Payment received,Ada Lovelace,11/05/2026
+TX-2,54.80,,,-42.00,0.00,USD,Completed,Express Checkout payment,Corner Bookshop,11/06/2026
+TX-3,96.80,,T0700,42.00,0.00,USD,Completed,General credit card deposit,Visa ••4412,11/06/2026

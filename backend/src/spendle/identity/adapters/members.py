@@ -9,8 +9,43 @@ from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from spendle.identity.adapters import tables
+from spendle.identity.domain.errors import MemberNotFound
 from spendle.identity.domain.members import Member, Status
 from spendle.shared.domain.viewer import Role
+
+
+class TheMemberNames:
+    """`PPL-R23`: the name a member is read by, for the run an import records.
+
+    The sync area declares the port (`spendle.sync.application.ports.TheMembers`) and the members
+    are this area's rows, so this is where the two are joined — the same arrangement as
+    `spendle.identity.adapters.narration`, and for the same reason: no area reaches into another's
+    layers (`PLAN.md` section 3), so a crossing is a small adapter in the area that owns the
+    reading.
+
+    What crosses is one plain thing — the name a member reads as — so nothing here hands the sync
+    area a record of this area's domain, and nothing in this area imports the area that asks. The
+    name is read at the moment a run is written, so a member who renames themselves afterwards reads
+    by their new name while the run they left is untouched.
+    """
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def display_name_of(self, member_id: str) -> str:
+        """`IDN-R13`, `PPL-R23`: the name one member is read by, or the refusal that it is nobody.
+
+        A deactivated member is read like any other, because `IDN-R44` deactivates rather than
+        deletes: the runs they asked for are still theirs. An id that names nobody at all is refused
+        in this area's own words — the state a request signed in as that member cannot be in.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.members.c.display_name).where(tables.members.c.id == member_id)
+        )
+        row = found.first()
+        if row is None:
+            raise MemberNotFound()
+        return str(row[0])
 
 
 class SqlMembers:

@@ -36,6 +36,7 @@ from spendle.sync.application.ports import (
     BillMatching,
     Connections,
     Households,
+    ImportedRows,
     LinkedAccounts,
     ReadableAccountIds,
     ReportedAccounts,
@@ -43,6 +44,7 @@ from spendle.sync.application.ports import (
     RuleCategories,
     SyncedRows,
     SyncRuns,
+    TheMembers,
 )
 
 #: How a transaction's connection becomes the trail's writer: handed in by the composition root.
@@ -66,6 +68,12 @@ type HouseholdReader = Callable[[AsyncConnection], Households]
 #: `SYN-R45`): the accounts area's own adapter, handed in here because visibility is that area's
 #: rule and this area has to make the mark inside one viewer's scope rather than narrow it later.
 type ReadableReader = Callable[[AsyncConnection], ReadableAccountIds]
+#: How a transaction's connection becomes the writer a member's activity file stores rows through
+#: (`PPL-R23`, `ACC-R48`): the accounts area's own writer, handed in as `synced` is.
+type ImportedWriter = Callable[[AsyncConnection], ImportedRows]
+#: How a transaction's connection becomes the reader of a member's name (`PPL-R23`): the identity
+#: area's, handed in here because the member is that area's row.
+type MemberReader = Callable[[AsyncConnection], TheMembers]
 
 
 class SqlRepositories:
@@ -79,6 +87,8 @@ class SqlRepositories:
         audit: AuditTrail,
         linked: LinkedAccounts,
         synced: SyncedRows,
+        imported: ImportedRows,
+        members: TheMembers,
         households: Households,
         rules: RuleCategories,
         bill_matching: BillMatching,
@@ -89,6 +99,8 @@ class SqlRepositories:
         self.runs: SyncRuns = SqlSyncRuns(connection)
         self.linked: LinkedAccounts = linked
         self.synced: SyncedRows = synced
+        self.imported: ImportedRows = imported
+        self.members: TheMembers = members
         self.households: Households = households
         self.rules: RuleCategories = rules
         self.bill_matching: BillMatching = bill_matching
@@ -107,6 +119,8 @@ class SqlDatabase:
         cipher: CredentialCipher,
         linked: LinkedWriter,
         synced: SyncedWriter,
+        imported: ImportedWriter,
+        members: MemberReader,
         households: HouseholdReader,
         rules: RuleChooser,
         matching: Matcher,
@@ -117,6 +131,8 @@ class SqlDatabase:
         self._cipher = cipher
         self._linked = linked
         self._synced = synced
+        self._imported = imported
+        self._members = members
         self._households = households
         self._rules = rules
         self._matching = matching
@@ -132,6 +148,8 @@ class SqlDatabase:
                 audit=self._trail(connection),
                 linked=self._linked(connection),
                 synced=self._synced(connection),
+                imported=self._imported(connection),
+                members=self._members(connection),
                 households=self._households(connection),
                 rules=self._rules(connection),
                 bill_matching=self._matching(connection),
@@ -150,6 +168,8 @@ def create_database(
     cipher: CredentialCipher,
     linked: LinkedWriter,
     synced: SyncedWriter,
+    imported: ImportedWriter,
+    members: MemberReader,
     households: HouseholdReader,
     rules: RuleChooser,
     matching: Matcher,
@@ -162,7 +182,9 @@ def create_database(
     household's own zone is that area's row, what a rule gives a synced row is that area's answer
     (`CAT-R16`), and what a stored row pays is that area's answer too (`BIL-R25`). `readable` is the
     accounts area's reader of who may read an account, handed in for the same reason and since slice
-    8.5, which needs `SYN-R45`'s mark made inside one viewer's scope (`DSH-R12`).
+    8.5, which needs `SYN-R45`'s mark made inside one viewer's scope (`DSH-R12`). `imported` is the
+    accounts area's writer for a member's own file (`PPL-R23`) and `members` the identity area's
+    reader of a member's name, handed in the same way and for the same reason.
     """
     return SqlDatabase(
         create_async_engine(url, poolclass=NullPool),
@@ -170,6 +192,8 @@ def create_database(
         cipher=cipher,
         linked=linked,
         synced=synced,
+        imported=imported,
+        members=members,
         households=households,
         rules=rules,
         matching=matching,

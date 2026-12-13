@@ -23,11 +23,15 @@ from datetime import date, datetime
 
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import Zone, to_local
+from spendle.sync.domain import paypal
 from spendle.sync.domain.errors import UnstorableTransaction
 from spendle.sync.domain.reported import ReportedTransaction
 
 #: `SYN-R34`: the one origin a synced row has, and the word the schema stores (`ACC-R18`).
 SYNC_ORIGIN = "SYNC"
+
+#: `ACC-R18`, `ACC-R48`: the origin a row a member's own file brought in carries.
+IMPORT_ORIGIN = "IMPORT"
 
 #: `PPL-R12`: the two statuses PayPal names that mean a transaction happened. `S` is completed and
 #: `V` is reversed, and a reversal is stored as completed because PayPal sends the reversal as a row
@@ -129,4 +133,79 @@ def a_storable_transaction(
         at=at,
         payee=reported.payee,
         left_out_of_reports=left_out_of_reports,
+    )
+
+
+def an_imported_transaction(
+    *,
+    id: str,
+    household_id: str,
+    account_id: str,
+    posted_date: date,
+    amount: Money,
+    description: str,
+    source_id: str,
+    at: datetime,
+    payee: str | None = None,
+    left_out_of_reports: bool = False,
+) -> SyncedTransaction:
+    """`ACC-R48`, `PPL-R23`: one row a member's file wrote, stored as a sync stores a row.
+
+    The two rules that can refuse a row — an amount that comes to nothing (`ACC-R26`) and a
+    description that is blank — are deliberately **not** here: a file's row is judged where its own
+    columns are read (`sync.domain.activity`), because a report names the line and the column a
+    value came from rather than counting the row and carrying on (`SYN-S38`). What is here is the
+    record's shape, which is the sync's own, so a row a file stored and a row a sync stored are one
+    record and a report reads them one way.
+
+    The date is the file's own: PayPal's download writes the *localized* completion date, so there
+    is no instant to convert and no zone to convert it in (`SYN-R35` is the sync's reading of an
+    instant, and a file does not give one). The origin is `IMPORT` from the first moment, which is
+    what `ACC-R21` afterwards keeps a member from changing.
+    """
+    return SyncedTransaction(
+        id=id,
+        household_id=household_id,
+        account_id=account_id,
+        posted_date=posted_date,
+        amount=amount,
+        description=description,
+        source_id=source_id,
+        at=at,
+        payee=payee,
+        origin=IMPORT_ORIGIN,
+        left_out_of_reports=left_out_of_reports,
+    )
+
+
+def the_fee_row_of_an_import(
+    *,
+    id: str,
+    household_id: str,
+    account_id: str,
+    posted_date: date,
+    fee: Money,
+    source_id: str,
+    at: datetime,
+) -> SyncedTransaction | None:
+    """`PPL-R14`: the fee row a file's row comes to, or nothing when the fee is nothing.
+
+    The same rule `paypal.the_fee_row_of` reads for a source's own row — the **source id** with
+    `:fee` added, the same account and the same date, the fee's own amount, and PayPal's words for
+    what it is — written over the values a file's row already holds, because a file gives values and
+    a source gives the strings it wrote. `id` is the fee row's own id, minted by the act that stores
+    it: it is a row of its own (`ACC-R25`), and what makes it one is the source id it carries rather
+    than the id the database files it under.
+    """
+    if fee.is_zero:
+        return None
+    return an_imported_transaction(
+        id=id,
+        household_id=household_id,
+        account_id=account_id,
+        posted_date=posted_date,
+        amount=fee,
+        description=paypal.THE_FEE_DESCRIPTION,
+        source_id=f"{source_id}{paypal.FEE_SUFFIX}",
+        at=at,
     )

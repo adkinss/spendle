@@ -10,6 +10,8 @@ pointed at is the setting `PPL-R03` names rather than a seam of the test's own.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import httpx
 from starlette.types import ASGIApp
 
@@ -120,3 +122,56 @@ async def a_paypal_connection_by_file(
 #: nothing to protect — and neither is a value any deployment holds.
 A_CLIENT_ID = "AYx7kN2qD8vLmP0rT5wZ3bE9hJ6cF1sG4uR8nV2yK0aQ"
 A_SECRET = "EXAMPLE-SECRET-VALUE-0000"
+
+#: `PPL-R20`: the activity files the tests import, written from the documented columns of
+#: `docs/research/paypal.md` section 3 rather than downloaded from PayPal.
+ACTIVITY_FILES = Path(__file__).parent / "paypal_activity"
+
+
+def the_activity_file(name: str = "Download.CSV") -> tuple[str, bytes]:
+    """One fixture file, by the name a browser sends and its own bytes (`PPL-R20`)."""
+    path = ACTIVITY_FILES / name
+    assert path.is_file(), f"there is no fixture file {name}"
+    return name, path.read_bytes()
+
+
+def connection_import_path(connection_id: str) -> str:
+    """`PPL-R20`: **Import file** on one connection, which is where a file's rows are stored."""
+    return f"/api/connections/{connection_id}/import"
+
+
+def connection_import_preview_path(connection_id: str) -> str:
+    """`PPL-R20`, `ACC-R41`: the same file, read to be checked, storing nothing."""
+    return f"{connection_import_path(connection_id)}/preview"
+
+
+async def preview_an_activity_file(
+    client: httpx.AsyncClient,
+    connection_id: str,
+    *,
+    token: str | None,
+    content: bytes,
+    file_name: str = "Download.CSV",
+) -> httpx.Response:
+    """`POST /api/connections/{id}/import/preview`: the file's first rows and its counts."""
+    return await client.post(
+        connection_import_preview_path(connection_id),
+        files={"file": (file_name, content, "text/csv")},
+        headers=api.headers(token),
+    )
+
+
+async def import_an_activity_file(
+    client: httpx.AsyncClient,
+    connection_id: str,
+    *,
+    token: str | None,
+    content: bytes,
+    file_name: str = "Download.CSV",
+) -> httpx.Response:
+    """`POST /api/connections/{id}/import`: the file is stored, and the answer is its report."""
+    return await client.post(
+        connection_import_path(connection_id),
+        files={"file": (file_name, content, "text/csv")},
+        headers=api.headers(token),
+    )

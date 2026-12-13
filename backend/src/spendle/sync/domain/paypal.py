@@ -264,6 +264,17 @@ def leaves_out_of_reports(row: ReportedTransaction) -> bool:
         amount = Money.parse(row.amount)
     except InvalidMoney:
         return False
+    return is_a_funding_credit(event_code=row.event_code, amount=amount)
+
+
+def is_a_funding_credit(*, event_code: str | None, amount: Money) -> bool:
+    """`PPL-R15`: the same rule over the two facts it is about rather than over the text.
+
+    A source's row arrives as the strings it sent and a file's row as the values its columns hold,
+    so the rule itself is written once — here — and each reading of a row reaches it its own way.
+    """
+    if the_group_of(event_code or "") not in FUNDING_GROUPS:
+        return False
     return amount.minor_units > 0
 
 

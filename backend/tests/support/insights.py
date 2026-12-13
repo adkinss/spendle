@@ -38,6 +38,7 @@ from spendle.accounts.adapters.candidates import SqlRuleCandidates
 from spendle.accounts.adapters.categorised import SqlCategorisedRows
 from spendle.accounts.adapters.database import create_database as create_accounts_database
 from spendle.accounts.adapters.exporting import SqlTheAccountFiles
+from spendle.accounts.adapters.imported import SqlImportedRows
 from spendle.accounts.adapters.insights import (
     ReadableTransactionsForTheInsights,
     SiftedTransactionsForTheInsights,
@@ -65,6 +66,7 @@ from spendle.identity.adapters.database import create_database as identity_datab
 from spendle.identity.adapters.exporting import SqlTheHouseholdFiles
 from spendle.identity.adapters.households import SqlHouseholds
 from spendle.identity.adapters.insights import TheHouseholdForTheInsights
+from spendle.identity.adapters.members import TheMemberNames
 from spendle.insights.adapters.database import create_database as insights_database
 from spendle.insights.application.ports import Database
 from spendle.insights.application.run import RunTheInsights
@@ -370,6 +372,8 @@ async def the_last_sync(database: TestDatabase) -> AsyncIterator[LastSyncForTheI
         cipher=AesGcmCipher(api.settings_for(database).encryption_key),
         linked=SqlLinkedAccounts,
         synced=SqlSyncedRows,
+        imported=SqlImportedRows,
+        members=TheMemberNames,
         households=SqlHouseholds,
         rules=SqlRuleCategories,
         matching=SqlBillMatching,
