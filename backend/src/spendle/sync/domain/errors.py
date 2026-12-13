@@ -24,7 +24,7 @@ state waits for the Owner (`SYN-R26`), which no run calls the bank for at all.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from spendle.shared.domain.errors import Conflict, ExternalFailure, NotFound, ValidationFailed
 from spendle.shared.domain.timezone import as_moment
@@ -369,3 +369,44 @@ class SyncTooSoon(Conflict):
     def details(self) -> dict[str, object]:
         """`SYN-S21`: the moment the next sync is allowed, as an instant a client renders itself."""
         return {"next_allowed_at": self.next_allowed_at.isoformat()}
+
+
+class PayPalBaseNotAllowed(ValidationFailed):
+    """`PPL-R03`: a `PAYPAL_API_BASE` that is neither of PayPal's two addresses.
+
+    Unlike `SYN-R03`'s refusals, this is not about an address a member pasted — nothing a member
+    enters chooses the host — but about a deployment's own setting. A value that is not one of the
+    two is refused, naming the setting and the value, before any request is made, so a household
+    that meant the sandbox and typed it wrong is told which setting to fix rather than left with
+    calls to a host that does not answer. It is a validation failure rather than a conflict, because
+    the remedy is a different value in the same setting.
+    """
+
+    code = "paypal_base_not_allowed"
+    field = "paypal_api_base"
+
+    def __init__(self, *, setting: str, allowed: tuple[str, ...]) -> None:
+        names = " or ".join(allowed)
+        super().__init__(
+            f"PAYPAL_API_BASE must be {names}, and it is {setting!r}, so no request was made."
+        )
+        self.setting = setting
+        self.allowed = allowed
+
+
+class PieceTooLarge(ExternalFailure):
+    """`PPL-R11`, `SYN-R51`: a piece of a single day that PayPal still refuses as too large.
+
+    The floor of the halving is a piece of one day (`PPL-R11`), so a refusal there is not another
+    halving but the run's own failure — and the sentence names the day, because the one thing an
+    Owner can act on is *which* day PayPal will not list. It is an `ExternalFailure`, like the two
+    wire failures above, because it is PayPal's answer and not this household's own mistake.
+    """
+
+    code = "paypal_piece_too_large"
+
+    def __init__(self, day: date) -> None:
+        super().__init__(
+            f"PayPal will not list every transaction of {day.isoformat()}, even for that one day."
+        )
+        self.day = day

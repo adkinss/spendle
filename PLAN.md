@@ -3326,8 +3326,9 @@ including `PPL`, to be covered.
   name=mock23-guards exit=0`, `24 passed in 0.75s`.
 - [x] **23.1 The amendment applied to `000`, `003`, `009`, `012` and the new `014`, D4 restated, and the
   scenario pins moved (501 → 529, `SYN` 56 → 58, `GST` 14 → 15, `PPL` 25). Done on 2026-12-13.**
-- [ ] **23.2 The PayPal fake and the client behind the provider port: the token, the pieces of 31 days, the
-  pages, the halving of a piece too large, and the balances (`PPL-R03`, `R06`, `R08` to `R11`).**
+- [x] **23.2 The PayPal fake and the client behind the provider port: the token, the pieces of 31 days, the
+  pages, the halving of a piece too large, and the balances (`PPL-R03`, `R06`, `R08` to `R11`). Done on
+  2026-12-13.**
 - [ ] **23.3 A connection's way and the `PAYPAL` service: the migration, the restated credential check, the
   limit over both ways, and the check of a client ID and secret (`SYN-R58`, `PPL-R01`, `R02`, `R04`, `R05`,
   `R07`).**
@@ -21756,4 +21757,91 @@ scenario tests, no skipped test`.
 pieces of 31 days, the pages, the halving of a piece too large, and the balances (`PPL-R03`, `R06`, `R08`
 to `R11`).
 
+
+
+### Phase 23, slice 23.2 — the PayPal fake and the client, 2026-12-13
+
+**What was built.** Three new modules and the fake, built as slice 3.1 built SimpleFIN's.
+
+- `backend/src/spendle/sync/domain/pieces.py` — `PPL-R08`'s cut of a window into consecutive pieces of
+  at most `MAX_PIECE_DAYS` (31), and `PPL-R11`'s `halved`, which splits a piece at the middle of its
+  whole days and returns nothing for a piece of a single day.
+- `backend/src/spendle/sync/domain/paypal.py` — `PPL-R03`'s one base address: `LIVE_BASE`,
+  `SANDBOX_BASE`, `ALLOWED_BASES` and `base_address(setting)`, which refuses any other value.
+- `backend/src/spendle/sync/adapters/paypal.py` — `PayPalProvider`, the client: the token and its
+  memory-only life (`PPL-R06`), the pieces and their pages (`PPL-R08`), the halving of a piece too
+  large (`PPL-R11`), and the balances read once per run (`PPL-R09`). It speaks the port's vocabulary —
+  `ReportedSet` out, `ProviderRefused`/`ProviderUnreachable`/`ProviderAnswerUnreadable` raised — and it
+  reads everything before returning, which is the client's half of `PPL-R10`.
+- `backend/tests/support/paypal_fake/` — the fake: a real HTTPS server on a loopback address, with a
+  knob per failure `PPL` names (`token_status`, `transactions_status`, `balances_status`,
+  `refuse_over_days`, `not_authorized`, `malformed`, `delay`, `drops`) and a record of every request.
+- `backend/src/spendle/sync/domain/errors.py` gains two refusals: `PayPalBaseNotAllowed` (`PPL-R03`)
+  and `PieceTooLarge` (`PPL-R11`, `SYN-R51`).
+
+**The RED run, and the faults the GREEN runs found.** The tests were written first and run through the
+watcher before the code existed:
+
+```
+pp23-2-red    exit=1  ruff: 14 errors, all mine — over-length docstrings and a stray `zip`
+pp23-2-red2   exit=1  format: the chunked writes left blank lines the formatter removes
+pp23-2-green  exit=1  format (same)
+pp23-2-green2 exit=1  ruff: 25 over-length docstrings across the four new files
+pp23-2-green3 exit=1  mypy: the test imported LIVE_BASE/SANDBOX_BASE/base_address from the adapter,
+                      where they do not live — they are `domain.paypal`'s
+pp23-2-green4 exit=1  1 failed, 14 passed — `zip(ends, starts[1:], strict=True)` raised
+                      "argument 2 is shorter than argument 1": the test's own fault, fixed to
+                      `assert ends[:-1] == starts[1:]`
+pp23-2-green5 exit=0  All checks passed!, no issues found in 727 source files, 15 passed
+```
+
+Each failure is the right one: a lint or type fault of the new code, or a test that named the wrong
+module. The RED's first pass failed on lint rather than on the missing module, which is why it was run
+again (`pp23-2-red2`); by then the only thing left to fail was the import.
+
+**A guard caught the one real design fault, and it was the time guard.** `check.sh` reported
+`1 failed, 1869 passed`: `test_nothing_reads_the_system_time_outside_the_clock` named
+`sync/adapters/paypal.py:142` and `:162`, both `datetime.now()`. The token's life is a fact about the
+current instant, and `FCT-R03` says the clock is the one place that instant is read. The client now
+takes a `Clock` (defaulting to `SystemClock`) and asks it for `now`, and the tests hand in a
+`FixedClock`. This is the guard doing exactly what it is for: the fault was in the code, and the code
+moved, not the test.
+
+**One rename, and it removed a finding rather than muting it.** `TOKEN_PATH` became `OAUTH_PATH`,
+because a constant whose *name* holds *token* reads to bandit's `S105` as a hard-coded secret and it
+is not one; the reason is written at the constant. No `# noqa` and no `# type: ignore` was needed
+anywhere.
+
+
+**The gate, run and passed.**
+
+```
+pp23-2-green5  exit=0  slice gate: All checks passed!, 727 source files, 15 passed
+pp23-2-guards  exit=0  + test_layering.py and test_plain_messages.py: 39 passed
+pp23-2-guards2 exit=0  + test_time.py: 53 passed
+gate-23-2b     exit=0  the phase gate, check.sh --no-specs: GATE PASSED
+```
+
+**The scenarios this slice names, and what covers each.** `PPL-S04` (the setting's two values and the
+refusal; the loopback address not called with the setting off), `PPL-S07` (the token held across two
+reads; a fresh one after its life), `PPL-S09` (three pieces of at most 31 days; every page of a
+three-page piece), `PPL-S10` (one reported account per balance currency) and `PPL-S12` (a piece halved
+until it is read; a single day that fails naming the day). `scripts/check-scenarios.sh PPL` lists the
+rest as untested, which is what a mid-phase slice looks like: 23.3 to 23.6 name them.
+
+**Choices this slice makes where the spec is silent, all reversible.** (1) The client returns a
+`ReportedSet`: one reported account per balance currency, keyed by the currency code (`PPL-R09`), and
+each transaction is put on the account of its own currency, so a row reaches the account a sync maps.
+(2) The description is the other party's name or the subject, and the payee is the other party's name —
+`PPL-R13`'s third source, the T-code's words, is a map the slice that stores the rows (23.4) owns. (3)
+The one reported connection is PayPal itself, which is what a screen names the source by. (4) The
+client does not yet sit behind `BankProvider`: PayPal's read has a different shape — a credential, not
+an Access URL; pieces and balances, not one call — so the port it is wired through is 23.3's to add.
+(5) The halving splits at a whole day, so a piece stays on the household's midnight boundaries.
+
+**Next:** slice 23.3 — a connection's way and the `PAYPAL` service: the migration (`SYN-R58`), the
+restated credential check (`PPL-R02`), the limit over both ways (`SYN-R06`), and the check of a client
+ID and secret (`PPL-R01`, `R02`, `R04`, `R05`, `R07`). The two `SYN` tests the amendment named move
+here: the service-list test of `SYN-R53` (which now reads two services) and the database constraint
+check of `SYN-R12` (restated for a connection by file).
 
