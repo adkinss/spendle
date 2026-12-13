@@ -70,7 +70,7 @@ section 2. Three more are used here:
   | # | Step | Opens | Done when |
   |---|---|---|---|
   | 1 | Add your accounts | `/settings/connections` (a bank, Owner only) · `/transactions/import` (a file) · `/accounts` (by hand) | the household has a connection, or at least one account |
-  | 2 | Choose accounts to track | `/settings/connections/{id}/map-accounts` (Owner only) | every account the connection reported has been decided — mapped or ignored (`SYN-R15`, `SYN-R16`) — and at least one is mapped |
+  | 2 | Choose accounts to track | `/settings/connections/{id}/edit` (Owner only) | every account the connection reported has been decided — mapped or ignored (`SYN-R15`, `SYN-R16`) — and at least one is mapped |
   | 3 | Run your first sync | `/settings/connections` (Owner only) | the connection has synced successfully once (`SYN-R21`) |
   | 4 | Import older history | `/transactions/import` | the household's oldest transaction is older than the household window's first day, or it imported a file that reaches back before it |
   | 5 | Link transfers between your accounts | `/accounts/review` | no suggested pair is left to answer (`ACC-R30`) |

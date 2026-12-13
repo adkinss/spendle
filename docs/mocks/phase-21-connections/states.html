@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · States</title>
+    <!--
+      Settings → Connections, the states of the page (`specs/003-simplefin.md`, and the amendment
+      `docs/amendments/003-simplefin-connections-table-and-services.md`). What this change draws.
+
+      Four states, one panel each. **Loading:** the box and the table are drawn as shapes, so nothing
+      moves when the answer arrives. **No connection yet:** the box that adds a connection is drawn as
+      it always is, and the table's place says what a household without one can do instead (`GST-R20`).
+      **The read failed:** one short banner and Try again, as every screen does since the plain-words
+      pass; a Member or a Viewer who types the address meets this same banner, because the API refuses
+      the read by role (`SYN-R01`) and the Settings sub-navigation offers them no Connections item.
+      **A page of one connection that is not there:** View and Edit say so, as `ConnectionLayout` does
+      today, and offer the way back to the table.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" />
+      </symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" />
+      </symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" />
+      </symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" />
+      </symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Connections</h1>
+          <p class="page__subtitle">Four states of this page, one panel each.</p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption"><strong>Loading</strong></p>
+            <div class="stack" style="margin-top: var(--space-3)">
+              <div class="skeleton skeleton--title" aria-hidden="true"></div>
+              <div class="skeleton skeleton--tile" aria-hidden="true" style="width: 21rem"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption"><strong>No connection yet</strong></p>
+            <div class="services" style="margin-top: var(--space-3)">
+              <a class="service" href="add-simplefin.html">
+                <span class="service__mark"><svg width="22" height="22" aria-hidden="true"><use href="#glyph-bank" /></svg></span>
+                <span class="service__words">
+                  <span class="service__name">SimpleFIN Bridge</span>
+                  <span class="service__what">Reads your bank and card accounts.</span>
+                  <span class="service__count">0 of 5 in use</span>
+                </span>
+              </a>
+            </div>
+            <div class="placeholder" style="margin-top: var(--space-4)">
+              <p class="placeholder__title">No connections yet</p>
+              <p>You can also add an account by hand or import a file.</p>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption"><strong>The read failed</strong></p>
+            <div class="banner banner--alert" style="margin-top: var(--space-3)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.2v.1" /><circle cx="12" cy="12" r="8.5" /></svg>
+              <div><p class="banner__title">Couldn't load connections.</p></div>
+            </div>
+            <div style="margin-top: var(--space-4)"><button class="button" type="button">Try again</button></div>
+          </section>
+
+          <section class="panel">
+            <p class="caption"><strong>A page of one connection that is not there</strong></p>
+            <div class="placeholder" style="margin-top: var(--space-3)">
+              <p class="placeholder__title">No such connection</p>
+              <p>This household has no connection at that address. Spendle deletes a connection when you remove it.</p>
+            </div>
+            <div style="margin-top: var(--space-4)"><a class="button" href="connections.html">Connections</a></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

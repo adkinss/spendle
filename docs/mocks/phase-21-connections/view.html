@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · Northfield Bank</title>
+    <!--
+      Settings → Connections → one connection, View (`specs/003-simplefin.md`, and the amendment
+      `docs/amendments/003-simplefin-connections-table-and-services.md`). What this change draws.
+
+      **View holds what the card held, and the sync history.** The head names the connection, its state
+      in words (`SYN-R29`, `SYN-R31`) and its service, with two presses: Edit and Sync now. Under it is
+      the state's sentence, which is the server's (`SYN-R30`), and the facts of `SYN-R07`: who added it
+      and when, the last sync, the last try and what it came to. Then what the bank reported and the
+      accounts it feeds (`SYN-R14`, `SYN-R45`), each a link to that account's own page.
+
+      The sync history is the Run history screen of phase 3, moved here whole: its totals, its limit
+      sentence and its table of the last 30 runs (`SYN-R47`, `SYN-R48`, `SYN-R49`). The second level of
+      Choose accounts and Sync history is gone, because each now has one home.
+
+      Nothing on the page is an act that removes; those are on Edit.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" />
+      </symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" />
+      </symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" />
+      </symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" />
+      </symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <p class="field__hint" style="margin: 0 0 var(--space-2)"><a href="connections.html">Connections</a> › Northfield Bank</p>
+          <div class="view-head">
+            <span class="view-head__name">
+              <h1 class="page__title" style="margin: 0">Northfield Bank</h1>
+              <span class="pill pill--positive">Active</span>
+              <span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-bank" /></svg></span>SimpleFIN</span>
+            </span>
+            <span class="view-head__acts">
+              <a class="button" href="edit.html">Edit</a>
+              <button class="button button--primary" type="button">Sync now</button>
+            </span>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <section class="panel">
+          <div class="state" style="margin-top: 0">
+            <p class="state__text">Everything is working. Spendle checks the bank once a day.</p>
+          </div>
+          <div class="kv">
+            <span class="kv__item"><span class="kv__label">Added</span><span class="kv__value">3 Nov 2026 by Sam</span></span>
+            <span class="kv__item"><span class="kv__label">Last sync</span><span class="kv__value">29 Nov 2026, 06:14</span></span>
+            <span class="kv__item"><span class="kv__label">Last try</span><span class="kv__value">29 Nov 2026, 06:14 — worked</span></span>
+            <span class="kv__item"><span class="kv__label">Reported by the bank</span><span class="kv__value">6 found · 3 synced · 1 ignored · 2 not set up</span></span>
+          </div>
+          <div class="kv">
+            <span class="kv__item" style="grid-column: 1 / -1">
+              <span class="kv__label">Accounts</span>
+              <span class="kv__value"><a href="#">Everyday Checking</a>, <a href="#">Rewards Card</a>, <a href="#">Visa ••4412</a> (no longer at the bank)</span>
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">Sync history</h2>
+          <div class="totals">
+            <span class="totals__item"><span class="totals__label">Result</span><span class="totals__value">Succeeded</span></span>
+            <span class="totals__item"><span class="totals__label">Syncs daily at</span><span class="totals__value totals__value--muted">06:00</span></span>
+            <span class="totals__item"><span class="totals__label">Sync by hand from</span><span class="totals__value totals__value--muted">10:00 today</span></span>
+          </div>
+          <p class="field__hint" style="margin: var(--space-3) 0 var(--space-4)">The last 30 syncs, newest first. Each sync names the counts that explain it.</p>
+          <div class="table-scroll">
+            <table class="money-table ledger ledger--unwrap ledger--runs">
+              <thead>
+                <tr>
+                  <th scope="col">Started</th>
+                  <th scope="col">Result</th>
+                  <th class="amount" scope="col">New</th>
+                  <th class="amount" scope="col">Skipped</th>
+                  <th class="amount" scope="col">Rejected</th>
+                  <th class="amount" scope="col">Balances</th>
+                  <th scope="col" class="col--grow">What happened</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="when">29 Nov 2026, 06:14</td><td><span class="pill pill--positive">Succeeded</span></td><td class="amount money">3</td><td class="amount money">3</td><td class="amount money">1</td><td class="amount money">1</td><td><span class="cell__sub">1 rejected: an amount of zero.</span></td></tr>
+                <tr><td class="when">28 Nov 2026, 09:00</td><td><span class="pill pill--positive">Succeeded</span></td><td class="amount money">2</td><td class="amount money">1</td><td class="amount money">0</td><td class="amount money">1</td><td><span class="cell__sub">Started by hand by Sam.</span></td></tr>
+                <tr><td class="when">28 Nov 2026, 06:14</td><td><span class="pill pill--positive">Succeeded</span></td><td class="amount money">1</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">1</td><td><span class="cell__sub">—</span></td></tr>
+                <tr><td class="when">27 Nov 2026, 06:14</td><td><span class="pill pill--alert">Failed</span></td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">0</td><td><span class="cell__sub">The bridge didn't answer in time, after three tries.</span></td></tr>
+                <tr><td class="when">26 Nov 2026, 06:14</td><td><span class="pill pill--positive">Succeeded</span></td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">1</td><td><span class="cell__sub">Nothing new.</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -79,8 +79,8 @@ REACHED: Final = (
 NOT_REACHED: Final = ("accounts", "dashboard")
 
 #: The mock folders whose every page is read below: section 8's eight, and phase 16's tags sheet,
-#: which is written in the same plain words and carries no rule number in its visible text. The four
-#: folders after it (`phase-17` to `phase-20`) are here for the same reason: each is a change of its
+#: which is written in the same plain words and carries no rule number in its visible text. The five
+#: folders after it (`phase-17` to `phase-21`) are here for the same reason: each is a change of its
 #: own, each is written in the plain words the later passes ask for, and each keeps its rule numbers
 #: in its comments, where this reader strips them.
 DRAWN_MOCKS: Final = (
@@ -97,6 +97,7 @@ DRAWN_MOCKS: Final = (
     "phase-18-review-rows-and-list-columns",
     "phase-19-review-bar-tags-and-uncategorized",
     "phase-20-confirmations-and-icon-acts",
+    "phase-21-connections",
 )
 
 #: The folders section 8 leaves alone. `phase-12` and `phase-14` carry rule numbers in their own

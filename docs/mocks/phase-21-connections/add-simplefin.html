@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · Add SimpleFIN Bridge</title>
+    <!--
+      Settings → Connections → Add connection → SimpleFIN Bridge (`specs/003-simplefin.md`, and the
+      amendment `docs/amendments/003-simplefin-connections-table-and-services.md`). What this change
+      draws.
+
+      **The SimpleFIN part of the old "Add a connection" box moves here, to a page of its own.** The
+      three steps are the ones the claim already takes (`SYN-R02` to `SYN-R08`): get a setup token from
+      the Bridge, paste it, check the connection with one call. The fourth step is where a member goes
+      next, which is Choose accounts on the new connection's Edit page (`SYN-R15`).
+
+      The refusal of a token is drawn under the field it is about (`IDN-S05`), in the API's own words
+      (`SYN-R04`'s sentence). The limit is drawn as a count of this service's connections against its own
+      limit (`SYN-R06` as amended). Nothing on the page shows a credential in any form (`SYN-R11`).
+
+      The second panel is the same page when the service is full: the form is not drawn, and the page
+      says why and what to do.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" />
+      </symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" />
+      </symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" />
+      </symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" />
+      </symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <p class="field__hint" style="margin: 0 0 var(--space-2)"><a href="connections.html">Connections</a> › Add connection</p>
+          <h1 class="page__title">Add SimpleFIN Bridge</h1>
+          <p class="page__subtitle">
+            SimpleFIN Bridge reads your bank and card accounts. Spendle can read them and never moves money.</p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <div class="grid-split">
+          <section class="panel">
+            <div class="steps">
+              <div class="step step--done">
+                <span class="step__number">1</span>
+                <div class="step__body">
+                  <h2 class="step__title">Get a setup token</h2>
+                  <p class="field__hint">Sign in to SimpleFIN Bridge, connect your banks there, and create a setup token for Spendle.</p>
+                </div>
+              </div>
+              <div class="step">
+                <span class="step__number">2</span>
+                <div class="step__body">
+                  <h2 class="step__title">Paste the token</h2>
+                  <div class="form">
+                    <div class="field">
+                      <label class="field__label" for="name">Name</label>
+                      <input class="input" id="name" value="Northfield Bank" />
+                      <span class="field__hint">Optional. If you leave it empty, Spendle uses the name of the bridge.</span>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="token">Setup token</label>
+                      <textarea class="input input--invalid" id="token" rows="3">aHR0cHM6Ly9icmlkZ2Uuc2ltcGxlZmluLm9yZy9zaW1wbGVmaW4vY2xhaW0vRVhBTVBMRQ==</textarea>
+                      <span class="field__error">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.2v.1" /><circle cx="12" cy="12" r="8.5" /></svg>
+                        This token has already been used or is not valid. If you did not claim it, it may have leaked. Get a fresh token from SimpleFIN Bridge.
+                      </span>
+                    </div>
+                    <div class="form__actions">
+                      <button class="button button--primary" type="button">Connect</button>
+                      <a class="button" href="connections.html">Cancel</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="step">
+                <span class="step__number">3</span>
+                <div class="step__body">
+                  <h2 class="step__title">Check the connection</h2>
+                  <p class="field__hint">Spendle makes one call to the bridge to prove that the token works.</p>
+                </div>
+              </div>
+              <div class="step">
+                <span class="step__number">4</span>
+                <div class="step__body">
+                  <h2 class="step__title">Choose accounts</h2>
+                  <p class="field__hint">You choose which accounts Spendle syncs. Spendle syncs no account until you add it.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title">This service</h2>
+              <div class="kv">
+                <span class="kv__item"><span class="kv__label">Connections</span><span class="kv__value">4 of 5 in use</span></span>
+                <span class="kv__item"><span class="kv__label">Syncs daily at</span><span class="kv__value">06:00</span></span>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-4)">Spendle keeps your bank sign-in encrypted and never shows it again.</p>
+            </section>
+
+            <section class="panel">
+              <h2 class="panel__title">When the service is full</h2>
+              <div class="banner" style="margin-top: var(--space-3)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.2v.1" /><circle cx="12" cy="12" r="8.5" /></svg>
+                <div>
+                  <p class="banner__title">All 5 SimpleFIN connections are in use</p>
+                  <p class="banner__body">Disconnect a connection that you do not use. Then you can add a new one.</p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

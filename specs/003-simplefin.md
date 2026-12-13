@@ -18,9 +18,9 @@ sync, deduplication of what comes back, and the states a connection can be in. I
 accounts themselves, their balances as records, or the transactions' edit rules (002), categories
 (004), or bills (005).
 
-**Out of scope:** any writer access to a bank, any aggregator other than SimpleFIN (the port exists so
-another can be added by a later spec), institution webhooks (the protocol has none), and pending
-transactions (not fetched in this version).
+**Out of scope:** any writer access to a bank, any service other than SimpleFIN (the port exists, and
+`SYN-R53`'s list of services is the place a later specification adds one — 2026-12-12), institution
+webhooks (the protocol has none), and pending transactions (not fetched in this version).
 
 ---
 
@@ -56,8 +56,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   retried.
 - **SYN-R05** Spendle SHALL NOT send any other request to the claim address, and SHALL NOT send the
   setup token anywhere else.
-- **SYN-R06** A household SHALL hold at most 5 connections, and a new one beyond that SHALL be
-  refused without storing anything.
+- **SYN-R06** *(restated 2026-12-12)* A household SHALL hold at most a fixed number of live connections
+  **of each service** (`SYN-R53`), and a new connection beyond its own service's number SHALL be refused
+  without storing anything. The number for `SIMPLEFIN` SHALL be 5. A connection whose state is
+  `DISCONNECTED` SHALL NOT count. The refusal SHALL name the service and its number.
 - **SYN-R07** A connection SHALL have: an id, the household id, a name, the encrypted Access URL, its
   state (section 3.5), the member who created it, a creation time, the time of the last successful
   sync, the time of the last attempt and its outcome (`SPD-R05`).
@@ -199,6 +201,50 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   name the connection (`SYN-R08`). A cancelled confirmation SHALL send nothing. *(Added on 2026-12-12 by
   `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
 
+### 3.10 The services, the table, and one page for each connection
+
+*(Added on 2026-12-12 by `docs/amendments/003-simplefin-connections-table-and-services.md`.)*
+
+- **SYN-R53** A connection SHALL record the **service** it was made with, set when it is made and never
+  changed afterwards. The services SHALL be a fixed list that a later specification extends; in this
+  version the list SHALL be `SIMPLEFIN` alone. Every connection the household held before this rule SHALL
+  be a `SIMPLEFIN` connection. The service SHALL be part of the facts every connection read answers with
+  (`SYN-R07`).
+
+- **SYN-R54** The connections screen SHALL list the household's connections in one table, one row each, in
+  the order the connections read answers them. A row SHALL name the connection, its service, the member
+  who added it as its **Owner**, its state in words (`SYN-R31`), and the time of its last successful sync
+  (`SPD-R24`). A row SHALL offer exactly three acts, each an icon that carries its words (`SPD-R37`):
+  **View**, **Edit** and **Sync now**. Sync now SHALL be the same act `SYN-R22` names, refused by the
+  server in its own words. A `DISCONNECTED` connection's Sync now SHALL be drawn and not available, and
+  its words SHALL say that the connection is reconnected from Edit first (`SYN-R13`). Above the table the
+  screen SHALL keep the four totals it shows today: the connections that are active and inactive, the
+  accounts synced, the sync hour and the last sync.
+
+- **SYN-R55** Above the table the connections screen SHALL draw a box headed **Add connection**, which
+  holds one tile for each service of `SYN-R53`. A tile SHALL name its service in words beside its mark,
+  SHALL say how many of that service's live connections the household holds against its number
+  (`SYN-R06`), and SHALL open that service's own page. The SimpleFIN page SHALL hold the claim of
+  `SYN-R02` to `SYN-R08`: an optional name, the setup token, and **Connect**; a claim that succeeds SHALL
+  land on the new connection's Edit page, where its accounts are chosen. A refusal that names the token
+  SHALL be drawn under the field (`IDN-S05`). When the service holds its number of connections, the page
+  SHALL say so and SHALL NOT offer the form.
+
+- **SYN-R56** Each connection SHALL have a **View** page, which SHALL show its name, service and state in
+  words, its state's sentence (`SYN-R30`), when it was added and by whom, its last successful sync, its
+  last attempt and its outcome (`SYN-R07`), what the source reported and the accounts the connection
+  feeds, each a link to that account (`SYN-R14`, `SYN-R45`, `NAV-R17`), and its last 30 runs (`SYN-R47`,
+  `SYN-R48`). View SHALL offer Edit and Sync now, SHALL offer a `DISCONNECTED` connection the link *Read
+  the accounts* to `/accounts` in place of Sync now (`NAV-R17`), and SHALL offer no act that removes
+  anything.
+
+- **SYN-R57** Each connection SHALL have an **Edit** page, which SHALL hold every act that changes the
+  connection: its rename (`SYN-R07`), the choice of its accounts (`SYN-R15` to `SYN-R20`), a new setup
+  token (`SYN-R33`) — read as **Reconnect** for a `DISCONNECTED` connection — the check of a connection
+  never checked (`SYN-R08`), and, apart from the rest, **Disconnect** (`SYN-R12`) and, for a connection
+  never checked, **Remove** (`SYN-R52`). Each of the two acts that remove SHALL open the confirmation it
+  opens today and SHALL send nothing itself (`SPD-R38`).
+
 ---
 
 ## 4. Testing this specification
@@ -234,8 +280,10 @@ off. A check against the real SimpleFIN Bridge is a manual step at the end of th
 - **SYN-S06** *(R01, R07, R08)* GIVEN an Owner, WHEN they submit a valid setup token, THEN a
   connection exists in state `ACTIVE`, the Access URL is stored encrypted, and one validation call
   proved it works.
-- **SYN-S07** *(R06)* GIVEN a household with 5 connections, WHEN an Owner submits a sixth setup
-  token, THEN it is refused and nothing is stored.
+- **SYN-S07** *(R06, corrected 2026-12-12)* GIVEN a household with 5 live SimpleFIN connections, WHEN an
+  Owner submits a sixth SimpleFIN setup token, THEN it is refused naming SimpleFIN and its number, nothing
+  is stored and no request reaches the bridge; and GIVEN one of the five is disconnected, WHEN the token
+  is submitted again, THEN it is claimed.
 - **SYN-S08** *(R08)* GIVEN a staged connection whose validation succeeded, WHEN the Owner abandons
   it, THEN the connection and the staged credential are gone and no request is made afterwards.
 - **SYN-S09** *(R04)* GIVEN a valid setup token, WHEN it is submitted, THEN exactly one `POST` reaches
@@ -377,4 +425,28 @@ off. A check against the real SimpleFIN Bridge is a manual step at the end of th
   *Remove* is pressed, THEN the connection is still staged and a confirmation names it; and WHEN the
   confirmation's own press is made, THEN the staged credential is gone and the connection with it.
   *(Added on 2026-12-12 by `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
+
+### 5.10 The services, the table, and one page for each connection
+
+*(Added on 2026-12-12 by `docs/amendments/003-simplefin-connections-table-and-services.md`.)*
+
+- **SYN-S51** *(R53)* GIVEN connections stored before the service was recorded and one claimed after,
+  WHEN the connections are read, THEN every one of them names the service `SIMPLEFIN`.
+- **SYN-S52** *(R54)* GIVEN connections in each of the five states, made by two members, WHEN the
+  connections screen is drawn, THEN one row per connection names it, its service, the member who added it,
+  its state in words and its last successful sync; each row carries View, Edit and Sync now as icons whose
+  accessible names and tooltips are their words; and the disconnected row's Sync now is not available and
+  says why.
+- **SYN-S53** *(R54, R22)* GIVEN an active connection, WHEN Sync now is pressed on its row, THEN one sync
+  is asked for that connection; and WHEN the server refuses it, THEN the server's own sentence is shown.
+- **SYN-S54** *(R55, R06)* GIVEN a household with 4 SimpleFIN connections, WHEN the screen is drawn, THEN
+  the Add connection box holds one SimpleFIN tile that reads **4 of 5 in use** and opens the SimpleFIN
+  page; and GIVEN 5, WHEN that page is opened, THEN it says all 5 are in use and offers no form.
+- **SYN-S55** *(R56)* GIVEN a connection with runs, WHEN its View page is opened, THEN it shows the state's
+  sentence, when it was added and by whom, the last sync, the last attempt, what was reported, the
+  accounts it feeds and its runs newest first, and offers no act that removes.
+- **SYN-S56** *(R57, R52, R12)* GIVEN a connection, WHEN its Edit page is opened, THEN it offers the
+  rename, the choice of accounts, a new setup token and Disconnect; GIVEN a connection never checked, THEN
+  it also offers the check and Remove; and WHEN Disconnect or Remove is pressed, THEN nothing is sent until
+  the confirmation's own press is made.
 

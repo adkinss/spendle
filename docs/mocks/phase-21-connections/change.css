@@ -1,0 +1,281 @@
+/*
+ * The sheet this change adds — docs/mocks/phase-21-connections/change.css
+ *
+ * Every page here loads the approved phase 0 sheets (`../phase-00-foundation/tokens.css` and
+ * `sheet.css`), the header-only shell (`../phase-16-tags/nav.css`), that phase's `tags.css` for the
+ * icon button and the dialog, the categories phase's own sheet (`../phase-04-categories/categories.css`)
+ * for the sub-navigation, the ledger table, the numbered steps and the tooltip, and the filter phase's
+ * `change.css` for the one column that takes the table's spare width. Nothing of
+ * those is repeated here: they are the approved drawings of the pieces this change keeps.
+ *
+ * What is here is only what this change is: the box that adds a connection and its tiles, one per
+ * service; the table that lists the connections; the view and edit pages; and the state block and
+ * facts grid of the SimpleFIN sheet, repeated here for the reason given beside them.
+ */
+
+/* ── The box that adds a connection ──────────────────────────────────────────────────────────── */
+
+/* One tile per service, side by side. A tile is a link to that service's own page, so a service
+   added later is one tile more and nothing else on the page moves. */
+.services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.service {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  width: 21rem;
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-high);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.service:hover {
+  border-color: var(--primary);
+}
+
+/* The mark of a service is a glyph in a rounded square. Its words stand beside it, because a mark
+   alone names nothing to a reader who does not know it. */
+.service__mark {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--accent-text);
+}
+
+.service__words {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.service__name {
+  font-weight: var(--weight-semibold);
+}
+
+.service__what {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* The count of a service's connections against its own limit, under its tile's words. */
+.service__count {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A tile whose service holds all the connections it may hold. It is still drawn, with its words,
+   and it says why it does not open. */
+.service--full {
+  border-style: dashed;
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.service--full:hover {
+  border-color: var(--line-strong);
+}
+
+/* ── The table of connections ────────────────────────────────────────────────────────────────── */
+
+/* The service of a connection is drawn with its mark, small, and its name. */
+.svc {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.svc__mark {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  color: var(--accent-text);
+}
+
+/* The three acts of a row stand next to each other, at the table's right edge. */
+.acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* An act that a row cannot do now is still drawn, so the columns line up, and its tooltip says why. */
+.icon-button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* The tooltip of the legend row stands under its button, so it does not cover the row above. */
+.tooltip__bubble--below {
+  top: calc(100% + 0.5rem);
+  bottom: auto;
+}
+
+.tooltip__bubble--below::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: var(--line-strong);
+}
+
+/* ── A view page ─────────────────────────────────────────────────────────────────────────────── */
+
+/* A link drawn as a press keeps the press's look: no underline, and the press's own colour. */
+a.button,
+a.icon-button {
+  text-decoration: none;
+  color: var(--text);
+}
+
+a.button--primary {
+  color: var(--on-primary);
+}
+
+/* The state's sentence and the facts grid, repeated from `../phase-03-simplefin/simplefin.css`
+   rather than loaded: that sheet also draws the sub-navigation, which `categories.css` already
+   draws here, and two drawings of one piece on one page would fight. */
+.state {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+}
+
+.state__text {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  max-width: 46rem;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.kv__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.kv__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.kv__value {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* A step that is done, as the phase 3 sheet draws one. */
+.step--done .step__number {
+  border-color: var(--positive);
+  color: var(--positive);
+}
+
+/* A date and an amount in a table stay on one line, so a row is one line high. The selector is as
+   strong as the `ledger--unwrap` rule it overrides. */
+table.ledger td.when,
+table.ledger td.amount {
+  white-space: nowrap;
+}
+
+/* The sync history's last column is a sentence, not an act, so it reads from the left. */
+table.ledger--runs th:last-child,
+table.ledger--runs td:last-child {
+  text-align: left;
+  white-space: normal;
+}
+
+/* The head of one connection: its name, its state pill and its service, and the two presses that go
+   to Edit and start a sync, on the right. */
+.view-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.view-head__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.view-head__acts {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* A section of the Edit page that removes something. It is apart from the rest, with its own rule
+   above it, so it is never pressed by mistake. */
+.danger-zone {
+  border-color: var(--alert);
+}
+
+.danger-zone .panel__title {
+  color: var(--alert);
+}
+
+.danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.danger-row:first-of-type {
+  border-top: 0;
+}
+
+/* The page that is a drawing of a later phase carries a band that says so, on the page itself. */
+.later {
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ── A phone ────────────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .service {
+    width: 100%;
+  }
+
+  .view-head {
+    align-items: flex-start;
+  }
+}

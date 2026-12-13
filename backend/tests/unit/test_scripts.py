@@ -452,6 +452,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 485 after the user's approval of 2026-12-12,
+    # `docs/amendments/003-simplefin-connections-table-and-services.md` (D66): `SYN-S51` to
+    # `SYN-S56`, the service a connection records, the connections table and its three acts, the
+    # Add connection box and its SimpleFIN page, a connection's View page, and its Edit page.
+    # `SYN-S07` is corrected rather than added, so the tree gains exactly six.
     # 479 after the user's approval of 2026-12-12,
     # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `CAT-S41` (the rule
     # delete confirmed from the table and from the rule's own page), `ACC-S72` to `ACC-S74` (the
@@ -489,7 +494,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 479, f"the specs define 479 scenarios; the checker counted {total}"
+    assert total == 485, f"the specs define 485 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 59 after the user's approval of 2026-12-12,
@@ -528,6 +533,10 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # removes what the new category does not tie, the read that names them first, the
         # split that does the same, and a Viewer's refusals. 66 after
         "ACC": 74,
+        # 56 after the user's approval of 2026-12-12,
+        # `docs/amendments/003-simplefin-connections-table-and-services.md` (D66): `SYN-S51` to
+        # `SYN-S56`, the service a connection records, the connections table and its three acts, the
+        # Add connection box and its SimpleFIN page, a connection's View page, and its Edit page.
         # 50 after the user's approval of 2026-12-12,
         # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `SYN-S50` is the
         # connection that never validated removed, which asks first and names the connection.
@@ -535,7 +544,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` (D54):
         # `SYN-S47` is the one redirect a read follows, `SYN-S48` the target the address
         # rule refuses, and `SYN-S49` the sentence that names the kind of failure.
-        "SYN": 50,
+        "SYN": 56,
         # 39 after the user's approval of 2026-12-10,
         # `docs/amendments/004-categories-tags-and-a-category-delete.md` (D58): `CAT-S38` is
         # the category delete that moves the tags tied to it, and `CAT-S39` the queue row's
