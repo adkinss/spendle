@@ -3282,7 +3282,17 @@ and 24 (Venmo statement import) follow, each with its own amendment and mocks.
   its four pages — and re-rendered (`gst-14-rerender` → `exit=0`, 10 pages, 30 captures). Two faults in
   this slice's own new tests were found by the runs and fixed; see the 22.6 note, which also names the two
   drawn sentences not taken and the read `GST-R17`'s list does not spell out.
-- [ ] **22.7 The runbook where it needs it, and the whole gate.** `scripts/check.sh` over the whole battery.
+- [x] **22.7 The runbook where it needs it, and the whole gate. Done on 2026-12-13.** `docs/operations.md`
+  read whole against phase 22, and two sentences of it named what no screen shows: `*Settings → Audit
+  trail*`, where the rail's item is **Activity log** (the plain-words rename of phase 15 changed the
+  file's two other mentions and left this one), and *the second one* for Connections, which Export has
+  stood in front of since question 2 of `docs/mocks/phase-09-operations/README.md`. Both fixed; nothing
+  else of phase 22 reaches a claim the runbook makes. **The whole battery:** `phase-22-gate` →
+  `finished name=phase-22-gate exit=0`, `GATE PASSED` — `All checks passed!`, `Success: no issues found
+  in 750 source files`, `1855 passed in 68.37s`, `1 passed in 2.57s` (the dashboard budget), `3 passed
+  in 56.11s` (the operations tests), `tsc --noEmit` clean, `Test Files 65 passed (65)`, `Tests 578
+  passed (578)`, `docker compose config` clean, `scenario coverage: 501 scenario tests, every spec
+  covered`. **Phase 22 is finished.** See the 22.7 note.
 
 
 ---
@@ -21536,4 +21546,92 @@ whole again where it belongs, and the tail is gone. The text itself is unchanged
 **What 22.7 takes up next.** The runbook where it needs it, and `scripts/check.sh` over the whole battery
 — the phase's last slice, which is the only run in phase 22 that exercises the backend, the operations
 tests, the Compose configuration and the scenario gate in one pass.
+
+
+### Phase 22, slice 22.7 — the runbook where it needed it, and the whole battery
+
+**The runbook read whole against the phase, and the two sentences it needed.** `docs/operations.md` was
+read section by section before the gate ran, because phase 22 changes the accounts area's review page,
+the transactions screen's marks and the pair page, the account form's seventh type, the guide's step 5 and
+the export's thirteenth file — and none of those pages is named anywhere in it, so no claim the runbook
+makes is reached by what the phase built. What the reading did turn up is two sentences that send an
+operator to something no screen shows, both older than this phase and both left behind by a change of
+their own.
+
+**One Settings item the rail does not have.** Section 9 said `*Settings → Audit trail*` holds every
+settings change. The rail's item is **Activity log**: `SETTINGS_SECTIONS` in
+`frontend/src/features/identity/SettingsLayout.tsx` draws Household, Export, Connections, AI summaries,
+Categories, Members, Your profile and Activity log, and the phase-9 drawing
+`docs/mocks/phase-09-operations/export.html` carries the same item as **Activity log**. The plain-words
+amendment of phase 15 (`docs/amendments/000-vision-plain-words-second-pass.md`, whose table reads *Audit
+trail* → **Activity log**, "the Settings rail, both audit pages") renamed it, and the commit that carried
+the rename — 36bcc20, *The runbook's manual checks name the buttons the screens now show* — changed the
+file's section 10 mention and left section 9's, so the runbook named two different items for one page
+until now. Section 9 says `*Settings → Activity log*`.
+
+**And one item counted where it no longer stands.** Section 8's walkthrough told an operator that
+Settings → Connections "is the second one". It is the third: question 2 of
+`docs/mocks/phase-09-operations/README.md` put **Export** between Household and Connections, which is the
+order `SETTINGS_SECTIONS` draws and the order that folder's pages show. The sentence now says the third
+one and names the two items before it, so a reader holding it against the rail is not misled by a count
+alone. Both are prose about what the screens show, which is the same class of claim slice 21.7 fixed in
+this file.
+
+**Three things the runbook did not need, named rather than left to be wondered at.** The export's
+thirteenth file is not its business: section 10 says a member's export is a ZIP of CSVs and that the
+README beside them describes every column, and it names no file at all — which is how phase 16's two
+files were left as well, so `paid-through-links.csv` is the fourth file the runbook has not named and the
+first of them to arrive in a phase that read the runbook whole. The wallet is an account type rather than
+an operator's setting, and the runbook names no account type anywhere. And section 10's log claims are
+untouched, because the accounts area writes no log line at all: `grep -rn 'logger\.'
+backend/src/spendle/accounts/` finds nothing, so no new line carries an account name.
+
+**The whole battery, once, through the watcher.** `phase-22-gate` →
+`finished name=phase-22-gate exit=0 seconds=160`, and the log's last line is `GATE PASSED`. Every step of
+it, quoted: `All checks passed!` (ruff check), the format check, `Success: no issues found in 750 source
+files` (`mypy --strict`), the test database up, `1855 passed in 68.37s` (pytest), `1 passed in 2.57s`
+(the dashboard budget, serial), `3 passed in 56.11s` (the operations tests in Docker), `tsc --noEmit`
+clean, `Test Files 65 passed (65)` and `Tests 578 passed (578)` (vitest), `docker compose config` clean,
+and `scenario coverage: 501 scenario tests, every spec covered`. This is the only run in phase 22 that
+exercises the backend, the operations tests, the Compose configuration and the scenario gate in one pass,
+and pytest's 1855 is 22.5a's own figure unchanged: 22.5b and 22.6 were frontend slices, so no backend
+test moved after that run. The scenario gate's 501 is the number the 22.6 runs printed, and it is the
+phase's own — `ACC` gained eight with 22.1 and `CAT`, `BIL`, `FCT`, `INS`, `NAV` and `GST` one each.
+
+**A limit, said with the work rather than after it.** Nothing in the gate would catch either sentence
+coming back. `backend/tests/unit/test_operations_docs.py` holds the runbook to the documentation half of
+its requirements in seven tests — `OPS-R01`, `R04`, `R05`, `R08`, `R21`, `R37` and `R38` — and its own
+docstring chooses the smallest facts and refuses to quote the document, because a test that quoted it
+would fail every time the document was improved. Both drifts were prose about what the screens show, so
+they were read and corrected by hand, and a reader who wants them pinned is asking for a test that reads
+`SETTINGS_SECTIONS` and the runbook's own *Settings → …* citation form — a change of its own, because it
+would constrain how the runbook may be written.
+
+**Phase 22 is finished, and here is what it left.** `WALLET` is the seventh account type, with the word
+the form and the rows draw and a negative balance that is not money owed (`ACC-R02`); a purchase in a
+wallet and the row that funded it are one purchase, with the purchase always the wallet's row, a 3-day
+window, exactly one link of either kind to a row, and suggestions, dismissals, links and answers shaped
+as the transfers' own are (`ACC-R72` to `ACC-R77`); the funding is left out of the figures, detection, the
+pay schedule and the insights, and the purchase is counted (`ACC-R74`); the review page holds both tables,
+each titled with its own count and paged and answered on its own, and the Accounts item carries the two
+counts added (`NAV-R06`, `NAV-R08`, `NAV-S14`); the guide's step 5 counts both kinds and reads **Link the
+pairs between your accounts** (`GST-R01`, `GST-S14`); and the export holds the pairs as its sixth file
+(`OPS-R27`, `OPS-S21`). The deferral block stays empty: the phase's two scenarios are covered, and the
+pins `backend/tests/unit/test_scripts.py` holds — 501 scenarios, `ACC` 84 — are the ones the specs now
+define. What the phase did not do, as its amendment says and so that it is not discovered later: a screen
+that links two rows chosen by hand, a purchase with more than one funding row, a wallet's own sync or
+statement import, and any change to the vision's data egress rule. Phase 23 (PayPal, D4 and the egress
+rule) and phase 24 (Venmo by statement import) follow, each with its own amendment and mocks.
+
+**This note was written after the gate, so the runs that read these files were repeated.** `PLAN.md`
+is read by the coverage check and by the tests that pin the scenario counts, and `docs/operations.md` by
+its own tests, so both were run again once the note existed: `phase-22-7-scenarios` →
+`finished name=phase-22-7-scenarios exit=0`, `scenario coverage: 501 scenario tests, every spec covered`,
+and `phase-22-7-docs` → `finished name=phase-22-7-docs exit=0`, `All checks passed!`, `Success: no issues
+found in 721 source files` (the slice gate's own scope, which is the changed files rather than the
+package), `67 passed in 11.74s` — the pin file, the mock-message check and the runbook's own seven tests,
+the last of which read the two sentences this slice corrected. Every later round answered the same:
+`phase-22-7-scenarios2` and `phase-22-7-scenarios3` → `exit=0`, `501 scenario tests, every spec covered`;
+`phase-22-7-docs2` and `phase-22-7-docs3` → `exit=0`, `All checks passed!`, `67 passed` (`11.79s` and
+`11.73s`).
 

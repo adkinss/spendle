@@ -297,8 +297,9 @@ site open in a browser. Nothing here is automated, and no credential is ever wri
    (section 1) and read `docker compose logs api worker`. The API logs its bind address and the day's
    job is running. Then unset `ENCRYPTION_KEY` and start again: the process must refuse to start and
    name the setting (`SYN-R10`, `OPS-R02`). Put it back.
-2. **Sign in as the Owner and open Settings → Connections.** The item is the second one, and a
-   Member's and a Viewer's Settings do not have it at all (`SYN-R01`, `SYN-R48`).
+2. **Sign in as the Owner and open Settings → Connections.** The item is the third one — Household and
+   Export come before it — and a Member's and a Viewer's Settings do not have it at all (`SYN-R01`,
+   `SYN-R48`).
 3. **Get a setup token from the bridge**, from the bridge's own site, into the clipboard
    (`SYN-R02`). On Settings → Connections, press the **SimpleFIN Bridge** tile in the *Add connection*
    box, which opens that service's own page (`SYN-R55`); paste the token into *Setup token* and press
@@ -369,8 +370,8 @@ Two of the five decide *when* the instance works rather than how it looks: the s
 backup hour are the hours section 3's jobs run at, in the household's own zone (`OPS-R16`), so
 changing one changes when the work happens and nothing else does.
 
-**Every change is recorded, and a change that moves nothing is not** (`OPS-R34`). *Settings → Audit
-trail* holds it, newest first, with the member behind the act and, for each setting that moved, its
+**Every change is recorded, and a change that moves nothing is not** (`OPS-R34`). *Settings → Activity
+log* holds it, newest first, with the member behind the act and, for each setting that moved, its
 old value beside its new one. A submission that leaves every setting as it was writes no record at
 all, because a record of no change would read as one that happened.
 
