@@ -272,6 +272,29 @@ describe("the connection edit page", () => {
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
   });
 
+  it("draws the rename's button on the line of its box rather than its title or its hint", async () => {
+    theScreen();
+    atTheEditPage();
+    await screen.findByRole("heading", { name: "Edit Northfield Bank" });
+
+    // No requirement covers where a control sits, and jsdom lays nothing out, so this holds the
+    // *cause* of the row standing level — `docs/mocks/phase-21-connections/edit.png` holds the pixels,
+    // and the member asked for it on 2026-12-13. The field carries a hint under its box, so a row laid
+    // out from the bottom stood the button level with the hint; laid out from the top, the button
+    // stands in a band as tall as the box, offset by the title's own line, which is where the box is.
+    const save = screen.getByRole("button", { name: "Save the name" });
+    const form = save.closest("form") as HTMLElement;
+    expect(form.className).toContain("items-start");
+    expect(form.className).not.toContain("items-end");
+    const title = within(form).getByText("Name");
+    const field = title.parentElement as HTMLElement;
+    expect(field.firstElementChild).toBe(title);
+    const band = save.parentElement as HTMLElement;
+    expect(band).not.toBe(form);
+    expect(band.className).toContain("min-h-[2.625rem]");
+    expect(band.className).toContain("pt-6");
+  });
+
   it("SYN-S56 SYN-R57 SYN-R08 SYN-R52 offers the check and Remove to a connection never checked", async () => {
     theScreen({ "GET /connections": { body: { connections: [STAGED] } } });
     atTheEditPage();

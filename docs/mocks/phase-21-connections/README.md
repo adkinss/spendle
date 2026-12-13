@@ -46,6 +46,16 @@ window's height, so the lower panels of `edit.html` (the setup token and Disconn
 `view.html` and `connections-later.html` are in the HTML and not in the PNG; the review reads them in the
 page itself.
 
+**A fault the review of phase 23 found here, fixed on 2026-12-13.** *Save the name* on `edit.html` stood
+level with the field's title rather than its box, because `.form--row` lays a row out from the top and the
+button had no title above it. It now carries `form__actions--on-band` from
+`../phase-04-categories/categories.css`, the approved rule that puts a button in the band an input is.
+`mock21-render6` → `finished name=mock21-render6 exit=0`; the three `edit` captures changed and the other
+fifteen are byte-identical. Measured in `edit.png`: the box and the button both run from y 340 to 381.
+*Replace setup token* stands under its box rather than beside it, so it was not out of line and is
+unchanged. The built screen had the same fault the other way round — its row was laid out from the bottom,
+so the button stood level with the hint — and `ConnectionEditScreen.tsx` was fixed with it.
+
 ## 3. Decisions the drawing makes, each one the review may move
 
 1. **The Owner column is the member who added the connection**, which is the user's answer 3 and the fact

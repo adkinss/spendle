@@ -21681,3 +21681,34 @@ the last of which read the two sentences this slice corrected. Every later round
 `phase-22-7-docs2` and `phase-22-7-docs3` → `exit=0`, `All checks passed!`, `67 passed` (`11.79s` and
 `11.73s`).
 
+
+### A button on its box's line, on the connection Edit page, 2026-12-13
+
+The member's review of `docs/mocks/phase-23-paypal/edit-paypal.html` found its two buttons standing level
+with the fields' titles rather than their boxes, and asked for the same fix in the two places the 23.0
+handoff named as having it: the approved `docs/mocks/phase-21-connections/edit.html`, and the built
+`ConnectionEditScreen.tsx`. No requirement covers where a control sits, so none moved; the fix is the one
+the formalign change of 2026-12-09 made for the categories box and the audit filters.
+
+**The drawings.** `edit-paypal.html`'s *Save the name* and *Replace the client ID and secret*, and
+`edit.html`'s *Save the name*, carry `form__actions--on-band` from `categories.css`. `edit.html`'s *Replace
+setup token* stands under its box, not beside it, and is unchanged. `mock23-render3` and `mock21-render6` →
+both `exit=0`; in phase 21 only the three `edit` captures changed and the other fifteen are byte-identical.
+The edges were measured, not judged by eye: box and button both y 340–381 in both `edit.png` pages, and the
+two credential boxes and their button all y 899–940 in a 1440 by 1300 capture of `edit-paypal.html`, which
+was temporary and is in `/tmp/Spendle`, not in the repository.
+
+**The screen, RED then GREEN.** Its rename row was `items-end`, and the field draws its hint under the box,
+so the button stood level with the hint. The new case of `ConnectionEditScreen.test.tsx` holds the cause, as
+the audit's does: the row begins at the top, the title is its field's first child, and the button stands in
+`controlBand` offset by `pt-6`. `renamealign-red` → `finished name=renamealign-red exit=1`, `Tests 1 failed |
+20 passed (21)`, `expected 'mt-3 flex flex-wrap items-end gap-3' to contain 'items-start'`. The form became
+`items-start` and the button went into the band. `renamealign-green` → `exit=0`, `Tests 21 passed (21)`;
+`renamealign-types` → `exit=0`, `tsc --noEmit` clean. jsdom lays nothing out, so the test holds the cause and
+the mock's pixels hold the effect; the running app was not rendered.
+
+**The gate.** `renamealign-gate` → `finished name=renamealign-gate exit=0 seconds=161`, **`GATE PASSED`**:
+`All checks passed!`, `Success: no issues found in 750 source files`, `1855 passed in 67.55s`, `1 passed`,
+`3 passed in 56.46s`, `Test Files 65 passed (65)`, `Tests 579 passed (579)` (578 before, plus the case
+above), and `scenario coverage: 501 scenario tests, every spec covered`.
+

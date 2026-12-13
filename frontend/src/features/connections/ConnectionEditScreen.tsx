@@ -36,6 +36,7 @@ import {
   Note,
   Placeholder,
   Section,
+  controlBand,
   inputClass,
 } from "../../components/ui/primitives";
 import { ApiError } from "../../lib/api/client";
@@ -268,7 +269,11 @@ export function ConnectionEditScreen(): JSX.Element {
       {/* `SYN-R07`: the rename changes the name and nothing else. */}
       <Section>
         <h2 className="mt-0 mb-1 text-lg font-semibold">Name</h2>
-        <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={submitRename}>
+        {/* Laid out from the top, not from the bottom: the field carries a hint under its box, so a
+            bottom-aligned row stood the button level with the hint. The button stands in the band a
+            box is (`controlBand`), offset by the title's own line (`pt-6`), which is the box's line
+            (the member's request of 2026-12-13, as `AuditScreen` does for its filters). */}
+        <form className="mt-3 flex flex-wrap items-start gap-3" onSubmit={submitRename}>
           <Field
             label="Name"
             htmlFor="connection-name"
@@ -282,9 +287,11 @@ export function ConnectionEditScreen(): JSX.Element {
               onChange={(event) => setName(event.target.value)}
             />
           </Field>
-          <Button type="submit" disabled={busy}>
-            Save the name
-          </Button>
+          <div className={`flex ${controlBand} items-center pt-6`}>
+            <Button type="submit" disabled={busy}>
+              Save the name
+            </Button>
+          </div>
         </form>
       </Section>
 
