@@ -44,13 +44,14 @@ function viewerFor(member: typeof SAM): {
   return { household: SETTINGS, member, time_zone: SETTINGS.time_zone };
 }
 
-/** `OPS-R27`: the twelve files every member's export holds, in the requirement's own order. */
+/** `OPS-R27`: the thirteen files every member's export holds, in the requirement's own order. */
 const EVERYONES_FILES = [
   "accounts.csv",
   "balance-snapshots.csv",
   "transactions.csv",
   "splits.csv",
   "transfer-links.csv",
+  "paid-through-links.csv",
   "categories.csv",
   "rules.csv",
   "tags.csv",

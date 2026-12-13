@@ -21,6 +21,9 @@ ACCOUNTS_TABLES = (
     "transaction_splits",
     "transfer_links",
     "transfer_dismissals",
+    # Slice 22.2's revision: the paid-through link and the pairs a member has answered about.
+    "paid_through_links",
+    "paid_through_dismissals",
     "account_grants",
 )
 

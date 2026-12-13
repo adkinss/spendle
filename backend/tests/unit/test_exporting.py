@@ -6,7 +6,7 @@ here is any read — which rows a member may read is `OPS-S22`'s and is
 `tests/integration/operations/test_the_export.py`'s, over the real database and the real HTTP layer.
 This file holds the three rules that need no database at all:
 
-- **What an export holds** (`OPS-R27`): the twelve file names of the requirement, an Owner's three
+- **What an export holds** (`OPS-R27`): the thirteen file names of the requirement, an Owner's three
 more, and a refusal when one of them is missing or a file nothing asked for appears — because an
 export that is quietly missing a file is a file a member would have to notice by hand.
 - **What the archive is called, and that it is the same bytes twice** (`OPS-R31`): the day it was
@@ -51,7 +51,7 @@ A_FILE = AFile(
 
 
 def the_members_files() -> tuple[AFile, ...]:
-    """The twelve files of `OPS-R27`, each with one row, so a complete export can be built here."""
+    """The thirteen files of `OPS-R27`, one row each, so a complete export can be built here."""
     return tuple(
         AFile(file_name=name, columns=(("id", "the row's own id"),), rows=((f"{name}-1",),))
         for name in THE_FILES_EVERY_MEMBER_GETS
@@ -66,11 +66,13 @@ def the_owners_three() -> tuple[AFile, ...]:
     )
 
 
-def test_OPS_R27_the_twelve_files_are_the_ones_the_requirement_names() -> None:
-    """The requirement names twelve files, in an order, and this is that list.
+def test_OPS_R27_the_thirteen_files_are_the_ones_the_requirement_names() -> None:
+    """The requirement names thirteen files, in an order, and this is that list.
 
     `OPS-R27` was amended on 2026-12-10 to add the two tag files after `rules.csv`
-    (`docs/amendments/009-operations-the-tags-in-an-export.md`, `TAG-R21`), so this is the
+    (`docs/amendments/009-operations-the-tags-in-an-export.md`, `TAG-R21`) and on 2026-12-12 to add
+    the paid-through links sixth
+    (`docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, D67), so this is the
     requirement's own order rather than the order the files happen to be built in.
     """
     assert THE_FILES_EVERY_MEMBER_GETS == (
@@ -79,6 +81,7 @@ def test_OPS_R27_the_twelve_files_are_the_ones_the_requirement_names() -> None:
         "transactions.csv",
         "splits.csv",
         "transfer-links.csv",
+        "paid-through-links.csv",
         "categories.csv",
         "rules.csv",
         "tags.csv",
@@ -91,7 +94,7 @@ def test_OPS_R27_the_twelve_files_are_the_ones_the_requirement_names() -> None:
 
 
 def test_OPS_R27_a_file_that_is_missing_is_refused() -> None:
-    """Eleven of twelve files is not an export, and the refusal names the one that is not there."""
+    """Twelve of thirteen files is not an export, and the refusal names the one missing."""
     files = the_members_files()[:-1]
     with pytest.raises(TheExportIsIncomplete) as refused:
         the_files_in_the_order_of_the_requirement(files, for_an_owner=False)
@@ -99,7 +102,7 @@ def test_OPS_R27_a_file_that_is_missing_is_refused() -> None:
 
 
 def test_OPS_R27_a_file_nothing_asked_for_is_refused() -> None:
-    """A file that is not one of the requirement's twelve is refused too: a gap is not the only way
+    """A file that is not one of the requirement's thirteen is refused too: a gap is not the only
     an export can hold the wrong thing."""
     files = (*the_members_files(), AFile(file_name="secrets.csv", columns=(), rows=()))
     with pytest.raises(TheExportIsIncomplete) as refused:
@@ -108,15 +111,15 @@ def test_OPS_R27_a_file_nothing_asked_for_is_refused() -> None:
 
 
 def test_OPS_R29_a_members_export_holds_no_owner_file() -> None:
-    """An Owner's three in a Member's export is refused, and its twelve are in the requirement's
-    order.
+    """An Owner's three in a Member's export is refused, and its thirteen are in the
+    requirement's order.
 
 
     `OPS-R29` gives those three to an Owner: a Member's export that held them would be a leak, and
     one that quietly dropped them would be a file nobody could account for.
     """
     files = the_members_files()
-    assert len(the_files_in_the_order_of_the_requirement(files, for_an_owner=False)) == 12
+    assert len(the_files_in_the_order_of_the_requirement(files, for_an_owner=False)) == 13
 
     with_more = (*files, AFile(file_name="members.csv", columns=(), rows=()))
     with pytest.raises(TheExportIsIncomplete) as refused:
@@ -125,7 +128,7 @@ def test_OPS_R29_a_members_export_holds_no_owner_file() -> None:
 
 
 def test_OPS_R29_an_owners_export_holds_every_file() -> None:
-    """Fifteen files for an Owner: the twelve, and the three `OPS-R29` adds."""
+    """Sixteen files for an Owner: the thirteen, and the three `OPS-R29` adds."""
     files = (*the_members_files(), *the_owners_three())
     held = the_files_in_the_order_of_the_requirement(files, for_an_owner=True)
     assert [one.file_name for one in held] == [

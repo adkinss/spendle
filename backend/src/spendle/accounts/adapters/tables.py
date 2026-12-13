@@ -2,8 +2,10 @@
  `PLAN.md` section 3 puts the SQLAlchemy tables in the area's adapters layer, and slice 2.2 asks
 for the six tables of `specs/002-accounts-transactions.md` with the uniqueness that makes
 `ACC-R03`, `ACC-R14`, `ACC-R25` and `ACC-R18` hold, with slice 2.5's `transfer_dismissals` added
-beside them by `0005` for the answer `ACC-R30` lets a member give. Four of those rules belong to the
-schema rather than to a rule in Python:
+beside them by `0005` for the answer `ACC-R30` lets a member give, and with slice 22.2's
+`paid_through_links` and `paid_through_dismissals` added by `0028` for the pair `ACC-R72` makes and
+the answer `ACC-R76` lets a member give. Four of those rules belong to the schema rather than to a
+rule in Python:
 - **`ACC-R03`**, a name unique among the household's active accounts without regard to case:
 `name_key`
   is a generated column and the unique index over it is *partial*, limited to the active rows,
@@ -15,12 +17,15 @@ schema rather than to a rule in Python:
 - **`ACC-R25`**, identified by its account and source id or by its account and fingerprint: two
 partial
   unique indexes, one per pair, each limited to the rows that carry the key at all.
-- **`ACC-R31`**, **`ACC-R32`**, **`ACC-R33`** and **`ACC-R27`** are constraint triggers, created
+- **`ACC-R31`**, **`ACC-R32`**, **`ACC-R33`**, **`ACC-R27`** and **`ACC-R73`** are constraint
+  triggers, created
   by the migration
   (`migrations/versions/`) because a rule about a group of rows is not something a table
   constraint can express: the parts of a split hold 2 to 20 rows and sum exactly to their
   transaction, a transaction carries a category or a split and never both (`0006`), and no
-  transaction may take part in two transfer links. All of them are deferred to the
+  transaction may take part in two links of either kind — the transfer's (`ACC-R27`) or the
+  paid-through pair's (`ACC-R73`), which is why `0028` widens the function to read both link tables.
+  All of them are deferred to the
   commit, so a transaction with its parts, or a link moved from one pairing to another, is one
   commit's work (`ACC-R33`, `ACC-R29`).
  **The keys that leave this area are the migration's.** `accounts`, `transactions` and
@@ -112,6 +117,13 @@ FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
     ("transfer_links", "transaction_b_id", "transactions.id", "RESTRICT"),
     ("transfer_dismissals", "transaction_a_id", "transactions.id", "RESTRICT"),
     ("transfer_dismissals", "transaction_b_id", "transactions.id", "RESTRICT"),
+    # `ACC-R72`, `ACC-R76`: the paid-through link's two ends, and the pairs a member has answered
+    # about. Both tables point at `transactions` twice, as the two above do, and `0028` is the
+    # revision that writes these keys.
+    ("paid_through_links", "purchase_transaction_id", "transactions.id", "RESTRICT"),
+    ("paid_through_links", "funding_transaction_id", "transactions.id", "RESTRICT"),
+    ("paid_through_dismissals", "transaction_a_id", "transactions.id", "RESTRICT"),
+    ("paid_through_dismissals", "transaction_b_id", "transactions.id", "RESTRICT"),
     ("account_grants", "account_id", "accounts.id", "RESTRICT"),
     ("account_grants", "member_id", "members.id", "RESTRICT"),
 )
@@ -153,7 +165,7 @@ accounts = sa.Table(
         f"institution_name IS NULL OR {not_blank('institution_name')}",
         name="institution_name_is_not_blank",
     ),
-    sa.CheckConstraint(f"type IN ({TYPE_IN})", name="type_is_one_of_six"),
+    sa.CheckConstraint(f"type IN ({TYPE_IN})", name="type_is_one_of_seven"),
     sa.CheckConstraint(f"visibility IN ({VISIBILITY_IN})", name="visibility_is_one_of_two"),
     sa.CheckConstraint(f"status IN ({ACCOUNT_STATUS_IN})", name="status_is_one_of_two"),
     sa.CheckConstraint(
@@ -377,6 +389,79 @@ transfer_dismissals = sa.Table(
     # The pair, whichever way round it is written down (`ACC-R30`).
     sa.Index(
         "uq_transfer_dismissals_the_pair",
+        sa.func.least(sa.column("transaction_a_id"), sa.column("transaction_b_id")),
+        sa.func.greatest(sa.column("transaction_a_id"), sa.column("transaction_b_id")),
+        unique=True,
+    ),
+)
+
+# `ACC-R72`, `ACC-R76`: a purchase paid through a wallet is a link between two transactions of two
+# accounts, and a suggestion about one is a member's to accept or dismiss. The two ends of *this*
+# link are not equal halves as a transfer's are — the row in the `WALLET` account is the purchase
+# and the other is the funding — so the columns say which is which, and the unique index over the
+# ordered pair is what keeps one purchase and one funding to one link. The one-link-per-row rule of
+# `ACC-R73` is not here either: it spans both link tables, so it is the migration's deferred trigger
+# (`0028`), which is why the same pair the other way round is a row this table would hold — the
+# schema cannot see which of the two accounts is a wallet, and the domain refuses that pair
+# (`spendle.accounts.domain.paid_through`).
+paid_through_links = sa.Table(
+    "paid_through_links",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column(
+        "purchase_transaction_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("transactions.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column(
+        "funding_transaction_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("transactions.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    # `ACC-R72`: two transactions, so one row is never both ends of a link.
+    sa.CheckConstraint(
+        "purchase_transaction_id <> funding_transaction_id",
+        name="a_link_joins_two_transactions",
+    ),
+    sa.Index(
+        "uq_paid_through_links_the_pair",
+        "purchase_transaction_id",
+        "funding_transaction_id",
+        unique=True,
+    ),
+)
+
+# `ACC-R76`: the pair a member judged not to be a purchase paid through a wallet. The row is about a
+# pair rather than about one act on one row, and a dismissal names no roles: a member who says "not
+# these two" says it about the two rows, so the unique index is over the pair either way round, as
+# the transfer's own dismissal is. `dismissed_by_member_id` names the member whose answer it was;
+# the key to `members` leaves this area, as every key to it does (`0028`).
+paid_through_dismissals = sa.Table(
+    "paid_through_dismissals",
+    metadata,
+    sa.Column("id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column(
+        "transaction_a_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("transactions.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column(
+        "transaction_b_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("transactions.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    sa.Column("dismissed_by_member_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.Column("dismissed_at", sa.DateTime(timezone=True), nullable=False),
+    sa.CheckConstraint(
+        "transaction_a_id <> transaction_b_id", name="a_dismissal_is_about_two_transactions"
+    ),
+    sa.Index(
+        "uq_paid_through_dismissals_the_pair",
         sa.func.least(sa.column("transaction_a_id"), sa.column("transaction_b_id")),
         sa.func.greatest(sa.column("transaction_a_id"), sa.column("transaction_b_id")),
         unique=True,

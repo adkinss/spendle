@@ -22,6 +22,7 @@ from spendle.accounts.domain.accounts import Account, AccountStatus, Visibility
 from spendle.accounts.domain.importing import CsvFile
 from spendle.accounts.domain.listing import TransactionFilters
 from spendle.accounts.domain.ofx import OfxElement
+from spendle.accounts.domain.paid_through import PaidThroughDismissal, PaidThroughLink
 from spendle.accounts.domain.snapshots import BalanceSnapshot
 from spendle.accounts.domain.splits import SplitPart
 from spendle.accounts.domain.transactions import Transaction
@@ -95,8 +96,13 @@ class Accounts(Protocol):
         """
         ...
 
-    async def count_transfer_links(self, account_id: str) -> int:
-        """How many transfer links the account is an end of, by either end (`ACC-R08`)."""
+    async def count_links(self, account_id: str) -> int:
+        """How many links the account is an end of, by either end (`ACC-R08`, `ACC-R72`).
+
+        Both kinds counted together, which is what `ACC-R08` asks for since 2026-12-12: a transfer's
+        link and a paid-through pair block an archive or a delete alike, and a member is told one
+        number rather than one per kind.
+        """
         ...
 
 
@@ -325,6 +331,50 @@ class Transfers(Protocol):
         What the suggestion read leaves out, so a pair a member has answered about is not
         offered again — the whole point of storing a dismissal at all.
         """
+        ...
+
+
+@runtime_checkable
+class PaidThrough(Protocol):
+    """The purchase-and-funding links, and the pairs a member has answered about (`ACC-R72`, `R76`).
+
+    The transfers' port said of the other kind of link, with one difference the schema itself makes:
+    a pair's two ends have *roles* — the wallet's row is the purchase and the other is the funding —
+    so a link is written with the two named rather than as an unordered pair.
+    """
+
+    async def add(self, link: PaidThroughLink) -> None:
+        """`ACC-R72`: write one link, or refuse a pair one of whose rows is already an end.
+
+        The refusal is the schema's own — the one-link trigger over both link tables and the pair's
+        unique index, both of the migration — because the rule's own check is a read, and a second
+        writer can overtake a read. It raises `TransactionAlreadyLinked`, so `ACC-S78` is answered
+        the same way whether the read saw the existing link or the write did.
+        """
+        ...
+
+    async def find(self, link_id: str, *, household_id: str) -> PaidThroughLink | None:
+        """One link of this household, or nothing (`ACC-R11`, `ACC-R12`).
+
+        Scoped by the household, like every other read of money data: a link is two transactions',
+        and the household those rows belong to is the one the query asks for.
+        """
+        ...
+
+    async def remove(self, link_id: str) -> None:
+        """`ACC-R75`: the link's row, which is all a link is; the two transactions are untouched."""
+        ...
+
+    async def dismiss(self, dismissal: PaidThroughDismissal) -> None:
+        """`ACC-R76`: store one member's answer about one pair.
+
+        The state is one row per pair: a second dismissal of a pair a member has already dismissed
+        writes nothing, because the pair's own unique index is what holds one answer to one pair.
+        """
+        ...
+
+    async def dismissed_pairs(self, household_id: str) -> set[frozenset[str]]:
+        """`ACC-R76`: every pair of this household a member has dismissed, either way round."""
         ...
 
 
@@ -625,6 +675,10 @@ class Repositories(Protocol):
     grants: Grants
     transactions: Transactions
     transfers: Transfers
+    #: `ACC-R72`, `ACC-R76`: the purchases paid through a wallet, and the pairs a member has
+    #: answered about. Beside `transfers` because the two are the two kinds of link one row may be
+    #: an end of, and `ACC-R73`'s rule reads both.
+    paid_through: PaidThrough
     splits: Splits
     snapshots: BalanceSnapshots
     rules: RuleCategories

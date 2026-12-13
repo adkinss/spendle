@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from spendle.accounts.adapters import tables
 from spendle.accounts.adapters.searching import mentions
 from spendle.accounts.domain.listing import TransactionFilters, the_days_it_covers
+from spendle.accounts.domain.paid_through import PaidThroughEnd
 from spendle.accounts.domain.transactions import Origin, Transaction
 from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.money import Money
@@ -450,17 +451,38 @@ def _the_link_of(transaction_id: sa.ColumnElement[str]) -> sa.ColumnElement[bool
     )
 
 
+def _the_paid_through_link_of(transaction_id: sa.ColumnElement[str]) -> sa.ColumnElement[bool]:
+    """`ACC-R72`: the same join for the other kind of link, by either of its two ends.
+
+    An outer join, for the reason the transfer's is one, and the two columns it hands over are the
+    link's id and its purchase, so `_transaction` can say which of the two ends the row is — which
+    is what `ACC-R74` reads to leave the funding out of a figure.
+    """
+    return sa.or_(
+        tables.paid_through_links.c.purchase_transaction_id == transaction_id,
+        tables.paid_through_links.c.funding_transaction_id == transaction_id,
+    )
+
+
 def _the_rows_with_their_link(*, matching: Sequence[sa.ColumnElement[bool]]) -> sa.Select[Any]:
-    """The rows a reader is after, each with the link it is an end of (`ACC-R27`, `ACC-R35`).
+    """The rows a reader is after, each with the links it is an end of (`ACC-R27`, `ACC-R72`).
 
     One query shape for the account's list, the transaction list's page and the month's rows, so
-    every read hands a caller the same kind of record: a row with its link, which is what the
-    figures (`ACC-R28`) and the two acts that reach a linked row need (`ACC-R29`).
+    every read hands a caller the same kind of record: a row with the links it is an end of, which
+    is what the figures (`ACC-R28`, `ACC-R74`) and the acts that reach a linked row need (`ACC-R29`,
+    `ACC-R75`). A row is an end of one link at most, of either kind (`ACC-R73`), so the two joins
+    can never both find one.
     """
     return (
-        sa.select(tables.transactions, tables.transfer_links.c.id.label("transfer_link_id"))
+        sa.select(
+            tables.transactions,
+            tables.transfer_links.c.id.label("transfer_link_id"),
+            tables.paid_through_links.c.id.label("paid_through_link_id"),
+            tables.paid_through_links.c.purchase_transaction_id.label("paid_through_purchase_id"),
+        )
         .select_from(tables.transactions)
         .outerjoin(tables.transfer_links, _the_link_of(tables.transactions.c.id))
+        .outerjoin(tables.paid_through_links, _the_paid_through_link_of(tables.transactions.c.id))
         .where(*matching)
     )
 
@@ -543,6 +565,16 @@ def _transaction(row: RowMapping) -> Transaction:
         deleted_at=row["deleted_at"],
         transfer_link_id=(
             None if row["transfer_link_id"] is None else str(row["transfer_link_id"])
+        ),
+        paid_through=(
+            None
+            if row["paid_through_link_id"] is None
+            else PaidThroughEnd(
+                link_id=str(row["paid_through_link_id"]),
+                # The wallet's row is the purchase (`ACC-R72`), so a row that is not the purchase
+                # the link names is the funding — and `ACC-R74` leaves that one out of a figure.
+                is_funding=str(row["paid_through_purchase_id"]) != str(row["id"]),
+            )
         ),
         import_file_name=(
             None if row["import_file_name"] is None else str(row["import_file_name"])

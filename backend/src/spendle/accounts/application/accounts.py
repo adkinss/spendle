@@ -319,7 +319,7 @@ class ArchiveAccount:
             account = await readable_account(repositories, viewer=viewer, account_id=account_id)
             require_archivable(
                 account,
-                transfer_link_count=await repositories.accounts.count_transfer_links(account.id),
+                link_count=await repositories.accounts.count_links(account.id),
             )
             await repositories.accounts.archive(account.id)
             answer = await shown(repositories, archived(account), now=now)
@@ -350,7 +350,7 @@ class DeleteAccount:
             require_deletable(
                 account,
                 transaction_count=await repositories.accounts.count_transactions(account.id),
-                transfer_link_count=await repositories.accounts.count_transfer_links(account.id),
+                link_count=await repositories.accounts.count_links(account.id),
             )
             await repositories.accounts.remove(account.id)
             await repositories.audit.record(

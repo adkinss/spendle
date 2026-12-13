@@ -50,6 +50,7 @@ from spendle.accounts.domain.transfers import (
 )
 from spendle.accounts.domain.visibility import visible_accounts
 from spendle.shared.domain.clock import Clock
+from spendle.shared.domain.errors import SpendleError
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
 
@@ -267,8 +268,13 @@ DISMISS = "DISMISS"
 #: three are the pair's own rules answering, so the press names the pair and carries on. A refusal
 #: that is not one of them — a role that may not write (`ACC-R13`) — is about the press and is
 #: raised before any pair is touched, which is what makes a Viewer's press a refusal rather than a
-#: report of nothing done.
-PAIR_REFUSALS = (TransactionAlreadyLinked, TransferNeedsTwoAccounts, TransactionNotFound)
+#: report of nothing done. The paid-through acts state their own set
+#: (`spendle.accounts.application.paid_through`), because the pairs' own rules are not these three.
+PAIR_REFUSALS: tuple[type[SpendleError], ...] = (
+    TransactionAlreadyLinked,
+    TransferNeedsTwoAccounts,
+    TransactionNotFound,
+)
 
 
 @dataclass(frozen=True)
@@ -327,9 +333,16 @@ class AnswerSeveralTransferSuggestions:
     cannot take the rest of a member's press down with it.
     """
 
-    def __init__(self, *, act: OnePairAct, action: str) -> None:
+    def __init__(
+        self,
+        *,
+        act: OnePairAct,
+        action: str,
+        refusals: tuple[type[SpendleError], ...] = PAIR_REFUSALS,
+    ) -> None:
         self._act = act
         self._action = action
+        self._refusals = refusals
 
     async def __call__(self, *, viewer: Viewer, pairs: Sequence[ChosenPair]) -> BulkTransferAnswers:
         """`ACC-R58` with `ACC-R13`: the pairs answered and the pairs refused, each named.
@@ -349,7 +362,7 @@ class AnswerSeveralTransferSuggestions:
                     transaction_a_id=pair.transaction_a_id,
                     transaction_b_id=pair.transaction_b_id,
                 )
-            except PAIR_REFUSALS as no:
+            except self._refusals as no:
                 refused.append(
                     RefusedPair(
                         transaction_a_id=pair.transaction_a_id,

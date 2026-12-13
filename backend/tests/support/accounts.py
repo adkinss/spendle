@@ -38,6 +38,7 @@ from spendle.accounts.domain.accounts import (
     Visibility,
     new_account,
 )
+from spendle.accounts.domain.paid_through import PaidThroughEnd
 from spendle.accounts.domain.transactions import Origin, Transaction
 from spendle.bills.adapters.matching import SqlBillMatching
 from spendle.categories.adapters.choosing import SqlRuleCategories
@@ -61,6 +62,11 @@ TRANSACTIONS_PATH = "/api/transactions"
 TRANSFERS_PATH = "/api/transfers"
 TRANSFER_SUGGESTIONS_PATH = "/api/transfers/suggestions"
 TRANSFER_DISMISS_PATH = "/api/transfers/suggestions/dismiss"
+#: `ACC-R72`, `ACC-R76`, `ACC-R77`: the paid-through pair's own routes, in the transfers' shape.
+PAID_THROUGH_PATH = "/api/paid-through"
+PAID_THROUGH_SUGGESTIONS_PATH = "/api/paid-through/suggestions"
+PAID_THROUGH_DISMISS_PATH = "/api/paid-through/suggestions/dismiss"
+PAID_THROUGH_BULK_PATH = "/api/paid-through/bulk"
 #: The split sub-resource of one transaction: read, set and given up (`ACC-R31` to `ACC-R34`).
 
 #: An instant these helpers write rows at, unless a test says otherwise.
@@ -115,6 +121,11 @@ def transaction_restore_path(transaction_id: str) -> str:
 def transfer_path(link_id: str) -> str:
     """One transfer link, addressed by its own id (`ACC-R27`, `ACC-R29`)."""
     return f"{TRANSFERS_PATH}/{link_id}"
+
+
+def paid_through_path(link_id: str) -> str:
+    """One paid-through link, addressed by its own id (`ACC-R72`, `ACC-R75`)."""
+    return f"{PAID_THROUGH_PATH}/{link_id}"
 
 
 def transaction_splits_path(transaction_id: str) -> str:
@@ -411,6 +422,65 @@ async def dismiss_transfer_suggestion(
     """`POST /api/transfers/suggestions/dismiss`: a member rejects a suggested pair (`ACC-R30`)."""
     body = {"transaction_a_id": transaction_a_id, "transaction_b_id": transaction_b_id}
     return await client.post(TRANSFER_DISMISS_PATH, json=body, headers=api.headers(token))
+
+
+async def link_as_paid_through(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    transaction_a_id: str,
+    transaction_b_id: str,
+) -> httpx.Response:
+    """`POST /api/paid-through`: two rows become one purchase and its funding (`ACC-R72`).
+
+    The pair is sent as the transfers' pair is — two ids, with no order implied and no roles named.
+    Which of the two rows is the purchase is a fact about the two *accounts* (`ACC-R72`), so a
+    request that named the roles would be a request deciding a rule.
+    """
+    body = {"transaction_a_id": transaction_a_id, "transaction_b_id": transaction_b_id}
+    return await client.post(PAID_THROUGH_PATH, json=body, headers=api.headers(token))
+
+
+async def remove_paid_through_link(
+    client: httpx.AsyncClient, link_id: str, *, token: str | None
+) -> httpx.Response:
+    """`DELETE /api/paid-through/{id}`: the pair goes and the funding counts again (`ACC-R75`)."""
+    return await client.delete(paid_through_path(link_id), headers=api.headers(token))
+
+
+async def read_paid_through_suggestions(
+    client: httpx.AsyncClient, *, page: int | None = None, per_page: int | None = None
+) -> httpx.Response:
+    """`GET /api/paid-through/suggestions?page=&per_page=`: one page of the pairs (`ACC-R77`)."""
+    asked = {
+        **({} if page is None else {"page": page}),
+        **({} if per_page is None else {"per_page": per_page}),
+    }
+    return await client.get(PAID_THROUGH_SUGGESTIONS_PATH, params=asked)
+
+
+async def answer_paid_through_suggestions(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    action: str,
+    pairs: list[dict[str, str]],
+) -> httpx.Response:
+    """`POST /api/paid-through/bulk`: several chosen pairs answered in one press (`ACC-R77`)."""
+    body = {"action": action, "pairs": pairs}
+    return await client.post(PAID_THROUGH_BULK_PATH, json=body, headers=api.headers(token))
+
+
+async def dismiss_paid_through_suggestion(
+    client: httpx.AsyncClient,
+    *,
+    token: str | None,
+    transaction_a_id: str,
+    transaction_b_id: str,
+) -> httpx.Response:
+    """`POST /api/paid-through/suggestions/dismiss`: a member rejects a pair (`ACC-R76`)."""
+    body = {"transaction_a_id": transaction_a_id, "transaction_b_id": transaction_b_id}
+    return await client.post(PAID_THROUGH_DISMISS_PATH, json=body, headers=api.headers(token))
 
 
 def a_split(*, category_id: str, amount: str) -> dict[str, object]:
@@ -783,6 +853,18 @@ async def transfer_dismissal_rows(database: TestDatabase) -> list[dict[str, Any]
     return sorted(held, key=lambda row: (row["dismissed_at"], str(row["id"])))
 
 
+async def paid_through_link_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every stored paid-through link, oldest first (`ACC-R72`)."""
+    held = await rows(database, tables.paid_through_links)
+    return sorted(held, key=lambda row: (row["created_at"], str(row["id"])))
+
+
+async def paid_through_dismissal_rows(database: TestDatabase) -> list[dict[str, Any]]:
+    """Every stored paid-through dismissal, oldest first (`ACC-R76`)."""
+    held = await rows(database, tables.paid_through_dismissals)
+    return sorted(held, key=lambda row: (row["dismissed_at"], str(row["id"])))
+
+
 async def split_rows(
     database: TestDatabase, *, transaction_id: str | None = None
 ) -> list[dict[str, Any]]:
@@ -880,6 +962,21 @@ async def transfer_link_count(database: TestDatabase, account_id: str) -> int:
     held = await rows(database, tables.transfer_links)
     return sum(
         1 for row in held if {str(row["transaction_a_id"]), str(row["transaction_b_id"])} & mine
+    )
+
+
+async def paid_through_link_count(database: TestDatabase, account_id: str) -> int:
+    """How many paid-through links this account holds, by either end (`ACC-R08`, `ACC-R72`).
+
+    The same question the transfer's count answers, said of the other kind of link: a link holds two
+    transaction ids and the account is a property of the transaction.
+    """
+    mine = {str(row["id"]) for row in await transaction_rows(database, account_id=account_id)}
+    held = await rows(database, tables.paid_through_links)
+    return sum(
+        1
+        for row in held
+        if {str(row["purchase_transaction_id"]), str(row["funding_transaction_id"])} & mine
     )
 
 
@@ -1071,6 +1168,27 @@ async def link_transfer(
     return link_id
 
 
+async def link_paid_through(
+    database: TestDatabase,
+    *,
+    purchase_transaction_id: str,
+    funding_transaction_id: str,
+    created_at: datetime = NOW,
+) -> str:
+    """Link a purchase to its funding as one paid-through pair (`ACC-R72`)."""
+    link_id = new_id()
+    async with database.connect() as connection, connection.begin():
+        await connection.execute(
+            sa.insert(tables.paid_through_links).values(
+                id=link_id,
+                purchase_transaction_id=purchase_transaction_id,
+                funding_transaction_id=funding_transaction_id,
+                created_at=created_at,
+            )
+        )
+    return link_id
+
+
 async def add_grant(
     database: TestDatabase, *, account_id: str, member_id: str, created_at: datetime = NOW
 ) -> None:
@@ -1185,11 +1303,14 @@ def transaction(
     excluded_from_reports: bool = False,
     deleted_at: datetime | None = None,
     transfer_link_id: str | None = None,
+    paid_through: PaidThroughEnd | None = None,
 ) -> Transaction:
     """A transaction as a rule reads one, built as a test needs it rather than through a rule.
 
     `transfer_link_id` is the link the row is an end of, as a read hands a row over (`ACC-R27`): a
     rule about figures reads it (`ACC-R28`) and so does the refusal of a delete on a linked row.
+    `paid_through` is the same fact for the other kind of link (`ACC-R72`), which says as well which
+    of the two ends the row is.
     """
     return Transaction(
         id=id,
@@ -1208,4 +1329,5 @@ def transaction(
         excluded_from_reports=excluded_from_reports,
         deleted_at=deleted_at,
         transfer_link_id=transfer_link_id,
+        paid_through=paid_through,
     )

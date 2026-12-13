@@ -74,23 +74,21 @@ def renamed(account: Account, *, name: str, active_names: Sequence[str]) -> Acco
     return replace(account, name=check_account_name(name, active_names=others))
 
 
-def require_archivable(account: Account, *, transfer_link_count: int) -> None:
-    """`ACC-R08`: an account that is an end of a transfer link is not archived yet."""
-    if transfer_link_count:
-        raise AccountHasTransferLinks(transfer_link_count)
+def require_archivable(account: Account, *, link_count: int) -> None:
+    """`ACC-R08`: an account that is an end of a link, of either kind, is not archived yet."""
+    if link_count:
+        raise AccountHasTransferLinks(link_count)
 
 
-def require_deletable(
-    account: Account, *, transaction_count: int, transfer_link_count: int
-) -> None:
+def require_deletable(account: Account, *, transaction_count: int, link_count: int) -> None:
     """`ACC-R06`, `ACC-R07`, `ACC-R08`: what must be true of an account for it to go.
 
     The three answers in the order above: a link blocks the delete as it blocks the archive, a
     transaction means the account is archived rather than deleted, and an account a connection feeds
     is left to `003` rather than removed here.
     """
-    if transfer_link_count:
-        raise AccountHasTransferLinks(transfer_link_count)
+    if link_count:
+        raise AccountHasTransferLinks(link_count)
     if transaction_count:
         raise AccountHasTransactions()
     if account.is_linked:

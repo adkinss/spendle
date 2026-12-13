@@ -44,9 +44,9 @@ def test_ACC_R06_an_account_with_a_transaction_is_archived_and_never_deleted() -
     """`ACC-R06` with `ACC-S07`: one transaction takes the delete away and leaves the archive."""
     with_transaction = account()
 
-    require_archivable(with_transaction, transfer_link_count=0)
+    require_archivable(with_transaction, link_count=0)
     with pytest.raises(AccountHasTransactions):
-        require_deletable(with_transaction, transaction_count=1, transfer_link_count=0)
+        require_deletable(with_transaction, transaction_count=1, link_count=0)
 
 
 def test_ACC_R06_archiving_keeps_the_account_and_changes_only_its_status() -> None:
@@ -64,9 +64,9 @@ def test_ACC_R07_a_manual_account_with_no_transactions_is_deletable() -> None:
     """`ACC-S06`, `ACC-R07`: with nothing behind it, the account goes."""
     empty = account()
 
-    require_deletable(empty, transaction_count=0, transfer_link_count=0)
+    require_deletable(empty, transaction_count=0, link_count=0)
     with pytest.raises(AccountHasTransactions):
-        require_deletable(empty, transaction_count=2, transfer_link_count=0)
+        require_deletable(empty, transaction_count=2, link_count=0)
 
 
 def test_ACC_R08_a_transfer_link_refuses_both_acts_and_names_the_count() -> None:
@@ -74,15 +74,15 @@ def test_ACC_R08_a_transfer_link_refuses_both_acts_and_names_the_count() -> None
     linked = account(name="Everyday Checking")
 
     with pytest.raises(AccountHasTransferLinks) as archived_refusal:
-        require_archivable(linked, transfer_link_count=1)
+        require_archivable(linked, link_count=1)
     with pytest.raises(AccountHasTransferLinks) as deleted_refusal:
-        require_deletable(linked, transaction_count=0, transfer_link_count=1)
+        require_deletable(linked, transaction_count=0, link_count=1)
 
     assert "1" in str(archived_refusal.value)
     assert "1" in str(deleted_refusal.value)
     # Two links are named as two, which is what "names the count" means (`ACC-R08`).
     with pytest.raises(AccountHasTransferLinks) as two:
-        require_archivable(linked, transfer_link_count=2)
+        require_archivable(linked, link_count=2)
     assert "2" in str(two.value)
     assert "1" not in str(two.value)
 
@@ -100,9 +100,9 @@ def test_a_linked_account_is_disconnected_rather_than_deleted() -> None:
         linked_to=LinkedSource(connection_id="connection-1", source_account_id="src-42"),
     )
 
-    require_archivable(linked, transfer_link_count=0)
+    require_archivable(linked, link_count=0)
     with pytest.raises(LinkedAccountNotDeletable):
-        require_deletable(linked, transaction_count=0, transfer_link_count=0)
+        require_deletable(linked, transaction_count=0, link_count=0)
 
 
 def test_ACC_R63_the_owner_or_an_owner_of_the_household_may_rename_and_nobody_else() -> None:

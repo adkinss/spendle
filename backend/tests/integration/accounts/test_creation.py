@@ -98,10 +98,15 @@ async def test_ACC_S01_a_manual_account_is_made_active_shared_and_owned_by_the_m
 
 
 @pytest.mark.anyio
-async def test_ACC_S02_a_name_taken_in_another_case_and_a_type_that_is_not_one_of_six(
+async def test_ACC_S02_a_name_taken_in_another_case_and_a_type_that_is_not_one_of_seven(
     database: TestDatabase, app: ASGIApp
 ) -> None:
-    """`ACC-S02`, `ACC-R02`, `ACC-R03`: both refused, and neither stored."""
+    """`ACC-S02`, `ACC-R02`, `ACC-R03`: both refused, and neither stored.
+
+    The refused type was `WALLET` until 2026-12-12, when `ACC-R02` gained it as the seventh type
+    (`docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, D67); the word here
+    moved with it, and any word that is not one of the seven serves.
+    """
     async with api.signed_in(app) as (sam, sam_token):
         first = await accounts_api.create_account(sam, token=sam_token, name="Holiday")
         assert first.status_code == 201, first.text
@@ -112,13 +117,40 @@ async def test_ACC_S02_a_name_taken_in_another_case_and_a_type_that_is_not_one_o
         assert taken.json()["error"]["field"] == "name"
 
         unknown = await accounts_api.create_account(
-            sam, token=sam_token, name="Wallet", type="WALLET"
+            sam, token=sam_token, name="Brokerage", type="BROKERAGE"
         )
         assert unknown.status_code == 422
         assert unknown.json()["error"]["code"] == "unknown_account_type"
         assert unknown.json()["error"]["field"] == "type"
 
         assert len(await accounts_api.rows(database, tables.accounts)) == 1
+
+
+@pytest.mark.anyio
+async def test_ACC_S75_a_wallet_account_is_made_and_read_back_with_its_type(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S75`, `ACC-R02`: a manual account of type `WALLET` is stored, and its type is read back.
+
+    The type is the seventh `ACC-R02` names, added on 2026-12-12 by
+    `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67), and the schema's
+    check is what the create has to pass. The balance of -1500 is the opening balance of an account
+    with no transactions, and it is not read as money owed: a wallet is not a credit card
+    (`spendle.accounts.domain.accounts.AccountType.negative_is_owed`).
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        made = await accounts_api.create_account(
+            sam, token=sam_token, name="PayPal", type="WALLET", opening_balance="-1500.00"
+        )
+        assert made.status_code == 201, made.text
+        facts = made.json()["account"]
+        assert facts["type"] == "WALLET"
+
+        read = await accounts_api.read_account(sam, str(facts["id"]))
+        assert read.status_code == 200
+        assert read.json()["account"]["type"] == "WALLET"
+        assert read.json()["account"]["balance"]["minor_units"] == -150000
+        assert read.json()["account"]["opening_balance_minor"] == -150000
 
 
 @pytest.mark.anyio

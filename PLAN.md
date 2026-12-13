@@ -3183,12 +3183,36 @@ and 24 (Venmo statement import) follow, each with its own amendment and mocks.
   scenario gate, `slice-22-1-scen` → `exit=1`, naming exactly the fourteen new scenarios and nothing
   else, as this checklist says it will until 22.6. See the 22.1 note, which names the scenario the
   amendment did not restate and the two tests its section 6 did not list.
-- [ ] **22.2 The backend's domain and schema.** `AccountType.WALLET`; migration `0028` (the type check, the
-  tables `paid_through_links` and `paid_through_dismissals`, and the one-link-per-row trigger across both
-  link tables); the pair's three conditions and the suggestion finder. The two `ACC-R02` tests move.
-- [ ] **22.3 The acts and routes.** `/api/paid-through`: link, the bulk answer, the suggestions, their
-  dismissal and the unlink; the delete and archive refusals (`ACC-R08`, `ACC-R75`); the audit records;
-  the export's sixth file, with the two twelve-file tests moving to thirteen.
+- [x] **22.2 The backend's domain and schema. Done on 2026-12-12.** `AccountType.WALLET` as the seventh
+  type; migration `0028_paid_through_links` (the type check dropped and recreated as
+  `ck_accounts_type_is_one_of_seven`, the tables `paid_through_links` and `paid_through_dismissals`,
+  and the one-link rule of `ACC-R73` as a deferred constraint trigger over *both* link tables — the
+  transfer's function replaced so it reads the paid-through table as well, and a twin on the new
+  table); `spendle/accounts/domain/paid_through.py` (the pair's three conditions with a refusal each,
+  `PaidThroughEnd`, the link and the dismissal, the window and the finder, `ACC-R77`'s page);
+  `Transaction.paid_through`, `is_in_paid_through_pair`, `is_the_funding` and `is_linked`; and the
+  read that hands a row its end (`spendle/accounts/adapters/transactions.py`). **RED:**
+  `slice-22-2-red` → `exit=1`, 35 `mypy --strict` errors naming the missing module, type, tables and
+  facts, and `slice-22-2-red-pytest` → `exit=2`, `ImportError: cannot import name
+  'PaidThroughAmountsDiffer' from 'spendle.accounts.domain.errors'`. **Green:** `slice-22-2c` (the
+  slice gate over the five test files) → `exit=0`, `60 passed`; the wider runs `slice-22-2-wide`
+  (accounts and identity, `444 passed`) and `slice-22-2-units` (every unit test, `1011 passed`) also
+  `exit=0`, so nothing beside this slice moved. Two mistakes in this slice's own tests were found by
+  the runs and fixed: `date(2026, 11, 4 - days_apart)` overran the month, and the "move" case asked
+  for two pairs sharing one purchase. See the 22.2 note.
+- [x] **22.3 The acts and routes. Done on 2026-12-13.** The five
+  acts (`LinkPaidThrough`, `RemovePaidThroughLink`, `ReadPaidThroughSuggestions`,
+  `DismissPaidThroughSuggestion`, and the bulk press, which is the transfers' own use case handed these
+  acts and this area's refusals); the `PaidThrough` port and `SqlPaidThrough`; the five routes under
+  `/api/paid-through` with their facts; the refusals (`ACC-R08`'s count over both kinds, `ACC-R75`'s
+  delete block and absent link); the two audit records; and the export's sixth file with the two
+  twelve-file tests moving to thirteen. **RED:** `slice-22-3-red` → `exit=1`, `17 failed, 20 passed`, a
+  404 from every route and the archive's missing file. **Green:** `slice-22-3d` → `exit=0`, `37 passed`;
+  `slice-22-3-integration` → `exit=0`, `831 passed`; `slice-22-3-page` → `exit=0`, `3 passed` and
+  vitest `Tests 5 passed`, which is the export page's own list moving with the archive's after the user
+  approved the drawing (`docs/mocks/phase-22-paid-through/export.html`, `mock22-export` → `exit=0`) on
+  2026-12-13. Five mistakes in this slice's own tests were found by the runs and fixed; see the 22.3
+  note.
 - [ ] **22.4 The readings that leave the funding out.** `counted_in_figures` and `part_of_a_transfer`,
   proved through each reading's own scenario: `CAT-S42`, `BIL-S40`, `FCT-S39`, `INS-S40`.
 - [ ] **22.5 The frontend: `WALLET`, the rows' marks, the unlink.** The type's word, the *Paid through*
@@ -20864,4 +20888,247 @@ statement about the work still to come rather than a hole behind us.
 `0028` (the type check, the two tables, and the deferred trigger that holds `ACC-R73` across both link
 tables); and the pair's three conditions with the suggestion finder — each RED first, run through the
 watcher, with the failure quoted here.
+
+
+### Phase 22, slice 22.2 — the wallet type, the two tables, and the pair's own rules
+
+**What was built.** The backend's half of the amendment, with no route in it yet:
+
+- **`AccountType.WALLET`** (`accounts/domain/accounts.py`), the seventh type, with
+  `negative_is_owed` left false for it — `ACC-S75`'s "a wallet's negative balance is not money owed"
+  is the type's own property, and it is asserted in `tests/unit/accounts/test_accounts.py`.
+- **`spendle/accounts/domain/paid_through.py`** (new): `PaidThroughEnd`, `PaidThroughLink`,
+  `PaidThroughDismissal`, `PaidThroughSuggestion`; the pair's three conditions as
+  `require_two_accounts`, `require_one_wallet` and `require_equal_amounts`, run in `ACC-R72`'s order by
+  `require_a_pair`, each with its own refusal because the requirement asks the refusal to name the
+  condition it fails; `the_purchase_and_the_funding`; `are_a_paid_through_pair`; `are_within_the_window`
+  and `suggestions` for `ACC-R76`; and `ACC-R77`'s page (`PAGE_SIZES`, `PER_PAGE`, `parse_page`,
+  `parse_per_page`, `PaidThroughPage`, `a_page_of`).
+- **`Transaction.paid_through`**, one optional value holding both the link and which end the row is,
+  with `is_in_paid_through_pair`, `is_the_funding` and `is_linked` beside `is_in_transfer`. The type is
+  imported under `TYPE_CHECKING`, because the module that defines it reads a transaction and a runtime
+  import would close a cycle.
+- **`require_no_existing_link` widened** (`accounts/domain/transfers.py`): the one rule of `ACC-R73`
+  lives where it was written and now reads both facts, so a funding is refused a transfer and a
+  transfer's row is refused a pair.
+- **Migration `0028_paid_through_links`**: `ck_accounts_type_is_one_of_six` dropped and recreated as
+  `ck_accounts_type_is_one_of_seven` (PostgreSQL has no "alter check", and a name saying `six` over
+  seven words would be a quiet lie — `0009`'s own reasoning); `paid_through_links` with its two keys,
+  its "two transactions" check and its unique index over the *ordered* pair;
+  `paid_through_dismissals` with its two keys, its check and its unique index over the pair either way
+  round; and `ACC-R73` as a deferred constraint trigger — `spendle_keep_transfer_links_one_to_one`
+  replaced so it also reads the paid-through table, and `spendle_keep_paid_through_links_one_to_one`
+  with a `paid_through_links_are_one_to_one` trigger on the new table.
+- **`tables.py`** (the two tables, the four new keys in `FOREIGN_KEYS`, the renamed check) and
+  **`adapters/transactions.py`** (a second outer join, so a row is handed the link it is an end of and
+  which end it is).
+
+
+**Decisions this slice made, each of them visible in the code it wrote.**
+
+1. **The two ends are not equal halves.** A transfer's link is two ids with no roles, so its table is
+   `transaction_a_id`/`transaction_b_id` and its unique index is over the pair either way round. This
+   link's two ends are the purchase and the funding (`ACC-R72`), so the columns say which is which and
+   the index is over the ordered pair. That is why a row carries `PaidThroughEnd` rather than a bare
+   link id: `ACC-R74` must leave the *funding* out of a figure, and the id alone cannot say which end a
+   row is.
+2. **`ACC-R73` is one rule, so it is stated once.** It lives with the transfer's own function, widened,
+   and the paid-through acts (22.3) call it rather than stating a second copy. Its refusal keeps one
+   code — `transaction_already_linked` — and its sentence now names the link the row is really in, with
+   the transfer's own words kept exactly as they were for the common case: the repository, which
+   translates a refusal the schema's trigger made, passes no kind and gets the general sentence. No
+   test moved for that: the four backend tests that name the code assert the code, and the frontend's
+   own assertion renders a *mocked* message rather than calling the server.
+3. **The window is `ACC-R76`'s, not `ACC-R72`'s.** `are_a_paid_through_pair` answers the requirement's
+   three conditions and nothing else, because `ACC-R72` states three; `are_within_the_window` is the
+   fourth fact, and `suggestions` is where it is applied, because `ACC-R76` is the requirement that
+   states it. The first draft of the finder omitted it, and `slice-22-2a`'s run is what said so — a
+   four-day pair was offered.
+4. **`ACC-R77`'s numbers are stated here rather than imported from the transfers'.** The requirement
+   writes the five sizes and the twenty out for these pairs as it writes them for the transfers', so a
+   later change to `ACC-R57`'s numbers cannot move these without `ACC-R77` being restated — which is
+   what the house does with `PER_PAGE` in each module that pages.
+
+**The failing runs, before the code existed.** Two, because the gate stops at the first step that fails
+and the pytest half is worth having on its own:
+
+```
+setsid nohup scripts/watched-run.sh slice-22-2-red -- scripts/check-slice.sh \
+    backend/tests/unit/accounts/test_paid_through.py backend/tests/unit/accounts/test_accounts.py \
+    backend/tests/integration/accounts/test_schema.py backend/tests/integration/accounts/test_creation.py \
+    backend/tests/integration/accounts/test_migration.py > /dev/null 2>&1 &
+setsid nohup scripts/watched-run.sh slice-22-2-red-pytest -- scripts/tool.sh backend uv run pytest -q \
+    tests/unit/accounts/test_paid_through.py tests/unit/accounts/test_accounts.py > /dev/null 2>&1 &
+```
+
+`/tmp/Spendle/slice-22-2-red.status` said `finished name=slice-22-2-red exit=1`, with 35 `mypy --strict`
+errors: `Module "spendle.accounts.domain.paid_through" ... missing`,
+`"type[AccountType]" has no attribute "WALLET"`, `Module has no attribute "paid_through_links"`,
+`"Transaction" has no attribute "is_linked"` — every one of them a fact this slice was about to write.
+`/tmp/Spendle/slice-22-2-red-pytest.status` said `finished name=slice-22-2-red-pytest exit=2`:
+
+```
+tests/unit/accounts/test_paid_through.py:25: in <module>
+    from spendle.accounts.domain.errors import (
+E   ImportError: cannot import name 'PaidThroughAmountsDiffer' from 'spendle.accounts.domain.errors'
+1 error in 0.10s
+```
+
+The first attempt at that RED never reached mypy: ruff found a syntax error and eleven long lines in
+the new test file (an insert had landed inside `the_pair`), so the file was repaired and the run
+repeated until it failed for the real reason.
+
+
+**Green.** Three runs, the first the slice's own gate and the other two the blast radius:
+
+```
+setsid nohup scripts/watched-run.sh slice-22-2c -- scripts/check-slice.sh \
+    backend/tests/unit/accounts/test_paid_through.py backend/tests/unit/accounts/test_accounts.py \
+    backend/tests/integration/accounts/test_schema.py backend/tests/integration/accounts/test_creation.py \
+    backend/tests/integration/accounts/test_migration.py > /dev/null 2>&1 &
+setsid nohup scripts/watched-run.sh slice-22-2-wide -- scripts/check-slice.sh \
+    backend/tests/unit/accounts backend/tests/integration/accounts backend/tests/integration/identity \
+    > /dev/null 2>&1 &
+setsid nohup scripts/watched-run.sh slice-22-2-units -- scripts/check-slice.sh backend/tests/unit \
+    > /dev/null 2>&1 &
+setsid nohup scripts/watched-run.sh slice-22-2-integration -- scripts/check-slice.sh \
+    backend/tests/integration > /dev/null 2>&1 &
+```
+
+`finished name=slice-22-2c exit=0` — `All checks passed!` (ruff check and format), `Success: no issues
+found in 716 source files` (`mypy --strict`), `60 passed in 4.06s`. `slice-22-2-wide` →
+`exit=0`, `444 passed in 113.42s`, which is what says the renamed check, the new column on
+`Transaction` and the second join broke nothing in the accounts or identity suites.
+`slice-22-2-units` → `exit=0`, `1011 passed in 28.74s`, so no other area's unit test read the row or
+the tables in a way this moved. `slice-22-2-integration` → `exit=0`, `817 passed in 360.63s`: every
+integration test in the backend, over a database `0028` built, so the migration and the metadata agree
+and no other area's read broke. The slice gate was run once more on the finished tree, after the last
+edit to `PLAN.md` and to the tests: `slice-22-2-final` → `exit=0`, `All checks passed!`,
+`Success: no issues found in 716 source files`, `60 passed in 3.75s`.
+
+**Three mistakes were found by these runs, all of them in this slice's own new tests, and all three
+said out loud here.**
+
+1. `the_pair(days_apart=...)` built its funding date as `date(2026, 11, 4 - days_apart)`, which is
+   `ValueError: day is out of range for month` for anything over three days. It is
+   `BOUGHT_ON - timedelta(days=days_apart)` now. The test was wrong, not the code: nothing in the
+   application subtracts days from a day-of-month.
+2. The finder's window was missing (decision 3 above), and `slice-22-2a`'s run named the two tests that
+   said so. The window is `are_within_the_window` now.
+3. `test_ACC_R73_a_row_is_an_end_of_one_link_of_either_kind` ended by deleting the transfer link and
+   adding a pair over a row that was *already* the purchase of another pair — two links sharing one
+   row, which `ACC-R73` refuses and the trigger rightly refused. The move it now tests is the pair's
+   own: the link goes and another funding takes its place, in one commit, which is the shape
+   `test_ACC_R27_a_link_is_moved_and_removed_inside_one_transaction` already had for a transfer.
+
+**The phase's scenario gate moved by exactly four.** `slice-22-2-scen` →
+`finished name=slice-22-2-scen exit=1`, and it now names ten scenarios rather than fourteen: `ACC-S75`
+(the type), `ACC-S77` (the three conditions), `ACC-S78` (the one-link rule, whose domain half is
+`tests/unit/accounts/test_paid_through.py` and whose schema half is `test_schema.py`'s) and `ACC-S81`
+(the window and the suggestion) are covered here. What is left is `ACC-S76` and the four readings
+(22.4), `ACC-S80` and `ACC-S82` (22.3) and `NAV-S14` and `GST-S14` (22.6) — nothing that this slice
+should have covered and did not.
+
+**What 22.3 takes up next.** `/api/paid-through` — the link, the bulk answer, the suggestions and their
+dismissal, the unlink, the delete and archive refusals of `ACC-R08` and `ACC-R75`, the audit records,
+and the export's sixth file with the two twelve-file tests moving to thirteen. The acts call
+`require_a_pair`, `the_purchase_and_the_funding`, `require_no_existing_link` and `suggestions` as they
+stand, and the first of them needs an account-type map read through `visible_accounts`, which is the
+one thing this slice left to its caller.
+
+
+### Phase 22, slice 22.3 — the acts, the routes, the refusals and the export's sixth file
+
+**What was built.** `/api/paid-through`, its five acts, and the archive's thirteenth file:
+
+- **`spendle/accounts/application/paid_through.py`** (new): `LinkPaidThrough`,
+  `RemovePaidThroughLink`, `ReadPaidThroughSuggestions`, `DismissPaidThroughSuggestion`,
+  `the_types_of` (the two accounts' types, which `ACC-R72`'s wallet condition is read from),
+  `link_details`, `dismissal_details`, the two trail kinds and this area's own `PAIR_REFUSALS`.
+- **`spendle/accounts/adapters/paid_through.py`** (new, `SqlPaidThrough`) and the port it satisfies
+  (`PaidThrough`, beside `Transfers` in `ports.py`), wired in `adapters/database.py`.
+- **`spendle/accounts/api/paid_through.py`** (new): the five routes —
+  `POST /api/paid-through`, `GET /api/paid-through/suggestions`, `POST /api/paid-through/bulk`,
+  `POST /api/paid-through/suggestions/dismiss`, `DELETE /api/paid-through/{id}` — with the paid-through
+  facts in `api/facts.py` and the router in the composition root.
+- **The export**: `THE_FILES_EVERY_MEMBER_GETS` gains `paid-through-links.csv` sixth,
+  `WHAT_EACH_FILE_HOLDS` its sentence, and `accounts/adapters/exporting.py` its four columns and its
+  read — the pairs whose *both* ends the member may read, which is `OPS-R28` read as strictly as the
+  transfer links already are.
+- **The refusals**: `AccountHasTransferLinks`'s sentence now names links of either kind and
+  `count_transfer_links` became `count_links`, reading both tables; `TransactionInTransfer` names the
+  link the row is really in; `require_not_in_transfer` became `require_not_linked`, one rule for both
+  kinds (`ACC-R75`); `PaidThroughLinkNotFound` is `ACC-R75`'s absent-link refusal.
+
+**Decisions this slice made.**
+
+1. **The bulk answer is the transfer's own machinery, used twice.** `ACC-R77` says these pairs are read
+   and answered as `ACC-R57` and `ACC-R58` say of the transfer suggestions, so
+   `AnswerSeveralTransferSuggestions` runs these two acts and reports them the same way; what differs
+   is the set of refusals that count as a pair's own, which is a constructor argument now and this
+   area's own tuple. The class keeps its transfer-shaped name, and that is recorded here as the one
+   place a name is narrower than its rule.
+2. **The wallet condition is read from the accounts, not from the rows.** Each act reads the account
+   behind each row before it runs the pair's rules (`the_types_of`), and the suggestion read builds the
+   map from the accounts it already holds. A transaction carries only the account it sits in, and
+   `ACC-R72`'s condition is about the two accounts.
+3. **A request carries two ids and no roles.** Which of the two rows is the purchase is `ACC-R72`'s
+   decision from the two accounts, so `POST /api/paid-through` takes the transfers' own two names and
+   the *answer* names the purchase and the funding. A request that named the roles would be a request
+   deciding a rule.
+4. **A removal dismisses the pair, and the link is not a trail record.** Both are the transfers'
+   decisions taken again for the same reasons, and both are in `RemovePaidThroughLink`'s docstring.
+5. **The client-visible `code`s did not move.** `account_has_transfer_links` and
+   `transaction_in_transfer` are what a client branches on and no requirement asked for new ones, so
+   the codes stand and the *sentences* were restated to name links of either kind.
+
+
+**The failing run, before the code existed.** `slice-22-3-red` → `finished name=slice-22-3-red exit=1`,
+`17 failed, 20 passed`: every route answered `{"detail":"Not Found"}` (`assert 404 == 201`), the
+thirteen-file test found twelve, and the export's paid-through file was not in the archive. The gate
+itself passed ruff, format and `mypy` first, so what failed was the behaviour and nothing else.
+
+**Green.** `slice-22-3d` (the slice gate over the four test files) → `exit=0`, `37 passed`;
+`slice-22-3-units` (every unit test) → `exit=1`, `1010 passed, 1 failed`, and the one failure is
+`test_operations_ui.py`'s page-list check — the frontend's own list has not moved yet, which is the
+stop this slice reports rather than hides; `slice-22-3-integration` (every integration test) →
+`exit=0`, `831 passed in 383.91s`, fourteen more than before this slice.
+`slice-22-3-scen` → `exit=1`, and the scenarios it names are now seven rather than ten: `ACC-S80` and
+`ACC-S82` are covered here, and what is left is `ACC-S76` and the four readings (22.4) and `NAV-S14`
+and `GST-S14` (22.6).
+
+**Five mistakes were found by the runs, all in this slice's own tests.** Each is said out loud here.
+`test_ACC_S78`'s candidate funding had a different amount from the purchase, so `ACC-R72`'s amount
+condition answered before `ACC-R73`'s one-link rule could. `test_ACC_S81`'s "five days apart" pair
+shared a date and an amount with the pair it was meant to sit beside, so two suggestions came back.
+`test_ACC_R77` asked for `per_page=1`, which is not one of the five sizes, so it proved the refusal
+rather than the paging — it now arranges eleven pairs and pages them ten to a page.
+`test_ACC_R75_unlinking_a_link_nobody_holds` passed a non-UUID id, which the adapter binds as a UUID
+and the database refused, so the test now uses an id nobody holds, as the transfer's own absent-link
+test does. And the export test expected the private pair's *purchase* to be absent from alex's
+archive, when the wallet is a shared account and only the *funding* is unreadable. Three existing
+tests moved with the change, all of them mechanical and none of them an assertion: the `link_count=`
+keyword in `tests/unit/accounts/test_acts.py`, `require_not_linked`'s name in
+`tests/unit/accounts/test_transfers.py`, and the file counts in `test_exporting.py`.
+
+**The export page's own list, and the approval it waited for.** `OPS-R27`'s sixth file is in the
+archive, and `backend/tests/unit/test_operations_ui.py` holds the page's list
+(`frontend/src/features/operations/wording.ts`) to the archive's, so that test failed until the page
+moved too — and the page's list is a **UI change**, which `.clinerules` section 7 says is written only
+after the user has seen and approved a mock of it. The amendment's section 6 named the backend tests
+that move and did not name this page, so the drawing is new:
+`docs/mocks/phase-22-paid-through/export.html`, rendered by `scripts/render-mocks.sh` (`mock22-export`
+→ `finished name=mock22-export exit=0`, three captures, read rather than assumed) and listed in that
+folder's README with the ids it shows. **The user approved it on 2026-12-13**, and the page's own list
+then moved with the archive's: one row in `wording.ts`, one in `ExportScreen.test.tsx`'s list.
+`slice-22-3-page` (the slice gate over `test_operations_ui.py` and that screen's test) → `exit=0`,
+`All checks passed!`, `Success: no issues found in 720 source files`, `3 passed`, and vitest
+`Test Files 1 passed`, `Tests 5 passed`. The phase gate's one remaining red for this slice is
+therefore gone.
+
+**What 22.4 takes up next.** `counted_in_figures` (`accounts/domain/reporting.py`) and
+`part_of_a_transfer` (`shared/domain/recurrence.py`), so that the funding is out of the category
+totals, the bill detection, the forecast's actuals and the insight rules while the purchase counts
+once — with `ACC-S76` and the four readings' own scenarios (`CAT-S42`, `BIL-S40`, `FCT-S39`,
+`INS-S40`).
 

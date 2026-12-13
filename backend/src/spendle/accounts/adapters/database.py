@@ -46,6 +46,7 @@ from sqlalchemy.pool import NullPool
 
 from spendle.accounts.adapters.accounts import SqlAccounts
 from spendle.accounts.adapters.grants import SqlGrants
+from spendle.accounts.adapters.paid_through import SqlPaidThrough
 from spendle.accounts.adapters.snapshots import SqlBalanceSnapshots
 from spendle.accounts.adapters.splits import SqlSplits
 from spendle.accounts.adapters.transactions import SqlTransactions
@@ -57,6 +58,7 @@ from spendle.accounts.application.ports import (
     BillMatching,
     Exporting,
     Grants,
+    PaidThrough,
     ReportedNames,
     Repositories,
     RuleCategories,
@@ -106,6 +108,7 @@ class SqlRepositories:
         self.grants: Grants = SqlGrants(connection)
         self.transactions: Transactions = SqlTransactions(connection)
         self.transfers: Transfers = SqlTransfers(connection)
+        self.paid_through: PaidThrough = SqlPaidThrough(connection)
         self.splits: Splits = SqlSplits(connection)
         self.snapshots: BalanceSnapshots = SqlBalanceSnapshots(connection)
         self.rules: RuleCategories = rules

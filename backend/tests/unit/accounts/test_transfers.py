@@ -41,7 +41,7 @@ from spendle.accounts.domain.transfers import (
     new_link,
     parse_per_page,
     require_no_existing_link,
-    require_not_in_transfer,
+    require_not_linked,
     require_two_accounts,
     suggestions,
 )
@@ -160,10 +160,10 @@ def test_ACC_R29_a_linked_row_is_not_deleted_until_the_link_goes() -> None:
     ordinary = a_row(id="transaction-2", account_id=CARD, amount_minor=5000)
 
     with pytest.raises(TransactionInTransfer) as refused:
-        require_not_in_transfer(linked)
+        require_not_linked(linked)
 
     assert refused.value.code == "transaction_in_transfer"
-    assert require_not_in_transfer(ordinary) is ordinary
+    assert require_not_linked(ordinary) is ordinary
 
 
 def test_ACC_R30_opposite_amounts_two_accounts_and_two_days_are_one_suggestion() -> None:

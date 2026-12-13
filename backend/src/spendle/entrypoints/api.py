@@ -39,6 +39,7 @@ from spendle.accounts.adapters.waiting import SqlWaitingTransactions
 from spendle.accounts.api.accounts import accounts_router
 from spendle.accounts.api.imports import imports_router
 from spendle.accounts.api.listings import listings_router
+from spendle.accounts.api.paid_through import paid_through_router
 from spendle.accounts.api.splits import splits_router
 from spendle.accounts.api.tags import tags_router as transaction_tags_router
 from spendle.accounts.api.transactions import transactions_router
@@ -66,6 +67,15 @@ from spendle.accounts.application.importing import (
     PreviewOfxImport,
 )
 from spendle.accounts.application.listing import ReadMonthFigures, ReadTransactions
+from spendle.accounts.application.paid_through import (
+    PAIR_REFUSALS as PAID_THROUGH_PAIR_REFUSALS,
+)
+from spendle.accounts.application.paid_through import (
+    DismissPaidThroughSuggestion,
+    LinkPaidThrough,
+    ReadPaidThroughSuggestions,
+    RemovePaidThroughLink,
+)
 from spendle.accounts.application.splits import (
     ReadTransactionSplits,
     RemoveTransactionSplits,
@@ -804,6 +814,33 @@ def build(
                 dismiss_several=AnswerSeveralTransferSuggestions(
                     act=DismissTransferSuggestion(database=accounts_database, clock=clock),
                     action=DISMISS,
+                ),
+            ),
+            # `ACC-R72` to `ACC-R77`: the purchase paid through a wallet, its own routes, and the
+            # press over several pairs — which is the transfer's own use case, handed these two
+            # acts and these pairs' own refusals, because `ACC-R77` answers these pairs as
+            # `ACC-R58` answers the transfer suggestions.
+            paid_through_router(
+                viewer_for=viewer_for,
+                link_paid_through=LinkPaidThrough(database=accounts_database, clock=clock),
+                remove_paid_through_link=RemovePaidThroughLink(
+                    database=accounts_database, clock=clock
+                ),
+                read_paid_through_suggestions=ReadPaidThroughSuggestions(
+                    database=accounts_database
+                ),
+                dismiss_paid_through_suggestion=DismissPaidThroughSuggestion(
+                    database=accounts_database, clock=clock
+                ),
+                link_several=AnswerSeveralTransferSuggestions(
+                    act=LinkPaidThrough(database=accounts_database, clock=clock),
+                    action=LINK,
+                    refusals=PAID_THROUGH_PAIR_REFUSALS,
+                ),
+                dismiss_several=AnswerSeveralTransferSuggestions(
+                    act=DismissPaidThroughSuggestion(database=accounts_database, clock=clock),
+                    action=DISMISS,
+                    refusals=PAID_THROUGH_PAIR_REFUSALS,
                 ),
             ),
             # The connection area's routes (`003`). The bank client is built once above, with the

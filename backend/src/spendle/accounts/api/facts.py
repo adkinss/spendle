@@ -39,6 +39,12 @@ from spendle.accounts.domain.balances import AccountBalance
 from spendle.accounts.domain.importing import MappedRow, Rejection
 from spendle.accounts.domain.listing import Page
 from spendle.accounts.domain.net_worth import NetWorth
+from spendle.accounts.domain.paid_through import (
+    PaidThroughDismissal,
+    PaidThroughLink,
+    PaidThroughPage,
+    PaidThroughSuggestion,
+)
 from spendle.accounts.domain.reporting import MonthFigures
 from spendle.accounts.domain.splits import SplitPart
 from spendle.accounts.domain.transactions import Transaction
@@ -568,6 +574,107 @@ def splits_facts(*, transaction_id: str, parts: Sequence[SplitPart]) -> SplitsFa
 def dismissal_facts(dismissal: TransferDismissal) -> TransferDismissalFacts:
     """`ACC-R30`: one member's answer about one pair."""
     return TransferDismissalFacts(
+        id=dismissal.id,
+        transaction_a_id=dismissal.transaction_a_id,
+        transaction_b_id=dismissal.transaction_b_id,
+        dismissed_by_member_id=dismissal.dismissed_by_member_id,
+        dismissed_at=instant(dismissal.dismissed_at),
+    )
+
+
+class PaidThroughFacts(BaseModel):
+    """`ACC-R72`: one paid-through link, which is the purchase, the funding and the time.
+
+    The two ends are named for what they are rather than as a pair, because that is what the schema
+    holds and what a screen says: *Paid with Everyday Checking* of one and *Paid through PayPal* of
+    the other.
+    """
+
+    id: str
+    purchase_transaction_id: str
+    funding_transaction_id: str
+    created_at: str
+
+
+class MadePaidThroughFacts(BaseModel):
+    """`ACC-S76`: the link a request made."""
+
+    paid_through: PaidThroughFacts
+
+
+class PaidThroughSuggestionFacts(BaseModel):
+    """`ACC-R76`: one suggested pair, the purchase and the funding each named in full.
+
+    Both rows are sent whole, as a transfer suggestion's are, because the panel that offers a
+    suggestion shows each side's account, amount and date, and a second read for each would be three
+    requests to say one thing.
+    """
+
+    purchase: TransactionFacts
+    funding: TransactionFacts
+
+
+class PaidThroughSuggestionsFacts(BaseModel):
+    """`ACC-R77`: one page of the pairs `ACC-R76` found, and the totals a pager needs.
+
+    The shape is `ACC-R57`'s said of these pairs, as the requirement says it: `page` is which page
+    this is and how many the count makes, and `total_count` is every pair the viewer may be offered
+    rather than this page's alone.
+    """
+
+    suggestions: list[PaidThroughSuggestionFacts]
+    page: PageFacts
+    total_count: int
+
+
+class PaidThroughDismissalFacts(BaseModel):
+    """`ACC-R76`: one member's answer about one pair."""
+
+    id: str
+    transaction_a_id: str
+    transaction_b_id: str
+    dismissed_by_member_id: str
+    dismissed_at: str
+
+
+class MadePaidThroughDismissalFacts(BaseModel):
+    """`ACC-R76`: the dismissal a request stored."""
+
+    dismissal: PaidThroughDismissalFacts
+
+
+def paid_through_facts(link: PaidThroughLink) -> PaidThroughFacts:
+    """`ACC-R72`: one link as a client is told about it."""
+    return PaidThroughFacts(
+        id=link.id,
+        purchase_transaction_id=link.purchase_transaction_id,
+        funding_transaction_id=link.funding_transaction_id,
+        created_at=instant(link.created_at),
+    )
+
+
+def paid_through_suggestion_facts(found: PaidThroughSuggestion) -> PaidThroughSuggestionFacts:
+    """`ACC-R76`, `ACC-S81`: one suggested pair, the purchase and the funding both in full."""
+    return PaidThroughSuggestionFacts(
+        purchase=transaction_facts(found.purchase),
+        funding=transaction_facts(found.funding),
+    )
+
+
+def paid_through_suggestions_page_facts(held: PaidThroughPage) -> PaidThroughSuggestionsFacts:
+    """`ACC-R77`: one page of the suggestions, with the page's shape and the total behind it."""
+    return PaidThroughSuggestionsFacts(
+        suggestions=[paid_through_suggestion_facts(one) for one in held.suggestions],
+        page=PageFacts(
+            number=held.number, per_page=held.per_page, rows=held.rows, pages=held.pages
+        ),
+        total_count=held.total,
+    )
+
+
+def paid_through_dismissal_facts(dismissal: PaidThroughDismissal) -> PaidThroughDismissalFacts:
+    """`ACC-R76`: one member's answer about one pair."""
+    return PaidThroughDismissalFacts(
         id=dismissal.id,
         transaction_a_id=dismissal.transaction_a_id,
         transaction_b_id=dismissal.transaction_b_id,

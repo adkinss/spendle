@@ -277,13 +277,17 @@ async def arrange_with_tags(app: ASGIApp, database: TestDatabase) -> ArrangedWit
 
 
 @pytest.mark.anyio
-async def test_OPS_S21_a_members_export_is_one_zip_of_twelve_csv_files(
+async def test_OPS_S21_a_members_export_is_one_zip_of_thirteen_csv_files(
     app: ASGIApp, database: TestDatabase
 ) -> None:
-    """`OPS-R27`: twelve CSV files and the README, as a file the browser saves.
+    """`OPS-R27`: thirteen CSV files and the README, as a file the browser saves.
 
-    The twelve are the requirement's own list in its own order, and the two facts a download needs
-    are on the answer: the media type, and a name a browser writes to disk rather than shows.
+    The thirteen are the requirement's own list in its own order, and the two facts a download needs
+    are on the answer: the media type, and a name a browser writes to disk rather than shows. The
+    paid-through links are the sixth file since 2026-12-12
+    (`docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, D67), and this
+    household holds no wallet: the file is here with its header and no rows, exactly as
+    `price-history.csv` is, and the rows are `the next test`'s.
     """
     await arrange(app, database)
     async with api.joined(app, login_name="alex") as (alex, _):
@@ -310,10 +314,100 @@ async def test_OPS_S21_a_members_export_is_one_zip_of_twelve_csv_files(
     # holds no link: `OPS-R28` is read strictly, and a pair is only a member's when both of its
     # sides are (`ACC-R27`). Sam's export is where that row appears.
     assert len(the_rows_of(archive, "transfer-links.csv")) == 1
+    # The paid-through links are the sixth file, and no wallet is arranged here (`ACC-R72`).
+    assert the_headers_of(archive, "paid-through-links.csv") == [
+        "id",
+        "purchase_transaction_id",
+        "funding_transaction_id",
+        "created_at",
+    ]
+    assert len(the_rows_of(archive, "paid-through-links.csv")) == 1
     assert the_rows_of(archive, "bills.csv")[1][1] == A_BILL
     assert len(the_rows_of(archive, "bill-occurrences.csv")) > 1
     # The price history is present and empty, because no price has changed (`BIL-R34`).
     assert len(the_rows_of(archive, "price-history.csv")) == 1
+
+
+@pytest.mark.anyio
+async def test_OPS_R27_the_paid_through_links_a_member_may_read_are_in_the_export(
+    app: ASGIApp, database: TestDatabase
+) -> None:
+    """`OPS-R27`, `OPS-R28`: the sixth file holds a pair only when both of its rows are readable.
+
+    This household is arranged here rather than through `arrange`, because the file needs a wallet
+    and `arrange` holds none (`ACC-R72`). Two pairs are linked: one between the wallet and a shared
+    account, and one whose funding sits in `sam`'s private account. `sam`'s export holds both;
+    `alex`'s holds the first and not the second, which is `OPS-R28` read strictly — a pair is only a
+    member's when both of its sides are, as `ACC-R27`'s link already is.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        wallet = await accounts.create_account(sam, token=sam_token, name="PayPal", type="WALLET")
+        shared = await accounts.create_account(sam, token=sam_token, name=SAM_SHARED)
+        private = await accounts.create_account(
+            sam, token=sam_token, name=SAM_PRIVATE, visibility="PRIVATE"
+        )
+        wallet_id = str(wallet.json()["account"]["id"])
+        shared_id = str(shared.json()["account"]["id"])
+        private_id = str(private.json()["account"]["id"])
+        purchase = await accounts.create_transaction(
+            sam,
+            token=sam_token,
+            account_id=wallet_id,
+            posted_date="2026-11-04",
+            amount="-42.99",
+            description="Coffee Co",
+        )
+        funding = await accounts.create_transaction(
+            sam,
+            token=sam_token,
+            account_id=shared_id,
+            posted_date="2026-11-02",
+            amount="-42.99",
+            description="PAYPAL *INST XFER",
+        )
+        private_purchase = await accounts.create_transaction(
+            sam,
+            token=sam_token,
+            account_id=wallet_id,
+            posted_date="2026-11-06",
+            amount="-10.00",
+            description="Something else",
+        )
+        private_funding = await accounts.create_transaction(
+            sam,
+            token=sam_token,
+            account_id=private_id,
+            posted_date="2026-11-06",
+            amount="-10.00",
+            description="PAYPAL *INST XFER 2",
+        )
+        for first, second in ((purchase, funding), (private_purchase, private_funding)):
+            linked = await accounts.link_as_paid_through(
+                sam,
+                token=sam_token,
+                transaction_a_id=str(first.json()["transaction"]["id"]),
+                transaction_b_id=str(second.json()["transaction"]["id"]),
+            )
+            assert linked.status_code == 201, linked.text
+
+        sams = await the_export_of(sam)
+
+    shared_purchase = str(purchase.json()["transaction"]["id"])
+    sams_own_purchase = str(private_purchase.json()["transaction"]["id"])
+    rows = the_rows_of(the_archive(sams), "paid-through-links.csv")
+    assert len(rows) == 3, "the header and sam's two pairs"
+    assert {row[1] for row in rows[1:]} == {shared_purchase, sams_own_purchase}
+
+    await identity.add_member(
+        database, login_name="alex", created_at=NOW, display_name="Alex", role=Role.MEMBER
+    )
+    async with api.joined(app, login_name="alex") as (alex, _):
+        alexs = await the_export_of(alex)
+    held = the_archive(alexs)
+    assert {row[1] for row in the_rows_of(held, "paid-through-links.csv")[1:]} == {shared_purchase}
+    # The wallet is a shared account, so alex reads the row that paid through it; what he does not
+    # read is the funding in `sam`'s private account, and no line of his export names it.
+    assert str(private_funding.json()["transaction"]["id"]) not in everything_in(held)
 
 
 @pytest.mark.anyio

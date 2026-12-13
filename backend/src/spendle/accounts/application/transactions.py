@@ -64,7 +64,7 @@ from spendle.accounts.domain.transactions import (
     require_entry_allowed,
     restored,
 )
-from spendle.accounts.domain.transfers import require_not_in_transfer
+from spendle.accounts.domain.transfers import require_not_linked
 from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
@@ -274,7 +274,7 @@ class DeleteTransaction:
                 repositories, viewer=viewer, transaction_id=transaction_id
             )
             # `ACC-R08`'s shape for a row: a link is removed by its own act (`ACC-R29`).
-            require_not_in_transfer(held)
+            require_not_linked(held)
             await repositories.transactions.save(deleted(held, now=now))
             await repositories.audit.record(
                 id=new_id(self._clock),

@@ -2,8 +2,9 @@
 
 Five things are decided here and nothing is read — not a database, not a file, not the clock:
 
-- **What an export holds** (`THE_FILES_EVERY_MEMBER_GETS`, `THE_FILES_AN_OWNER_ADDS`): the twelve
-files `OPS-R27` names, in the order it names them, and the three `OPS-R29` adds for an Owner.
+- **What an export holds** (`THE_FILES_EVERY_MEMBER_GETS`, `THE_FILES_AN_OWNER_ADDS`): the
+  thirteen files `OPS-R27` names, in the order it names them, and the three `OPS-R29` adds for an
+  Owner.
 - **That all of them are there** (`the_files_in_the_order_of_the_requirement`): the four areas each
 answer the files they own, and this is where their answers are checked against the requirement's
 list — a gap or an extra file is a refusal rather than a ZIP nobody counted.
@@ -28,17 +29,20 @@ from spendle.operations.domain.errors import (
 )
 from spendle.shared.domain.exporting import AFile, AnEntry, TheReadme
 
-#: `OPS-R27`: the twelve files every member's export holds, in the order the requirement names them.
+#: `OPS-R27`: the thirteen files every member's export holds, in the order the requirement names
+#: them.
 #: The names are the approved `docs/mocks/phase-09-operations/export.html`'s own, so what a member
 #: reads on the page is what they find in the archive. The two tag files join the list after
 #: `rules.csv`, where `docs/amendments/009-operations-the-tags-in-an-export.md` puts them
-#: (`TAG-R21`).
+#: (`TAG-R21`), and the paid-through links after the transfer links, where
+#: `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` puts them (D67).
 THE_FILES_EVERY_MEMBER_GETS: tuple[str, ...] = (
     "accounts.csv",
     "balance-snapshots.csv",
     "transactions.csv",
     "splits.csv",
     "transfer-links.csv",
+    "paid-through-links.csv",
     "categories.csv",
     "rules.csv",
     "tags.csv",
@@ -66,6 +70,7 @@ WHAT_EACH_FILE_HOLDS: Mapping[str, str] = {
     "transactions.csv": "every transaction",
     "splits.csv": "split parts",
     "transfer-links.csv": "both sides of a transfer",
+    "paid-through-links.csv": "a purchase and what paid for it",
     "categories.csv": "your categories",
     "rules.csv": "the rules that assign categories",
     "tags.csv": "your tags",

@@ -101,13 +101,18 @@ def test_ACC_S01_a_manual_account_is_made_active_shared_and_owned() -> None:
 
 
 def test_ACC_S02_a_name_taken_without_regard_to_case_and_an_unknown_type_are_refused() -> None:
-    """`ACC-S02`, `ACC-R02`, `ACC-R03`: "holiday" is taken by "Holiday", and `WALLET` is no type."""
+    """`ACC-S02`, `ACC-R02`, `ACC-R03`: "holiday" is taken by "Holiday", and `BROKERAGE` is no type.
+
+    The refused word was `WALLET` until 2026-12-12, when `ACC-R02` gained it as the seventh type
+    (`docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, D67). Any word that is
+    not one of the seven serves; this one is the review's to move.
+    """
     with pytest.raises(DuplicateAccountName):
         create_account(name="holiday", active_names=["Holiday"])
     with pytest.raises(DuplicateAccountName):
         create_account(name="  HOLIDAY  ", active_names=["holiday"])
     with pytest.raises(UnknownAccountType):
-        create_account(type="WALLET")
+        create_account(type="BROKERAGE")
 
 
 def test_ACC_S03_a_viewer_creating_an_account_is_refused_by_role_before_anything_is_read() -> None:
@@ -120,7 +125,7 @@ def test_ACC_S03_a_viewer_creating_an_account_is_refused_by_role_before_anything
     viewer = actor("member-vic", role=Role.VIEWER)
 
     with pytest.raises(Forbidden) as refused:
-        create_account(name="holiday", type="WALLET", active_names=["Holiday"], by=viewer)
+        create_account(name="holiday", type="BROKERAGE", active_names=["Holiday"], by=viewer)
 
     assert Role.VIEWER.value in str(refused.value)
     made = create_account(owner_member_id="member-alex", by=actor("member-alex", role=Role.MEMBER))
@@ -179,18 +184,38 @@ def test_ACC_R01_an_account_holds_the_facts_the_spec_names() -> None:
     )
 
 
-def test_ACC_R02_the_six_types_and_the_two_whose_negative_balance_is_owed() -> None:
-    """`ACC-R02`: the six types, and the two whose negative balance is money owed (`SPD-R03`)."""
-    for value in ("CHECKING", "SAVINGS", "CREDIT_CARD", "CASH", "LOAN", "OTHER"):
+def test_ACC_R02_the_seven_types_and_the_two_whose_negative_balance_is_owed() -> None:
+    """`ACC-R02`: the seven types, and the two whose negative balance is money owed (`SPD-R03`).
+
+    The seventh is `WALLET`, added on 2026-12-12 by
+    `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67); the word this test
+    refuses beside the empty one moved from `WALLET` to `BROKERAGE` with it (`ACC-S02`).
+    """
+    for value in ("CHECKING", "SAVINGS", "CREDIT_CARD", "CASH", "LOAN", "WALLET", "OTHER"):
         assert parse_account_type(value) is AccountType(value)
     assert parse_account_type(AccountType.SAVINGS) is AccountType.SAVINGS
     with pytest.raises(UnknownAccountType):
-        parse_account_type("WALLET")
+        parse_account_type("BROKERAGE")
     with pytest.raises(UnknownAccountType):
         parse_account_type("")
 
     owing = {kind for kind in AccountType if kind.negative_is_owed}
     assert owing == {AccountType.CREDIT_CARD, AccountType.LOAN}
+
+
+def test_ACC_S75_a_wallet_is_an_account_whose_negative_balance_is_not_money_owed() -> None:
+    """`ACC-S75`, `ACC-R02`: a wallet is made with its own type, and -1500 in it is not owed.
+
+    A wallet holds a balance and pays for purchases, so a negative one is money spent rather than
+    money owed: `negative_is_owed` is false for it, exactly as it is for a checking account
+    (`SPD-R03`). The account is made here the way a member's create makes one, and the route that
+    stores it is `tests/integration/accounts/test_creation.py`'s.
+    """
+    paypal = create_account(name="PayPal", type="WALLET", opening_balance=Money.from_minor(-1500))
+
+    assert paypal.type is AccountType.WALLET
+    assert paypal.type.negative_is_owed is False
+    assert paypal.opening_balance == Money.from_minor(-1500)
 
 
 def test_ACC_R03_an_account_name_is_one_to_sixty_four_characters_and_unique() -> None:

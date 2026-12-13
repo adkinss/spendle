@@ -49,7 +49,11 @@ from spendle.shared.domain.money import Money
 
 
 class UnknownAccountType(ValidationFailed):
-    """A type `ACC-R02` does not name, such as `WALLET` (`ACC-S02`)."""
+    """A type `ACC-R02` does not name, such as `BROKERAGE` (`ACC-S02`).
+
+    `WALLET` was the word this docstring used until 2026-12-12, when `ACC-R02` gained it as the
+    seventh type (`docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, D67).
+    """
 
     code = "unknown_account_type"
     field = "type"
@@ -176,10 +180,15 @@ class AccountHasTransactions(Conflict):
 
 
 class AccountHasTransferLinks(Conflict):
-    """An archive or a delete of an account that is an end of a transfer link (`ACC-R08`).
+    """An archive or a delete of an account that is an end of a link (`ACC-R08`).
 
     `ACC-R08` asks the refusal to name the count of links that block it, so how many there are is
     part of the sentence: one blocking link and two read differently, and a member can act on both.
+    Since 2026-12-12 the count is both kinds together — a transfer's link and a paid-through pair
+    (`docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, D67) — and the sentence
+    says *links* rather than one kind's, because a wallet blocked by a pair and a bank blocked by a
+    transfer are told the same thing. The `code` keeps its own history: it is what a client branches
+    on, and no requirement asked for a second one.
     """
 
     code = "account_has_transfer_links"
@@ -187,9 +196,7 @@ class AccountHasTransferLinks(Conflict):
     def __init__(self, link_count: int) -> None:
         self.link_count = link_count
         plural = "link" if link_count == 1 else "links"
-        super().__init__(
-            f"This account is part of {link_count} transfer {plural}; remove them first."
-        )
+        super().__init__(f"This account is part of {link_count} {plural}; remove them first.")
 
 
 class LinkedAccountNotDeletable(Conflict):
@@ -320,29 +327,51 @@ class TransferNeedsTwoAccounts(ValidationFailed):
 
 
 class TransactionAlreadyLinked(Conflict):
-    """`ACC-R27`, `ACC-S26`: one of the two rows is already an end of a transfer link.
+    """`ACC-R27`, `ACC-R73`, `ACC-S26`, `ACC-S78`: one of the two rows is already an end of a link.
 
     The link is one-to-one, so this is the refusal rather than a second row in `transfer_links`:
-    what already exists is left exactly as it is, which is what `ACC-S26` asks for.
+    what already exists is left exactly as it is, which is what `ACC-S26` asks for. Since
+    2026-12-12 the rule spans both kinds of link (`ACC-R73`,
+    `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, D67), so the sentence
+    names the link the row is really in: the rule that reads the row knows which it found, and the
+    repository — which translates a refusal the *schema's* trigger made, and cannot know — leaves it
+    at the general one.
     """
 
     code = "transaction_already_linked"
 
-    def __init__(self) -> None:
-        super().__init__("One of these transactions is already part of a transfer.")
+    def __init__(self, kind: str = "link") -> None:
+        self.kind = kind
+        super().__init__(f"One of these transactions is already part of a {kind}.")
 
 
 class TransactionInTransfer(Conflict):
-    """`ACC-R29` with `ACC-R08`'s shape: a row that is an end of a link is not deleted yet.
+    """`ACC-R29`, `ACC-R75`: a row that is an end of a link is not deleted until the link goes.
 
     The slice's decision, in its note: the link is removed by its own act, so that a link never
-    outlives the lists and balances that could show it while `ACC-R08` still counts it.
+    outlives the lists and balances that could show it while `ACC-R08` still counts it. Since
+    2026-12-12 the rule spans both kinds of link (`ACC-R75`), so the sentence names the one the row
+    is really in, exactly as `TransactionAlreadyLinked`'s does.
     """
 
     code = "transaction_in_transfer"
 
+    def __init__(self, kind: str = "link") -> None:
+        self.kind = kind
+        super().__init__(f"This transaction is part of a {kind}; remove the link first.")
+
+
+class PaidThroughLinkNotFound(NotFound):
+    """`ACC-R75` with `ACC-R11`: a link that is not there, or one the viewer may not know is there.
+
+    One refusal for both, as `TransferLinkNotFound` is: a link whose ends the viewer may not read is
+    answered exactly as a link id nobody holds is, and neither answer says whether the other exists.
+    """
+
+    code = "paid_through_link_not_found"
+
     def __init__(self) -> None:
-        super().__init__("This transaction is part of a transfer; remove the link first.")
+        super().__init__("There is no such paid-through link.")
 
 
 class TransferLinkNotFound(NotFound):
@@ -356,6 +385,53 @@ class TransferLinkNotFound(NotFound):
 
     def __init__(self) -> None:
         super().__init__("There is no such transfer link.")
+
+
+class PaidThroughNeedsTwoAccounts(ValidationFailed):
+    """`ACC-R72`: two rows of one account are not a purchase and its funding.
+
+    The first of the three conditions, and the refusal names it as the requirement asks: the two are
+    in different accounts, so money reached a wallet's payee from somewhere else.
+    """
+
+    code = "paid_through_needs_two_accounts"
+    field = "transaction_b_id"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "A purchase paid through a wallet is between two transactions of two accounts."
+        )
+
+
+class PaidThroughNeedsAWallet(ValidationFailed):
+    """`ACC-R72`: exactly one of the two accounts is a wallet, and this pair has none or two.
+
+    The second condition, named as the requirement asks. `ACC-S77` is the pair of two plain
+    accounts; two wallets break the same condition from the other side, and both are told the same
+    thing.
+    """
+
+    code = "paid_through_needs_a_wallet"
+    field = "transaction_b_id"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Exactly one of the two accounts must be a wallet for a purchase to be paid through it."
+        )
+
+
+class PaidThroughAmountsDiffer(ValidationFailed):
+    """`ACC-R72`: the two amounts are equal, sign included, and this pair's are not.
+
+    The third condition, named as the requirement asks: equal amounts are what makes the two rows
+    one purchase, and a refund pair is equal too rather than opposite (`ACC-R72`).
+    """
+
+    code = "paid_through_amounts_differ"
+    field = "transaction_b_id"
+
+    def __init__(self) -> None:
+        super().__init__("The two amounts must be equal, sign included.")
 
 
 class SplitPartCountNotAllowed(ValidationFailed):

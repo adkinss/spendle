@@ -20,6 +20,20 @@ always the purchase.
 | `review-states.html` | The second table's five states: a refused pair in a bulk link, all done, loading, the read failed, and a Viewer | `ACC-R77`, `ACC-S82`, `NAV-R09`, `NAV-R11`, `SPD-R25` |
 | `transactions.html` | The list with a purchase and its funding marked *Paid through*, each with *Open pair* and *Unlink*, beside a transfer and two ordinary rows; the figures count the purchase once | `ACC-R74`, `ACC-R75`, `ACC-R71`, `ACC-S76` |
 | `confirm-and-wallet.html` | The unlink's confirmation, two refusals in the API's words, and the account form with *Wallet* | `ACC-R71`, `ACC-R72`, `ACC-R08`, `ACC-R02`, `ACC-S75`, `ACC-S77`, `ACC-S79`, `ACC-S80` |
+| `export.html` | Settings → Export with the thirteenth file, `paid-through-links.csv`, sixth in both lists and described in the README's own panel | `OPS-R27`, `OPS-R30`, `ACC-R72` |
+
+**`export.html` is the one page this folder drew after the four of 22.0 were approved**, and it was drawn in
+22.3: the amendment's section 4.3 gives `OPS-R27` a sixth accounts file, and
+`backend/tests/unit/test_operations_ui.py` holds the page's own list
+(`frontend/src/features/operations/wording.ts`) to the archive's
+(`spendle/operations/domain/exporting.py`), so the page moves with the file. The drawing is
+`../phase-16-tags/export-with-tags.html` with one row added and the two counts moved, rendered as
+`export.png`, `export.frame.png` and `export.phone.png` (`mock22-export` → `finished name=mock22-export
+exit=0`, three captures, read rather than assumed). **The user approved it on 2026-12-13**, and the
+page's own list then moved with it: `paid-through-links.csv` is sixth in `EXPORT_FILES` and in
+`ExportScreen.test.tsx`'s list, and `slice-22-3-page` (`scripts/check-slice.sh
+backend/tests/unit/test_operations_ui.py frontend/src/features/operations/ExportScreen.test.tsx`) →
+`exit=0`, `3 passed` and vitest `Tests 5 passed`.
 
 Each page is captured three ways by `scripts/render-mocks.sh`: the page at 1440x900, the same page inside a
 browser window, and the page at a phone width. `mock22-render5` → `finished name=mock22-render5 exit=0`,

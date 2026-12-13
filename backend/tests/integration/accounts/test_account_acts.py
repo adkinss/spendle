@@ -154,6 +154,60 @@ async def test_ACC_S08_a_transfer_link_refuses_both_acts_and_names_the_count(
 
 
 @pytest.mark.anyio
+async def test_ACC_S80_a_paid_through_link_refuses_both_acts_and_names_the_count(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S80`, `ACC-R08`, `ACC-R75`: the wallet is not archived or deleted, and one is named.
+
+    `ACC-R08` was restated on 2026-12-12 to count both kinds of link together
+    (`docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, D67), so a wallet that
+    holds the purchase of one pair is refused both acts with `1` in the sentence. The funding's own
+    row is refused its delete in the same breath, which is `ACC-R75`'s half.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        wallet = await accounts_api.create_account(
+            sam, token=sam_token, name="PayPal", type="WALLET"
+        )
+        card = await accounts_api.create_account(sam, token=sam_token, name="Rewards Card")
+        wallet_id = str(wallet.json()["account"]["id"])
+        card_id = str(card.json()["account"]["id"])
+        purchase = await accounts_api.add_transaction(
+            database, account_id=wallet_id, amount_minor=-4299, description="Coffee Co"
+        )
+        funding = await accounts_api.add_transaction(
+            database, account_id=card_id, amount_minor=-4299, description="PAYPAL *INST XFER"
+        )
+        await accounts_api.link_paid_through(
+            database, purchase_transaction_id=purchase, funding_transaction_id=funding
+        )
+        assert await accounts_api.paid_through_link_count(database, wallet_id) == 1
+        assert await accounts_api.paid_through_link_count(database, card_id) == 1
+
+        for account_id in (wallet_id, card_id):
+            archive_refusal = await accounts_api.archive_account(sam, account_id, token=sam_token)
+            delete_refusal = await accounts_api.delete_account(sam, account_id, token=sam_token)
+            for refused in (archive_refusal, delete_refusal):
+                assert refused.status_code == 409
+                assert refused.json()["error"]["code"] == "account_has_transfer_links"
+                assert "1" in refused.json()["error"]["message"]
+
+            held = await accounts_api.account_row(database, account_id)
+            assert held is not None
+            assert held["status"] == "ACTIVE"
+
+        refused_delete = await accounts_api.delete_transaction(sam, funding, token=sam_token)
+        assert refused_delete.status_code == 409
+        assert refused_delete.json()["error"]["code"] == "transaction_in_transfer"
+        held_row = await accounts_api.transaction_row(database, funding)
+        assert held_row is not None
+        assert held_row["deleted_at"] is None
+
+        assert await accounts_api.paid_through_link_count(database, wallet_id) == 1
+        assert len(await accounts_api.transaction_rows(database)) == 2
+        assert await identity.audit_rows(database, "account_deleted") == []
+
+
+@pytest.mark.anyio
 async def test_ACC_S63_a_rename_is_the_owners_or_an_owners_and_the_act_is_recorded(
     database: TestDatabase, app: ASGIApp
 ) -> None:

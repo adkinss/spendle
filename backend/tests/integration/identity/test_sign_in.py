@@ -96,6 +96,9 @@ TABLES: dict[str, sa.Table] = {
     "transaction_splits": accounts_tables.transaction_splits,
     "transfer_links": accounts_tables.transfer_links,
     "transfer_dismissals": accounts_tables.transfer_dismissals,
+    # Slice 22.2's revision: the paid-through link and the pairs a member has answered about.
+    "paid_through_links": accounts_tables.paid_through_links,
+    "paid_through_dismissals": accounts_tables.paid_through_dismissals,
     "account_grants": accounts_tables.account_grants,
     # Slice 3.4's revision: the sync area's tables point at `households`, `members` and
     # `accounts`, so a `TRUNCATE` without them is refused by PostgreSQL for the reason above.

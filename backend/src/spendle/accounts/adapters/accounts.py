@@ -125,20 +125,35 @@ class SqlAccounts:
         )
         return int(found.scalar_one())
 
-    async def count_transfer_links(self, account_id: str) -> int:
-        """How many transfer links the account is an end of, by either end (`ACC-R08`).
+    async def count_links(self, account_id: str) -> int:
+        """How many links the account is an end of, of either kind, by either end (`ACC-R08`).
 
-        A link holds two transactions and the account is a property of the transaction, so the two
-        ends are joined to the transactions table and counted when either side is this account.
+        A link holds two transactions and the account is a property of the transaction, so each
+        table's two ends are joined to the transactions table and counted when either side is this
+        account. Both tables are read, because `ACC-R08` counts a transfer's link and a paid-through
+        pair together, and each table's two end columns are named where it is read so neither is
+        guessed from a name.
         """
+        return await self._count_links_in(
+            tables.transfer_links,
+            ends=("transaction_a_id", "transaction_b_id"),
+            account_id=account_id,
+        ) + await self._count_links_in(
+            tables.paid_through_links,
+            ends=("purchase_transaction_id", "funding_transaction_id"),
+            account_id=account_id,
+        )
+
+    async def _count_links_in(
+        self, link: sa.Table, *, ends: tuple[str, str], account_id: str
+    ) -> int:
+        """One link table's links for this account, by either of the two ends it was named with."""
         near = tables.transactions.alias("near")
         far = tables.transactions.alias("far")
         found = await self._connection.execute(
-            sa.select(sa.func.count(tables.transfer_links.c.id))
+            sa.select(sa.func.count())
             .select_from(
-                tables.transfer_links.join(
-                    near, near.c.id == tables.transfer_links.c.transaction_a_id
-                ).join(far, far.c.id == tables.transfer_links.c.transaction_b_id)
+                link.join(near, near.c.id == link.c[ends[0]]).join(far, far.c.id == link.c[ends[1]])
             )
             .where(sa.or_(near.c.account_id == account_id, far.c.account_id == account_id))
         )

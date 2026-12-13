@@ -23,6 +23,7 @@ import hashlib
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from spendle.accounts.domain.accounts import Account, AccountStatus
 from spendle.accounts.domain.errors import (
@@ -36,6 +37,12 @@ from spendle.accounts.domain.errors import (
 from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import parse_calendar_date
+
+if TYPE_CHECKING:
+    # `ACC-R72`: what a paid-through link hands a row — the link, and which of its two ends this row
+    # is. Imported for the type alone, because the module that defines it reads a transaction to do
+    # its work, and a runtime import here would close a cycle between the two.
+    from spendle.accounts.domain.paid_through import PaidThroughEnd
 
 #: `ACC-R19`: a manual transaction's description is 1 to 200 characters.
 DESCRIPTION_MIN_LENGTH = 1
@@ -90,6 +97,12 @@ class Transaction:
     excluded_from_reports: bool = False
     deleted_at: datetime | None = None
     transfer_link_id: str | None = None
+    #: `ACC-R72`, `ACC-R74`: the paid-through link this row is an end of, and which end it is. A
+    #: read hands it over beside `transfer_link_id`, because a row is an end of one link at most of
+    #: either kind (`ACC-R73`) and because the two ends of *this* link are not equal halves: the
+    #: funding is what `ACC-R74` leaves out of a figure, while the purchase counts with its own
+    #: category.
+    paid_through: PaidThroughEnd | None = None
     #: `ACC-R48`, `SPD-R16`: the file an imported row came in through, and the member who imported
     #: it. Both are facts of an `IMPORT` row and of no other, and neither is a member's to change.
     import_file_name: str | None = None
@@ -111,6 +124,31 @@ class Transaction:
         answer for a row nobody asked the question about.
         """
         return self.transfer_link_id is not None
+
+    @property
+    def is_in_paid_through_pair(self) -> bool:
+        """`ACC-R72`: whether this row is an end of a paid-through link, either end of it."""
+        return self.paid_through is not None
+
+    @property
+    def is_the_funding(self) -> bool:
+        """`ACC-R74`: whether this row is the funding of a paid-through pair.
+
+        The other end is the purchase, which counts as ordinary spending or income with its own
+        category, so the two ends are asked about separately and no reader has to work out which is
+        which from the link's id.
+        """
+        return self.paid_through is not None and self.paid_through.is_funding
+
+    @property
+    def is_linked(self) -> bool:
+        """`ACC-R73`: whether this row is an end of a link of either kind.
+
+        One fact for one rule: a row takes an end of one link at most, whether a transfer
+        (`ACC-R27`) or a paid-through pair (`ACC-R72`), so every reader of the rule asks this rather
+        than one of the two above.
+        """
+        return self.is_in_transfer or self.is_in_paid_through_pair
 
 
 @dataclass(frozen=True)

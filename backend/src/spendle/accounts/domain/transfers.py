@@ -119,28 +119,41 @@ def require_two_accounts(first: Transaction, second: Transaction) -> None:
 
 
 def require_no_existing_link(first: Transaction, second: Transaction) -> None:
-    """`ACC-R27`, `ACC-S26`: the one-to-one half — neither row may already be an end of a link.
+    """`ACC-R27`, `ACC-R73`, `ACC-S26`, `ACC-S78`: the one-to-one half of a link's rules.
 
-    The row says this itself: `transfer_link_id` is the link a read handed over with the row, so a
-    row read straight out of the table carries it and no second lookup is needed. The schema holds
-    the same rule as a deferred constraint trigger, which is what answers a race this read cannot
-    see (`spendle.accounts.adapters.transfers`).
+    Neither row may already be an end of a link — and since 2026-12-12 that is a link of *either*
+    kind (`ACC-R73`, `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, D67),
+    so a row that is the funding of a paid-through pair is refused a transfer and the other way
+    round.
+    The row says this itself: `transfer_link_id` and `paid_through` are the links a read handed over
+    with the row, so a row read straight out of the table carries them and no second lookup is
+    needed. The schema holds the same rule as a deferred constraint trigger over both link tables,
+    which is what answers a race this read cannot see (`spendle.accounts.adapters.transfers`).
     """
     for row in (first, second):
         if row.is_in_transfer:
-            raise TransactionAlreadyLinked()
+            raise TransactionAlreadyLinked("transfer")
+        if row.is_in_paid_through_pair:
+            raise TransactionAlreadyLinked("paid-through pair")
 
 
-def require_not_in_transfer(row: Transaction) -> Transaction:
-    """`ACC-R29` with `ACC-R08`'s shape: a row that is an end of a link is not deleted yet.
+def require_not_linked(row: Transaction) -> Transaction:
+    """`ACC-R29`, `ACC-R75`, `ACC-R08`'s shape: a row that is an end of a link is not deleted yet.
 
     The link is the thing that holds the two rows together, and it is removed by its own act. A row
     whose delete went through first would leave a link that no list shows and no balance counts,
     while `ACC-R08` still refused the account's archive because of it — a link a member could then
     neither see nor remove. So the order is the link's removal and then the delete.
+
+    One rule for both kinds, which is what `ACC-R75` says: a transfer's link (`ACC-R29`) and a
+    paid-through pair (`ACC-R72`) both stand until a member removes them. The name says *linked*
+    rather than *in a transfer* since 2026-12-12 for that reason
+    (`docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, D67).
     """
     if row.is_in_transfer:
-        raise TransactionInTransfer()
+        raise TransactionInTransfer("transfer")
+    if row.is_in_paid_through_pair:
+        raise TransactionInTransfer("paid-through pair")
     return row
 
 

@@ -77,6 +77,7 @@ export const EXPORT_FILES: ExportFile[] = [
   { name: "transactions.csv", holds: "every transaction", ownerOnly: false },
   { name: "splits.csv", holds: "split parts", ownerOnly: false },
   { name: "transfer-links.csv", holds: "both sides of a transfer", ownerOnly: false },
+  { name: "paid-through-links.csv", holds: "a purchase and what paid for it", ownerOnly: false },
   { name: "categories.csv", holds: "your categories", ownerOnly: false },
   { name: "rules.csv", holds: "the rules that assign categories", ownerOnly: false },
   { name: "tags.csv", holds: "your tags", ownerOnly: false },

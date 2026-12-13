@@ -25,6 +25,10 @@ latest by
 deferred
   constraint trigger refuses a commit in which any transaction takes part in two links, which
   also lets a link be moved inside one transaction.
+- `ACC-R72`, `ACC-R73`: a purchase and its funding are one link, and a row is an end of one link at
+  most — of either kind, so the rule spans both link tables and a unique index cannot hold it. The
+  type check `ACC-R02` gained with it (`WALLET`) is a check constraint, and the one-link rule is the
+  same deferred constraint trigger as the transfer's, widened by `0028` to read both tables.
  The rows an account points at — the household and the member it belongs to — belong to the
 identity area, so this file writes them through `spendle.identity.adapters.tables`. There is one
 database and one schema behind both areas (`PLAN.md` section 3), and the foreign keys to those
@@ -70,6 +74,11 @@ TABLES: dict[str, sa.Table] = {
     "transaction_splits": tables.transaction_splits,
     "transfer_links": tables.transfer_links,
     "transfer_dismissals": tables.transfer_dismissals,
+    # `ACC-R72`'s two, added by `0028`: the link that joins a purchase to its funding, and the pairs
+    # a member has answered about. They are here for the reason every table is — a table this dict
+    # does not name is a table a test leaves dirty, and the key check below would not read it.
+    "paid_through_links": tables.paid_through_links,
+    "paid_through_dismissals": tables.paid_through_dismissals,
     "account_grants": tables.account_grants,
 }
 # `TRUNCATE` and not `DELETE`: it fires no row trigger, so clearing the tables does not run the two
@@ -614,19 +623,24 @@ async def test_ACC_R01_a_linked_account_carries_its_connection_and_its_source_ac
 
 
 @pytest.mark.anyio
-async def test_ACC_R02_only_the_six_types_the_rule_names_can_be_stored(
+async def test_ACC_R02_only_the_seven_types_the_rule_names_can_be_stored(
     database: TestDatabase,
 ) -> None:
-    """`ACC-R02`: the six types are stored, and no seventh word is."""
+    """`ACC-R02`: the seven types are stored, and no eighth word is.
+
+    The seventh is `WALLET`, added on 2026-12-12 by
+    `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67), which is why the
+    refused words are `BROKERAGE` beside a lowercase spelling and the empty one, not `WALLET`.
+    """
     household_id, sam, _alex = await household_with_two_members(database)
     async with committed(database) as connection:
-        for kind in ("CHECKING", "SAVINGS", "CREDIT_CARD", "CASH", "LOAN", "OTHER"):
+        for kind in ("CHECKING", "SAVINGS", "CREDIT_CARD", "CASH", "LOAN", "WALLET", "OTHER"):
             await add_account(connection, household_id, sam, name=kind.title(), type=kind)
-    for kind in ("WALLET", "checking", ""):
+    for kind in ("BROKERAGE", "checking", ""):
         with pytest.raises(IntegrityError):
             async with committed(database) as connection:
                 await add_account(connection, household_id, sam, name="Another", type=kind)
-    assert await count_of(database, "accounts") == 6
+    assert await count_of(database, "accounts") == 7
 
 
 @pytest.mark.anyio
@@ -1158,6 +1172,41 @@ async def add_link(connection: AsyncConnection, a: str, b: str, **overrides: Any
     return str(values["id"])
 
 
+async def add_paid_through_link(
+    connection: AsyncConnection, purchase: str, funding: str, **overrides: Any
+) -> str:
+    """One paid-through link between a purchase and its funding (`ACC-R72`).
+
+    The two ends are not equal halves as a transfer's are: the wallet's row is the purchase and the
+    other is the funding, so the columns say which is which.
+    """
+    values: dict[str, Any] = {
+        "id": new_id(),
+        "purchase_transaction_id": purchase,
+        "funding_transaction_id": funding,
+        "created_at": NOW,
+    }
+    values.update(overrides)
+    await connection.execute(sa.insert(tables.paid_through_links).values(**values))
+    return str(values["id"])
+
+
+async def add_paid_through_dismissal(
+    connection: AsyncConnection, a: str, b: str, member_id: str, **overrides: Any
+) -> str:
+    """One member's answer about a suggested pair (`ACC-R76`)."""
+    values: dict[str, Any] = {
+        "id": new_id(),
+        "transaction_a_id": a,
+        "transaction_b_id": b,
+        "dismissed_by_member_id": member_id,
+        "dismissed_at": NOW,
+    }
+    values.update(overrides)
+    await connection.execute(sa.insert(tables.paid_through_dismissals).values(**values))
+    return str(values["id"])
+
+
 @pytest.mark.anyio
 async def test_ACC_R27_a_transfer_link_is_one_to_one(database: TestDatabase) -> None:
     """`ACC-R27`, `ACC-S26`: neither transaction may take part in a second link.
@@ -1234,8 +1283,169 @@ async def test_ACC_R27_a_link_is_moved_and_removed_inside_one_transaction(
 
 
 @pytest.mark.anyio
+async def test_ACC_R72_the_two_tables_hold_the_purchase_the_funding_and_the_answer(
+    database: TestDatabase,
+) -> None:
+    """`ACC-R72`, `ACC-R76`: the link's two ends are named for what they are, one pair is one row.
+
+    The pair's identity is *ordered* here, unlike a transfer's: the two ends have roles — the row in
+    the `WALLET` account is the purchase and the other the funding — so the same two ids the other
+    way round are a different row. What the schema cannot see is which of the two accounts is a
+    wallet: that is `ACC-R72`'s rule and the domain's, refused with the condition it fails
+    (`tests/unit/accounts/test_paid_through.py`).
+    """
+    household_id, sam, _alex = await household_with_two_members(database)
+    async with committed(database) as connection:
+        wallet = await add_account(connection, household_id, sam, name="PayPal", type="WALLET")
+        card = await add_account(
+            connection, household_id, sam, name="Rewards Card", type="CREDIT_CARD"
+        )
+        purchase = await add_transaction(
+            connection, household_id, wallet, amount_minor=-4299, description="Coffee Co"
+        )
+        funding = await add_transaction(
+            connection,
+            household_id,
+            card,
+            amount_minor=-4299,
+            description="PAYPAL *INST XFER",
+            posted_date=date(2026, 11, 2),
+        )
+        await add_paid_through_link(connection, purchase, funding)
+    assert await count_of(database, "paid_through_links") == 1
+
+    async with database.connect() as connection:
+        held = (
+            await connection.execute(
+                sa.select(
+                    tables.paid_through_links.c.purchase_transaction_id,
+                    tables.paid_through_links.c.funding_transaction_id,
+                )
+            )
+        ).one()
+    assert (str(held[0]), str(held[1])) == (purchase, funding)
+
+    # The same pair again is one link, and a row offered as both ends of one link is not a link.
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_paid_through_link(connection, purchase, funding)
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_paid_through_link(connection, purchase, purchase)
+    assert await count_of(database, "paid_through_links") == 1
+
+    # A dismissal is about a pair with no roles, so the pair either way round is one answer.
+    async with committed(database) as connection:
+        await add_paid_through_dismissal(connection, purchase, funding, sam)
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_paid_through_dismissal(connection, funding, purchase, sam)
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_paid_through_dismissal(connection, purchase, purchase, sam)
+    assert await count_of(database, "paid_through_dismissals") == 1
+
+
+@pytest.mark.anyio
+async def test_ACC_R73_a_row_is_an_end_of_one_link_of_either_kind(database: TestDatabase) -> None:
+    """`ACC-R73`, `ACC-S78`: a row that is an end of a link takes no second one, of either kind.
+
+    Both directions are tried, because the rule spans two tables and neither holds it alone: a
+    row already in a transfer is refused as the funding of a pair, and a row already the funding
+    of a pair is refused as an end of a transfer. The existing link is unchanged either way, and
+    the rule waits for the commit, so a link may be removed and another made in one commit's work.
+    """
+    household_id, sam, _alex = await household_with_two_members(database)
+    async with committed(database) as connection:
+        wallet = await add_account(connection, household_id, sam, name="PayPal", type="WALLET")
+        checking = await add_account(connection, household_id, sam)
+        card = await add_account(
+            connection, household_id, sam, name="Rewards Card", type="CREDIT_CARD"
+        )
+        purchase = await add_transaction(connection, household_id, wallet, amount_minor=-4299)
+        funding = await add_transaction(
+            connection, household_id, card, amount_minor=-4299, posted_date=date(2026, 11, 2)
+        )
+        another_funding = await add_transaction(
+            connection,
+            household_id,
+            card,
+            amount_minor=-4299,
+            description="PAYPAL *INST XFER 2",
+            posted_date=date(2026, 11, 3),
+        )
+        paid = await add_transaction(
+            connection, household_id, checking, amount_minor=-5000, description="Card payment"
+        )
+        received = await add_transaction(
+            connection,
+            household_id,
+            card,
+            amount_minor=5000,
+            description="Payment received",
+            posted_date=date(2026, 11, 2),
+        )
+        await add_link(connection, paid, received)
+    assert await count_of(database, "transfer_links") == 1
+
+    # A row that is an end of a transfer is refused as the funding of a pair.
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_paid_through_link(connection, purchase, received)
+    assert await count_of(database, "paid_through_links") == 0, "the refused commit stored a link"
+
+    async with committed(database) as connection:
+        await add_paid_through_link(connection, purchase, funding)
+
+    # And a row that is the funding of a pair is refused as an end of a transfer.
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_link(connection, funding, paid)
+    with pytest.raises(IntegrityError):
+        async with committed(database) as connection:
+            await add_link(connection, paid, funding)
+
+    async with database.connect() as connection:
+        transfer = (
+            await connection.execute(
+                sa.select(
+                    tables.transfer_links.c.transaction_a_id,
+                    tables.transfer_links.c.transaction_b_id,
+                )
+            )
+        ).all()
+        pair = (
+            await connection.execute(
+                sa.select(
+                    tables.paid_through_links.c.purchase_transaction_id,
+                    tables.paid_through_links.c.funding_transaction_id,
+                )
+            )
+        ).all()
+    assert [tuple(row) for row in transfer] == [(paid, received)], "the existing link changed"
+    assert [tuple(row) for row in pair] == [(purchase, funding)]
+
+    # The rule waits for the commit: the pair moves to another funding row in one commit's work.
+    async with committed(database) as connection:
+        await connection.execute(sa.delete(tables.paid_through_links))
+        await add_paid_through_link(connection, purchase, another_funding)
+    assert await count_of(database, "transfer_links") == 1
+    assert await count_of(database, "paid_through_links") == 1
+    async with database.connect() as connection:
+        moved = (
+            await connection.execute(
+                sa.select(
+                    tables.paid_through_links.c.purchase_transaction_id,
+                    tables.paid_through_links.c.funding_transaction_id,
+                )
+            )
+        ).all()
+    assert [tuple(row) for row in moved] == [(purchase, another_funding)]
+
+
+@pytest.mark.anyio
 async def test_the_constraint_triggers_wait_for_the_commit(database: TestDatabase) -> None:
-    """`ACC-R27`, `ACC-R31`, `ACC-R32`: all three are deferred constraint triggers.
+    """`ACC-R27`, `ACC-R31`, `ACC-R32`, `ACC-R73`: all four are deferred constraint triggers.
     A check that fired per row could not see the whole split or the whole set of links, and a
     transaction with its parts — or a link moved from one pairing to another — is one commit's
     work.
@@ -1244,6 +1454,7 @@ async def test_the_constraint_triggers_wait_for_the_commit(database: TestDatabas
         "transaction_splits_match_their_transaction",
         "transactions_keep_their_splits_whole",
         "transfer_links_are_one_to_one",
+        "paid_through_links_are_one_to_one",
     ):
         held = await trigger_of(database, name)
         assert held is not None, f"the migration created no trigger named {name}"
@@ -1254,7 +1465,7 @@ async def test_the_constraint_triggers_wait_for_the_commit(database: TestDatabas
 
 
 @pytest.mark.anyio
-async def test_the_keys_the_six_tables_carry_are_the_ones_this_area_names(
+async def test_the_keys_the_tables_carry_are_the_ones_this_area_names(
     database: TestDatabase,
 ) -> None:
     """`ACC-R01`, `R10`, `R18`, `R27`, `R31`: every key the schema really holds, and no other.

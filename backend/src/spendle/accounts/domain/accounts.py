@@ -29,18 +29,27 @@ NAME_MAX_LENGTH = 64
 
 
 class AccountType(StrEnum):
-    """`ACC-R02`: the six types an account may have."""
+    """`ACC-R02`: the seven types an account may have."""
 
     CHECKING = "CHECKING"
     SAVINGS = "SAVINGS"
     CREDIT_CARD = "CREDIT_CARD"
     CASH = "CASH"
     LOAN = "LOAN"
+    #: `ACC-R02`: an account at a payment service, added on 2026-12-12 by
+    #: `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67). It holds a
+    #: balance and pays for purchases, and it is the purchase side of a paid-through link
+    #: (`ACC-R72`).
+    WALLET = "WALLET"
     OTHER = "OTHER"
 
     @property
     def negative_is_owed(self) -> bool:
-        """`ACC-R02` with `SPD-R03`: on a credit card or a loan, a negative balance is owed."""
+        """`ACC-R02` with `SPD-R03`: on a credit card or a loan, a negative balance is owed.
+
+        A wallet is not one of them: what is in it was spent rather than owed, the same as a
+        checking account (`ACC-S75`).
+        """
         return self in (AccountType.CREDIT_CARD, AccountType.LOAN)
 
 
@@ -136,7 +145,7 @@ def require_a_creator(actor: Actor, *, linked: bool) -> None:
 
 
 def parse_account_type(value: AccountType | str) -> AccountType:
-    """`ACC-R02`: one of the six types, or a refusal naming the one that was not."""
+    """`ACC-R02`: one of the seven types, or a refusal naming the one that was not."""
     if isinstance(value, AccountType):
         return value
     try:
