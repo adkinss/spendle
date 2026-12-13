@@ -90,8 +90,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   backup hour.
 - **OPS-R19** Retention SHALL keep the last 14 backups and SHALL delete older ones, and the retention
   pass SHALL never delete the newest (`SPD-R28`).
-- **OPS-R20** A backup SHALL contain the SimpleFIN Access URL only in its encrypted form
-  (`SYN-R09`), and SHALL NOT contain the encryption key.
+- **OPS-R20** A backup SHALL contain every connection's credential — the SimpleFIN Access URL and the
+  PayPal client ID and secret — only in its encrypted form (`SYN-R09`, `PPL-R05`), and SHALL NOT contain
+  the encryption key. *(restated 2026-12-13 by
+  `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which added the PayPal
+  credential.)*
 - **OPS-R21** The documentation SHALL state that the encryption key is kept outside the backup, that
   losing it makes the connection unusable and forces a re-attach (`SYN-R33`), and where to keep it.
 - **OPS-R22** A backup that cannot be written SHALL be recorded as a failure and SHALL NOT delete an

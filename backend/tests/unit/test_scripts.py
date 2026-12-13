@@ -450,8 +450,14 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
 
     specs = read_specs()
     by_code = {spec.code for spec in specs}
-    assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
+    assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM", "PPL"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 529 after the user's approval of 2026-12-13,
+    # `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md` (D69):
+    # `specs/014-paypal.md` (code `PPL`, 25 scenarios, `PPL-S01` to `PPL-S25`), `SYN-S57` and
+    # `SYN-S58`, and `GST-S15`. The vision, `OPS` and the rest of `SYN` are restated and gain no
+    # scenario, so the tree gains exactly twenty-eight. This is the phase 23 amendment applied
+    # to the specs in slice 23.1.
     # 501 after the user's approval of 2026-12-13,
     # `docs/amendments/002-accounts-transactions-the-pair-view.md` (D68): `ACC-S83` (the two ends of
     # a link marked in the list, each naming the account at the other end and offering to open the
@@ -509,7 +515,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 501, f"the specs define 501 scenarios; the checker counted {total}"
+    assert total == 529, f"the specs define 529 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 59 after the user's approval of 2026-12-12,
@@ -559,6 +565,11 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # removes what the new category does not tie, the read that names them first, the
         # split that does the same, and a Viewer's refusals. 66 after
         "ACC": 84,
+        # 58 after the user's approval of 2026-12-13,
+        # `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md` (D69): `SYN-S57`, a
+        # connection stored before the way was recorded reads by `SYNC`, and a connection by `FILE`
+        # holds no credential; and `SYN-S58`, the two tiles and the third act of each row. Eleven
+        # `SYN` requirements are restated and `SYN-R58` is added, so `SYN` gains exactly two.
         # 56 after the user's approval of 2026-12-12,
         # `docs/amendments/003-simplefin-connections-table-and-services.md` (D66): `SYN-S51` to
         # `SYN-S56`, the service a connection records, the connections table and its three acts, the
@@ -570,7 +581,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` (D54):
         # `SYN-S47` is the one redirect a read follows, `SYN-S48` the target the address
         # rule refuses, and `SYN-S49` the sentence that names the kind of failure.
-        "SYN": 56,
+        "SYN": 58,
         # 42 after the user's approval of 2026-12-12,
         # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `CAT-S42`,
         # a category's monthly spending with a purchase and its funding linked as paid through.
@@ -642,6 +653,10 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # change that builds it is the frontend's alone, so its thirteen
         # scenarios are covered by frontend tests.
         "NAV": 14,
+        # 15 after the user's approval of 2026-12-13,
+        # `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md` (D69): `GST-S15`, a
+        # household whose one connection is a PayPal connection by file that has imported a file,
+        # whose step 3 reads **Done**. `GST-R01` step 3 is restated, so `GST` gains exactly one.
         # 14 after the user's approval of 2026-12-12,
         # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `GST-S14`,
         # a household with no suggested transfer and three suggested paid-through pairs, whose step
@@ -654,7 +669,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # household follows while its data is still thin. Drawn and approved
         # with `NAV` and built after it, so its own gate names `GST` when that
         # change lands.
-        "GST": 14,
+        "GST": 15,
         # 28 with the user's approval of 2026-12-12,
         # `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md` (D64):
         # `TAG-S26` to `TAG-S28`, the tags the queue's press adds, the tags its picker offers,
@@ -666,6 +681,12 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # The request was the user's of that day; the spec, the four amendments and this
         # phase's plan were approved together, and Phase 16 builds it.
         "TAG": 28,
+        # 25 with the user's approval of 2026-12-13:
+        # `specs/014-paypal.md` (code `PPL`, D69), the PayPal service: its two ways of reading, its
+        # credential and its one address, how a sync reads PayPal and what it stores, the fee row,
+        # the funding flag, the states, and the PayPal activity file. `PPL-S01` to `PPL-S25`. The
+        # phase 23 slices build it; the whole battery at 23.9 names every one.
+        "PPL": 25,
     }
     assert {spec.code: len(spec.scenarios) for spec in specs if spec.code in expected} == expected
 

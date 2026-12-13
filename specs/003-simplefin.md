@@ -1,25 +1,26 @@
-# Child Specification 003: SimpleFIN Connection & Sync
+# Child Specification 003: Connections, SimpleFIN and the sync
 
 > Child of `specs/000-vision.md`. Where this file and the parent differ, the parent wins.
 
 - **Code:** `SYN`
 - **Status:** draft for the user's approval, 2026-11-28.
-- **Owns:** the SimpleFIN connection, the claim flow, the stored credential, how reported accounts are
-  mapped to Spendle accounts, when a sync runs and what it fetches, how synced data is stored, what
-  happens when SimpleFIN fails, and the record of each run.
+- **Owns:** the connections of every service, SimpleFIN's own claim, the stored credential, how reported
+  accounts are mapped to Spendle accounts, when a sync runs and what it fetches, how synced data is
+  stored, what happens when a service fails, and the record of each run. *(Widened on 2026-12-13 by
+  `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which gave the connections a
+  second service and a way of reading; the PayPal service itself is `specs/014-paypal.md`.)*
 
 ---
 
 ## 1. Scope
 
-This specification covers everything between the household and SimpleFIN: making a connection,
-keeping its credential safe, choosing which reported accounts to track, the scheduled and manual
-sync, deduplication of what comes back, and the states a connection can be in. It does not cover the
-accounts themselves, their balances as records, or the transactions' edit rules (002), categories
+This specification covers everything between the household and the services its connections name: making
+a connection, keeping its credential safe, choosing which reported accounts to track, the scheduled and
+manual sync, deduplication of what comes back, and the states a connection can be in. It does not cover
+the accounts themselves, their balances as records, or the transactions' edit rules (002), categories
 (004), or bills (005).
 
-**Out of scope:** any writer access to a bank, any service other than SimpleFIN (the port exists, and
-`SYN-R53`'s list of services is the place a later specification adds one — 2026-12-12), institution
+**Out of scope:** any write access to a bank, a service that `SYN-R53`'s list does not name, institution
 webhooks (the protocol has none), and pending transactions (not fetched in this version).
 
 ---
@@ -56,13 +57,15 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   retried.
 - **SYN-R05** Spendle SHALL NOT send any other request to the claim address, and SHALL NOT send the
   setup token anywhere else.
-- **SYN-R06** *(restated 2026-12-12)* A household SHALL hold at most a fixed number of live connections
+- **SYN-R06** *(restated 2026-12-13)* A household SHALL hold at most a fixed number of live connections
   **of each service** (`SYN-R53`), and a new connection beyond its own service's number SHALL be refused
-  without storing anything. The number for `SIMPLEFIN` SHALL be 5. A connection whose state is
+  without storing anything. The number for `SIMPLEFIN` SHALL be 5, and the number for `PAYPAL` SHALL be 5,
+  counted over its connections of both ways (`PPL-R01`). A connection whose state is
   `DISCONNECTED` SHALL NOT count. The refusal SHALL name the service and its number.
-- **SYN-R07** A connection SHALL have: an id, the household id, a name, the encrypted Access URL, its
-  state (section 3.5), the member who created it, a creation time, the time of the last successful
-  sync, the time of the last attempt and its outcome (`SPD-R05`).
+- **SYN-R07** *(restated 2026-12-13)* A connection SHALL have: an id, the household id, a name, its
+  service (`SYN-R53`), the way it reads (`SYN-R58`), its encrypted credential when it reads by sync, its
+  state (section 3.5), the member who created it, a creation time, the time of the last successful sync,
+  the time of the last attempt and its outcome (`SPD-R05`).
 - **SYN-R08** Before the first sync, the Owner SHALL be able to add a connection and have it
   validated, meaning one successful call that proves the Access URL works, and SHALL be able to
   abandon it, which deletes the staged credential.
@@ -78,9 +81,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   the Access URL, its password, the setup token, or the `Authorization` header. Any of them SHALL be
   redacted wherever a URL is written (`SPD-R30`).
 - **SYN-R12** Disconnecting SHALL delete the stored credential in the same transaction that marks the
-  connection removed, and SHALL be recorded in the audit trail (`IDN-R51`, `SPD-R30`).
-- **SYN-R13** After a disconnect, Spendle SHALL make no further request with that credential, and the
-  linked accounts SHALL keep their whole history and be marked as no longer syncing.
+  connection removed, and SHALL be recorded in the audit trail (`IDN-R51`, `SPD-R30`). *(restated
+  2026-12-13: a connection by file holds no credential, and the rule that a removed connection holds none
+  is stated for both ways in `SYN-R58`.)*
+- **SYN-R13** *(restated 2026-12-13)* After a disconnect, Spendle SHALL make no further request with that
+  credential and SHALL take no further file through that connection, and the linked accounts SHALL keep
+  their whole history and be marked as no longer syncing.
 
 ### 3.3 Mapping reported accounts
 
@@ -104,7 +110,8 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 ### 3.4 When a sync runs and what it fetches
 
 - **SYN-R21** A sync SHALL run once a day for each active connection at the household's sync hour,
-  which defaults to 06:00 in the household's time zone and is set by an Owner.
+  which defaults to 06:00 in the household's time zone and is set by an Owner. A connection that reads by
+  file SHALL NOT be synced on the schedule or by hand. *(restated 2026-12-13.)*
 - **SYN-R22** An Owner SHALL be able to start a sync by hand, at most once per hour per connection. A
   second attempt inside that hour SHALL be refused, and the refusal SHALL say when the next one is
   allowed.
@@ -126,9 +133,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 ### 3.5 The states of a connection
 
 - **SYN-R29** A connection's state SHALL be one of `ACTIVE`, `NEEDS_ATTENTION`, `PAYMENT_DUE`,
-  `NEEDS_REATTACH` or `DISCONNECTED`.
-- **SYN-R30** Each state SHALL have a plain-language meaning shown to the Owner: `ACTIVE` (syncing
-  normally), `NEEDS_ATTENTION` (the last attempt failed; it will retry), `PAYMENT_DUE` (the SimpleFIN
+  `NEEDS_REATTACH` or `DISCONNECTED`. A connection that reads by file SHALL only be `ACTIVE` or
+  `DISCONNECTED`, because nothing outside the household can fail it; an import that fails is the import's
+  own refusal (`ACC-R45`) and leaves the state alone. *(restated 2026-12-13.)*
+- **SYN-R30** *(restated 2026-12-13)* Each state SHALL have a plain-language meaning shown to the Owner,
+  in the words of the connection's service (`PPL-R19` for PayPal): `ACTIVE` (syncing normally),
+  `NEEDS_ATTENTION` (the last attempt failed; it will retry), `PAYMENT_DUE` (the SimpleFIN
   Bridge subscription has lapsed, which is a billing problem, not a bug), `NEEDS_REATTACH` (the
   credential was refused or revoked, so a new setup token is needed) and `DISCONNECTED` (the member
   removed it).
@@ -207,51 +217,67 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 
 - **SYN-R53** A connection SHALL record the **service** it was made with, set when it is made and never
   changed afterwards. The services SHALL be a fixed list that a later specification extends; in this
-  version the list SHALL be `SIMPLEFIN` alone. Every connection the household held before this rule SHALL
-  be a `SIMPLEFIN` connection. The service SHALL be part of the facts every connection read answers with
-  (`SYN-R07`).
+  version the list SHALL be `SIMPLEFIN` and `PAYPAL` *(restated 2026-12-13)*. Every connection the
+  household held before this rule SHALL be a `SIMPLEFIN` connection. The service SHALL be part of the
+  facts every connection read answers with (`SYN-R07`).
 
 - **SYN-R54** The connections screen SHALL list the household's connections in one table, one row each, in
   the order the connections read answers them. A row SHALL name the connection, its service, the member
   who added it as its **Owner**, its state in words (`SYN-R31`), and the time of its last successful sync
   (`SPD-R24`). A row SHALL offer exactly three acts, each an icon that carries its words (`SPD-R37`):
-  **View**, **Edit** and **Sync now**. Sync now SHALL be the same act `SYN-R22` names, refused by the
-  server in its own words. A `DISCONNECTED` connection's Sync now SHALL be drawn and not available, and
-  its words SHALL say that the connection is reconnected from Edit first (`SYN-R13`). Above the table the
+  **View**, **Edit** and the connection's own third act — **Sync now** for a connection by sync, and
+  **Import file** for a connection by file, which opens the file page of `PPL-R20` *(restated
+  2026-12-13)*. Sync now SHALL be the same act `SYN-R22` names, refused by the server in its own words. A
+  `DISCONNECTED` connection's third act SHALL be drawn and not available, and its words SHALL say that the
+  connection is reconnected from Edit first (`SYN-R13`). The *Last synced* cell of a connection by file
+  SHALL name the date of its last import and the word *file*. Above the table the
   screen SHALL keep the four totals it shows today: the connections that are active and inactive, the
   accounts synced, the sync hour and the last sync.
 
 - **SYN-R55** Above the table the connections screen SHALL draw a box headed **Add connection**, which
-  holds one tile for each service of `SYN-R53`. A tile SHALL name its service in words beside its mark,
+  holds one tile for each service of `SYN-R53`: **SimpleFIN Bridge** and **PayPal** *(restated
+  2026-12-13)*. A tile SHALL name its service in words beside its mark,
   SHALL say how many of that service's live connections the household holds against its number
   (`SYN-R06`), and SHALL open that service's own page. The SimpleFIN page SHALL hold the claim of
   `SYN-R02` to `SYN-R08`: an optional name, the setup token, and **Connect**; a claim that succeeds SHALL
-  land on the new connection's Edit page, where its accounts are chosen. A refusal that names the token
-  SHALL be drawn under the field (`IDN-S05`). When the service holds its number of connections, the page
-  SHALL say so and SHALL NOT offer the form.
+  land on the new connection's Edit page, where its accounts are chosen. The PayPal page SHALL offer the
+  two ways of `PPL-R01` side by side, each with its own form: a name, a client ID and a secret, and
+  **Connect** for the way by sync, and a name and **Add** for the way by file. Either SHALL land on the
+  new connection's Edit page. A refusal that names the token SHALL be drawn under the field (`IDN-S05`).
+  When the service holds its number of connections, the page SHALL say so and SHALL NOT offer the form.
 
 - **SYN-R56** Each connection SHALL have a **View** page, which SHALL show its name, service and state in
   words, its state's sentence (`SYN-R30`), when it was added and by whom, its last successful sync, its
   last attempt and its outcome (`SYN-R07`), what the source reported and the accounts the connection
   feeds, each a link to that account (`SYN-R14`, `SYN-R45`, `NAV-R17`), and its last 30 runs (`SYN-R47`,
-  `SYN-R48`). View SHALL offer Edit and Sync now, SHALL offer a `DISCONNECTED` connection the link *Read
-  the accounts* to `/accounts` in place of Sync now (`NAV-R17`), and SHALL offer no act that removes
-  anything.
+  `SYN-R48`). View SHALL offer **Import file** for any PayPal connection, and Sync now only for a
+  connection by sync *(restated 2026-12-13)*. Its runs SHALL name each import with its file's name. View
+  SHALL offer a `DISCONNECTED` connection the link *Read the accounts* to `/accounts` in place of Sync now
+  (`NAV-R17`), and SHALL offer no act that removes anything.
 
 - **SYN-R57** Each connection SHALL have an **Edit** page, which SHALL hold every act that changes the
   connection: its rename (`SYN-R07`), the choice of its accounts (`SYN-R15` to `SYN-R20`), a new setup
   token (`SYN-R33`) — read as **Reconnect** for a `DISCONNECTED` connection — the check of a connection
   never checked (`SYN-R08`), and, apart from the rest, **Disconnect** (`SYN-R12`) and, for a connection
-  never checked, **Remove** (`SYN-R52`). Each of the two acts that remove SHALL open the confirmation it
+  never checked, **Remove** (`SYN-R52`). Edit SHALL offer **New client ID and secret** in place of the
+  setup token for a PayPal connection by sync (`PPL-R07`), and neither for a connection by file *(restated
+  2026-12-13)*. Each of the two acts that remove SHALL open the confirmation it
   opens today and SHALL send nothing itself (`SPD-R38`).
+
+- **SYN-R58** *(added 2026-12-13)* A connection SHALL record the **way it reads**, `SYNC` or `FILE`, set
+  when it is made and never changed afterwards. Every connection the household held before this rule, and
+  every `SIMPLEFIN` connection, SHALL read by `SYNC`. A connection by `FILE` SHALL hold no credential, and
+  the rule that a removed connection holds no credential (`SYN-R12`) SHALL hold for both ways.
 
 ---
 
 ## 4. Testing this specification
 
-The bank is the one outside system this specification depends on, and it cannot be reached in a test.
-The Plan therefore names **one fake**: `backend/tests/support/simplefin_fake/`, a local HTTP server
-built on the standard library, behind the provider port, and used only by tests. It serves a claim
+The bank is one outside system this specification depends on, and it cannot be reached in a test. The
+Plan therefore names **two fakes**: `backend/tests/support/simplefin_fake/`, a local HTTP server built on
+the standard library, behind the provider port, and used only by tests; and, for the PayPal service of
+`specs/014-paypal.md`, `backend/tests/support/paypal_fake/`, built the same way *(added on 2026-12-13 by
+`docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`)*. The SimpleFIN fake serves a claim
 address that answers `POST /claim/:token` with an Access URL, an `/accounts` endpoint that answers a
 fixture Account Set, and a knob for each failure this specification names (`402`, `403`, a partial
 `errlist`, a malformed body, a delay, a dropped connection and a `307` redirect). It also proves the loopback refusal of
@@ -449,4 +475,13 @@ off. A check against the real SimpleFIN Bridge is a manual step at the end of th
   rename, the choice of accounts, a new setup token and Disconnect; GIVEN a connection never checked, THEN
   it also offers the check and Remove; and WHEN Disconnect or Remove is pressed, THEN nothing is sent until
   the confirmation's own press is made.
+- **SYN-S57** *(R58, R07)* GIVEN connections stored before the way was recorded, WHEN they are read, THEN
+  each one reads by `SYNC`; and GIVEN a connection by `FILE`, WHEN it is stored, THEN it holds no
+  credential, and an attempt to store one with it is refused by the database. *(Added on 2026-12-13 by
+  `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`.)*
+- **SYN-S58** *(R54, R55, R21)* GIVEN a PayPal connection by sync and one by file, WHEN the connections
+  screen is drawn, THEN the box holds the two tiles, the first row's third act is Sync now, the second
+  row's is Import file and its Last synced names a file; and WHEN a sync is asked for the second, THEN it is
+  refused and says that this connection reads files. *(Added on 2026-12-13 by
+  `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`.)*
 

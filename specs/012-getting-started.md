@@ -71,7 +71,7 @@ section 2. Three more are used here:
   |---|---|---|---|
   | 1 | Add your accounts | `/settings/connections` (a bank, Owner only) · `/transactions/import` (a file) · `/accounts` (by hand) | the household has a connection, or at least one account |
   | 2 | Choose accounts to track | `/settings/connections/{id}/edit` (Owner only) | every account the connection reported has been decided — mapped or ignored (`SYN-R15`, `SYN-R16`) — and at least one is mapped |
-  | 3 | Run your first sync | `/settings/connections` (Owner only) | the connection has synced successfully once (`SYN-R21`) |
+  | 3 | Run your first sync | `/settings/connections` (Owner only) | the connection has synced successfully once, or, for a connection by file, has imported a file once (`SYN-R21`, `PPL-R23`) |
   | 4 | Import older history | `/transactions/import` | the household's oldest transaction is older than the household window's first day, or it imported a file that reaches back before it |
   | 5 | Link the pairs between your accounts | `/accounts/review` | no suggested pair of either kind is left to answer (`ACC-R30`, `ACC-R76`) |
   | 6 | Categorize the last 3 months | `/transactions/review?from=…` | no transaction in the household window is waiting for a category (`CAT-R24`) |
@@ -81,7 +81,9 @@ section 2. Three more are used here:
 
   *(Amended on 2026-12-12 by `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`: step
   5's words are **Link the pairs between your accounts**, and it is done when no suggested pair of either
-  kind is left to answer.)*
+  kind is left to answer. Amended on 2026-12-13 by
+  `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`: step 3 is done when a connection
+  by file has imported a file once.)*
 
 - **GST-R02** A step's done fact SHALL be read from what the household's data already holds, and SHALL
   NOT be a press, a checkbox or a note the member makes. A guide that could be ticked by hand would say
@@ -213,6 +215,9 @@ section 2. Three more are used here:
   WHEN the guide is opened, THEN step 5 reads **To do** with 3 named, and WHEN the 3 are answered, THEN
   it reads **Done**. *(Added on 2026-12-12 by
   `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
+- **GST-S15** *(R01)* GIVEN a household whose one connection is a PayPal connection by file that has
+  imported a file, WHEN the guide is drawn, THEN step 3 reads **Done**. *(Added on 2026-12-13 by
+  `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`.)*
 
 ---
 

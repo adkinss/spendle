@@ -22,7 +22,9 @@ else:
    produced it.
 
 Spendle (`SPD`) runs on hardware the household owns. Financial data leaves the machine only when a
-member explicitly connects a bank through SimpleFIN (section 4), and never for any other reason.
+member explicitly connects a service that is read by sync — SimpleFIN Bridge or PayPal (section 4) —
+and never for any other reason. *(Amended on 2026-12-13 by
+`docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which named the second service.)*
 
 **This product SHALL NOT:** move money, place trades, provide tax or investment advice, send data to
 a third party for analytics, or require an account with any Spendle-operated service.
@@ -40,9 +42,12 @@ Terms are used with exactly these meanings throughout every spec, the code and t
 - **Account** — one financial account at an institution, such as a checking account or a credit card,
   with a name, a type, an optional institution, a currency and a **visibility** (shared or private).
   An account holds transactions and balance snapshots; it is never edited by a sync.
-- **Connection** — the link between the household and SimpleFIN: the encrypted Access URL, the
-  institutions it reaches, its state (active, needs attention, revoked), and the time of the last
-  successful sync. One connection may feed many accounts.
+- **Connection** — the link between the household and one service that holds its accounts. A connection
+  is read **by sync**, with a credential that is stored encrypted, or **by file**, with no credential at
+  all. It has a state (active, needs attention, removed) and the time of its last successful sync or
+  import. One connection may feed many accounts. *(Amended on 2026-12-13 by
+  `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which added the second service
+  and the way a connection reads.)*
 - **Balance snapshot** — an account's balance at a point in time, as reported by a source. Balances
   are history, not a single mutable number.
 - **Transaction** — one money movement on one account: a posted calendar **date**, a signed integer
@@ -168,12 +173,18 @@ subject to them, and each one is directly testable.
 
 # 4. Data egress (the only one)
 
-- **SPD-R29** The only outbound requests Spendle makes on its own initiative SHALL be to the bank
-  aggregator the household connected, and to any provider the household explicitly configured for
-  optional insight narration.
-- **SPD-R30** A bank connection SHALL store its credentials encrypted at rest with a key held outside
-  the database, SHALL never write them to a log or an error message, and SHALL be revocable from the
-  UI, which also deletes the stored credential.
+- **SPD-R29** The only outbound requests Spendle makes on its own initiative SHALL be to the services
+  of the connections the household made that are read by sync — SimpleFIN Bridge at the address its
+  credential names (`SYN-R03`), and PayPal's API at the one address the deployment's setting names
+  (`PPL-R03`) — and to any provider the household explicitly configured for optional insight narration.
+  A connection read by file SHALL make no outbound request. *(Amended on 2026-12-13 by
+  `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which named the second
+  service.)*
+- **SPD-R30** A connection's credential SHALL be stored encrypted at rest with a key held outside the
+  database, SHALL never be written to a log or an error message, and SHALL be revocable from the UI,
+  which also deletes the stored credential. *(Amended on 2026-12-13 by
+  `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which generalised *bank* to any
+  connection.)*
 - **SPD-R31** Spendle SHALL NOT send transaction-level data to any analytics, telemetry, crash
   reporting or advertising service.
 
@@ -206,7 +217,7 @@ parent but never contradict it.
 |---|---|---|
 | `001-household-identity.md` | `IDN` | Household setup, members, roles, invitations, sign-in, sessions, audit trail |
 | `002-accounts-transactions.md` | `ACC` | Accounts, balance snapshots, transactions, splits, transfers, manual entry, CSV/OFX import, CSV export |
-| `003-simplefin.md` | `SYN` | The SimpleFIN connection, claim flow, scheduled sync, deduplication, connection states |
+| `003-simplefin.md` | `SYN` | The connections and their services, the SimpleFIN claim, the stored credential, the scheduled sync, deduplication, connection states |
 | `004-categories.md` | `CAT` | Categories, category rules, the review queue, category totals by month |
 | `005-bills.md` | `BIL` | Bill detection, confirmation, occurrences, matching, due-soon states |
 | `006-forecast.md` | `FCT` | Committed and variable forecast, horizons, month projections, basis statement |
@@ -217,6 +228,7 @@ parent but never contradict it.
 | `011-accounts-destination.md` | `NAV` | The header's six destinations and their order, the Accounts area and its two items, the two queue titles, and which address each screen is reached by |
 | `012-getting-started.md` | `GST` | The getting-started guide: its nine steps and their order, the stored fact that decides each one, who may do it, where the card, the page and the hints are drawn, and how it is hidden |
 | `013-tags.md` | `TAG` | The tag set, its names, colours and scopes, the acts on a tag, and the rules that hold a transaction's tags to its category |
+| `014-paypal.md` | `PPL` | The PayPal service: its two ways of reading, its credential and its one address, how a sync reads PayPal, how a PayPal row and its fee are stored, and the PayPal activity file |
 
 ---
 

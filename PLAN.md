@@ -22,7 +22,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D1 | Self-hosted household instance, one household per instance, Docker Compose | `000` sections 1 and 5 |
 | D2 | Members with roles `OWNER`, `MEMBER`, `VIEWER`; several Owners allowed, at least one active | `IDN-R07` |
 | D3 | No email anywhere: invite and reset links are copied by the household; a command recovers a locked-out Owner | `IDN-R19`, `IDN-R32` |
-| D4 | SimpleFIN Bridge only, behind a provider port; manual entry and CSV/OFX import beside it | `SYN`, `ACC` 3.8 and 3.9 |
+| D4 | SimpleFIN Bridge and PayPal, behind the provider port; manual entry, CSV and OFX import, and the PayPal activity file beside them *(restated 2026-12-13 by `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which added the second service and its file)* | `SYN`, `PPL`, `ACC` 3.8 and 3.9 |
 | D5 | Money is a signed integer of minor units; one currency (USD) and one time zone per household | `SPD-R01`, `SPD-R07` |
 | D6 | A transaction's date is a calendar date; instants are stored in UTC and shown in the household's zone | `SPD-R04`, `SPD-R05`, `SPD-R06` |
 | D7 | Private accounts are invisible to every other member, including an Owner | `SPD-R12`, `ACC-R09`, `ACC-R11` |
@@ -3303,7 +3303,10 @@ The user's answers of 2026-12-12 and 2026-12-13 (D69). Research: `docs/research/
 **Approval of 23.0 is the gate before any spec edit, test or code.** Each later slice writes its tests
 first, runs them failing, records the failure here, then changes the code and runs `scripts/check-slice.sh`;
 23.9 runs the whole battery through `scripts/check.sh`. Phase 24 (Venmo by its statement file) follows and
-reuses the connection by file.
+reuses the connection by file. **The phase gate of slices 23.1 to 23.8 is `scripts/check.sh --no-specs`:**
+`PPL`'s twenty-five scenarios have no test until 23.2 to 23.6 name them, so the coverage step requires no
+spec while the phase is being built; 23.9 runs `scripts/check.sh` with no flag, which requires every spec,
+including `PPL`, to be covered.
 
 - [x] **23.0 The research, the amendment and the mocks. Done on 2026-12-13; approved by the user the same day,
   together with the review's finding below.**
@@ -3321,8 +3324,8 @@ reuses the connection by file.
   words the application already says (*Stop syncing*, *Everything is working*), so the folder is **not**
   pointed at the gate's style check. `DRAWN_MOCKS` gains `phase-23-paypal`; `mock23-guards` → `finished
   name=mock23-guards exit=0`, `24 passed in 0.75s`.
-- [ ] **23.1 The amendment applied to `000`, `003`, `009`, `012` and the new `014`, D4 restated, and the
-  scenario pins moved (501 → 529, `SYN` 56 → 58, `GST` 14 → 15, `PPL` 25).**
+- [x] **23.1 The amendment applied to `000`, `003`, `009`, `012` and the new `014`, D4 restated, and the
+  scenario pins moved (501 → 529, `SYN` 56 → 58, `GST` 14 → 15, `PPL` 25). Done on 2026-12-13.**
 - [ ] **23.2 The PayPal fake and the client behind the provider port: the token, the pieces of 31 days, the
   pages, the halving of a piece too large, and the balances (`PPL-R03`, `R06`, `R08` to `R11`).**
 - [ ] **23.3 A connection's way and the `PAYPAL` service: the migration, the restated credential check, the
@@ -21711,4 +21714,46 @@ the mock's pixels hold the effect; the running app was not rendered.
 `All checks passed!`, `Success: no issues found in 750 source files`, `1855 passed in 67.55s`, `1 passed`,
 `3 passed in 56.46s`, `Test Files 65 passed (65)`, `Tests 579 passed (579)` (578 before, plus the case
 above), and `scenario coverage: 501 scenario tests, every spec covered`.
+
+### Phase 23, slice 23.1 — the amendment applied to the specs, and the pins moved, 2026-12-13
+
+**What was applied.** `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, approved on
+2026-12-13, is now in `specs/`. `specs/014-paypal.md` is new: code `PPL`, `PPL-R01` to `PPL-R23` and
+`PPL-S01` to `PPL-S25`, with its own section 4 naming the `paypal_fake` and the test-only
+`PAYPAL_ALLOW_LOCAL_ADDRESSES`. `specs/000-vision.md` restates the purpose paragraph, the word
+*Connection*, `SPD-R29` and `SPD-R30`, and the child-spec table gains the `014-paypal.md` row and the
+widened `003-simplefin.md` row. `specs/003-simplefin.md` widens its title, its *Owns* and its *Out of
+scope*, restates `SYN-R06`, `R07`, `R12`, `R13`, `R21`, `R29`, `R30`, `R53`, `R54`, `R55`, `R56` and
+`R57`, and adds `SYN-R58`, `SYN-S57` and `SYN-S58`. `specs/012-getting-started.md` restates `GST-R01`
+step 3 and adds `GST-S15`. `specs/009-operations.md` restates `OPS-R20`. `PLAN.md`'s D4 is restated, and
+the phase's own intro now names the intermediate gate. No requirement moved for SimpleFIN: its claim,
+its calls, its words and its states are the same, and every SimpleFIN test keeps its expectation.
+
+**The pins moved, as the amendment's section 9 said.** `backend/tests/unit/test_scripts.py` now holds the
+total at 529 (501 + 28), `SYN` at 58 (56 + 2), `GST` at 15 (14 + 1), and a new `PPL` of 25, with `PPL`
+added to the set of codes the checker must see. Counted over the files rather than assumed: `25` PPL
+scenarios, `23` PPL requirements, `58` SYN scenarios, `15` GST scenarios. `specpins` →
+`finished name=specpins exit=0 seconds=20`, `44 passed`. `scripts/check-scenarios.sh --no-specs` →
+`scenario coverage: no spec required; 501 scenario tests, no skipped test` — every existing scenario test
+still names a real scenario and no spec's numbering jumps.
+
+**One guard moved with the new family.** `test_the_screens_guard_watches_the_families_the_specs_define`
+reads `SPEC_FAMILIES` out of `frontend/src/test/visibleText.ts` and holds it to the families the specs
+define. `014-paypal.md` adds `PPL`, so the first gate run failed exactly there:
+`gate-23-1` → `finished name=gate-23-1 exit=1`, `AssertionError: ['PPL']`, `1 failed, 1854 passed`. The
+list gained `"PPL"` in its alphabetical place. This is the change the new spec requires, not a weakened
+test: the list now watches the same words it always did, plus PayPal's.
+
+**The gate, run and passed.** `slice-23-1-slice2` (the slice gate over `test_scripts.py`) →
+`finished name=slice-23-1-slice2 exit=0`: `All checks passed!`, `Success: no issues found in 721 source
+files`, `44 passed in 11.13s`. Then the phase gate for this slice, `scripts/check.sh --no-specs`
+(`gate-23-1b`) → `finished name=gate-23-1b exit=0 seconds=150`, **`GATE PASSED`**: `All checks passed!`,
+`Success: no issues found in 750 source files`, `1855 passed in 67.81s`, `1 passed`, `3 passed in 55.94s`,
+`Test Files 65 passed (65)`, `Tests 579 passed (579)`, and `scenario coverage: no spec required; 501
+scenario tests, no skipped test`.
+
+**Next:** slice 23.2 — the `paypal_fake` and the PayPal client behind the provider port: the token, the
+pieces of 31 days, the pages, the halving of a piece too large, and the balances (`PPL-R03`, `R06`, `R08`
+to `R11`).
+
 
