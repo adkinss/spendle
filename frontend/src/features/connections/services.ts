@@ -16,7 +16,7 @@
  * Adding a service is one entry: the tile, the row's word and the number come from it, and no screen
  * changes.
  */
-import type { ServiceCode } from "../../lib/api/connections";
+import type { ConnectionFacts, ServiceCode } from "../../lib/api/connections";
 
 export type ServiceFacts = {
   code: ServiceCode;
@@ -32,16 +32,35 @@ export type ServiceFacts = {
   page: string;
 };
 
-export const SERVICES: ServiceFacts[] = [
-  {
-    code: "SIMPLEFIN",
-    name: "SimpleFIN Bridge",
-    words: "SimpleFIN",
-    what: "Reads your bank and card accounts.",
-    limit: 5,
-    page: "/settings/connections/new/simplefin",
-  },
-];
+/**
+ * `SYN-R55`: SimpleFIN Bridge, which is the one service this phase draws a page for.
+ *
+ * It is its own binding as well as the list's first entry, because the service's page is about this one
+ * service and reads its words, its number and its address: a page that looked the entry up and handled
+ * a missing one would be handling a state that cannot happen while `SERVICES` holds it.
+ */
+export const SIMPLEFIN: ServiceFacts = {
+  code: "SIMPLEFIN",
+  name: "SimpleFIN Bridge",
+  words: "SimpleFIN",
+  what: "Reads your bank and card accounts.",
+  limit: 5,
+  page: "/settings/connections/new/simplefin",
+};
+
+export const SERVICES: ServiceFacts[] = [SIMPLEFIN];
+
+/**
+ * How many of a service's own connections the household holds, which is what its tile counts
+ * (`SYN-R06`) and what its page counts before it offers the form.
+ *
+ * A `DISCONNECTED` connection does not count: it holds no credential and reaches no bank. The box and
+ * the page read this one function, so the number a tile shows and the number its page decides with are
+ * one number.
+ */
+export function liveCountOf(held: ConnectionFacts[], service: ServiceCode): number {
+  return held.filter((one) => one.service === service && one.state !== "DISCONNECTED").length;
+}
 
 /** The word a connection's own service is said in, or the code itself when there is no word for it. */
 export function serviceWords(service: ServiceCode): string {

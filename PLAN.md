@@ -3088,7 +3088,19 @@ amendment and mocks, and are not listed here until they are planned.
   passed (526)` — five fewer than D65's 531, which is the five claims that left this file for their own
   slices. **The phase gate is red and now names `SYN-S50` beside `SYN-S54` to `SYN-S56`:** `slice-21-3-scen`
   → `exit=1`. `SYN-S52` and `SYN-S53` are covered by this slice's tests. See the 21.3 note.
-- [ ] **21.4 The SimpleFIN page (`SYN-R55`).**
+- [x] **21.4 The SimpleFIN page (`SYN-R55`, `SYN-S54`). Done on 2026-12-12.** `SimpleFINPage.tsx` at the
+  tile's own address (`/settings/connections/new/simplefin`), mounted by a `new/simplefin` route in
+  `routes.tsx`: the drawing's four steps in its words, the optional name, the setup token and
+  **Connect**, the API's own refusal under the token field (`SYN-R04`, `IDN-S05`) or above the form
+  when it names none, a claim that lands on the new connection's Edit page (`SYN-R08`, the amendment's
+  decision 5), and, when the service holds its five, the banner that says so with no form at all
+  (`SYN-R06`, `SYN-S54`). `services.ts` gains `SIMPLEFIN` as its own binding and `liveCountOf`, which
+  the box and the page both count with. **RED, before the page existed:** `slice-21-4-red` → `exit=1`,
+  `Failed to resolve import "./SimpleFINPage"`, `Test Files 1 failed (1)`, `Tests no tests`.
+  **Green:** `slice-21-4b` (the slice gate over the page's tests and the box's) → `exit=0`, `17
+  passed`; `slice-21-4-tsc` → `exit=0` (`tsc --noEmit`); `slice-21-4-fe-all` → `exit=0`, `Test Files 64
+  passed (64)`, `Tests 535 passed (535)`; `slice-21-4-guards` → `exit=0`, `68 passed`. **The phase gate
+  now names only `SYN-S50`, `SYN-S55` and `SYN-S56`:** `slice-21-4-scen` → `exit=1`. See the 21.4 note.
 - [ ] **21.5 View (`SYN-R56`).**
 - [ ] **21.6 Edit (`SYN-R57`).**
 - [ ] **21.7 The old addresses, the guide's step 2 (`GST-R01`), and the whole gate.**
@@ -20284,3 +20296,94 @@ icon act reads the first two. Its 526 is five fewer than D65's 531, which is exa
 **What is left in the phase.** 21.4 the SimpleFIN page, where the claim form and its refusal under the field
 now live (`SYN-S54`); 21.5 View (`SYN-S55`); 21.6 Edit (`SYN-S56`, and `SYN-S50` with it); 21.7 the old
 addresses, the guide's step 2, and `scripts/check.sh` over the whole battery.
+
+### Phase 21, slice 21.4 — the SimpleFIN page, and the claim's new home
+
+**What was built.** `frontend/src/features/connections/SimpleFINPage.tsx` is the service's own page, at
+`/settings/connections/new/simplefin` — the address the box's tile has carried since 21.3 — and
+`routes.tsx` mounts it as a `new/simplefin` child of the connections subtree. The page is the drawing
+`docs/mocks/phase-21-connections/add-simplefin.html`: its title and subtitle, the four steps in its own
+words (*Get a setup token*, *Paste the token*, *Check the connection*, *Choose accounts*), the optional
+name with the drawing's hint, the setup token, **Connect** and **Cancel**, and the side panel that says
+*This service*, how many of its own five connections are in use, and the household's sync hour. The
+claim of `SYN-R02` to `SYN-R08` is here now: one `POST`, carrying the paste and the name the member
+typed, and a refusal drawn under the token field when it names one (`SYN-R04`, `IDN-S05`) or above the
+form when it names none. A claim that succeeds lands on the new connection's Edit page (`SYN-R08`, the
+amendment's decision 5).
+
+**The five things this slice decided, each the drawing's or the spec's.**
+
+1. **The form is not drawn at all when the service holds its five** (`SYN-R55`, `SYN-S54`). The drawing
+   shows the page's other state as a banner, and the spec says *SHALL NOT offer the form*: the banner
+   stands where the form was, in step 2, and it says what to do about it. The count that decides is
+   `services.ts`'s `liveCountOf` — the same function the box's tile counts with — so a tile that read
+   *4 of 5 in use* and a page that hid the form cannot happen at once.
+2. **A refusal that names no field stands above the form, not under the token box.** `IDN-S05` puts a
+   refusal under the field it is about, and the service filling up behind the form is not about the
+   paste: it is the server's own sentence (`SYN-R06`), drawn as a banner. The card page did the same
+   thing, and the words are the server's in both places.
+3. **An empty name is left out of the submission rather than sent as an empty string** (`SYN-R07`), so
+   the server names the connection from the address the token named. The drawing's hint says so in its
+   own words (*If you leave it empty, Spendle uses the name of the bridge*), and `claim.py`'s
+   `name_for` is what makes them true: the redacted host of the claim address is the fallback.
+4. **A read that failed leaves the page with no form.** A page that could not count the service's
+   connections cannot promise there is room for one more, so a Member or a Viewer meets section 2's one
+   shape for a failed read (*Couldn't load connections.*) rather than a form that the server would
+   refuse (`SYN-R01`).
+5. **The address is the tile's own, and a test holds the two together.** `services.ts` gives the tile
+   its address and `routes.tsx` mounts the page; the last test in `SimpleFINPage.test.tsx` reads the
+   tile's address out of `SERVICES` and mounts the **real** route table at it, so a tile that pointed
+   somewhere this page is not drawn fails a test instead of a review.
+
+**One test of mine was wrong, corrected out loud.** `slice-21-4a` → `exit=1`, `1 failed | 16 passed`:
+`SYN-R55 SYN-R07 leaves the name out…` asserted the drawing's hint with `getByText` **before** awaiting
+the form, and the read that counts the service's connections was still in flight — `Unable to find an
+element with the text: Optional. If you leave it empty…`. The page was right and the test was wrong: it
+now awaits the token field first (`await screen.findByLabelText("Setup token")`) and asserts the hint
+beside it. Nothing was weakened and no expectation moved; the assertion was reading a screen that had not
+been drawn yet. `slice-21-4b` → `exit=0`, `17 passed`.
+
+**One name gained a scenario id, and it is not a weaker test.** The box's own test in
+`ConnectionsScreen.test.tsx` was named `SYN-R55 SYN-R06 draws one tile for each service…` and it proves
+exactly what `SYN-S54`'s first clause asks — a tile that reads *4 of 5 in use* and opens the service's
+page — so its name now begins `SYN-S54 SYN-R55 SYN-R06`. No assertion changed. `SYN-S54`'s second clause
+is the new page's own test, which begins `SYN-S54 SYN-R55 SYN-R06` too.
+
+**The claims that left `ConnectionsScreen.test.tsx` for this slice are written again here**, which is what
+the 21.3 note said would happen: the claim and the refusal drawn under its field (the old
+`SYN-R02 SYN-R04 claims a pasted token and shows the refusal under the field`), and the token's own
+shape is the server's, proved by `test_claims.py`. The claim's `connection_id` — `SYN-R33`'s re-attach,
+which the card page's form carried — is **not** on this page: the amendment moves it to Edit
+(`SYN-R57`), where a `DISCONNECTED` connection is reconnected, and 21.6 writes it there.
+
+**What the page does not do, said here rather than found later.** A successful claim navigates to
+`/settings/connections/{id}/edit`, and **that page does not exist until 21.6** — the same limitation the
+21.3 note states for the table's View and Edit icons. The address is the amendment's own, and the test
+that proves the navigation mounts a route for it, so what is proved is the address asked for, not a page
+drawn there. 21.7 points the old addresses at the new pages.
+
+**The four steps are drawn, which the phase 3 screen did not do.** `docs/mocks/phase-03-simplefin/
+connections.html` drew the same steps and the card page never drew them; this page does, because they are
+the amendment's own drawing of where the member is and what happens next, and step 4 is the answer to
+"why am I here" — the accounts are chosen on the next page (`SYN-R15`).
+
+**The gate, run and green.**
+
+```
+slice-21-4-red      exit=1  Failed to resolve import "./SimpleFINPage"; Test Files 1 failed (1); Tests no tests
+slice-21-4a         exit=1  1 failed | 16 passed (17)   my own test read the hint before the form was drawn
+slice-21-4b         exit=0  17 passed (17)             the slice gate over the page's tests and the box's
+slice-21-4-tsc      exit=0  tsc --noEmit                clean
+slice-21-4-fe-all   exit=0  Test Files 64 passed (64), Tests 535 passed (535)
+slice-21-4-guards   exit=0  All checks passed!, mypy --strict 714 files clean, 68 passed
+slice-21-4-scen     exit=1  SYN-S50, SYN-S55, SYN-S56 have no test yet
+```
+
+The whole frontend suite was run because this slice adds a route and changes `services.ts`, which the box,
+the table and the page all read: 535 is 21.3's 526 plus this slice's nine tests. The phase gate names
+three scenarios now rather than four — `SYN-S54` is covered — and the two left are 21.5's and 21.6's,
+with `SYN-S50`.
+
+**What is left in the phase.** 21.5 View (`SYN-S55`); 21.6 Edit (`SYN-S56`, the re-attach of `SYN-R33`,
+and `SYN-S50`); 21.7 the old addresses, the guide's step 2, and `scripts/check.sh` over the whole
+battery.

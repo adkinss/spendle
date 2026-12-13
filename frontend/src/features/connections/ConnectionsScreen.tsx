@@ -43,7 +43,7 @@ import {
 import { readMembers, type MemberFacts } from "../../lib/api/identity";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { StatePill } from "./ConnectionStateBlock";
-import { SERVICES, serviceWords, type ServiceFacts } from "./services";
+import { SERVICES, liveCountOf, serviceWords, type ServiceFacts } from "./services";
 import { momentOrNever, syncHourWords } from "./wording";
 
 /** The name of the member a connection was made by, or their id shortened (`IDN-R11`). */
@@ -52,16 +52,11 @@ function memberName(members: MemberFacts[], memberId: string): string {
 }
 
 /**
- * How many of a service's own connections the household holds, which is what its tile counts
- * (`SYN-R06`). A `DISCONNECTED` connection does not count: it holds no credential and reaches no bank.
- */
-function liveCount(held: ConnectionFacts[], service: string): number {
-  return held.filter((one) => one.service === service && one.state !== "DISCONNECTED").length;
-}
-
-/**
  * One service's tile in the box (`SYN-R55`): its mark, its name in words beside it, what it reads, and
  * how many of its own number of connections are in use.
+ *
+ * The count is `services.ts`'s own (`liveCountOf`), which is the number its page decides with too, so
+ * a tile that said *4 of 5* while the page offered the form would be one number in two places.
  *
  * The tile opens the service's own page, where the claim is made. A service holding its number of
  * connections is drawn as it always is and still opens that page, because the page is what says all of
@@ -86,7 +81,7 @@ function ServiceTile({
         <span className="font-semibold">{service.name}</span>
         <span className="text-xs text-text-muted">{service.what}</span>
         <span className="text-xs text-text-muted tabular-nums">
-          {`${String(liveCount(held, service.code))} of ${String(service.limit)} in use`}
+          {`${String(liveCountOf(held, service.code))} of ${String(service.limit)} in use`}
         </span>
       </span>
     </Link>

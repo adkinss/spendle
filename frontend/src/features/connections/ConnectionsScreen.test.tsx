@@ -8,8 +8,9 @@
  * them (`SYN-R54`); that a row's three acts are icons whose accessible names and tooltips are their
  * words, and that a `DISCONNECTED` row's Sync now is drawn, not available, and says why (`SYN-S52`);
  * that Sync now asks for one sync and prints the server's own sentence when it is refused (`SYN-S53`);
- * and that the box holds one tile per service, saying how many of that service's number are in use
- * (`SYN-R55`, `SYN-R06`).
+ * and that the box holds one tile per service, saying how many of that service's number are in use and
+ * opening that service's own page (`SYN-S54`, `SYN-R55`, `SYN-R06`). `SYN-S54`'s second clause — the
+ * page that says all five are in use and offers no form — is `SimpleFINPage.test.tsx`'s.
  *
  * **The claims that left this file with the acts they belong to**, named so nothing is discovered
  * later: the rename, the staged connection's check and Remove, and the disconnect follow those acts to
@@ -304,7 +305,7 @@ describe("the connections screen", () => {
     ).toBeDefined();
   });
 
-  it("SYN-R55 SYN-R06 draws one tile for each service, saying how many of its number are in use", async () => {
+  it("SYN-S54 SYN-R55 SYN-R06 draws one tile for each service, saying how many of its number are in use", async () => {
     theScreen();
     mountScreen(<ConnectionsScreen />);
 
