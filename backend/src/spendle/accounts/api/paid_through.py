@@ -27,12 +27,14 @@ from spendle.accounts.api.facts import (
     bulk_transfer_answers_facts,
     paid_through_dismissal_facts,
     paid_through_facts,
+    paid_through_pair_facts,
     paid_through_suggestions_page_facts,
 )
 from spendle.accounts.api.viewer import RequestViewer
 from spendle.accounts.application.paid_through import (
     DismissPaidThroughSuggestion,
     LinkPaidThrough,
+    ReadPaidThroughLink,
     ReadPaidThroughSuggestions,
     RemovePaidThroughLink,
 )
@@ -76,6 +78,7 @@ def paid_through_router(
     *,
     viewer_for: RequestViewer,
     link_paid_through: LinkPaidThrough,
+    read_paid_through_link: ReadPaidThroughLink,
     remove_paid_through_link: RemovePaidThroughLink,
     read_paid_through_suggestions: ReadPaidThroughSuggestions,
     dismiss_paid_through_suggestion: DismissPaidThroughSuggestion,
@@ -116,6 +119,17 @@ def paid_through_router(
             viewer=viewer, page=parse_page(page), per_page=parse_per_page(per_page)
         )
         return JSONResponse(paid_through_suggestions_page_facts(held).model_dump())
+
+    @router.get("/api/paid-through/{link_id}", response_model=None)
+    async def the_pair_of_a_link(request: Request, link_id: str) -> Response:
+        """`ACC-S84`, `ACC-R79`: the link, the instant, and both of its ends.
+
+        Declared after the suggestions read because that path is of the same shape: a route naming
+        the link first would answer `/api/paid-through/suggestions` as a link nobody holds.
+        """
+        viewer = await viewer_for(request)
+        pair = await read_paid_through_link(viewer=viewer, link_id=link_id)
+        return JSONResponse(paid_through_pair_facts(pair).model_dump())
 
     @router.post("/api/paid-through/bulk", response_model=None)
     async def answer_several_suggestions(

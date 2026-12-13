@@ -448,6 +448,15 @@ async def remove_paid_through_link(
     return await client.delete(paid_through_path(link_id), headers=api.headers(token))
 
 
+async def read_paid_through_link(client: httpx.AsyncClient, link_id: str) -> httpx.Response:
+    """`GET /api/paid-through/{id}`: one link with both of its ends (`ACC-R79`).
+
+    The route a row's *Open pair* reads (`ACC-R75`): the link, the instant it was made, and the two
+    rows, each with the facts a transaction's own read gives one.
+    """
+    return await client.get(paid_through_path(link_id))
+
+
 async def read_paid_through_suggestions(
     client: httpx.AsyncClient, *, page: int | None = None, per_page: int | None = None
 ) -> httpx.Response:

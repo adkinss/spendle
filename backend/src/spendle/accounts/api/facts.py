@@ -43,6 +43,7 @@ from spendle.accounts.domain.paid_through import (
     PaidThroughDismissal,
     PaidThroughLink,
     PaidThroughPage,
+    PaidThroughPair,
     PaidThroughSuggestion,
 )
 from spendle.accounts.domain.reporting import MonthFigures
@@ -113,12 +114,25 @@ class NetWorthAnswer(BaseModel):
     net_worth: NetWorthFacts
 
 
+class PaidThroughEndFacts(BaseModel):
+    """`ACC-R78`: the paid-through link a row is an end of, and which end of it the row is.
+
+    Two facts in one answer, as the domain hands them over: the link's id on its own would not say
+    which of the two ends the row is, and `ACC-R74` leaves only one of them out of a figure. The
+    name is the row's, beside `transfer_link_id`, and it is nothing on a row that is in no pair.
+    """
+
+    link_id: str
+    is_funding: bool
+
+
 class TransactionFacts(BaseModel):
     """`ACC-R18`, `ACC-R27`: one transaction, with the facts the requirement lists and no others.
 
     `transfer_link_id` is the one the schema keeps outside the row (`ACC-R27`): a link is about two
     transactions, so what the row carries is which link it is an end of — what a screen needs to say
-    "linked as a transfer" and to offer the removal (`ACC-R29`).
+    "linked as a transfer" and to offer the removal (`ACC-R29`). `paid_through` is the same fact for
+    the other kind of link, with the end the row is (`ACC-R72`, `ACC-R78`).
     """
 
     id: str
@@ -136,6 +150,7 @@ class TransactionFacts(BaseModel):
     created_at: str
     deleted_at: str | None
     transfer_link_id: str | None
+    paid_through: PaidThroughEndFacts | None
     import_file_name: str | None
     imported_by_member_id: str | None
 
@@ -459,7 +474,12 @@ def transactions_page_facts(held: TransactionList, *, time_zone: str) -> Transac
 
 
 def transaction_facts(row: Transaction) -> TransactionFacts:
-    """`ACC-R18`, `ACC-R20`, `ACC-R27`: one transaction as a client is told about it."""
+    """`ACC-R18`, `ACC-R20`, `ACC-R27`, `ACC-R78`: one transaction as a client is told about it.
+
+    The paid-through link travels with the row and names which end the row is, because the two ends
+    of that link are not equal halves: a screen marks both (`ACC-R78`) and only the funding is left
+    out of a figure (`ACC-R74`).
+    """
     return TransactionFacts(
         id=row.id,
         account_id=row.account_id,
@@ -476,6 +496,13 @@ def transaction_facts(row: Transaction) -> TransactionFacts:
         created_at=instant(row.created_at),
         deleted_at=None if row.deleted_at is None else instant(row.deleted_at),
         transfer_link_id=row.transfer_link_id,
+        paid_through=(
+            None
+            if row.paid_through is None
+            else PaidThroughEndFacts(
+                link_id=row.paid_through.link_id, is_funding=row.paid_through.is_funding
+            )
+        ),
         import_file_name=row.import_file_name,
         imported_by_member_id=row.imported_by_member_id,
     )
@@ -602,6 +629,19 @@ class MadePaidThroughFacts(BaseModel):
     paid_through: PaidThroughFacts
 
 
+class PaidThroughPairFacts(BaseModel):
+    """`ACC-R79`: one link, the instant it was made, and its two ends as whole rows.
+
+    `paid_through` is the link itself, the shape a link's own act answers with; the two rows are
+    named by their role, because that is what `ACC-R72` makes of them, and each carries the facts a
+    transaction's own read gives one (`ACC-R18`) — which is what a page of the pair draws.
+    """
+
+    paid_through: PaidThroughFacts
+    purchase: TransactionFacts
+    funding: TransactionFacts
+
+
 class PaidThroughSuggestionFacts(BaseModel):
     """`ACC-R76`: one suggested pair, the purchase and the funding each named in full.
 
@@ -650,6 +690,15 @@ def paid_through_facts(link: PaidThroughLink) -> PaidThroughFacts:
         purchase_transaction_id=link.purchase_transaction_id,
         funding_transaction_id=link.funding_transaction_id,
         created_at=instant(link.created_at),
+    )
+
+
+def paid_through_pair_facts(pair: PaidThroughPair) -> PaidThroughPairFacts:
+    """`ACC-R79`: one link with both of its ends, as a client is told about it."""
+    return PaidThroughPairFacts(
+        paid_through=paid_through_facts(pair.link),
+        purchase=transaction_facts(pair.purchase),
+        funding=transaction_facts(pair.funding),
     )
 
 

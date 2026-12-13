@@ -228,6 +228,18 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   accounts the viewer may read; several pairs answered at once, each pair's act its own and recorded as
   its own, a refused pair named with its refusal without stopping the others; and a `VIEWER` SHALL
   answer none (`ACC-R13`). *(Added on 2026-12-12 by the same amendment.)*
+- **ACC-R78** A transaction read by any route that answers transactions SHALL name the paid-through link
+  it is an end of, and which end it is, as a transfer's read names its link (`ACC-R27`). The transaction
+  list SHALL mark both ends of a paid-through link: each SHALL name the account at the other end — the
+  purchase *Paid with* the funding's account, the funding *Paid through* the wallet — and each SHALL offer
+  to open the pair (`ACC-R79`) and to unlink it (`ACC-R75`). A row that is an end of a paid-through link
+  SHALL NOT offer its delete while the link stands (`ACC-R75`). *(Added on 2026-12-13 by
+  `docs/amendments/002-accounts-transactions-the-pair-view.md`.)*
+- **ACC-R79** A paid-through link SHALL be readable on its own: the read SHALL name the link's id, the
+  instant it was made, and its two ends — the purchase and the funding — each with the facts `ACC-R18`
+  gives a transaction. The read SHALL be refused as if the link did not exist when no link has that id, and
+  the same way when the viewer may not read either of the two accounts (`ACC-R11`, `ACC-R37`).
+  *(Added on 2026-12-13 by the same amendment.)*
 
 ### 3.6 Splits
 
@@ -496,6 +508,18 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   dismisses a fourth pair, THEN it is not offered on the next read and the dismissal is recorded as its
   own act; and WHEN a `VIEWER` answers any pair, THEN it is refused and nothing is stored. *(Added on
   2026-12-12 by the same amendment.)*
+- **ACC-S83** *(R78)* GIVEN a purchase of −2500 in the wallet "PayPal" and its funding of −2500 in
+  "Everyday Checking", WHEN the transaction list is read, THEN each of the two rows names the link it is
+  an end of and which end it is, each names the account at the other end, each offers to open the pair and
+  to unlink it, and neither offers its delete; and WHEN the funding's own delete is requested, THEN it is
+  refused and the row is unchanged. *(Added on 2026-12-13 by
+  `docs/amendments/002-accounts-transactions-the-pair-view.md`.)*
+- **ACC-S84** *(R79)* GIVEN a linked paid-through pair, WHEN the link is read by its id, THEN the answer
+  names the link, the instant it was made and its two ends, the purchase and the funding, each with its
+  row's own date, description, account, category and amount; and WHEN the link is read by an id no link
+  holds, THEN the read is refused as if it did not exist; and WHEN a member who may not read one of the
+  two accounts reads it, THEN it is refused the same way and nothing of the pair is named. *(Added on
+  2026-12-13 by the same amendment.)*
 
 ### 4.6 The transaction list
 

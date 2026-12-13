@@ -96,6 +96,21 @@ class PaidThroughLink:
 
 
 @dataclass(frozen=True)
+class PaidThroughPair:
+    """`ACC-R79`: one link with both of its ends, as a read of the pair hands them over.
+
+    The two rows travel with the link rather than as a pair of equal halves, because `ACC-R72` makes
+    one of them the purchase and the other the funding: a screen says *Paid with Everyday Checking*
+    of one and *Paid through PayPal* of the other, and `ACC-R74` leaves only one of the two out of a
+    figure. The link travels with them so a read says the instant it was made without a second read.
+    """
+
+    link: PaidThroughLink
+    purchase: Transaction
+    funding: Transaction
+
+
+@dataclass(frozen=True)
 class PaidThroughDismissal:
     """`ACC-R76`: the pair a member judged not to be a purchase paid through a wallet, and who."""
 

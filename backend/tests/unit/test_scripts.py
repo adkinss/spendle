@@ -452,6 +452,12 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 501 after the user's approval of 2026-12-13,
+    # `docs/amendments/002-accounts-transactions-the-pair-view.md` (D68): `ACC-S83` (the two ends of
+    # a link marked in the list, each naming the account at the other end and offering to open the
+    # pair and to unlink it, and neither offering its delete) and `ACC-S84` (a link read by its id,
+    # refused as if it did not exist when no link has that id or the viewer may not read either
+    # account). `ACC` gains both, so the tree gains exactly two.
     # 499 after the user's approval of 2026-12-12,
     # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `ACC-S75` to
     # `ACC-S82` (the `WALLET` type, and one purchase paid through a wallet — the pair's three
@@ -503,7 +509,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 499, f"the specs define 499 scenarios; the checker counted {total}"
+    assert total == 501, f"the specs define 501 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 59 after the user's approval of 2026-12-12,
@@ -531,6 +537,9 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/002-accounts-transactions-rename-an-account.md` (D57): the rename and
         # its refusals, an archived account's refusal, the name a connection reported on an
         # account's page, and a rename that survives the next sync.
+        # 84 after the user's approval of 2026-12-13,
+        # `docs/amendments/002-accounts-transactions-the-pair-view.md` (D68): `ACC-S83`, both ends
+        # of a link marked in the list; and `ACC-S84`, a link read by its id.
         # 82 after the user's approval of 2026-12-12,
         # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `ACC-S75`
         # to `ACC-S82`, the `WALLET` type and one purchase paid through a wallet. `ACC-S75` is the
@@ -549,7 +558,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `ACC-S67` to `ACC-S71`, the tags a transaction carries, the category change that
         # removes what the new category does not tie, the read that names them first, the
         # split that does the same, and a Viewer's refusals. 66 after
-        "ACC": 82,
+        "ACC": 84,
         # 56 after the user's approval of 2026-12-12,
         # `docs/amendments/003-simplefin-connections-table-and-services.md` (D66): `SYN-S51` to
         # `SYN-S56`, the service a connection records, the connections table and its three acts, the

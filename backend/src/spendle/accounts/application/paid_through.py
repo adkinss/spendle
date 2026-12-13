@@ -34,6 +34,7 @@ from spendle.accounts.application.ports import Database, Repositories
 from spendle.accounts.application.rows import readable_transaction
 from spendle.accounts.domain.accounts import AccountType, Actor, require_a_writer
 from spendle.accounts.domain.errors import (
+    AccountNotFound,
     PaidThroughAmountsDiffer,
     PaidThroughLinkNotFound,
     PaidThroughNeedsAWallet,
@@ -45,6 +46,7 @@ from spendle.accounts.domain.paid_through import (
     PaidThroughDismissal,
     PaidThroughLink,
     PaidThroughPage,
+    PaidThroughPair,
     a_page_of,
     new_dismissal,
     new_link,
@@ -201,7 +203,14 @@ class RemovePaidThroughLink:
 async def _both_ends(
     repositories: Repositories, *, viewer: Viewer, link: PaidThroughLink
 ) -> tuple[Transaction, Transaction]:
-    """`ACC-R11`: the link's two rows, or the refusal an absent link gets."""
+    """`ACC-R11`, `ACC-R79`: the link's two rows, or the refusal an absent link gets.
+
+    Both refusals a row's own read can raise are translated, because both are the same answer by
+    `ACC-R11`: a row that is not there, and a row whose *account* the viewer may not read — the
+    visibility rules refuse an account as if it did not exist, and `ACC-R79` asks the read of a link
+    to answer exactly as a link nobody holds. The removal answers with the same refusal, so the two
+    acts on one link cannot be told apart by what they say about it.
+    """
     try:
         purchase = await readable_transaction(
             repositories, viewer=viewer, transaction_id=link.purchase_transaction_id
@@ -209,9 +218,31 @@ async def _both_ends(
         funding = await readable_transaction(
             repositories, viewer=viewer, transaction_id=link.funding_transaction_id
         )
-    except TransactionNotFound as absent:
+    except (TransactionNotFound, AccountNotFound) as absent:
         raise PaidThroughLinkNotFound() from absent
     return purchase, funding
+
+
+class ReadPaidThroughLink:
+    """`ACC-S84`, `ACC-R79`: one link with both of its ends, over the accounts a viewer may read."""
+
+    def __init__(self, *, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, *, viewer: Viewer, link_id: str) -> PaidThroughPair:
+        """The link and its two rows, or the refusal an absent link gets (`ACC-R79`).
+
+        The link is found by the viewer's household, and both of its ends are read the way every
+        read of a row goes, so a link whose ends the viewer may not read is answered as a link that
+        is not there (`ACC-R11`) — the same translation the removal makes, and no rule of its own.
+        A Viewer reads this: `ACC-R13` is about the acts, and this is a read.
+        """
+        async with self._database.repositories() as repositories:
+            link = await repositories.paid_through.find(link_id, household_id=viewer.household_id)
+            if link is None:
+                raise PaidThroughLinkNotFound()
+            purchase, funding = await _both_ends(repositories, viewer=viewer, link=link)
+        return PaidThroughPair(link=link, purchase=purchase, funding=funding)
 
 
 class ReadPaidThroughSuggestions:

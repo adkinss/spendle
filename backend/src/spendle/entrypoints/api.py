@@ -73,6 +73,7 @@ from spendle.accounts.application.paid_through import (
 from spendle.accounts.application.paid_through import (
     DismissPaidThroughSuggestion,
     LinkPaidThrough,
+    ReadPaidThroughLink,
     ReadPaidThroughSuggestions,
     RemovePaidThroughLink,
 )
@@ -823,6 +824,7 @@ def build(
             paid_through_router(
                 viewer_for=viewer_for,
                 link_paid_through=LinkPaidThrough(database=accounts_database, clock=clock),
+                read_paid_through_link=ReadPaidThroughLink(database=accounts_database),
                 remove_paid_through_link=RemovePaidThroughLink(
                     database=accounts_database, clock=clock
                 ),

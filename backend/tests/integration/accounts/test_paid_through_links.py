@@ -1,11 +1,13 @@
-"""Paid-through pairs over HTTP: `ACC-S77` to `S82`, and the refusals around them.
+"""Paid-through pairs over HTTP: `ACC-S77` to `S84`, and the refusals around them.
 
-`ACC-R72` to `ACC-R77` are the rules, and what these tests hold is all of them through the real HTTP
+`ACC-R72` to `ACC-R79` are the rules, and what these tests hold is all of them through the real HTTP
 layer over a database the real migrations made. Every act is checked twice over: the response says
 what happened, and the tables say what is left behind — the two rows, the link, the dismissal and
 the trail. `ACC-R74`'s figures are not here: which reading leaves the funding out is
 `tests/integration/accounts/test_paid_through_readings.py`'s and the readings' own scenarios'
-(slice 22.4).
+(slice 22.4). The pair's own read is: `ACC-R78` and `ACC-R79`
+(`docs/amendments/002-accounts-transactions-the-pair-view.md`, D68) put the link and the end a row
+is on every transaction answer, and give a link a read of its own for a row's *Open pair*.
 
 The shape of this file is the transfers' own (`test_transfer_links.py`), because `ACC-R77` makes the
 read and the answer the same as `ACC-R57`'s and `ACC-R58`'s said of these pairs. Two things differ,
@@ -538,6 +540,35 @@ async def test_ACC_R75_unlinking_a_link_nobody_holds_is_refused_as_absent(
 
 
 @pytest.mark.anyio
+async def test_ACC_R75_unlinking_a_link_the_viewer_may_not_see_is_refused_as_absent(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-R75`, `ACC-R11`: a link whose ends a viewer may not read is a link that is not there.
+
+    One answer for both, as `PaidThroughLinkNotFound` says and as the read of a link answers too
+    (`ACC-R79`): the refusal cannot be used to find out that the link or the account exists.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        wallet, _checking, card = await a_place_for_a_pair(database, sam, sam_token)
+        purchase, funding = await a_purchase_and_its_funding(database, wallet=wallet, card=card)
+        linked = await accounts_api.link_as_paid_through(
+            sam, token=sam_token, transaction_a_id=purchase, transaction_b_id=funding
+        )
+        link_id = str(linked.json()["paid_through"]["id"])
+        await accounts_api.change_visibility(sam, wallet, visibility="PRIVATE", token=sam_token)
+        await identity.add_member(database, login_name="alex", created_at=NOW, role=Role.MEMBER)
+
+        async with api.joined(app, login_name="alex") as (alex, alex_token):
+            refused = await accounts_api.remove_paid_through_link(alex, link_id, token=alex_token)
+
+            assert refused.status_code == 404, refused.text
+            assert refused.json()["error"]["code"] == "paid_through_link_not_found"
+
+    assert len(await accounts_api.paid_through_link_rows(database)) == 1, "a link changed"
+    assert await identity.audit_rows(database, "paid_through_unlinked") == []
+
+
+@pytest.mark.anyio
 async def test_ACC_R13_a_viewer_reads_the_suggestions_and_changes_no_paid_through_link(
     database: TestDatabase, app: ASGIApp
 ) -> None:
@@ -577,3 +608,141 @@ async def test_ACC_R13_a_viewer_reads_the_suggestions_and_changes_no_paid_throug
 
     assert len(await accounts_api.paid_through_link_rows(database)) == 1, "a link changed"
     assert await accounts_api.paid_through_dismissal_rows(database) == []
+
+
+@pytest.mark.anyio
+async def test_ACC_S83_the_list_names_the_link_and_which_end_each_row_is(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S83`, `ACC-R78`: both ends carry the link, and which end each of them is.
+
+    The fact travels on every route that answers a transaction, and three of them are read here,
+    because a screen cannot tell the purchase from the funding by the link's id alone (`ACC-R74`).
+    The scenario's last clause is the delete: a row that is an end of a link offers none while the
+    link stands (`ACC-R75`), so the request is refused and the row is unchanged.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        wallet, _checking, card = await a_place_for_a_pair(database, sam, sam_token)
+        purchase, funding = await a_purchase_and_its_funding(database, wallet=wallet, card=card)
+        linked = await accounts_api.link_as_paid_through(
+            sam, token=sam_token, transaction_a_id=funding, transaction_b_id=purchase
+        )
+        assert linked.status_code == 201, linked.text
+        link_id = str(linked.json()["paid_through"]["id"])
+
+        listed = await accounts_api.read_transaction_list(sam)
+
+        assert listed.status_code == 200, listed.text
+        rows = {one["id"]: one for one in listed.json()["transactions"]}
+        assert rows[purchase]["paid_through"] == {"link_id": link_id, "is_funding": False}
+        assert rows[funding]["paid_through"] == {"link_id": link_id, "is_funding": True}
+        # Nothing else of either row moves: the pair is a fact beside the row's own.
+        assert rows[purchase]["account_id"] == wallet
+        assert rows[funding]["account_id"] == card
+        assert rows[purchase]["amount_minor"] == A_PURCHASE
+        assert rows[funding]["amount_minor"] == A_PURCHASE
+
+        one_row = await accounts_api.read_transaction(sam, funding)
+        assert one_row.status_code == 200, one_row.text
+        assert one_row.json()["transaction"]["paid_through"] == {
+            "link_id": link_id,
+            "is_funding": True,
+        }
+
+        from_the_account = await accounts_api.read_account_transactions(sam, wallet)
+        assert from_the_account.status_code == 200, from_the_account.text
+        in_its_account = {one["id"]: one for one in from_the_account.json()["transactions"]}
+        assert in_its_account[purchase]["paid_through"] == {"link_id": link_id, "is_funding": False}
+
+        for end in (purchase, funding):
+            refused = await accounts_api.delete_transaction(sam, end, token=sam_token)
+
+            assert refused.status_code == 409, refused.text
+            assert refused.json()["error"]["code"] == "transaction_in_transfer"
+            held = await accounts_api.transaction_row(database, end)
+            assert held is not None
+            assert held["deleted_at"] is None
+
+        assert len(await accounts_api.paid_through_link_rows(database)) == 1
+
+
+@pytest.mark.anyio
+async def test_ACC_S84_a_link_is_read_by_its_id_with_both_of_its_ends(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S84`, `ACC-R79`: the link, the instant, and its two ends with their own facts.
+
+    An id no link holds is refused as if the link did not exist, which is the scenario's second
+    half and the same refusal the unlink raises (`ACC-R75`).
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        wallet, _checking, card = await a_place_for_a_pair(database, sam, sam_token)
+        purchase, funding = await a_purchase_and_its_funding(database, wallet=wallet, card=card)
+        linked = await accounts_api.link_as_paid_through(
+            sam, token=sam_token, transaction_a_id=purchase, transaction_b_id=funding
+        )
+        link_id = str(linked.json()["paid_through"]["id"])
+
+        read = await accounts_api.read_paid_through_link(sam, link_id)
+
+        assert read.status_code == 200, read.text
+        body = read.json()
+        assert body["paid_through"]["id"] == link_id
+        assert body["paid_through"]["created_at"] == NOW.isoformat()
+        assert {
+            body["paid_through"]["purchase_transaction_id"],
+            body["paid_through"]["funding_transaction_id"],
+        } == {purchase, funding}
+        # The two ends are named by their role, and each carries its own row's facts (`ACC-R18`).
+        assert body["purchase"]["id"] == purchase
+        assert body["purchase"]["account_id"] == wallet
+        assert body["purchase"]["posted_date"] == BOUGHT_ON.isoformat()
+        assert body["purchase"]["amount_minor"] == A_PURCHASE
+        assert body["purchase"]["description"] == "Coffee Co"
+        assert body["purchase"]["category_id"] is None
+        assert body["purchase"]["paid_through"] == {"link_id": link_id, "is_funding": False}
+        assert body["funding"]["id"] == funding
+        assert body["funding"]["account_id"] == card
+        assert body["funding"]["posted_date"] == FUNDED_ON.isoformat()
+        assert body["funding"]["amount_minor"] == A_PURCHASE
+        assert body["funding"]["description"] == "PAYPAL *INST XFER"
+        assert body["funding"]["paid_through"] == {"link_id": link_id, "is_funding": True}
+
+        absent = await accounts_api.read_paid_through_link(sam, accounts_api.new_id())
+
+        assert absent.status_code == 404, absent.text
+        assert absent.json()["error"]["code"] == "paid_through_link_not_found"
+
+
+@pytest.mark.anyio
+async def test_ACC_S84_a_link_the_viewer_may_not_see_is_answered_as_one_that_is_not_there(
+    database: TestDatabase, app: ASGIApp
+) -> None:
+    """`ACC-S84`, `ACC-R79` with `ACC-R11`: a link whose ends a viewer may not read is refused.
+
+    The refusal is the one an id nobody holds gets, and the answer names nothing of the pair, so it
+    cannot be used to find out that either the link or the account exists. A `VIEWER` reads the pair
+    while both of its accounts are readable: `ACC-R13` is about the acts, and this is a read.
+    """
+    async with api.signed_in(app) as (sam, sam_token):
+        wallet, _checking, card = await a_place_for_a_pair(database, sam, sam_token)
+        purchase, funding = await a_purchase_and_its_funding(database, wallet=wallet, card=card)
+        linked = await accounts_api.link_as_paid_through(
+            sam, token=sam_token, transaction_a_id=purchase, transaction_b_id=funding
+        )
+        link_id = str(linked.json()["paid_through"]["id"])
+        await identity.add_member(database, login_name="vera", created_at=NOW, role=Role.VIEWER)
+
+        async with api.joined(app, login_name="vera") as (vera, _vera_token):
+            assert (await accounts_api.read_paid_through_link(vera, link_id)).status_code == 200
+
+        await accounts_api.change_visibility(sam, wallet, visibility="PRIVATE", token=sam_token)
+        await identity.add_member(database, login_name="alex", created_at=NOW, role=Role.MEMBER)
+
+        async with api.joined(app, login_name="alex") as (alex, _alex_token):
+            refused = await accounts_api.read_paid_through_link(alex, link_id)
+
+            assert refused.status_code == 404, refused.text
+            assert refused.json()["error"]["code"] == "paid_through_link_not_found"
+            assert "purchase" not in refused.json()
+            assert "funding" not in refused.json()
