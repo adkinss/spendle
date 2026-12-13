@@ -202,9 +202,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 
 - **CAT-R29** A category's monthly spending SHALL be computed from the transactions of the month, with
   a split counted by its parts (`ACC-R31`), and SHALL be returned in minor units (`SPD-R01`).
-- **CAT-R30** A category's monthly spending SHALL exclude the parts of a transfer (`ACC-R28`) and
-  every transaction marked "leave out of reports" (`ACC-R23`), and SHALL be computed in the
-  household's time zone (`SPD-R06`).
+- **CAT-R30** A category's monthly spending SHALL exclude the parts of a transfer (`ACC-R28`), the
+  funding of a paid-through link (`ACC-R74`) and every transaction marked "leave out of reports"
+  (`ACC-R23`), and SHALL be computed in the household's time zone (`SPD-R06`). *(Amended on 2026-12-12
+  by `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 - **CAT-R31** A category's monthly income SHALL be computed the same way from its `INCOME` amounts,
   and income and spending SHALL never be netted against each other.
 - **CAT-R32** The answer for a month SHALL name the month, the household time zone, the count of
@@ -366,6 +367,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **CAT-S39** *(R42)* GIVEN a Member reading the queue and a Viewer reading it, WHEN each row is
   drawn, THEN the Member's row offers an Edit control that opens that transaction's editor and the
   Viewer's does not. *(Added on 2026-12-10 by the same amendment.)*
+- **CAT-S42** *(R30)* GIVEN a purchase of −2500 in "PayPal" categorized Dining and its funding of −2500
+  in "Everyday Checking" categorized Shopping, linked as paid through, WHEN the month's spending is
+  read, THEN Dining holds −2500, Shopping holds nothing from the funding, and the month's spending holds
+  the −2500 once. *(Added on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 
 ### 4.5 The act that removes asks first (`CAT-R43`, added 2026-12-12)
 

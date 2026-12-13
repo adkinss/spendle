@@ -50,8 +50,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   name, an owning member, a visibility, a status (`ACTIVE` | `ARCHIVED`), an opening balance in minor
   units, and a creation time (`SPD-R05`). A linked account SHALL also carry the connection and the
   source account id (003).
-- **ACC-R02** An account's type SHALL be one of `CHECKING`, `SAVINGS`, `CREDIT_CARD`, `CASH`, `LOAN`
-  or `OTHER`. For `CREDIT_CARD` and `LOAN`, a negative balance means money owed (`SPD-R03`).
+- **ACC-R02** An account's type SHALL be one of `CHECKING`, `SAVINGS`, `CREDIT_CARD`, `CASH`, `LOAN`,
+  `WALLET` or `OTHER`. For `CREDIT_CARD` and `LOAN`, a negative balance means money owed (`SPD-R03`).
+  A `WALLET` is an account at a payment service that holds a balance and pays for purchases, and it is
+  the purchase side of a paid-through link (`ACC-R72`). *(Amended on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 - **ACC-R03** An account's name SHALL be 1 to 64 characters and SHALL be unique among the household's
   active accounts, compared without regard to case.
 - **ACC-R04** An account's visibility SHALL be `SHARED` or `PRIVATE`, set when it is created. Only the
@@ -63,8 +66,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   SHALL hide it from new entries and from the default account list, and SHALL keep its whole history.
 - **ACC-R07** A manual account with no transactions SHALL be deletable, and the deletion SHALL be
   recorded in the audit trail with the account's full record (`IDN-R51`, `SPD-R28`).
-- **ACC-R08** An account SHALL NOT be deleted or archived while it holds a transfer link (`ACC-R27`);
-  the refusal SHALL name the count of links that block it.
+- **ACC-R08** An account SHALL NOT be deleted or archived while it holds a transfer link (`ACC-R27`) or
+  a paid-through link (`ACC-R72`); the refusal SHALL name the count of links that block it, both kinds
+  counted together. *(Amended on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 - **ACC-R59** *(added 2026-12-07)* The two acts that end an account SHALL each be confirmed before
   either is sent: the screen SHALL name the account and say what the act does to it, SHALL NOT make the
   act's own control available until the member has typed the act's own label — `Archive this account`,
@@ -192,6 +197,38 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   took place. Only the pairs a member chose SHALL be answered, and a `VIEWER` SHALL answer none
   (`ACC-R13`).
 
+### 3.5a Purchases paid through a wallet
+
+- **ACC-R72** Two transactions of the household SHALL be linkable as **one purchase paid through a
+  wallet** when the two are in different accounts, exactly one of the two accounts is of type `WALLET`,
+  and the two amounts are equal, sign included. The row in the `WALLET` account is the **purchase** and
+  the other row is the **funding**. A pair that does not meet all three conditions SHALL be refused, and
+  the refusal SHALL name the condition it fails. *(Added on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
+- **ACC-R73** A transaction SHALL be an end of one link at most, whether a transfer (`ACC-R27`) or a
+  paid-through link (`ACC-R72`). A request that would make a row an end of a second link of either kind
+  SHALL be refused, and the existing link SHALL be unchanged. *(Added on 2026-12-12 by the same
+  amendment.)*
+- **ACC-R74** The funding of a paid-through link SHALL be excluded from income and spending totals and
+  from every reading that excludes a transfer (`ACC-R28`), and SHALL still appear in its account's list
+  and balance. The purchase SHALL count as ordinary income or spending, with its own category, so the
+  purchase is counted once. *(Added on 2026-12-12 by the same amendment.)*
+- **ACC-R75** Removing a paid-through link SHALL return the funding to ordinary income or spending and
+  SHALL be recorded in the audit trail (`SPD-R28`). A transaction that is an end of a paid-through link
+  SHALL NOT be deleted until the link is removed, as with a transfer. *(Added on 2026-12-12 by the same
+  amendment.)*
+- **ACC-R76** The system SHALL suggest a paid-through link when two transactions meet `ACC-R72` and
+  their dates are within 3 days of each other. A suggestion SHALL be accepted or dismissed by a member —
+  one pair at a time, or several chosen at once — and SHALL never be linked on its own. A dismissed pair
+  SHALL NOT be offered again. A row that is an end of a link of either kind, and a row whose delete is in
+  force, SHALL NOT be offered. *(Added on 2026-12-12 by the same amendment.)*
+- **ACC-R77** The paid-through suggestions SHALL be read and answered as `ACC-R57` and `ACC-R58` say of
+  the transfer suggestions: page by page in a stable order with the most recent pair first, at a page
+  size of 10, 20, 50, 100 or 500 and 20 when none is named, with the total over the whole scope of
+  accounts the viewer may read; several pairs answered at once, each pair's act its own and recorded as
+  its own, a refused pair named with its refusal without stopping the others; and a `VIEWER` SHALL
+  answer none (`ACC-R13`). *(Added on 2026-12-12 by the same amendment.)*
+
 ### 3.6 Splits
 
 - **ACC-R31** A transaction SHALL be splittable into at least 2 parts, at most 20, each with a
@@ -220,9 +257,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **ACC-R71** The three acts of this area that remove something SHALL each ask before they are sent:
   archiving an account from the accounts list SHALL open the same confirmation the account's own page
   opens, with the act's own word typed (`ACC-R59`); removing a member's access to an account SHALL ask
-  first and SHALL name the member; and unlinking a transfer SHALL ask first and SHALL name the act
-  (`ACC-R27`). A cancelled confirmation SHALL send nothing. *(Added on 2026-12-12 by
-  `docs/amendments/000-vision-an-act-that-removes-asks-first.md`.)*
+  first and SHALL name the member; and unlinking a transfer or a paid-through pair SHALL ask first and
+  SHALL name the act (`ACC-R27`, `ACC-R75`). A cancelled confirmation SHALL send nothing. *(Added on
+  2026-12-12 by `docs/amendments/000-vision-an-act-that-removes-asks-first.md`; amended the same day by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 
 
 ### 3.7 The transaction list
@@ -312,8 +350,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   account "Everyday Checking" of type `CHECKING` with a 0 opening balance, THEN one account exists
   with status `ACTIVE`, visibility `SHARED`, `sam` as its owner, and an amount of 0.
 - **ACC-S02** *(R02, R03)* GIVEN an account named "Holiday", WHEN another account is created with the
-  name "holiday", THEN it is refused, and WHEN an account is created with an unknown type `WALLET`,
-  THEN it is refused.
+  name "holiday", THEN it is refused, and WHEN an account is created with an unknown type `BROKERAGE`,
+  THEN it is refused. *(Amended on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`: `WALLET` is a type now
+  (`ACC-R02`), so the word this scenario refuses is another one that is not a type.)*
 - **ACC-S03** *(R05, R13)* GIVEN an active `MEMBER` and an active `VIEWER`, WHEN each creates a manual
   account, THEN the Member's account is created and the Viewer's request is refused without storing
   anything.
@@ -421,6 +461,41 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   size it used as 20, and the second page holds the other 20 with none repeated and none missing; and
   WHEN a size the suggestions do not offer is named, THEN the read is refused with the reason and
   nothing is answered at another size.
+- **ACC-S75** *(R02)* GIVEN a member, WHEN they create a manual account of type `WALLET` named "PayPal"
+  with a 0 opening balance, THEN the account exists with that type, and WHEN its balance is −1500, THEN
+  the balance is not read as money owed. *(Added on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
+- **ACC-S76** *(R72, R74)* GIVEN a purchase of −2500 "Coffee Co" in the wallet "PayPal" and a funding of
+  −2500 "PAYPAL *INST XFER" in "Everyday Checking", WHEN the two are linked, THEN both still appear in
+  their account lists and balances, the month's spending holds −2500 once, and that −2500 is the
+  purchase, in its own category. *(Added on 2026-12-12 by the same amendment.)*
+- **ACC-S77** *(R72)* GIVEN two rows of −2500 in "Everyday Checking" and "Rewards Card", neither a
+  wallet, WHEN they are linked as paid through, THEN the request is refused naming the wallet condition;
+  and GIVEN a row of −2500 in "PayPal" and a row of +2500 in "Everyday Checking", WHEN they are linked as
+  paid through, THEN the request is refused naming the amount condition; and in both cases nothing is
+  stored. *(Added on 2026-12-12 by the same amendment.)*
+- **ACC-S78** *(R73)* GIVEN a row of "Everyday Checking" already linked as a transfer, WHEN it is linked
+  as the funding of a paid-through pair, THEN the request is refused and the transfer is unchanged; and
+  GIVEN a row already the funding of a paid-through pair, WHEN it is linked as a transfer, THEN that is
+  refused too. *(Added on 2026-12-12 by the same amendment.)*
+- **ACC-S79** *(R75, R71)* GIVEN a linked paid-through pair, WHEN *Unlink* is pressed on either row,
+  THEN a confirmation names the act and nothing is sent, WHEN the confirmation is cancelled, THEN the
+  link is unchanged, and WHEN it is confirmed, THEN the funding counts as spending again and the audit
+  trail holds one record of the removal. *(Added on 2026-12-12 by the same amendment.)*
+- **ACC-S80** *(R75, R08)* GIVEN a linked paid-through pair, WHEN the funding is deleted, THEN the
+  request is refused and the row is unchanged, and WHEN the wallet account is archived, THEN the request
+  is refused naming 1 link. *(Added on 2026-12-12 by the same amendment.)*
+- **ACC-S81** *(R76)* GIVEN a purchase of −4299 in "PayPal" on 2026-11-04 and a funding of −4299 in
+  "Rewards Card" on 2026-11-02, WHEN the paid-through suggestions are read, THEN one suggestion names
+  the pair with the purchase and the funding each said, and until a member accepts it neither row is
+  linked; and GIVEN the same pair five days apart, THEN no suggestion is offered. *(Added on 2026-12-12
+  by the same amendment.)*
+- **ACC-S82** *(R77, R76, R13)* GIVEN three suggested paid-through pairs, one of which has a row a member
+  has just linked as a transfer, WHEN the three are linked at once, THEN the two still-linkable pairs are
+  linked, the refused pair is named with its refusal, and no other transaction changes; and WHEN a member
+  dismisses a fourth pair, THEN it is not offered on the next read and the dismissal is recorded as its
+  own act; and WHEN a `VIEWER` answers any pair, THEN it is refused and nothing is stored. *(Added on
+  2026-12-12 by the same amendment.)*
 
 ### 4.6 The transaction list
 

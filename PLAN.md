@@ -3169,10 +3169,20 @@ and 24 (Venmo statement import) follow, each with its own amendment and mocks.
   description, the type word *Checking* in the form's own sentence, or the label *Opening balance* — so the
   folder is **not** pointed at the gate's style check. `DRAWN_MOCKS` gains `phase-22-paid-through`;
   `mock22-guards2` → `finished name=mock22-guards2 exit=0`, `24 passed`.
-- [ ] **22.1 The amendment applied to the eight specs.** `002`, `004`, `005`, `006`, `007`, `009`, `011`
-  and `012`, each with its attribution line; the scenario pins in `backend/tests/unit/test_scripts.py`
-  move from 485 to 499 (`ACC` 74 → 82; `CAT`, `BIL`, `FCT`, `INS`, `NAV`, `GST` by one each). The phase's
-  scenario gate is red from here until 22.6, naming only later slices.
+- [x] **22.1 The amendment applied to the eight specs, and the scenario pins moved. Done on 2026-12-12.**
+  `002` (`ACC-R02`, `ACC-R08` and `ACC-R71` restated; `ACC-R72` to `ACC-R77` added as a new section
+  3.5a; `ACC-S75` to `ACC-S82` added; and **`ACC-S02` restated**, which the amendment's section 4.1 did
+  not spell out and which would have been false as written), `004` (`CAT-R30`, `CAT-S42`), `005`
+  (`BIL-R08`, `BIL-S40`), `006` (`FCT-R07`, `FCT-S39`), `007` (`INS-R21`, `INS-S40`), `009` (`OPS-R27`
+  and `OPS-S21` restated, gaining no scenario), `011` (`NAV-R06` and `NAV-R08` restated, `NAV-S14`) and
+  `012` (step 5's words, `GST-S14`), each with its attribution line; the pins in
+  `backend/tests/unit/test_scripts.py` move from 485 to 499 (`ACC` 74 → 82; `CAT`, `BIL`, `FCT`, `INS`,
+  `NAV`, `GST` by one each). **RED, before the specs carried them:** `slice-22-1-red` → `exit=1`,
+  `AssertionError: the specs define 499 scenarios; the checker counted 485`, `1 failed, 43 passed`.
+  **Green:** `slice-22-1b` (the slice gate over that file) → `exit=0`, `44 passed`; and the phase's
+  scenario gate, `slice-22-1-scen` → `exit=1`, naming exactly the fourteen new scenarios and nothing
+  else, as this checklist says it will until 22.6. See the 22.1 note, which names the scenario the
+  amendment did not restate and the two tests its section 6 did not list.
 - [ ] **22.2 The backend's domain and schema.** `AccountType.WALLET`; migration `0028` (the type check, the
   tables `paid_through_links` and `paid_through_dismissals`, and the one-link-per-row trigger across both
   link tables); the pair's three conditions and the suggestion finder. The two `ACC-R02` tests move.
@@ -20754,3 +20764,104 @@ act that changes a connection, with the two acts that remove apart from the rest
 the SimpleFIN tile and its own page; both old addresses leading to the pages that now hold what they
 pointed at; and one duplicate *Name* label on Edit, drawn as the approved mock draws it and named in the
 21.6 note for the user to decide. Phases 22 to 24 follow, each with its own amendment and mocks.
+
+### Phase 22, slice 22.1 — the amendment applied to the eight specs, and the scenario pins moved
+
+**What was built.** Nothing in the application: this slice is the words. The amendment of 2026-12-12
+(`docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`, approved by the user the same
+day together with the mocks of `docs/mocks/phase-22-paid-through/`) is now carried by the eight
+specifications it names, each change with its attribution line:
+
+- `specs/002-accounts-transactions.md`: `ACC-R02` gains `WALLET` as the seventh type and says what a
+  wallet is; `ACC-R08` names a paid-through link beside a transfer link, the two counted together;
+  `ACC-R71` gains the unlink of a paid-through pair beside the transfer's; **section 3.5a *Purchases
+  paid through a wallet*** is new, holding `ACC-R72` (the pair's three conditions, and a refusal that
+  names the condition it fails), `ACC-R73` (a row is an end of one link at most, of either kind),
+  `ACC-R74` (the funding is left out of every figure that leaves a transfer out, and stays in its
+  account's list and balance), `ACC-R75` (the removal, its audit record, and the delete it blocks),
+  `ACC-R76` (the suggestion, its 3-day window, the dismissal, and the two kinds of row never offered)
+  and `ACC-R77` (the reading and the answering, as `ACC-R57` and `ACC-R58` say of the transfers); and
+  `ACC-S75` to `ACC-S82` are added at the end of section 4.5, where the amendment's section 4.1 puts
+  them.
+- `specs/004-categories.md`: `CAT-R30` restated, and the new `CAT-S42`.
+- `specs/005-bills.md`: `BIL-R08` restated, and the new `BIL-S40`.
+- `specs/006-forecast.md`: `FCT-R07` restated, and the new `FCT-S39`.
+- `specs/007-insights.md`: `INS-R21` restated, and the new `INS-S40`.
+- `specs/009-operations.md`: `OPS-R27` and `OPS-S21` restated — `paid_through_links` is the sixth of
+  thirteen files — and **no scenario gained**, because the file is one more name in a list `OPS-S21`
+  already checks.
+- `specs/011-accounts-destination.md`: `NAV-R06` counts both kinds of pair; `NAV-R08` gives the review
+  two tables, the transfers first and each titled and answered on its own; and `NAV-S14` is added.
+- `specs/012-getting-started.md`: step 5's words become **Link the pairs between your accounts**, its
+  done fact becomes "no suggested pair of either kind is left to answer", and `GST-S14` is added.
+
+`specs/000-vision.md` does not move, as the amendment says: a wallet is an *account* in the vision's own
+words, and this phase asks nobody for anything.
+
+**The failing run, before the specs carried the scenarios.** The pin in
+`backend/tests/unit/test_scripts.py` moved first, because it is the one executable claim about the
+specs' shape, and it was run failing before a word of the specs was touched:
+
+```
+setsid nohup scripts/watched-run.sh slice-22-1-red -- scripts/check-slice.sh \
+    backend/tests/unit/test_scripts.py > /dev/null 2>&1 &
+```
+
+`/tmp/Spendle/slice-22-1-red.status` said `finished name=slice-22-1-red exit=1`, and the log ended:
+
+```
+tests/unit/test_scripts.py:506: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_scripts.py::test_check_scenarios_reads_every_spec_and_counts_its_scenarios
+1 failed, 43 passed in 11.05s
+```
+
+with `AssertionError: the specs define 499 scenarios; the checker counted 485` above it. That is the
+right failure: the checker read the real `specs/` directory and found the fourteen scenarios absent,
+rather than a mistake in the test.
+
+**Green.** The same gate, after the eight specifications carried the amendment:
+
+```
+setsid nohup scripts/watched-run.sh slice-22-1b -- scripts/check-slice.sh \
+    backend/tests/unit/test_scripts.py > /dev/null 2>&1 &
+```
+
+`/tmp/Spendle/slice-22-1b.status` said `finished name=slice-22-1b exit=0`; the log holds
+`All checks passed!` (ruff check and format), `Success: no issues found in 714 source files`
+(`mypy --strict`) and `44 passed in 11.02s`. The total is 499, and every child spec's count is the one
+the amendment states.
+
+
+**The phase's scenario gate is red, and names only later slices.** `slice-22-1-scen` →
+`finished name=slice-22-1-scen exit=1`, its log holding fourteen lines of
+`scenario coverage: <spec>: <id> has no test named after it` — `ACC-S75` to `ACC-S82`, `CAT-S42`,
+`BIL-S40`, `FCT-S39`, `INS-S40`, `NAV-S14` and `GST-S14`, and no line about anything else. Nothing that
+had a test lost one, and no test names a scenario that does not exist, which is what makes the red a
+statement about the work still to come rather than a hole behind us.
+
+**Two things the amendment's own text did not cover, found by applying it, and named for the user.**
+
+1. **`ACC-S02` had to be restated, and the amendment's section 4.1 does not say so.** The scenario read
+   *"WHEN an account is created with an unknown type `WALLET`, THEN it is refused"* — true while
+   `WALLET` was not a type, and false the moment `ACC-R02` gained it. The amendment's section 6 does say
+   what should happen (*"After, `WALLET` is the seventh type and the refused word is another one that is
+   not a type"*), so the scenario is restated to refuse **`BROKERAGE`**, with the attribution line
+   saying why. **The word is the review's to move**: any word that is not one of the seven serves, and
+   the later slices' tests will refuse whichever this line names.
+2. **Section 6 lists two tests that assert `WALLET` is refused; the tree holds four places.** It names
+   `backend/tests/unit/accounts/test_accounts.py::test_ACC_R02_the_six_types_and_the_two_whose_negative_balance_is_owed`
+   and `backend/tests/integration/accounts/test_schema.py`'s `ACC-R02` test. Also asserting it are
+   `test_accounts.py::test_ACC_S02_a_name_taken_without_regard_to_case_and_an_unknown_type_are_refused`
+   (which sends `WALLET` twice — its own case, and inside `ACC-S03`'s Viewer case, where the role refuses
+   before the type is read and only the sentence about it moves) and
+   `backend/tests/integration/accounts/test_creation.py::test_ACC_S02_a_name_taken_in_another_case_and_a_type_that_is_not_one_of_six`
+   (the API's refusal, and the Viewer's request beside it). **All four move with `ACC-S02`, in 22.2 and
+   22.3**, each with the reason said in its own slice's note, as `.clinerules` section 4 asks of an
+   approved change to the words.
+
+**What 22.2 takes up next.** `AccountType.WALLET` and the word in the four tests above; migration
+`0028` (the type check, the two tables, and the deferred trigger that holds `ACC-R73` across both link
+tables); and the pair's three conditions with the suggestion finder — each RED first, run through the
+watcher, with the failure quoted here.
+

@@ -108,7 +108,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   deleted, the rule SHALL stay silent. Its estimate SHALL be the average monthly amount over those 90
   days, and its severity SHALL be `INFO` unless the amount exceeds 5000 minor units a month.
 - **INS-R21** A rule SHALL NOT raise an insight about a transaction marked "leave out of reports", a
-  transfer, a skipped occurrence or a paused bill (`ACC-R23`, `ACC-R28`, `BIL-R21`, `BIL-R31`).
+  transfer, the funding of a paid-through link, a skipped occurrence or a paused bill (`ACC-R23`,
+  `ACC-R28`, `ACC-R74`, `BIL-R21`, `BIL-R31`). *(Amended on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 
 ### 3.4 Lifecycle, states and reading them
 
@@ -219,6 +221,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   `INFO`.
 - **INS-S24** *(R21)* GIVEN a candidate whose transactions are marked "leave out of reports" and a bill
   whose only occurrence is skipped, WHEN the engine runs, THEN neither produces an insight.
+- **INS-S40** *(R21)* GIVEN a household whose Shopping spending this month is made of fundings linked
+  as paid through, WHEN the rules run, THEN no rule raises a finding about those fundings. *(Added on
+  2026-12-12 by `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 
 
 ### 4.4 Lifecycle, states and reading them

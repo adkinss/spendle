@@ -73,11 +73,15 @@ section 2. Three more are used here:
   | 2 | Choose accounts to track | `/settings/connections/{id}/edit` (Owner only) | every account the connection reported has been decided — mapped or ignored (`SYN-R15`, `SYN-R16`) — and at least one is mapped |
   | 3 | Run your first sync | `/settings/connections` (Owner only) | the connection has synced successfully once (`SYN-R21`) |
   | 4 | Import older history | `/transactions/import` | the household's oldest transaction is older than the household window's first day, or it imported a file that reaches back before it |
-  | 5 | Link transfers between your accounts | `/accounts/review` | no suggested pair is left to answer (`ACC-R30`) |
+  | 5 | Link the pairs between your accounts | `/accounts/review` | no suggested pair of either kind is left to answer (`ACC-R30`, `ACC-R76`) |
   | 6 | Categorize the last 3 months | `/transactions/review?from=…` | no transaction in the household window is waiting for a category (`CAT-R24`) |
   | 7 | Categorize the rest | `/transactions/review` | no transaction anywhere is waiting for a category (`CAT-R26`) |
   | 8 | Confirm your bills | `/bills/candidates` · `/bills/new` | at least one bill exists, and no candidate is waiting to be confirmed or dismissed (`BIL-R11`) |
   | 9 | Add rules | `/settings/categories/rules` | at least one rule is `ACTIVE` (`CAT-R15`) |
+
+  *(Amended on 2026-12-12 by `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`: step
+  5's words are **Link the pairs between your accounts**, and it is done when no suggested pair of either
+  kind is left to answer.)*
 
 - **GST-R02** A step's done fact SHALL be read from what the household's data already holds, and SHALL
   NOT be a press, a checkbox or a note the member makes. A guide that could be ticked by hand would say
@@ -205,6 +209,10 @@ section 2. Three more are used here:
   is drawn, THEN steps 2 and 3 read **Optional**, the progress counts six steps rather than eight, and the
   guide can be finished; and GIVEN a connections read that has not answered or failed, THEN those two
   steps read **Couldn't check** instead, and the progress counts neither of them. *(added 2026-12-08)*
+- **GST-S14** *(R01)* GIVEN a household with no suggested transfer and 3 suggested paid-through pairs,
+  WHEN the guide is opened, THEN step 5 reads **To do** with 3 named, and WHEN the 3 are answered, THEN
+  it reads **Done**. *(Added on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 
 ---
 

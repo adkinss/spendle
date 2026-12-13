@@ -79,9 +79,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Four more are 
   SHALL be marked by the address rather than by a choice kept in the browser, so a member who reloads is
   where they were.
 - **NAV-R06** The **To review** item of the Accounts area SHALL carry the number of suggested pairs the
-  viewer may be offered, drawn as a figure in text and not as a colour or a dot (`SPD-R34`,
-  `SPD-R37`). The count SHALL be the whole scope's — every pair a read would offer, not the pairs on one
-  page (`ACC-R57`) — and SHALL reach zero when no pair is left to answer.
+  viewer may be offered, transfers (`ACC-R30`) and paid-through pairs (`ACC-R76`) counted together,
+  drawn as a figure in text and not as a colour or a dot (`SPD-R34`, `SPD-R37`). The count SHALL be the
+  whole scope's — every pair a read would offer, not the pairs on one page (`ACC-R57`) — and SHALL reach
+  zero when no pair is left to answer. *(Amended on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 - **NAV-R07** The page title of a screen in either area SHALL be the name of the screen and SHALL NOT be
   the name of the area alone:
   - `/accounts` SHALL be titled **Accounts**;
@@ -91,11 +93,14 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Four more are 
 
 ### 3.3 The review of suggested transfers
 
-- **NAV-R08** The review of the pairs `ACC-R30` proposes SHALL be the second item of the Accounts area
-  and SHALL NOT be drawn on the Transactions screen. Everything the table does SHALL stay as `ACC-R57`
-  and `ACC-R58` already say: the order, the pages and their sizes, the count over the whole scope, the
-  tick to a row, the heading's select-all over the page shown, the two presses over the ticked pairs,
-  and the answer naming what was answered and what was refused.
+- **NAV-R08** The review of the pairs `ACC-R30` and `ACC-R76` propose SHALL be the second item of the
+  Accounts area and SHALL NOT be drawn on the Transactions screen. It SHALL hold two tables, the
+  transfers first and the paid-through pairs under them, each titled with its own count, and each paged
+  and answered on its own (`ACC-R57`, `ACC-R77`). Everything the transfers' table does SHALL stay as
+  `ACC-R57` and `ACC-R58` already say: the order, the pages and their sizes, the count over the whole
+  scope, the tick to a row, the heading's select-all over the page shown, the two presses over the
+  ticked pairs, and the answer naming what was answered and what was refused. *(Amended on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 - **NAV-R09** A `VIEWER` SHALL read the pairs and the count (`ACC-R13`) and SHALL answer none: no tick
   column and no presses, with the refusal the API's if a request is made anyway (`ACC-R58`).
 - **NAV-R10** Answering a pair SHALL leave the count the Accounts item carries correct without a reload,
@@ -171,6 +176,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Four more are 
   THEN it reaches `/accounts` or `/accounts/{id}` and no retired address.
 - **NAV-S13** *(R18)* GIVEN a member at `/transactions` and `/transactions/review`, THEN the list and the
   queue are answered by `ACC-R35` and `CAT-R38` as before, with no address and no answer changed.
+- **NAV-S14** *(R06, R08)* GIVEN 214 suggested transfers and 3 suggested paid-through pairs the viewer
+  may be offered, WHEN the Accounts area is drawn, THEN the **To review** item reads 217, and the review
+  page holds the transfers' table titled with 214 and the paid-through table titled with 3. *(Added on
+  2026-12-12 by `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 
 ---
 

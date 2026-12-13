@@ -73,8 +73,9 @@ its kind (`SPD-R22`).
 - **FCT-R06** The current month's actual spending and income SHALL be the category totals of `CAT-R29`
   and `CAT-R31` for that month, and SHALL be the same figures the dashboard and the categories
   endpoint return (`SPD-R36`).
-- **FCT-R07** An actual figure SHALL exclude transfers and transactions marked "leave out of reports",
-  because the category totals already do (`CAT-R30`).
+- **FCT-R07** An actual figure SHALL exclude transfers, the funding of a paid-through link (`ACC-R74`)
+  and transactions marked "leave out of reports", because the category totals already do (`CAT-R30`).
+  *(Amended on 2026-12-12 by `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 
 ### 3.3 Committed
 
@@ -214,6 +215,9 @@ in the amendment.)*
   November actual spending of -8000 and income of +50000.
 - **FCT-S06** *(R07)* GIVEN a transfer pair and a transaction marked "leave out of reports" inside
   November, WHEN the current month's actual is read, THEN neither is in it.
+- **FCT-S39** *(R07)* GIVEN a purchase and its funding linked as paid through inside the current month,
+  WHEN the forecast's actual figure is read, THEN it holds the purchase once and not the funding.
+  *(Added on 2026-12-12 by `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 
 ### 4.3 Committed
 

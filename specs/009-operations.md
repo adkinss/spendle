@@ -111,10 +111,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 ### 3.7 Export
 
 - **OPS-R27** Any member SHALL be able to download an export of everything they may read as a ZIP of
-  CSV files: accounts, balance snapshots, transactions, splits, transfer links, categories, rules,
-  tags, the tags a transaction carries, bills, occurrences and price history. *(Amended on 2026-12-10
-  by `docs/amendments/009-operations-the-tags-in-an-export.md`: the two tag files are the eleventh and
-  twelfth, and a member's export holds twelve files.)*
+  CSV files: accounts, balance snapshots, transactions, splits, transfer links, paid-through links,
+  categories, rules, tags, the tags a transaction carries, bills, occurrences and price history.
+  *(Amended on 2026-12-10 by `docs/amendments/009-operations-the-tags-in-an-export.md`: the two tag files
+  are the eleventh and twelfth, and a member's export holds twelve files. Amended on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`: the paid-through links are the
+  sixth file, and a member's export holds thirteen files.)*
 - **OPS-R28** An export SHALL contain exactly the rows that member may read, and SHALL NOT contain a
   row of an account they may not read (`ACC-R12`, `ACC-R09`).
 - **OPS-R29** An `OWNER`'s export SHALL additionally contain the member list without password hashes or
@@ -222,7 +224,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 
 - **OPS-S21** *(R27)* GIVEN a household with data, WHEN a member downloads their export, THEN it is a
   ZIP holding a CSV for each of accounts, balance snapshots, transactions, splits, transfer links,
-  categories, rules, tags, the tags a transaction carries, bills, occurrences and price history.
+  paid-through links, categories, rules, tags, the tags a transaction carries, bills, occurrences and
+  price history. *(Amended on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`: the paid-through links are the
+  sixth of thirteen files.)*
 - **OPS-S22** *(R28)* GIVEN `sam`'s private account and another member, WHEN that member's export is
   read, THEN no row of the private account appears in it, and WHEN `sam`'s export is read, THEN its
   rows do appear.

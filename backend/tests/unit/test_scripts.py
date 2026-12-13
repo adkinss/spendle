@@ -452,6 +452,15 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 499 after the user's approval of 2026-12-12,
+    # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `ACC-S75` to
+    # `ACC-S82` (the `WALLET` type, and one purchase paid through a wallet — the pair's three
+    # conditions and its refusals, the one link a row takes, what counts and what is left out, the
+    # unlink's confirmation, the delete and the archive refused, the suggestion and its window, and
+    # the paging and the bulk answers), `CAT-S42`, `BIL-S40`, `FCT-S39`, `INS-S40`, `NAV-S14` and
+    # `GST-S14`. `OPS` is restated and gains no scenario, and the vision does not move: a wallet is
+    # an *account* in its own words, and this phase makes no request to anyone. The specs gain
+    # exactly fourteen.
     # 485 after the user's approval of 2026-12-12,
     # `docs/amendments/003-simplefin-connections-table-and-services.md` (D66): `SYN-S51` to
     # `SYN-S56`, the service a connection records, the connections table and its three acts, the
@@ -494,7 +503,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 485, f"the specs define 485 scenarios; the checker counted {total}"
+    assert total == 499, f"the specs define 499 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 59 after the user's approval of 2026-12-12,
@@ -522,6 +531,14 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/002-accounts-transactions-rename-an-account.md` (D57): the rename and
         # its refusals, an archived account's refusal, the name a connection reported on an
         # account's page, and a rename that survives the next sync.
+        # 82 after the user's approval of 2026-12-12,
+        # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `ACC-S75`
+        # to `ACC-S82`, the `WALLET` type and one purchase paid through a wallet. `ACC-S75` is the
+        # type; `ACC-S76` what counts and what is left out; `ACC-S77` and `ACC-S78` the refusals, of
+        # a pair that does not meet the three conditions and of a row that already takes a link;
+        # `ACC-S79` the unlink, its confirmation and its audit record; `ACC-S80` the delete and the
+        # archive refused while a link stands; `ACC-S81` the suggestion and its 3-day window; and
+        # `ACC-S82` the bulk answer, the dismissal and a Viewer's refusal.
         # 74 after the user's approval of 2026-12-12,
         # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `ACC-S72` is the
         # archive pressed in the accounts list, which opens the account's own confirmation with
@@ -532,7 +549,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `ACC-S67` to `ACC-S71`, the tags a transaction carries, the category change that
         # removes what the new category does not tie, the read that names them first, the
         # split that does the same, and a Viewer's refusals. 66 after
-        "ACC": 74,
+        "ACC": 82,
         # 56 after the user's approval of 2026-12-12,
         # `docs/amendments/003-simplefin-connections-table-and-services.md` (D66): `SYN-S51` to
         # `SYN-S56`, the service a connection records, the connections table and its three acts, the
@@ -545,6 +562,9 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `SYN-S47` is the one redirect a read follows, `SYN-S48` the target the address
         # rule refuses, and `SYN-S49` the sentence that names the kind of failure.
         "SYN": 56,
+        # 42 after the user's approval of 2026-12-12,
+        # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `CAT-S42`,
+        # a category's monthly spending with a purchase and its funding linked as paid through.
         # 39 after the user's approval of 2026-12-10,
         # `docs/amendments/004-categories-tags-and-a-category-delete.md` (D58): `CAT-S38` is
         # the category delete that moves the tags tied to it, and `CAT-S39` the queue row's
@@ -565,25 +585,36 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # 41 after the user's approval of 2026-12-12,
         # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `CAT-S41` is a
         # rule's delete confirmed, from the rules table and from the rule's own page alike.
-        "CAT": 41,
+        "CAT": 42,
+        # 40 after the user's approval of 2026-12-12,
+        # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `BIL-S40`,
+        # three monthly fundings linked as paid through, whose purchases are the candidate and
+        # whose fundings are not.
         # 39 after the user's approval of 2026-12-12,
         # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `BIL-S38` is the
         # payment unlinked from an occurrence, and `BIL-S39` the candidate dismissed.
-        "BIL": 39,
+        "BIL": 40,
+        # 39 after the user's approval of 2026-12-12,
+        # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `FCT-S39`,
+        # the forecast's actual figure holding a linked purchase once and its funding not at all.
         # 34 and 28 after the user's amendment of 2026-12-04 grew section 3.7 of `006` by six
         # scenarios and the dashboard by four
         # (`docs/amendments/008-dashboard-pay-period-cash-flow.md`). 38 after the user's amendment
         # of 2026-12-07, `docs/amendments/006-forecast-plain-words-and-next-sync.md` (D45):
         # `FCT-S35` to `FCT-S38`: the next sync, the plain statement and the right-justified
         # headings.
-        "FCT": 38,
+        "FCT": 39,
+        # 40 after the user's approval of 2026-12-12,
+        # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `INS-S40`,
+        # a household whose spending this month is made of linked fundings, about which no rule
+        # raises a finding.
         # 39 after the user's approval of 2026-12-12,
         # `docs/amendments/000-vision-an-act-that-removes-asks-first.md` (D65): `INS-S39` is a
         # finding dismissed from its card, which asks first and names the finding.
         # 38 after the user's amendment of 2026-12-07,
         # `docs/amendments/007-insights-plain-words-and-a-readable-card.md` (D47): `INS-S35` to
         # `INS-S38`, the plain type names, the labelled rows and the sync named once.
-        "INS": 39,
+        "INS": 40,
         # 31 after the user's amendment of 2026-12-07,
         # `docs/amendments/008-dashboard-plain-words-signs-and-uncategorized.md` (D46): `DSH-S29`
         # to `DSH-S31`, spending without its minus, the over-usual mark and money with no category.
@@ -593,12 +624,19 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # two tag files in a member's export and the README's description of both.
         "OPS": 32,
         "LLM": 22,
+        # 14 after the user's approval of 2026-12-12,
+        # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `NAV-S14`,
+        # the item's count over both kinds of pair and the review's two tables.
         # 13 after the user's approval of 2026-12-08:
         # `specs/011-accounts-destination.md` (code `NAV`, D50): the destinations,
         # the two areas, the two queue titles, the count and the addresses. The
         # change that builds it is the frontend's alone, so its thirteen
         # scenarios are covered by frontend tests.
-        "NAV": 13,
+        "NAV": 14,
+        # 14 after the user's approval of 2026-12-12,
+        # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `GST-S14`,
+        # a household with no suggested transfer and three suggested paid-through pairs, whose step
+        # 5 reads **To do** with 3 named and **Done** once the three are answered.
         # 13 after the amendment of 2026-12-08
         # (`docs/amendments/012-getting-started-the-count-the-hiding-and-no-connection.md`,
         # D51): `GST-S13`, a household with no connection, whose steps 2 and 3
@@ -607,7 +645,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # household follows while its data is still thin. Drawn and approved
         # with `NAV` and built after it, so its own gate names `GST` when that
         # change lands.
-        "GST": 13,
+        "GST": 14,
         # 28 with the user's approval of 2026-12-12,
         # `docs/amendments/004-categories-the-bar-carries-tags-and-uncategorized.md` (D64):
         # `TAG-S26` to `TAG-S28`, the tags the queue's press adds, the tags its picker offers,

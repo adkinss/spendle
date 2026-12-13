@@ -56,8 +56,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   `INCOME` categories SHALL NOT become one either.
 - **BIL-R07** Detection SHALL be a repeatable computation over stored transactions and SHALL create
   exactly one candidate per merchant, account and cadence, however often it runs (`SPD-R19`).
-- **BIL-R08** A transaction that is part of a transfer (`ACC-R28`) or is marked "leave out of reports"
-  (`ACC-R23`) SHALL NOT take part in detection.
+- **BIL-R08** A transaction that is part of a transfer (`ACC-R28`), is the funding of a paid-through
+  link (`ACC-R74`) or is marked "leave out of reports" (`ACC-R23`) SHALL NOT take part in detection.
+  *(Amended on 2026-12-12 by `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 - **BIL-R09** Detection SHALL NOT create a bill, a due date or a change to any transaction. It SHALL
   only propose candidates for a member to act on (`SPD-R21`).
 
@@ -184,6 +185,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   occurrences and naming its own account.
 - **BIL-S09** *(R09)* GIVEN three "NETFLIX" transactions, WHEN detection runs, THEN one candidate
   exists and no bill, no due date and no transaction has changed.
+- **BIL-S40** *(R08)* GIVEN three monthly fundings of −1599 "PAYPAL *INST XFER" in "Everyday Checking",
+  each linked as paid through to a monthly purchase of −1599 "Streamly" in "PayPal", WHEN detection
+  runs, THEN the purchases are a candidate and the fundings are not. *(Added on 2026-12-12 by
+  `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md`.)*
 
 ### 4.2 Confirming, dismissing and adding
 
