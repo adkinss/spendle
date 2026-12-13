@@ -29,6 +29,7 @@ from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.mapping import ReportedAccount
+from spendle.sync.domain.paypal import PayPalCredential
 from spendle.sync.domain.reported import ReportedSet
 from spendle.sync.domain.runs import RunInProgress, SyncRun
 from spendle.sync.domain.services import Service
@@ -58,6 +59,40 @@ class BankProvider(Protocol):
 
 
 @runtime_checkable
+class PayPal(Protocol):
+    """`PPL-R01`, `PPL-R02`: the PayPal service, as the application calls it.
+
+    A second provider port beside `BankProvider`, and deliberately not the same one. PayPal's read
+    is not SimpleFIN's: there is no claim and no Access URL, the credential is the two values of the
+    holder's own REST app (`PPL-R05`), and one read is a set of pieces and a balances call rather
+    than one request (`PPL-R08`, `PPL-R09`). What crosses the port is the credential as the domain
+    holds it and the answer as `sync.domain.reported` holds one, so no use case names a path, a
+    parameter or a token. Its one implementation is `adapters.paypal.PayPalProvider`, and the
+    composition root is the only thing that knows which class that is.
+    """
+
+    async def check_credential(self, credential: PayPalCredential) -> None:
+        """`PPL-R02`, `PPL-R07`: prove a client ID and secret with exactly one token request.
+
+        Raises `ProviderRefused` when PayPal will not accept them, `ProviderUnreachable` when it
+        does not answer, and `ProviderAnswerUnreadable` when what it answered is not a token. A
+        caller stores nothing in any of those cases, which is what `PPL-R02` asks for.
+        """
+        ...
+
+    async def read(
+        self, credential: PayPalCredential, *, since: datetime, until: datetime
+    ) -> ReportedSet:
+        """`PPL-R08` to `PPL-R11`: every piece of a window, page by page, and the balances.
+
+        The same window rule as `BankProvider.accounts`: `since` is inclusive and `until` exclusive.
+        Nothing is returned until every piece, every page and the balances have been read, which is
+        the client's half of `PPL-R10`.
+        """
+        ...
+
+
+@runtime_checkable
 class Connections(Protocol):
     """The connections themselves (`SYN-R07` to `SYN-R13`). The port is the only thing that ever
     sees a credential. `add` is handed the Access URL and stores it encrypted (`SYN-R09`);
@@ -66,8 +101,13 @@ class Connections(Protocol):
     can write one down by accident (`SYN-R11`).
     """
 
-    async def add(self, connection: Connection, *, access_url: str) -> None:
-        """Store one connection and its credential, encrypting the Access URL (`SYN-R09`)."""
+    async def add(self, connection: Connection, *, access_url: str | None) -> None:
+        """Store one connection, encrypting its credential when it has one (`SYN-R09`, `SYN-R58`).
+
+        `access_url` is nothing for a connection by `FILE`: `SYN-R58` says such a connection holds
+        no credential at all, and the column's own check refuses one, so the *caller* cannot hand
+        one in by accident — a connection that reads files has no credential to store.
+        """
         ...
 
     async def find_by_id(self, connection_id: str, *, household_id: str) -> Connection | None:
@@ -139,10 +179,12 @@ class Connections(Protocol):
         ...
 
     async def reattach(self, connection_id: str, *, access_url: str, at: datetime) -> None:
-        """`SYN-R33`: a fresh credential, and the connection back to `ACTIVE`. The other half of
-        `SYN-R32`'s "a later success returns it to `ACTIVE`": the way out of `NEEDS_REATTACH` is a
-        new setup token, claimed successfully, so the state and the credential move together here
-        as they do in `disconnect`.
+        """`SYN-R33`, `PPL-R07`: a fresh credential, and the connection back to `ACTIVE`. The other
+        half of `SYN-R32`'s "a later success returns it to `ACTIVE`": the way out of
+        `NEEDS_REATTACH` is a new setup token, claimed successfully, so the state and the credential
+        move together here as they do in `disconnect`. A PayPal connection reaches this through
+        Edit's "new client ID and secret" (`PPL-R07`) with the credential's own stored text, and for
+        the same reason: the check that proved the credential worked *is* an attempt that succeeded.
         """
         ...
 

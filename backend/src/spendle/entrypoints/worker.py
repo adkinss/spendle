@@ -88,12 +88,14 @@ from spendle.shared.domain.errors import InvalidSetting
 from spendle.shared.domain.log_detail import LogDetail
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.insights import LastSyncForTheInsights
+from spendle.sync.adapters.paypal import PayPalProvider
 from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.application.retrying import Sleeper, wait_for
 from spendle.sync.application.scheduling import RunDailySyncs
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
+from spendle.sync.domain.paypal import LIVE_BASE, base_address
 from spendle.tags.adapters.on_categories import SqlChosenRowsTags, SqlTiedTags
 from spendle.tags.adapters.on_transactions import SqlTransactionTags
 
@@ -180,6 +182,16 @@ def build_the_days_work(
         readable=SqlReadableAccounts,
     )
     bank = SimpleFinProvider(allow_local_addresses=settings.simplefin_allow_local_addresses)
+    # `PPL-R03`: the day's PayPal reads go to the same one address the API process calls, judged by
+    # the same rule — so a connection synced by the job and one synced by hand reach the same host.
+    paypal_base = settings.paypal_api_base or LIVE_BASE
+    if not settings.paypal_allow_local_addresses:
+        paypal_base = base_address(paypal_base)
+    paypal = PayPalProvider(
+        base=paypal_base,
+        allow_local_addresses=settings.paypal_allow_local_addresses,
+        clock=clock,
+    )
     # The insights area's engine (`007`, `INS-R09`): the five databases it reads through, each built
     # as the API process builds it, and the run itself over them.
     household_database = create_identity_database(
@@ -243,6 +255,7 @@ def build_the_days_work(
         synchronise=SynchroniseConnection(
             database=database,
             provider=bank,
+            paypal=paypal,
             clock=clock,
             sleeper=sleeper,
             insights=TheInsightsRunAfterASync(insights=engine),

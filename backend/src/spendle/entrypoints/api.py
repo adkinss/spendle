@@ -318,6 +318,7 @@ from spendle.sync.adapters.database import SqlDatabase as SyncDatabase
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.forecast import LastSyncForTheForecast
 from spendle.sync.adapters.insights import LastSyncForTheInsights
+from spendle.sync.adapters.paypal import PayPalProvider
 from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.api.connections import connections_router
@@ -337,9 +338,15 @@ from spendle.sync.application.mapping import (
     ReadReportedAccounts,
     UnmapReportedAccount,
 )
+from spendle.sync.application.paypal import (
+    AddPayPalConnection,
+    AddPayPalFileConnection,
+    ReplacePayPalCredential,
+)
 from spendle.sync.application.retrying import Sleeper, wait_for
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
+from spendle.sync.domain.paypal import LIVE_BASE, base_address
 from spendle.tags.adapters.database import SqlDatabase as TagsDatabase
 from spendle.tags.adapters.database import create_database as create_tags_database
 from spendle.tags.adapters.exporting import SqlTheTagFiles, TheTagsAnExportHolds
@@ -507,6 +514,18 @@ def build(
     # One bank for every act that talks to it (`SYN-R03`'s test-only setting, off in every
     # deployment), so a claim and a validation reach the same client.
     bank = SimpleFinProvider(allow_local_addresses=settings.simplefin_allow_local_addresses)
+    # `PPL-R03`: the one address PayPal is called at, judged here because the rule belongs to the
+    # sync area's domain and this root is the only layer allowed to reach into it. A value that is
+    # neither of PayPal's two stops the start, naming the setting, unless the test-only exception of
+    # `specs/014-paypal.md` section 4 is on — which is off in every deployment.
+    paypal_base = settings.paypal_api_base or LIVE_BASE
+    if not settings.paypal_allow_local_addresses:
+        paypal_base = base_address(paypal_base)
+    paypal = PayPalProvider(
+        base=paypal_base,
+        allow_local_addresses=settings.paypal_allow_local_addresses,
+        clock=clock,
+    )
     # The insights area's own transaction (`007`, 7.4g1). Four answers come in from other areas —
     # the categories area's record of the name setup gave the fees category (`CAT-R37`, `INS-R20`),
     # the accounts and bills areas' answers about which of a finding's rows this member may read
@@ -856,7 +875,7 @@ def build(
                 ),
                 read_connections=ReadConnections(database=sync_database),
                 validate_connection=ValidateConnection(
-                    database=sync_database, provider=bank, clock=clock
+                    database=sync_database, provider=bank, paypal=paypal, clock=clock
                 ),
                 abandon_connection=AbandonConnection(database=sync_database, clock=clock),
                 disconnect_connection=DisconnectConnection(database=sync_database, clock=clock),
@@ -864,11 +883,24 @@ def build(
                 synchronise_connection=SynchroniseConnection(
                     database=sync_database,
                     provider=bank,
+                    paypal=paypal,
                     clock=clock,
                     sleeper=sleeper,
                     insights=after_a_sync,
                 ),
                 read_runs=ReadRuns(database=sync_database),
+                # `PPL-R01`, `PPL-R02`, `PPL-R04`, `PPL-R07`: PayPal's two ways of being made and
+                # the new client ID and secret Edit offers a connection by sync. All three reach
+                # the one PayPal client above, so the address they call is the setting's alone.
+                add_paypal_connection=AddPayPalConnection(
+                    database=sync_database, paypal=paypal, clock=clock
+                ),
+                add_paypal_file_connection=AddPayPalFileConnection(
+                    database=sync_database, clock=clock
+                ),
+                replace_paypal_credential=ReplacePayPalCredential(
+                    database=sync_database, paypal=paypal, clock=clock
+                ),
             ),
             # The accounts a connection's bank reported, and the three decisions an Owner makes
             # about them (`SYN-R14` to `SYN-R20`): the same sync database, because the mapping and

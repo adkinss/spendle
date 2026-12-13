@@ -28,6 +28,7 @@ from spendle.sync.domain.errors import InvalidClaimAddress, SetupTokenUnreadable
 from spendle.sync.domain.services import Service, limit_for
 from spendle.sync.domain.setup_tokens import claim_address_of
 from spendle.sync.domain.states import ConnectionState
+from spendle.sync.domain.ways import Way
 from tests.support.sync import setup_token_for
 
 #: The address the SimpleFIN Bridge's own token decodes to, as the approved mock draws it.
@@ -176,24 +177,26 @@ def test_SYN_R06_a_household_holds_five_simplefin_connections_and_the_sixth_is_r
 
 
 def test_SYN_R07_a_new_connection_is_active_and_its_name_is_trimmed() -> None:
-    """`SYN-R07`, `SYN-R08`, `SYN-R53`: a name, a service, a state, its creator, its creation time.
+    """`SYN-R07`, `SYN-R08`, `SYN-R53`, `SYN-R58`: a name, a service, a way, a state, its times.
 
     A connection is made `ACTIVE`, which is what a successful claim leaves (`SYN-S06`); the state a
     failed validation leaves is `SYN-R32`'s and `SYN-R33`'s and is written by the act that made the
-    call, not by this builder. The service arrives with it (`SYN-R53`): it is set when the
-    connection is made and is never changed afterwards, so the builder that makes one is where it is
-    given.
+    call, not by this builder. The service and the way arrive with it (`SYN-R53`, `SYN-R58`): each
+    is set when the connection is made and is never changed afterwards, so the builder that makes
+    one is where both are given, and neither has a default that could fill in the wrong one.
     """
     made = new_connection(
         id="connection-1",
         household_id="household-1",
         name="  Northfield Bank  ",
         service=Service.SIMPLEFIN,
+        way=Way.SYNC,
         created_by_member_id="member-1",
         now=CREATED_AT,
     )
     assert made.name == "Northfield Bank"
     assert made.service is Service.SIMPLEFIN
+    assert made.way is Way.SYNC
     assert made.state is ConnectionState.ACTIVE
     assert made.created_by_member_id == "member-1"
     assert made.created_at == CREATED_AT
@@ -213,6 +216,7 @@ def test_SYN_R07_a_connection_needs_a_name(bad: str) -> None:
             household_id="household-1",
             name=bad,
             service=Service.SIMPLEFIN,
+            way=Way.SYNC,
             created_by_member_id="member-1",
             now=CREATED_AT,
         )

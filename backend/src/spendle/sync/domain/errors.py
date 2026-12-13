@@ -410,3 +410,56 @@ class PieceTooLarge(ExternalFailure):
             f"PayPal will not list every transaction of {day.isoformat()}, even for that one day."
         )
         self.day = day
+
+
+class PayPalRefusedTheCredential(ValidationFailed):
+    """`PPL-R02`, `PPL-R07`: PayPal did not accept the client ID and secret, and nothing is stored.
+
+    The words are the approved page's own (`docs/mocks/phase-23-paypal/add-paypal.html`), and the
+    field is the one the refusal is drawn under. It is a validation failure rather than a conflict
+    about the household's state: the remedy is to copy the two values from the app again, which is
+    the same box. Both values are the reason, so the sentence names neither — a refusal is one of
+    the five places `SYN-R11` forbids a secret to appear.
+    """
+
+    code = "paypal_credential_refused"
+    field = "secret"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "PayPal did not accept this client ID and secret. Copy both again from the live app."
+        )
+
+
+class FileConnectionCannotSync(Conflict):
+    """`SYN-R54`, `SYN-R58`: a connection that reads files is refused a sync.
+
+    `SYN-R54` puts the refusal on the server rather than on the button, so a client that asks anyway
+    is answered in the same words the screen would have used: this connection reads files, and the
+    way to get rows into it is **Import file**. It is a conflict rather than a validation failure,
+    because nothing about the request is wrong — the connection simply does not read that way, and
+    no change to the request would make it.
+    """
+
+    code = "file_connection_cannot_sync"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This connection reads files, so Spendle cannot sync it. Use Import file instead."
+        )
+
+
+class FileConnectionHoldsNoCredential(Conflict):
+    """`PPL-R07`, `SYN-R58`: a connection that reads files has no client ID and secret to replace.
+
+    The other half of `SYN-R58`'s \"a connection by `FILE` SHALL hold no credential\", stated as the
+    act that would write one: Edit offers a connection by file neither field (`SYN-R57`), and a
+    request that carries one anyway is refused rather than stored.
+    """
+
+    code = "file_connection_holds_no_credential"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This connection reads files, so it holds no client ID and secret to replace."
+        )

@@ -3329,9 +3329,9 @@ including `PPL`, to be covered.
 - [x] **23.2 The PayPal fake and the client behind the provider port: the token, the pieces of 31 days, the
   pages, the halving of a piece too large, and the balances (`PPL-R03`, `R06`, `R08` to `R11`). Done on
   2026-12-13.**
-- [ ] **23.3 A connection's way and the `PAYPAL` service: the migration, the restated credential check, the
+- [x] **23.3 A connection's way and the `PAYPAL` service: the migration, the restated credential check, the
   limit over both ways, and the check of a client ID and secret (`SYN-R58`, `PPL-R01`, `R02`, `R04`, `R05`,
-  `R07`).**
+  `R07`). Done on 2026-12-13.**
 - [ ] **23.4 What a sync stores: status, date, amount, payee, the fee row, the funding flag, the currency and
   one row for one source id (`PPL-R12` to `R17`).**
 - [ ] **23.5 The failures and the state sentences (`PPL-R18`, `R19`).**
@@ -21844,4 +21844,99 @@ restated credential check (`PPL-R02`), the limit over both ways (`SYN-R06`), and
 ID and secret (`PPL-R01`, `R02`, `R04`, `R05`, `R07`). The two `SYN` tests the amendment named move
 here: the service-list test of `SYN-R53` (which now reads two services) and the database constraint
 check of `SYN-R12` (restated for a connection by file).
+
+
+### Phase 23, slice 23.3 — a connection's way and the PayPal service, 2026-12-13
+
+**What was built.** The way, the service, the credential and the three acts that make a PayPal
+connection.
+
+- `backend/src/spendle/sync/domain/ways.py` — `Way` (`SYNC`, `FILE`) and `THE_ONLY_WAY_BEFORE`.
+- `backend/migrations/versions/0029_a_connection_has_a_way.py` — the `way` column and its check, plus
+  **two restatements** the slice needs: `ck_connections_service_is_one_spendle_knows` gains `PAYPAL`
+  (`SYN-R53` as 23.1 restated it), and `ck_connections_a_removed_connection_holds_no_credential` is
+  replaced by `ck_connections_only_a_connection_that_syncs_holds_a_credential`
+  (`(encrypted_access_url IS NULL) = (state = 'DISCONNECTED' OR way = 'FILE')`), because the old
+  statement — a credential exists exactly while the connection is live — is false for a connection
+  that reads files. Both are dropped and recreated, never widened in place.
+- `Connection.way` and `new_connection(way=…)` (`SYN-R58`), with no default, exactly as `service` has
+  none; `Service.PAYPAL` with its own limit of 5 and its own word (`SYN-R53`, `SYN-R06`).
+- `sync/domain/paypal.py` — `PayPalCredential` moved here from the adapter (it is `PPL-R02`/`R05`'s
+  value, and the port must be able to name it), with `as_text`/`from_text` as the credential's one
+  stored form; `DEFAULT_PAYPAL_NAME`; and `the_account_a_file_connection_reports` (`PPL-R04`).
+- `sync/application/paypal.py` — `AddPayPalConnection` (`PPL-R01`, `R02`, `SYN-R06`),
+  `AddPayPalFileConnection` (`PPL-R01`, `R04`) and `ReplacePayPalCredential` (`PPL-R07`), each
+  writing one line to `PAYPAL_CREDENTIAL_LOGGER` that names the connection and never a value.
+- `sync/application/ports.py` — the `PayPal` port (`check_credential`, `read`), and
+  `Connections.add(access_url: str | None)`.
+- Three routes: `POST /api/connections/paypal/sync`, `POST /api/connections/paypal/file` and
+  `POST /api/connections/{id}/paypal-credential`, answering `201` with the connection.
+- `ConnectionFacts.way`, so every read of a connection says how it reads (`SYN-R58`).
+- Three refusals: `PayPalRefusedTheCredential`, `FileConnectionCannotSync`,
+  `FileConnectionHoldsNoCredential`; `NotRun.READS_FILES`; and the sync's own way check (`SYN-R54`'s
+  server half).
+- `PAYPAL_API_BASE` and `PAYPAL_ALLOW_LOCAL_ADDRESSES` in the settings reader and `.env.example`.
+
+**One scope call, recorded.** `SYN-R54`'s refusal of a sync for a connection by file is 23.7's by the
+phase's own list, and it is here instead: the moment a connection by file exists, the daily job and
+Sync now would call it, and a refusal that says *this connection reads files* is the only honest
+answer. The same reasoning pulled `PPL-R12`'s status filter forward — a `P` or `D` row from PayPal is
+neither stored nor counted — because a sync that stored a denied payment would be wrong data rather
+than a missing feature. 23.4 keeps the fee row, the funding flag and the currency rejection.
+
+**The RED, and a fault in how it was staged.** The tests were written first and run before the code:
+
+```
+pp23-3-red   exit=1  ruff: 13 errors, all in the new test files — over-length lines, an import order,
+                     and `secret="a-second-secret"` read as a hard-coded password (S106)
+```
+
+**That is not the right reason**, and it is reported as it happened: the run failed on the tests' own
+lint rather than on the missing module, so it proves nothing about the tests being red. The lint was
+fixed and the implementation was then written, so the first run against the code (`pp23-3-green`) is
+a GREEN rather than a RED. A later slice's RED must be run after its tests pass their own lint, before
+any of its code exists.
+
+
+**The faults the runs found, and every one was the right kind.**
+
+```
+pp23-3-green   exit=1  migration: value too long for varchar(32) — the revision's first name,
+                       `0029_a_connection_records_its_way`, is 33 characters, which the database
+                       refused; renamed `0029_a_connection_has_a_way` (27)
+pp23-3-green2  exit=1  6 failed: the `service` check did not know PAYPAL, and the credential check
+                       refused a live connection by file
+pp23-3-green3  exit=1  4 failed: three assertions of the new tests were wrong (the validate reads the
+                       balances, so the fake sees two requests; the log stream is replaced by
+                       `build`; the by-file connection adds a reported row), and test_schema's count
+pp23-3-green5  exit=0  slice gate: All checks passed!, 731 source files, 36 passed
+pp23-3-guards   exit=1  1 failed, 125 passed — test_plain_messages: a refusal's sentence did not
+                       start with a capital or end with a full stop
+pp23-3-guards2 exit=0  16 passed
+gate-23-3      exit=0  the phase gate, check.sh --no-specs: GATE PASSED
+```
+
+**Two committed tests moved, and both because the user amended the spec** (`.clinerules` section 4,
+the second reason a test's expectation may move).
+
+`tests/integration/sync/test_schema.py`, `test_SYN_R07_a_connection_holds_every_fact_the_rule_names`:
+`CONNECTION_FACTS` gains `way` (`SYN-R58`'s column), and the service loop named `PAYPAL` among the
+*refused* words — it now stores `PAYPAL` and refuses `simplefin`, `Paypal` and the empty string
+instead, because 23.1 restated `SYN-R53` to make the list two services. Its count assertion moved
+5 → 6 for the one row the new positive check adds.
+
+`tests/unit/sync/test_claims.py`, `test_SYN_R07_a_new_connection_is_active_and_its_name_is_trimmed`
+and `test_SYN_R07_a_connection_needs_a_name`: both pass `way=Way.SYNC`, a required argument that did
+not exist before, and the first now asserts `made.way is Way.SYNC`. Its docstring said the service
+"arrives with it and has no default" and now says the same of the way. No assertion was weakened.
+
+`tests/integration/sync/test_paypal_connections.py` is new, so its three corrected assertions are its
+own rather than a moved expectation: the validation read is a balances call (`PPL-R09`), so the fake
+sees two requests and not one; `configure_logging` must come *after* `build`, because `build`
+installs the process's handler; and the by-file connection adds a reported row, so the comparison of
+accounts is taken after it exists.
+
+**Next:** slice 23.4 — what a PayPal sync stores: the fee row (`PPL-R14`), the funding flag (`R15`),
+the currency rejection (`R16`) and the dedupe across both paths (`R17`, which the generic writer
+already gives). The status filter (`R12`) is already in `sync/domain/storing.py`.
 

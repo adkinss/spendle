@@ -39,6 +39,7 @@ import sqlalchemy as sa
 from spendle.sync.domain.connections import NAME_MAX_LENGTH
 from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
+from spendle.sync.domain.ways import Way
 
 NAMING_CONVENTION = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
@@ -56,6 +57,10 @@ OUTCOME_IN = ", ".join(f"'{outcome.value}'" for outcome in AttemptOutcome)
 #: list is the domain's (`spendle.sync.domain.services`), so the check the column carries and the
 #: number `SYN-R06` counts by are one list rather than two.
 SERVICE_IN = ", ".join(f"'{service.value}'" for service in Service)
+#: `SYN-R58`: the two ways a connection may read, and no third. The list is the domain's
+#: (`spendle.sync.domain.ways`), so the column's check and the rule about what a way means are one
+#: list rather than two.
+WAY_IN = ", ".join(f"'{way.value}'" for way in Way)
 #: `SYN-R15`, `SYN-R16`: what an Owner has decided about a reported account, and nothing else. A
 #: reported account the source has stopped reporting (`SYN-R45`) and one two connections share
 #: (`SYN-R19`) are facts about `reported_at` and about a *pair* of rows rather than a fourth state.
@@ -94,6 +99,10 @@ connections = sa.Table(
         nullable=False,
         server_default=sa.text(f"'{Service.SIMPLEFIN.value}'"),
     ),
+    # `SYN-R58`: the way it reads, `SYNC` for every row stored before the rule and for every
+    # SimpleFIN connection. It is never changed afterwards, and it decides whether a credential is
+    # held at all.
+    sa.Column("way", sa.Text, nullable=False, server_default=sa.text(f"'{Way.SYNC.value}'")),
     # `SYN-R09`, `SYN-R12`: the one place the credential is kept, encrypted; NULL once disconnected.
     sa.Column("encrypted_access_url", sa.Text, nullable=True),
     sa.Column(
@@ -114,6 +123,7 @@ connections = sa.Table(
     ),
     sa.CheckConstraint(f"state IN ({STATE_IN})", name="state_is_one_of_five"),
     sa.CheckConstraint(f"service IN ({SERVICE_IN})", name="service_is_one_spendle_knows"),
+    sa.CheckConstraint(f"way IN ({WAY_IN})", name="way_is_one_of_two"),
     sa.CheckConstraint(
         f"last_attempt_outcome IS NULL OR last_attempt_outcome IN ({OUTCOME_IN})",
         name="an_attempt_outcome_is_one_of_seven",
@@ -126,10 +136,14 @@ connections = sa.Table(
         f"encrypted_access_url IS NULL OR {not_blank('encrypted_access_url')}",
         name="a_stored_credential_is_not_blank",
     ),
-    # `SYN-R12`: the row says the credential is gone exactly when the connection is removed.
+    # `SYN-R12`, `SYN-R58`: the row says the credential is gone exactly when the connection is
+    # removed or reads files. Restated by slice 23.3 — it was `(state = 'DISCONNECTED') =
+    # (encrypted_access_url IS NULL)`, which no connection by file can satisfy, because such a
+    # connection is live and holds no credential at all.
     sa.CheckConstraint(
-        f"(state = '{ConnectionState.DISCONNECTED.value}') = (encrypted_access_url IS NULL)",
-        name="a_removed_connection_holds_no_credential",
+        "(encrypted_access_url IS NULL)"
+        f" = (state = '{ConnectionState.DISCONNECTED.value}' OR way = '{Way.FILE.value}')",
+        name="only_a_connection_that_syncs_holds_a_credential",
     ),
 )
 

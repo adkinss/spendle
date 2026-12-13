@@ -270,6 +270,7 @@ CONNECTION_FACTS = {
     "household_id",
     "name",
     "service",
+    "way",
     "encrypted_access_url",
     "state",
     "created_by_member_id",
@@ -332,16 +333,23 @@ async def test_SYN_R07_a_connection_holds_every_fact_the_rule_names(
                 await add_connection(
                     connection, household_id, member_id, name="Another", state=state
                 )
-    # `SYN-R53`: the services are a fixed list, and this version's holds one of them. A service the
+    # `SYN-R53`: the services are a fixed list, and this version's holds two of them. A service the
     # version does not know is unstoreable, which is what makes a later specification's addition a
-    # migration rather than a value somebody writes.
-    for service in ("PAYPAL", "simplefin", ""):
+    # migration rather than a value somebody writes. This loop named `PAYPAL` among the refused
+    # words until slice 23.3, when the amendment of 2026-12-13 restated `SYN-R53` to add it: what
+    # it says now is that `PAYPAL` stores and that a word neither the list nor the case of a listed
+    # one holds is refused.
+    async with committed(database) as connection:
+        await add_connection(
+            connection, household_id, member_id, name="Shop PayPal", service="PAYPAL"
+        )
+    for service in ("simplefin", "Paypal", ""):
         with pytest.raises(IntegrityError):
             async with committed(database) as connection:
                 await add_connection(
                     connection, household_id, member_id, name="Another", service=service
                 )
-    assert await count_of(database, "connections") == 5
+    assert await count_of(database, "connections") == 6
 
 
 @pytest.mark.anyio

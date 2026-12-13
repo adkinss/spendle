@@ -41,7 +41,12 @@ from spendle.sync.domain.errors import (
     ProviderRefused,
     ProviderUnreachable,
 )
+
+# `PPL-R02`, `PPL-R05`: the credential's own home is `sync.domain.paypal`, and this is a deliberate
+# re-export of it — the adapter's own name for it since slice 23.2, and the alias is what makes the
+# re-export explicit rather than something a type checker has to infer.
 from spendle.sync.domain.paypal import ALLOWED_BASES, LIVE_BASE
+from spendle.sync.domain.paypal import PayPalCredential as PayPalCredential
 from spendle.sync.domain.pieces import Piece, halved, pieces_of
 from spendle.sync.domain.reported import (
     ReportedAccount,
@@ -69,14 +74,6 @@ SERVER_ERROR = 500
 #: `SYN-R51`: what a call that failed at the transport says when the failure carried no words.
 DEADLINE_FAILURE = "the call did not finish inside the deadline"
 CONNECTION_FAILURE = "a connection to PayPal could not be made"
-
-
-@dataclass(frozen=True)
-class PayPalCredential:
-    """`PPL-R02`, `PPL-R05`: the two values of the holder's own REST app, together a secret."""
-
-    client_id: str
-    secret: str
 
 
 @dataclass(frozen=True)
@@ -111,6 +108,18 @@ class PayPalProvider:
         #: `PPL-R06`: the token and the instant it stops being good, in memory only.
         self._token: str | None = None
         self._token_good_until: datetime | None = None
+
+    async def check_credential(self, credential: PayPalCredential) -> None:
+        """`PPL-R02`, `PPL-R07`: exactly one token request, and nothing else at all.
+
+        This is the whole of what making a PayPal connection by sync asks PayPal: the two values are
+        proved by one token request, and no account is read, because `PPL-R02` leaves the connection
+        *unchecked* until its first read (`SYN-R08`). A refusal reaches the caller as the port's own
+        `ProviderRefused`, and a PayPal that does not answer or answers something unreadable raises
+        its own failure — all three store nothing, because nothing is written until this returns.
+        """
+        self._refuse_a_base_the_rule_does_not_allow()
+        await self._ask_for_a_token(credential)
 
     async def read(
         self, credential: PayPalCredential, *, since: datetime, until: datetime
@@ -313,10 +322,11 @@ def _balances_answer(answer: httpx.Response) -> _BalancesAnswer:
 def _rows_of(answer: _TransactionsAnswer) -> list[_Row]:
     """`PPL-R13`: one page's transactions, as the source reported them, with their currencies.
 
-    The source's own values cross unchanged: the id, the instant and the amount's decimal string.
-    The description is the other party's name or the subject, and the payee is the other party's
-    name when there is one — the T-code's words, the third of `PPL-R13`'s three, belong to the
-    slice that stores the rows, because the words are a map this client has no other use for.
+    The source's own values cross unchanged: the id, the instant, the amount's decimal string and
+    the status it gave the transaction. The description is the other party's name or the subject,
+    and the payee is the other party's name when there is one — the T-code's words, the third of
+    `PPL-R13`'s three, belong to the slice that stores the rows, because the words are a map this
+    client has no other use for.
     """
     rows: list[_Row] = []
     for detail in answer.transaction_details:
@@ -331,6 +341,9 @@ def _rows_of(answer: _TransactionsAnswer) -> list[_Row]:
                     amount=info.transaction_amount.value,
                     description=name or info.transaction_subject,
                     payee=name or None,
+                    # `PPL-R12`: the status crosses as the source wrote it, and what it means for
+                    # what is stored is the sync's own rule rather than this client's.
+                    status=info.transaction_status,
                 ),
             )
         )

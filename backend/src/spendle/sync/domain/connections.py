@@ -13,6 +13,12 @@ thing it does **not** carry is the credential. The Access URL is stored encrypte
 never part of the record a rule reads or a response writes, so a rule that held one could leak it by
 accident (`SYN-R11`); the repository is the only thing that ever sees it, on the way in and on the
 way out to a call.
+
+The **service** (`SYN-R53`) and the **way** (`SYN-R58`) are the two facts about how a connection
+reads, and neither has a default here: both are set when the connection is made and never
+afterwards, so a builder that filled either in for its caller could make a connection that reads a
+way nobody chose. A connection by `FILE` holds no credential at all, which is the schema's own rule
+as well as this one's.
 """
 
 from __future__ import annotations
@@ -25,6 +31,7 @@ from spendle.shared.domain.viewer import Role, Viewer
 from spendle.sync.domain.errors import TooManyConnections
 from spendle.sync.domain.services import Service, limit_for
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
+from spendle.sync.domain.ways import Way
 
 #: `SYN-R07`: how long a connection's name may be, which is the same shape an account's name has.
 NAME_MAX_LENGTH = 64
@@ -52,6 +59,10 @@ class Connection:
     #: `SYN-R53`: the service it was made with. It is set when the connection is made and is never
     #: changed afterwards, so no act on a connection writes it and no edit offers it.
     service: Service
+    #: `SYN-R58`: the way it reads, set when it is made and never changed afterwards, exactly as the
+    #: service is. It decides whether the connection holds a credential at all, which is why the
+    #: record of a connection by file has none to leak.
+    way: Way
     state: ConnectionState
     created_by_member_id: str
     created_at: datetime
@@ -65,6 +76,11 @@ class Connection:
     def is_live(self) -> bool:
         """Whether this connection still counts against `SYN-R06`: a removed one does not."""
         return self.state is not ConnectionState.DISCONNECTED
+
+    @property
+    def reads_by_sync(self) -> bool:
+        """`SYN-R58`: whether this connection holds a credential and is read on a schedule."""
+        return self.way is Way.SYNC
 
 
 def require_room_for_another(held: int, *, service: Service) -> None:
@@ -96,26 +112,29 @@ def new_connection(
     household_id: str,
     name: str,
     service: Service,
+    way: Way,
     created_by_member_id: str,
     now: datetime,
     state: ConnectionState = ConnectionState.ACTIVE,
     last_attempt_outcome: AttemptOutcome | None = None,
     last_attempt_at: datetime | None = None,
 ) -> Connection:
-    """`SYN-R07`, `SYN-R08`, `SYN-R53`: a connection as the act that claims one makes it.
+    """`SYN-R07`, `SYN-R08`, `SYN-R53`, `SYN-R58`: a connection as the act that makes one makes it.
 
     The state and the attempt facts arrive together, because a claim validates the new connection
     with one call (`SYN-R08`) and what that call came to is the state it is stored in
     (`SYN-R32`, `SYN-R33`): a valid token and a working bank leave it `ACTIVE`, and a bank that
-    answers `402` or `403` leaves it in the state the Owner has to act on. The service arrives with
-    it and has no default: it is a fact of the connection rather than a choice, and a builder that
-    filled it in for its caller could give a PayPal claim a SimpleFIN connection.
+    answers `402` or `403` leaves it in the state the Owner has to act on. The service and the way
+    arrive with it and have no default: each is a fact of the connection rather than a choice, and a
+    builder that filled either in for its caller could give a PayPal claim a SimpleFIN connection,
+    or a credential to one that reads files.
     """
     return Connection(
         id=id,
         household_id=household_id,
         name=check_name(name),
         service=service,
+        way=way,
         state=state,
         created_by_member_id=created_by_member_id,
         created_at=now,

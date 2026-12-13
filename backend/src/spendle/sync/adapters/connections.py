@@ -24,6 +24,7 @@ from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.errors import ConnectionIsGone
 from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
+from spendle.sync.domain.ways import Way
 
 
 class SqlConnections:
@@ -33,11 +34,13 @@ class SqlConnections:
         self._connection = connection
         self._cipher = cipher
 
-    async def add(self, connection: Connection, *, access_url: str) -> None:
-        """`SYN-R09`: the row and the ciphertext, written together.
+    async def add(self, connection: Connection, *, access_url: str | None) -> None:
+        """`SYN-R09`, `SYN-R58`: the row and the ciphertext, written together.
 
         The credential is encrypted here rather than by the caller, so the plaintext never leaves
-        this method and the row is never briefly readable in the clear.
+        this method and the row is never briefly readable in the clear. A connection by `FILE` has
+        none (`SYN-R58`), and the column is then NULL: the row's own check refuses a credential on
+        such a connection, so nothing this method can be handed writes one.
         """
         await self._connection.execute(
             sa.insert(tables.connections).values(
@@ -45,7 +48,10 @@ class SqlConnections:
                 household_id=connection.household_id,
                 name=connection.name,
                 service=connection.service.value,
-                encrypted_access_url=self._cipher.encrypt(access_url),
+                way=connection.way.value,
+                encrypted_access_url=(
+                    None if access_url is None else self._cipher.encrypt(access_url)
+                ),
                 state=connection.state.value,
                 created_by_member_id=connection.created_by_member_id,
                 created_at=connection.created_at,
@@ -214,6 +220,7 @@ def _connection(row: RowMapping) -> Connection:
         household_id=str(row["household_id"]),
         name=str(row["name"]),
         service=Service(str(row["service"])),
+        way=Way(str(row["way"])),
         state=ConnectionState(str(row["state"])),
         created_by_member_id=str(row["created_by_member_id"]),
         created_at=row["created_at"],

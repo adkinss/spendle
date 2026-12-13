@@ -47,21 +47,24 @@ from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.connections import (
     Attempt,
+    attempt_with,
     the_connection,
     what_the_source_reported,
 )
 from spendle.sync.application.ports import (
     BankProvider,
     Database,
+    PayPal,
     Repositories,
     TheInsightsRun,
 )
-from spendle.sync.application.retrying import Sleeper, attempt_at_the_bank_with_retries, wait_for
+from spendle.sync.application.retrying import Sleeper, attempt_with_retries, wait_for
 from spendle.sync.domain import mapping
 from spendle.sync.domain.connections import Connection, require_an_owner
 from spendle.sync.domain.errors import (
     ConnectionIsGone,
     ConnectionWaitsForTheOwner,
+    FileConnectionCannotSync,
     UnstorableTransaction,
 )
 from spendle.sync.domain.reported import ReportedSet, ReportedTransaction
@@ -71,6 +74,7 @@ from spendle.sync.domain.states import AttemptOutcome, may_run, state_after
 from spendle.sync.domain.storing import (
     SyncedTransaction,
     a_storable_transaction,
+    may_be_stored,
     money_of,
     posted_date_of,
 )
@@ -97,14 +101,17 @@ class SyncedAccount:
 
 
 def require_a_sync_may_run(connection: Connection) -> None:
-    """`SYN-R26`, `SYN-R12`: whether this connection's state is one a run calls the bank for.
+    """`SYN-R26`, `SYN-R12`, `SYN-R54`, `SYN-R58`: whether this connection is one a run reads.
 
     A removed connection holds no credential at all, so it is refused as gone rather than as
-    waiting; the two states that wait for the Owner get `SYN-R30`'s own sentence back, because
-    what the Owner has to read is what the state means.
+    waiting; a connection that reads files is never read by a run, whatever its state, and is
+    refused in the words `SYN-R54` asks for; and the two states that wait for the Owner get
+    `SYN-R30`'s own sentence back, because what the Owner has to read is what the state means.
     """
     if not connection.is_live:
         raise ConnectionIsGone()
+    if not connection.reads_by_sync:
+        raise FileConnectionCannotSync()
     if not may_run(connection.state):
         raise ConnectionWaitsForTheOwner(connection.state)
 
@@ -163,15 +170,21 @@ def _the_rows_of(
     at: datetime,
     clock: Clock,
 ) -> tuple[tuple[SyncedTransaction, ...], int]:
-    """`SYN-R36`, `SYN-R37`, `SYN-S38`: one account's rows as records, and how many were refused.
+    """`SYN-R36`, `SYN-R37`, `SYN-S38`, `PPL-R12`: one account's rows as records, and how many were
+    refused.
 
     A row is refused rather than raised: an amount of zero (`ACC-R26`), an amount that is not a
     number (`SPD-R02`) and a description of nothing are all counted and passed over, so one bad
-    row costs its own row and nothing else in the answer.
+    row costs its own row and nothing else in the answer. A row a source named a status for that is
+    not one that happened is passed over *without* being counted (`PPL-R12`): a pending or denied
+    transaction is not a row Spendle refused, and counting it would make a run's rejections say
+    something about the source's own bookkeeping.
     """
     rows: list[SyncedTransaction] = []
     refused = 0
     for one in transactions:
+        if not may_be_stored(one.status):
+            continue
         try:
             rows.append(
                 a_storable_transaction(
@@ -224,12 +237,14 @@ class SynchroniseConnection:
         *,
         database: Database,
         provider: BankProvider,
+        paypal: PayPal,
         clock: Clock,
         sleeper: Sleeper = wait_for,
         insights: TheInsightsRun,
     ) -> None:
         self._database = database
         self._provider = provider
+        self._paypal = paypal
         self._clock = clock
         self._sleeper = sleeper
         self._insights = insights
@@ -270,7 +285,7 @@ class SynchroniseConnection:
                 last_successful_sync_at=connection.last_successful_sync_at,
                 zone=zone,
             )
-            access_url = await repositories.connections.access_url(connection.id)
+            stored = await repositories.connections.access_url(connection.id)
             reported_rows = await repositories.reported.all_for(connection.id)
             synced = {row.source_account_id: row for row in reported_rows if row.is_synced}
             # `SYN-R41`: the source's own ids for this connection, which is how an answer's error
@@ -283,11 +298,15 @@ class SynchroniseConnection:
             )
             await repositories.runs.begin(begun)
 
-        attempt = await attempt_at_the_bank_with_retries(
-            self._provider,
-            access_url,
-            since=window.since,
-            until=window.until,
+        attempt = await attempt_with_retries(
+            lambda: attempt_with(
+                connection,
+                stored,
+                bank=self._provider,
+                paypal=self._paypal,
+                since=window.since,
+                until=window.until,
+            ),
             sleeper=self._sleeper,
         )
         ended_at = self._clock.now()

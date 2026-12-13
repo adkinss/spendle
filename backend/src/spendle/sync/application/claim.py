@@ -42,6 +42,7 @@ from spendle.sync.domain.errors import ProviderRefused, SetupTokenRefused
 from spendle.sync.domain.services import Service
 from spendle.sync.domain.setup_tokens import claim_address_of
 from spendle.sync.domain.states import ConnectionState
+from spendle.sync.domain.ways import Way
 
 #: `SYN-R04`: the one status that is about the token rather than about the call that carried it.
 ALREADY_CLAIMED = 403
@@ -132,6 +133,9 @@ class ClaimConnection:
                     household_id=viewer.household_id,
                     name=name_for(address, given=name),
                     service=CLAIMED_SERVICE,
+                    # `SYN-R58`: the SimpleFIN claim is the one act here, and it reads by sync.
+                    # Every connection the household held before the way was recorded does too.
+                    way=Way.SYNC,
                     created_by_member_id=viewer.member_id,
                     now=now,
                 )

@@ -20,16 +20,19 @@ class Service(StrEnum):
     """`SYN-R53`: a service a connection may be made with, and no other in this version."""
 
     SIMPLEFIN = "SIMPLEFIN"
+    PAYPAL = "PAYPAL"
 
 
 #: `SYN-R53`, `SYN-R06`: the services this version knows, each with the number of its live
 #: connections a household may hold. The list *is* this mapping's keys, so a service a later
-#: specification adds arrives with its own number and there is no second list to keep in step.
-LIMITS: dict[Service, int] = {Service.SIMPLEFIN: 5}
+#: specification adds arrives with its own number and there is no second list to keep in step. The
+#: number is counted over a service's connections of *both* ways (`PPL-R01`), which is why the way
+#: is not part of the count (`SYN-R58`).
+LIMITS: dict[Service, int] = {Service.SIMPLEFIN: 5, Service.PAYPAL: 5}
 
 #: `SYN-R53`, `SYN-R06`, `SYN-R55`: the word a service is named with, which is what a refusal and a
 #: tile say rather than the code a client branches on.
-WORDS: dict[Service, str] = {Service.SIMPLEFIN: "SimpleFIN"}
+WORDS: dict[Service, str] = {Service.SIMPLEFIN: "SimpleFIN", Service.PAYPAL: "PayPal"}
 
 
 def limit_for(service: Service) -> int:

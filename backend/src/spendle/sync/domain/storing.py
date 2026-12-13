@@ -29,6 +29,24 @@ from spendle.sync.domain.reported import ReportedTransaction
 #: `SYN-R34`: the one origin a synced row has, and the word the schema stores (`ACC-R18`).
 SYNC_ORIGIN = "SYNC"
 
+#: `PPL-R12`: the two statuses PayPal names that mean a transaction happened. `S` is completed and
+#: `V` is reversed, and a reversal is stored as completed because PayPal sends the reversal as a row
+#: of its own — the two rows together are the pair of movements. A `P` (pending) or a `D` (denied)
+#: row is neither stored nor counted as rejected: nothing has happened yet in the first case, and
+#: the second is a movement PayPal will not make.
+STORABLE_STATUSES = frozenset({"S", "V"})
+
+
+def may_be_stored(status: str | None) -> bool:
+    """`PPL-R12`: whether a row the source reported is one that will be stored.
+
+    A source that names no status reports only rows that happened — SimpleFIN's answer is a window
+    of completed transactions — so nothing is filtered for it. A source that *does* name one is held
+    to its own word: a pending or denied row is passed over silently rather than counted among a
+    run's rejections, because it is not a row Spendle refused — it is not a transaction yet.
+    """
+    return status is None or status in STORABLE_STATUSES
+
 
 @dataclass(frozen=True)
 class SyncedTransaction:

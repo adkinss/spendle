@@ -44,6 +44,10 @@ class ConnectionFacts(BaseModel):
     #: answers with. It is the code a client branches on; the word a screen names it with is the
     #: screen's own (`SYN-R54`, `SYN-R55`).
     service: str
+    #: `SYN-R58`: the way it reads, which is what tells one row's third act from another's — Sync
+    #: now for a connection by sync, Import file for one by file (`SYN-R54`). The approved page
+    #: prints the word *by sync* or *by file* beside the service.
+    way: str
     state: str
     state_text: str
     created_by_member_id: str
@@ -84,6 +88,7 @@ def connection_facts(connection: Connection) -> ConnectionFacts:
         id=connection.id,
         name=connection.name,
         service=connection.service.value,
+        way=connection.way.value,
         state=connection.state.value,
         state_text=MEANING[connection.state],
         created_by_member_id=connection.created_by_member_id,

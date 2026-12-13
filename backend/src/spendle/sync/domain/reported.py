@@ -32,13 +32,20 @@ class ReportedConnection:
 
 @dataclass(frozen=True)
 class ReportedTransaction:
-    """One transaction as reported: its id, its instant, its amount text, its description."""
+    """One transaction as reported: its id, its instant, its amount text, its description.
+
+    `status` is the source's own word about where the transaction stands, when it gives one, and it
+    is deliberately *not* read here: what a status means for what is stored is the sync's own rule
+    (`PPL-R12`), and the two sources differ — SimpleFIN reports completed transactions and names no
+    status at all, which is why this is nothing for every row it sends.
+    """
 
     id: str
     posted: datetime
     amount: str
     description: str
     payee: str | None = None
+    status: str | None = None
 
 
 @dataclass(frozen=True)

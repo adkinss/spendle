@@ -38,6 +38,16 @@ class Settings(BaseModel):
     api_bind: str = "127.0.0.1"
     app_port: int = 8080
     simplefin_allow_local_addresses: bool = False
+    #: `PPL-R03`: PayPal's base address, which is one of its two hosts or nothing at all (nothing
+    #: means the live host). The value is judged by `sync.domain.paypal.base_address` at the
+    #: composition root rather than here, because the rule it is judged by belongs to the sync area
+    #: and an area's reader may not reach into another's domain (`tests/unit/test_layering.py`). A
+    #: value that is not one of the two refuses the start, naming the setting.
+    paypal_api_base: str | None = None
+    #: `PPL-R03`: the same exception `SIMPLEFIN_ALLOW_LOCAL_ADDRESSES` is, for the PayPal fake of
+    #: `specs/014-paypal.md` section 4. Off in every deployment and on only in the tests that
+    #: reach a loopback server, so the two addresses above are the only ones a household calls.
+    paypal_allow_local_addresses: bool = False
     llm_base_url: str | None = None
     llm_model: str | None = None
     llm_daily_limit: int = 20
@@ -132,6 +142,11 @@ class Settings(BaseModel):
     @classmethod
     def _simplefin_allow_local_addresses(cls, value: str) -> bool:
         return rules.check_flag(value, setting="SIMPLEFIN_ALLOW_LOCAL_ADDRESSES")
+
+    @field_validator("paypal_allow_local_addresses", mode="before")
+    @classmethod
+    def _paypal_allow_local_addresses(cls, value: str) -> bool:
+        return rules.check_flag(value, setting="PAYPAL_ALLOW_LOCAL_ADDRESSES")
 
     @field_validator("llm_base_url", mode="before")
     @classmethod

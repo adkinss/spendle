@@ -1,7 +1,7 @@
-"""The connection resource and the acts on it: the claim, the list, the four acts on one, and its
-run history.
+"""The connection resource and the acts on it: the claim, the list, the four acts on one, its run
+history, and PayPal's three.
 
-Seven routes, and the ones this area's slices added in turn. `POST /api/connections/claim` reads a
+Ten routes, and the ones this area's slices added in turn. `POST /api/connections/claim` reads a
 pasted setup token, claims it with one request to the address it names, and writes the connection it
 becomes down (`SYN-S06`, `SYN-S09`). Beside it are the list (`SYN-R07`), the validation call of
 `SYN-R08` (`SYN-S29`, `SYN-S30`), the abandonment of a staged connection (`SYN-S08`), the disconnect
@@ -9,7 +9,11 @@ becomes down (`SYN-S06`, `SYN-S09`). Beside it are the list (`SYN-R07`), the val
 seventh**, `PATCH /api/connections/{id}`: `SYN-R01` grants an Owner "create, edit or delete", the
 approved Connections screen draws a Rename control, and until this route existed the middle word of
 that list had nothing behind it. It is the only act here that reaches no bank and changes no state —
-one column of `SYN-R07`'s record, judged by the same name rule a claim's name meets.
+one column of `SYN-R07`'s record, judged by the same name rule a claim's name meets. **Slice 23.3
+adds the last three**: PayPal's two ways of being made (`PPL-R01`) — a client ID and secret, and a
+name alone — and the new client ID and secret Edit offers a connection by sync (`PPL-R07`). The two
+creation routes are separate addresses rather than one body with a way in it, because the way is
+chosen once and never changes, and each form draws exactly its own fields.
 
 Every route resolves the viewer before it does anything, and every write asks for the right one
 (`writes=True`, `IDN-R41`): a request with no identity and a request with no session token are both
@@ -50,13 +54,28 @@ from spendle.sync.application.connections import (
     ValidateConnection,
 )
 from spendle.sync.application.history import ReadRuns
+from spendle.sync.application.paypal import (
+    AddPayPalConnection,
+    AddPayPalFileConnection,
+    ReplacePayPalCredential,
+)
 from spendle.sync.application.syncing import SynchroniseConnection
 
 #: `SYN-R01`: the connection resource, and every act this slice has on it.
 CONNECTIONS_PATH = "/api/connections"
 CLAIM_PATH = f"{CONNECTIONS_PATH}/claim"
+#: `PPL-R01`: PayPal's two ways, each its own act and its own form, and `PPL-R07`'s credential.
+PAYPAL_SYNC_PATH = f"{CONNECTIONS_PATH}/paypal/sync"
+PAYPAL_FILE_PATH = f"{CONNECTIONS_PATH}/paypal/file"
 #: `SYN-R08`: a deletion has nothing to say, and `204` is how it says that.
 NO_CONTENT = 204
+#: `PPL-R01`: a connection that was just made, which is what the two ways answer with.
+CREATED = 201
+
+
+def paypal_credential_path(connection_id: str) -> str:
+    """`PPL-R07`: a new client ID and secret for one connection by sync."""
+    return f"{CONNECTIONS_PATH}/{connection_id}/paypal-credential"
 
 
 def connection_validate_path(connection_id: str) -> str:
@@ -98,6 +117,44 @@ class RenameSubmission(BaseModel):
     name: str
 
 
+class PayPalCredentialSubmission(BaseModel):
+    """`PPL-R02`, `PPL-R05`: the client ID and secret a member pasted, and what to name it.
+
+    `extra="forbid"`, for the rename's reason: what this act stores is a credential, a name and the
+    way, and a body carrying a way or a state would be asking for an act that does not exist. The
+    two values are read as text and judged by the check itself — a paste that PayPal refuses is the
+    refusal `PPL-R02` asks for, not the framework's own body shape (`SPD-R27`).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    client_id: str
+    secret: str
+    name: str | None = None
+
+
+class PayPalNewCredentialSubmission(BaseModel):
+    """`PPL-R07`: a new client ID and secret for a connection that already exists."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    client_id: str
+    secret: str
+
+
+class PayPalNameSubmission(BaseModel):
+    """`PPL-R04`: the name alone a connection by file is made from.
+
+    Every field is optional, because a connection by file is made from a name and the name itself is
+    optional: the approved page says the field may be left empty, and Spendle then uses the word
+    *PayPal* (`PPL-R02`). A body of nothing at all is therefore a valid way to make one.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = None
+
+
 def connections_router(
     *,
     viewer_for: RequestViewer,
@@ -109,6 +166,9 @@ def connections_router(
     rename_connection: RenameConnection,
     synchronise_connection: SynchroniseConnection,
     read_runs: ReadRuns,
+    add_paypal_connection: AddPayPalConnection,
+    add_paypal_file_connection: AddPayPalFileConnection,
+    replace_paypal_credential: ReplacePayPalCredential,
 ) -> APIRouter:
     """The router over the connections and the acts on them."""
     router = APIRouter()
@@ -124,6 +184,53 @@ def connections_router(
             name=submission.name,
         )
         return JSONResponse(MadeClaimFacts(claim=claim_facts(claim)).model_dump())
+
+    @router.post(PAYPAL_SYNC_PATH, response_model=None)
+    async def add_a_paypal_connection(
+        request: Request, submission: PayPalCredentialSubmission
+    ) -> Response:
+        """`PPL-S01`, `S02`, `PPL-R01`, `R02`: a pasted client ID and secret, checked once.
+
+        A creation rather than an update, so the answer is `201` and the body is the connection the
+        approved page lands on — the same shape every other act on one connection answers with.
+        """
+        viewer = await viewer_for(request, writes=True)
+        made = await add_paypal_connection(
+            viewer=viewer,
+            client_id=submission.client_id,
+            secret=submission.secret,
+            name=submission.name,
+        )
+        return JSONResponse(
+            MadeConnectionFacts(connection=connection_facts(made)).model_dump(),
+            status_code=CREATED,
+        )
+
+    @router.post(PAYPAL_FILE_PATH, response_model=None)
+    async def add_a_paypal_file_connection(
+        request: Request, submission: PayPalNameSubmission
+    ) -> Response:
+        """`PPL-S05`, `PPL-R01`, `R04`: a name alone, one account, and no request at all."""
+        viewer = await viewer_for(request, writes=True)
+        made = await add_paypal_file_connection(viewer=viewer, name=submission.name)
+        return JSONResponse(
+            MadeConnectionFacts(connection=connection_facts(made)).model_dump(),
+            status_code=CREATED,
+        )
+
+    @router.post(f"{CONNECTIONS_PATH}/{{connection_id}}/paypal-credential", response_model=None)
+    async def replace_a_paypal_credential(
+        request: Request, connection_id: str, submission: PayPalNewCredentialSubmission
+    ) -> Response:
+        """`PPL-S08`, `PPL-R07`: a new client ID and secret, checked as the first was."""
+        viewer = await viewer_for(request, writes=True)
+        held = await replace_paypal_credential(
+            viewer=viewer,
+            connection_id=connection_id,
+            client_id=submission.client_id,
+            secret=submission.secret,
+        )
+        return JSONResponse(MadeConnectionFacts(connection=connection_facts(held)).model_dump())
 
     @router.get(CONNECTIONS_PATH, response_model=None)
     async def the_connection_list(request: Request) -> Response:

@@ -25,7 +25,7 @@ from datetime import datetime
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
-from spendle.sync.application.ports import BankProvider, Database, Repositories
+from spendle.sync.application.ports import BankProvider, Database, PayPal, Repositories
 from spendle.sync.domain import mapping
 from spendle.sync.domain.connections import Connection, check_name, require_an_owner
 from spendle.sync.domain.errors import (
@@ -33,11 +33,15 @@ from spendle.sync.domain.errors import (
     AddressNotResolvable,
     ConnectionIsGone,
     ConnectionNotFound,
+    PayPalBaseNotAllowed,
+    PieceTooLarge,
     ProviderAnswerUnreadable,
     ProviderRefused,
     ProviderUnreachable,
 )
+from spendle.sync.domain.paypal import PayPalCredential
 from spendle.sync.domain.reported import ReportedSet
+from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import (
     AttemptOutcome,
     ConnectionState,
@@ -153,6 +157,56 @@ async def attempt_at_the_bank(
         return Attempt(AttemptOutcome.REFUSED, problem=str(not_a_public_address))
 
 
+async def attempt_at_paypal(
+    paypal: PayPal, credential: PayPalCredential, *, since: datetime, until: datetime
+) -> Attempt:
+    """`PPL-R08`, `PPL-R18`: one read of PayPal, read as what it came to.
+
+    The same shape as `attempt_at_the_bank`, and deliberately a second function rather than one that
+    takes both providers: what can go wrong here is PayPal's own set — the two addresses the rule
+    allows (`PPL-R03`), a piece even one day wide that it will not list (`PPL-R11`) — and a `402` is
+    not among them, because `PAYMENT_DUE` is SimpleFIN's billing state alone (`PPL-R18`).
+    """
+    try:
+        return Attempt(
+            outcome=AttemptOutcome.SUCCEEDED,
+            reported=await paypal.read(credential, since=since, until=until),
+        )
+    except ProviderRefused as refused:
+        return Attempt(outcome_for_status(refused.status), problem=str(refused))
+    except ProviderUnreachable as unreachable:
+        return Attempt(AttemptOutcome.UNAVAILABLE, problem=str(unreachable))
+    except ProviderAnswerUnreadable as unreadable:
+        return Attempt(AttemptOutcome.UNREADABLE, problem=str(unreadable))
+    except (PayPalBaseNotAllowed, PieceTooLarge) as refused:
+        # Not retried, for `outcome_for_status`'s reason: the same address, or the same one day,
+        # would be refused again.
+        return Attempt(AttemptOutcome.REFUSED, problem=str(refused))
+
+
+async def attempt_with(
+    connection: Connection,
+    stored: str,
+    *,
+    bank: BankProvider,
+    paypal: PayPal,
+    since: datetime,
+    until: datetime,
+) -> Attempt:
+    """`SYN-R53`, `SYN-R58`, `PPL-R01`: the connection's own service decides which client is called.
+
+    `stored` is what the one encrypted column holds, decrypted: an Access URL for a SimpleFIN
+    connection and a client ID and secret for a PayPal one (`PPL-R05`). Which of the two it is is
+    the *service*'s business rather than a guess about the text, which is what makes a connection
+    read through the wrong client impossible rather than merely unlikely.
+    """
+    if connection.service is Service.PAYPAL:
+        return await attempt_at_paypal(
+            paypal, PayPalCredential.from_text(stored), since=since, until=until
+        )
+    return await attempt_at_the_bank(bank, stored, since=since, until=until)
+
+
 def what_the_source_reported(
     reported: ReportedSet, *, connection_id: str, at: datetime, clock: Clock
 ) -> list[mapping.ReportedAccount]:
@@ -187,11 +241,18 @@ class ValidateConnection:
     has been found to be an Owner of the household that holds the connection (`SYN-R01`, `SYN-R12`).
     A connection that has been removed holds no credential at all, so this refuses rather than
     calling the bank with nothing.
+
+    **Which client is called is the connection's own service** (`SYN-R53`), and for a PayPal
+    connection the read is the balances rather than a window of transactions (`PPL-R09`): the two
+    calls a source can answer with are different, so `attempt_with` is the one place that decides.
     """
 
-    def __init__(self, *, database: Database, provider: BankProvider, clock: Clock) -> None:
+    def __init__(
+        self, *, database: Database, provider: BankProvider, paypal: PayPal, clock: Clock
+    ) -> None:
         self._database = database
         self._provider = provider
+        self._paypal = paypal
         self._clock = clock
 
     async def __call__(self, *, viewer: Viewer, connection_id: str) -> Connection:
@@ -202,10 +263,12 @@ class ValidateConnection:
                 repositories, viewer=viewer, connection_id=connection_id
             )
             # `SYN-R12`: a removed connection holds no credential, which raises `ConnectionIsGone`.
-            access_url = await repositories.connections.access_url(connection.id)
+            stored = await repositories.connections.access_url(connection.id)
 
         at = self._clock.now()
-        attempt = await attempt_at_the_bank(self._provider, access_url, since=at, until=at)
+        attempt = await attempt_with(
+            connection, stored, bank=self._provider, paypal=self._paypal, since=at, until=at
+        )
         state = state_after(attempt.outcome)
 
         async with self._database.repositories() as repositories:

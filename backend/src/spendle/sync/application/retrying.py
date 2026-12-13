@@ -38,12 +38,9 @@ async def wait_for(seconds: float) -> None:
     await asyncio.sleep(seconds)
 
 
-async def attempt_at_the_bank_with_retries(
-    provider: BankProvider,
-    access_url: str,
+async def attempt_with_retries(
+    attempt_once: Callable[[], Awaitable[Attempt]],
     *,
-    since: datetime,
-    until: datetime,
     sleeper: Sleeper = wait_for,
     waits: tuple[float, ...] = RETRY_WAITS,
 ) -> Attempt:
@@ -53,11 +50,32 @@ async def attempt_at_the_bank_with_retries(
     returned is the last attempt — the success, or the failure the run is recorded as — so a caller
     reads one answer and never a list of them: `SYN-R47` gives a run one outcome and one sentence,
     and how many calls it took is not among the counts a screen shows.
+
+    The *call* is handed in rather than the provider, because which provider a connection's own
+    service calls for is `sync.application.connections`'s decision (`SYN-R53`) and not this
+    module's: what is here is the retry, once, for whichever read the caller makes.
     """
-    attempt = await attempt_at_the_bank(provider, access_url, since=since, until=until)
+    attempt = await attempt_once()
     for wait in waits:
         if not may_be_retried(attempt.outcome):
             return attempt
         await sleeper(wait)
-        attempt = await attempt_at_the_bank(provider, access_url, since=since, until=until)
+        attempt = await attempt_once()
     return attempt
+
+
+async def attempt_at_the_bank_with_retries(
+    provider: BankProvider,
+    access_url: str,
+    *,
+    since: datetime,
+    until: datetime,
+    sleeper: Sleeper = wait_for,
+    waits: tuple[float, ...] = RETRY_WAITS,
+) -> Attempt:
+    """`SYN-R42`: `attempt_with_retries` over one SimpleFIN call, for the callers that make one."""
+    return await attempt_with_retries(
+        lambda: attempt_at_the_bank(provider, access_url, since=since, until=until),
+        sleeper=sleeper,
+        waits=waits,
+    )

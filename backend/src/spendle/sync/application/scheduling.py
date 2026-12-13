@@ -27,18 +27,23 @@ from spendle.sync.application.syncing import SynchroniseConnection
 from spendle.sync.domain.errors import (
     ConnectionIsGone,
     ConnectionWaitsForTheOwner,
+    FileConnectionCannotSync,
     SyncAlreadyRunning,
     SyncTooSoon,
 )
 from spendle.sync.domain.runs import SyncRun
 from spendle.sync.domain.schedule import DailyRun, NotRun, PassedOver, why_not_owed
 
-#: `SYN-R21`, `SYN-R22`, `SYN-R26`, `SYN-R27`: the refusals a pass contains, as the act raises them.
+#: `SYN-R21`, `SYN-R22`, `SYN-R26`, `SYN-R27`, `SYN-R54`: the refusals a pass contains, as the act
+#: raises them.
 _REFUSED_AS: dict[type[SpendleError], NotRun] = {
     ConnectionWaitsForTheOwner: NotRun.WAITS_FOR_THE_OWNER,
     ConnectionIsGone: NotRun.GONE,
     SyncTooSoon: NotRun.TOO_SOON,
     SyncAlreadyRunning: NotRun.ALREADY_RUNNING,
+    # `SYN-R54`, `SYN-R58`: a connection that reads files is passed over for its own reason, which
+    # is the same word the button's own absence means.
+    FileConnectionCannotSync: NotRun.READS_FILES,
 }
 
 

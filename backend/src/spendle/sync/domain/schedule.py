@@ -32,13 +32,14 @@ MANUAL_LIMIT = timedelta(hours=1)
 
 
 class NotRun(StrEnum):
-    """Why a connection's sync did not happen (`SYN-R21`, `SYN-R22`, `SYN-R26`, `SYN-R27`).
+    """Why a connection's sync did not happen (`SYN-R21`, `R22`, `R26`, `R27`, `R54`).
 
-    Six words, and each is the rule that stopped it: today's hour has not come, or the connection
+    Seven words, and each is the rule that stopped it: today's hour has not come, or the connection
     was already synced since it; the state waits for the Owner; the connection is gone; the hour
-    between requests has not passed; or the previous sync is still running. A word rather than a
-    sentence, because a caller branches on it and a screen never shows it — what an Owner reads
-    about a connection is its state's own meaning (`SYN-R30`).
+    between requests has not passed; the previous sync is still running; or the connection reads
+    files and is read by an import instead (`SYN-R58`). A word rather than a sentence, because a
+    caller branches on it and a screen never shows it — what an Owner reads about a connection is
+    its state's own meaning (`SYN-R30`).
     """
 
     BEFORE_THE_HOUR = "BEFORE_THE_HOUR"
@@ -47,6 +48,8 @@ class NotRun(StrEnum):
     GONE = "GONE"
     TOO_SOON = "TOO_SOON"
     ALREADY_RUNNING = "ALREADY_RUNNING"
+    #: `SYN-R54`, `SYN-R58`: a connection that reads files is never owed a run, whatever the hour.
+    READS_FILES = "READS_FILES"
 
 
 @dataclass(frozen=True)
