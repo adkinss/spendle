@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · PayPal states</title>
+    <!--
+      The states of the PayPal pages (`PPL-R07`, `PPL-R18`, `PPL-R19`, `PPL-R20`, `PPL-R23`, `SYN-R29` as
+      restated, `PPL-S08`, `PPL-S19` to `PPL-S22`). What this change draws.
+
+      Four panels. **The import is in progress:** the page is drawn as shapes, and the press is not
+      available until the answer arrives. **The states that a PayPal answer can leave:** the two sentences
+      of `PPL-R19`, each naming PayPal and what the Owner can do, and the sentence of a failure that PayPal
+      did not answer, which keeps the words of `SYN-R30` with *PayPal* for *the bank*. No PayPal answer
+      leaves *Payment due* (`PPL-R18`). **A connection by file on Edit:** the name and the account, and no
+      credential panel (`PPL-R07`). **The report of an import:** the counts of `ACC-R47` with the fee rows
+      and the rows that are not completed, and each rejected row with its line and its reason (`PPL-R22`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="../phase-21-connections/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" />
+      </symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" />
+      </symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" />
+      </symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" />
+      </symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">PayPal connections</h1>
+          <p class="page__subtitle">Four states of the PayPal pages, one panel each.</p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption"><strong>The import is in progress</strong></p>
+            <div class="stack" style="margin-top: var(--space-3)">
+              <div class="skeleton skeleton--title" aria-hidden="true"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+            </div>
+            <p class="field__hint" style="margin-top: var(--space-3)">Spendle reads Download.CSV. This can take a minute for a large file.</p>
+            <div style="margin-top: var(--space-3)"><button class="button button--primary" type="button" aria-disabled="true">Import 173 rows</button></div>
+          </section>
+
+          <section class="panel">
+            <p class="caption"><strong>The states that a PayPal answer can leave</strong></p>
+            <div class="stack" style="margin-top: var(--space-3)">
+              <div class="state" style="margin-top: 0">
+                <span class="pill pill--alert">Needs re-attach</span>
+                <p class="state__text">PayPal refuses the client ID and secret that Spendle holds. Paste a new client ID and secret on Edit.</p>
+              </div>
+              <div class="state">
+                <span class="pill pill--alert">Needs attention</span>
+                <p class="state__text">PayPal refuses Transaction search for this app. Turn on Transaction search for the app in the PayPal developer dashboard.</p>
+              </div>
+              <div class="state">
+                <span class="pill pill--alert">Needs attention</span>
+                <p class="state__text">PayPal did not answer. Nothing was lost, and Spendle tries again at the next daily sync.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption"><strong>A connection by file on Edit</strong></p>
+            <div class="view-head" style="margin-top: var(--space-3)">
+              <span class="view-head__name">
+                <span class="cell__name">Edit Alex's PayPal</span>
+                <span class="pill pill--positive">Active</span>
+                <span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-wallet" /></svg></span>PayPal<span class="way-word">by file</span></span>
+              </span>
+            </div>
+            <div class="kv">
+              <span class="kv__item"><span class="kv__label">Name</span><span class="kv__value">Alex's PayPal</span></span>
+              <span class="kv__item"><span class="kv__label">Account</span><span class="kv__value"><a href="#">Alex's PayPal</a> · Wallet · Shared</span></span>
+            </div>
+            <p class="field__hint" style="margin-top: var(--space-4)">This connection reads files. Spendle holds no PayPal sign-in for it, and makes no call to PayPal.</p>
+            <div class="danger-row" style="margin-top: var(--space-3); border-top: 1px solid var(--line)">
+              <p class="field__hint" style="margin: 0">Spendle stops the import of files. The account and all its transactions stay.</p>
+              <button class="button button--danger" type="button">Disconnect</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="caption"><strong>The report of an import</strong></p>
+            <div class="totals" style="margin-top: var(--space-3)">
+              <span class="totals__item"><span class="totals__label">Added</span><span class="totals__value">164</span></span>
+              <span class="totals__item"><span class="totals__label">Fee rows</span><span class="totals__value">9</span></span>
+              <span class="totals__item"><span class="totals__label">Already in Spendle</span><span class="totals__value totals__value--muted">38</span></span>
+              <span class="totals__item"><span class="totals__label">Not completed</span><span class="totals__value totals__value--muted">7</span></span>
+              <span class="totals__item"><span class="totals__label">Rejected</span><span class="totals__value totals__value--muted">3</span></span>
+            </div>
+            <div class="table-scroll" style="margin-top: var(--space-4)">
+              <table class="money-table ledger ledger--unwrap ledger--runs">
+                <thead>
+                  <tr><th scope="col">Line</th><th scope="col" class="col--grow">Why Spendle rejected the row</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td class="when">14</td><td><span class="cell__sub">The date 2026-11-05 is not in the form MM/DD/YYYY.</span></td></tr>
+                  <tr><td class="when">87</td><td><span class="cell__sub">The row is in EUR. Spendle keeps one currency, USD.</span></td></tr>
+                  <tr><td class="when">150</td><td><span class="cell__sub">The Gross value 12.3.4 is not a number.</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="margin-top: var(--space-4)"><a class="button" href="view-paypal.html">Go to the connection</a></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · Edit Shop PayPal</title>
+    <!--
+      Edit of a PayPal connection by sync (`SYN-R57` as restated, `PPL-R07`, `PPL-R09`, `PPL-R16`,
+      `PPL-S08`, `PPL-S10`). What this change draws.
+
+      The same four panels as the SimpleFIN Edit page of phase 21, in the same order: the name, Choose
+      accounts, the credential, and Disconnect apart from the rest (`SPD-R38`).
+
+      **Choose accounts** lists one row per balance currency that PayPal reported (`PPL-R09`). The USD
+      balance is added as a wallet account. The EUR balance cannot be added, and the row says why
+      (`PPL-R16`, `SYN-R17`).
+
+      **New client ID and secret** takes the place of the setup token (`PPL-R07`). The accounts and their
+      history stay. The fields are empty: Spendle never shows the credential it holds (`PPL-R05`).
+
+      A connection by file draws the first, second and fourth panels and no credential panel; see
+      `states.html`.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="../phase-21-connections/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" />
+      </symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" />
+      </symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" />
+      </symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" />
+      </symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <p class="field__hint" style="margin: 0 0 var(--space-2)"><a href="connections.html">Connections</a> › <a href="view-paypal.html">Shop PayPal</a> › Edit</p>
+          <div class="view-head">
+            <span class="view-head__name">
+              <h1 class="page__title" style="margin: 0">Edit Shop PayPal</h1>
+              <span class="pill pill--positive">Active</span>
+              <span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-wallet" /></svg></span>PayPal<span class="way-word">by sync</span></span>
+            </span>
+            <span class="view-head__acts">
+              <a class="button" href="view-paypal.html">View</a>
+            </span>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <section class="panel">
+          <h2 class="panel__title">Name</h2>
+          <div class="form form--row" style="margin-top: var(--space-3)">
+            <div class="field">
+              <label class="field__label" for="rename">Name</label>
+              <input class="input" id="rename" value="Shop PayPal" />
+              <span class="field__hint">1 to 64 characters. The accounts keep their own names.</span>
+            </div>
+            <div class="form__actions form__actions--on-band"><button class="button button--primary" type="button">Save the name</button></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">Choose accounts</h2>
+          <p class="field__hint" style="margin: var(--space-1) 0 var(--space-4)">PayPal reports a balance for each currency. Spendle syncs only the accounts that you add here.</p>
+          <div class="table-scroll">
+            <table class="money-table ledger ledger--unwrap">
+              <thead>
+                <tr>
+                  <th scope="col">Balance</th>
+                  <th scope="col">Currency</th>
+                  <th class="amount" scope="col">Amount</th>
+                  <th scope="col">In Spendle</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="cell__name">PayPal balance</span></td><td>USD</td><td class="amount money">+$318.42</td><td><span class="cell__name">Shop PayPal</span><span class="cell__sub">Wallet · shared · Sam</span></td><td><span class="cell__actions"><button class="button button--small" type="button">Stop syncing</button></span></td></tr>
+                <tr><td><span class="cell__name">PayPal balance</span></td><td>EUR</td><td class="amount money">€56.10</td><td><span class="cell__sub">Spendle keeps one currency, USD. You cannot add this balance.</span></td><td><span class="cell__actions"><button class="button button--small" type="button">Ignore</button></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">New client ID and secret</h2>
+          <p class="field__hint" style="margin: var(--space-1) 0 var(--space-3)">Paste a new client ID and secret when PayPal refuses the pair that Spendle has. The accounts and their history stay.</p>
+          <div class="form form--row">
+            <div class="field">
+              <label class="field__label" for="new-id">Client ID</label>
+              <input class="input" id="new-id" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="new-secret">Secret</label>
+              <input class="input" id="new-secret" type="password" />
+            </div>
+            <div class="form__actions form__actions--on-band"><button class="button" type="button">Replace the client ID and secret</button></div>
+          </div>
+        </section>
+
+        <section class="panel danger-zone">
+          <h2 class="panel__title">Disconnect</h2>
+          <div class="danger-row">
+            <p class="field__hint" style="margin: 0; max-width: 46rem">Spendle forgets the client ID and the secret and stops the sync. The account and all its transactions stay.</p>
+            <button class="button button--danger" type="button">Disconnect</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

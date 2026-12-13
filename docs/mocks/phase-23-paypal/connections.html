@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections</title>
+    <!--
+      Settings → Connections with PayPal (`docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`,
+      `SYN-R54`, `SYN-R55` and `SYN-R58` as restated, `SYN-S58`). What this change draws.
+
+      The box gains one tile, PayPal, beside SimpleFIN Bridge. The tile counts both ways of a PayPal
+      connection against PayPal's own number of 5 (`SYN-R06`, `PPL-R01`).
+
+      The table gains one fact: the way a connection reads, as a small word after the service (*by sync*,
+      *by file*). The third act follows the way: Sync now for a connection by sync, Import file for one by
+      file (`SYN-R54`). A connection by file's Last synced names the day of its last file. The removed
+      connection's third act is drawn and not available, as phase 21 drew it.
+
+      Six connections, owned by two members, in four states. This is the approved drawing
+      `../phase-21-connections/connections-later.html`, with Venmo left to phase 24.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="../phase-21-connections/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" />
+      </symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" />
+      </symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" />
+      </symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" />
+      </symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <h1 class="page__title">Connections</h1>
+          <p class="page__subtitle">
+            Spendle reads your accounts from these services. Spendle can read your accounts and never moves money.</p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <section class="panel" aria-labelledby="add-title">
+          <h2 class="panel__title" id="add-title">Add connection</h2>
+          <p class="field__hint">Choose the service that holds your accounts.</p>
+          <div class="services">
+            <a class="service" href="../phase-21-connections/add-simplefin.html">
+              <span class="service__mark"><svg width="22" height="22" aria-hidden="true"><use href="#glyph-bank" /></svg></span>
+              <span class="service__words">
+                <span class="service__name">SimpleFIN Bridge</span>
+                <span class="service__what">Reads your bank and card accounts.</span>
+                <span class="service__count">3 of 5 in use</span>
+              </span>
+            </a>
+            <a class="service" href="add-paypal.html">
+              <span class="service__mark"><svg width="22" height="22" aria-hidden="true"><use href="#glyph-wallet" /></svg></span>
+              <span class="service__words">
+                <span class="service__name">PayPal</span>
+                <span class="service__what">Syncs a business account, or reads the activity file of any account.</span>
+                <span class="service__count">2 of 5 in use</span>
+              </span>
+            </a>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="list-title">
+          <h2 class="panel__title" id="list-title" style="margin-bottom: var(--space-4)">Your connections</h2>
+          <div class="totals">
+            <span class="totals__item"><span class="totals__label">Connections</span><span class="totals__value">5 active · 1 inactive</span></span>
+            <span class="totals__item"><span class="totals__label">Accounts synced</span><span class="totals__value">7</span></span>
+            <span class="totals__item"><span class="totals__label">Syncs daily at</span><span class="totals__value">06:00</span></span>
+            <span class="totals__item"><span class="totals__label">Last sync</span><span class="totals__value totals__value--muted">29 Nov 2026, 06:16</span></span>
+          </div>
+          <div class="table-scroll" style="margin-top: var(--space-4)">
+            <table class="money-table ledger">
+              <thead>
+                <tr>
+                  <th scope="col" class="col--grow">Name</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Owner</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Last synced</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="cell__name">Northfield Bank</span></td>
+                  <td><span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-bank" /></svg></span>SimpleFIN</span></td>
+                  <td>Sam</td>
+                  <td><span class="pill pill--positive">Active</span></td>
+                  <td>29 Nov 2026, 06:14</td>
+                  <td><span class="acts"><a class="icon-button" href="#" title="View" aria-label="View"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-view" /></svg></a><a class="icon-button" href="#" title="Edit" aria-label="Edit"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-edit" /></svg></a><button class="icon-button" type="button" title="Sync now" aria-label="Sync now"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-sync" /></svg></button></span></td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Shop PayPal</span></td>
+                  <td><span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-wallet" /></svg></span>PayPal<span class="way-word">by sync</span></span></td>
+                  <td>Sam</td>
+                  <td><span class="pill pill--positive">Active</span></td>
+                  <td>29 Nov 2026, 06:16</td>
+                  <td><span class="acts"><a class="icon-button" href="view-paypal.html" title="View" aria-label="View"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-view" /></svg></a><a class="icon-button" href="edit-paypal.html" title="Edit" aria-label="Edit"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-edit" /></svg></a><button class="icon-button" type="button" title="Sync now" aria-label="Sync now"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-sync" /></svg></button></span></td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Alex's PayPal</span></td>
+                  <td><span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-wallet" /></svg></span>PayPal<span class="way-word">by file</span></span></td>
+                  <td>Alex</td>
+                  <td><span class="pill pill--positive">Active</span></td>
+                  <td>27 Nov 2026 (file)</td>
+                  <td><span class="acts"><a class="icon-button" href="#" title="View" aria-label="View"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-view" /></svg></a><a class="icon-button" href="#" title="Edit" aria-label="Edit"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-edit" /></svg></a><a class="icon-button" href="import-file.html" title="Import file" aria-label="Import file"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-import" /></svg></a></span></td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Lakeside Bank</span></td>
+                  <td><span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-bank" /></svg></span>SimpleFIN</span></td>
+                  <td>Alex</td>
+                  <td><span class="pill pill--positive">Active</span></td>
+                  <td>29 Nov 2026, 06:15</td>
+                  <td><span class="acts"><a class="icon-button" href="#" title="View" aria-label="View"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-view" /></svg></a><a class="icon-button" href="#" title="Edit" aria-label="Edit"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-edit" /></svg></a><button class="icon-button" type="button" title="Sync now" aria-label="Sync now"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-sync" /></svg></button></span></td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Coastal Credit Union</span></td>
+                  <td><span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-bank" /></svg></span>SimpleFIN</span></td>
+                  <td>Sam</td>
+                  <td><span class="pill pill--alert">Needs attention</span></td>
+                  <td>27 Nov 2026, 06:14</td>
+                  <td><span class="acts"><a class="icon-button" href="#" title="View" aria-label="View"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-view" /></svg></a><a class="icon-button" href="#" title="Edit" aria-label="Edit"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-edit" /></svg></a><button class="icon-button" type="button" title="Sync now" aria-label="Sync now"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-sync" /></svg></button></span></td>
+                </tr>
+                <tr>
+                  <td><span class="cell__name">Old PayPal file</span></td>
+                  <td><span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-wallet" /></svg></span>PayPal<span class="way-word">by file</span></span></td>
+                  <td>Sam</td>
+                  <td><span class="pill">Disconnected</span></td>
+                  <td>3 Oct 2026 (file)</td>
+                  <td><span class="acts"><a class="icon-button" href="#" title="View" aria-label="View"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-view" /></svg></a><a class="icon-button" href="#" title="Edit" aria-label="Edit"><svg width="18" height="18" aria-hidden="true"><use href="#glyph-edit" /></svg></a><button class="icon-button" type="button" aria-disabled="true" title="Import file. Reconnect it from Edit first." aria-label="Import file. Reconnect it from Edit first."><svg width="18" height="18" aria-hidden="true"><use href="#glyph-import" /></svg></button></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

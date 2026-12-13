@@ -88,6 +88,8 @@ change to the spec or to this plan, and needs the user's approval first.
 | D66 | **Settings → Connections becomes one table of connections under an *Add connection* box with one tile per service; each connection has a View page and an Edit page; a connection records its service, and the limit is a limit per service.** The user's request of 2026-12-12 (a table of name, owner, last synced and View/Edit/Sync icons; an *Add connection* box with an icon per service; the SimpleFIN form on a page of its own), and their six answers the same day: Venmo by statement import, PayPal by its official API with CSV beside it, the owner is the member who added the connection, a limit per service, a `WALLET` type, and this reorganisation first. **Phase 21 builds the reorganisation with SimpleFIN alone**; PayPal, Venmo, `WALLET` and the "paid through" link are phases 22 to 24, each with its own amendment *(corrected on 2026-12-12 by D67: `WALLET` moved into phase 22 with the link, at the user's answer)*, and **D4 is not changed by phase 21** — the second service is phase 23's change to D4, to `SPD-R29` and to the list of fakes in section 4, each for the user's approval. Amendment: `docs/amendments/003-simplefin-connections-table-and-services.md` (`SYN-R06` restated, `SYN-R53` to `SYN-R57`, `SYN-S07` corrected, `SYN-S51` to `SYN-S56`, `GST-R01` step 2). Mocks: `docs/mocks/phase-21-connections/`. **Drafted 2026-12-12 and awaiting approval.** | `SYN-R06`, `SYN-R53` to `SYN-R57`, `GST-R01` |
 | D67 | **A purchase paid through a wallet is one purchase, linked across two rows; the `WALLET` type comes with it.** The user's two answers of 2026-12-12, when phase 22 was begun with nothing on file to say what "the 'paid through' link" was: the link joins a purchase in a wallet and the row in another account that paid for it, the wallet's row counts and the other is left out, **with suggestions** the way transfers are suggested; and `WALLET` moves from phase 23 into phase 22, so the row in the wallet is always the purchase and only a pair with exactly one wallet row is suggested or linked. The two rows have the same amount, sign included, so a transfer pair (opposite amounts) and a paid-through pair are never the same pair. One link of either kind to a row, held by one deferred constraint trigger across both link tables. The funding is left out where a transfer is left out today, which in the code is two places: `counted_in_figures` and `part_of_a_transfer`. Four choices the draft makes for the review: the 3-day window, one review page with two tables and one count, the funding still waits for a category, and the row words *Paid with* / *Paid through*. Amendment: `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (`ACC-R02`, `ACC-R08`, `ACC-R71` restated; `ACC-R72` to `ACC-R77`; `ACC-S75` to `ACC-S82`; `CAT-R30`, `BIL-R08`, `FCT-R07`, `INS-R21`, `OPS-R27`, `NAV-R06`, `NAV-R08`, `GST-R01` step 5 restated, each with one scenario but `OPS`). Mocks: `docs/mocks/phase-22-paid-through/`. **Approved by the user on 2026-12-12** (this line read *drafted and awaiting approval* until 2026-12-13, when the approval recorded in the phase's own notes was written here). | `ACC-R02`, `ACC-R72` to `ACC-R77`, `NAV-R06`, `NAV-R08`, `GST-R01` |
 | D68 | **A row's *Open pair* opens a page of the pair's own, and a paid-through link is readable by its id.** The user's answer of 2026-12-13 to the one question the four approved pages of phase 22 left open. Those pages draw *Open pair* on both ends of a paid-through pair and on a transfer's row, and nothing named where that press lands: `002` named no read of a link, `/api/paid-through` had five routes and none read one back, and phase 2 had recorded the icon as drawn and deliberately unbuilt for exactly that reason (slice 2.7's note). Offered three ways to settle it — a page of the pair, the other row's own editor, or leaving the icon drawn — the user chose **a page**: `/transactions/pair/{link_id}`, drawing the purchase and the funding by their role with each end's own facts, what the figures do, the unlink, and four states (the read in flight, the read failed, a Viewer, and the pair gone). Two facts follow. A transaction's read names the paid-through link it is an end of **and which end it is**, as `transfer_link_id` already names a transfer's link, because `ACC-R74` cannot be read from the link's id alone. And a link is readable by its id, refused as if it did not exist when the viewer may not read either of the two accounts (`ACC-R11`, `ACC-R37`). The row's answer carries the link and the end and nothing of the other row: the other end's account, date and amount come from the pair's own read, one for each marked row, which is the shape the list already uses for a split row's count. The page is `docs/mocks/phase-22-paid-through/pair.html`, **drawn and approved by the user on 2026-12-13**; the amendment is `docs/amendments/002-accounts-transactions-the-pair-view.md` (`ACC-R78`, `ACC-R79`, `ACC-S83`, `ACC-S84`; the scenario pins moved 499 → 501 and `ACC` 82 → 84 when it was applied). **A transfer's row keeps *Open pair* drawn and unbuilt**, because a page of an opposite-amount pair and a read of a transfer link are named by no requirement; that is a third amendment if the review wants the two kinds to answer alike. | `ACC-R74`, `ACC-R75`, `ACC-R78`, `ACC-R79` |
+| D69 | **PayPal is a second service, read through its official API for a Business account or from its activity file for any account, and the vision's egress rule names it.** The user's answers of 2026-12-13 to the two questions phase 23 opened with: build **both** ways — the Transaction Search API with the holder's own client ID and secret (PayPal offers the API to Business accounts only), and the import of PayPal's *Activity download* CSV for an account of any kind — and read the file through **a connection of its own**, a row in Settings → Connections whose third act is *Import file*, the shape the approved phase 21 drawing gave Venmo. A connection records the way it reads (`SYNC` or `FILE`); a connection by file holds no credential and makes no request. PayPal is called at one of two fixed addresses named by `PAYPAL_API_BASE`, so nothing a member pastes chooses the host. A sync reads the `SYN-R23` window in pieces of at most 31 days, every page of 500, stores nothing until all are read, keeps completed rows in the household's currency, writes a non-zero fee as a row of its own, and stores a `T03`/`T07` funding credit left out of reports. The file's *Transaction ID* and the API's `transaction_id` are one source id, so a file and a sync of one account give one row. One new test fake, `backend/tests/support/paypal_fake/`, built as the SimpleFIN one is; no new dependency. Research: `docs/research/paypal.md`. Amendment: `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md` (`SPD-R29`, `SPD-R30` and *Connection* restated; `specs/014-paypal.md` added, `PPL-R01` to `R23`, `PPL-S01` to `S25`; eleven `SYN` requirements restated, `SYN-R58`, `SYN-S57`, `SYN-S58` added; `GST-R01` step 3 and `GST-S15`; `OPS-R20`; D4). Mocks: `docs/mocks/phase-23-paypal/`. **Approved by the user on 2026-12-13** (this line read *drafted and awaiting the user's approval* until the same day, when the approval recorded in the phase's own notes was written here). | `SPD-R29`, `PPL`, `SYN-R53` to `SYN-R58` |
+
 
 
 
@@ -3293,6 +3295,50 @@ and 24 (Venmo statement import) follow, each with its own amendment and mocks.
   in 56.11s` (the operations tests), `tsc --noEmit` clean, `Test Files 65 passed (65)`, `Tests 578
   passed (578)`, `docker compose config` clean, `scenario coverage: 501 scenario tests, every spec
   covered`. **Phase 22 is finished.** See the 22.7 note.
+
+
+### Phase 23 — PayPal: its official API, its activity file, D4 and the egress rule (D69, 2026-12-13)
+The user's answers of 2026-12-12 and 2026-12-13 (D69). Research: `docs/research/paypal.md`. Amendment:
+`docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`. Mocks: `docs/mocks/phase-23-paypal/`.
+**Approval of 23.0 is the gate before any spec edit, test or code.** Each later slice writes its tests
+first, runs them failing, records the failure here, then changes the code and runs `scripts/check-slice.sh`;
+23.9 runs the whole battery through `scripts/check.sh`. Phase 24 (Venmo by its statement file) follows and
+reuses the connection by file.
+
+- [x] **23.0 The research, the amendment and the mocks. Done on 2026-12-13; approved by the user the same day,
+  together with the review's finding below.**
+  `docs/research/paypal.md` from PayPal's own pages (Transaction Search v1 and its OpenAPI document, the
+  T-code reference, the Activity Download reference), with six facts left for the check against a real
+  account. The amendment restates `SPD-R29`, `SPD-R30` and the vision's *Connection*; adds `specs/014-paypal.md`
+  (`PPL`, 23 requirements, 25 scenarios); restates eleven `SYN` requirements and adds `SYN-R58`, `SYN-S57`
+  and `SYN-S58`; restates `GST-R01` step 3 with `GST-S15`, `OPS-R20` and D4 — 501 → 529 scenarios once
+  applied. Six pages drawn with `change.css` and `README.md`: `mock23-render2` → `finished
+  name=mock23-render2 exit=0`, 18 captures, read rather than assumed, two layout faults of the first render
+  fixed (README section 1). The review's first finding, the two buttons of `edit-paypal.html` level with the
+  fields' titles rather than their boxes, fixed with the approved `form__actions--on-band` and measured:
+  `mock23-render3` → `finished name=mock23-render3 exit=0`, box and button edges equal (y 340–381 and
+  899–940). `scripts/check-ste-text.sh` over the folder → `mock23-ste2` → `2 problems`, both
+  words the application already says (*Stop syncing*, *Everything is working*), so the folder is **not**
+  pointed at the gate's style check. `DRAWN_MOCKS` gains `phase-23-paypal`; `mock23-guards` → `finished
+  name=mock23-guards exit=0`, `24 passed in 0.75s`.
+- [ ] **23.1 The amendment applied to `000`, `003`, `009`, `012` and the new `014`, D4 restated, and the
+  scenario pins moved (501 → 529, `SYN` 56 → 58, `GST` 14 → 15, `PPL` 25).**
+- [ ] **23.2 The PayPal fake and the client behind the provider port: the token, the pieces of 31 days, the
+  pages, the halving of a piece too large, and the balances (`PPL-R03`, `R06`, `R08` to `R11`).**
+- [ ] **23.3 A connection's way and the `PAYPAL` service: the migration, the restated credential check, the
+  limit over both ways, and the check of a client ID and secret (`SYN-R58`, `PPL-R01`, `R02`, `R04`, `R05`,
+  `R07`).**
+- [ ] **23.4 What a sync stores: status, date, amount, payee, the fee row, the funding flag, the currency and
+  one row for one source id (`PPL-R12` to `R17`).**
+- [ ] **23.5 The failures and the state sentences (`PPL-R18`, `R19`).**
+- [ ] **23.6 The activity file reader and Import file, with its preview, report and run (`PPL-R20` to
+  `R23`).**
+- [ ] **23.7 The box, the PayPal page and the table's third act (`SYN-R54`, `SYN-R55`).**
+- [ ] **23.8 View and Edit for PayPal, the file page, and the guide's step 3 (`SYN-R56`, `SYN-R57`,
+  `GST-R01`).**
+- [ ] **23.9 `PAYPAL_API_BASE` and `PAYPAL_ALLOW_LOCAL_ADDRESSES` in `.env.example` and Compose, the
+  runbook, and the whole gate.** The check against a real PayPal Business account and a real activity file
+  follows, and is recorded in `docs/research/paypal.md` section 4.
 
 
 ---

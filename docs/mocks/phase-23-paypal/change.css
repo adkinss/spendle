@@ -1,0 +1,105 @@
+/*
+ * The sheet this change adds — docs/mocks/phase-23-paypal/change.css
+ *
+ * Every page here loads the sheets the approved connections pages load (`../phase-00-foundation/tokens.css`
+ * and `sheet.css`, `../phase-16-tags/nav.css` and `tags.css`, `../phase-04-categories/categories.css`, the
+ * filter phase's `change.css`) and the connections phase's own `../phase-21-connections/change.css`, which
+ * draws the box, the tiles, the table, the view and edit heads and the danger zone. Nothing of those is
+ * repeated here.
+ *
+ * What is here is only what this change is: the two ways of a PayPal connection side by side, the badge
+ * that names a connection's way, the summary of a file before it is imported, and the band that marks a
+ * drawing of a later phase.
+ */
+
+/* ── The two ways of a PayPal connection ─────────────────────────────────────────────────────── */
+
+/* Two panels of the same height, side by side, one for each way (`PPL-R01`). On a phone they stand one
+   under the other. */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+.way {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.way__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The sentence under a way's title says who the way is for. */
+.way__who {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The numbered steps of the way by sync stay short, so the form is in view at 1440 by 900. */
+.way .steps {
+  gap: var(--space-3);
+}
+
+/* The form of a way stands at the bottom of its panel, so the two Connect presses line up. */
+.way .form {
+  margin-top: auto;
+}
+
+/* ── The way a connection reads ──────────────────────────────────────────────────────────────── */
+
+/* A small word beside the service in a row and in a page head: *by sync* or *by file*. It is text, so
+   it is read by a screen reader as the service's second word (`SPD-R34`). */
+.way-word {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+/* ── A file before it is imported ────────────────────────────────────────────────────────────── */
+
+/* The columns Spendle found in the file's header, each one a pill: found, or missing. */
+.columns-found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* A money figure in a preview row reads from the right, as in every ledger. */
+table.ledger td.amount,
+table.ledger th.amount {
+  text-align: right;
+}
+
+/* The preview's last column says what Spendle does with the row. It is words, not an act, so it reads
+   from the left, and it stays on one line so a row is one line high. */
+table.ledger--preview th:last-child,
+table.ledger--preview td:last-child {
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* A row of the preview that Spendle will not store is drawn muted, and its last cell says why. */
+table.ledger tr.row--skipped td {
+  color: var(--text-muted);
+}
+
+/* ── A phone ────────────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 48rem) {
+  .ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
