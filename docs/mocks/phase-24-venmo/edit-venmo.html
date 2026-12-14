@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · Alex's Venmo · Edit</title>
+    <!--
+      Edit on a Venmo connection (`SYN-R57`, `VNM-R01`, `VNM-R02`, `VNM-S01`, `VNM-S03`). What this
+      change draws. It is the approved Edit page of phase 23 (`../phase-23-paypal/edit-paypal.html`) for a
+      connection that reads by file alone.
+
+      **The name**, with its button on the box's band (`form__actions--on-band`), as the review of phase 23
+      asked.
+
+      **One account to choose.** A Venmo connection reports one account, the Venmo balance in the
+      household's currency (`VNM-R02`). It is added as a wallet, which is the type that lets a transfer to
+      the bank be linked to the bank's own row.
+
+      **No credential panel.** A Venmo connection holds no credential (`VNM-R01`), so there is nothing to
+      replace, and the page goes from the account straight to Disconnect, which stands apart from the rest.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="../phase-21-connections/change.css" />
+    <link rel="stylesheet" href="../phase-23-paypal/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" />
+      </symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" />
+      </symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" />
+      </symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" />
+      </symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <p class="field__hint" style="margin: 0 0 var(--space-2)"><a href="connections.html">Connections</a> › <a href="view-venmo.html">Alex's Venmo</a> › Edit</p>
+          <div class="view-head">
+            <span class="view-head__name">
+              <h1 class="page__title" style="margin: 0">Edit Alex's Venmo</h1>
+              <span class="pill pill--positive">Active</span>
+              <span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-import" /></svg></span>Venmo<span class="way-word">by file</span></span>
+            </span>
+            <span class="view-head__acts">
+              <a class="button" href="view-venmo.html">View</a>
+            </span>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <section class="panel">
+          <h2 class="panel__title">Name</h2>
+          <div class="form form--row" style="margin-top: var(--space-3)">
+            <div class="field">
+              <label class="field__label" for="rename">Name</label>
+              <input class="input" id="rename" value="Alex's Venmo" />
+              <span class="field__hint">1 to 64 characters. The account keeps its own name.</span>
+            </div>
+            <div class="form__actions form__actions--on-band"><button class="button button--primary" type="button">Save the name</button></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title">Select the account</h2>
+          <p class="field__hint" style="margin: var(--space-1) 0 var(--space-4)">Venmo keeps one balance. Spendle adds this balance as a wallet account. Then Spendle can link a transfer to the same transfer at your bank.</p>
+          <div class="table-scroll">
+            <table class="money-table ledger ledger--unwrap">
+              <thead>
+                <tr>
+                  <th scope="col">Balance</th>
+                  <th scope="col">Currency</th>
+                  <th class="amount" scope="col">Amount</th>
+                  <th scope="col">In Spendle</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="cell__name">Venmo balance</span><span class="cell__sub">From the statement for October 2026</span></td><td>USD</td><td class="amount money">+$86.15</td><td><span class="cell__name">Alex's Venmo</span><span class="cell__sub">Wallet · shared · Alex</span></td><td><span class="cell__actions"><button class="button button--small" type="button">Stop the imports</button></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel danger-zone">
+          <h2 class="panel__title">Disconnect</h2>
+          <div class="danger-row">
+            <p class="field__hint" style="margin: 0; max-width: 46rem">Spendle stops the imports for this connection. The account and all its transactions stay.</p>
+            <button class="button button--danger" type="button">Disconnect</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

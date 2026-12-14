@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · Alex's Venmo</title>
+    <!--
+      View on a Venmo connection (`SYN-R56` as restated, `VNM-R02`, `VNM-R03`, `VNM-R10`, `VNM-R13`,
+      `VNM-S15`). What this change draws. It is the approved View page of phase 23
+      (`../phase-23-paypal/view-paypal.html`) for a connection that reads by file alone.
+
+      **The acts are Edit and Import statement.** A Venmo connection never syncs (`VNM-R03`), so the page
+      offers no Sync now and draws no schedule.
+
+      **The state's sentence names what a member does**, not a daily check: a connection by file is read
+      when a statement is imported. The page's facts name the last import, the month it covered and the
+      balance it left, which is the account's last snapshot (`VNM-R10`).
+
+      **The history is the history of the imports** (`VNM-R13`), each one naming its file and the member
+      who imported it, as PayPal's runs do. A failed import names why and says that nothing was stored.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="../phase-21-connections/change.css" />
+    <link rel="stylesheet" href="../phase-23-paypal/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" />
+      </symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" />
+      </symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" />
+      </symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" />
+      </symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <p class="field__hint" style="margin: 0 0 var(--space-2)"><a href="connections.html">Connections</a> › Alex's Venmo</p>
+          <div class="view-head">
+            <span class="view-head__name">
+              <h1 class="page__title" style="margin: 0">Alex's Venmo</h1>
+              <span class="pill pill--positive">Active</span>
+              <span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-import" /></svg></span>Venmo<span class="way-word">by file</span></span>
+            </span>
+            <span class="view-head__acts">
+              <a class="button" href="edit-venmo.html">Edit</a>
+              <a class="button button--primary" href="import-statement.html">Import statement</a>
+            </span>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <section class="panel">
+          <div class="state" style="margin-top: 0">
+            <p class="state__text">This connection has no problems. Import a statement from Venmo each month.</p>
+          </div>
+          <div class="kv">
+            <span class="kv__item"><span class="kv__label">Added</span><span class="kv__value">6 Oct 2026 by Alex</span></span>
+            <span class="kv__item"><span class="kv__label">Last import</span><span class="kv__value">2 Nov 2026, 19:12</span></span>
+            <span class="kv__item"><span class="kv__label">Newest month</span><span class="kv__value">October 2026</span></span>
+            <span class="kv__item"><span class="kv__label">Balance on 31 Oct 2026</span><span class="kv__value money">$86.15</span></span>
+          </div>
+          <div class="kv">
+            <span class="kv__item" style="grid-column: 1 / -1">
+              <span class="kv__label">Accounts</span>
+              <span class="kv__value"><a href="#">Alex's Venmo</a> (USD) is a wallet account. Spendle keeps the Venmo balance and its transactions in it.</span>
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">Import history</h2>
+          <p class="field__hint" style="margin: 0 0 var(--space-4)">This table shows the last 30 imports. The newest import is first.</p>
+          <div class="table-scroll">
+            <table class="money-table ledger ledger--unwrap ledger--runs">
+              <thead>
+                <tr>
+                  <th scope="col">Started</th>
+                  <th scope="col">Result</th>
+                  <th class="amount" scope="col">New</th>
+                  <th class="amount" scope="col">Skipped</th>
+                  <th class="amount" scope="col">Rejected</th>
+                  <th class="amount" scope="col">Balances</th>
+                  <th scope="col" class="col--grow">What happened</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="when">2 Nov 2026, 19:12</td><td><span class="pill pill--positive">Succeeded</span></td><td class="amount money">19</td><td class="amount money">3</td><td class="amount money">1</td><td class="amount money">1</td><td><span class="cell__sub">Alex imported VenmoStatement_October_2026.csv. Spendle rejected 1 row, because its date has a different form.</span></td></tr>
+                <tr><td class="when">2 Nov 2026, 19:05</td><td><span class="pill pill--alert">Failed</span></td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">0</td><td><span class="cell__sub">VenmoStatement_October_2026.csv has no Status column. Spendle stored nothing.</span></td></tr>
+                <tr><td class="when">6 Oct 2026, 08:40</td><td><span class="pill pill--positive">Succeeded</span></td><td class="amount money">27</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">1</td><td><span class="cell__sub">Alex imported VenmoStatement_September_2026.csv.</span></td></tr>
+                <tr><td class="when">6 Oct 2026, 08:31</td><td><span class="pill pill--positive">Succeeded</span></td><td class="amount money">31</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">1</td><td><span class="cell__sub">Alex imported VenmoStatement_August_2026.csv.</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

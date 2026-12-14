@@ -1,0 +1,71 @@
+/*
+ * The sheet this change adds — docs/mocks/phase-24-venmo/change.css
+ *
+ * Every page here loads the sheets the approved connections pages load (`../phase-00-foundation/tokens.css`
+ * and `sheet.css`, `../phase-16-tags/nav.css` and `tags.css`, `../phase-04-categories/categories.css`, the
+ * filter phase's `change.css`), the connections phase's own `../phase-21-connections/change.css`, and the
+ * PayPal phase's `../phase-23-paypal/change.css`, which draws the way word, the found columns and the
+ * preview's last column. Nothing of those is repeated here.
+ *
+ * What is here is only what this change is: the month a statement covers, and the balance band of a
+ * statement's preview.
+ */
+
+/* ── The month of a statement ────────────────────────────────────────────────────────────────── */
+
+/* A statement is one calendar month (`VNM-R04`), so the page names the month as a fact beside the file,
+   in the same small type as the file's size: it takes the hint's own size and colour, and only its
+   weight marks it. */
+.statement-month {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── The file and the account, side by side ──────────────────────────────────────────────────── */
+
+/* The shared `.filters` grid lines its fields up by their bottom edge, which suits a bar of controls of
+   one height. The file and the account are not of one height (the file has a box and a hint of two
+   lines, the account has a line of words), so their titles stand at different heights. This grid lines
+   its fields up by the top, so the two titles share one line. */
+.filters--top {
+  align-items: start;
+}
+
+/* A value that stands beside an input, as the account stands beside the file, takes the input's own
+   band: the height `form__actions--on-band` gives a button (`../phase-04-categories/categories.css`), with
+   its words centred in it. The value then reads on the box's line, and the two hints under them start on
+   one line too. */
+.field__value--on-band {
+  display: flex;
+  align-items: center;
+  min-height: 2.625rem;
+}
+
+/* ── The two balances a statement carries ────────────────────────────────────────────────────── */
+
+/* The opening and the closing balance stand in one band above the preview. They are not rows, so they
+   are not drawn in the table (`VNM-R10`). */
+.balances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.balances__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.balances__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.balances__value {
+  font-variant-numeric: tabular-nums;
+}
