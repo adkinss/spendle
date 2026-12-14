@@ -215,3 +215,48 @@ def test_the_runbook_holds_the_manual_check_against_a_real_paypal_account() -> N
     assert "docs/research/paypal.md" in section, (
         "the check does not say where its findings are recorded"
     )
+
+
+#: `VNM-R04`, slice 24.6: the runbook's section for the facts a fixture cannot prove.
+SECTION_13 = "13. The manual check against a real Venmo statement"
+
+
+def test_the_runbook_holds_the_manual_check_against_a_real_statement() -> None:
+    """`VNM-R04`, `specs/015-venmo.md` section 4: the last outside facts are written down.
+
+    A Venmo connection calls nothing at all (`VNM-R01`), so this phase has no fake and nothing to
+    stand in for anything: the input is a statement the member already holds. What a fixture cannot
+    prove is therefore a **real month's** facts, and they are items 7 to 13 of
+    `docs/research/venmo.md` section 5 — the credit's amount form, the zone `Datetime` is written
+    in, the other status and type words, whether transfers appear as rows, whether `Amount (total)`
+    includes the tip, tax and fee, and whether a business or Teen statement carries the same
+    columns. The runbook is where an operator reads the check: the section says where the file comes
+    from and that one file is one calendar month, names the act it goes through, names the four
+    things the month must hold, says the step is outside the automated gate, and says where its
+    findings are recorded — which `015` fixes as section 5 of that note. Each assertion below is the
+    smallest fact that would make that true of the file, never a quotation of a paragraph.
+    """
+    written = OPERATIONS.read_text(encoding="utf-8")
+    assert SECTION_13 in written, f"docs/operations.md has no section `{SECTION_13}`"
+    section = _the_section(SECTION_13)
+    # Read as one line, for the reason the backup section's test gives: the runbook wraps its prose.
+    lowered = " ".join(section.lower().split())
+    # The floor: a section that had been read as nothing at all can never pass as a green.
+    assert len(section) >= 1200, f"the section read is only {len(section)} characters"
+
+    assert "statements" in lowered, "the check does not say where the statement is downloaded"
+    assert "download csv" in lowered, "the check does not name what the web page offers"
+    assert "year" in lowered, "the check does not say which year is chosen"
+    assert "month" in lowered, "the check does not say one file is one month"
+    assert "import statement" in lowered, "the check does not name the act the file goes through"
+    for word in ("received payment", "transfer", "refund", "purchase"):
+        assert word in lowered, f"the check does not name the month's {word}"
+    for column in ("Amount (total)", "Datetime", "Status", "Type"):
+        assert column in section, f"the check does not name {column}, an open fact it settles"
+    assert "ACC-R72" in section, "the check does not name the rule a transfer is paired by"
+    assert "never part of the automated gate" in lowered, (
+        "the check does not say the step is outside the gate"
+    )
+    assert "docs/research/venmo.md" in section, (
+        "the check does not say where its findings are recorded"
+    )

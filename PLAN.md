@@ -3363,8 +3363,10 @@ of slices 24.1 to 24.5 is `scripts/check.sh --no-specs`:** `VNM`'s scenarios hav
 24.5 name them, so the coverage step requires no spec while the phase is being built; 24.6 runs
 `scripts/check.sh` with no flag, which requires every spec, including `VNM`, to be covered.
 
-- [ ] **24.0 The research, the amendment and the mocks. The research, the amendment and the spec approved
-  by the user on 2026-12-13, and the six pages drawn and approved the same day.**
+- [x] **24.0 The research, the amendment and the mocks. The research, the amendment and the spec approved
+  by the user on 2026-12-13, and the six pages drawn and approved the same day. Done on 2026-12-13;
+  approved by the user the same day, with `VNM-R14` and `VNM-S16` added by the review of that day. Its box,
+  the phase's approval gate, was ticked when the phase closed — see the 24.6 note.**
   `docs/research/venmo.md` from Venmo's own help centre and legal pages, **plus a real statement the user
   downloaded** — the first service whose file is read from the household's own download rather than from
   a provider's reference, because Venmo documents the statement's format and never one column name. The
@@ -3410,7 +3412,8 @@ of slices 24.1 to 24.5 is `scripts/check.sh --no-specs`:** `VNM`'s scenarios hav
   24.4 note.
 - [x] **24.5 The pages: the Venmo tile and page, Import statement, and View and Edit for a connection by
   file (`SYN-R54` to `SYN-R57`). Done on 2026-12-14.** See the 24.5 note.
-- [ ] **24.6 The runbook's section 13, the manual check, and the whole gate.**
+- [x] **24.6 The runbook's section 13, the manual check, and the whole gate. Done on 2026-12-14.** See the
+  24.6 note. **Phase 24 is finished.**
 
 
 ---
@@ -23244,3 +23247,70 @@ in the five files it drew.
 
 **Next:** slice 24.6 — the runbook's section 13, the manual check against a real statement, and the whole
 battery (`scripts/check.sh` with no flag), naming every `VNM` scenario.
+
+### Phase 24, slice 24.6 — The runbook's section 13, and the whole battery, 2026-12-14
+
+**`VNM-R04` and `specs/015-venmo.md` section 4**, the last slice of the phase. Nothing in the application
+changed: this slice writes down the check a fixture cannot make, and then runs the phase's whole gate.
+
+**The runbook's section 13, and what it says.** `docs/operations.md` gains *13. The manual check against a
+real Venmo statement* — the one manual check of the four that is unlike the other three, because **Spendle
+makes no request at all**: there is no fake to build (`VNM-R01`), and the file is one the member downloads
+from Venmo's own site. The section says where the statement comes from (the app's *Settings → Statements*
+and the web's *Statements*, the year-and-month dropdown, **Download CSV**, and the too-large-for-the-device
+email), that **one file is one calendar month** (`VNM-R04`), what the four steps of making the connection
+expect (one reported account typed **Wallet**, no credential field, no *Check connection*, no *Sync now*),
+what an import expects (the preview before anything is stored, the ending balance as the snapshot at the
+month's last day, a second import all duplicates, a file missing `ID`, `Datetime`, `Type`, `Status` or
+`Amount (total)` refused whole), and then an item for each of the seven facts still open: the credit's
+`Amount (total)` form (`$48.00` or `+ $48.00`), the zone `Datetime` is written in, the other `Status` words,
+the other `Type` words and whether a transfer is a row at all (and so whether `ACC-R72` to `ACC-R77` has
+anything to pair), whether `Amount (total)` includes the tip, tax and fee (with the fee row of `VNM-R08`
+stating the net), and whether a business or Teen statement carries the same 21 columns. It closes with
+what the check proves and what it cannot. Each item is struck out in `docs/research/venmo.md` section 5 as
+the household answers it — and that note's closing paragraph now names the section rather than asking for
+it, which is the only other line this slice edited.
+
+**The RED, twice, and the first run failed for the wrong reason.** The test came first
+(`backend/tests/unit/test_operations_docs.py`, `test_the_runbook_holds_the_manual_check_against_a_real_statement`
+over `SECTION_13`), as 23.9's PayPal half did. `venmo-24-6-red` → `exit=1`, but on **my own four lint
+faults** — three `E501`s in the docstring and one `PT018` (`assert "year" in lowered and "month" in
+lowered`) — so it proved nothing about the runbook. The fault was the test's, it was fixed, and the true
+RED is the next run: `venmo-24-6-red2` → `exit=1`, `All checks passed!`, `1 failed, 9 passed`,
+`AssertionError: docs/operations.md has no section \`13. The manual check against a real Venmo statement\``
+— a wrong answer, not a missing module and not a typo. **GREEN:** `venmo-24-6-green` → `exit=0`,
+`All checks passed!`, `10 passed in 0.05s`.
+
+**One accident, said plainly.** The section was written with three `editor` insertions whose line numbers I
+had worked out by hand, and every insertion shifted the lines below it — so the chunks landed out of order
+and the section came out jumbled. Nothing was committed in that state: the file was restored to its last
+committed 580 lines (`sed -i '581,$d'`, confirmed by `git diff --stat` showing nothing for it), and the
+section was then written in four appends, each anchored on the file's own last line, which cannot drift.
+The jumbled draft was kept at `/tmp/Spendle/operations-jumbled.md` for the record, and no part of the tree
+holds it. The lesson is the one this plan keeps relearning: an edit anchored on content is safe, an edit
+anchored on a line number moves under every earlier edit.
+
+**The whole battery, run and passed.** `scripts/check.sh`, with no flag, which is what makes the coverage
+step require every spec:
+
+```
+gate-24-6   exit=0 seconds=150   GATE PASSED
+            All checks passed! / Success: no issues found in 784 source files
+            2021 passed in 67.86s / 1 passed in 2.60s / 3 passed in 51.09s
+            Test Files 68 passed (68) / Tests 624 passed (624)
+            scenario coverage: 545 scenario tests, every spec covered
+```
+
+The backend count moved 2020 → 2021, which is this slice's one new test. `scenario coverage: 545 scenario
+tests, every spec covered` is the line the phase was building towards: `VNM`'s sixteen scenarios are
+named by tests and the deferral list is empty, so nothing of phase 24 is left to be covered elsewhere.
+`cov-24-6`, the same step on its own, had already read the same line before the section was written,
+which is why this slice's only remaining risk was the prose.
+
+**What is left, and it is the user's.** The check itself is a step for a person against a real statement —
+the runbook's section 13 is the instructions, its findings belong in `docs/research/venmo.md` section 5,
+and a finding that changes what `015` asks for is an amendment under `docs/amendments/` rather than a quiet
+change to the code. It is not part of any gate, and nothing in the suite reads a real statement.
+
+**Phase 24 is finished.** Slice 24.0's box, which had been left unticked while the slices ran, is ticked
+with this note, and so is 24.6's.

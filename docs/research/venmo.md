@@ -230,8 +230,10 @@ and a purchase, which is what the check in `docs/operations.md` asks the househo
 13. **Whether a business profile's or a Teen Account's statement carries the same columns**, since Venmo
     says statements exist for both and this one is a personal account's.
 
-**The check itself belongs in `docs/operations.md` as a section of its own**, beside the SimpleFIN and
-PayPal checks: the statement to download, the month to choose, the columns to look at, and the items
-above. It is a step for a person — there is no fake to build, because a statement is a file a member
-already holds, and no outbound request is made at all.
+**The check itself is `docs/operations.md` section 13**, *The manual check against a real Venmo
+statement*, beside the SimpleFIN and PayPal checks and the provider one: the statement to download, the
+month to choose, the columns to look at, and the items above. It is a step for a person — there is no
+fake to build, because a statement is a file a member already holds, and no outbound request is made at
+all. Each item is struck out above as the household answers it, and a correction that changes what `015`
+asks for is an amendment under `docs/amendments/` rather than a quiet change to the code.
 

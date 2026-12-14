@@ -578,3 +578,107 @@ the documented ones. If a step above disagrees with `014`, the finding is an ame
 business one; nothing about pending transactions, which are read again as completed when they settle
 (`PPL-R12`); and nothing about a household with more than five connections (`SYN-R06`).
 
+---
+
+## 13. The manual check against a real Venmo statement
+
+Run this once, on the machine that will hold the instance, after phase 24 is deployed and before Venmo
+is called finished. It is the fourth check in this repository of a system nobody here controls, and it
+is not like the three before it: **Spendle makes no request at all.** A Venmo connection is made by file
+and by nothing else (`VNM-R01`), so there is no fake to build and no server to stand in for anything —
+the input is a statement the member already holds, and the person running this check downloads it from
+Venmo's own site (`specs/015-venmo.md` section 4). **This step is never part of the automated gate:**
+nothing in the suite reads a real statement, and nothing here is called by the suite. **The findings are
+recorded in `docs/research/venmo.md` section 5**, which holds the seven facts this check settles and
+strikes each one out as it is answered; a correction that changes what `015` asks for is an amendment
+under `docs/amendments/`, not a quiet change to the code.
+
+**What it needs.** A Venmo account whose statement can be downloaded, and — for the whole check — **one
+month that holds four things**: a **received payment**, a **transfer** to or from the account's bank, a
+**refund**, and a **purchase**. A month missing one of them leaves that item open, and section 5 says so;
+the rest of the check is still worth running. If the household has a business profile or a Teen Account,
+one of its statements is wanted for item 13 alone. Nothing here is automated and nothing is typed into
+Spendle, because a Venmo connection holds **no credential of any kind** (`VNM-R01`).
+
+1. **Make the connection.** *Settings → Connections*, the **Venmo statement** tile in the *Add
+   connection* box (`SYN-R55`), then the name and **Add**.
+   - **Expect:** the new connection's **Edit** page, holding **one reported account** — the Venmo
+     balance, in the household's currency, to map or ignore as any reported account is (`VNM-R02`,
+     `SYN-R15`). The account Spendle makes for it is typed **Wallet** (`ACC-R02`), so a transfer between
+     the balance and a bank is related to the bank's own row by phase 22's rules (`ACC-R72` to
+     `ACC-R77`) rather than by a rule of Venmo's.
+   - **Expect no *Check connection* and no credential field.** Nothing is called and nothing is stored
+     but the name (`VNM-R01`, `SYN-R57`).
+   - **Expect no *Sync now*.** A Venmo row's third act is **Import statement**, and a sync asked of the
+     connection is refused with the words a connection by file gets (`VNM-R03`, `SYN-R54`, `VNM-S04`).
+2. **Choose the month and download the statement.** In the app: *Settings → Statements*, the dropdown to
+   choose the **year** and the **month**, then download to the device — or have the file sent to an email
+   address, which is what Venmo does with a statement too large to download (`docs/research/venmo.md`
+   section 2). On the web: sign in, *Statements* in the sidebar, choose the **month** and **year**, then
+   **Download CSV**.
+   - **One file is one calendar month** (`VNM-R04`): there is no range to choose and no window to cut, so
+     a month's activity is imported once, and a connection's history is built one import per month.
+3. **Map the balance.** On the connection's Edit page, map the reported account, or ignore it
+   (`SYN-R15`). A connection with no mapped account refuses the file and says to choose the account
+   first (`VNM-R12`).
+4. **Import the statement.** Press **Import statement** on the connection's **View** page and take the
+   file (`VNM-R12`). The page shows the columns it found and the first rows **before anything is
+   stored** (`VNM-R05`), and the import ends with a report.
+   - **Expect:** the month's activity stored, and the statement's **ending balance** stored as the
+     account's balance snapshot at the month's last day (`VNM-R10`) — which is what the *View* page's
+     **Balance on …** and **Newest month** facts read back (`VNM-R10`, `SYN-R56`).
+   - **Expect an import of the same file twice to store nothing the second time:** every row is counted
+     as a duplicate (`VNM-R11`), whether an earlier statement or a PayPal file stored it.
+   - **A file missing any of `ID`, `Datetime`, `Type`, `Status` and `Amount (total)` is refused whole**,
+     with each missing name given (`VNM-R05`). A refusal is about the columns, not the file's name.
+5. **Check item 7 — the credit's amount form.** Open the downloaded CSV of the month with a received
+   payment and read that row's **`Amount (total)`**: money in is either `$48.00` or `+ $48.00`, and which
+   one decides whether a bare value is a credit (`VNM-R07`). Read the same payment in Venmo's own app and
+   compare the amount and the direction Spendle stored.
+6. **Check item 8 — the time zone `Datetime` is written in.** Take that row's **`Datetime`** — an ISO
+   8601 local value with no zone — and compare the instant with the time Venmo's own app shows for the
+   same payment. A value near midnight is the one that tells: when the two fall on different days, the
+   file's zone is the one the household's own zone (`SPD-R06`) has to be read against, and the stored
+   date is the one the app shows.
+7. **Check item 9 — the other status words.** Look for a row whose **`Status`** is not `Complete` — a
+   pending, reversed or failed row, if the month holds one — and read the import's report. `VNM-R06`
+   stores a `Complete` row only, counts every other status as **not complete**, and neither stores it nor
+   counts it as rejected (`VNM-S07`). A word that turns out to mean *settled* is a word the reader has to
+   learn, which is exactly why this item is here.
+8. **Check items 10 and 11 — the other type words, and whether a transfer appears as a row.** Read the
+   **`Type`** column of the month's purchase, its refund and its transfer to the bank: `Payment` is the
+   word the reader was built from, and the others are what tell one kind of row from another without
+   reading English (`VNM-R07`). Then look for the transfer in the account's transactions.
+   - **If the transfer is a row of its own**, phase 22's rules find the bank's side and offer the pair
+     (`ACC-R72` to `ACC-R77`).
+   - **If it is not**, a transfer pair has one side missing and phase 22's link finds nothing to pair.
+     That is the finding, and it is section 5's item 11.
+9. **Check item 12 — whether `Amount (total)` includes the tip, tax and fee.** On a tipped purchase, read
+   `Amount (tip)`, `Amount (tax)` and **`Amount (fee)`** beside the total. The stored row is
+   **`Amount (total)`** and, when `Amount (fee)` is not zero, a **fee row** of its own is stored beside it
+   with the description *Venmo fee* (`VNM-R08`) — so the two together must equal the money the balance
+   actually moved. Read the balance change in the app against the two stored rows.
+10. **Check item 13 — a business or Teen statement's columns.** If the household has such an account,
+    download a month and import it: a header carrying the same names is read by this reader, and a name
+    that is missing is what an amendment adds. The check is worth its minute because a statement whose
+    columns differ is refused whole rather than guessed at (`VNM-R05`).
+11. **Read the history.** **Import history** on the connection's *View* page holds the imports of every
+    month together, each with the run's own sentence and its counts (`SYN-R47`, `VNM-R13`), and the
+    connection's **Last import** moves with the newest one (`SYN-R56`).
+
+**What this proves that the tests cannot.** That a real month's remaining forms are what `015` assumed:
+the credit's amount form, the zone the file's dates are written in, the other status and type words,
+whether transfers come as rows, what `Amount (total)` includes, and whether the other account kinds write
+the same header. The fixtures hold the shape the one real statement read on 2026-12-13 gave, and only a
+later statement can contradict that reading. If a step above disagrees with `015`, the finding is an
+amendment under `docs/amendments/`, not a quiet change to the code.
+
+**What it does not prove.** Nothing about a Venmo connection that syncs, because there is nothing to call
+and no such connection is made (`VNM-R01`, `VNM-R03`); nothing about a statement in another format than
+the CSV the *Statements* page writes; nothing about a month written across two files, or one file joining
+several months; nothing about crypto activity or the Venmo Debit Card, which `015` puts out of scope;
+nothing about a household whose currency is not the US dollar, which `VNM-R09` refuses a statement for;
+and nothing about a household with more than five connections (`SYN-R06`). The reader's own rules — the
+header found rather than assumed, the 21 columns, the two balance records — are what the fixtures hold,
+and those tests are the gate's.
+
