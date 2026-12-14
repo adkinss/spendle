@@ -47,6 +47,7 @@ import {
   TotalsItem,
 } from "../../components/ui/primitives";
 import { ApiError } from "../../lib/api/client";
+import { readAccount } from "../../lib/api/accounts";
 import {
   type ReportedAccountFacts,
   type ReportedAccountsFacts,
@@ -56,10 +57,25 @@ import {
   syncConnection,
 } from "../../lib/api/connections";
 import { type MemberFacts, readMembers } from "../../lib/api/identity";
+import { money, monthWords, postedWords } from "../accounts/wording";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { StatePill } from "./ConnectionStateBlock";
-import { serviceMark, serviceSubject, serviceTakesFiles, serviceWords } from "./services";
-import { moment, momentOrNever, outcomeWords, runWords, syncHourWords, wayWords } from "./wording";
+import {
+  serviceFileAct,
+  serviceMark,
+  serviceSubject,
+  serviceTakesFiles,
+  serviceWords,
+} from "./services";
+import {
+  THE_ACCOUNT_IS_NOT_CHOSEN,
+  moment,
+  momentOrNever,
+  outcomeWords,
+  runWords,
+  syncHourWords,
+  wayWords,
+} from "./wording";
 
 /** The list this page's breadcrumb leads back to (`SYN-R56`). */
 const CONNECTIONS_PATH = "/settings/connections";
@@ -162,6 +178,21 @@ export function ConnectionViewScreen(): JSX.Element {
     queryFn: () => readReportedAccounts(connectionId),
   });
   const members = useQuery({ queryKey: ["members"], queryFn: readMembers });
+  // `VNM-R02`, `VNM-R10`: the account this connection feeds — the one reported balance in the
+  // household's currency, mapped — and the last balance that account holds, which is the statement's
+  // own month end. Both are read for any connection, and drawn only where a connection by file's facts
+  // name them.
+  const currency = viewer.data?.household.currency ?? "USD";
+  const feeds = (reported.data?.accounts ?? []).find(
+    (one) => one.state === "MAPPED" && one.currency === currency,
+  );
+  const fedAccountId = feeds?.spendle_account_id ?? null;
+  const account = useQuery({
+    queryKey: ["account", fedAccountId ?? ""],
+    queryFn: () => readAccount(fedAccountId ?? ""),
+    enabled: fedAccountId !== null,
+  });
+  const balance = account.data?.account.balance ?? null;
   const sync = useMutation({
     mutationFn: () => syncConnection(connectionId),
     onSuccess: () => {
@@ -219,12 +250,22 @@ export function ConnectionViewScreen(): JSX.Element {
   const zone = zoneOf(viewer.data);
   const syncHour = viewer.data?.household.sync_hour;
   const disconnected = connection.state === "DISCONNECTED";
-  // `SYN-R53`, `SYN-R58`, `SYN-R56`, `PPL-R20`: the service says which acts this page offers — a
-  // PayPal connection takes a file whichever way it reads, and only a connection by sync reaches
-  // PayPal at all — and the source's own word is what its sentences say.
+  // `SYN-R53`, `SYN-R58`, `SYN-R56`, `PPL-R20`: the service says which acts this page offers — a PayPal
+  // connection takes a file whichever way it reads, and only a connection by sync reaches PayPal at all
+  // — and the source's own word is what its sentences say.
   const subject = serviceSubject(connection.service);
   const takesFiles = serviceTakesFiles(connection.service);
   const syncs = connection.way === "SYNC";
+  // `VNM-R01`, `SYN-R54`: a connection by file is read by its own service's file and by nothing else, so
+  // its act is that file's word — *Import file* for PayPal and *Import statement* for Venmo.
+  const fileAct = serviceFileAct(connection.service);
+  // `VNM-R14`: `ACTIVE` with no account chosen yet is the one sentence the page writes, because only
+  // the page's reads can say whether an account is chosen (`feeds`). Every other state is the server's.
+  const accountIsNotChosen =
+    connection.service === "VENMO" && connection.state === "ACTIVE" && reported.data !== undefined
+      ? feeds === undefined
+      : false;
+  const stateSentence = accountIsNotChosen ? THE_ACCOUNT_IS_NOT_CHOSEN : connection.state_text;
   const held = runs.data?.runs ?? [];
   const newest = held.length === 0 ? null : (held[0] ?? null);
   const reportedFailed = reported.error !== null && reported.error !== undefined;
@@ -263,7 +304,7 @@ export function ConnectionViewScreen(): JSX.Element {
                 account gets history older than the API reaches. */}
             {takesFiles ? (
               <Link className={LINK_BUTTON} to={`${CONNECTIONS_PATH}/${connection.id}/import`}>
-                Import file
+                {fileAct}
               </Link>
             ) : null}
             {/* `SYN-R56`: a disconnected connection holds no credential and reaches no bank, so it is
@@ -288,23 +329,60 @@ export function ConnectionViewScreen(): JSX.Element {
       )}
 
       <Section>
-        {/* `SYN-R30`: the state's own sentence, printed where it arrived rather than written here. */}
-        <p className="m-0 text-sm">{connection.state_text}</p>
+        {/* `SYN-R30`, `VNM-R14`: the state's own sentence, printed where it arrived rather than written
+            here — except for the one sentence `VNM-R14` gives the page, a connection whose account is
+            not chosen yet. */}
+        <p className="m-0 text-sm">{stateSentence}</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {/* `SYN-R07`: who made the connection and when, its last successful sync, and its last
-              attempt with what that attempt came to. */}
+          {/* `SYN-R07`: who made the connection and when. */}
           <Fact label="Added">
             {`${moment(connection.created_at, zone)} by ${memberName(
               members.data?.members ?? [],
               connection.created_by_member_id,
             )}`}
           </Fact>
-          <Fact label="Last sync">{momentOrNever(connection.last_successful_sync_at, zone)}</Fact>
-          <Fact label="Last try">
-            {`${momentOrNever(connection.last_attempt_at, zone)} — ${outcomeWords(
-              connection.last_attempt_outcome,
-            )}`}
-          </Fact>
+          {connection.way === "FILE" ? (
+            <>
+              {/* `VNM-R13`, `SYN-R54`: a connection by file's last successful sync is the last import it
+                  took, and the page names it in full — the day and the time the file was read. */}
+              <Fact label="Last import">
+                {momentOrNever(connection.last_successful_sync_at, zone)}
+              </Fact>
+              {/* `VNM-R10`: the month the newest statement covered and the balance it closed with, which
+                  is the account's snapshot — its own day is the month's last day, so the month is that
+                  day's month and the figure is what the statement said. */}
+              <Fact label="Newest month">
+                {balance === null || balance.as_of === null
+                  ? "—"
+                  : monthWords(balance.as_of.slice(0, 7))}
+              </Fact>
+              <Fact
+                label={
+                  balance === null || balance.as_of === null
+                    ? "Balance"
+                    : `Balance on ${postedWords(balance.as_of)}`
+                }
+              >
+                {/* `VNM-R10`: a balance is a figure rather than a movement, so it carries no sign —
+                    the drawing writes `$86.15`, and the account table's `+$86.15` is an amount. */}
+                {balance === null ? "—" : money(balance.minor_units, balance.currency, false)}
+              </Fact>
+            </>
+          ) : (
+            <>
+              {/* `SYN-R07`: its last successful sync, and its last attempt with what that attempt came
+                  to. A connection by file has no last try to draw apart from its last import: nothing but
+                  an import records an attempt, so the two would name one instant twice. */}
+              <Fact label="Last sync">{momentOrNever(connection.last_successful_sync_at, zone)}</Fact>
+              <Fact label="Last try">
+                {`${momentOrNever(connection.last_attempt_at, zone)} — ${outcomeWords(
+                  connection.last_attempt_outcome,
+                )}`}
+              </Fact>
+            </>
+          )}
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Fact label={`Reported by ${subject}`}>
             {counted === undefined
               ? reportedFailed
@@ -314,18 +392,20 @@ export function ConnectionViewScreen(): JSX.Element {
                   counted.ignored,
                 )} ignored · ${String(counted.not_tracked)} not set up`}
           </Fact>
-        </div>
-        <div className="mt-4">
           <Fact label="Accounts">
             <AccountsItFeeds reported={reported.data} failed={reportedFailed} subject={subject} />
           </Fact>
         </div>
       </Section>
 
-      {/* `SYN-R56`, `SYN-R48`: the sync history is this page's lower panel, whole — the totals, the
-          limit and the table of the last 30 runs, newest first. */}
+      {/* `SYN-R56`, `SYN-R48`, `VNM-R13`: the history is this page's lower panel, whole — the totals,
+          the limit and the table of the last 30 runs, newest first. A connection by file's history is
+          the history of its imports: nothing is scheduled and nothing is synced by hand, so the three
+          totals of a sync are not facts about it and its panel says what it holds instead. */}
       <Section className="min-w-0">
-        <h2 className="mt-0 mb-4 text-lg font-semibold">Sync history</h2>
+        <h2 className="mt-0 mb-4 text-lg font-semibold">
+          {connection.way === "FILE" ? "Import history" : "Sync history"}
+        </h2>
         {runs.error !== null && runs.error !== undefined ? (
           <div className="flex flex-col gap-4">
             <Banner title="Couldn't load sync history." tone="alert" />
@@ -338,27 +418,43 @@ export function ConnectionViewScreen(): JSX.Element {
         ) : (
           <>
             {/* `SYN-R46`: the hour, the daily schedule and the manual limit are the server's, and this
-                is the answer it gave — printed, never worked out here. */}
-            <Totals>
-              <TotalsItem label="Result" value={newest === null ? "—" : runWords(newest.outcome)} />
-              <TotalsItem
-                label="Syncs daily at"
-                value={syncHour === undefined ? "—" : syncHourWords(syncHour)}
-              />
-              <TotalsItem
-                label="Sync by hand from"
-                value={momentOrNever(runs.data?.next_manual_sync_allowed_at ?? null, zone)}
-              />
-            </Totals>
-            <Note>
-              {takesFiles
-                ? "The last 30 syncs and imports, newest first. Each one names the counts that explain it."
-                : "The last 30 syncs, newest first. Each sync names the counts that explain it."}
-            </Note>
+                is the answer it gave — printed, never worked out here. A connection by file has none of
+                the three, so its panel stands on the sentence the approved drawing gives it. */}
+            {connection.way === "FILE" ? (
+              <Note>This table shows the last 30 imports. The newest import is first.</Note>
+            ) : (
+              <>
+                <Totals>
+                  <TotalsItem
+                    label="Result"
+                    value={newest === null ? "—" : runWords(newest.outcome)}
+                  />
+                  <TotalsItem
+                    label="Syncs daily at"
+                    value={syncHour === undefined ? "—" : syncHourWords(syncHour)}
+                  />
+                  <TotalsItem
+                    label="Sync by hand from"
+                    value={momentOrNever(runs.data?.next_manual_sync_allowed_at ?? null, zone)}
+                  />
+                </Totals>
+                <Note>
+                  {takesFiles
+                    ? "The last 30 syncs and imports, newest first. Each one names the counts that explain it."
+                    : "The last 30 syncs, newest first. Each sync names the counts that explain it."}
+                </Note>
+              </>
+            )}
             {held.length === 0 ? (
               <div className="mt-4">
-                <Placeholder title="No syncs yet">
-                  <p>The first sync brings in the last 90 days.</p>
+                <Placeholder
+                  title={connection.way === "FILE" ? "No imports yet" : "No syncs yet"}
+                >
+                  <p>
+                    {connection.way === "FILE"
+                      ? "The first import adds the transactions of its statement."
+                      : "The first sync brings in the last 90 days."}
+                  </p>
                 </Placeholder>
               </div>
             ) : (
@@ -402,9 +498,15 @@ export function ConnectionViewScreen(): JSX.Element {
                     </tbody>
                   </table>
                 </div>
-                <Note>{`${String(held.length)} of the last 30 syncs`}</Note>
                 <Note>
-                  {`A sync records its times, its result, the counts above and ${subject}'s own error
+                  {connection.way === "FILE"
+                    ? `${String(held.length)} of the last 30 imports`
+                    : `${String(held.length)} of the last 30 syncs`}
+                </Note>
+                <Note>
+                  {connection.way === "FILE"
+                    ? `An import records its times, its result and the counts above, and it names the file. It never records a transaction description or ${subject}'s sign-in.`
+                    : `A sync records its times, its result, the counts above and ${subject}'s own error
                   text. It never records a transaction description or ${subject}'s sign-in.`}
                 </Note>
               </div>

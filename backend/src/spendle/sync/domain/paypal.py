@@ -24,6 +24,7 @@ from datetime import datetime
 
 from spendle.shared.domain.errors import CredentialUnreadable, InvalidMoney
 from spendle.shared.domain.money import Money
+from spendle.shared.domain.prose import and_listed
 from spendle.sync.domain import mapping
 from spendle.sync.domain.errors import PayPalBaseNotAllowed
 from spendle.sync.domain.reported import ReportedTransaction
@@ -287,15 +288,4 @@ def the_sentence_about_other_currencies(*, rows: int, currencies: Sequence[str])
     about both rather than about whichever came first.
     """
     thing = "a row" if rows == 1 else "rows"
-    return f"{rows} rejected: {thing} in {_and_listed(currencies)}."
-
-
-def _and_listed(currencies: Sequence[str]) -> str:
-    """The currencies, each once and in the order they arrived, as English lists them."""
-    seen: list[str] = []
-    for currency in currencies:
-        if currency not in seen:
-            seen.append(currency)
-    if len(seen) < 2:
-        return seen[0] if seen else ""
-    return f"{', '.join(seen[:-1])} and {seen[-1]}"
+    return f"{rows} rejected: {thing} in {and_listed(currencies)}."

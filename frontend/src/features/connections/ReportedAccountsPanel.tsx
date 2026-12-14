@@ -52,7 +52,7 @@ import {
   visibilityWords,
 } from "../accounts/wording";
 import { useViewer, zoneOf } from "../identity/useViewer";
-import { momentOrNever } from "./wording";
+import { UNMAP_WORDS, momentOrNever } from "./wording";
 
 /** The form's own fields, as a member typed them (`SYN-R15`). */
 type Mapping = {
@@ -123,6 +123,10 @@ export function ReportedAccountsPanel(): JSX.Element {
     queryFn: () => readReportedAccounts(connectionId),
   });
   const connections = useQuery({ queryKey: ["connections"], queryFn: readConnections });
+  // `SYN-R16` as restated, `SYN-R58`: the word a mapped account's press carries is the way's — a
+  // connection by sync is stopped, and a connection by file's imports are.
+  const connection = (connections.data?.connections ?? []).find((one) => one.id === connectionId);
+  const unmapWord = connection === undefined ? UNMAP_WORDS.SYNC : UNMAP_WORDS[connection.way];
   // `SYN-R15`: the account a mapping made is the accounts area's, so the row that says what an
   // account became reads it from that area's own list rather than keeping a second copy of it.
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
@@ -295,7 +299,7 @@ export function ReportedAccountsPanel(): JSX.Element {
                       <span className="flex flex-wrap gap-2">
                         {one.state === "MAPPED" ? (
                           <Button variant="quiet" onClick={() => unmap.mutate(one.id)} disabled={busy}>
-                            Stop syncing
+                            {unmapWord}
                           </Button>
                         ) : (
                           <>

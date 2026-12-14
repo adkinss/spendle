@@ -18,7 +18,7 @@
  */
 import type { JSX } from "react";
 
-import { BankGlyph, WalletGlyph } from "../../app/icons";
+import { BankGlyph, ImportGlyph, WalletGlyph } from "../../app/icons";
 import type { ConnectionFacts, ServiceCode } from "../../lib/api/connections";
 
 export type ServiceFacts = {
@@ -43,14 +43,17 @@ export type ServiceFacts = {
    */
   subject: string;
   /**
-   * `PPL-R20`: whether a connection of this service can also take a file the member downloads.
+   * `PPL-R20`, `SYN-R54`: the file this service's connections take, as the two words for it — or
+   * nothing for a service whose connections take none.
    *
    * It is a fact of the service rather than of the way, because a PayPal connection by sync takes one
-   * too — that is how its account gets history older than the API reaches — so a screen asking
-   * whether to offer **Import file** asks about the service (`SYN-R56`), while the table's third act
-   * asks about the way (`SYN-R54`).
+   * too — that is how its account gets history older than the API reaches — so a screen asking whether
+   * to offer an import asks about the service (`SYN-R56`), while the table's third act asks about the
+   * way (`SYN-R54`). The two words are `SYN-R54`'s own: **Import file** for PayPal and **Import
+   * statement** for Venmo, which is the act's word, and the noun the page's own title and sentence
+   * name the file by.
    */
-  takesFiles: boolean;
+  file: { act: string; noun: string } | null;
   /**
    * The mark the tile and the row's Service column wear.
    *
@@ -76,8 +79,9 @@ export const SIMPLEFIN: ServiceFacts = {
   page: "/settings/connections/new/simplefin",
   subject: "the bank",
   // `PPL-R20`: a bank's rows come from the bridge, and a statement is imported through the accounts
-  // area's own page (`ACC-R39`), so this service's connections take no activity file.
-  takesFiles: false,
+  // area's own page (`ACC-R39`), so this service's connections take no activity file — and there is no
+  // act for one to be named.
+  file: null,
   mark: BankGlyph,
 };
 
@@ -97,11 +101,35 @@ export const PAYPAL: ServiceFacts = {
   // sentences do too.
   subject: "PayPal",
   // `PPL-R20`: either way of a PayPal connection takes the activity file the member downloads.
-  takesFiles: true,
+  file: { act: "Import file", noun: "file" },
   mark: WalletGlyph,
 };
 
-export const SERVICES: ServiceFacts[] = [SIMPLEFIN, PAYPAL];
+/**
+ * `SYN-R53`, `SYN-R55`, `VNM-R01`: Venmo, whose connections are read one way and one way only — the
+ * account statement a member downloads (`VNM-R04`). It counts against Venmo's own number of five, and
+ * its mark is the import glyph rather than the wallet's, because nothing of Venmo is reached.
+ */
+export const VENMO: ServiceFacts = {
+  code: "VENMO",
+  // `SYN-R55` as restated: the tile's own words, which name the statement rather than the service
+  // alone — that is what a member looks for under Add connection.
+  name: "Venmo statement",
+  // `SYN-R54`: the word a row's Service column says, which is the word the server's own refusal uses.
+  words: "Venmo",
+  what: "Imports the statement file that you download from Venmo.",
+  limit: 5,
+  page: "/settings/connections/new/venmo",
+  // `VNM-R14`: Venmo's own sentences name Venmo, and none of them says Spendle checks anything —
+  // nothing is scheduled and nothing is called (`VNM-R03`).
+  subject: "Venmo",
+  // `VNM-R01`, `SYN-R54`: a Venmo connection takes a statement and calls nothing, so the act is
+  // Import statement wherever one is offered.
+  file: { act: "Import statement", noun: "statement" },
+  mark: ImportGlyph,
+};
+
+export const SERVICES: ServiceFacts[] = [SIMPLEFIN, PAYPAL, VENMO];
 
 /**
  * How many of a service's own connections the household holds, which is what its tile counts
@@ -144,5 +172,26 @@ export function serviceSubject(service: ServiceCode): string {
 
 /** `PPL-R20`, `SYN-R56`: whether this service's connections can take a file, or `false` if unknown. */
 export function serviceTakesFiles(service: ServiceCode): boolean {
-  return SERVICES.find((one) => one.code === service)?.takesFiles ?? false;
+  return SERVICES.find((one) => one.code === service)?.file != null;
+}
+
+/**
+ * `SYN-R54`, `VNM-R01`: the word this service's third act carries — *Import file* for PayPal and
+ * *Import statement* for Venmo — or the PayPal one when this list has no entry for the service.
+ *
+ * The fallback is `serviceWords`' own shape and for the same reason: a service a later specification
+ * adds arrives with its own entry, and a row of one this screen has no entry for still offers the act
+ * rather than nothing.
+ */
+export function serviceFileAct(service: ServiceCode): string {
+  return SERVICES.find((one) => one.code === service)?.file?.act ?? "Import file";
+}
+
+/**
+ * The noun a screen's own title and sentence name this service's file by — *file* for PayPal and
+ * *statement* for Venmo — so that *Import a Venmo statement* and *Import a PayPal file* are one rule
+ * rather than two written titles.
+ */
+export function serviceFileNoun(service: ServiceCode): string {
+  return SERVICES.find((one) => one.code === service)?.file?.noun ?? "file";
 }

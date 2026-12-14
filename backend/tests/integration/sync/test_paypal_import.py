@@ -281,13 +281,13 @@ async def test_PPL_S22_a_file_is_previewed_before_it_is_stored_and_ends_with_a_r
     assert THE_PENDING not in by_source
     assert THE_DENIED not in by_source
 
-    # `PPL-R23`, `SYN-R47`: the import is one run of its connection, and its sentence names the file
-    # and the member who imported it — the approved page's own words.
+    # `PPL-R23`, `SYN-R47`, `SYN-R49`: the import is one run of its connection, and its sentence
+    # names the member and the file — the approved history's own words, with the member first.
     assert run["outcome"] == "SUCCEEDED"
     assert run["transactions_added"] == THE_FILE_STORES + THE_FILE_FEE_ROWS
     assert run["transactions_duplicate"] == 0
     assert run["transactions_rejected"] == 0
-    assert run["error_text"] == "Imported Download.CSV by Sam."
+    assert run["error_text"] == "Sam imported Download.CSV."
     # `PPL-R23`: a successful import is the connection's last successful sync, for a connection that
     # reads files — there is no other kind of success it could have.
     assert connection is not None

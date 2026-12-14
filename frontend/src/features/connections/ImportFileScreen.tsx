@@ -1,6 +1,7 @@
 /**
- * Settings → Connections → one connection → **Import file**: a PayPal activity file, read to be
- * checked and then stored (`PPL-R20` to `PPL-R23`).
+ * Settings → Connections → one connection → the act that reads a file: **Import file** for PayPal and
+ * **Import statement** for Venmo, read to be checked and then stored (`PPL-R20` to `PPL-R23`,
+ * `VNM-R12`).
  *
  * `docs/mocks/phase-23-paypal/import-file.html` is the approved drawing and its decisions are what
  * this file holds: two steps — the file, the account it feeds and the columns found; then the first
@@ -44,10 +45,10 @@ import {
   readConnections,
   readReportedAccounts,
 } from "../../lib/api/connections";
-import { money, postedWords, typeWords, visibilityWords } from "../accounts/wording";
+import { money, monthWords, postedWords, typeWords, visibilityWords } from "../accounts/wording";
 import { useViewer } from "../identity/useViewer";
-import { serviceWords } from "./services";
-import { wayWords, willWords } from "./wording";
+import { serviceFileAct, serviceFileNoun, serviceWords } from "./services";
+import { sizeWords, wayWords, willWords } from "./wording";
 
 /** The list this page's breadcrumb leads back to (`SYN-R56`). */
 const CONNECTIONS_PATH = "/settings/connections";
@@ -172,11 +173,11 @@ export function ImportFileScreen(): JSX.Element {
           <Link className="text-text-muted" to={`${CONNECTIONS_PATH}/${connection.id}`}>
             {connection.name}
           </Link>
-          {` › Import file`}
+          {` › ${serviceFileAct(connection.service)}`}
         </p>
         <span className="flex flex-wrap items-center gap-3">
           <h1 className="m-0 text-2xl font-semibold">
-            {`Import a ${serviceWords(connection.service)} file`}
+            {`Import a ${serviceWords(connection.service)} ${serviceFileNoun(connection.service)}`}
           </h1>
           {/* `SYN-R53`, `SYN-R58`: the service it was made with, and the way it reads. */}
           <span className="inline-flex items-center gap-2 whitespace-nowrap">
@@ -184,9 +185,10 @@ export function ImportFileScreen(): JSX.Element {
             <span className="text-xs text-text-muted">{wayWords(connection.way)}</span>
           </span>
         </span>
-        {/* The drawing's own sentence: this is the one act of the two that reaches nothing. */}
+        {/* The drawing's own sentence: this is the one act of the two that reaches nothing. It says the
+            file is read on the household's own server, which is where Spendle runs. */}
         <p className="mt-1 text-sm text-text-muted">
-          {`Spendle reads the file on this computer and sends nothing to ${serviceWords(
+          {`Spendle reads the file on your own server. Spendle sends nothing to ${serviceWords(
             connection.service,
           )}.`}
         </p>
@@ -212,12 +214,29 @@ export function ImportFileScreen(): JSX.Element {
             <TotalsItem label="Added" value={String(report.imported)} />
             <TotalsItem label="Fee rows" value={String(report.fee_rows)} />
             <TotalsItem label="Already in Spendle" value={String(report.duplicates)} />
-            <TotalsItem label="Not completed" value={String(report.not_completed)} />
+            <TotalsItem label="Not complete" value={String(report.not_completed)} />
             <TotalsItem label="Rejected" value={String(report.rejected)} />
           </Totals>
           <Note>
             {`${report.file_name} into ${account.name}, of ${String(report.rows_in_the_file)} rows.`}
           </Note>
+          {/* `VNM-R10`, `VNM-S12`: a statement's report says which balance was kept, with its own day
+              and the account it belongs to — or that none was kept, because the file stated none, and
+              that the rows were added all the same. */}
+          {preview === null || preview.statement_last_day === null ? null : (
+            <Note>
+              {report.snapshot_balance_minor === null || report.snapshot_balance_date === null
+                ? "The file has no balance for the end of the month. Spendle added the transactions."
+                  + " Spendle kept no balance."
+                : `Spendle kept ${money(
+                    report.snapshot_balance_minor,
+                    currency,
+                    false,
+                  )}, the balance on ${postedWords(
+                    report.snapshot_balance_date,
+                  )}, as the balance of ${account.name}.`}
+            </Note>
+          )}
           {report.rejected === 0 ? null : (
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[40rem] border-collapse text-sm">
@@ -257,7 +276,17 @@ export function ImportFileScreen(): JSX.Element {
             <Field
               label="The file"
               htmlFor="paypal-file"
-              hint="A file is at most 5 MB and 20,000 rows, and a larger one is refused whole."
+              hint={
+                // `VNM-R04`, `VNM-R10`: once the file is read, the hint names what was read — its size,
+                // the rows it holds and, for a statement, the month it covers beside them.
+                preview === null || file === null
+                  ? "A file is at most 5 MB and 20,000 rows, and a larger one is refused whole."
+                  : `${sizeWords(file.size)} · ${String(preview.rows_in_the_file)} rows${
+                      preview.statement_last_day === null
+                        ? ""
+                        : ` · ${monthWords(preview.statement_last_day.slice(0, 7))}`
+                    }. A file can have a maximum of 5 MB and 20,000 rows.`
+              }
             >
               <input
                 className={inputClass()}
@@ -313,16 +342,57 @@ export function ImportFileScreen(): JSX.Element {
         </Section>
       )}
 
-      {/* Step 2 (`ACC-R41`, `PPL-R15`, `PPL-R22`): the first rows, the five counts and the press that
-          stores them. Nothing is stored until that press (`ACC-R45`). */}
+      {/* Step 2 (`ACC-R41`, `PPL-R15`, `PPL-R22`, `VNM-R10`): the first rows, the five counts and the
+          press that stores them. Nothing is stored until that press (`ACC-R45`). */}
       {!chosen || preview === null || report !== null ? null : (
         <Section className="min-w-0">
           <h2 className="mt-0 mb-4 text-lg font-semibold">2. Check the first rows</h2>
+          {/* `VNM-R10`: a statement's two balances are not rows of the file, so they stand in a band of
+              their own above the preview — what the month opened with, and the balance the import will
+              keep as the account's. */}
+          {preview.statement_last_day === null ? null : (
+            <div className="mb-4 flex flex-wrap gap-6 rounded-md border border-line p-4">
+              {preview.beginning_balance_minor === null ||
+              preview.statement_first_day === null ? null : (
+                <span className="flex flex-col gap-1">
+                  <span className="text-xs text-text-muted">
+                    {`Balance on ${postedWords(preview.statement_first_day)}`}
+                  </span>
+                  <span className="text-sm tabular-nums">
+                    {money(preview.beginning_balance_minor, currency, false)}
+                  </span>
+                </span>
+              )}
+              {preview.snapshot_balance_minor === null ||
+              preview.snapshot_balance_date === null ? null : (
+                <span className="flex flex-col gap-1">
+                  <span className="text-xs text-text-muted">
+                    {`Balance on ${postedWords(preview.snapshot_balance_date)}`}
+                  </span>
+                  <span className="text-sm tabular-nums">
+                    {money(preview.snapshot_balance_minor, currency, false)}
+                  </span>
+                </span>
+              )}
+              {preview.snapshot_balance_minor === null ? null : (
+                <span className="flex flex-col gap-1">
+                  <span className="text-xs text-text-muted">After the import</span>
+                  <span className="text-sm">
+                    {`Spendle keeps ${money(
+                      preview.snapshot_balance_minor,
+                      currency,
+                      false,
+                    )} as the balance of this account.`}
+                  </span>
+                </span>
+              )}
+            </div>
+          )}
           <Totals equal>
             <TotalsItem label="To add" value={String(preview.to_add)} />
             <TotalsItem label="Fee rows" value={String(preview.fee_rows)} />
             <TotalsItem label="Already in Spendle" value={String(preview.duplicates)} />
-            <TotalsItem label="Not completed" value={String(preview.not_completed)} />
+            <TotalsItem label="Not complete" value={String(preview.not_completed)} />
             <TotalsItem label="Rejected" value={String(preview.rejected)} />
           </Totals>
           <Note>

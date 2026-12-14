@@ -139,3 +139,47 @@ export function dayOrNever(instant: string | null, timeZone: string): string {
 export function syncHourWords(hour: number): string {
   return `${String(hour).padStart(2, "0")}:00`;
 }
+
+/**
+ * `SYN-R16` as restated, `SYN-R54`: the word a mapped account's press carries.
+ *
+ * A connection by sync is stopped, and a connection by file's imports are — the approved drawings'
+ * own two words (`docs/mocks/phase-21-connections/edit.html`,
+ * `docs/mocks/phase-24-venmo/edit-venmo.html`), and the way is what decides which one a connection's
+ * account shows (`SYN-R58`).
+ */
+export const UNMAP_WORDS: Record<ConnectionWay, string> = {
+  SYNC: "Stop syncing",
+  FILE: "Stop the imports",
+};
+
+/**
+ * `VNM-R14`: the sentence an `ACTIVE` Venmo connection is shown when its account is not chosen yet.
+ *
+ * `SYN-R30`'s own sentence arrives with the connection, written by the server, and the server is
+ * handed a service, a state and an outcome — nothing else (`sync/domain/states.py`). Whether the
+ * connection has an account is a fact only the page's reads can answer, which is why this one
+ * sentence is the page's: `VNM-R14` gives the service two `ACTIVE` sentences and names this one for
+ * the connection with no account, and the page draws it in place of the other rather than beside it —
+ * a connection has one state and one sentence. It is Venmo's alone: the same gap is still open for
+ * PayPal (`PPL-R19`), whose connection by file keeps `SYN-R30`'s words.
+ */
+export const THE_ACCOUNT_IS_NOT_CHOSEN =
+  "Select the account of this connection on Edit. Then import a statement from Venmo.";
+
+/**
+ * `ACC-R44`: a file's size as a member reads it, in the unit the drawing names it by.
+ *
+ * The browser states the bytes (`File.size`), and a member reads *14 KB* rather than 14336. A file this
+ * project accepts is at most 5 MB (`ACC-R44`), so the megabytes case is the refusal's edge rather than
+ * a length a member works in, and one decimal is as much as it says.
+ */
+export function sizeWords(bytes: number): string {
+  if (bytes < 1024) {
+    return `${String(bytes)} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${String(Math.round(bytes / 1024))} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

@@ -57,12 +57,14 @@ export const originWords = (origin: string): string => word(ORIGIN_WORDS, origin
  * `SPD-R08`: an amount with its currency, its separators, two decimals and its own sign.
  *
  * The sign is explicit for money that moved and absent for nothing at all: `SPD-R08` asks for one for
- * negative values and deltas, and `$0.00` is neither. The digits are the amount's own, in minor
- * units, divided by a hundred at this one place (`SPD-R01`). A currency whose minor unit is not a
- * hundredth — the yen, say — is not handled: the household holds one currency (`SPD-R07`) and phase 2
- * is written for the dollar.
+ * negative values and deltas, and `$0.00` is neither. `signed: false` is for a **balance**, which is a
+ * figure rather than a movement — the statement's closing balance, and the balance the accounts area
+ * shows — so a member reads `$86.15` where an amount of the same size would read `+$86.15`. The digits
+ * are the amount's own, in minor units, divided by a hundred at this one place (`SPD-R01`). A currency
+ * whose minor unit is not a hundredth — the yen, say — is not handled: the household holds one currency
+ * (`SPD-R07`) and phase 2 is written for the dollar.
  */
-export function money(minorUnits: number, currency: string): string {
+export function money(minorUnits: number, currency: string, signed = true): string {
   const shown = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
@@ -70,7 +72,7 @@ export function money(minorUnits: number, currency: string): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(Math.abs(minorUnits) / 100);
-  if (minorUnits === 0) {
+  if (minorUnits === 0 || !signed) {
     return shown;
   }
   return `${minorUnits < 0 ? "-" : "+"}${shown}`;
@@ -81,7 +83,8 @@ export function units(minorUnits: number): string {
   return String(minorUnits);
 }
 
-/** `SPD-R05`, `SPD-R06`: an instant in the member's own zone, as the mocks draw one. */
+/**
+ * `SPD-R05`, `SPD-R06`: an instant in the member's own zone, as the mocks draw one. */
 export function moment(instant: string, timeZone: string): string {
   const when = new Date(instant);
   if (Number.isNaN(when.getTime())) {

@@ -130,3 +130,34 @@ comments.
 
 The amendment's section 10: 24.1 the specs and the pins; 24.2 the `VENMO` service and its wallet account;
 24.3 the statement reader; 24.4 Import statement; 24.5 the pages; 24.6 the runbook and the whole gate.
+
+## 5. The corrections of 2026-12-14, when slice 24.5 drew these pages
+
+**The user's decision of that day: where this folder's words and a built page's words differ, these win,
+for both services, and the phase-23 drawing is corrected with them — one page, one wording.** Four things
+were drawn differently from what phase 23 built, and a fifth from what phase 23 drew:
+
+- The import page's subtitle was *Spendle reads the file on this computer and sends nothing to PayPal.*
+  It is now this folder's own: *Spendle reads the file on your own server. Spendle sends nothing to
+  Venmo.* — the file is read where Spendle runs, not on the member's own machine.
+- The report's count of a row the file's service has not completed was *Not completed*. It is **Not
+  complete**, as this folder draws it, on both services' pages.
+- Edit for a connection by file drew one line that this folder does not: *This connection reads files.
+  Spendle holds no PayPal sign-in for it, and makes no call to PayPal.* The line is gone from the page and
+  from `../phase-23-paypal/states.html`, and the page goes from the accounts straight to Disconnect.
+- The run's own sentence was *Imported Download.CSV by Sam.*, with no subject. It is member-first —
+  *Sam imported Download.CSV.* — as this folder's history draws it, and it names the rows the import
+  refused with **the report's own reason** for each one: the sentence's clause is the reason the report
+  states beside that row's line, so the history and the report cannot say different things about one row.
+  The folder's history row is corrected where it summarised that reason.
+- Disconnect for a connection by file is now *Spendle stops the imports for this connection. The account
+  and all its transactions stay.* as this folder draws it, and the account table's press is **Stop the
+  imports** where a connection by sync is **Stop syncing** — the way decides which (`SYN-R58`).
+
+**What the drawn pages now show, and the two places they follow the built convention instead.** The
+preview's bold name is the row's **description** and the line under it its **payee**, drawn only when the two differ (`VNM-R07` fixes what the two *are*, not which is bold), and the pill list names all twelve
+columns the reader reads, both of which this folder is corrected to. A balance carries no sign (`$86.15`,
+not `+$86.15`). Everything else is as it was approved.
+
+Each page was rendered again after these corrections: `mock24-render3` → `finished
+name=mock24-render3 exit=0`, the two folders' 11 pages and 33 captures.

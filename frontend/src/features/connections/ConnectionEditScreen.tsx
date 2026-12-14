@@ -89,9 +89,12 @@ function forgottenBy(connection: ConnectionFacts): {
 } {
   if (connection.way === "FILE") {
     return {
-      disconnects: "Spendle stops the import of files. The account and all its transactions stay.",
+      // `VNM-R01`, `SYN-R54`: a connection by file is read by imports, and stopping it stops them —
+      // the approved Venmo Edit drawing's own word, which the user's decision of 2026-12-14 holds to for
+      // both services.
+      disconnects: "Spendle stops the imports for this connection. The account and all its transactions stay.",
       confirming:
-        "Spendle stops the import of files. The account and everything in it stays exactly as it is.",
+        "Spendle stops the imports for this connection. The account and everything in it stays exactly as it is.",
       removes: "Spendle deletes the connection. No account is attached to it yet.",
       forgets: null,
     };
@@ -396,15 +399,10 @@ export function ConnectionEditScreen(): JSX.Element {
       {/* `SYN-R33`, `PPL-R07`: the act that ends `NEEDS_REATTACH`, and the act that connects a
           `DISCONNECTED` connection again (`SYN-R13`) — one form for a SimpleFIN connection, read as
           its state needs it. A PayPal connection's credential is its own pair, and a connection by
-          file holds none at all, so each way draws its own panel (slice 23.8). */}
-      {connection.way === "FILE" ? (
-        // `PPL-R07` with `docs/mocks/phase-23-paypal/states.html`: a connection by file holds no
-        // credential, so there is no act here at all — one line says why.
-        <Note>
-          This connection reads files. Spendle holds no PayPal sign-in for it, and makes no call to
-          PayPal.
-        </Note>
-      ) : connection.service === "PAYPAL" ? (
+          file holds none at all, so each way draws its own panel (slice 23.8). A connection by file
+          draws no panel at all: the approved Edit drawing goes from the accounts straight to
+          Disconnect (`docs/mocks/phase-24-venmo/edit-venmo.html`). */}
+      {connection.way === "FILE" ? null : connection.service === "PAYPAL" ? (
         <Section>
           <h2 className="mt-0 mb-1 text-lg font-semibold">New client ID and secret</h2>
           <p className="m-0 text-sm text-text-muted">

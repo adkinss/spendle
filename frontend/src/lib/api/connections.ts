@@ -41,7 +41,7 @@ export type AttemptOutcome =
 export type MappingState = "UNMAPPED" | "MAPPED" | "IGNORED";
 
 /** `SYN-R53`: the services a connection may be made with, as the server names them. */
-export type ServiceCode = "SIMPLEFIN" | "PAYPAL";
+export type ServiceCode = "SIMPLEFIN" | "PAYPAL" | "VENMO";
 
 /**
  * `SYN-R58`: the way a connection reads, set when it is made and never changed afterwards.
@@ -159,6 +159,11 @@ export type PayPalNameSubmission = {
   name?: string;
 };
 
+/** `VNM-R01`: the name alone a Venmo connection is made from, which may be left out. */
+export type VenmoNameSubmission = {
+  name?: string;
+};
+
 export type MappingSubmission = {
   name: string;
   type: string;
@@ -207,6 +212,16 @@ export type ImportPreviewFacts = {
   not_completed: number;
   rejected: number;
   will_be_stored: number;
+  /**
+   * `VNM-R10`: the month the statement covers and the two balances it states around its rows — the
+   * opening one as the file writes it, and the closing one as the balance the import keeps. All five
+   * are nothing for a PayPal file, which states no balances at all.
+   */
+  statement_first_day: string | null;
+  statement_last_day: string | null;
+  beginning_balance_minor: number | null;
+  snapshot_balance_minor: number | null;
+  snapshot_balance_date: string | null;
 };
 
 export type MadeImportPreviewFacts = { preview: ImportPreviewFacts };
@@ -246,6 +261,9 @@ export type ImportReportFacts = {
   rejected: number;
   rejected_rows: RejectedActivityRowFacts[];
   duplicate_rows: DuplicateActivityRowFacts[];
+  /** `VNM-R10`: the balance the import kept, or nothing when the file stated none — and nothing at all for a PayPal file. */
+  snapshot_balance_minor: number | null;
+  snapshot_balance_date: string | null;
   run: RunFacts;
 };
 
@@ -300,6 +318,14 @@ export const addPayPalFileConnection = (
   token?: string | null,
 ): Promise<MadeConnectionFacts> =>
   apiRequest("connections/paypal/file", write("POST", submission, token));
+
+/* `VNM-R01`: Venmo's one way in. One address and one field, because there is nothing else to send — a
+   Venmo connection holds no credential and makes no request to Venmo at all (`SPD-R29`), so the venmo
+   path has no second act beside it as PayPal's two ways do. */
+export const addVenmoConnection = (
+  submission: VenmoNameSubmission,
+  token?: string | null,
+): Promise<MadeConnectionFacts> => apiRequest("connections/venmo", write("POST", submission, token));
 
 export const validateConnection = (
   connectionId: string,

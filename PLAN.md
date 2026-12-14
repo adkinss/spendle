@@ -3408,8 +3408,8 @@ of slices 24.1 to 24.5 is `scripts/check.sh --no-specs`:** `VNM`'s scenarios hav
 - [x] **24.4 Import statement: the preview, the report, the run, the snapshot and the duplicates, through
   the file path `PPL-R20` to `R23` already built (`VNM-R10` to `R13`). Done on 2026-12-14.** See the
   24.4 note.
-- [ ] **24.5 The pages: the Venmo tile and page, Import statement, and View and Edit for a connection by
-  file (`SYN-R54` to `SYN-R57`).**
+- [x] **24.5 The pages: the Venmo tile and page, Import statement, and View and Edit for a connection by
+  file (`SYN-R54` to `SYN-R57`). Done on 2026-12-14.** See the 24.5 note.
 - [ ] **24.6 The runbook's section 13, the manual check, and the whole gate.**
 
 
@@ -23143,3 +23143,104 @@ balances, the report carries the snapshot, and a refused file leaves the failed 
 
 
 
+### Phase 24, slice 24.5 — The pages: the tile and page, Import statement, View and Edit, 2026-12-14
+
+**`SYN-R53` to `SYN-R57` as restated and `VNM-R14`**, drawn by the approved
+`docs/mocks/phase-24-venmo/` folder. The frontend is the whole of this slice: no route, no read and no
+row of the schema moved, and the backend's only change is the words one run carries, which the drawings
+themselves asked for.
+
+**What was built.**
+
+- `features/connections/services.ts`: the `VENMO` entry — the tile's name *Venmo statement*, the row's
+  word *Venmo*, the count of 5, `subject: "Venmo"`, and the import mark — and the `file` record each
+  service carries in place of `takesFiles`: the two words for the file a service takes, `Import file` /
+  `file` for PayPal and `Import statement` / `statement` for Venmo, with `serviceFileAct`,
+  `serviceFileNoun` and the same `serviceTakesFiles` over them.
+- `features/connections/VenmoPage.tsx` (new): the one way in, its three steps in Venmo's own words, the
+  name and **Add**, the count of 5, and the full-service panel the drawing draws.
+- `features/connections/routes.tsx`: `new/venmo`, the address the tile opens.
+- `features/connections/ConnectionsScreen.tsx`: a row by file's third act is `serviceFileAct` rather than
+  one word written there.
+- `features/connections/ConnectionViewScreen.tsx`: **Import statement** rather than *Import file*, the
+  four facts a connection by file's drawing names (Added, **Last import**, **Newest month**, **Balance
+  on …**) in place of *Last sync* and *Last try*, **Import history** in place of *Sync history* with the
+  drawing's own sentence and placeholder, and `VNM-R14`'s second `ACTIVE` sentence.
+- `features/connections/wording.ts`: `THE_ACCOUNT_IS_NOT_CHOSEN` (`VNM-R14`), `UNMAP_WORDS` (the way's
+  own word for a mapped account) and `sizeWords` (a file's size as the drawing names it).
+- `features/connections/ConnectionEditScreen.tsx` and `ReportedAccountsPanel.tsx`: no credential panel
+  line for a connection by file, the drawing's Disconnect words, and **Stop the imports** for a
+  connection by file where a connection by sync is stopped.
+- `features/connections/ImportFileScreen.tsx`: the act's own words in the breadcrumb and the title, the
+  drawn subtitle, **Not complete**, the file's size, its rows and the month it covers, the band of the
+  two balances above the preview, and the report's sentence about the balance it kept — or that it kept
+  none.
+- `features/accounts/wording.ts`: `money`'s third argument, `signed`, so a **balance** is a figure
+  (`$86.15`) where an amount of the same size is a movement (`+$86.15`).
+- `shared/domain/prose.py` (new): `and_listed`, the one way this project lists things, which
+  `sync/domain/paypal.py`'s private copy became.
+- `sync/application/importing.py`: `the_sentence_about_an_import` is the approved history's own —
+  member-first, and naming the rows the import refused with **the report's own reason** (`_the_reasons`).
+
+**The user's decision, and it governs every word this slice draws.** Four places had the approved
+Venmo drawings and the built phase-23 pages saying different things, and the user chose on 2026-12-14:
+**the drawings win, for both services, and the phase-23 drawing is corrected with them — one page, one
+wording.** So the import page's subtitle is the drawn one (*Spendle reads the file on your own server.
+Spendle sends nothing to …* — the file is read where Spendle runs, not on the member's own machine); the
+report's label is **Not complete**; Edit for a connection by file draws no line about a sign-in it does
+not hold; and the run's sentence is member-first with the refused rows' own reasons in it. Each is
+recorded with what it says now in `docs/mocks/phase-24-venmo/README.md` section 5.
+
+**The drawings are corrected where they could not be drawn, and each is named.** This folder's preview
+keeps the built convention for a row's two lines — the bold name is its **description** and the line
+under it its **payee**, drawn only when the two differ, because `VNM-R07` fixes what the two *are* and
+not which is bold (24.3's own reading) — and its pill list is corrected from ten columns to the twelve
+the reader reads. A balance carries no sign. The history's clause names the reason the **report** states,
+which is longer than the drawn summary and is the same words in both places. Every corrected page was
+rendered again: `mock24-render3` → `finished name=mock24-render3 exit=0`, both folders' 11 pages and 33
+captures.
+
+**Four readings this slice made, each in the code's own docstrings.** A connection by file's **last
+attempt** is not drawn apart from its last import: nothing but an import records an attempt for one, so
+*Last try* would name the same instant twice — which is how the drawing's four facts satisfy `SYN-R56`'s
+*its last attempt and its outcome*. The three totals above a history are drawn for a connection by sync
+alone, because the hour, the daily schedule and the manual limit are facts about syncing and a connection
+by file has neither. **Newest month** and **Balance on …** are the account's own last balance
+(`VNM-R10`, `accounts/{id}`'s `balance.as_of`), read once the connection's own report has answered: the
+snapshot's day is the month's last day, so its month is the month the statement covered. And `VNM-R14`'s
+second sentence is the **page's**, because the server is handed a service, a state and an outcome and
+nothing else — 24.2's note said so — while whether an account is chosen is what the page's own reads
+answer.
+
+**The RED, and what the first runs caught.** Every stage's tests were written first and run before its
+code, and the run's verdict is what the tests say: `venmo-24-5a-red` → `exit=1` for the run's sentence,
+`venmo-24-5c-red` → `exit=1` (`Unable to find a label with the text of: Import statement`),
+`venmo-24-5d-red` → `exit=1` (four failures: the second `ACTIVE` sentence, the act's word, the facts, the
+history), `venmo-24-5e-red` → `exit=1` (three: the removed line, the Disconnect words, *Stop the
+imports*) and `venmo-24-5f-red` → `exit=1` (seven). **One deviation, said plainly:** the Venmo page's own
+test file was written before its page, but I wrote the page before the first run of that file, so there
+is no red log for `VenmoPage.test.tsx` alone — the RED for the frontend of this slice begins at
+`venmo-24-5c-red`. Three runs failed for the wrong reason first and are recorded as such:
+`venmo-24-5a-red` and `-green` were five `E501`s and one unformatted file of my own, and
+`venmo-24-5f-green` and `-green2` were a fixture without the fields the API sends and a `});` I put in
+the wrong place. Four test expectations were corrected as the mistakes they were, each in the test's own
+words: a fact read where the history names the same instant, two facts awaited rather than read at once,
+and a button's row count (19, the figure the preview promises).
+
+**The gate, run and passed.** `scripts/check.sh --no-specs`, the phase's own intermediate gate:
+
+```
+gate-24-5   exit=0 seconds=160   GATE PASSED
+            All checks passed! / Success: no issues found in 784 source files
+            2020 passed in 67.95s / 1 passed in 2.75s / 3 passed in 60.11s
+            Test Files 68 passed (68) / Tests 624 passed (624)
+            scenario coverage: no spec required; 545 scenario tests, no skipped test
+```
+
+The backend count is 2020, unchanged: this slice's backend change is the words of one sentence, and its
+tests changed with it. The mypy count moved 783 → 784, which is the new `shared/domain/prose.py`. The
+frontend moved 67 files and 604 tests → 68 and 624 — the new page's own file, and this slice's 20 tests
+in the five files it drew.
+
+**Next:** slice 24.6 — the runbook's section 13, the manual check against a real statement, and the whole
+battery (`scripts/check.sh` with no flag), naming every `VNM` scenario.

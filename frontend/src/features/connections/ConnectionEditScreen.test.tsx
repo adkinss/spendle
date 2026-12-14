@@ -812,22 +812,62 @@ describe("the connection edit page", () => {
     expect(screen.getByText("by file")).toBeDefined();
 
     // `PPL-R07`: a connection by file holds no credential and makes no call to PayPal, so its Edit page
-    // offers neither the setup token nor the client ID and secret.
+    // offers neither the setup token nor the client ID and secret — and no line about a sign-in either,
+    // because the approved Edit drawing goes from the accounts straight to Disconnect
+    // (`docs/mocks/phase-24-venmo/edit-venmo.html`, which the user's decision of 2026-12-14 holds to for
+    // both services).
     expect(screen.queryByRole("heading", { name: "Setup token" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "New client ID and secret" })).toBeNull();
     expect(screen.queryByLabelText("New setup token")).toBeNull();
     expect(screen.queryByLabelText("Client ID")).toBeNull();
+    expect(screen.queryByText(/sign-in/i)).toBeNull();
+
+    // And what Disconnect does is this connection's own, in the drawing's words.
     expect(
       screen.getByText(
-        "This connection reads files. Spendle holds no PayPal sign-in for it, and makes no call to PayPal.",
+        "Spendle stops the imports for this connection. The account and all its transactions stay.",
       ),
     ).toBeDefined();
+  });
 
-    // And what Disconnect forgets is this connection's own, in the drawing's words
-    // (`docs/mocks/phase-23-paypal/states.html`).
+  it("VNM-S01 VNM-R01 offers a Venmo connection no credential and no sign-in line", async () => {
+    theScreen({
+      "GET /connections": {
+        body: { connections: [{ ...NORTHFIELD, service: "VENMO", way: "FILE" }] },
+      },
+    });
+    atTheEditPage();
+
+    expect(await screen.findByRole("heading", { name: "Edit Northfield Bank" })).toBeDefined();
+    expect(screen.getByText("by file")).toBeDefined();
+    expect(screen.getByText("Venmo")).toBeDefined();
+    // `VNM-R01`, `SYN-R57` as restated: a Venmo connection holds no credential, so no field asks for
+    // one, and nothing says Spendle reaches Venmo.
+    expect(screen.queryByRole("heading", { name: "Setup token" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "New client ID and secret" })).toBeNull();
+    expect(screen.queryByText(/sign-in/i)).toBeNull();
+    expect(screen.queryByText(/makes no call/i)).toBeNull();
     expect(
-      screen.getByText("Spendle stops the import of files. The account and all its transactions stay."),
+      screen.getByText(
+        "Spendle stops the imports for this connection. The account and all its transactions stay.",
+      ),
     ).toBeDefined();
+  });
+
+  it("VNM-S03 SYN-R20 VNM-R02 stops the one balance's imports rather than a sync", async () => {
+    theScreen({
+      "GET /connections": {
+        body: { connections: [{ ...NORTHFIELD, service: "VENMO", way: "FILE" }] },
+      },
+    });
+    atTheEditPage();
+
+    const mapped = (
+      await screen.findByText("Everyday Checking", { selector: "span" })
+    ).closest("tr") as HTMLElement;
+    // `SYN-R20` as restated, `SYN-R54`: a connection by file's account is not synced, so the way out of
+    // its mapping is the word its own imports have.
+    expect(within(mapped).getByRole("button", { name: "Stop the imports" })).toBeDefined();
   });
 });
 

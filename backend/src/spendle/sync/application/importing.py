@@ -52,6 +52,7 @@ from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.errors import SpendleError
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.money import Money
+from spendle.shared.domain.prose import and_listed
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.connections import readable_connection
 from spendle.sync.application.ports import (
@@ -915,6 +916,7 @@ async def _the_run_of_an_import(
         error_text=the_sentence_about_an_import(
             file_name=file_name,
             member_name=await repositories.members.display_name_of(viewer.member_id),
+            rejected=read.rows.rejected,
         ),
     )
     await repositories.runs.finish(run)
@@ -928,15 +930,46 @@ async def _the_run_of_an_import(
     return run
 
 
-def the_sentence_about_an_import(*, file_name: str, member_name: str) -> str:
-    """`PPL-R23`, `SYN-R47`: what a run's record says an import was, in the approved page's words.
+def the_sentence_about_an_import(
+    *, file_name: str, member_name: str, rejected: Sequence[ARefusal]
+) -> str:
+    """`PPL-R23`, `SYN-R47`, `SYN-R49`: what a run's record says an import was, in the approved
+    words.
 
-    The run history draws it as *Imported Download.CSV by Sam.*
-    (`docs/mocks/phase-23-paypal/view-paypal.html`), which is the column the rule heads *What
-    happened* — the record's one place for words (`SYN-R49`). The name is the importing member's,
-    read at the moment the run is written.
+    The approved history draws it member-first and names the rows the import refused
+    (`docs/mocks/phase-24-venmo/view-venmo.html`): *Alex imported VenmoStatement_October_2026.csv.
+    Spendle rejected 1 row, because the Datetime value 10/14/2026 is not in the form
+    2026-10-14T18:30:00.* It is the column the rule heads *What happened* — the record's one place
+    for words (`SYN-R49`) — and the member's name is read at the moment the run is written.
+
+    **The clause is the report's own reason, read into this sentence.** A refused row's reason is
+    one sentence (`VNM-R07`), the report draws it beside the line it is about (`ACC-R47`), and this
+    sentence draws the same words, so the history and the report cannot say different things about
+    one row. A reason two refused rows share is named once, and the reasons are listed as English
+    lists them (`spendle.shared.domain.prose`). A file whose rows were all stored says nothing
+    about refusing, because it refused none.
     """
-    return f"Imported {file_name} by {member_name}."
+    sentence = f"{member_name} imported {file_name}."
+    if not rejected:
+        return sentence
+    rows = "1 row" if len(rejected) == 1 else f"{len(rejected)} rows"
+    return f"{sentence} Spendle rejected {rows}, because {_the_reasons(rejected)}."
+
+
+def _the_reasons(rejected: Sequence[ARefusal]) -> str:
+    """The reason of every refused row, as the clause the sentence above carries it in.
+
+    A reason is a sentence of the report's own (`VNM-R07`), so its full stop goes — the sentence
+    this belongs to carries one — and its first letter is not a sentence's. A reason that is not a
+    sentence at all (`NOTHING_READ`, *that row reads as no transaction*) crosses unchanged, which is
+    what the two shapes have in common.
+    """
+    clauses = []
+    for one in rejected:
+        reason = one.reason
+        if reason and reason not in clauses:
+            clauses.append(f"{reason[0].lower()}{reason[1:].rstrip('.')}")
+    return and_listed(clauses)
 
 
 async def _store(

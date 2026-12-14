@@ -19,7 +19,7 @@
  * so the case that read `Syncs` reads `Sync history`, and the case that asserted no `Syncs` asserts no
  * table — which is a claim about the runs and not about a heading no page draws any more.
  */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { callsTo, stubApi } from "../../test/apiFake";
 import { mount, mountScreen } from "../../test/mount";
@@ -173,13 +173,120 @@ function theScreen(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeo
   });
 }
 
-/** The connection's own address, which is View (`SYN-R56`). */
-function atTheView(): ReturnType<typeof mountScreen> {
+/** A day-only read's `at`, and the route its page is mounted at. */
+function atTheViewOf(address: string): ReturnType<typeof mountScreen> {
   return mountScreen(<ConnectionViewScreen />, {
     route: "/settings/connections/:connectionId",
-    at: "/settings/connections/c-1",
+    at: address,
   });
 }
+
+/** The three reads a Venmo connection's page makes, and the connection itself. */
+function theVenmoScreen(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof stubApi> {
+  return stubApi({
+    "GET /me": { body: VIEWER },
+    "GET /members": { body: { members: [SAM] } },
+    "GET /connections": { body: { connections: [ALEXS_VENMO] } },
+    "GET /connections/v-1/runs": {
+      body: { connection_id: "v-1", next_manual_sync_allowed_at: null, runs: VENMO_RUNS },
+    },
+    "GET /connections/v-1/reported-accounts": { body: VENMO_REPORTED },
+    "GET /accounts/a-9": { body: { account: VENMO_ACCOUNT } },
+    ...routes,
+  });
+}
+
+/** The connection's own address, which is View (`SYN-R56`). */
+function atTheView(): ReturnType<typeof mountScreen> {
+  return atTheViewOf("/settings/connections/c-1");
+}
+
+/**
+ * `VNM-S15`, `VNM-S16`: a Venmo connection by file whose one account is mapped — the state the
+ * approved `docs/mocks/phase-24-venmo/view-venmo.html` draws.
+ */
+const ALEXS_VENMO = {
+  id: "v-1",
+  name: "Alex's Venmo",
+  service: "VENMO",
+  way: "FILE",
+  state: "ACTIVE",
+  // `VNM-R14`: the server's own `ACTIVE` words for this service, which never say Spendle checks
+  // anything — nothing is scheduled and nothing is called (`VNM-R03`).
+  state_text: "This connection has no problems. Import a statement from Venmo each month.",
+  created_by_member_id: "m-1",
+  created_at: "2026-10-06T08:30:00+00:00",
+  last_successful_sync_at: "2026-11-02T19:12:00+00:00",
+  last_attempt_at: "2026-11-02T19:12:00+00:00",
+  last_attempt_outcome: "SUCCEEDED",
+};
+
+/** `VNM-R02`: the Venmo balance, in the household's currency, mapped to one account. */
+const VENMO_REPORTED = {
+  connection_id: "v-1",
+  reported_by: "Venmo",
+  last_reported_at: "2026-11-02T19:12:00+00:00",
+  counts: { reported: 1, mapped: 1, ignored: 0, not_tracked: 0, duplicates: 0 },
+  accounts: [reported("r-9", "Venmo balance", "MAPPED", "a-9", { conn_id: "VENMO-ALEX" })],
+};
+
+/** `VNM-R10`: the account the statement feeds, whose last balance is the month's own closing one. */
+const VENMO_ACCOUNT = {
+  id: "a-9",
+  name: "Alex's Venmo",
+  reported_name: "Venmo balance",
+  type: "WALLET",
+  institution_name: null,
+  owner_member_id: "m-1",
+  visibility: "SHARED",
+  status: "ACTIVE",
+  linked: true,
+  opening_balance_minor: 0,
+  created_at: "2026-10-06T08:30:00+00:00",
+  balance: {
+    minor_units: 8615,
+    currency: "USD",
+    taken_at: "2026-11-02T19:12:00+00:00",
+    as_of: "2026-10-31",
+    last_synced_at: "2026-11-02T19:12:00+00:00",
+  },
+};
+
+/** `VNM-R13`, `SYN-R47`: the two imports the approved history draws, in the runs read's own shape. */
+const VENMO_RUNS = [
+  {
+    id: "run-v2",
+    connection_id: "v-1",
+    started_at: "2026-11-02T19:12:00+00:00",
+    ended_at: "2026-11-02T19:12:02+00:00",
+    outcome: "SUCCEEDED",
+    added: 20,
+    updated: 0,
+    duplicates: 3,
+    rejected: 1,
+    snapshots: 1,
+    // `SYN-R49`: the run's own sentence, which is what the history's last column draws.
+    error_text:
+      "Alex imported VenmoStatement_October_2026.csv. Spendle rejected 1 row, because the"
+      + " Datetime value 10/14/2026 is not in the form 2026-10-14T18:30:00.",
+  },
+  {
+    id: "run-v1",
+    connection_id: "v-1",
+    started_at: "2026-11-02T19:05:00+00:00",
+    ended_at: "2026-11-02T19:05:00+00:00",
+    outcome: "FAILED",
+    added: 0,
+    updated: 0,
+    duplicates: 0,
+    rejected: 0,
+    snapshots: 0,
+    error_text:
+      "This file has no Status column and no Amount (total) column. Download the statement again"
+      + " from Venmo with Download CSV. Spendle stored nothing.",
+  },
+];
+
 
 /** The runs table's rows, the head left out, in the order they stand (`SYN-R47`). */
 function runRows(): HTMLElement[] {
@@ -549,6 +656,145 @@ describe("the connection view page", () => {
     // page offers no act that would ask it for anything.
     expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
   });
+
+  // --- a Venmo connection by file (`VNM-R03`, `VNM-R10`, `VNM-R13`, `VNM-R14`) ---------------------
+
+  it("VNM-S16 VNM-R14 prints the state's own sentence, and nothing says Spendle checks", async () => {
+    theVenmoScreen();
+    atTheViewOf("/settings/connections/v-1");
+
+    // `VNM-R14`, `VNM-S16`: `ACTIVE` with its account chosen is the service's own sentence, printed
+    // where it arrived, and no sentence of a connection by file says Spendle checks anything.
+    expect(
+      await screen.findByText(
+        "This connection has no problems. Import a statement from Venmo each month.",
+      ),
+    ).toBeDefined();
+    expect(screen.queryByText(/Spendle checks/)).toBeNull();
+    // The head: its name, its state and its service, in words (`SYN-R56`).
+    expect(screen.getByRole("heading", { name: "Alex's Venmo" })).toBeDefined();
+    expect(screen.getByText("Active")).toBeDefined();
+    expect(screen.getByText("Venmo")).toBeDefined();
+    expect(screen.getByText("by file")).toBeDefined();
+  });
+
+  it("VNM-S16 VNM-R14 tells a connection with no account to choose it on Edit", async () => {
+    theVenmoScreen({
+      // `VNM-R14`'s second sentence is the page's: the server answers with the `ACTIVE` words for the
+      // state, and only the page can read whether an account is chosen (`VNM-R02`).
+      "GET /connections/v-1/reported-accounts": {
+        body: { ...VENMO_REPORTED, counts: { ...VENMO_REPORTED.counts, mapped: 0 }, accounts: [] },
+      },
+    });
+    atTheViewOf("/settings/connections/v-1");
+
+    expect(
+      await screen.findByText(
+        "Select the account of this connection on Edit. Then import a statement from Venmo.",
+      ),
+    ).toBeDefined();
+    // The sentence it replaces is not drawn beside it: a connection has one state and one sentence.
+    expect(
+      screen.queryByText(
+        "This connection has no problems. Import a statement from Venmo each month.",
+      ),
+    ).toBeNull();
+  });
+
+  it("VNM-S16 VNM-R14 keeps the server's own words for a disconnected Venmo connection", async () => {
+    theVenmoScreen({
+      "GET /connections": {
+        body: {
+          connections: [
+            {
+              ...ALEXS_VENMO,
+              state: "DISCONNECTED",
+              state_text: "The member removed this connection.",
+            },
+          ],
+        },
+      },
+    });
+    atTheViewOf("/settings/connections/v-1");
+
+    // `VNM-R14`: `DISCONNECTED` is the words `SYN-R30` gives it, which the server writes.
+    expect(await screen.findByText("The member removed this connection.")).toBeDefined();
+    expect(screen.getByText("Disconnected")).toBeDefined();
+  });
 });
 
 
+
+
+describe("a Venmo connection's acts and facts", () => {
+  it("VNM-R03 SYN-R56 offers Import statement and never Sync now", async () => {
+    theVenmoScreen();
+    atTheViewOf("/settings/connections/v-1");
+
+    await screen.findByRole("heading", { name: "Alex's Venmo" });
+    // `SYN-R56` as restated, `SYN-R54` as restated: the act is the word Venmo's own file has.
+    expect(screen.getByRole("link", { name: "Import statement" }).getAttribute("href")).toBe(
+      "/settings/connections/v-1/import",
+    );
+    expect(screen.queryByRole("link", { name: "Import file" })).toBeNull();
+    // `VNM-R03`: a Venmo connection never syncs, so the page offers no Sync now for it.
+    expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
+    // The page that changes the connection is still Edit's (`SYN-R56`).
+    expect(screen.getByRole("link", { name: "Edit" }).getAttribute("href")).toBe(
+      "/settings/connections/v-1/edit",
+    );
+  });
+
+  it("VNM-R10 SYN-R56 names the last import, its month and the balance it left", async () => {
+    theVenmoScreen();
+    atTheViewOf("/settings/connections/v-1");
+
+    // `SYN-R56`, `VNM-R13`: the last successful import, as an instant — what the connection's row names
+    // by its day, this page names in full. It is read inside its own fact, because the history's first
+    // row's *Started* cell names the same instant (`SYN-R47`).
+    expect(await screen.findByText("Last import")).toBeDefined();
+    const lastImport = screen.getByText("Last import").parentElement as HTMLElement;
+    expect(within(lastImport).getByText("2 Nov 2026, 19:12")).toBeDefined();
+    // `VNM-R10`: the month the newest statement covered, and the balance it closed with — the account's
+    // snapshot, whose own day is the month's last day. The account is read once the connection's own
+    // report has answered, so both are waited for rather than read at once.
+    expect(await screen.findByText("October 2026")).toBeDefined();
+    expect(screen.getByText("Newest month")).toBeDefined();
+    expect(screen.getByText("Balance on 31 Oct 2026")).toBeDefined();
+    // The figure is a balance, so it carries no sign: `money`'s own third argument is what the accounts
+    // area leaves out for a movement and this page leaves out for a figure (`VNM-R10`).
+    expect(screen.getByText("$86.15")).toBeDefined();
+    // `VNM-R14`: a connection by file has no last try to draw — nothing but an import records one — and
+    // no daily sync, so neither word stands on its page.
+    expect(screen.queryByText("Last try")).toBeNull();
+    expect(screen.queryByText("Last sync")).toBeNull();
+  });
+
+  it("VNM-R13 SYN-R47 SYN-R48 draws the imports, each in the run's own sentence", async () => {
+    theVenmoScreen();
+    atTheViewOf("/settings/connections/v-1");
+
+    // `VNM-R13`, `SYN-R48`: the history is the connection's imports, and its panel says what it holds.
+    expect(await screen.findByRole("heading", { name: "Import history" })).toBeDefined();
+    expect(
+      screen.getByText("This table shows the last 30 imports. The newest import is first."),
+    ).toBeDefined();
+    // `SYN-R49`: each row's last column is the run's own sentence — the member, the file and the row the
+    // import refused, for a successful one, and the refusal's words for a failed one.
+    expect(
+      screen.getByText(
+        "Alex imported VenmoStatement_October_2026.csv. Spendle rejected 1 row, because the"
+          + " Datetime value 10/14/2026 is not in the form 2026-10-14T18:30:00.",
+      ),
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        "This file has no Status column and no Amount (total) column. Download the statement again"
+          + " from Venmo with Download CSV. Spendle stored nothing.",
+      ),
+    ).toBeDefined();
+    // `SYN-R47`: the second column is the run's outcome, in its own word.
+    expect(screen.getByText("Succeeded")).toBeDefined();
+    expect(screen.getByText("Failed")).toBeDefined();
+  });
+});

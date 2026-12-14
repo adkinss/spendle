@@ -51,7 +51,7 @@ import {
 import { readMembers, type MemberFacts } from "../../lib/api/identity";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { StatePill } from "./ConnectionStateBlock";
-import { SERVICES, liveCountOf, serviceMark, serviceWords, type ServiceFacts } from "./services";
+import { SERVICES, liveCountOf, serviceFileAct, serviceMark, serviceWords, type ServiceFacts } from "./services";
 import { dayOrNever, momentOrNever, syncHourWords, wayWords } from "./wording";
 
 /**
@@ -140,6 +140,10 @@ function ConnectionRow({
 }): JSX.Element {
   const disconnected = connection.state === "DISCONNECTED";
   const Mark = serviceMark(connection.service);
+  // `SYN-R54` as restated, `VNM-R01`: a connection by file's third act is the word its own service's
+  // file has — *Import file* for PayPal and *Import statement* for Venmo — so a Venmo row offers the
+  // act that names the thing its connection reads.
+  const fileAct = serviceFileAct(connection.service);
   return (
     <tr>
       <td className="border-b border-line p-2">{connection.name}</td>
@@ -178,16 +182,16 @@ function ConnectionRow({
           <IconLink label="Edit" to={`/settings/connections/${connection.id}/edit`}>
             <PencilGlyph />
           </IconLink>
-          {/* `SYN-R54`: the third act follows the way the connection reads. A connection by file is
-              never synced — not by the schedule and not by hand (`SYN-R21` as restated) — so its act is
-              Import file, which opens the file page of `PPL-R20`. */}
+          {/* `SYN-R54` as restated: the third act follows the way the connection reads. A connection by
+              file is never synced — not by the schedule and not by hand (`SYN-R21` as restated) — so its
+              act is the import its service's file has, which opens the file page of `PPL-R20`. */}
           {connection.way === "FILE" ? (
             disconnected ? (
-              <IconButton label={thirdActWords("Import file", true)} unavailable>
+              <IconButton label={thirdActWords(fileAct, true)} unavailable>
                 <ImportGlyph />
               </IconButton>
             ) : (
-              <IconLink label="Import file" to={`/settings/connections/${connection.id}/import`}>
+              <IconLink label={fileAct} to={`/settings/connections/${connection.id}/import`}>
                 <ImportGlyph />
               </IconLink>
             )

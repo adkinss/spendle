@@ -69,6 +69,21 @@ style check**, as `phase-17` to `phase-22` are not.
 `phase-23-paypal`, so every page is read for a rule number in its visible text; the rule numbers stand in
 comments.
 
+## 3a. The three words this folder lost on 2026-12-14, when the Venmo phase drew its pages
+
+The user's decision of that day holds one page to one wording, and the newer Venmo drawings gave
+the words for a connection by file. Three things of this folder are corrected to them:
+
+- *Import file*'s own page reads *Spendle reads the file on your own server. Spendle sends nothing
+  to PayPal.* — the file is read where Spendle runs, not on the member's own machine.
+- The report's count of a row PayPal has not completed is **Not complete**, not *Not completed*.
+- A connection by file on Edit draws no line about the sign-in it does not hold: the page goes from
+  the accounts straight to Disconnect, and Disconnect says *Spendle stops the imports for this
+  connection. The account and all its transactions stay.*
+
+The history's row for an import is corrected too, to the run's own member-first sentence
+(*Sam imported Download.CSV.*). Every page was rendered again: `mock24-render3`.
+
 ## 4. The slices this phase lands in, once approved
 
 The amendment's section 10: 23.1 the specs and the pins; 23.2 the fake and the client; 23.3 a connection's

@@ -191,6 +191,35 @@ const OLD_PAYPAL_FILE = connection({
   outcome: "SUCCEEDED",
 });
 
+/**
+ * `SYN-R54` as restated, `VNM-R01`: the two Venmo rows the page draws — one by file with an import
+ * behind it, and one a member removed.
+ */
+const ALEXS_VENMO = connection({
+  id: "c-9",
+  name: "Alex's Venmo",
+  service: "VENMO",
+  way: "FILE",
+  state: "ACTIVE",
+  // `VNM-R14`: a connection by file's own sentence, which never says Spendle checks anything.
+  stateText: "This connection has no problems. Import a statement from Venmo each month.",
+  lastSuccessful: "2026-11-02T19:12:00+00:00",
+  lastAttempt: "2026-11-02T19:12:00+00:00",
+  outcome: "SUCCEEDED",
+  owner: ALEX.id,
+});
+const OLD_VENMO = connection({
+  id: "c-10",
+  name: "The old Venmo",
+  service: "VENMO",
+  way: "FILE",
+  state: "DISCONNECTED",
+  stateText: "The member removed this connection.",
+  lastSuccessful: null,
+  lastAttempt: null,
+  outcome: null,
+});
+
 /** The five states' own words, which is what the table's State column prints (`SYN-R29`, `SYN-R31`). */
 const FIVE_STATES: [string, string][] = [
   ["Northfield Bank", "Active"],
@@ -488,5 +517,43 @@ describe("the connections screen", () => {
     expect(refused.getAttribute("title")).toBe("Import file. Reconnect it from Edit first.");
     expect(refused.getAttribute("aria-disabled")).toBe("true");
     expect(within(removed).getByText("3 Oct 2026 (file)")).toBeDefined();
+  });
+
+  it("SYN-S58 VNM-R01 draws Venmo's tile and the act Venmo's own file has", async () => {
+    theScreen({
+      "GET /connections": { body: { connections: [...ALL_FIVE, ALEXS_VENMO, OLD_VENMO] } },
+    });
+    mountScreen(<ConnectionsScreen />);
+
+    await screen.findByText("Alex's Venmo");
+
+    // `SYN-R55` as restated, `SYN-R53`: the box's third tile names the statement rather than the service
+    // alone, says what it reads, counts Venmo's own live connections, and opens Venmo's own page.
+    const venmo = screen.getByRole("link", { name: /Venmo statement/ });
+    expect(
+      within(venmo).getByText("Imports the statement file that you download from Venmo."),
+    ).toBeDefined();
+    expect(within(venmo).getByText("1 of 5 in use")).toBeDefined();
+    expect(venmo.getAttribute("href")).toBe("/settings/connections/new/venmo");
+
+    // `SYN-R54` as restated, `VNM-R01`: a Venmo connection reads by file and by nothing else, so its row
+    // says so and its third act is the word its own service's file has — Import statement.
+    const venmoRow = rowFor("Alex's Venmo");
+    expect(within(venmoRow).getByText("Venmo")).toBeDefined();
+    expect(within(venmoRow).getByText("by file")).toBeDefined();
+    const statement = within(venmoRow).getByLabelText("Import statement");
+    expect(statement.getAttribute("title")).toBe("Import statement");
+    expect(statement.getAttribute("href")).toBe("/settings/connections/c-9/import");
+    expect(within(venmoRow).queryByLabelText("Import file")).toBeNull();
+    expect(within(venmoRow).queryByLabelText("Sync now")).toBeNull();
+    // `SYN-R54`: its *Last synced* cell names the day of its last import and the word *file*.
+    expect(within(venmoRow).getByText("2 Nov 2026 (file)")).toBeDefined();
+
+    // `SYN-R13`: a removed Venmo connection's act is drawn and not available, and its words say that the
+    // connection is reconnected from Edit first.
+    const removed = rowFor("The old Venmo");
+    const refused = within(removed).getByLabelText("Import statement. Reconnect it from Edit first.");
+    expect(refused.getAttribute("aria-disabled")).toBe("true");
+    expect(within(removed).getByText("never (file)")).toBeDefined();
   });
 });

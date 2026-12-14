@@ -110,6 +110,13 @@ SKIP_NOT_COMPLETED = "Skip. Venmo did not complete it."
 SKIP_DUPLICATE = "Skip. Spendle has this transaction."
 #: `VNM-R07`: the reason the fixture's one unreadable row is refused with.
 THE_DATE_REASON = "The Datetime value 10/14/2026 is not in the form 2026-10-14T18:30:00."
+#: `SYN-R49`, `VNM-R13`: the sentence the import's run carries, in the approved history's words —
+#: the member first, the file, and the row the import refused with the report's own reason for it.
+#: `THE_DATE_REASON` is where that clause comes from, and the test says so, so the two cannot drift.
+THE_IMPORT_SENTENCE = (
+    "Sam imported Statement_October_2026.CSV. Spendle rejected 1 row, because"
+    " the Datetime value 10/14/2026 is not in the form 2026-10-14T18:30:00."
+)
 #: `VNM-R12`, `PPL-R20`: the sentence a Venmo connection with no mapped account refuses a statement
 #: with, in the words the approved page draws over the whole panel.
 THE_NO_ACCOUNT_CHOSEN = (
@@ -792,7 +799,11 @@ async def test_VNM_S15_the_import_is_the_connections_last_successful_sync(
     assert run["transactions_duplicate"] == 0
     assert run["transactions_rejected"] == THE_FILE_REJECTED
     assert run["snapshots_written"] == 1
-    assert run["error_text"] == "Imported Statement_October_2026.CSV by Sam."
+    # `SYN-R49`, `VNM-R13`: the run's own sentence — the member first, the file, and the row it
+    # refused with the report's own reason for refusing it.
+    assert run["error_text"] == THE_IMPORT_SENTENCE
+    # The clause is the report's own reason, read into the sentence: the two cannot drift apart.
+    assert THE_DATE_REASON.lower() in THE_IMPORT_SENTENCE.lower()
     assert the_report(stored)["imported_by_member_id"] == sam_id
     for row in rows:
         assert row["origin"] == "IMPORT"

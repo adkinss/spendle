@@ -30,6 +30,7 @@ import { ConnectionsScreen } from "./ConnectionsScreen";
 import { ImportFileScreen } from "./ImportFileScreen";
 import { PayPalPage } from "./PayPalPage";
 import { SimpleFINPage } from "./SimpleFINPage";
+import { VenmoPage } from "./VenmoPage";
 
 /** Where a connection's own screens live, which is also what the Settings sub-navigation links to. */
 export const CONNECTIONS_PATH = "/settings/connections";
@@ -61,6 +62,9 @@ export const connectionsRoutes: RouteObject = {
     // `SYN-R55`, `PPL-R01`: PayPal's own page, where either way of making a PayPal connection is
     // chosen. Two segments for the same reason `new/simplefin` is.
     screenRoute("new/paypal", <PayPalPage />),
+    // `SYN-R55`, `VNM-R01`: Venmo's own page, where its one way of making a connection is chosen. Two
+    // segments for the same reason the two above have two.
+    screenRoute("new/venmo", <VenmoPage />),
     {
       path: ":connectionId",
       errorElement: <RouteError />,

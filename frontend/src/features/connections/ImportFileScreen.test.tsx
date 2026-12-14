@@ -196,6 +196,12 @@ const PREVIEW = {
   not_completed: 7,
   rejected: 3,
   will_be_stored: 173,
+  // `VNM-R10`: a PayPal file states no balance and no month, so all five are nothing.
+  statement_first_day: null,
+  statement_last_day: null,
+  beginning_balance_minor: null,
+  snapshot_balance_minor: null,
+  snapshot_balance_date: null,
 };
 
 /** `ACC-R47`, `PPL-R23`: what the import did, and the three lines it could not read. */
@@ -229,6 +235,9 @@ const REPORT = {
     },
   ],
   duplicate_rows: [],
+  // `VNM-R10`: a PayPal file states no balance, so the report kept none.
+  snapshot_balance_minor: null,
+  snapshot_balance_date: null,
   run: {
     id: "run-1",
     connection_id: "c-1",
@@ -240,7 +249,7 @@ const REPORT = {
     duplicates: 38,
     rejected: 3,
     snapshots: 0,
-    error_text: "Imported Download.CSV by Sam Rivera.",
+    error_text: "Sam Rivera imported Download.CSV.",
   },
 };
 
@@ -296,7 +305,7 @@ describe("the Import file page of a connection", () => {
     // that connection feeds, named, with the way to change it.
     expect(await screen.findByRole("heading", { name: "Import a PayPal file" })).toBeDefined();
     expect(
-      screen.getByText("Spendle reads the file on this computer and sends nothing to PayPal."),
+      screen.getByText("Spendle reads the file on your own server. Spendle sends nothing to PayPal."),
     ).toBeDefined();
     expect(screen.getByText("PayPal")).toBeDefined();
     expect(screen.getByText("by file")).toBeDefined();
@@ -345,7 +354,7 @@ describe("the Import file page of a connection", () => {
       ["To add", "164"],
       ["Fee rows", "9"],
       ["Already in Spendle", "38"],
-      ["Not completed", "7"],
+      ["Not complete", "7"],
       ["Rejected", "3"],
     ];
     for (const [label, figure] of counts) {
@@ -410,7 +419,7 @@ describe("the Import file page of a connection", () => {
       ["Added", "164"],
       ["Fee rows", "9"],
       ["Already in Spendle", "38"],
-      ["Not completed", "7"],
+      ["Not complete", "7"],
       ["Rejected", "3"],
     ];
     for (const [label, figure] of counted) {
@@ -519,3 +528,172 @@ describe("the Import file page of a connection", () => {
     expect(await screen.findByRole("heading", { name: "Import a PayPal file" })).toBeDefined();
   });
 });
+
+// --- a Venmo statement (`VNM-R04` to `VNM-R12`) ---------------------------------------------------
+
+/** `VNM-R01`, `VNM-R14`: a Venmo connection by file, whose one account is mapped. */
+const ALEXS_VENMO = {
+  ...ALEXS_PAYPAL,
+  id: "v-1",
+  name: "Alex's Venmo",
+  service: "VENMO",
+  state_text: "This connection has no problems. Import a statement from Venmo each month.",
+};
+
+/** `VNM-R05`: the columns the statement's header carries that this reader reads. */
+const VENMO_COLUMNS = [
+  "ID",
+  "Datetime",
+  "Type",
+  "Status",
+  "Note",
+  "From",
+  "To",
+  "Amount (total)",
+  "Amount (fee)",
+  "Beginning Balance",
+  "Ending Balance",
+];
+
+/** `VNM-R10`: the preview's own facts — the month the file covers and the two balances it states. */
+const THE_STATEMENT = {
+  ...PREVIEW,
+  file_name: "VenmoStatement_October_2026.csv",
+  connection_id: "v-1",
+  columns_found: VENMO_COLUMNS,
+  rows_in_the_file: 22,
+  will_be_stored: 19,
+  statement_first_day: "2026-10-01",
+  statement_last_day: "2026-10-31",
+  beginning_balance_minor: 21240,
+  snapshot_balance_minor: 8615,
+  snapshot_balance_date: "2026-10-31",
+};
+
+/** `VNM-R10`, `VNM-R13`: the report of that import, with the balance it kept. */
+const THE_VENMO_REPORT = {
+  ...REPORT,
+  file_name: "VenmoStatement_October_2026.csv",
+  connection_id: "v-1",
+  rows_in_the_file: 22,
+  imported: 18,
+  fee_rows: 1,
+  duplicates: 2,
+  not_completed: 1,
+  rejected: 1,
+  snapshot_balance_minor: 8615,
+  snapshot_balance_date: "2026-10-31",
+  run: {
+    ...REPORT.run,
+    connection_id: "v-1",
+    error_text: "Sam imported VenmoStatement_October_2026.csv.",
+  },
+};
+
+/** The Venmo connection's own reported balance, mapped to the account its statement feeds. */
+const VENMO_REPORTED = {
+  ...REPORTED,
+  connection_id: "v-1",
+  reported_by: "Alex's Venmo",
+  accounts: [{ ...REPORTED.accounts[0], conn_id: "v-1", name: "Venmo balance" }],
+};
+
+const THE_VENMO_ACCOUNT = { ...THE_ACCOUNT, name: "Alex's Venmo", institution_name: "Venmo" };
+
+/** The page of a Venmo connection, at its own address (`SYN-R54`). */
+function theVenmoPage(routes: Parameters<typeof stubApi>[0] = {}): ReturnType<typeof stubApi> {
+  const api = stubApi({
+    "GET /me": { body: VIEWER },
+    "GET /connections": { body: { connections: [ALEXS_VENMO] } },
+    "GET /connections/v-1/reported-accounts": { body: VENMO_REPORTED },
+    "GET /accounts": { body: { accounts: [THE_VENMO_ACCOUNT] } },
+    ...routes,
+  });
+  mountScreen(<ImportFileScreen />, {
+    route: "/settings/connections/:connectionId/import",
+    at: "/settings/connections/v-1/import",
+  });
+  return api;
+}
+
+describe("the Import statement page of a Venmo connection", () => {
+  it("VNM-R12 SYN-R54 names the act and the page in Venmo's own words for its file", async () => {
+    theVenmoPage();
+
+    // `SYN-R54` as restated: the act is *Import statement*, and the page's own title names the thing
+    // the connection reads.
+    expect(await screen.findByRole("heading", { name: "Import a Venmo statement" })).toBeDefined();
+    expect(screen.getByText(/Import statement$/)).toBeDefined();
+    // The drawn sentence, for both services: the file is read on the household's own server, and
+    // nothing is sent to the service.
+    expect(
+      screen.getByText("Spendle reads the file on your own server. Spendle sends nothing to Venmo."),
+    ).toBeDefined();
+  });
+
+  it("VNM-R10 the preview names the month and the two balances the statement states", async () => {
+    theVenmoPage({ "POST /connections/v-1/import/preview": { body: { preview: THE_STATEMENT } } });
+    await chooseTheFile();
+    await checkTheFile();
+
+    // `VNM-R04`, `VNM-R10`: the month the file covers stands beside its own rows, and the two balances
+    // stand in a band of their own because neither is a row of the file.
+    expect(screen.getByText(/rows · October 2026\./)).toBeDefined();
+    expect(screen.getByText("Balance on 1 Oct 2026")).toBeDefined();
+    expect(screen.getByText("$212.40")).toBeDefined();
+    expect(screen.getByText("Balance on 31 Oct 2026")).toBeDefined();
+    expect(screen.getByText("$86.15")).toBeDefined();
+    // What the import will do with the closing balance is said before it is pressed.
+    expect(screen.getByText("After the import")).toBeDefined();
+    expect(screen.getByText("Spendle keeps $86.15 as the balance of this account.")).toBeDefined();
+  });
+
+  it("VNM-R10 VNM-R12 the report says which balance it kept, or that it kept none", async () => {
+    theVenmoPage({
+      "POST /connections/v-1/import/preview": { body: { preview: THE_STATEMENT } },
+      "POST /connections/v-1/import": { body: { report: THE_VENMO_REPORT } },
+    });
+    await chooseTheFile();
+    await checkTheFile();
+    fireEvent.click(screen.getByRole("button", { name: /Import 19 rows/ }));
+
+    // `VNM-R10`: the balance the import kept, named with its own day and the account it belongs to.
+    expect(
+      await screen.findByText(
+        "Spendle kept $86.15, the balance on 31 Oct 2026, as the balance of Alex's Venmo.",
+      ),
+    ).toBeDefined();
+  });
+
+  it("VNM-R10 a file with no closing balance adds its rows and keeps no balance", async () => {
+    theVenmoPage({
+      "POST /connections/v-1/import/preview": {
+        body: {
+          preview: { ...THE_STATEMENT, snapshot_balance_minor: null, snapshot_balance_date: null },
+        },
+      },
+      "POST /connections/v-1/import": {
+        body: {
+          report: {
+            ...THE_VENMO_REPORT,
+            snapshot_balance_minor: null,
+            snapshot_balance_date: null,
+          },
+        },
+      },
+    });
+    await chooseTheFile();
+    await checkTheFile();
+    fireEvent.click(screen.getByRole("button", { name: /Import 19 rows/ }));
+
+    // `VNM-R10`, `VNM-S12`: the rows are stored and no balance is, and the report says so rather than
+    // leaving a member to wonder which of the two happened.
+    expect(
+      await screen.findByText(
+        "The file has no balance for the end of the month. Spendle added the transactions."
+          + " Spendle kept no balance.",
+      ),
+    ).toBeDefined();
+  });
+});
+
