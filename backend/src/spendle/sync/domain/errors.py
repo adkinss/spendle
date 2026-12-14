@@ -29,7 +29,7 @@ from datetime import date, datetime
 
 from spendle.shared.domain.errors import Conflict, ExternalFailure, NotFound, ValidationFailed
 from spendle.shared.domain.timezone import as_moment
-from spendle.sync.domain.services import Service, words_for
+from spendle.sync.domain.services import Service, the_file_act_of, words_for
 from spendle.sync.domain.states import (
     NOT_AUTHORIZED_STATUS,
     PAYPAL_REFUSES_TRANSACTION_SEARCH,
@@ -494,16 +494,20 @@ class FileConnectionCannotSync(Conflict):
 
     `SYN-R54` puts the refusal on the server rather than on the button, so a client that asks anyway
     is answered in the same words the screen would have used: this connection reads files, and the
-    way to get rows into it is **Import file**. It is a conflict rather than a validation failure,
-    because nothing about the request is wrong — the connection simply does not read that way, and
-    no change to the request would make it.
+    way to get rows into it is its **own service's file act** — which is why the sentence names the
+    service the connection was made with and takes it as its argument. PayPal's activity download is
+    a file and Venmo's monthly account statement is a statement, so a Venmo connection told to *use
+    Import file* would be told about a button that is not on its row. It is a conflict rather than a
+    validation failure, because nothing about the request is wrong — the connection simply does not
+    read that way, and no change to the request would make it.
     """
 
     code = "file_connection_cannot_sync"
 
-    def __init__(self) -> None:
+    def __init__(self, service: Service) -> None:
         super().__init__(
-            "This connection reads files, so Spendle cannot sync it. Use Import file instead."
+            "This connection reads files, so Spendle cannot sync it."
+            f" Use {the_file_act_of(service)} instead."
         )
 
 

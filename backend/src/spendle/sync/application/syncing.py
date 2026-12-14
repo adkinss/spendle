@@ -129,7 +129,7 @@ def require_a_sync_may_run(connection: Connection) -> None:
     if not connection.is_live:
         raise ConnectionIsGone()
     if not connection.reads_by_sync:
-        raise FileConnectionCannotSync()
+        raise FileConnectionCannotSync(connection.service)
     if not may_run(connection.state):
         raise ConnectionWaitsForTheOwner(
             connection.state,

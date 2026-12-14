@@ -351,6 +351,7 @@ from spendle.sync.application.paypal import (
 from spendle.sync.application.retrying import Sleeper, wait_for
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
+from spendle.sync.application.venmo import AddVenmoConnection
 from spendle.sync.domain.paypal import LIVE_BASE, base_address
 from spendle.tags.adapters.database import SqlDatabase as TagsDatabase
 from spendle.tags.adapters.database import create_database as create_tags_database
@@ -908,6 +909,10 @@ def build(
                 replace_paypal_credential=ReplacePayPalCredential(
                     database=sync_database, paypal=paypal, clock=clock
                 ),
+                # `VNM-R01`, `VNM-R02`: Venmo's one way in, which is a name alone. Nothing is
+                # handed in beside the database and the clock, because a Venmo connection has no
+                # credential and no client to call with one.
+                add_venmo_connection=AddVenmoConnection(database=sync_database, clock=clock),
             ),
             # The accounts a connection's bank reported, and the three decisions an Owner makes
             # about them (`SYN-R14` to `SYN-R20`): the same sync database, because the mapping and

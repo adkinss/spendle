@@ -198,6 +198,20 @@ PAYPAL_MEANING: dict[ConnectionState, str] = {
     ConnectionState.DISCONNECTED: MEANING[ConnectionState.DISCONNECTED],
 }
 
+#: `VNM-R14`: a Venmo connection's own sentences, and the reason no sentence of one may say that
+#: Spendle checks anything. Nothing is scheduled and nothing is called for a connection by file
+#: (`VNM-R03`), so `ACTIVE` says what the member does instead and `DISCONNECTED` keeps `SYN-R30`'s
+#: words, which is all the rule writes. The three states a Venmo connection never reaches are
+#: deliberately absent, as PayPal's `PAYMENT_DUE` is: nothing is ever called, so there is no failed
+#: attempt and no refused credential for this service to have words about, and inventing sentences
+#: for them would be words no rule asks for.
+VENMO_MEANING: dict[ConnectionState, str] = {
+    ConnectionState.ACTIVE: (
+        "This connection has no problems. Import a statement from Venmo each month."
+    ),
+    ConnectionState.DISCONNECTED: MEANING[ConnectionState.DISCONNECTED],
+}
+
 
 def the_meaning_of(
     *,
@@ -205,19 +219,24 @@ def the_meaning_of(
     state: ConnectionState,
     outcome: AttemptOutcome | None = None,
 ) -> str:
-    """`SYN-R30` restated, `PPL-R19`: the sentence a connection in this state is shown with.
+    """`SYN-R30` restated, `PPL-R19`, `VNM-R14`: the sentence a connection in this state is shown
+    with.
 
     The one lookup a screen goes through, so the words live in one place and a state is never named
-    twice. The *service* decides the words (`PPL-R19` for PayPal) and the *outcome* decides which of
-    PayPal's two `NEEDS_ATTENTION` sentences is the one: a `403 NOT_AUTHORIZED` is a permission the
-    Owner can turn on, and every other failure is a source that did not answer. `outcome` is nothing
-    for a state no attempt has been made against, and for SimpleFIN it is never read at all —
-    `SYN-R30` has one sentence for "the last attempt failed", whichever way it failed.
+    twice. The *service* decides the words (`PPL-R19` for PayPal and `VNM-R14` for Venmo) and the
+    *outcome* decides which of PayPal's two `NEEDS_ATTENTION` sentences is the one: a `403
+    NOT_AUTHORIZED` is a permission the Owner can turn on, and every other failure is a source that
+    did not answer. `outcome` is nothing for a state no attempt has been made against, and for
+    SimpleFIN and Venmo it is never read at all — `SYN-R30` has one sentence for "the last attempt
+    failed", and a Venmo connection makes no attempt to fail.
 
-    A PayPal connection cannot be `PAYMENT_DUE` (`PPL-R18`), so the one state PayPal's own words do
-    not cover falls back to `SYN-R30`'s. That is the honest answer rather than a PayPal sentence
-    about a subscription PayPal does not sell, and a test proves no PayPal answer reaches it.
+    A state a service's own words do not cover falls back to `SYN-R30`'s. For PayPal that is
+    `PAYMENT_DUE`, a subscription PayPal does not sell; for Venmo it is every state a connection by
+    file cannot be in. Each is the honest answer rather than a sentence about something that cannot
+    happen, and a test proves no answer of either service reaches one.
     """
+    if service is Service.VENMO:
+        return VENMO_MEANING.get(state, MEANING[state])
     if service is not Service.PAYPAL:
         return MEANING[state]
     if state is ConnectionState.NEEDS_ATTENTION and outcome is AttemptOutcome.NOT_AUTHORIZED:

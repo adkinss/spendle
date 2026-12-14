@@ -3399,9 +3399,9 @@ of slices 24.1 to 24.5 is `scripts/check.sh --no-specs`:** `VNM`'s scenarios hav
   passed`, `AssertionError: ['VNM']`). Both are what 24.1 moves, with the amendment it applies.
 - [x] **24.1 The amendment applied to `000` and `003` and the new `015` — and nothing moves in `009` or
   `012` — and the scenario pins moved (529 → 545, `VNM` 16). Done on 2026-12-13.** See the 24.1 note.
-- [ ] **24.2 The `VENMO` service: the tile, the word, the limit of 5, the way by file only, and the
+- [x] **24.2 The `VENMO` service: the tile, the word, the limit of 5, the way by file only, and the
   connection's one reported account — the Venmo balance, in the household's currency, typed `WALLET`
-  (`SYN-R53` to `SYN-R58`, `VNM-R01`, `R02`).**
+  (`SYN-R53` to `SYN-R58`, `VNM-R01`, `R02`). Done on 2026-12-13.** See the 24.2 note.
 - [ ] **24.3 The statement reader: the header found rather than assumed, the 21 columns, the two balance
   records, and the rules a row is read and stored by (`VNM-R03` to `R09`).**
 - [ ] **24.4 Import statement: the preview, the report, the run, the snapshot and the duplicates, through
@@ -22729,4 +22729,120 @@ no issues found in 742 source files`, `60 passed in 11.71s`.
 **Next:** slice 24.2 — the `VENMO` service: the tile, the word, the limit of 5, the way by file only, and
 the connection's one reported account, the Venmo balance, in the household's currency, typed `WALLET`
 (`SYN-R53` to `SYN-R58`, `VNM-R01`, `R02`).
+
+### Phase 24, slice 24.2 — the Venmo service, its one balance and its own words, 2026-12-13
+
+**What was built.** The `VENMO` service, the way it is made, and the one account it reports.
+
+- `backend/src/spendle/sync/domain/services.py` — `Service.VENMO`, its own limit of 5 and its own
+  word *Venmo* (`SYN-R53`, `SYN-R06`), and `FILE_ACT_WORDS` with `the_file_act_of`
+  (`SYN-R54`): the word a connection by file's third act carries, which is **Import file** for PayPal
+  and **Import statement** for Venmo.
+- `backend/src/spendle/sync/domain/venmo.py` — `DEFAULT_VENMO_NAME` (*Venmo*, what a connection
+  with no name is called) and `THE_BALANCE_NAME` (*Venmo balance*), with
+  `the_account_a_file_connection_reports` (`VNM-R02`): one account, in the household's currency,
+  keyed by the currency code exactly as `PPL-R04` keys PayPal's.
+- `backend/src/spendle/sync/application/venmo.py` — `AddVenmoConnection` (`VNM-R01`, `R02`,
+  `SYN-R06`): a name alone, `Way.FILE`, no credential, and the reported balance written in the same
+  transaction as the connection.
+- `backend/src/spendle/sync/api/connections.py` — `POST /api/connections/venmo` and its
+  `VenmoNameSubmission`, the eleventh route of that module and the only one Venmo needs.
+- `backend/src/spendle/entrypoints/api.py` — the act in the composition root, handed the database and
+  the clock and nothing else, because a Venmo connection has no client to call with.
+- `backend/migrations/versions/0031_a_connection_can_be_venmo.py` — the service check dropped and
+  recreated with `'SIMPLEFIN', 'PAYPAL', 'VENMO'`. No column arrives: a connection by file is one
+  `0029` already describes, so the whole of this migration is one check.
+- `backend/src/spendle/sync/domain/states.py` — `VENMO_MEANING` and its branch in `the_meaning_of`
+  (`VNM-R14`).
+- `backend/tests/support/venmo.py` — the route's helper and `venmo_app`, which points nothing at
+  Venmo because there is nothing to point at.
+- `backend/tests/unit/sync/test_venmo.py` and
+  `backend/tests/integration/sync/test_venmo_connections.py` — the new tests, four scenarios among
+  them (`VNM-S01` to `S04`) and two rule-level ones (`VNM-R03`'s never-scheduled half, `VNM-R14`).
+
+**One scope call, recorded.** `FileConnectionCannotSync` named **Import file** in its sentence and
+took no argument. `SYN-R54` gives the third act its word per service — *Import file* for PayPal and
+*Import statement* for Venmo — and `VNM-R03` says a Venmo connection's sync is refused "with the
+words `SYN-R54` gives a connection by file". A Venmo connection told to *use Import file* would be
+told about a button that is not on its row, so the refusal now takes the connection's service and
+names its own file act. It is one sentence and one argument, and the alternative was shipping a
+refusal that is wrong the first day a Venmo connection is refused.
+
+**A second scope call, recorded.** `VNM-R14` gives two `ACTIVE` sentences — one for a connection
+whose account is chosen and one for a connection with no account yet — and this slice implements the
+first: the server's sentence for an `ACTIVE` Venmo connection is *This connection has no problems.
+Import a statement from Venmo each month.*, and the states a Venmo connection never reaches keep
+`SYN-R30`'s words rather than an invention of this service's. **Which of the two `ACTIVE` sentences a
+connection with no account yet is shown is 24.5's**, because only the page reads whether the account
+is chosen (the reported-accounts read the View page already makes), and `the_meaning_of` is handed a
+service, a state and an outcome and nothing else. The note says so here so 24.5 does not have to
+rediscover it.
+
+**No log line, and that is not an omission.** PayPal's acts write one line to
+`PAYPAL_CREDENTIAL_LOGGER` because they write a *credential* (`SYN-R11`, `OPS-R37`). A Venmo
+connection has no credential and calls nothing, so there is nothing for a line to be about; the
+module says so in its own docstring rather than leaving a reader to wonder where the line went.
+
+**The RED, and this time it was for the right reasons.** The tests were written first and run through
+the watcher before any of the code existed:
+
+```
+venmo-24-2-red3   exit=1  mypy: tests/unit/sync/test_venmo.py:15: error: Module
+                          "spendle.sync.domain.services" has no attribute "the_file_act_of"
+                          [attr-defined]; :22: Skipping analyzing "spendle.sync.domain.venmo":
+                          module is installed, but missing library stubs or py.typed marker;
+                          :44: "type[Service]" has no attribute "VENMO"; :77: Too many arguments
+                          for "FileConnectionCannotSync"
+venmo-24-2-red4   exit=2  ImportError: cannot import name 'the_file_act_of' from
+                          'spendle.sync.domain.services'; Interrupted: 1 error during collection
+```
+
+Both name the code that was missing and nothing else. The two runs before them were **not** valid
+REDs and are reported as they happened: `venmo-24-2-red` failed on two over-long lines in the new
+test file's own prose (`E501 Line too long (101 > 100)`), and `venmo-24-2-red2` on the formatter's own
+output — the tests' lint, not the missing code, which is exactly the fault slice 23.3 recorded. Lint
+and format were fixed before the code was written, and the two runs above are the RED.
+
+**The faults the green runs found, and each was the right kind.**
+
+```
+venmo-24-2-green    exit=1  2 E501 errors in `services.py`'s own prose — a docstring line and a
+                            `#:` comment line, both one character over the limit
+venmo-24-2-green2   exit=1  1 failed, 14 passed: the never-scheduled test made its connection with
+                            no CSRF token, so the write was refused (`cross_site_refused`) before
+                            the pass this test is about ever ran — the test's own fault, fixed by
+                            using `api.signed_in` as every other file does
+venmo-24-2-green3   exit=0  slice gate: All checks passed!, 15 passed in 4.97s
+```
+
+**One committed test moved, and because the user amended the spec** (`.clinerules` section 4, the
+second reason a test's expectation may move).
+
+`tests/integration/sync/test_schema.py`, `test_SYN_R07_a_connection_holds_every_fact_the_rule_names`:
+the service loop stored `PAYPAL` and refused `simplefin`, `Paypal` and the empty string, and now
+stores `VENMO` beside it and refuses `Venmo` too, with its count assertion moved 6 → 7 for the one
+row the new positive check adds. The reason is the same as 23.3's: `SYN-R53` is a fixed list the
+amendment of 2026-12-13 restated to add a service, and a test that enumerates the services has to
+move with the spec that lists them. Its comment says which amendment did it. No assertion was
+weakened: every word the list does *not* hold is still refused, and one more word is.
+
+**The gate, run and passed.** `scripts/check.sh --no-specs`, the phase's own intermediate gate:
+`gate-24-2` → `finished name=gate-24-2 exit=0 seconds=160`, **`GATE PASSED`** — `All checks passed!`,
+`Success: no issues found in 779 source files`, `1963 passed in 67.80s`, `1 passed in 2.71s` (the
+dashboard budget), `3 passed in 60.15s` (the operations tests), `tsc --noEmit` clean, `Test Files 67
+passed (67)`, `Tests 604 passed (604)`, `docker compose config` clean, and `scenario coverage: no spec
+required; 533 scenario tests, no skipped test` — four more than 24.1's 529, which are this slice's
+four `VNM-S` tests. The frontend is unchanged by this slice: 24.5 draws the tile and the page.
+**This note's own edits to `PLAN.md` came after that run, so every test file this slice touched — the
+two that read the plan, the new ones, and `test_schema.py` — was run again over the final tree:**
+`slice-24-2-all` → `finished name=slice-24-2-all exit=0 seconds=30`, `All checks passed!`, `Success:
+no issues found in 747 source files`, `75 passed in 16.28s`. (An earlier run of the same shape,
+`slice-24-2-final`, was `exit=0` with `64 passed in 11.74s`; the last two edits after it were this
+note's own blank lines.)
+
+**Next:** slice 24.3 — the statement reader: the header found rather than assumed, the 21 columns,
+the two balance records, and the rules a row is read and stored by (`VNM-R03` to `R09`). Its tests
+come first, run failing, and its fixtures are written to the shape `docs/research/venmo.md` section 3
+read from a real statement — two preamble records, the header with an unnamed first field, the
+beginning balance, the activity, and the ending balance.
 

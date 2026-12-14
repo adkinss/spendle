@@ -1,7 +1,7 @@
 """The connection resource and the acts on it: the claim, the list, the four acts on one, its run
-history, and PayPal's three.
+history, and PayPal's three and Venmo's one.
 
-Ten routes, and the ones this area's slices added in turn. `POST /api/connections/claim` reads a
+Eleven routes, and the ones this area's slices added in turn. `POST /api/connections/claim` reads a
 pasted setup token, claims it with one request to the address it names, and writes the connection it
 becomes down (`SYN-S06`, `SYN-S09`). Beside it are the list (`SYN-R07`), the validation call of
 `SYN-R08` (`SYN-S29`, `SYN-S30`), the abandonment of a staged connection (`SYN-S08`), the disconnect
@@ -10,10 +10,12 @@ seventh**, `PATCH /api/connections/{id}`: `SYN-R01` grants an Owner "create, edi
 approved Connections screen draws a Rename control, and until this route existed the middle word of
 that list had nothing behind it. It is the only act here that reaches no bank and changes no state —
 one column of `SYN-R07`'s record, judged by the same name rule a claim's name meets. **Slice 23.3
-adds the last three**: PayPal's two ways of being made (`PPL-R01`) — a client ID and secret, and a
+adds the next three**: PayPal's two ways of being made (`PPL-R01`) — a client ID and secret, and a
 name alone — and the new client ID and secret Edit offers a connection by sync (`PPL-R07`). The two
 creation routes are separate addresses rather than one body with a way in it, because the way is
-chosen once and never changes, and each form draws exactly its own fields.
+chosen once and never changes, and each form draws exactly its own fields. **Slice 24.2 adds the
+last**: `POST /api/connections/venmo` (`VNM-R01`), which is one address and one field because Venmo
+has one way in — a name alone, and no credential to paste anywhere.
 
 Every route resolves the viewer before it does anything, and every write asks for the right one
 (`writes=True`, `IDN-R41`): a request with no identity and a request with no session token are both
@@ -60,6 +62,7 @@ from spendle.sync.application.paypal import (
     ReplacePayPalCredential,
 )
 from spendle.sync.application.syncing import SynchroniseConnection
+from spendle.sync.application.venmo import AddVenmoConnection
 
 #: `SYN-R01`: the connection resource, and every act this slice has on it.
 CONNECTIONS_PATH = "/api/connections"
@@ -67,6 +70,8 @@ CLAIM_PATH = f"{CONNECTIONS_PATH}/claim"
 #: `PPL-R01`: PayPal's two ways, each its own act and its own form, and `PPL-R07`'s credential.
 PAYPAL_SYNC_PATH = f"{CONNECTIONS_PATH}/paypal/sync"
 PAYPAL_FILE_PATH = f"{CONNECTIONS_PATH}/paypal/file"
+#: `VNM-R01`: Venmo's one way in, which is a name alone — there is no second way to offer.
+VENMO_PATH = f"{CONNECTIONS_PATH}/venmo"
 #: `SYN-R08`: a deletion has nothing to say, and `204` is how it says that.
 NO_CONTENT = 204
 #: `PPL-R01`: a connection that was just made, which is what the two ways answer with.
@@ -155,6 +160,20 @@ class PayPalNameSubmission(BaseModel):
     name: str | None = None
 
 
+class VenmoNameSubmission(BaseModel):
+    """`VNM-R01`: the name alone a Venmo connection is made from, and nothing else.
+
+    The same shape as PayPal's by-file submission and deliberately its own class: a Venmo connection
+    has one way in, so there is no second form whose fields could be confused with this one, and
+    `extra="forbid"` means a body carrying a credential or a way is refused rather than quietly
+    ignored. A body of nothing at all is a valid way to make one — the name falls back to *Venmo*.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = None
+
+
 def connections_router(
     *,
     viewer_for: RequestViewer,
@@ -169,6 +188,7 @@ def connections_router(
     add_paypal_connection: AddPayPalConnection,
     add_paypal_file_connection: AddPayPalFileConnection,
     replace_paypal_credential: ReplacePayPalCredential,
+    add_venmo_connection: AddVenmoConnection,
 ) -> APIRouter:
     """The router over the connections and the acts on them."""
     router = APIRouter()
@@ -213,6 +233,21 @@ def connections_router(
         """`PPL-S05`, `PPL-R01`, `R04`: a name alone, one account, and no request at all."""
         viewer = await viewer_for(request, writes=True)
         made = await add_paypal_file_connection(viewer=viewer, name=submission.name)
+        return JSONResponse(
+            MadeConnectionFacts(connection=connection_facts(made)).model_dump(),
+            status_code=CREATED,
+        )
+
+    @router.post(VENMO_PATH, response_model=None)
+    async def add_a_venmo_connection(request: Request, submission: VenmoNameSubmission) -> Response:
+        """`VNM-S01`, `VNM-R01`, `R02`: a name alone, one balance, and no request at all.
+
+        One route rather than two, because Venmo has one way in (`VNM-R01`): there is no credential
+        to paste and nothing to choose between, so a client sends a name and lands on the new
+        connection's Edit page — the same `201` and the same body the other creations answer with.
+        """
+        viewer = await viewer_for(request, writes=True)
+        made = await add_venmo_connection(viewer=viewer, name=submission.name)
         return JSONResponse(
             MadeConnectionFacts(connection=connection_facts(made)).model_dump(),
             status_code=CREATED,
