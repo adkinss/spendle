@@ -98,7 +98,11 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   account.
 - **SYN-R15** Only reported accounts the Owner has mapped SHALL be synced. An Owner SHALL map a
   reported account to a new linked account with a name, a type, a visibility and an owning member
-  (002), or mark it ignored.
+  (002), or mark it ignored. For a service whose one reported account is the household's balance at that
+  service, the account SHALL be typed `WALLET` and SHALL NOT be another, a mapping that names another type
+  SHALL be refused naming that rule (`VNM-R02`, `PPL-R04`), and the form SHALL offer no other type for such
+  an account. *(Restated on 2026-12-14 by
+  `docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md`.)*
 - **SYN-R16** An ignored account SHALL NOT create or change a Spendle account, and SHALL be
   re-offerable later.
 - **SYN-R17** A reported account whose currency is not the household's SHALL be refused at mapping

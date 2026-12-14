@@ -58,7 +58,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Four more are 
   that is off by default and that the tests use with the local fake server (section 4).
 - **PPL-R04** A connection by file SHALL be made from a name alone. It SHALL make no outbound request, now
   or later, and SHALL report one account at once: the PayPal balance in the household's currency, which
-  the Owner maps or ignores as any reported account (`SYN-R15`).
+  the Owner maps or ignores as any reported account (`SYN-R15`). The account Spendle creates for it SHALL be
+  typed `WALLET` (`ACC-R02`), so a purchase in the balance and the row that funded it are offered the pair
+  of phase 22 (`ACC-R72` to `ACC-R77`). *(Restated on 2026-12-14 by
+  `docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md`.)*
 
 ### 3.2 The stored credential
 
@@ -185,6 +188,10 @@ file is a manual step at the end of the phase, not a test, and its findings are 
   connection is checked, THEN no request is made to the fake's loopback address.
 - **PPL-S05** *(R04, SPD-R29)* GIVEN an Owner, WHEN a PayPal connection by file is made and its account is
   mapped, THEN it reports one account in the household's currency, and the fake records no request at all.
+- **PPL-S26** *(R04)* GIVEN a PayPal connection whose one reported account is mapped, THEN the account is in
+  the household's currency and typed `WALLET`; and GIVEN the same mapping naming the type `CHECKING`, THEN it
+  is refused naming `PPL-R04` and no account is created. *(Added on 2026-12-14 by
+  `docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md`.)*
 - **PPL-S06** *(R05)* GIVEN a connection by sync whose run failed, WHEN its API answers, its log lines,
   its audit record and its run record are read, THEN none holds the client ID, the secret, the access
   token or an `Authorization` header.

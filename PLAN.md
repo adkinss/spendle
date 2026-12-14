@@ -90,6 +90,7 @@ change to the spec or to this plan, and needs the user's approval first.
 | D68 | **A row's *Open pair* opens a page of the pair's own, and a paid-through link is readable by its id.** The user's answer of 2026-12-13 to the one question the four approved pages of phase 22 left open. Those pages draw *Open pair* on both ends of a paid-through pair and on a transfer's row, and nothing named where that press lands: `002` named no read of a link, `/api/paid-through` had five routes and none read one back, and phase 2 had recorded the icon as drawn and deliberately unbuilt for exactly that reason (slice 2.7's note). Offered three ways to settle it — a page of the pair, the other row's own editor, or leaving the icon drawn — the user chose **a page**: `/transactions/pair/{link_id}`, drawing the purchase and the funding by their role with each end's own facts, what the figures do, the unlink, and four states (the read in flight, the read failed, a Viewer, and the pair gone). Two facts follow. A transaction's read names the paid-through link it is an end of **and which end it is**, as `transfer_link_id` already names a transfer's link, because `ACC-R74` cannot be read from the link's id alone. And a link is readable by its id, refused as if it did not exist when the viewer may not read either of the two accounts (`ACC-R11`, `ACC-R37`). The row's answer carries the link and the end and nothing of the other row: the other end's account, date and amount come from the pair's own read, one for each marked row, which is the shape the list already uses for a split row's count. The page is `docs/mocks/phase-22-paid-through/pair.html`, **drawn and approved by the user on 2026-12-13**; the amendment is `docs/amendments/002-accounts-transactions-the-pair-view.md` (`ACC-R78`, `ACC-R79`, `ACC-S83`, `ACC-S84`; the scenario pins moved 499 → 501 and `ACC` 82 → 84 when it was applied). **A transfer's row keeps *Open pair* drawn and unbuilt**, because a page of an opposite-amount pair and a read of a transfer link are named by no requirement; that is a third amendment if the review wants the two kinds to answer alike. | `ACC-R74`, `ACC-R75`, `ACC-R78`, `ACC-R79` |
 | D69 | **PayPal is a second service, read through its official API for a Business account or from its activity file for any account, and the vision's egress rule names it.** The user's answers of 2026-12-13 to the two questions phase 23 opened with: build **both** ways — the Transaction Search API with the holder's own client ID and secret (PayPal offers the API to Business accounts only), and the import of PayPal's *Activity download* CSV for an account of any kind — and read the file through **a connection of its own**, a row in Settings → Connections whose third act is *Import file*, the shape the approved phase 21 drawing gave Venmo. A connection records the way it reads (`SYNC` or `FILE`); a connection by file holds no credential and makes no request. PayPal is called at one of two fixed addresses named by `PAYPAL_API_BASE`, so nothing a member pastes chooses the host. A sync reads the `SYN-R23` window in pieces of at most 31 days, every page of 500, stores nothing until all are read, keeps completed rows in the household's currency, writes a non-zero fee as a row of its own, and stores a `T03`/`T07` funding credit left out of reports. The file's *Transaction ID* and the API's `transaction_id` are one source id, so a file and a sync of one account give one row. One new test fake, `backend/tests/support/paypal_fake/`, built as the SimpleFIN one is; no new dependency. Research: `docs/research/paypal.md`. Amendment: `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md` (`SPD-R29`, `SPD-R30` and *Connection* restated; `specs/014-paypal.md` added, `PPL-R01` to `R23`, `PPL-S01` to `S25`; eleven `SYN` requirements restated, `SYN-R58`, `SYN-S57`, `SYN-S58` added; `GST-R01` step 3 and `GST-S15`; `OPS-R20`; D4). Mocks: `docs/mocks/phase-23-paypal/`. **Approved by the user on 2026-12-13** (this line read *drafted and awaiting the user's approval* until the same day, when the approval recorded in the phase's own notes was written here). | `SPD-R29`, `PPL`, `SYN-R53` to `SYN-R58` |
 | D70 | **Venmo is a third service, read only from the account statement a member downloads, and the balance it feeds is a wallet.** The user's answer of 2026-12-12 (*Venmo is read from its statement file*) and the statement they supplied on 2026-12-13. **There is no other way in:** Venmo publishes no API for a consumer account — `developer.venmo.com` answers `404`, and PayPal's only Venmo offering is a merchant checkout button that takes a payment rather than reporting one — so a Venmo connection is made **by file** and by nothing else (`SYN-R58`), holds no credential, makes no outbound request and is never scheduled (`SPD-R29`). One file is **one calendar month** of the account's ledger, because the app's and the web's dropdowns choose a year and a month; a connection's history is therefore built one import a month, and there is no window to cut. **The reader's facts come from the household's own statement, not from a document**, because Venmo documents the statement's format and not one column name: the file opens with two records naming the account and the section, then a header row whose first field is empty, then a beginning-balance record, the activity, and an ending-balance record carrying the period's and the year's Venmo fees. A row's source id is its `ID`; its date is `Datetime`, ISO 8601 with no zone, reduced to a calendar date in the household's zone; its amount is `Amount (total)`, written `- $48.00` for money out; its description and payee are the party the amount's sign does not put the holder on; a non-empty `Amount (fee)` is stored as the row's own fee (`PPL-R14`'s shape); a row is stored only when its `Status` is `Complete`, and a fee is a column rather than a row. The connection reports **one account, the Venmo balance**, in the household's currency, mapped or ignored as any reported account (`SYN-R15`), and typed **`WALLET`** (`ACC-R02`), so a transfer between the balance and a bank is paired by phase 22's existing rules (`ACC-R72` to `ACC-R77`) and no new link rule is written. The import reuses the file path `PPL-R20` to `R23` already built — its preview, its report, its run, its all-or-nothing rule and one row for one source id — and the ending balance is stored as the import's snapshot. **Seven facts stay open** until the household reads a month carrying a received payment, a transfer, a refund and a purchase: the credit's amount form, the time zone `Datetime` is written in, the other status and type words, whether a statement's rows include transfers, whether `Amount (total)` includes the tip, tax and fee, and whether a business or Teen statement carries the same columns. They are section 5 of `docs/research/venmo.md`, and the check that settles them is the runbook's own section. Research: `docs/research/venmo.md`. Amendment: `docs/amendments/015-venmo-the-statement-file-and-the-wallet.md` (`specs/015-venmo.md` added, `VNM-R01` to `R14`; `SYN-R06` and `SYN-R53` to `SYN-R56` restated; no `GST` or `OPS` requirement moves). Mocks: `docs/mocks/phase-24-venmo/`. **The research, the amendment, the spec and the six pages were approved by the user on 2026-12-13, with the amendment's ten choices as drafted; the review of the same day added `VNM-R14` and `VNM-S16`, the state sentence of a connection by file.** | `VNM`, `SYN-R06`, `SYN-R53` to `SYN-R56` |
+| D71 | **A mapping that creates a wallet: the balance at a payment service is `WALLET`, and nothing else.** The user's finding of 2026-12-14, from the manual check of `docs/operations.md` section 13: one real Venmo statement imported left *Venmo balance* typed **`CHECKING`** (and *PayPal* with it), so `ACC-R72`'s *exactly one of the two accounts is of type `WALLET`* failed, the review page offered nothing, and one $576 payment counted twice — once as the bank's spending and once as the Venmo payment. The user's answers the same day: the mapping form's type starts at **Wallet** for such a service, the act **refuses any other type**, and the two accounts already in their instance were retyped by hand. **None of this is a new rule**: `VNM-R02` and `VNM-S03` already said the account a Venmo connection's mapping creates is typed `WALLET`, `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md` already said *"a new linked account is offered the type `WALLET` first"*, and both services' approved drawings show *Wallet · shared* on the mapped row — the form started every mapping at `CHECKING` and never read the connection's service, the act took the form's type, and phase 24's own test passed `type="WALLET"` by hand, so `VNM-S03`'s green never ran through the app's own path. Amendment: `docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md` (`SYN-R15` restated, `PPL-R04` restated, `VNM-R02` kept, `VNM-S17` and `PPL-S26` added; no requirement number moves; the pins 545 → 547, `VNM` 17, `PPL` 26). Mocks: `docs/mocks/phase-25-wallet-mapping/`. **Drafted, drawn and approved on 2026-12-14**; the two accounts in the development instance were retyped to `WALLET` the same day, because no act changes an account's type after it is made. | `SYN-R15`, `PPL-R04`, `VNM-R02` |
 
 
 
@@ -3414,6 +3415,24 @@ of slices 24.1 to 24.5 is `scripts/check.sh --no-specs`:** `VNM`'s scenarios hav
   file (`SYN-R54` to `SYN-R57`). Done on 2026-12-14.** See the 24.5 note.
 - [x] **24.6 The runbook's section 13, the manual check, and the whole gate. Done on 2026-12-14.** See the
   24.6 note. **Phase 24 is finished.**
+
+### Phase 25 — the wallet a mapping creates (D71)
+
+Found by phase 24's own manual check: a real Venmo statement imported left *Venmo balance* typed `CHECKING`,
+so `ACC-R72`'s exactly-one-wallet failed and one payment counted twice. The amendment, the mock and the
+retype of the two accounts already in the development instance were approved by the user on 2026-12-14. Each
+slice is a RED run of its own tests and then the least code that passes them.
+
+- [x] **25.1 The amendment applied to `003`, `014` and `015`, and the scenario pins moved (545 → 547, `VNM`
+  17, `PPL` 26). Done on 2026-12-14.** See the 25.1 note.
+- [x] **25.2 The mock drawn, rendered and approved** (`docs/mocks/phase-25-wallet-mapping/`). **Done on
+  2026-12-14; approved by the user the same day.**
+- [ ] **25.3 The rule and the refusal: the service fact, the new refusal, and `MapReportedAccount` — RED
+  first, through both services' HTTP layers (`SYN-R15`, `VNM-S17`, `PPL-S26`).**
+- [ ] **25.4 The form: the type drawn as Wallet for such a connection and the mapping sent as `WALLET` —
+  RED first (`VNM-R02`, `PPL-R04`).**
+- [ ] **25.5 The finding written into `docs/research/venmo.md` section 5 and the runbook's section 13, and
+  the whole battery (`scripts/check.sh`).**
 
 
 ---
@@ -23314,3 +23333,69 @@ change to the code. It is not part of any gate, and nothing in the suite reads a
 
 **Phase 24 is finished.** Slice 24.0's box, which had been left unticked while the slices ran, is ticked
 with this note, and so is 24.6's.
+
+### Phase 25, slice 25.1 — the amendment applied to `003`, `014` and `015`, and the pins moved, 2026-12-14
+
+**What was applied.** `docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md` (D71), approved by the
+user the same day, and nothing else:
+
+- `specs/003-simplefin.md` — `SYN-R15` restated: for a service whose one reported account is the household's
+  balance at that service the account SHALL be typed `WALLET` and SHALL NOT be another, a mapping that names
+  another type SHALL be refused naming that rule (`VNM-R02`, `PPL-R04`), and the form SHALL offer no other
+  type for such an account.
+- `specs/014-paypal.md` — `PPL-R04` restated with the wallet sentence, and `PPL-S26` added in 5.1 beside
+  `PPL-S05`, the scenario of the requirement it exercises.
+- `specs/015-venmo.md` — `VNM-S17` added in 5.1 beside `VNM-S03`. `VNM-R02` keeps its words: it already said
+  the account Spendle creates is typed `WALLET`, and the refusal is how they hold.
+- `backend/tests/unit/test_scripts.py` — the pins: the whole tree 545 → 547, `PPL` 25 → 26, `VNM` 16 → 17,
+  each with a comment block naming the amendment and D71 above the block it supersedes.
+
+**The RED, before the pins moved.** The specs were edited first and the pins second, which is the order the
+amendment's approval sets: the spec is the authority and the pins follow it.
+`phase25-pins-red` → `finished name=phase25-pins-red exit=1 seconds=30`, `All checks passed!` (the file lints
+clean), `1 failed, 43 passed in 11.13s`, and the failure is a wrong answer rather than a missing module:
+
+```
+>       assert total == 545, f"the specs define 545 scenarios; the checker counted {total}"
+E       AssertionError: the specs define 545 scenarios; the checker counted 547
+E       assert 547 == 545
+```
+
+**A test expectation moved, and this is the note that says so.** `.clinerules` section 4 allows a test's
+expectation to move when the user amends the requirement: `test_check_scenarios_reads_every_spec_and_counts_its_scenarios`
+said *the specs define 545 scenarios* and says **547**, and its per-code map said `PPL` 25 and `VNM` 16 and
+says **26** and **17**. The words come from the approved amendment, not from the code, and the code that the
+two scenarios demand arrives in 25.3 and 25.4 — this slice moves no application code at all.
+
+**The first GREEN attempt failed, and on my own fault, said out loud.** `phase25-pins-green` → `exit=1` on
+five `E501`s: three comment lines I had written and two neighbours, each 101 to 104 characters against the
+limit of 100. The lines were rewrapped and the run repeated. Nothing of that attempt reached a spec.
+**GREEN:** `phase25-pins-green2` → `finished name=phase25-pins-green2 exit=0 seconds=30`,
+`All checks passed!`, `Success: no issues found in 752 source files`, `44 passed in 11.01s`.
+
+**The mock folder's guard, found by the final re-run, and answered.** The tests that read the plan and the
+sources were run again over the final tree — `slice-25-1-final` → `exit=1`, `1 failed, 59 passed in 11.84s`,
+`AssertionError: … Extra items in the left set: 'phase-25-wallet-mapping'` — because
+`test_the_mock_folders_this_pass_does_not_move_are_the_seven_section_8_names` requires every folder under
+`docs/mocks/` to be named either in `DRAWN_MOCKS` or in `UNMOVED_MOCKS`, and this phase's folder was in
+neither. The folder was added to `DRAWN_MOCKS`, which is what that guard's own docstring asks of a pass that
+draws a folder — and it means the sheet's visible text is read by the rule-number check with the others.
+**A test expectation moved again, and this is where it is said:** `DRAWN_MOCKS` gained
+`phase-25-wallet-mapping`; nothing was weakened, skipped or deleted, and the list is longer by exactly the
+folder this phase drew. `slice-25-1-final2` → `finished name=slice-25-1-final2 exit=0 seconds=30`,
+`All checks passed!`, `60 passed in 11.79s`.
+
+**What is not true yet, and it is the next slices' work.** The two new scenarios are defined and named by no
+test, so the *full* battery's coverage step will fail naming `VNM-S17` and `PPL-S26` until 25.3 and 25.4 add
+them. That is a later slice's work and is reported as such rather than hidden; the slice gate above runs only
+the pin test and the mock guards, which pass.
+
+**Also written with this slice.** `PLAN.md`'s D71 row (the finding and the user's answers), the phase 25
+checklist above, and the two mock files' approval — the drawing and the amendment were approved by the user
+on 2026-12-14 before a line of application code was written, which is what `.clinerules` sections 6 and 7
+ask. **This note's own edits to `PLAN.md` came after the run above, so the two readers were run once more
+over the final tree:** `slice-25-1-final3` → `finished name=slice-25-1-final3 exit=0 seconds=30`,
+`All checks passed!`, `60 passed in 11.79s`.
+
+**Next:** slice 25.3 — the rule and the refusal: the service fact, the new refusal, and `MapReportedAccount`,
+RED first through both services' HTTP layers.

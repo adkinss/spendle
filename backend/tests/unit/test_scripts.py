@@ -452,6 +452,12 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM", "PPL"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 547 after the user's approval of 2026-12-14,
+    # `docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md` (D71): `VNM-S17`, `PPL-S26`.
+    # A balance mapped as anything but a wallet is refused, and the same mapping as `WALLET` is
+    # accepted, for Venmo and for PayPal. `SYN-R15` and `PPL-R04` are restated, `VNM-R02` keeps its
+    # words, and no requirement number moves, so the tree gains exactly two. This is the phase 25
+    # amendment applied to the specs in slice 25.1.
     # 545 after the user's approval of 2026-12-13,
     # `docs/amendments/015-venmo-the-statement-file-and-the-wallet.md` (D70):
     # `specs/015-venmo.md` (code `VNM`, 16 scenarios, `VNM-S01` to `VNM-S16`). `SYN-R06` and
@@ -521,7 +527,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 545, f"the specs define 545 scenarios; the checker counted {total}"
+    assert total == 547, f"the specs define 547 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 59 after the user's approval of 2026-12-12,
@@ -687,19 +693,27 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # The request was the user's of that day; the spec, the four amendments and this
         # phase's plan were approved together, and Phase 16 builds it.
         "TAG": 28,
+        # 26 with the user's approval of 2026-12-14:
+        # `docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md` (D71): `PPL-S26`, the
+        # balance a PayPal connection reports is a wallet, and a mapping naming another type is
+        # refused.
         # 25 with the user's approval of 2026-12-13:
         # `specs/014-paypal.md` (code `PPL`, D69), the PayPal service: its two ways of reading, its
         # credential and its one address, how a sync reads PayPal and what it stores, the fee row,
         # the funding flag, the states, and the PayPal activity file. `PPL-S01` to `PPL-S25`. The
         # phase 23 slices build it; the whole battery at 23.9 names every one.
-        "PPL": 25,
+        "PPL": 26,
+        # 17 with the user's approval of 2026-12-14:
+        # `docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md` (D71): `VNM-S17`, a
+        # balance mapped as anything but a wallet is refused, and the same mapping as `WALLET` is
+        # accepted.
         # 16 with the user's approval of 2026-12-13:
         # `specs/015-venmo.md` (code `VNM`, D70), the Venmo service: the account statement a member
         # downloads, how it is read, how a Venmo row and its fee are stored, and the wallet account
         # the connection feeds. `VNM-S01` to `VNM-S16` — fifteen with the spec's first draft, and
         # `VNM-S16` added by the review of the same day, the state sentence of a connection by file.
         # The phase 24 slices build it; the whole battery at 24.6 names every one.
-        "VNM": 16,
+        "VNM": 17,
     }
     assert {spec.code: len(spec.scenarios) for spec in specs if spec.code in expected} == expected
 

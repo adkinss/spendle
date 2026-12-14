@@ -1,0 +1,21 @@
+/*
+ * The sheet this change adds — docs/mocks/phase-25-wallet-mapping/change.css
+ *
+ * Every page here loads the sheets the approved connections pages load (`../phase-00-foundation/tokens.css`
+ * and `sheet.css`, `../phase-16-tags/nav.css` and `tags.css`, `../phase-04-categories/categories.css`, the
+ * filter phase's `change.css`), the connections phase's own `../phase-21-connections/change.css`, the
+ * PayPal phase's `../phase-23-paypal/change.css`, and the Venmo phase's `../phase-24-venmo/change.css`,
+ * whose `.field__value--on-band` gives the Type field's word the height of an input so it stands on the
+ * other fields' own line. Nothing of those is repeated here.
+ *
+ * What is here is only what this change is: the form the page is about.
+ */
+
+/* ── The form the page is about ──────────────────────────────────────────────────────────────── */
+
+/* The wallet's form and a bank's stand side by side, so the one this change is about reads first. The
+   stronger border is the token an input's or a control's boundary already uses (`--line-strong`), so the
+   panel is marked without a colour of its own. */
+.panel--open-form {
+  border-color: var(--line-strong);
+}

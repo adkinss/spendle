@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · Alex's Venmo · Edit · Add the balance</title>
+    <!--
+      Edit on a wallet connection, with the mapping form open (`SYN-R15` as restated, `VNM-R02`,
+      `VNM-S03`, `PPL-R04`). What this change draws.
+
+      It is the approved Edit page of phase 24 (`../phase-24-venmo/edit-venmo.html`) in the state it does
+      not draw yet: the connection's one reported account, not added, and the form that adds it. The
+      only thing this change is about is the form's **Type** field.
+
+      **The type is a word and not a select.** A Venmo connection reports one account, the balance the
+      member keeps at Venmo (`VNM-R02`), and that balance is a wallet: an account at a payment service
+      that holds a balance and pays for purchases (`ACC-R02`). There is nothing for the member to
+      choose, so the field states **Wallet** and says why — no select offers an answer the API refuses
+      (the amendment's choice 3).
+
+      **A bank is the other way round, and the second form says so.** A SimpleFIN connection reports
+      accounts of several kinds, and only the member knows which is which, so that connection's Type
+      stays a select (`SYN-R15`, untouched by this change).
+
+      **No refusal is drawn.** With the type drawn as a word there is nothing in the form to refuse;
+      the sentence the API answers a client with is the amendment's section 3, and no screen shows it.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="../phase-21-connections/change.css" />
+    <link rel="stylesheet" href="../phase-23-paypal/change.css" />
+    <link rel="stylesheet" href="../phase-24-venmo/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" />
+      </symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" />
+      </symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <p class="field__hint" style="margin: 0 0 var(--space-2)"><a href="../phase-24-venmo/connections.html">Connections</a> › <a href="../phase-24-venmo/view-venmo.html">Alex's Venmo</a> › Edit</p>
+          <div class="view-head">
+            <span class="view-head__name">
+              <h1 class="page__title" style="margin: 0">Edit Alex's Venmo</h1>
+              <span class="pill pill--positive">Active</span>
+              <span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-import" /></svg></span>Venmo<span class="way-word">by file</span></span>
+            </span>
+            <span class="view-head__acts">
+              <a class="button" href="../phase-24-venmo/view-venmo.html">View</a>
+            </span>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <section class="panel">
+          <h2 class="panel__title">Select the account</h2>
+          <p class="field__hint" style="margin: var(--space-1) 0 var(--space-4)">Venmo keeps one balance. Spendle adds this balance as a wallet account. Then Spendle can link a transfer to the same transfer at your bank.</p>
+          <div class="table-scroll">
+            <table class="money-table ledger ledger--unwrap">
+              <thead>
+                <tr>
+                  <th scope="col">Balance</th>
+                  <th scope="col">Currency</th>
+                  <th class="amount" scope="col">Amount</th>
+                  <th scope="col">In Spendle</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="cell__name">Venmo balance</span><span class="cell__sub">From the statement for October 2026</span></td><td>USD</td><td class="amount money">+$86.15</td><td><span class="cell__name">Not added</span></td><td><span class="cell__actions"><button class="button button--small" type="button">Add</button><button class="button button--small" type="button">Ignore</button></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="field__hint" style="margin-top: var(--space-3)">Only the accounts you add are synced, and one balance becomes exactly one Spendle account: adding the same one twice is refused. You can stop importing an account at any time, and its whole history stays.</p>
+        </section>
+
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel panel--open-form">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">Add Venmo balance</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">It becomes a Spendle account, and its balance and transactions arrive at the next import.</p>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="map-name">Name</label>
+                  <input class="input" id="map-name" value="Venmo balance" />
+                  <span class="field__hint">Venmo's name for it, and yours to change</span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="map-type">Type</label>
+                  <span class="field__value--on-band" id="map-type"><span class="cell__name">Wallet</span></span>
+                  <span class="field__hint">This is the balance you keep at Venmo, and a balance at a payment service is always a wallet in Spendle. It is what a transfer to your bank is linked against, so there is nothing to choose here.</span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="map-visibility">Visibility</label>
+                  <select class="select" id="map-visibility">
+                    <option selected>Shared — everyone in the household</option>
+                    <option>Private — only you and the people you choose</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="map-owner">Owning member</label>
+                  <select class="select" id="map-owner">
+                    <option selected>Sam</option>
+                    <option>Alex</option>
+                  </select>
+                  <span class="field__hint">Who the account belongs to</span>
+                </div>
+                <div class="form__actions"><button class="button button--primary" type="button">Add account</button><button class="button" type="button">Ignore</button></div>
+              </div>
+            </section>
+          </div>
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title" style="margin-bottom: var(--space-2)">A bank's account keeps its own Type</h2>
+              <p class="field__hint" style="margin-bottom: var(--space-4)">The same form on a SimpleFIN connection, where the bank reports accounts of several kinds and the type is the member's answer.</p>
+              <div class="form">
+                <div class="field">
+                  <label class="field__label" for="bank-name">Name</label>
+                  <input class="input" id="bank-name" value="Rainy Day Savings" />
+                  <span class="field__hint">The bank's name for it, and yours to change</span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="bank-type">Type</label>
+                  <select class="select" id="bank-type">
+                    <option>Checking</option>
+                    <option selected>Savings</option>
+                    <option>Credit card</option>
+                    <option>Cash</option>
+                    <option>Loan</option>
+                    <option>Wallet</option>
+                    <option>Other</option>
+                  </select>
+                  <span class="field__hint">The bank doesn't say which type this is</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -148,6 +148,11 @@ changes what this specification asks for is an amendment rather than a quiet cha
 - **VNM-S03** *(R02)* GIVEN a Venmo connection whose one reported account is mapped, THEN the account is
   in the household's currency and typed `WALLET`; and GIVEN a purchase in it and the card's own row that
   funded it, THEN phase 22's rules offer the pair (`ACC-R72` to `ACC-R77`).
+- **VNM-S17** *(R02)* GIVEN a Venmo connection whose one reported account is mapped naming the type
+  `CHECKING`, WHEN the mapping is asked for, THEN it is refused naming `VNM-R02`, no account is created and
+  the reported account is still unmapped; and GIVEN the same mapping naming `WALLET`, THEN the account is a
+  wallet and the pair of `VNM-S03` is offered. *(Added on 2026-12-14 by
+  `docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md`.)*
 - **VNM-S04** *(R03, SYN-R54)* GIVEN a Venmo connection, WHEN a sync is asked of it, THEN it is refused
   with the words a connection by file is refused with, and no run is recorded.
 
