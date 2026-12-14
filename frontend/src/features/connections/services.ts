@@ -55,6 +55,24 @@ export type ServiceFacts = {
    */
   file: { act: string; noun: string } | null;
   /**
+   * `VNM-R02`, `PPL-R04`, `SYN-R15` as restated: the one type this service's reported account is, or
+   * `null` for a service whose bank reports accounts of several kinds and leaves the type to the
+   * member's own answer (`ACC-R02`).
+   *
+   * It is the same shape as `file`: a fact of the service that a screen reads rather than decides.
+   * `PAYPAL` and `VENMO` each report one balance — the household's balance at that payment service —
+   * and a balance at a payment service is a wallet by `ACC-R02`'s own definition, so neither the form
+   * nor the act has a choice to offer or to take. `SIMPLEFIN` reports accounts of several kinds and
+   * only its holder knows which is which, so its type stays the member's answer.
+   *
+   * The server holds the same fact for its own side (`spendle.sync.domain.services`), where the act
+   * reads it and refuses any other type. This copy is the screen's, because no route answers the
+   * server's: the amendment of 2026-12-12 adds no read for the list, so the tile's words and this
+   * fact live here. A third service that keeps a balance is therefore one entry in this list and one
+   * in the server's, and no screen or act changes.
+   */
+  accountType: string | null;
+  /**
    * The mark the tile and the row's Service column wear.
    *
    * It is the drawn mark rather than the service's own logo (the amendment's choice 8), and it names
@@ -82,6 +100,9 @@ export const SIMPLEFIN: ServiceFacts = {
   // area's own page (`ACC-R39`), so this service's connections take no activity file — and there is no
   // act for one to be named.
   file: null,
+  // `SYN-R15`, `VNM-R02`, `PPL-R04`: the bank reports accounts of several kinds, so this service has
+  // no type of its own to give and the member answers for each account.
+  accountType: null,
   mark: BankGlyph,
 };
 
@@ -102,6 +123,9 @@ export const PAYPAL: ServiceFacts = {
   subject: "PayPal",
   // `PPL-R20`: either way of a PayPal connection takes the activity file the member downloads.
   file: { act: "Import file", noun: "file" },
+  // `PPL-R04`: the balance at PayPal is a wallet, and the form draws that word rather than offering
+  // one (`ACC-R02`).
+  accountType: "WALLET",
   mark: WalletGlyph,
 };
 
@@ -126,6 +150,9 @@ export const VENMO: ServiceFacts = {
   // `VNM-R01`, `SYN-R54`: a Venmo connection takes a statement and calls nothing, so the act is
   // Import statement wherever one is offered.
   file: { act: "Import statement", noun: "statement" },
+  // `VNM-R02`: the Venmo balance is a wallet, and the form draws that word rather than offering one
+  // (`ACC-R02`).
+  accountType: "WALLET",
   mark: ImportGlyph,
 };
 
@@ -173,6 +200,21 @@ export function serviceSubject(service: ServiceCode): string {
 /** `PPL-R20`, `SYN-R56`: whether this service's connections can take a file, or `false` if unknown. */
 export function serviceTakesFiles(service: ServiceCode): boolean {
   return SERVICES.find((one) => one.code === service)?.file != null;
+}
+
+/**
+ * `VNM-R02`, `PPL-R04`, `SYN-R15` as restated: the one type this service's reported account is, or
+ * `null` for a service whose reported accounts are of several kinds and whose type is the member's
+ * answer.
+ *
+ * There is no fallback here, unlike `serviceWords` and `serviceMark`: a service this list has no entry
+ * for has no type of its own to give either, so `null` is the honest answer and the form draws its
+ * select. The act refuses any other type for the services that have one
+ * (`spendle.sync.domain.services`), so a screen that guessed here would offer an answer the API
+ * refuses.
+ */
+export function serviceAccountType(service: ServiceCode): string | null {
+  return SERVICES.find((one) => one.code === service)?.accountType ?? null;
 }
 
 /**

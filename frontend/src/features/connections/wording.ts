@@ -154,6 +154,21 @@ export const UNMAP_WORDS: Record<ConnectionWay, string> = {
 };
 
 /**
+ * `VNM-R02`, `PPL-R04`, `SYN-R15` as restated: the reason under the mapping form's *Type* for a
+ * connection whose one reported account is the balance at its payment service.
+ *
+ * The words are the approved drawing's (`docs/mocks/phase-25-wallet-mapping/map-wallet.html`, decision
+ * 2), with the service's own word in place of Venmo's (`VNM-R14`, `PPL-R19`): the field says **Wallet**
+ * because that is the type the act creates, and the sentence says what a wallet is for, so a member
+ * learns why there is no choice rather than finding a select gone. It is the drawing's sentence and not
+ * the API's refusal (`SYN-R15`): the two share their first clause and the drawing says the member's
+ * side of it.
+ */
+export function theServicesTypeReason(subject: string): string {
+  return `This is the balance you keep at ${subject}, and a balance at a payment service is always a wallet in Spendle. It is what a transfer to your bank is linked against, so there is nothing to choose here.`;
+}
+
+/**
  * `VNM-R14`: the sentence an `ACTIVE` Venmo connection is shown when its account is not chosen yet.
  *
  * `SYN-R30`'s own sentence arrives with the connection, written by the server, and the server is

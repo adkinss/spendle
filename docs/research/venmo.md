@@ -223,12 +223,37 @@ and a purchase, which is what the check in `docs/operations.md` asks the househo
    words.
 10. **The other type words.** `Payment` was read; the words for a purchase, a refund and a transfer to a
     bank are not known, and they are what tells a transfer from a purchase without reading English.
-11. **Whether a statement's rows include the transfers to and from the balance**, or only the payments —
-    in which case a transfer pair has one side missing and phase 22's link finds nothing to pair.
+11. ~~**Whether a statement's rows include the transfers to and from the balance**, or only the payments~~ —
+    struck out on 2026-12-14 by the household's own import, and see below: the transfer to the bank is the
+    bank's own row, and the wallet's payment is the purchase that row paid for, which is what phase 22
+    pairs. A transfer pair has both sides without the statement carrying one.
 12. **Whether `Amount (total)` includes the tip, tax and fee** on a row that has them, which decides
     whether the stored amount is the net money moved.
 13. **Whether a business profile's or a Teen Account's statement carries the same columns**, since Venmo
     says statements exist for both and this one is a personal account's.
+
+**Found by the first real import, on 2026-12-14 — a defect, and it struck item 11 out.** The household
+imported **one real statement** over the bank's own row for the same money: the payment *Lessons for Ruth
+Guin*, to Kendra Clarke, dated 15 September 2025, USD 576.00 out, and the ACH debit *Transfer to Venmo*,
+dated 16 September 2025, USD 576.00 out of the household's checking account, which the SimpleFIN connection
+had already synced. The transactions list showed the two rows side by side and **unlinked**, and the member
+asked why. They meet every condition `ACC-R72` asks but one — two accounts, equal amounts with the sign, one
+day apart inside `ACC-R76`'s window, neither linked — and what they failed was the wallet: the account the
+mapping made for the Venmo balance, *Venmo balance*, was typed **`CHECKING`**, and so was *PayPal*. So item
+11 is answered in the way that matters: **the transfer to the bank is the bank's own row, and the statement's
+payment is the purchase it paid for**, so a pair has both sides; and what failed was not the reader and not
+the pair finder but the type of the account Spendle had made.
+
+**The rule was never in doubt, and the app did not follow it.** `VNM-R02` has always said the account is
+typed `WALLET` (`ACC-R02`), `VNM-S03` says the same of the act, and phase 24's approved drawing
+(`docs/mocks/phase-24-venmo/edit-venmo.html`) shows the mapped row as *Alex's Venmo — **Wallet** · shared ·
+Alex*. What the built app did was start every mapping at *Checking* and create the account with the form's
+word. **The answers are approved as
+`docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md`** (2026-12-14): the act creates a wallet for a
+service that reports one balance and refuses any other type naming that rule, the form draws the type as the
+word rather than offering one, and the two accounts an instance already holds are retyped by hand, because
+no act changes a type afterwards. The drawing of the form is
+`docs/mocks/phase-25-wallet-mapping/`, and the runbook's step is `docs/operations.md` section 13.
 
 **The check itself is `docs/operations.md` section 13**, *The manual check against a real Venmo
 statement*, beside the SimpleFIN and PayPal checks and the provider one: the statement to download, the

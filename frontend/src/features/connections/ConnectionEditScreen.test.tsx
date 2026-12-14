@@ -869,5 +869,96 @@ describe("the connection edit page", () => {
     // its mapping is the word its own imports have.
     expect(within(mapped).getByRole("button", { name: "Stop the imports" })).toBeDefined();
   });
+  it("SYN-R15 VNM-R02 VNM-S03 draws the balance's Type as Wallet, and sends it", async () => {
+    const api = theScreen({
+      "GET /connections": {
+        body: { connections: [{ ...NORTHFIELD, service: "VENMO", way: "FILE" }] },
+      },
+      "POST /connections/c-1/reported-accounts/r-3/map": {
+        body: {
+          reported_account: reported("r-3", "1291-9902", "Holiday Savings", "USD", "MAPPED"),
+        },
+      },
+    });
+    atTheEditPage();
+
+    const ignored = (await screen.findByText("Holiday Savings")).closest("tr") as HTMLElement;
+    fireEvent.click(within(ignored).getByRole("button", { name: "Add" }));
+
+    const form = (await screen.findByRole("button", { name: "Add account" })).closest(
+      "form",
+    ) as HTMLElement;
+    // `SYN-R15` as restated, `VNM-R02`: the type of this account is the service's own fact, so the
+    // field states the word and offers no other (`docs/mocks/phase-25-wallet-mapping`, decision 1).
+    // The form's only two choices left are the visibility and the owning member.
+    expect(within(form).getByText("Type")).toBeDefined();
+    expect(within(form).getByText("Wallet")).toBeDefined();
+    expect(within(form).getAllByRole("combobox").map((one) => one.id)).toEqual([
+      "mapping-visibility",
+      "mapping-owner",
+    ]);
+    // The reason stands under the field, as any hint does, in Venmo's own word (`VNM-R14`): the
+    // drawing's decision 2.
+    expect(
+      within(form).getByText(
+        "This is the balance you keep at Venmo, and a balance at a payment service is always a wallet in Spendle. It is what a transfer to your bank is linked against, so there is nothing to choose here.",
+      ),
+    ).toBeDefined();
+
+    fireEvent.click(within(form).getByRole("button", { name: "Add account" }));
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-3/map").length).toBe(1);
+    });
+    // `VNM-R02`: the mapping the page sends carries the wallet the act creates, so the API has nothing
+    // to refuse (`VNM-S17`'s refusal is the API's own answer to any other client).
+    expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-3/map")[0]?.body).toEqual({
+      name: "Holiday Savings",
+      type: "WALLET",
+      visibility: "SHARED",
+    });
+  });
+
+  it("SYN-R15 PPL-R04 PPL-S26 draws a PayPal balance's Type as Wallet, and sends it", async () => {
+    const api = theScreen({
+      "GET /connections": {
+        body: { connections: [{ ...NORTHFIELD, service: "PAYPAL", way: "FILE" }] },
+      },
+      "POST /connections/c-1/reported-accounts/r-3/map": {
+        body: {
+          reported_account: reported("r-3", "1291-9902", "Holiday Savings", "USD", "MAPPED"),
+        },
+      },
+    });
+    atTheEditPage();
+
+    const ignored = (await screen.findByText("Holiday Savings")).closest("tr") as HTMLElement;
+    fireEvent.click(within(ignored).getByRole("button", { name: "Add" }));
+
+    const form = (await screen.findByRole("button", { name: "Add account" })).closest(
+      "form",
+    ) as HTMLElement;
+    // `PPL-R04`, and the same rule for the second service that keeps a balance: the word, no other
+    // type, and PayPal's own word in the reason (`PPL-R19`).
+    expect(within(form).getByText("Wallet")).toBeDefined();
+    expect(within(form).getAllByRole("combobox").map((one) => one.id)).toEqual([
+      "mapping-visibility",
+      "mapping-owner",
+    ]);
+    expect(
+      within(form).getByText(
+        "This is the balance you keep at PayPal, and a balance at a payment service is always a wallet in Spendle. It is what a transfer to your bank is linked against, so there is nothing to choose here.",
+      ),
+    ).toBeDefined();
+
+    fireEvent.click(within(form).getByRole("button", { name: "Add account" }));
+    await waitFor(() => {
+      expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-3/map").length).toBe(1);
+    });
+    expect(callsTo(api.calls, "/connections/c-1/reported-accounts/r-3/map")[0]?.body).toEqual({
+      name: "Holiday Savings",
+      type: "WALLET",
+      visibility: "SHARED",
+    });
+  });
 });
 

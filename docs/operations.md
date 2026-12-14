@@ -611,6 +611,11 @@ Spendle, because a Venmo connection holds **no credential of any kind** (`VNM-R0
      but the name (`VNM-R01`, `SYN-R57`).
    - **Expect no *Sync now*.** A Venmo row's third act is **Import statement**, and a sync asked of the
      connection is refused with the words a connection by file gets (`VNM-R03`, `SYN-R54`, `VNM-S04`).
+   - **An instance that mapped such a balance before this change holds an account typed *Checking*.** That
+     was the defect the household's own import found on 2026-12-14 (`docs/research/venmo.md` section 5): no
+     act changes an account's type afterwards, so the owner retypes it, and this instance's *Venmo balance*
+     and *PayPal* were retyped the same day. An account whose type is not **Wallet** is a pair phase 22 will
+     not offer, and the rest of this check reads as if nothing were wrong.
 2. **Choose the month and download the statement.** In the app: *Settings → Statements*, the dropdown to
    choose the **year** and the **month**, then download to the device — or have the file sent to an email
    address, which is what Venmo does with a statement too large to download (`docs/research/venmo.md`
@@ -621,6 +626,10 @@ Spendle, because a Venmo connection holds **no credential of any kind** (`VNM-R0
 3. **Map the balance.** On the connection's Edit page, map the reported account, or ignore it
    (`SYN-R15`). A connection with no mapped account refuses the file and says to choose the account
    first (`VNM-R12`).
+   - **Expect the form's *Type* to be the word **Wallet**, with no field to change it** (`VNM-R02`, and
+     `PPL-R04` for a PayPal balance): a payment service reports one balance, and that balance is a wallet,
+     so the form offers no other type and the server refuses one a client sends anyway. The account's
+     **name**, its **visibility** and its **owning member** are still the member's answers.
 4. **Import the statement.** Press **Import statement** on the connection's **View** page and take the
    file (`VNM-R12`). The page shows the columns it found and the first rows **before anything is
    stored** (`VNM-R05`), and the import ends with a report.
@@ -652,7 +661,13 @@ Spendle, because a Venmo connection holds **no credential of any kind** (`VNM-R0
    - **If the transfer is a row of its own**, phase 22's rules find the bank's side and offer the pair
      (`ACC-R72` to `ACC-R77`).
    - **If it is not**, a transfer pair has one side missing and phase 22's link finds nothing to pair.
-     That is the finding, and it is section 5's item 11.
+     That is what section 5's item 11 asked, and the household's import of 2026-12-14 answered it: see the
+     bullet below.
+   - **The first real import found the pair the other way round, on 2026-12-14:** the Venmo statement held
+     the payment, the bank held the transfer to Venmo as its own row, and phase 22 offered the pair once the
+     Venmo account was typed **Wallet**. So a pair that is not offered is worth reading as a *type* before it
+     is reported as a missing row — that is what `docs/research/venmo.md` section 5 records and what
+     `docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md` changed.
 9. **Check item 12 — whether `Amount (total)` includes the tip, tax and fee.** On a tipped purchase, read
    `Amount (tip)`, `Amount (tax)` and **`Amount (fee)`** beside the total. The stored row is
    **`Amount (total)`** and, when `Amount (fee)` is not zero, a **fee row** of its own is stored beside it
@@ -667,11 +682,13 @@ Spendle, because a Venmo connection holds **no credential of any kind** (`VNM-R0
     connection's **Last import** moves with the newest one (`SYN-R56`).
 
 **What this proves that the tests cannot.** That a real month's remaining forms are what `015` assumed:
-the credit's amount form, the zone the file's dates are written in, the other status and type words,
-whether transfers come as rows, what `Amount (total)` includes, and whether the other account kinds write
-the same header. The fixtures hold the shape the one real statement read on 2026-12-13 gave, and only a
-later statement can contradict that reading. If a step above disagrees with `015`, the finding is an
-amendment under `docs/amendments/`, not a quiet change to the code.
+the credit's amount form, the zone the file's dates are written in, the other status and type words, what
+`Amount (total)` includes, and whether the other account kinds write the same header. The fixtures hold the
+shape the one real statement read on 2026-12-13 gave, and only a later statement can contradict that
+reading. If a step above disagrees with `015`, the finding is an amendment under `docs/amendments/`, not a
+quiet change to the code. **The transfer question, item 11, is answered rather than open:** the household's
+own import of 2026-12-14 found the pair with the bank holding the transfer as its own row, and the defect it
+found was the account's type, not the statement's rows (`docs/research/venmo.md` section 5).
 
 **What it does not prove.** Nothing about a Venmo connection that syncs, because there is nothing to call
 and no such connection is made (`VNM-R01`, `VNM-R03`); nothing about a statement in another format than

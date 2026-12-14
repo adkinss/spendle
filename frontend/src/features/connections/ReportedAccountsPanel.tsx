@@ -44,15 +44,18 @@ import {
   Placeholder,
   Totals,
   TotalsItem,
+  controlBand,
   inputClass,
 } from "../../components/ui/primitives";
 import {
   TYPE_WORDS,
   money,
+  typeWords,
   visibilityWords,
 } from "../accounts/wording";
 import { useViewer, zoneOf } from "../identity/useViewer";
-import { UNMAP_WORDS, momentOrNever } from "./wording";
+import { serviceAccountType, serviceSubject } from "./services";
+import { UNMAP_WORDS, momentOrNever, theServicesTypeReason } from "./wording";
 
 /** The form's own fields, as a member typed them (`SYN-R15`). */
 type Mapping = {
@@ -127,6 +130,11 @@ export function ReportedAccountsPanel(): JSX.Element {
   // connection by sync is stopped, and a connection by file's imports are.
   const connection = (connections.data?.connections ?? []).find((one) => one.id === connectionId);
   const unmapWord = connection === undefined ? UNMAP_WORDS.SYNC : UNMAP_WORDS[connection.way];
+  // `SYN-R15` as restated, `VNM-R02`, `PPL-R04`: for a connection whose one reported account is the
+  // balance at its payment service, the type of the account is that service's own fact, so the form
+  // draws the word and sends it. It is read the way the unmap word is: a list that has not answered
+  // with the connection yet leaves the type the bank's own answer, which is the select.
+  const theServicesType = connection === undefined ? null : serviceAccountType(connection.service);
   // `SYN-R15`: the account a mapping made is the accounts area's, so the row that says what an
   // account became reads it from that area's own list rather than keeping a second copy of it.
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: () => readAccounts() });
@@ -307,7 +315,15 @@ export function ReportedAccountsPanel(): JSX.Element {
                               variant="quiet"
                               onClick={() => {
                                 setRefusedRow(null);
-                                setHeld({ ...A_MAPPING, name: one.name });
+                                // `VNM-R02`, `PPL-R04`: the form opens holding the type its field
+                                // draws — the service's own for a balance at a payment service, and
+                                // the member's answer for a bank — so the mapping the act takes is
+                                // the one the member read on the page.
+                                setHeld({
+                                  ...A_MAPPING,
+                                  name: one.name,
+                                  ...(theServicesType === null ? {} : { type: theServicesType }),
+                                });
                                 setMappingFor(one.id);
                               }}
                             >
@@ -377,24 +393,45 @@ export function ReportedAccountsPanel(): JSX.Element {
                 onChange={(event) => setHeld({ ...held, name: event.target.value })}
               />
             </Field>
-            <Field
-              label="Type"
-              htmlFor="mapping-type"
-              hint="The bank doesn't say which type this is"
-            >
-              <select
-                className={inputClass()}
-                id="mapping-type"
-                value={held.type}
-                onChange={(event) => setHeld({ ...held, type: event.target.value })}
+            {/* `SYN-R15`: the type is the member's answer for a bank — and the bank's answer is what a
+                connection the list has not answered with yet gets, so both conditions draw the
+                select. */}
+            {theServicesType === null || connection === undefined ? (
+              <Field
+                label="Type"
+                htmlFor="mapping-type"
+                hint="The bank doesn't say which type this is"
               >
-                {Object.entries(TYPE_WORDS).map(([value, words]) => (
-                  <option key={value} value={value}>
-                    {words}
-                  </option>
-                ))}
-              </select>
-            </Field>
+                <select
+                  className={inputClass()}
+                  id="mapping-type"
+                  value={held.type}
+                  onChange={(event) => setHeld({ ...held, type: event.target.value })}
+                >
+                  {Object.entries(TYPE_WORDS).map(([value, words]) => (
+                    <option key={value} value={value}>
+                      {words}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : (
+              /* `SYN-R15` as restated, `VNM-R02`, `PPL-R04`: this service's account is one type, so
+                 the field states the word and offers no other — a select would offer answers the API
+                 refuses (the mock's decision 1). The reason stands under it as any hint does (the
+                 mock's decision 2), and it is drawn as the mock draws it: the label, then the word on
+                 the band a box stands on, then the hint — the shape the category and tag forms give a
+                 field that is not a control. */
+              <div className="flex flex-col gap-1">
+                <span className="text-sm font-semibold">Type</span>
+                <div className={`flex ${controlBand} items-center`}>
+                  <span className="text-base font-semibold">{typeWords(theServicesType)}</span>
+                </div>
+                <span className="text-xs text-text-muted">
+                  {theServicesTypeReason(serviceSubject(connection.service))}
+                </span>
+              </div>
+            )}
             <Field label="Visibility" htmlFor="mapping-visibility">
               <select
                 className={inputClass()}

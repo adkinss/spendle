@@ -3430,10 +3430,10 @@ slice is a RED run of its own tests and then the least code that passes them.
 - [x] **25.3 The rule and the refusal: the service fact, the new refusal, and `MapReportedAccount` — RED
   first, through both services' HTTP layers (`SYN-R15`, `VNM-S17`, `PPL-S26`). Done on 2026-12-14.** See
   the 25.3 note.
-- [ ] **25.4 The form: the type drawn as Wallet for such a connection and the mapping sent as `WALLET` —
-  RED first (`VNM-R02`, `PPL-R04`).**
-- [ ] **25.5 The finding written into `docs/research/venmo.md` section 5 and the runbook's section 13, and
-  the whole battery (`scripts/check.sh`).**
+- [x] **25.4 The form: the type drawn as Wallet for such a connection and the mapping sent as `WALLET` —
+  RED first (`VNM-R02`, `PPL-R04`). Done on 2026-12-14.** See the 25.4 note.
+- [x] **25.5 The finding written into `docs/research/venmo.md` section 5 and the runbook's section 13, and
+  the whole battery (`scripts/check.sh`). Done on 2026-12-14: `GATE PASSED`.** See the 25.5 note.
 
 
 ---
@@ -23520,3 +23520,160 @@ run was written after it, exactly as the 25.1 note's was; the tree is otherwise 
 
 **Next:** slice 25.4 — the form: the *Type* drawn as the word **Wallet** with its reason for such a
 connection, and the mapping sent with `type: "WALLET"`.
+
+### Phase 25, slice 25.4 — the form: the word and not the select, 2026-12-14
+
+**What was written.** Three frontend files and the test that holds them. Nothing of the API moved, because
+25.3 wrote every rule the screen now reads.
+
+- `frontend/src/features/connections/services.ts` — **the service's own fact**: `ServiceFacts` gained
+  `accountType`, `"WALLET"` for `PAYPAL` and `VENMO` and `null` for `SIMPLEFIN`, and the module gained
+  `serviceAccountType(service)`. It is the same shape as `file` — a fact of the service a screen reads
+  rather than decides — and it is **the screen's copy** of the fact `spendle.sync.domain.services` holds,
+  because no route answers the server's list (the amendment of 2026-12-12), so a third service that keeps
+  a balance is one entry here and one there. The lookup has **no fallback**, unlike `serviceWords` and
+  `serviceMark`: a service with no entry has no type of its own to give either, so `null` is the honest
+  answer and the form keeps its select. A guessed type would be one the act refuses.
+- `frontend/src/features/connections/wording.ts` — `theServicesTypeReason(subject)`: the approved
+  drawing's reason (`docs/mocks/phase-25-wallet-mapping/map-wallet.html`, decision 2) with the service's
+  own word, which is how `VNM-R14` and `PPL-R19` ask a screen's sentence to name it. It is the drawing's
+  sentence and **not** the API's refusal: the two share their first clause and then say different things —
+  the refusal is about what the act does, the hint about what a wallet is for — so neither was made to
+  follow the other.
+- `frontend/src/features/connections/ReportedAccountsPanel.tsx` — `theServicesType`, read from the
+  connection's `service` the way the unmap word is read from its `way`, with the same fallback: a list that
+  has not answered with the connection yet leaves the type the bank's own answer, which is the select. The
+  **Add** press opens the form holding that type, and the mutation is unchanged, so the held type is the
+  one sent — one source for the field and for the body. The **Type** field draws the word on the band a box
+  stands on, with the reason beneath, and offers no other type.
+
+**Why the drawn field is not `Field`.** `Field` renders a `<label for>` pointing at its child, and this
+child is a word rather than a control: a label pointing at a `span` names nothing and is not the
+association a reader needs. So the field is drawn the way the category and tag forms draw a field that is
+not a control — a `span` label, then the band (`controlBand`, the height an input stands on), then the
+hint, in `Field`'s own layout classes, so the type and the name beside it stand on one line.
+
+
+
+**The RED, quoted.** Both tests were written first and run before a line of the screen changed. Each fails
+on the select the form still offered, which is the missing rule and not a typo:
+
+```
+slice-25-4-red      finished name=slice-25-4-red exit=1 seconds=10
+                    FAIL  ... > SYN-R15 VNM-R02 VNM-S03 draws the balance's Type as Wallet, and sends it
+                    AssertionError: expected [ 'mapping-type', …(2) ] to deeply equal
+                                    [ 'mapping-visibility', …(1) ]
+                    FAIL  ... > SYN-R15 PPL-R04 PPL-S26 draws a PayPal balance's Type as Wallet, and sends it
+                    AssertionError: expected [ 'mapping-type', …(2) ] to deeply equal
+                                    [ 'mapping-visibility', …(1) ]
+                    Test Files  1 failed (1) / Tests  2 failed | 26 passed (28)
+```
+
+
+**The GREEN, and the two checks run beside it.** The slice gate runs vitest alone, so the type check was run
+as a step of its own rather than assumed (`PLAN.md` section 5's full battery runs it at 25.5 anyway):
+
+```
+slice-25-4-green    finished name=slice-25-4-green exit=0 seconds=10
+                    Test Files  1 passed (1) / Tests  28 passed (28)
+slice-25-4-tsc      finished name=slice-25-4-tsc exit=0 seconds=10            (pnpm tsc --noEmit)
+slice-25-4-spread   finished name=slice-25-4-spread exit=0 seconds=10
+                    Test Files  7 passed (7) / Tests  98 passed (98)         (the whole connections area)
+```
+
+The spread is the whole `frontend/src/features/connections` area — the connections table, View, Edit, the
+import page and both service pages — so adding a field to `ServiceFacts` and a sentence to `wording.ts`
+reached nothing it should not. The bank's own form is unchanged and its test still passes: it reads the
+select, changes the type and sends it (`SYN-R15`, unchanged).
+
+**The last reading of the field, and the two runs after it.** The word's sentence needs the connection
+itself, so the condition that draws the select joins both facts — `theServicesType === null || connection
+=== undefined` — rather than reading a fallback service to name a bank in a wallet's sentence. That is the
+form the last two runs read: `slice-25-4-green2` → `finished name=slice-25-4-green2 exit=0 seconds=10`,
+`Test Files 1 passed (1)`, `Tests 28 passed (28)`; `slice-25-4-tsc2` → `finished name=slice-25-4-tsc2
+exit=0 seconds=10`, `tsc --noEmit` clean. A stray blank line before the test file's closing bracket was
+removed after those, and the test file was read once more: `slice-25-4-green3` →
+`finished name=slice-25-4-green3 exit=0 seconds=10`, `Test Files 1 passed (1)`, `Tests 28 passed (28)`.
+
+**What the mock draws that this slice does not, said plainly.** The drawing's page carries the sentences of
+the two approved drawings it sits on — phase 24's `edit-venmo.html` (*"Venmo keeps one balance. Spendle adds
+this balance as a wallet account…"*, *"Venmo's name for it…"*, *"…at the next import."*, *"one balance
+becomes exactly one Spendle account"*) — and the built panel draws `SYN-R14`'s general sentence instead
+(`reported_by`, which is the connection's own name), the bank's two hints and *"…at the next sync."*. The
+mock's own comment says the only thing this change is about is the form's *Type* field, and the amendment's
+section 7 lists nothing else, so those sentences are **not drawn here**. They are named rather than left to
+be found: the same words stand in phase 24's approved `edit-venmo.html` and were never drawn, so it is a
+divergence phase 24 left, and closing it is a change of its own with a test for each sentence.
+
+**What is not true yet.** The whole battery (`scripts/check.sh`) runs at 25.5, the phase's last slice, and
+that is where the scenario-coverage step first passes with `VNM-S17` and `PPL-S26` covered. No act changes an
+account's type after it is made (the amendment's choice 2), so an instance that mapped a wallet service
+before this phase keeps its `CHECKING` account until its owner retypes it by hand — this instance's two were
+retyped on 2026-12-14.
+
+**Next:** slice 25.5 — the finding written into `docs/research/venmo.md` section 5 and `docs/operations.md`
+section 13, and then the whole battery.
+
+### Phase 25, slice 25.5 — the finding in the two documents, and the whole battery, 2026-12-14
+
+**What was written.** Two documents and one docstring, and the phase's gate. No application code moved: 25.3
+and 25.4 wrote all of it.
+
+- `docs/research/venmo.md` section 5 — **item 11 struck out** and a block added that records what the
+  household's own import of 2026-12-14 found. The item asked whether a statement's rows include the
+  transfers to and from the balance; the answer is that they do not have to, because **the transfer to the
+  bank is the bank's own row and the statement's payment is the purchase it paid for**, so a pair has both
+  sides. The block also records the defect and this time's own numbers: the two rows meet every condition
+  `ACC-R72` asks but the wallet, and what they failed was that Spendle had typed the Venmo account
+  `CHECKING`. It names `VNM-R02`, `VNM-S03`, phase 24's approved drawing, the approved amendment, the mock
+  folder and the runbook step.
+- `docs/operations.md` section 13 — **the step that says the account becomes a wallet, made complete in
+  three places:** step 1 says an instance that mapped such a balance before this change holds an account
+  typed *Checking*, that no act changes a type afterwards, so the owner retypes it (this instance's two
+  were retyped on 2026-12-14), and that an account whose type is not **Wallet** is a pair phase 22 will not
+  offer; step 3 says the form's *Type* is the word with no field to change it, and that the name, the
+  visibility and the owning member stay the member's; step 8's transfer item gains the third case the real
+  import found — the bank holding the transfer as its own row — and says a pair that is not offered is worth
+  reading as a type before it is reported as a missing row. The closing paragraph no longer lists item 11 as
+  open, and says why.
+- `backend/tests/unit/test_operations_docs.py` — **its docstring moved, and this is where it is named.** It
+  said the open facts are items 7 to 13 and listed "whether transfers appear as rows" among them; item 11 is
+  now answered, so the docstring says so in one sentence and calls the other six open. **No assertion moved**:
+  every fact the test checks — the section's heading, its floor of 1200 characters, the download words, the
+  four things the month must hold, the four column names, `ACC-R72`, the words about the gate and the place
+  the findings are recorded — is exactly what it was, and all of them still pass over the rewritten section.
+
+**The slice gate, run first and once failing on my own lines.** `slice-25-5-docs` → `exit=1`: ruff stopped on
+two `E501`s of my own writing in that docstring (101 and 103 characters), both rewrapped rather than
+suppressed. `slice-25-5-docs2` → `finished name=slice-25-5-docs2 exit=0 seconds=30`,
+`All checks passed!`, `70 passed in 11.94s` — the operations-docs test, the scenario pins and both readers
+over the two rewritten documents.
+
+**The whole battery, and it is the phase's last slice.** `gate-25-5` → `finished name=gate-25-5 exit=0
+seconds=160`, **`GATE PASSED`**, every step quoted:
+
+```
+==> ruff check            All checks passed!
+==> ruff format --check   All checks passed!
+==> mypy --strict         Success: no issues found in 784 source files
+==> pytest                2024 passed in 69.20s (0:01:09)
+==> dashboard budget      1 passed in 2.62s
+==> ops tests (Docker)    3 passed in 55.35s
+==> tsc --noEmit          clean
+==> vitest                Test Files 68 passed (68) / Tests 626 passed (626)
+==> docker compose config clean
+==> scenario coverage     547 scenario tests, every spec covered
+```
+
+**`547` is the number 25.1 pinned** — 545 before this phase, plus `VNM-S17` and `PPL-S26` — so the coverage
+step that failed on the new scenarios by design until this slice now passes with them covered, and `VNM` is
+17 scenarios and `PPL` 26. That is what makes this phase's last slice the one that could run here rather
+than an earlier one.
+
+**The phase is complete.** The three things the user answered on 2026-12-14 are true of the built app: the
+form's type for such a connection is **Wallet** and offers no other, the act refuses any other type it is
+sent, and the two accounts already in this instance were retyped by hand. And the rule the amendment
+restates holds end to end — a mapping makes a wallet, and phase 22 offers the pair for the household's own
+two rows. What remains outside the code is named in the 25.4 note: the drawings' surrounding sentences that
+phase 24 left undrawn, and the hand retype that an instance which mapped a wallet service before this phase
+needs.

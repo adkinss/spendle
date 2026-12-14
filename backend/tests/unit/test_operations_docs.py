@@ -230,8 +230,11 @@ def test_the_runbook_holds_the_manual_check_against_a_real_statement() -> None:
     `docs/research/venmo.md` section 5 — the credit's amount form, the zone `Datetime` is written
     in, the other status and type words, whether transfers appear as rows, whether `Amount (total)`
     includes the tip, tax and fee, and whether a business or Teen statement carries the same
-    columns. The runbook is where an operator reads the check: the section says where the file comes
-    from and that one file is one calendar month, names the act it goes through, names the four
+    columns. **Item 11, whether transfers appear as rows, was answered by the household's own
+    import of 2026-12-14 and is struck out in that section**, whose finding is phase 25's; the
+    other six are still open. The runbook is where an operator reads the check: the section says
+    where the file comes from and that one file is one calendar month, names the act it goes
+    through, names the four
     things the month must hold, says the step is outside the automated gate, and says where its
     findings are recorded — which `015` fixes as section 5 of that note. Each assertion below is the
     smallest fact that would make that true of the file, never a quotation of a paragraph.
